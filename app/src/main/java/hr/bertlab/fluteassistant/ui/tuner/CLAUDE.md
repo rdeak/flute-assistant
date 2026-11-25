@@ -89,10 +89,11 @@ it) and ignores microphone frames meanwhile; it does nothing unless a tap on the
 Boehm chart (Woodwind Fingering Guide basic fingerings, checked again on 2026-11-17; every note from MIDI 60 to
 96 has one since then, B♭6 and B6 with a trill key; B♭ stays "one and one") that `FingeringDiagram` draws
 (`ui/common` since 2026-11-10: the flute's listening room shows it too, after a wrong note, and since 2026-11-17
-the Fingers tab). Since 2026-11-24 it is a fingering chart as a flute book prints it, the fifteen keys a finger
-touches each on its side of a thin tube line (the user's pick A, spec `2026-11-24-fingers-music-symbols-and-book-chart-design.md`;
-from 2026-11-17 it was the whole flute, a teacher's ask, spec `2026-11-17-fingers-tab-design.md`); its numbers
-are `FingeringGeometry`, 340 x 56, so it is 56 dp tall at the stage's 340 (the flute was 66, the strip before it 49). The tuner draws
+the Fingers tab). Since 2026-11-25 it is the fingering chart as the child's teacher draws it on her sheet, the fifteen
+keys a finger touches with no tube (the user's pick "A, the teacher's way", spec `2026-11-25-fingering-chart-teachers-way-design.md`;
+from 2026-11-24 a book's strip on a tube line, spec `2026-11-24-fingers-music-symbols-and-book-chart-design.md`, and from
+2026-11-17 the whole flute, a teacher's ask, spec `2026-11-17-fingers-tab-design.md`); its numbers
+are `FingeringGeometry`, 340 x 56, so it is 56 dp tall at the stage's 340, as the strip of 2026-11-24 was (the flute of 2026-11-17 was 66, the strip before it 49). The tuner draws
 it in both modes, for the chosen or the heard note, and with no note every key open. The tab's least height grew
 with it, 440 to 457 on a 412 dp phone: below that the window, at its least, would stand on the flute (it squeezed Hear
 while Hear stood under the window, until 2026-11-18). The picture fills the stage and its height

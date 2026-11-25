@@ -57,7 +57,7 @@ data class FluteColors(
     val card: Color,
     /** A plain (white in light mode) button. */
     val raised: Color,
-    /** Quiet fills inside a card: the dial's centre, idle beat bubbles, the fingering track. */
+    /** Quiet fills inside a card, such as the dial's centre and idle beat bubbles. */
     val track: Color,
     /** Thin borders of cards and of things that cannot be pressed. */
     val border: Color,

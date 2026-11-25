@@ -6,7 +6,13 @@ concert flute marked as a teacher would accept. The user picked every look from 
 `.superpowers/brainstorm/23054-1794934732/`, local). On 2026-11-24 the user asked that it "actually show glyphs and
 fingering diagram": the note in Bravura's music symbols and a chart as a flute book prints it in place of the whole
 flute, the user's pick A (spec `docs/superpowers/specs/2026-11-24-fingers-music-symbols-and-book-chart-design.md`;
-mockups `.superpowers/brainstorm/93282-1795524238/`, local).
+mockups `.superpowers/brainstorm/93282-1795524238/`, local). On 2026-11-25 the teacher found that chart drawn "as if
+the flute is in front of the player" and the user sent her handwritten sheet: the chart is now drawn the teacher's way,
+every key her sheet shows where and in the shape she draws it, the side B♭ lever (not on her sheet) a tick before
+the right hand's first key, all fifteen kept (the user: "all glyphs are needed as today"; spec
+`docs/superpowers/specs/2026-11-25-fingering-chart-teachers-way-design.md`, mockups
+`.superpowers/brainstorm/6964-1795595271/`, the sheet's photo `.superpowers/teacher-chart-2026-11-25/`, local, never
+committed).
 
 ## What it shows
 
@@ -17,7 +23,7 @@ mockups `.superpowers/brainstorm/93282-1795524238/`, local).
   (`NoteRow`'s `ChartWithHands`, which measures its lines and estimates none). The hand names are the row's own text
   in dp, never drawn into the picture, so a 360 dp phone or large text cannot push them into the keys. Each is centred
   on its bracket and kept inside it, a span along the chart in the picture's units (`FingeringGeometry.LEFT_HAND_SPAN`,
-  8 to 160 of 340, and `RIGHT_HAND_SPAN`, 168 to 334), so it follows its keys when a tablet's row is wider.
+  8 to 150 of 340, and `RIGHT_HAND_SPAN`, 154 to 334, since 2026-11-25), so it follows its keys when a tablet's row is wider.
 - The staff is drawn from a cut of Bravura renamed "Flute Assistant Music" (`res/font/flute_music.otf`, made by
   `tools/cut-music-font.py`; OFL, `NOTICE`; the symbols and their measured sizes in `ui/common/MusicSymbols`, which the
   flute tab's staff reads too since the same day): the clef, the whole note (its hollow in the letter's colour), the sharp

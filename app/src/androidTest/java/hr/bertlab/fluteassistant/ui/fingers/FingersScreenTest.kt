@@ -207,9 +207,9 @@ class FingersScreenTest {
 
     /**
      * The hands' names stand under the chart, each inside its hand's bracket, whatever the row's width (spec
-     * 2026-11-24, part 3): "Left hand" from the thumb keys to the G sharp lever, "Right hand" from the side B flat lever
-     * to the C key, the two apart. They used to be pinned to the row's ends and stood by the wrong keys on a tablet's
-     * wider row (the review of 2026-11-17).
+     * 2026-11-24, part 3; the brackets of the teacher's way, spec 2026-11-25): "Left hand" from the thumb key to the G
+     * sharp lever, "Right hand" from the side B flat lever to the rollers, the two apart. They used to be pinned to the
+     * row's ends and stood by the wrong keys on a tablet's wider row (the review of 2026-11-17).
      */
     private fun assertTheHandNamesStandByTheirKeys(width: Int, height: Int = 653, locale: Locale = Locale.ENGLISH) {
         show(FingerPick(7), locale, width = width, height = height)

@@ -488,7 +488,7 @@ that locked within `NEAR_CENTS` (70) of it, "🍃 Maybe too high? Gentler air" /
 (`WrongNote.tooHigh`, gone since, and `TunerAdvice.TOO_HIGH`: the right fingers blown high sound like that, as the sharp flute of 2026-11-13 did on all 30
 of its b's heard as c; a guess, so "maybe"; "gentler air" is the tuner's own phrase; no "too low", since on that
 flute an f-sharp fingered for g came out just under the g and would have blamed the air), and over either stands the fingering of the note that was wanted (`FluteUiState.fingeringMidi`, the tuner's
-`FingeringDiagram`, which moved to `ui/common` for this, as wide as the stage; since 2026-11-24 the book-style chart,
+`FingeringDiagram`, which moved to `ui/common` for this, as wide as the stage; since 2026-11-24 the book-style chart and since 2026-11-25 the teacher's way (`ui/fingers/CLAUDE.md`), both
 61 dp tall at the stage's 372, where the flute of 2026-11-17 was 72 and the strip before it 54), until the right note is played: the
 heard note says what came out, this says how to get the other. Nothing is added while things go right, which is why
 the user chose it over the fingering under every note (the child would read the picture and not the notes). Playing
