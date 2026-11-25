@@ -214,7 +214,7 @@ class FingersScreenTest {
     private fun assertTheHandNamesStandByTheirKeys(width: Int, height: Int = 653, locale: Locale = Locale.ENGLISH) {
         show(FingerPick(7), locale, width = width, height = height)
         val croatian = locale.language == "hr"
-        val chart = bounds(if (croatian) "Hvat za g1" else "Fingering for G4")
+        val chart = bounds(if (croatian) "Grif za g1" else "Fingering for G4")
         val unit = (chart.right - chart.left) / FingeringGeometry.WIDTH
         val leftName = compose.onAllNodesWithText(if (croatian) "Lijeva ruka" else "Left hand", useUnmergedTree = true)[0]
         val rightName = compose.onAllNodesWithText(if (croatian) "Desna ruka" else "Right hand", useUnmergedTree = true)[0]
@@ -304,7 +304,7 @@ class FingersScreenTest {
         compose.onNodeWithContentDescription("H").assertIsSelected()
         compose.onAllNodesWithText("Lijeva ruka", useUnmergedTree = true)[0].assertIsDisplayed()
         compose.onAllNodesWithText("Desna ruka", useUnmergedTree = true)[0].assertIsDisplayed()
-        compose.onNodeWithContentDescription("Hvat za h1").assertExists()
+        compose.onNodeWithContentDescription("Grif za h1").assertExists()
     }
 
     /** The pill has its own line over the chart since the names went under it (2026-11-24). */
@@ -313,7 +313,7 @@ class FingersScreenTest {
         show(FingerPick(8), Locale("hr"), width = 360)
         listOf("gis1", "gis2", "gis3").forEachIndexed { i, name ->
             val pill = compose.onNodeWithText(name, useUnmergedTree = true)
-            val chart = bounds("Hvat za $name")
+            val chart = bounds("Grif za $name")
             assertTrue("$name ends at ${pill.getUnclippedBoundsInRoot().bottom}, its chart starts at ${chart.top}",
                 pill.getUnclippedBoundsInRoot().bottom <= chart.top + SLACK)
             assertWhole("$name", pill)

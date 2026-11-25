@@ -201,7 +201,7 @@ class FingersSidewaysTest {
         show(FingerPick(8), locale = Locale("hr"), fontScale = 2f)
         listOf("gis1", "gis2", "gis3").forEach { name ->
             assertWhole(name, compose.onNodeWithText(name, useUnmergedTree = true), 2f)
-            assertTrue("$name's flute is inside the card", bounds("Hvat za $name").isInside(card()))
+            assertTrue("$name's flute is inside the card", bounds("Grif za $name").isInside(card()))
         }
     }
 

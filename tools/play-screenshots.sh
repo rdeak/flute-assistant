@@ -132,7 +132,7 @@ $ADB shell cmd uimode night no >/dev/null
 both_languages() {
   rm -f "$OUT"/*/[0-9]-*.jpg # a renamed tab must not leave its old shot behind
   run_language en Flute Metronome Tuner Notes Fingers Play Stop Tune C4 C4 G4 G4 A4 A4 G4
-  run_language hr Flauta Metronom Štimer Note Hvatovi Sviraj Stani Ugodi c1 c1 g1 g1 a1 a1 g1
+  run_language hr Flauta Metronom Štimer Note Grifovi Sviraj Stani Ugodi c1 c1 g1 g1 a1 a1 g1
 }
 demo() { $ADB shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; } # the status bar's demo mode
 tablet_pass() { # slot, wm size, user_rotation

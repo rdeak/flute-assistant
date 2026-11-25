@@ -545,7 +545,7 @@ class TunerScreenTest {
         val prompt = compose.onNodeWithText("👂 Odsviraj a1").getUnclippedBoundsInRoot()
         val card = compose.onNodeWithTag(TUNER_STAGE_TAG).getUnclippedBoundsInRoot()
         val window = compose.onNodeWithContentDescription("Kućica za a1, još ništa ne čujem").getUnclippedBoundsInRoot()
-        val flute = compose.onNodeWithContentDescription("Hvat za a1").getUnclippedBoundsInRoot()
+        val flute = compose.onNodeWithContentDescription("Grif za a1").getUnclippedBoundsInRoot()
         assertTrue("the pill ends at ${pill.bottom}, the prompt starts at ${prompt.top}", pill.bottom <= prompt.top)
         assertTrue("the prompt ends at ${prompt.bottom}, the card starts at ${card.top}", prompt.bottom <= card.top)
         assertTrue("the card starts at ${card.top}, the window at ${window.top}", card.top <= window.top)

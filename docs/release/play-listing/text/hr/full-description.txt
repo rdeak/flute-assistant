@@ -16,7 +16,7 @@ Nađi: pojavi se ime note, a ti povuci prst do njezina mjesta na crtovlju.
 Slušaj: aplikacija odsvira nekoliko nota, a ti ih po sluhu nađi na crtovlju.
 Svaka naučena nota oboji svoju tipku, a puna tipka dobije zvjezdicu. Skupljaj plamičke za pogotke zaredom i pehar na kraju svakog kruga.
 
-🖐️ HVATOVI: KOJI PRSTI ZA OVU NOTU?
+🖐️ GRIFOVI: KOJI PRSTI ZA OVU NOTU?
 Odaberi notu velikom tipkom sa slovom, ili njezinu povisilicu ili snizilicu tipkom ♯♭, i vidi je u svakoj oktavi koju tvoja flauta može odsvirati. Svaka pokazuje notu na crtovlju, njezino ime i flautu baš kakvu vidiš dok sviraš, s obojenim tipkama koje pritišćeš. Tu su sve tipke flaute, za lijevu i za desnu ruku. Dodirni flautu da ugodiš tu notu.
 
 ✨ PO MJERI MALIH RUKU

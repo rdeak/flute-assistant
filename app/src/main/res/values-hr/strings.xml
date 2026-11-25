@@ -4,7 +4,7 @@
     <string name="tab_tuner">Štimer</string>
     <string name="tab_notes">Note</string>
     <string name="tab_flute">Flauta</string>
-    <string name="tab_fingers">Hvatovi</string>
+    <string name="tab_fingers">Grifovi</string>
     <!-- The metronome tab's state for a screen reader while the drum beats -->
     <string name="tab_metronome_playing">Svira</string>
 
@@ -71,7 +71,7 @@
     <string name="tune_guide_one_note_off_title">🔄 Jedan ton još ne štima?</string>
     <string name="tune_guide_one_note_off_text">Ne pomiči više glavu flaute. Zakreni cijelu flautu malo, kako kaže štimer.</string>
     <string name="listen_status">🔊 Slušaj</string>
-    <string name="fingering_for">Hvat za %1$s</string>
+    <string name="fingering_for">Grif za %1$s</string>
     <!-- The Fingers tab (2026-11-17): the hands named round the flute in each note's row -->
     <string name="hand_left">Lijeva ruka</string>
     <string name="hand_right">Desna ruka</string>

@@ -79,7 +79,7 @@ export const hr: Strings = {
       },
       {
         id: 'fingers',
-        name: 'Hvatovi',
+        name: 'Grifovi',
         title: 'Koji prsti za ovu notu?',
         text: 'Odaberi notu tipkom sa slovom, ili njezinu povisilicu i snizilicu tipkom ♯♭, i vidi je u svakoj oktavi koju flauta svira: notu na crtovlju, njezino ime i flautu kakvu vidiš dok sviraš, s obojenim tipkama koje pritišćeš. Dodirni flautu da ugodiš tu notu.',
         points: [
@@ -88,7 +88,7 @@ export const hr: Strings = {
           'Lijeva i desna ruka označene na svakoj flauti',
         ],
         shotAlt:
-          'Ekran Hvatovi: g u tri oktave, svaki na malom crtovlju uz crtež flaute s obojenim tipkama koje treba pritisnuti, i tipke sa slovima ispod.',
+          'Ekran Grifovi: g u tri oktave, svaki na malom crtovlju uz crtež flaute s obojenim tipkama koje treba pritisnuti, i tipke sa slovima ispod.',
       },
     ],
   },
@@ -133,7 +133,7 @@ export const hr: Strings = {
       },
       {
         q: 'Pokazuje li hvatove za flautu?',
-        a: 'Da. Ekran Hvatovi pokazuje svaku notu od c1 tri oktave naviše na crtežu koncertne flaute, s obojenim tipkama koje treba pritisnuti, a štimer pokazuje hvat note koju ugađate.',
+        a: 'Da. Ekran Grifovi pokazuje svaku notu od c1 tri oktave naviše na crtežu koncertne flaute, s obojenim tipkama koje treba pritisnuti, a štimer pokazuje hvat note koju ugađate.',
       },
       {
         q: 'Kako se njime ugađa flauta?',
