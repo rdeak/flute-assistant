@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -72,8 +73,6 @@ internal fun SlurLayer(
     val waitingFrom = TuneWriter.joinFrom(tune, selectedIndex)?.takeIf { joinWaiting }
     val waitingOn = waitingFrom?.let { tune[it] as TuneNote }
     if (arcs.isEmpty() && waitingOn == null) return
-    val s = LocalStaffScale.current
-    val room = LocalStaffRoom.current
     val muted = FluteTheme.colors.mutedText
     // Built once per tune and look, not on every frame the row scrolls or the animal hops.
     val drawings = remember(tune, lineMarks, starts, waitingFrom, ink.line, muted) {
@@ -81,6 +80,20 @@ internal fun SlurLayer(
         arcs.flatMap { joinArc(it, tune, places, ink.line, muted) } +
             (waitingOn?.let { note -> places[waitingFrom]?.let { waitingArc(it, note, ink.line, muted) } } ?: emptyList())
     }
+    RowLayer(starts, listState) {
+        for (drawing in drawings) drawPath(drawing.path, drawing.color, style = drawing.style)
+    }
+}
+
+/**
+ * A layer over the row (the slurs, the beams since 2026-11-25), placed from the row's own layout at every frame as
+ * [WalkingAnimal] is, so what it draws for a step that has scrolled away is still drawn, and clipped at the row's sides
+ * only; [draw] draws in the staff's dp at rest ([atStaff]).
+ */
+@Composable
+internal fun RowLayer(starts: List<Float>, listState: LazyListState, draw: DrawScope.() -> Unit) {
+    val s = LocalStaffScale.current
+    val room = LocalStaffRoom.current
     Box(
         Modifier
             .fillMaxSize()
@@ -89,8 +102,8 @@ internal fun SlurLayer(
         Box(
             Modifier
                 .fillMaxSize()
-                // The row's place is read here, so a scroll only moves this layer: the arcs are not drawn again, and
-                // neither is the stage under them.
+                // The row's place is read here, so a scroll only moves this layer: what it draws is not drawn again, and
+                // neither is the stage under it.
                 .graphicsLayer {
                     val info = listState.layoutInfo
                     val first = info.visibleItemsInfo.firstOrNull()
@@ -99,11 +112,7 @@ internal fun SlurLayer(
                     // The first item shown is the reference, as for the walking animal.
                     if (first != null && firstStart != null) translationX = info.beforeContentPadding + first.offset - firstStart * s * density
                 }
-                .drawBehind {
-                    atStaff(s, room) {
-                        for (drawing in drawings) drawPath(drawing.path, drawing.color, style = drawing.style)
-                    }
-                },
+                .drawBehind { atStaff(s, room) { draw() } },
         )
     }
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -457,6 +458,29 @@ class FluteScreenTest {
         show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.DOTTED_HALF), TuneNote(69, NoteLength.HALF), TuneRest(NoteLength.WHOLE))))
         compose.onAllNodesWithContentDescription("A4, 2 beats").assertCountEquals(1)
         compose.onAllNodesWithContentDescription("Rest, 4 beats").assertCountEquals(1)
+    }
+
+    /** A held note over a bar line reads as one note (the user's pick "3", 2026-11-25): one name pill across its pieces. */
+    @Test
+    fun a_held_note_over_a_bar_line_has_one_name() {
+        show(FluteUiState(tune = listOf(TuneNote(65, NoteLength.EIGHTH), TuneNote(67, NoteLength.EIGHTH), TuneNote(69, NoteLength.EIGHTH), TuneNote(71, NoteLength.DOTTED_HALF))))
+        val pills = compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true)
+        pills.assertCountEquals(4)
+        // h¹'s one pill runs over its pieces and the bar line: 29 + 58 + 10 + 29, less the 3 dp gap.
+        assertEquals(123f, pills[3].getUnclippedBoundsInRoot().width.value, 0.5f)
+    }
+
+    @Test
+    fun a_rest_over_a_bar_line_has_one_sleep() {
+        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.DOTTED_HALF), TuneRest(NoteLength.HALF))))
+        compose.onAllNodesWithTag(REST_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    /** Two presses joined by ⌒ into a tie are two notes written: two names, the muted arc between them. */
+    @Test
+    fun a_tie_between_two_presses_keeps_two_names() {
+        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.HALF), TuneNote(60, NoteLength.HALF, joined = true))))
+        compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).assertCountEquals(2)
     }
 
     @Test

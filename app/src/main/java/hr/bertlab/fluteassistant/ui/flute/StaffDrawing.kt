@@ -17,9 +17,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
+import hr.bertlab.fluteassistant.domain.flute.DrawnLength
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.LineMark
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
 import hr.bertlab.fluteassistant.domain.flute.StepPart
 import hr.bertlab.fluteassistant.domain.flute.TuneBreath
 import hr.bertlab.fluteassistant.domain.flute.TuneItem
@@ -44,8 +44,20 @@ import hr.bertlab.fluteassistant.ui.theme.Sun
 
 // What one step draws on the staff: its notes with their stems, flags, signs and ties, or its rest.
 
-/** Draws one step where [layout] puts its pieces, in dp: the band and the rings first, so no piece's ring covers another piece's head. */
-internal fun DrawScope.drawStep(item: TuneItem, step: LineMark.Step, layout: StaffGeometry.StepLayout, lit: Boolean, growing: Boolean, ink: StaffInk) {
+/**
+ * Draws one step where [layout] puts its pieces, in dp: the band and the rings first, so no piece's ring covers another
+ * piece's head. The pieces in [beamed] (their ordinals among the step's lengths, since 2026-11-25) are joined to their
+ * neighbours by a beam (`BeamLayer`), so they draw no flag.
+ */
+internal fun DrawScope.drawStep(
+    item: TuneItem,
+    step: LineMark.Step,
+    layout: StaffGeometry.StepLayout,
+    lit: Boolean,
+    growing: Boolean,
+    ink: StaffInk,
+    beamed: Set<Int> = emptySet(),
+) {
     if (growing) {
         drawRoundRect(
             Sun.copy(alpha = BAND_ALPHA),
@@ -62,7 +74,9 @@ internal fun DrawScope.drawStep(item: TuneItem, step: LineMark.Step, layout: Sta
         is TuneNote -> {
             val position = FluteNotes.positionOf(item.midi) // a black note on its letter's place
             if (lit) pieces.forEach { (cx, _) -> drawCircle(Sun, StaffGeometry.LIT_RADIUS, Offset(cx, yOf(position))) }
-            pieces.forEachIndexed { at, (cx, length) -> drawNote(cx, item.midi, position, length, ink, signed = at == 0 && sign != null, lit = lit) }
+            pieces.forEachIndexed { at, (cx, length) ->
+                drawNote(cx, item.midi, position, length, ink, signed = at == 0 && sign != null, lit = lit, flag = at !in beamed)
+            }
             drawTies(layout.heads, yOf(position), ink.line)
             if (sign != null) drawStaffSymbol(ink, symbolOf(sign), layout.heads.first() - StaffGeometry.SIGN_X, yOf(position), StaffGeometry.SIGN_SHARE)
         }
@@ -77,46 +91,47 @@ internal fun DrawScope.drawStep(item: TuneItem, step: LineMark.Step, layout: Sta
 /**
  * One note at [position] in the music font's symbols (since 2026-11-24, the user's pick A2: ink as a book prints it, the
  * colour in the heads; spec `2026-11-24-flute-staff-music-symbols-design.md`): its ledger lines, a stem up on the right
- * (none for a whole note) and an eighth's flag in the staff's ink; a filled head (eighth, quarter) in the letter's colour
- * with an ink edge, which keeps a yellow E in sight on the lit disc; an open head (half, dotted half, whole) in ink with
- * its hollow in the letter's colour; a dotted half's dot in ink. On a [lit] step (the yellow disc behind it) an open head's
+ * (none for a whole note) and an eighth's flag in the staff's ink (none with [flag] false: a beamed eighth); a filled head (eighth, quarter, dotted quarter) in the
+ * letter's colour with an ink edge, which keeps a yellow E in sight on the lit disc; an open head (half, dotted half, whole)
+ * in ink with its hollow in the letter's colour; a dotted value's dot in ink (the dotted quarter's since 2026-11-25, a piece
+ * only a split draws). On a [lit] step (the yellow disc behind it) an open head's
  * ring takes the dark ink a bright fill takes ([InkOnFill]) in both themes: the night's light ink would vanish on the
  * yellow (the final review, 2026-11-24).
  */
-private fun DrawScope.drawNote(cx: Float, midi: Int, position: Int, length: NoteLength, ink: StaffInk, signed: Boolean, lit: Boolean) {
+private fun DrawScope.drawNote(cx: Float, midi: Int, position: Int, length: DrawnLength, ink: StaffInk, signed: Boolean, lit: Boolean, flag: Boolean = true) {
     val y = yOf(position)
     for (ledger in StaffNotes.ledgerLinesFor(position)) {
         val ly = yOf(ledger)
         drawLine(ink.line, Offset(cx - StaffGeometry.ledgerLeft(signed), ly), Offset(cx + StaffGeometry.LEDGER_HALF, ly), StaffGeometry.LINE_WIDTH)
     }
     val color = noteColor(midi)
-    if (length != NoteLength.WHOLE) {
+    if (length != DrawnLength.WHOLE) {
         val stemX = cx + StaffGeometry.STEM_X
         val top = y - StaffGeometry.STEM_REACH
         drawLine(ink.line, Offset(stemX, y - StaffGeometry.STEM_START), Offset(stemX, top), StaffGeometry.STEM_WIDTH, cap = StrokeCap.Round)
-        if (length == NoteLength.EIGHTH) {
+        if (length == DrawnLength.EIGHTH && flag) {
             drawStaffSymbol(ink, MusicSymbols.FLAG_EIGHTH, stemX - StaffGeometry.STEM_WIDTH / 2, top, StaffGeometry.FLAG_SHARE, Paint.Align.LEFT)
         }
     }
     when (length) {
-        NoteLength.EIGHTH, NoteLength.QUARTER -> drawMusicSymbol(
+        DrawnLength.EIGHTH, DrawnLength.QUARTER, DrawnLength.DOTTED_QUARTER -> drawMusicSymbol(
             ink.symbols, MusicSymbols.NOTE_BLACK, cx, y, StaffGeometry.EM * StaffGeometry.HEAD_SHARE, color, Paint.Align.CENTER,
             edge = ink.outline, edgeWidth = StaffGeometry.HEAD_EDGE,
         )
-        NoteLength.HALF, NoteLength.DOTTED_HALF -> {
+        DrawnLength.HALF, DrawnLength.DOTTED_HALF -> {
             val gap = StaffGeometry.LINE_GAP * StaffGeometry.HEAD_SHARE
             rotate(MusicSymbols.HALF_HOLLOW_TURN, pivot = Offset(cx, y)) {
                 hollow(cx, y, MusicSymbols.HALF_HOLLOW_RX * gap, MusicSymbols.HALF_HOLLOW_RY * gap, color)
             }
             drawStaffSymbol(ink, MusicSymbols.NOTE_HALF, cx, y, StaffGeometry.HEAD_SHARE, color = if (lit) InkOnFill else ink.line)
         }
-        NoteLength.WHOLE -> {
+        DrawnLength.WHOLE -> {
             val gap = StaffGeometry.LINE_GAP * StaffGeometry.WHOLE_SHARE
             hollow(cx, y, MusicSymbols.WHOLE_HOLLOW_RX * gap, MusicSymbols.WHOLE_HOLLOW_RY * gap, color)
             drawStaffSymbol(ink, MusicSymbols.NOTE_WHOLE, cx, y, StaffGeometry.WHOLE_SHARE, color = if (lit) InkOnFill else ink.line)
         }
     }
-    if (length == NoteLength.DOTTED_HALF) {
+    if (length.dotted) {
         val dotY = if (StaffGeometry.onLine(position)) y - StaffGeometry.STEP else y
         drawStaffSymbol(ink, MusicSymbols.DOT, cx + StaffGeometry.DOT_X, dotY, StaffGeometry.DOT_SHARE)
     }
@@ -154,20 +169,19 @@ private fun DrawScope.drawTies(heads: List<Float>, y: Float, color: Color) {
  * before), or on a [lit] step in the dark ink a bright fill takes ([InkOnFill]): the eighth and the quarter rest on the
  * middle line at [StaffGeometry.REST_SHARE], so the quarter stays inside its lit ring; the half rest sitting on the middle
  * line and the whole rest hanging from the line above it at [StaffGeometry.REST_BLOCK_SHARE], the width drawn before; a
- * dotted half rest's dot where it stood.
+ * dotted half rest's dot where it stood, and a dotted quarter rest's (since 2026-11-25) in the same place by its quarter rest.
  */
-private fun DrawScope.drawRest(cx: Float, length: NoteLength, ink: StaffInk, lit: Boolean) {
+private fun DrawScope.drawRest(cx: Float, length: DrawnLength, ink: StaffInk, lit: Boolean) {
     val m = MIDDLE_LINE_Y
     val color = if (lit) InkOnFill else ink.line
     fun rest(symbol: String, y: Float, share: Float) = drawStaffSymbol(ink, symbol, cx, y, share, color = color)
     when (length) {
-        NoteLength.EIGHTH -> rest(MusicSymbols.REST_EIGHTH, m, StaffGeometry.REST_SHARE)
-        NoteLength.QUARTER -> rest(MusicSymbols.REST_QUARTER, m, StaffGeometry.REST_SHARE)
-        NoteLength.HALF -> rest(MusicSymbols.REST_HALF, m, StaffGeometry.REST_BLOCK_SHARE)
-        NoteLength.DOTTED_HALF -> {
-            rest(MusicSymbols.REST_HALF, m, StaffGeometry.REST_BLOCK_SHARE)
-            drawStaffSymbol(ink, MusicSymbols.DOT, cx + StaffGeometry.REST_DOT_X, m - StaffGeometry.STEP, StaffGeometry.DOT_SHARE, color = color)
-        }
-        NoteLength.WHOLE -> rest(MusicSymbols.REST_WHOLE, m - StaffGeometry.LINE_GAP, StaffGeometry.REST_BLOCK_SHARE)
+        DrawnLength.EIGHTH -> rest(MusicSymbols.REST_EIGHTH, m, StaffGeometry.REST_SHARE)
+        DrawnLength.QUARTER, DrawnLength.DOTTED_QUARTER -> rest(MusicSymbols.REST_QUARTER, m, StaffGeometry.REST_SHARE)
+        DrawnLength.HALF, DrawnLength.DOTTED_HALF -> rest(MusicSymbols.REST_HALF, m, StaffGeometry.REST_BLOCK_SHARE)
+        DrawnLength.WHOLE -> rest(MusicSymbols.REST_WHOLE, m - StaffGeometry.LINE_GAP, StaffGeometry.REST_BLOCK_SHARE)
+    }
+    if (length.dotted) {
+        drawStaffSymbol(ink, MusicSymbols.DOT, cx + StaffGeometry.REST_DOT_X, m - StaffGeometry.STEP, StaffGeometry.DOT_SHARE, color = color)
     }
 }

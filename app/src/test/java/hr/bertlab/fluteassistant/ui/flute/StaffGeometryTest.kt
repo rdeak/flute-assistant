@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.flute.Bars
+import hr.bertlab.fluteassistant.domain.flute.DrawnLength
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.Joins
 import hr.bertlab.fluteassistant.domain.flute.LineMark
@@ -81,20 +82,20 @@ class StaffGeometryTest {
 
     @Test
     fun `on each click the animal stands a new place on, a beat's room in four four and half of one in six eight`() {
-        val half = listOf(StepPart.Length(NoteLength.HALF))
+        val half = listOf(StepPart.Length(DrawnLength.HALF))
         assertEquals(StaffGeometry.HEAD_X, StaffGeometry.beatX(half, 0))
         assertEquals(StaffGeometry.HEAD_X + StaffGeometry.BEAT_WIDTH, StaffGeometry.beatX(half, 2)) // 4/4: the second click
-        val whole = listOf(StepPart.Length(NoteLength.WHOLE))
+        val whole = listOf(StepPart.Length(DrawnLength.WHOLE))
         assertEquals(listOf(14.5f, 43.5f, 72.5f, 101.5f), listOf(0, 2, 4, 6).map { StaffGeometry.beatX(whole, it) })
-        val quarter = listOf(StepPart.Length(NoteLength.QUARTER))
+        val quarter = listOf(StepPart.Length(DrawnLength.QUARTER))
         assertEquals(StaffGeometry.BEAT_WIDTH, StaffGeometry.beatX(quarter, 1)) // 6/8: the second click, at the room's edge
         // The next note's head is the same distance on again: one place a click, all along the line.
-        assertEquals(StaffGeometry.slotWidth(NoteLength.QUARTER) + StaffGeometry.HEAD_X - StaffGeometry.beatX(quarter, 1), StaffGeometry.BEAT_WIDTH / 2)
+        assertEquals(StaffGeometry.slotWidth(DrawnLength.QUARTER) + StaffGeometry.HEAD_X - StaffGeometry.beatX(quarter, 1), StaffGeometry.BEAT_WIDTH / 2)
         // A half note tied over a bar line: its second beat is past the bar line, over the second head.
-        val tied = listOf(StepPart.Length(NoteLength.QUARTER), LineMark.BarLine, StepPart.Length(NoteLength.QUARTER))
+        val tied = listOf(StepPart.Length(DrawnLength.QUARTER), LineMark.BarLine, StepPart.Length(DrawnLength.QUARTER))
         assertEquals(StaffGeometry.BEAT_WIDTH + StaffGeometry.BAR_SLOT + StaffGeometry.HEAD_X, StaffGeometry.beatX(tied, 2))
         // An eighth only ever has its head; past a step's end the animal stays on its last head.
-        assertEquals(StaffGeometry.HEAD_X, StaffGeometry.beatX(listOf(StepPart.Length(NoteLength.EIGHTH)), 0))
+        assertEquals(StaffGeometry.HEAD_X, StaffGeometry.beatX(listOf(StepPart.Length(DrawnLength.EIGHTH)), 0))
         assertEquals(StaffGeometry.BEAT_WIDTH + StaffGeometry.BAR_SLOT + StaffGeometry.HEAD_X, StaffGeometry.beatX(tied, 9))
     }
 
@@ -106,8 +107,8 @@ class StaffGeometryTest {
     @Test
     fun `the staff scrolls on just enough to keep the walking animal in its row`() {
         val s = RunningStaffScale
-        val whole = listOf(StepPart.Length(NoteLength.WHOLE))
-        val start = StaffGeometry.slotWidth(NoteLength.WHOLE) + StaffGeometry.BAR_SLOT // the second whole note
+        val whole = listOf(StepPart.Length(DrawnLength.WHOLE))
+        val start = StaffGeometry.slotWidth(DrawnLength.WHOLE) + StaffGeometry.BAR_SLOT // the second whole note
         val lastBeat = start + StaffGeometry.beatX(whole, 6)
         val row = 300f
         val scroll = StaffGeometry.followScroll(anchorStart = 0f, animalX = lastBeat, rowWidth = row, scale = s)
@@ -120,7 +121,7 @@ class StaffGeometryTest {
 
     @Test
     fun `a mark's room is what the staff draws for it`() {
-        val tied = LineMark.Step(0, listOf(StepPart.Length(NoteLength.QUARTER), LineMark.BarLine, StepPart.Length(NoteLength.HALF)))
+        val tied = LineMark.Step(0, listOf(StepPart.Length(DrawnLength.QUARTER), LineMark.BarLine, StepPart.Length(DrawnLength.HALF)))
         assertEquals(29f + 10f + 58f, StaffGeometry.markWidth(tied))
         assertEquals(StaffGeometry.BAR_SLOT, StaffGeometry.markWidth(LineMark.BarLine))
         assertEquals(StaffGeometry.BREATH_SLOT, StaffGeometry.markWidth(LineMark.Breath(1)))
@@ -158,15 +159,25 @@ class StaffGeometryTest {
     }
 
     @Test
+    fun `every drawn value has its room`() {
+        assertEquals(listOf(29f, 29f, 43.5f, 58f, 87f, 116f), DrawnLength.entries.map(StaffGeometry::slotWidth))
+    }
+
+    @Test
+    fun `the animal walks a dotted quarter beat by beat`() {
+        val dotted = listOf(StepPart.Length(DrawnLength.DOTTED_QUARTER))
+        assertEquals(listOf(14.5f, 29f, 43.5f), (0..2).map { StaffGeometry.beatX(dotted, it) })
+    }
+
+    @Test
     fun `space grows with the length, 29 per beat, and heads never touch`() {
-        assertEquals(listOf(29f, 29f, 58f, 87f, 116f), NoteLength.entries.map(StaffGeometry::slotWidth))
         val head = StaffGeometry.WHOLE_RX * 2 + StaffGeometry.HEAD_EDGE * 2 // the widest head, a whole note
-        assertTrue(NoteLength.entries.all { StaffGeometry.slotWidth(it) > head })
+        assertTrue(DrawnLength.entries.all { StaffGeometry.slotWidth(it) > head })
         // Two 4/4 bars of quarters fit the canvas's 334 dp staff.
-        val twoBars = 2 * (4 * StaffGeometry.slotWidth(NoteLength.QUARTER) + StaffGeometry.BAR_SLOT)
+        val twoBars = 2 * (4 * StaffGeometry.slotWidth(DrawnLength.QUARTER) + StaffGeometry.BAR_SLOT)
         assertTrue(StaffGeometry.NOTES_START + twoBars + StaffGeometry.NOTES_END_PADDING <= 334f)
         // Each pill fits its note's room with a gap, wide enough for a name.
-        assertTrue(NoteLength.entries.all { StaffGeometry.slotWidth(it) - StaffGeometry.PILL_GAP >= 26f })
+        assertTrue(DrawnLength.entries.all { StaffGeometry.slotWidth(it) - StaffGeometry.PILL_GAP >= 26f })
         // The first note's ring is not cut where the notes start to scroll.
         assertTrue(StaffGeometry.NOTES_START + StaffGeometry.HEAD_X - StaffGeometry.LIT_RADIUS >= StaffGeometry.NOTES_CLIP)
     }
@@ -266,7 +277,7 @@ class StaffGeometryTest {
 
     @Test
     fun `a step with a sign takes ten dp more room`() {
-        val plain = LineMark.Step(0, listOf(StepPart.Length(NoteLength.QUARTER)))
+        val plain = LineMark.Step(0, listOf(StepPart.Length(DrawnLength.QUARTER)))
         assertEquals(StaffGeometry.markWidth(plain) + 10f, StaffGeometry.markWidth(plain.copy(sign = Accidental.SHARP)), 0.001f)
         assertEquals(StaffGeometry.markWidth(plain) + 10f, StaffGeometry.markWidth(plain.copy(sign = Accidental.NATURAL)), 0.001f)
         assertEquals(0f, StaffGeometry.signRoom(plain), 0.001f)
@@ -528,5 +539,58 @@ class StaffGeometryTest {
         assertEquals("the block's width", 15f, block, 1f)
         val gap = StaffGeometry.REST_DOT_X - StaffGeometry.DOT_RADIUS - block / 2
         assertTrue("the dot is $gap from the block", gap >= 1.5f)
+    }
+
+    // ---- Beams (2026-11-25): along the stems' tops, as a book lays them, never higher than today's stems ----
+
+    /** Today's stem top of a note at staff [position]. */
+    private fun topAt(position: Int) = StaffGeometry.yOf(position) - StaffGeometry.STEM_REACH
+
+    private fun top(midi: Int) = topAt(FluteNotes.positionOf(midi))
+
+    @Test
+    fun `two eighths a step apart are beamed along their stems`() {
+        val line = StaffGeometry.beamLine(listOf(0f to top(65), 29f to top(67)))
+        assertEquals(top(65), line.y0, 0.001f)
+        assertEquals(top(67), line.y1, 0.001f)
+    }
+
+    @Test
+    fun `a beam slants at most a staff space, from its higher note`() {
+        val line = StaffGeometry.beamLine(listOf(0f to top(60), 29f to top(72)))
+        assertEquals(top(72), line.y1, 0.001f)
+        assertEquals(StaffGeometry.LINE_GAP, line.y0 - line.y1, 0.001f)
+    }
+
+    @Test
+    fun `a beam lies flat when a middle note is the highest`() {
+        val line = StaffGeometry.beamLine(listOf(0f to top(64), 29f to top(72), 58f to top(65)))
+        assertEquals(top(72), line.y0, 0.001f)
+        assertEquals(top(72), line.y1, 0.001f)
+    }
+
+    @Test
+    fun `no beamed stem is shorter than today's and none reaches higher than its group's highest`() {
+        val places = 0..21 // c¹ to c⁴
+        val groups = places.flatMap { a -> places.map { b -> listOf(a, b) } } +
+            places.flatMap { a -> places.flatMap { b -> places.map { c -> listOf(a, b, c) } } }
+        for (group in groups) {
+            val stems = group.mapIndexed { k, position -> k * 29f to topAt(position) }
+            val line = StaffGeometry.beamLine(stems)
+            for ((x, top) in stems) assertTrue("$group at $x", line.yAt(x) <= top + 0.001f)
+            assertTrue("$group", minOf(line.y0, line.y1) >= stems.minOf { it.second } - 0.001f)
+        }
+    }
+
+    @Test
+    fun `a beamed sharp's stem stands at its head`() {
+        val tune = listOf(TuneNote(65, NoteLength.EIGHTH), TuneNote(66, NoteLength.EIGHTH))
+        val lineMarks = Bars.write(tune, TimeSignature.FOUR_FOUR)
+        val starts = lineMarks.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) }
+        val places = stepPlaces(lineMarks, starts)
+        val stems = beamStems(Bars.beams(tune, lineMarks, TimeSignature.FOUR_FOUR).single(), tune, places)
+        assertEquals(places.getValue(1).heads[0] + StaffGeometry.STEM_X, stems[1].first, 0.001f)
+        assertEquals(starts[1] + StaffGeometry.ACCIDENTAL_ROOM + StaffGeometry.HEAD_X + StaffGeometry.STEM_X, stems[1].first, 0.001f)
+        assertEquals(top(66), stems[1].second, 0.001f)
     }
 }

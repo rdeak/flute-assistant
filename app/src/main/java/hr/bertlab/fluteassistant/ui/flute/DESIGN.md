@@ -65,8 +65,27 @@ the metronome state's own, since 2026-11-10: the flute's state keeps no copy, an
 in it sets the metronome's through `openBook()`'s pulse; a bar is `beatsPerBar * 8 / noteValue` half beats of the
 flute's quarter-note beat, so 6/8 holds three quarters): `LineMark.Step` / `Breath` / `BarLine`, a
 bar line after every full bar (the last too), a note or rest that runs past one split there into
-`StepPart`s (the longest lengths that fit, a 2½-beat piece as a half and an eighth) that the staff
-ties (a note) or just splits (a rest); the tune itself is never changed.
+`StepPart`s that the staff ties (a note) or just splits (a rest); the tune itself is never changed.
+Since 2026-11-25 the pieces inside a bar follow the beat as a book writes them (spec
+`2026-11-25-held-note-over-bar-design.md`). The user had written f¹ g¹ a¹ as quick taps (eighths) and h¹ held three
+beats in 4/4, saw "three h1 with legato", and first asked for one long note over the bar line ("when user enter three
+eights and tap one long it should be reflect that one long not split in many small once it don't fit in bar"). Asked to
+judge it as a teacher, Claude answered that a bar line never runs through a note, so a note over one stays tied pieces,
+as every method book writes it, but that what the child did, one key held once, must read as one note. From true-size
+renders the user picked "3": one name per step, the book's split and beams. The rules:
+- A bar's beat groups (`Bars.beatStarts`): every click in x/4 and 2/2; in x/8 every strong or medium click
+  (`TimeSignature.accents`): 6/8 3 + 3, 7/8 2 + 2 + 3, 3/8 one group.
+- The drawn values are `DrawnLength`: the five a hold makes and the dotted quarter, which only a split draws. A hold
+  never writes one, the stored string never holds one, and `NoteLength` keeps its five entries (`ofBeats` indexes them).
+- A part off a group's start fills up to the next start with the longest values. A part on a group's start is the
+  longest value that fits, and in x/8 only one that ends inside its group or on a later start, the bar's end counting
+  as one. So the user's h¹ is eighth ⌒ half | eighth (beat 3 shows), a half on beat 2 of 4/4 stays a half, and a half
+  on the beat in 6/8 is a dotted quarter ⌒ eighth.
+- `Bars.beams` joins the eighth pieces of notes that stand one after another in one beat group: a pair a beat in x/4,
+  up to four in 2/2, a group in x/8, a tied note's pieces counted like any other. A rest, a breath, a bar line, a longer
+  piece or the group's end ends a beam, and a lone eighth keeps its flag.
+- Two 4/4 rows of the spec's table (1½ and 2½ beats from a bar's start) cannot be held as one step. They are tested as
+  what reaches a bar's start after a bar line (`BarsTest`).
 
 The stage (the user's canvas of 2026-11-02, boards `Flute*.dc.html`, then changed by the user the
 same evening) holds `TuneStaff`, with the speed knob over its top left (described after this
@@ -74,7 +93,14 @@ paragraph) and the book button under its clef (`SONGBOOK.md`): the staff and, un
 the fingering, its name (`NameRow` / `NamePill`, `StaffGeometry.NAMES_TOP`): a pill in its letter's
 colour as wide as the note's room on the staff less a 3 dp gap, the name in the first beat's room
 under the head, a grey 💤 pill for a rest, no pill for a breath, the bar line drawn through the
-names too, a note's pills tied under them. Each step is one `LazyRow` item holding its notes and
+names too. Since 2026-11-25 (the user's pick "3", above) a step has one pill across all its pieces, the bar lines it
+crosses drawn through it and the name once at its start, so one key held once reads as one note. Until then it had a
+pill per piece, tied under them. A ⌒ tie between two presses keeps its two pills and the muted arc between them.
+Eighths in one beat group are beamed (`BeamLayer`, `StaffBeams.kt`, a layer over the row like the slurs, sharing
+`RowLayer`), and a beamed piece draws no flag. The beam is 8 dp thick and hangs from the stems' tops
+(`StaffGeometry.beamLine`). It runs through the higher end's top and slants with its notes by at most a staff space,
+and lies flat at the highest top where a note between would stand above that line. So the group's highest note keeps
+its 50 dp stem, the others grow up to the beam (drawn with it), and nothing reaches higher than today's stems. Each step is one `LazyRow` item holding its notes and
 its names, so they line up and scroll as one (the user: "align note names with the notes, left to
 right"), and the held step's band covers both ("a yellow rectangle covering notes and names at the
 same time"). That replaced, the same evening, a 96 dp single-name bubble and then a separate line

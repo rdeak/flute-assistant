@@ -3,9 +3,9 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import hr.bertlab.fluteassistant.domain.flute.DrawnLength
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.LineMark
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
 import hr.bertlab.fluteassistant.domain.flute.StepPart
 import hr.bertlab.fluteassistant.domain.flute.TuneItem
 import hr.bertlab.fluteassistant.domain.flute.TuneNote
@@ -59,8 +59,8 @@ internal object StaffGeometry {
 
     /**
      * The names under the staff (the user, 2026-11-02: "align note names with the notes, left to
-     * right"): a pill per piece in the same room as its note on the staff, [NAMES_GAP] under it, so
-     * notes and names scroll as one; [TOTAL_HEIGHT] is the staff and its names together.
+     * right"): a pill per step in the same room as its notes on the staff (a pill per piece until 2026-11-25), [NAMES_GAP]
+     * under it, so notes and names scroll as one; [TOTAL_HEIGHT] is the staff and its names together.
      */
     const val NAMES_GAP = 14f
     const val NAMES_TOP = HEIGHT + NAMES_GAP
@@ -140,7 +140,7 @@ internal object StaffGeometry {
         return Fit(scale, room)
     }
 
-    /** A tie between two pills of one note: [PILL_TIE_GAP] under them, dipping [PILL_TIE_DIP]. */
+    /** The muted arc under the pills of two joined steps (a slur, a tie by ⌒): [PILL_TIE_GAP] under them, dipping [PILL_TIE_DIP]. */
     const val PILL_TIE_GAP = 4f
     const val PILL_TIE_DIP = 5f
 
@@ -318,7 +318,7 @@ internal object StaffGeometry {
     /** Space per beat, as the canvas drew it; an eighth gets a quarter's, as half of it would crowd the heads. */
     const val BEAT_WIDTH = 29f
 
-    fun slotWidth(length: NoteLength): Float = maxOf(BEAT_WIDTH * length.halfBeats / 2f, BEAT_WIDTH)
+    fun slotWidth(length: DrawnLength): Float = maxOf(BEAT_WIDTH * length.halfBeats / 2f, BEAT_WIDTH)
 
     /** A bar line's room, the line in its middle. */
     const val BAR_SLOT = 10f
@@ -456,6 +456,36 @@ internal object StaffGeometry {
 
     /** How far right of its head's centre an eighth's flag reaches: from its stem's left edge, the font's flag at its share. */
     const val FLAG_RIGHT = STEM_X - STEM_WIDTH / 2 + MusicSymbols.FLAG_WIDTH * LINE_GAP * FLAG_SHARE
+
+    /**
+     * The beam joining eighths (since 2026-11-25, the user's pick "3"; spec `2026-11-25-held-note-over-bar-design.md`):
+     * hanging [BEAM_THICKNESS] down from its line through the stems' tops, about half a staff space as in the render the
+     * user picked, and slanting at most [BEAM_MAX_SLANT] from end to end ([beamLine]).
+     */
+    const val BEAM_THICKNESS = 8f
+    const val BEAM_MAX_SLANT = LINE_GAP
+
+    /** A beam's top edge, from ([x0], [y0]) at its first stem to ([x1], [y1]) at its last, in dp. */
+    data class BeamLine(val x0: Float, val y0: Float, val x1: Float, val y1: Float) {
+        fun yAt(x: Float): Float = if (x1 == x0) y0 else y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    }
+
+    /**
+     * The beam over [stems] (each stem's x and today's top, [STEM_REACH] over its head, left to right, two or more), as a
+     * book lays it: through the higher end's top, slanting towards the other end as its notes do but by at most
+     * [BEAM_MAX_SLANT]; flat at the group's highest top where a stem between would otherwise stand above it. So the
+     * group's highest note keeps today's stem, every other stem grows up to the beam, and nothing reaches higher than
+     * today's stems do (the room over the staff, [OVERFLOW_TOP], holds).
+     */
+    fun beamLine(stems: List<Pair<Float, Float>>): BeamLine {
+        val (x0, top0) = stems.first()
+        val (x1, top1) = stems.last()
+        val slant = (top1 - top0).coerceIn(-BEAM_MAX_SLANT, BEAM_MAX_SLANT)
+        val sloped = if (top0 <= top1) BeamLine(x0, top0, x1, top0 + slant) else BeamLine(x0, top1 - slant, x1, top1)
+        if (stems.all { (x, top) -> top >= sloped.yAt(x) - 0.001f }) return sloped
+        val highest = stems.minOf { it.second }
+        return BeamLine(x0, highest, x1, highest)
+    }
 
     /** Half the length of a ledger line. */
     const val LEDGER_HALF = 14.5f

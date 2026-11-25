@@ -12,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,12 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -86,7 +85,6 @@ import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.NoteLength
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.StepPart
 import hr.bertlab.fluteassistant.domain.flute.TuneBreath
 import hr.bertlab.fluteassistant.domain.flute.TuneItem
 import hr.bertlab.fluteassistant.domain.flute.TuneNote
@@ -112,7 +110,6 @@ import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BREATH_FACE_SIZE
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BREATH_FACE_Y
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BREATH_SLOT
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.TOP_LINE_Y
-import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.slotWidth
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.Nunito
@@ -171,6 +168,9 @@ internal const val WALKING_ANIMAL_TAG = "staff_animal"
 /** A rest's 💤 in its name pill, for the tests to measure. */
 internal const val REST_SLEEP_TAG = "staff_rest_sleep"
 
+/** A step's name pill, for the tests to count and measure. */
+internal const val NAME_PILL_TAG = "staff_name_pill"
+
 /**
  * Draws [block] in the staff's own dp, at rest, with the staff drawn at [scale] and [room] over it: the staff stands
  * that much lower in its box, which is that much taller, so the released numbers hold for everything on it.
@@ -219,9 +219,10 @@ internal data class StaffInk(
  * dot on a dotted half, and as much room after it as it is long ([StaffGeometry.slotWidth]). A rest
  * is its rest symbol in ink over a grey 💤 pill; a breath the breath mark with 😮‍💨 over the
  * staff and no pill; a bar line follows every full bar, through the names too, and a note running
- * past one is drawn as heads tied under them and pills tied under those, a rest just split. The
+ * past one is drawn as heads tied under them over one pill with the bar line through it, a rest just
+ * split under its one 💤 (since 2026-11-25; its pieces follow the beat, [Bars.write]). The
  * step at [litIndex] (sounding now, waited for, or held) gets a yellow ring on every head and
- * every pill, and the one at [heldIndex], still growing under a finger, a soft yellow band across
+ * round its pill, and the one at [heldIndex], still growing under a finger, a soft yellow band across
  * its room, covering its notes and its names together. Everything is drawn [scale] times its
  * resting size (the geometry is one table in dp, so the running staff is one multiplication).
  * The staff follows the newest step and the lit one, keeping the last note before the lit one in
@@ -415,6 +416,12 @@ private fun TuneMarks(
     val notes = tune.count { it is TuneNote }
     val description = pluralStringResource(R.plurals.flute_tune_line, notes, notes)
     val lineMarks = remember(tune, signature) { Bars.write(tune, signature) }
+    // Which eighths are beamed (since 2026-11-25), and for each step which of its pieces: remembered, so each step is
+    // handed the same set and still skips on the walking animal's hops.
+    val beams = remember(tune, lineMarks, signature) { Bars.beams(tune, lineMarks, signature) }
+    val beamed = remember(beams) {
+        beams.flatMap { it.pieces }.groupBy({ it.step }, { it.piece }).mapValues { (_, pieces) -> pieces.toSet() }
+    }
     // Where each mark starts along the row, in dp at rest, from the end of the row's start padding.
     val starts = remember(lineMarks) { lineMarks.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) } }
     // The last note before the lit step (so the note just played stays in view with its mark and
@@ -483,6 +490,7 @@ private fun TuneMarks(
                             ink = ink,
                             chosen = mark.index == selectedIndex,
                             onTap = onStepTap?.let { tap -> { tap(mark.index) } },
+                            beamed = beamed[mark.index] ?: emptySet(),
                         )
                     }
                     is LineMark.Breath -> BreathMark(
@@ -496,6 +504,7 @@ private fun TuneMarks(
             }
         }
         SlurLayer(tune, lineMarks, starts, listState, joinWaiting, ink, selectedIndex)
+        BeamLayer(tune, lineMarks, starts, listState, beams, ink)
         if (animal != null && animalX != null) WalkingAnimal(animal, animalX, starts, listState)
     }
 }
@@ -602,6 +611,7 @@ private fun StaffStep(
     ink: StaffInk,
     chosen: Boolean = false,
     onTap: (() -> Unit)? = null,
+    beamed: Set<Int> = emptySet(),
 ) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
@@ -639,67 +649,56 @@ private fun StaffStep(
             )
             .drawBehind {
                 atStaff(s, room) {
-                    drawStep(item, step, layout, lit, growing, ink)
+                    drawStep(item, step, layout, lit, growing, ink, beamed)
                 }
             },
     ) {
-        NameRow(item, step.parts, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room) * s).dp))
+        NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room) * s).dp))
         MarkRow(mark, heard, heardNow, pitch, waiting, Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room) * s).dp))
     }
 }
 
 /**
- * The names of one step under its notes: a pill per piece in its letter's colour, as wide as the
- * piece's room on the staff less [StaffGeometry.PILL_GAP], the name under the head (in the first
- * beat's room of a longer pill); a grey 💤 pill for a rest; the bar line it crosses; a note's
- * pills tied under them.
+ * The name of one step under its notes: one pill (since 2026-11-25, the user's pick "3": one key held once reads as one
+ * note), as wide as the step's room on the staff less [StaffGeometry.PILL_GAP], its sign's room and the bar lines it
+ * crosses included, in its letter's colour, with the name under the first head (in the first beat's room); a grey 💤 pill
+ * for a rest; each bar line the step crosses drawn through the pill. Until then a pill per piece, tied under them.
  */
 @Composable
-private fun NameRow(item: TuneItem, parts: List<StepPart>, lit: Boolean, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier) {
+private fun NameRow(item: TuneItem, lit: Boolean, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier) {
     val s = LocalStaffScale.current
-    val colors = FluteTheme.colors
-    val tied = item is TuneNote && parts.count { it is StepPart.Length } > 1
-    Row(
-        modifier = modifier
-            .height((StaffGeometry.PILL_HEIGHT * s).dp)
-            .then(if (tied) Modifier.drawBehind { scale(density * s, pivot = Offset.Zero) { drawPillTies(layout.pills, colors.mutedText) } } else Modifier),
-    ) {
-        val first = parts.indexOfFirst { it is StepPart.Length }
-        for ((at, part) in parts.withIndex()) {
-            // The first pill is as much wider as the sign's room, so the name with its sign fits under sign and head.
-            val extra = if (at == first) layout.signRoom else 0f
-            when (part) {
-                is StepPart.Length -> Box(Modifier.width(((slotWidth(part.length) + extra) * s).dp).fillMaxHeight()) {
-                    NamePill(item, part.length, lit, Modifier.padding(start = (StaffGeometry.PILL_GAP / 2 * s).dp), extra)
-                }
-                LineMark.BarLine -> Box(Modifier.width((BAR_SLOT * s).dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    PillBarLine()
-                }
-            }
-        }
+    Box(modifier = modifier.height((StaffGeometry.PILL_HEIGHT * s).dp)) {
+        NamePill(item, layout, lit, Modifier.padding(start = (StaffGeometry.PILL_GAP / 2 * s).dp))
     }
 }
 
-/** One pill: the note's name in its letter's colour, or 💤 on grey for a rest. */
+/** A step's one pill: the note's name in its letter's colour, or 💤 on grey for a rest, and the bar lines it crosses. */
 @Composable
-private fun NamePill(item: TuneItem, length: NoteLength, lit: Boolean, modifier: Modifier = Modifier, extra: Float = 0f) {
+private fun NamePill(item: TuneItem, layout: StaffGeometry.StepLayout, lit: Boolean, modifier: Modifier = Modifier) {
     val s = LocalStaffScale.current
     val colors = FluteTheme.colors
     val shape = RoundedCornerShape((StaffGeometry.PILL_RADIUS * s).dp)
     val fill = (item as? TuneNote)?.let { noteColor(it.midi) } ?: colors.track
+    val barColor = colors.text
     Box(
         modifier = modifier
-            .size(((slotWidth(length) + extra - StaffGeometry.PILL_GAP) * s).dp, (StaffGeometry.PILL_HEIGHT * s).dp)
+            .size(((layout.width - StaffGeometry.PILL_GAP) * s).dp, (StaffGeometry.PILL_HEIGHT * s).dp)
+            .testTag(NAME_PILL_TAG)
             .drawBehind { if (lit) drawPillRing(s) }
             .clip(shape)
             .background(fill)
+            // Over the outline, as the bar line between two steps runs through the names (the render the user picked).
+            .drawWithContent {
+                drawContent()
+                for (bar in layout.bars) drawPillBarLine((bar - StaffGeometry.PILL_GAP / 2) * s * density, barColor)
+            }
             .border(OutlineWidth, colors.outline, shape),
     ) {
         // The name stands in the first beat's room, under the head; a longer pill runs on after it.
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .width(((StaffGeometry.BEAT_WIDTH + extra - StaffGeometry.PILL_GAP) * s).dp)
+                .width(((StaffGeometry.BEAT_WIDTH + layout.signRoom - StaffGeometry.PILL_GAP) * s).dp)
                 .fillMaxHeight()
                 .padding(horizontal = OutlineWidth), // inside the outline, so the octave figure never meets it
         ) {
@@ -718,14 +717,23 @@ private fun NamePill(item: TuneItem, length: NoteLength, lit: Boolean, modifier:
     }
 }
 
+/** A bar line through a step's pill, centred at [x] px from its left: as [PillBarLine] draws one between two steps. */
+private fun DrawScope.drawPillBarLine(x: Float, color: Color) {
+    val width = PillBarLineWidth.toPx()
+    drawRoundRect(color, topLeft = Offset(x - width / 2, 0f), size = Size(width, size.height), cornerRadius = CornerRadius(width / 2))
+}
+
+/** A bar line's width through the names. */
+private val PillBarLineWidth = 3.dp
+
 /** A bar line through the names, as tall as a pill, in the text colour like the staff's. */
 @Composable
 private fun PillBarLine() {
     val s = LocalStaffScale.current
     Box(
         modifier = Modifier
-            .size(3.dp, (StaffGeometry.PILL_HEIGHT * s).dp)
-            .clip(RoundedCornerShape(1.5.dp))
+            .size(PillBarLineWidth, (StaffGeometry.PILL_HEIGHT * s).dp)
+            .clip(RoundedCornerShape(PillBarLineWidth / 2))
             .background(FluteTheme.colors.text),
     )
 }
@@ -741,12 +749,6 @@ private fun DrawScope.drawPillRing(s: Float) {
         cornerRadius = CornerRadius((StaffGeometry.PILL_RADIUS * s).dp.toPx() + outset),
         style = Stroke(stroke),
     )
-}
-
-/** The ties between the pills of one note, in dp: an arc under them from each pill's middle ([pills]) to the next one's. */
-private fun DrawScope.drawPillTies(pills: List<Float>, color: Color) {
-    val top = StaffGeometry.PILL_HEIGHT + StaffGeometry.PILL_TIE_GAP
-    for ((from, to) in pills.zipWithNext()) drawPath(pillArcPath(from, to, top), color, style = Stroke(2f, cap = StrokeCap.Round))
 }
 
 /** A bar line across the staff, and through the names under it. */

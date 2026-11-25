@@ -10,8 +10,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   C4 to C7 since 2026-11-18, and the note a letter key writes in the chosen octave, `inOctave`), `Tune` (lengths, the
   stored string, `playSteps` for Play), `TuneWriter` (a key held makes a note: growth at the writing pace, the rejoin
   window, the cap, breath, the join, the sign, erase, the step chosen on the staff; which key drops a waiting join or sign is its rule too, it says what
-  it dropped, `TuneWriter.Dropped`, and the view model only shows and logs that), `Bars` (how the staff writes bars, ties and
-  signs), `Joins` (runs of
+  it dropped, `TuneWriter.Dropped`, and the view model only shows and logs that), `Bars` (how the staff writes bars, ties,
+  signs, the split by the beat with its drawn-only dotted quarter, `DrawnLength`, and the beams, since 2026-11-25), `Joins` (runs of
   joined notes: the arcs, and what Listen to me hears as one note), `TuneCheck` and `ListenRun` ("Your
   turn"; what the screen shows of one is `Listening`, in `Listening.kt`), `Songbook`.
 - `domain/listen/`: what the microphone's frames become (`NoteOnsetTracker`, `HearingTracker`,
