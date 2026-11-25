@@ -3,33 +3,62 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import hr.bertlab.fluteassistant.ui.AppTab
+import hr.bertlab.fluteassistant.ui.tabPillTag
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
+/** A box is rounded to whole pixels, and a layer's scale to less. */
+private val ROUNDING = 1.dp
+
 /**
- * A tab's word, in the bar or the rail, is whole and inside its tab (moved from `SideRailTest` on 2026-11-17, when the
- * bar got five tabs). A word cut short still reads as displayed, so this asks the word's own layout. It also asks that
- * the word stands inside its tab: a large emoji over it can push it onto the tab's edge, where the outline and the
- * rounded clip cut it off although its own layout is whole.
+ * A tab, on the bar or the rail, fits its cell (moved from `SideRailTest` on 2026-11-17 as `assertWholeWord`, when the
+ * bar got five tabs; since 2026-11-25 it also holds the open tab's pill). A word cut short still reads as displayed, so
+ * this asks the word's own layout. The word stands inside its cell and under the pill, the yellow behind the open tab's
+ * picture, which every tab lays out, open or not; the pill stands inside the cell and its picture inside it, as drawn
+ * (`boundsInRoot`, which counts the layer a short cell draws them smaller with). Until 2026-11-25 the pill was the whole
+ * cell, outlined, and the longest word ran into its rounded corners ("Metronom"); the user's pick B put the yellow
+ * around the picture only.
  */
-fun SemanticsNodeInteractionsProvider.assertWholeWord(word: String, case: String = "") {
+fun SemanticsNodeInteractionsProvider.assertTabFits(tab: AppTab, word: String, case: String = "") {
     val node = onNodeWithText(word, useUnmergedTree = true).assertIsDisplayed()
     val layouts = mutableListOf<TextLayoutResult>()
     node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
     assertFalse("$case$word is cut short", layouts.single().hasVisualOverflow)
-    val tab = onNodeWithText(word).getUnclippedBoundsInRoot()
+    val cell = onNodeWithText(word).getUnclippedBoundsInRoot()
     val text = node.getUnclippedBoundsInRoot()
-    // The open tab's outline is drawn over the edge of its content, so the word must also stay clear of that.
-    assertTrue("$case$word starts at ${text.top}, its tab's outline ends at ${tab.top + OutlineWidth}", text.top >= tab.top + OutlineWidth - 1.dp)
-    assertTrue("$case$word ends at ${text.bottom}, its tab's outline starts at ${tab.bottom - OutlineWidth}", text.bottom <= tab.bottom - OutlineWidth + 1.dp)
-    assertTrue("$case$word starts at ${text.left}, its tab's outline ends at ${tab.left + OutlineWidth}", text.left >= tab.left + OutlineWidth - 1.dp)
-    assertTrue("$case$word ends at ${text.right}, its tab's outline starts at ${tab.right - OutlineWidth}", text.right <= tab.right - OutlineWidth + 1.dp)
+    val pillNode = onNodeWithTag(tabPillTag(tab), useUnmergedTree = true)
+    val pill = drawn(pillNode.fetchSemanticsNode())
+    assertInside("$case$word", text, "its cell", cell)
+    assertInside("$case$word's pill", pill, "its cell", cell)
+    // Both as drawn: the picture is measured at its own size and drawn to its pill's scale, unclipped (its hop rises
+    // over the pill), so a pill too small for its picture shows here, where a pill that sized its picture never could.
+    assertInside("$case$word's picture", drawn(pillNode.onChildren()[0].fetchSemanticsNode()), "its pill", pill)
+    assertTrue("$case$word starts at ${text.top}, its pill ends at ${pill.bottom}", text.top >= pill.bottom - ROUNDING)
+}
+
+private fun assertInside(what: String, box: DpRect, where: String, room: DpRect) {
+    assertTrue("$what starts at ${box.left}, $where at ${room.left}", box.left >= room.left - ROUNDING)
+    assertTrue("$what ends at ${box.right}, $where at ${room.right}", box.right <= room.right + ROUNDING)
+    assertTrue("$what's top is ${box.top}, $where's ${room.top}", box.top >= room.top - ROUNDING)
+    assertTrue("$what's bottom is ${box.bottom}, $where's ${room.bottom}", box.bottom <= room.bottom + ROUNDING)
+}
+
+/** [node]'s box as it is drawn, in dp. */
+private fun drawn(node: SemanticsNode): DpRect {
+    val box: Rect = node.boundsInRoot
+    return with(node.layoutInfo.density) { DpRect(box.left.toDp(), box.top.toDp(), box.right.toDp(), box.bottom.toDp()) }
 }

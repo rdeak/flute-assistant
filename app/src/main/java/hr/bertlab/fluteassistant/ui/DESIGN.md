@@ -22,9 +22,29 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   sits beside it as the tab the speed knob opens; before that the order was just the build order,
   never a decision; Play screenshots follow the same order; the fingering chart came last on 2026-11-17, a
   teacher's ask, so the four a child knew stayed where they were). With five the bar's cells are 73 dp wide on a
-  412 dp phone and 62 on a 360 one: its emoji (28), its word (14, growing to 1.3 times at most) and the word's
-  floor (9) are in dp and its line height relative, the rail's rules, as a floor of 10 sp cut "Metronome" at
-  360 dp and at a little larger text. All ViewModels are
+  412 dp phone and 62 on a 360 one: its emoji (26, 28 until 2026-11-25), its word (14, growing to 1.3 times at most)
+  and the word's floor (9) are in dp and its line height relative, the rail's rules, as a floor of 10 sp cut
+  "Metronome" at 360 dp and at a little larger text. The open tab's yellow and its ink outline stand around its emoji
+  only, a 60 x 40 dp pill with round ends, the word 3 dp under it in the same ink as every tab's and at the same size
+  where its cell has room: on the user's phone (412 dp) all five Croatian words, `TabBarTest`; English "Metronome" is
+  a tenth smaller there, and a 360 dp phone shrinks both long words, as a word's size gives way to its cell (since
+  2026-11-25, the user's pick B from true-size renders of the app's own code: "go with b"). Until then the whole cell
+  was the pill, the word stood low in it where the 22 dp corners curve in, and the longest word ran into the outline:
+  "Metronom" on a 412 dp phone, "Metronome", and at large text any word grown to fill its cell (the user: "metronom
+  in croatian looks different when selected than all other tabs"). A first fix that day gave the word 10 dp either
+  side and a floor of 8; it cleared the corners but drew Metronom smaller than the rest ("I don't like how metronom
+  look now"), and no room, floor and corner kept every word full size (a throwaway probe over the three). The
+  options shown were A (tabs closer, corners 18: Metronom full size but under 1 dp from the outline), B and C (every
+  word 12.5). Every tab lays its pill out, open or not, so opening one moves nothing; the press shows on the pill, the
+  whole cell is the button. The pill is laid out at the size it is drawn, so its outline is 3 dp on a short window too, no wider than its cell
+  (320 dp phones), and its emoji is drawn to fit it, never squeezed (`drawnToFit`; the JVM's emoji stand taller than
+  the pill); a press shows on the pill from its centre (`showPressesOnPill`). The pill stays still while the drum hops, and does not clip it: the 8 dp hop lifts the
+  drum over the pill's top, where a clip cut its sticks off in the first renders (`the_drum_hops_whole_out_of_its_pill`). On
+  the rail it hops 5 dp (`RailHop`): with the bar's 8 its sticks reached the letters of the tab above on the short
+  rail (`the_drum_at_the_top_of_its_hop_stays_under_the_word_above_*`). `assertTabFits` holds a tab: its word whole, inside the cell and under the pill, the pill
+  inside the cell, the emoji inside the pill. `TabBarTest` hosts the bar at its own height, as the Scaffold does (a
+  host that stretched its cells to 78 dp had hidden the corners), and reports every miss at once. The JVM's fonts
+  are not a phone's: the emulator judges a size. All ViewModels are
   Activity-scoped so state and playback survive tab switches and that re-creation; a turn of the
   phone re-creates nothing (`configChanges` in the manifest, "Sideways" below);
   the one exception is the game's round, which the tab bar resets (`NotesViewModel.resetRound`)
@@ -53,8 +73,8 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   AppCompat's night mode, which would re-create the Activity and stop a playing tune. `SystemBarsFollowTheme`
   (`ui/common/SystemBars.kt`) calls `enableEdgeToEdge` again with the app's answer, so the phone's bar icons
   match the app and not the phone. The rail has no theme switch: the short rail (360 dp) has no spare height
-  (another 38 dp button would take the tabs from about 60 to 49 dp, and at large text the words would stand on
-  the open tab's outline), and sideways is for playing, not settings; a child turns the phone upright to
+  (another 38 dp button would take the tabs from about 60 to 49 dp, and at large text the words would be squeezed
+  under the pills; until 2026-11-25 onto the open tab's outline), and sideways is for playing, not settings; a child turns the phone upright to
   change it. `ThemeSwitchTest` covers the button and its place before the flag.
 - Each screen is split into a stateful `MetronomeScreen` / `TunerScreen` / `NotesScreen` /
   `FluteScreen` (ViewModel, permissions, lifecycle) and a stateless `MetronomeContent` /
@@ -177,8 +197,8 @@ the tuner and the flute's Your turn must read from arm's length and need no tap 
   and border) although the border takes no layout room, so the real inset is 32: upright's `FitsHeight`
   counts the same 38, and the spare 6 dp gives c3's stem its room.
 - **The frame.** `SideRail` replaces `TitleBar` and `TabBar`: from the top the logo (`CreditsLogo`, its
-  long press opens the credits), the five tabs as emoji over word in `AppTab` order with the open one a
-  yellow pill (`TabItem`, shared with the tab bar), and the flag (`AppLanguageSwitch`). It never
+  long press opens the credits), the five tabs as emoji over word in `AppTab` order with the open one's
+  emoji in a yellow pill (`TabItem`, shared with the tab bar; the whole tab was the pill until 2026-11-25), and the flag (`AppLanguageSwitch`). It never
   rearranges, not even when a tune starts. The drum hops on every beat as in the tab bar, and a screen
   reader still hears "Playing". There is no title: the yellow tab says which is open, and a screen reader
   hears it as the selected tab. The rail's words may shrink to 7 dp (the bar's floor is 9 dp) because
@@ -190,15 +210,16 @@ the tuner and the flute's Your turn must read from arm's length and need no tap 
   short rail's emoji is 20 dp at the most and its word does not grow (`RailLookShort`, `wordGrowth` 1.0), the taller
   rail's emoji is 24 at the most and its word grows to 1.1 times (`RailLook`), the most `SideRailTest` passed with at
   twice the text. Each tab fits its emoji to its own cell (`TabItem`, since the review of 2026-11-17): it measures
-  its word, which keeps its size, and draws the emoji in what the word and the outline leave, through a layer's
-  scale, down to 0.6 of its size (12 dp of the 20), so the word keeps clear of the outline at any height. An emoji's
+  its word, which keeps its size, and draws the emoji in what the word leaves (in its pill since 2026-11-25: 52 x 36
+  dp on the taller rail, 46 x 30 on the short one, both drawn smaller together), through a layer's scale, down to 0.6
+  of its size (12 dp of the 20), so the word keeps clear of the pill at any height. An emoji's
   line is about 1.37 times its size on a phone (the emulator, 2026-11-17), and so the 360 dp rail draws its emoji at
-  about 19 dp and the 411 dp rail at about 23.5; a window shorter than the rail was drawn for (a phone on its side
+  about 19 dp and the 411 dp rail at about 23.5 (`SideRailTest` holds nine tenths and nineteen twentieths); a window shorter than the rail was drawn for (a phone on its side
   with the display size set larger, about 320 dp) draws it smaller still. Until then the rail worked the cell's
   height out by hand from its paddings and gaps, counted an emoji's line as 1.2 times its size and the cell's other
   needs as 24 dp (`RailCellRoom`), and cut the size to a whole number of sp: the documents said 20 at 360, the rail
   drew 19, and five tabs' numbers would have had to be searched again for a sixth. The bar's tabs fit themselves the
-  same way, though its 66 dp never asks them to. The language list
+  same way; at twice the text its 66 dp are just enough (40 for the pill, 3, and the grown word's 22.75). The language list
   opens beside the rail (`LanguageSwitch.listOffset`): above the flag it would cover the tabs. A camera
   cutout: the rail's background runs under the one on its side and its contents stand clear, and the tab's
   box clears the one on the other (`EndCutout`); sideways `Scaffold` gets `WindowInsets.systemBars` rather

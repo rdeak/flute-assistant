@@ -72,6 +72,13 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   where that is too little, so the rail's emoji sizes are the most and not what a 360 dp rail shows (about 19 of the
   20). Do not work a cell's height out from the bar's paddings again, or guess a line's height: a line is as tall as
   its font makes it, not its `lineHeight` (an emoji's is about 1.37 times its size, where the rail counted 1.2).
+  The open tab's yellow and outline stand around its emoji only, a pill (`TabLook.pill`), the word under it (the
+  user's pick B of 2026-11-25, after "Metronom" ran into a whole-cell pill's rounded corners and a fix that drew it
+  smaller was turned down): do not put a word inside an outline again, or give a word less room to clear one. On the
+  user's phone (412 dp) the five Croatian words are one size (`TabBarTest`); where a cell is narrow for a word it still
+  gives way (English "Metronome" a tenth at 412, both long words at 360). Every tab lays its pill out, open or not, so opening one moves nothing (`TabBarTest`). `assertTabFits`
+  holds word, pill and emoji; `TabBarTest` hosts the bar at its own height, as the Scaffold does (a stretching host
+  hid the bug), and the JVM's fonts pass what the emulator does not, so a change to a tab's sizes is checked there.
 - **One order** (the user, 2026-11-18: "idea is to make all tabs and views with same structure or order of
   elements"). Upright, a tab reads from the top: its choice pills, the line of words saying what to do, the buttons,
   then the card with the content. The tuner: Which?/Tune, its one line, then its card with the window and the flute
