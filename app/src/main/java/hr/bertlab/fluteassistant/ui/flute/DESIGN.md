@@ -31,9 +31,9 @@ grouped the state; the behaviour described below did not change):
 `TuneRest(length)` and `TuneBreath` (both since 2026-11-02: a rest is a silence the child holds
 the rest key for, a breath only a sign for the player, no sound and no time), at most `MAX_NOTES`
 (200, rests and breaths included). Since the canvas of 2026-10-24 a note's `NoteLength` (and a rest's) is how long its key was held,
-snapped to the writing pace (below; the metronome tab's tempo until 2026-11-17): the nearest of an eighth, a quarter,
-a half, a dotted half and a whole
-note (`NoteLength.ofBeats`, split halfway: ¾, 1½, 2½, 3½ beats; longer stays a whole note).
+snapped to the writing pace (below; the metronome tab's tempo until 2026-11-17): the nearest of a sixteenth (since
+2026-11-25, "Sixteenths and ties drawn as one note" below), an eighth, a quarter, a half, a dotted half and a whole
+note (`NoteLength.ofBeats`, split halfway: ⅜, ¾, 1½, 2½, 3½ beats; longer stays a whole note).
 Lengths are kept in beats, so the tempo applies only at playback and changing it later keeps
 the rhythm. A hold is counted at the writing pace, `TuneWriter.WRITING_PULSE` (`WRITING_BPM`): 130 quarter notes a
 minute whatever the speed knob and the time signature say, so a quarter is about 460 ms of holding and a whole note
@@ -87,6 +87,39 @@ renders the user picked "3": one name per step, the book's split and beams. The 
 - Two 4/4 rows of the spec's table (1½ and 2½ beats from a bar's start) cannot be held as one step. They are tested as
   what reaches a bar's start after a bar line (`BarsTest`).
 
+Sixteenths and ties drawn as one note (2026-11-25; spec `docs/superpowers/specs/2026-11-25-flute-sixteenths-design.md`,
+plan `docs/superpowers/plans/2026-11-25-flute-sixteenths.md`, both local; ledger and renders in
+`.superpowers/sdd/2026-11-25-flute-sixteenths/`). The child's teacher asked for sixteenths. Of a quick tap writing one (A)
+and sixteenths only from an imported page (B), the user picked A: the one rule stays, a length is how long the key was
+held, and the sixteenth/eighth line is ⅜ of a beat at the writing pace, 174 ms (a plain phone tap, about 100 ms, is now a
+sixteenth; an eighth needs a short press; move the line only from a phone test). On approving, the user added that the
+next change converts note writing to MusicXML ("don't reinvent wheel with writings"), meaning standards ("aligning with
+standards so it can produce and consumes music xml files"), and that "all drawing should follow official book approach":
+so the model counts in sixteenths (MusicXML's divisions of four to the quarter), the drawn values are MusicXML's note
+types with a dot, and the beams are written per level as MusicXML's `BeamValue`s; the staff stays the app's own drawing.
+- The stored string keeps half beats; a sixteenth is an eighth's value with a last field `16` (`60:1:16`, `60:1:s:16`,
+  `r:1:16`): every string written before reads and saves byte for byte, an older build reads a sixteenth as an eighth,
+  and a held time in ms from before lengths were snapped never becomes a sixteenth.
+- The split by the beat keeps the book's inner pulse: a piece starting on an odd sixteenth first fills to the next
+  quarter beat in x/4 and 2/2 (a sixteenth then a quarter: dotted eighth ⌒ sixteenth), or to the next eighth in x/8;
+  pieces on the eighth grid split as before, so a tune without sixteenths draws exactly as on 2026-11-25 morning.
+- The first beam joins every note piece shorter than a quarter in a beat group; the second joins neighbouring sixteenths
+  inside a quarter beat (x/4, 2/2) or a group (x/8); a lone sixteenth in a beam gets a hook one head wide, forward at the
+  beam's start, backward at its end, and in between forward on an eighth and backward off it. It hangs a quarter staff
+  space under the first (Bravura's beam spacing). A lone sixteenth has two flags; its rest is its own sign.
+- Your turn's rules are unchanged; a measurement on the synthesized flute (`SixteenthsHearingTest`, table in the ledger)
+  hears eight sixteenths in full at the snail's, the turtle's and the duck's slowest speeds (40, 60, 80), and tongued on
+  changing notes at the rabbit's (100), which a test pins; the table also shows each band's fastest speed; slurred or
+  repeated at the rabbit's and anything at the cheetah's are not: that is the user's to decide on.
+- After the builder check showed that a dotted eighth on the beat could only be written as eighth ⌒ sixteenth, the user
+  said "follow book approach for every note": a tie run, the same note joined by ⌒ one press after another
+  (`Joins.tieRun`), is written as one `LineMark.Step` covering its steps (`last`), its length all of theirs, split as one
+  hold is: eighth ⌒ sixteenth a dotted eighth, quarter ⌒ eighth a dotted quarter, quarter ⌒ quarter on the beat a half,
+  half ⌒ half a whole, a run over a bar line tied pieces with the bar line through its one pill; its sign once. It is
+  lit, held, waited on, marked and read out as one ("C4, 1 and a half beats"). Then "acts as one note": a tap chooses
+  it by its first step, a key, 💤 or 😮‍💨 replaces it whole, 🧽 erases it whole, a tap sounds its whole length. This
+  replaced the rule of the morning that a tie between two presses keeps its two pills.
+
 The stage (the user's canvas of 2026-11-02, boards `Flute*.dc.html`, then changed by the user the
 same evening) holds `TuneStaff`, with the speed knob over its top left (described after this
 paragraph) and the book button under its clef (`SONGBOOK.md`): the staff and, under each note in the place the canvas gave
@@ -95,7 +128,9 @@ colour as wide as the note's room on the staff less a 3 dp gap, the name in the 
 under the head, a grey 💤 pill for a rest, no pill for a breath, the bar line drawn through the
 names too. Since 2026-11-25 (the user's pick "3", above) a step has one pill across all its pieces, the bar lines it
 crosses drawn through it and the name once at its start, so one key held once reads as one note. Until then it had a
-pill per piece, tied under them. A ⌒ tie between two presses keeps its two pills and the muted arc between them.
+pill per piece, tied under them. A ⌒ tie between two presses kept its two pills and the muted arc between them until
+the evening of the same day; since then it is the one note its run is written as, one pill ("Sixteenths and ties drawn
+as one note" above).
 Eighths in one beat group are beamed (`BeamLayer`, `StaffBeams.kt`, a layer over the row like the slurs, sharing
 `RowLayer`), and a beamed piece draws no flag. The beam is 8 dp thick and hangs from the stems' tops
 (`StaffGeometry.beamLine`). It runs through the higher end's top and slants with its notes by at most a staff space,
@@ -117,11 +152,11 @@ then a `LazyRow` of the `Bars.write` marks, each a `Spacer` that draws itself in
 `drawBehind` (a step's width is its pieces' `slotWidth`, 29 dp a beat; a bar line 10, a breath 18). Each note is drawn as printed music draws it, since
 2026-11-24 in the music font's symbols (`ui/common/MusicSymbols`; spec `2026-11-24-flute-staff-music-symbols-design.md`,
 the user's pick A2): ink as a book prints it, the letter's colour only in the heads (the user's call of 2026-11-02, "same
-colour as the note name, shape by the rules", kept in the heads). A filled head (eighth, quarter) is the letter's colour
+colour as the note name, shape by the rules", kept in the heads). A filled head (sixteenth, eighth, dotted eighth, quarter, dotted quarter) is the letter's colour
 with a thin ink edge so a yellow e¹ stays visible on white and on the yellow ring; an open head (half, dotted half, whole)
 is ink with its hollow in the letter's colour, and on a lit or chosen step its ring takes the dark ink a bright fill takes
 (`InkOnFill`) in both themes, as a lit rest does; no letter in a head (the line under it names the note); a stem, an
-eighth's flag, a dotted half's dot (moved up off a line), the ties and the rests in ink; no stem for a whole note; a rest
+eighth's flag, the dotted quarter's and the dotted half's dot (moved up off a line), the beams, the ties and the rests in ink; no stem for a whole note; a rest
 over its grey 💤 pill. (Until 2026-11-24 the heads were tilted ovals and the stem, flag, dot and tie were in the note's
 colour, the rests in `mutedText`.) a breath the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
 band across its room, and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
@@ -161,7 +196,7 @@ a dark mode, text size or display size change in the phone's settings). `FluteVi
 and closes it in `leaveTab()` (`FluteScreen`'s `LifecycleStartEffect`, so the first press is
 never late and nothing plays off screen; a turn of the phone does neither, and Home or another tab
 still logs `flute.stop reason=leave` for a tune that was running); `onKeyPressed(midi)` sounds the key at once
-and appends it as an eighth (not at the cap, where it only sounds), then grows
+and appends it as a sixteenth (an eighth until 2026-11-25; not at the cap, where it only sounds), then grows
 it while the key stays down at `Tune.growAtMs` (the step's length in `tune`,
 which the staff shows); `onKeyReleased(midi)` silences it and records the length the hold made from
 `MonotonicClock` (`Tune.lengthOf`, the same rule, so the note never changes at lift-off), ignored
@@ -712,7 +747,8 @@ dashed arc running on from the note; the next note pressed is `TuneNote.joined`.
 cancels and erases nothing), Play, Listen to me, the book, the speed panel and leaving the tab cancel it
 (`flute.join_cancel`); with nothing to join from (an empty tune, after a rest or a breath, the cap) the key is faded. A
 join to the same note is a tie, drawn as a tie at a bar line is and played as one sound, so a dotted quarter can be
-written as a quarter tied to an eighth. Play drops the gap before a joined note and glides into it
+written as a quarter tied to an eighth (since 2026-11-25 drawn as the dotted quarter itself: "Sixteenths and ties drawn
+as one note"). Play drops the gap before a joined note and glides into it
 (`FluteTonePlayer.glide`: the pitch moves phase-continuous, the level held); a key pressed over a held key keeps its
 short dip, since a smooth change there would sound joined without being written joined. The staff draws every arc in
 one layer over the row (`SlurLayer`), placed from the row's layout as the walking animal is; a slur passes under the
@@ -728,7 +764,7 @@ into 0.28 and ✂️; `ListenPathTest`, "a softer joined note after a breath-siz
 logs it (`stopDrop`). A length sign wins the mark over ✂️ and ✂️ over an arrow. The line ranks under ✋ and under the live pitch line while the note sounds, over the marked arrow,
 "Too short" and "Check your fingers". A tie, or a slur to the same letter in another octave (Listen to me hears a letter
 in any octave, so not that step), is one note (`Joins.lastHeardWith`): walked across all its notes on their clicks, the
-animal stepping onto the second (`Joins.placeOf`, which `animalX` draws), its length theirs together, both pills the same mark, no ✂️ inside it (a
+animal stepping onto the second (`Joins.placeOf`, which `animalX` draws), its length theirs together, its steps the same mark (since 2026-11-25 a tie is one note on the staff, with one pill and the mark once), no ✂️ inside it (a
 breath dips like a tongue), never ✋ when it ends the tune. An octave slur broken by a real gap after its first note
 sounded its own length is not "too short" on two notes held their length (the final review): its first note earns its
 own mark and the later one ✂️ with the join line (`ListenRun.breakSlur`, `TuneCheck.earnBroken`), a gap being a tongue;
@@ -847,7 +883,9 @@ recommendation"). Tests: `FluteNotesTest`, `TuneWriterTest`, `FluteUiStateTest`,
 `StaffGeometryTest`, `SidewaysGeometryTest`, `TabletGeometryTest`, `FluteScreenTest`, `FluteSidewaysTest`, and
 `ListenPathTest` (three h³ heard as the same notes two octaves down).
 
-Changing a note (2026-11-24; spec `docs/superpowers/specs/2026-11-24-flute-edit-a-note-design.md`, plan
+Changing a note (2026-11-24; since 2026-11-25 a tie run drawn as one note is chosen, changed and erased whole, and a
+tap sounds its whole length: "Sixteenths and ties drawn as one note" above; spec
+`docs/superpowers/specs/2026-11-24-flute-edit-a-note-design.md`, plan
 `docs/superpowers/plans/2026-11-24-flute-edit-a-note.md`, both local; the look from
 `.superpowers/brainstorm/63487-1795518129/content/selection-look.html`). It came out of a brainstorm about reading a
 photo of a page into a book (feedback: songs are long and typing them note by note is tedious); the camera is parked,

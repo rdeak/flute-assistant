@@ -82,7 +82,7 @@ import hr.bertlab.fluteassistant.domain.flute.Bars
 import hr.bertlab.fluteassistant.domain.flute.Joins
 import hr.bertlab.fluteassistant.domain.flute.LineMark
 import hr.bertlab.fluteassistant.domain.flute.Listening
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
+import hr.bertlab.fluteassistant.domain.flute.sixteenths
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.TuneBreath
@@ -133,8 +133,8 @@ const val RunningStaffScale = 4f / 3f
 fun tuneStaffHeight(scale: Float, room: Float = 0f): Dp = ((StaffGeometry.TOTAL_HEIGHT + room) * scale).dp
 
 /**
- * The knob's animal while the tune runs: over which step it stands and how many half beats into it
- * ([halfBeat], the last click's place: in Play the tune's, in Your turn the walk's along the note
+ * The knob's animal while the tune runs: over which step it stands and how many sixteenths into it
+ * ([sixteenth], the last click's place: in Play the tune's, in Your turn the walk's along the note
  * the child plays, 0 while it waits at a head), which animal, its hop ([flash], 1 just after a beat
  * or a landing), and whether it waits for the child to play that step (Your turn) or runs with the
  * tune (Play).
@@ -144,7 +144,7 @@ data class StaffAnimal(
     val emoji: String,
     val flash: () -> Float,
     val waiting: Boolean,
-    val halfBeat: Int = 0,
+    val sixteenth: Int = 0,
 )
 
 /** The rest key's sign, and a rest's name pill. */
@@ -214,9 +214,11 @@ internal data class StaffInk(
  * them, written in bars of [timeSignature] by [Bars.write]. Every symbol is the music font's
  * (since 2026-11-24, `ui/common/MusicSymbols`), in ink as a book prints it with the letter's colour
  * only in the heads (the user's pick A2): each note at its true height, a filled head in its
- * letter's colour from an eighth to a quarter, an open head in ink with its hollow coloured from a
- * half note up, a stem up on its right, ledger lines where it needs them, a flag on an eighth and a
- * dot on a dotted half, and as much room after it as it is long ([StaffGeometry.slotWidth]). A rest
+ * letter's colour from a sixteenth to a dotted quarter, an open head in ink with its hollow coloured from a
+ * half note up, a stem up on its right, ledger lines where it needs them, a flag on an eighth (two on a sixteenth)
+ * alone in its beat group and a beam over the pieces shorter than a quarter that share one, a second beam or a hook
+ * over sixteenths ([Bars.beams]), a dot on a dotted value, and as much room after it as it is long
+ * ([StaffGeometry.slotWidth]); a note tied by ⌒ to the same note is drawn with it as one (since 2026-11-25). A rest
  * is its rest symbol in ink over a grey 💤 pill; a breath the breath mark with 😮‍💨 over the
  * staff and no pill; a bar line follows every full bar, through the names too, and a note running
  * past one is drawn as heads tied under them over one pill with the bar line through it, a rest just
@@ -413,27 +415,31 @@ private fun TuneMarks(
     onStepTap: ((Int) -> Unit)?,
 ) {
     val s = LocalStaffScale.current
-    val notes = tune.count { it is TuneNote }
-    val description = pluralStringResource(R.plurals.flute_tune_line, notes, notes)
     val lineMarks = remember(tune, signature) { Bars.write(tune, signature) }
-    // Which eighths are beamed (since 2026-11-25), and for each step which of its pieces: remembered, so each step is
-    // handed the same set and still skips on the walking animal's hops.
+    // The notes as the staff draws them: a tie run is one (since 2026-11-25).
+    val notes = lineMarks.count { it is LineMark.Step && tune[it.index] is TuneNote }
+    val description = pluralStringResource(R.plurals.flute_tune_line, notes, notes)
     val beams = remember(tune, lineMarks, signature) { Bars.beams(tune, lineMarks, signature) }
-    val beamed = remember(beams) {
-        beams.flatMap { it.pieces }.groupBy({ it.step }, { it.piece }).mapValues { (_, pieces) -> pieces.toSet() }
-    }
     // Where each mark starts along the row, in dp at rest, from the end of the row's start padding.
     val starts = remember(lineMarks) { lineMarks.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) } }
+    val density = LocalDensity.current
+    // Where the row really lays each mark, in whole pixels: the layers over it stand on these, so a beam meets its stems
+    // at any scale (the final review of 2026-11-25). The beams are laid out once per layout, and each step is handed its
+    // stems' tops from one remembered map, so it still skips on the walking animal's hops.
+    val itemStarts = remember(lineMarks, s, density.density) { StaffGeometry.itemStarts(lineMarks, s, density.density) }
+    val beamPlaces = remember(tune, lineMarks, itemStarts, beams) { beamPlaces(beams, tune, stepPlaces(lineMarks, itemStarts)) }
+    val stemTops = remember(beamPlaces) { stemTops(beamPlaces) }
     // The last note before the lit step (so the note just played stays in view with its mark and
     // the lit step comes second), else the lit step, else the staff's end (a bar line, once a bar is full).
     val target = Bars.anchor(lineMarks, tune, litIndex)
-    val density = LocalDensity.current
     var rowWidth by remember { mutableFloatStateOf(0f) }
     // Where the walking animal stands along the row, and how far on the staff scrolls for it to stay in the row:
     // 0 while it is in view, so its hops inside the row scroll nothing (a staff the child dragged back stays until
     // the next note, as before).
     val animalX = animal?.let { animalX(it, tune, lineMarks, starts) }
-    val follow = animalX?.takeIf { rowWidth > 0f }?.let { StaffGeometry.followScroll(starts[target], it, rowWidth, s) } ?: 0f
+    // With no animal, the head a held key grows: a long tie run's growing end stays in view (the final review of 2026-11-25).
+    val followed = animalX ?: heldX(heldIndex, tune, lineMarks, starts)
+    val follow = followed?.takeIf { rowWidth > 0f }?.let { StaffGeometry.followScroll(starts[target], it, rowWidth, s) } ?: 0f
     // Keyed on the marks themselves, so a held note that grows (or splits at a bar line) stays in view. While a step is
     // chosen (since 2026-11-24) the staff stays where the child has it: the chosen step, and a key held on it, would
     // otherwise be the step it follows. Once it is let go, or erased, the staff stays there still, until the next key
@@ -476,21 +482,24 @@ private fun TuneMarks(
             items(lineMarks) { mark ->
                 when (mark) {
                     is LineMark.Step -> {
-                        val waiting = animal?.waiting == true && animal.index == mark.index
+                        // A mark draws a tie run as one note (since 2026-11-25): it is lit, chosen, held, waited on and
+                        // marked for any step it covers, and a tap on it chooses its first.
+                        val waiting = animal?.waiting == true && mark.covers(animal.index)
                         StaffStep(
                             item = tune[mark.index],
                             step = mark,
-                            lit = mark.index == litIndex || mark.index == selectedIndex,
-                            growing = mark.index == heldIndex,
+                            lit = mark.covers(litIndex) || mark.covers(selectedIndex),
+                            growing = mark.covers(heldIndex),
                             mark = marks[mark.index],
                             waiting = waiting,
-                            heard = listening?.wrong?.takeIf { it.index == mark.index }?.midi,
+                            heard = listening?.wrong?.takeIf { mark.covers(it.index) }?.midi,
                             heardNow = listening?.heardNow.takeIf { waiting },
                             pitch = listening?.pitch.takeIf { waiting },
                             ink = ink,
-                            chosen = mark.index == selectedIndex,
+                            chosen = mark.covers(selectedIndex),
                             onTap = onStepTap?.let { tap -> { tap(mark.index) } },
-                            beamed = beamed[mark.index] ?: emptySet(),
+                            stemTops = stemTops[mark.index] ?: emptyMap(),
+                            sixteenths = (mark.index..mark.last).sumOf { tune[it].sixteenths },
                         )
                     }
                     is LineMark.Breath -> BreathMark(
@@ -503,8 +512,8 @@ private fun TuneMarks(
                 }
             }
         }
-        SlurLayer(tune, lineMarks, starts, listState, joinWaiting, ink, selectedIndex)
-        BeamLayer(tune, lineMarks, starts, listState, beams, ink)
+        SlurLayer(tune, lineMarks, itemStarts, listState, joinWaiting, ink, selectedIndex)
+        BeamLayer(beamPlaces, itemStarts, listState, ink)
         if (animal != null && animalX != null) WalkingAnimal(animal, animalX, starts, listState)
     }
 }
@@ -518,15 +527,29 @@ private class LetGoPlace {
     var tune: List<TuneItem>? = null
 }
 
+/**
+ * Where the head a held key grows stands along the row, in dp at rest from its first mark ([starts]): the last head of the
+ * mark that draws step [heldIndex], so a long tie run's growing end stays in view as the walking animal does (the final
+ * review of 2026-11-25); null with nothing held.
+ */
+internal fun heldX(heldIndex: Int?, tune: List<TuneItem>, lineMarks: List<LineMark>, starts: List<Float>): Float? {
+    if (heldIndex == null || tune.getOrNull(heldIndex) == null) return null
+    val at = lineMarks.indexOfFirst { it is LineMark.Step && it.covers(heldIndex) }
+    if (at < 0) return null
+    return starts[at] + StaffGeometry.layout(lineMarks[at] as LineMark.Step).heads.last()
+}
+
 /** Where [animal] stands along the row, in dp at rest from its first mark ([starts]); null when its step is not on the line. */
 internal fun animalX(animal: StaffAnimal, tune: List<TuneItem>, lineMarks: List<LineMark>, starts: List<Float>): Float? {
     if (tune.getOrNull(animal.index) == null) return null
     // Listen to me walks a tie (or an octave slur) as one note: past its first note the animal goes on onto the next.
-    val (index, halfBeat) = Joins.placeOf(tune, animal.index, animal.halfBeat)
-    val step = lineMarks.indexOfFirst { it is LineMark.Step && it.index == index }
+    val (index, sixteenth) = Joins.placeOf(tune, animal.index, animal.sixteenth)
+    val step = lineMarks.indexOfFirst { it is LineMark.Step && it.covers(index) }
     if (step < 0) return null
     val mark = lineMarks[step] as LineMark.Step
-    return starts[step] + StaffGeometry.signRoom(mark) + StaffGeometry.beatX(mark.parts, halfBeat)
+    // A tie run is one mark (since 2026-11-25): the steps before [index] in it come first.
+    val before = (mark.index until index).sumOf { tune[it].sixteenths }
+    return starts[step] + StaffGeometry.signRoom(mark) + StaffGeometry.beatX(mark.parts, before + sixteenth)
 }
 
 /**
@@ -580,11 +603,20 @@ private fun WalkingAnimal(animal: StaffAnimal, target: Float, starts: List<Float
     }
 }
 
-/** What a screen reader says for a note or a rest called [name] lasting [length]. */
+/**
+ * What a screen reader says for a note or a rest called [name] lasting [sixteenths]: a quarter, a half or three quarters of a
+ * beat, whole beats, or whole beats and a quarter, a half or three quarters (a note tied to the same note is read out once
+ * with its whole length, since 2026-11-25).
+ */
 @Composable
-private fun lengthDescription(name: String, length: NoteLength): String = when (length) {
-    NoteLength.EIGHTH -> stringResource(R.string.flute_note_half_beat, name)
-    else -> pluralStringResource(R.plurals.flute_note_beats, length.wholeBeats, name, length.wholeBeats)
+private fun lengthWords(name: String, sixteenths: Int): String {
+    val beats = sixteenths / 4
+    return when (sixteenths % 4) {
+        0 -> pluralStringResource(R.plurals.flute_note_beats, beats, name, beats)
+        1 -> if (beats == 0) stringResource(R.string.flute_note_quarter_beat, name) else pluralStringResource(R.plurals.flute_note_beats_and_quarter, beats, name, beats)
+        2 -> if (beats == 0) stringResource(R.string.flute_note_half_beat, name) else pluralStringResource(R.plurals.flute_note_beats_and_half, beats, name, beats)
+        else -> if (beats == 0) stringResource(R.string.flute_note_three_quarters_beat, name) else pluralStringResource(R.plurals.flute_note_beats_and_three_quarters, beats, name, beats)
+    }
 }
 
 /**
@@ -611,17 +643,18 @@ private fun StaffStep(
     ink: StaffInk,
     chosen: Boolean = false,
     onTap: (() -> Unit)? = null,
-    beamed: Set<Int> = emptySet(),
+    stemTops: Map<Int, Float> = emptyMap(),
+    sixteenths: Int = item.sixteenths,
 ) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
     val currentOnTap by rememberUpdatedState(onTap)
     val changeLabel = stringResource(R.string.flute_step_change)
     val name = when (item) {
-        is TuneNote -> lengthDescription(noteLabel(item.midi), item.length).let {
+        is TuneNote -> lengthWords(noteLabel(item.midi), sixteenths).let {
             if (item.joined) stringResource(R.string.flute_note_joined, it) else it
         }
-        is TuneRest -> lengthDescription(stringResource(R.string.flute_rest), item.length)
+        is TuneRest -> lengthWords(stringResource(R.string.flute_rest), sixteenths)
         TuneBreath -> stringResource(R.string.flute_breath_here)
     }
     val earned = when {
@@ -649,7 +682,7 @@ private fun StaffStep(
             )
             .drawBehind {
                 atStaff(s, room) {
-                    drawStep(item, step, layout, lit, growing, ink, beamed)
+                    drawStep(item, step, layout, lit, growing, ink, stemTops)
                 }
             },
     ) {

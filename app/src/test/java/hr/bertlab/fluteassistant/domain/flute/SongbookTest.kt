@@ -102,4 +102,10 @@ class SongbookTest {
         assertEquals(Book(listOf(TuneNote(72, WHOLE)), 70, TimeSignature.TWO_FOUR), shelf.books[2])
         assertTrue(shelf.books.drop(3).all { it == Book(emptyList(), 100, TimeSignature.FOUR_FOUR) })
     }
+
+    @Test
+    fun `a tie counts as one note, as the staff draws it`() {
+        val book = Book(listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true), TuneNote(64, NoteLength.QUARTER, joined = true)))
+        assertEquals(2, book.noteCount)
+    }
 }

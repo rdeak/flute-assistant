@@ -7,6 +7,7 @@ import hr.bertlab.fluteassistant.domain.flute.NoteLength.DOTTED_HALF
 import hr.bertlab.fluteassistant.domain.flute.NoteLength.EIGHTH
 import hr.bertlab.fluteassistant.domain.flute.NoteLength.HALF
 import hr.bertlab.fluteassistant.domain.flute.NoteLength.QUARTER
+import hr.bertlab.fluteassistant.domain.flute.NoteLength.SIXTEENTH
 import hr.bertlab.fluteassistant.domain.flute.NoteLength.WHOLE
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import org.junit.Assert.assertEquals
@@ -17,8 +18,7 @@ class TuneTest {
 
     @Test
     fun `a hold makes the nearest length, split halfway between two`() {
-        assertEquals(EIGHTH, NoteLength.ofBeats(0.0))
-        assertEquals(EIGHTH, NoteLength.ofBeats(0.74))
+        assertEquals(SIXTEENTH, NoteLength.ofBeats(0.0))
         assertEquals(QUARTER, NoteLength.ofBeats(0.75))
         assertEquals(QUARTER, NoteLength.ofBeats(1.49))
         assertEquals(HALF, NoteLength.ofBeats(1.5))
@@ -50,7 +50,7 @@ class TuneTest {
         assertEquals(3000L, Tune.durationMs(DOTTED_HALF, sixEight)) // a full bar: six clicks
         assertEquals(EIGHTH, Tune.lengthOf(500, sixEight)) // held for one click
         assertEquals(QUARTER, Tune.lengthOf(1000, sixEight)) // two clicks
-        assertEquals(listOf(750L, 1500L, 2500L, 3500L), Tune.growAtMs(sixEight))
+        assertEquals(listOf(375L, 750L, 1500L, 2500L, 3500L), Tune.growAtMs(sixEight))
         assertEquals(1000L, Tune.durationMs(HALF, Pulse(60, TimeSignature.TWO_TWO))) // 2/2 clicks half notes
     }
 
@@ -59,7 +59,7 @@ class TuneTest {
         for (signature in TimeSignature.entries) {
             val pulse = Pulse(100, signature)
             val metronomeBarMs = signature.beatsPerBar * pulse.clickMs
-            assertEquals(signature.name, metronomeBarMs, Bars.halfBeatsPerBar(signature) * pulse.halfBeatMs, 0.001)
+            assertEquals(signature.name, metronomeBarMs, Bars.sixteenthsPerBar(signature) * pulse.sixteenthMs, 0.001)
         }
     }
 
@@ -173,4 +173,60 @@ class TuneTest {
         assertEquals(listOf(TuneNote(66, QUARTER), TuneNote(70, HALF)), tune)
         assertEquals("66:2,70:4", Tune.encode(tune))
     }
+
+    @Test
+    fun `every string an old build writes reads and saves byte-identical`() {
+        val strings = listOf(
+            "60:1,62:2,64:4,65:6,67:8", "r:1,r:2,r:4,r:6,r:8", "b,60:2,62:2:s,b", "60:2,60:2:s,62:4:s",
+            "60:2,61:2,63:4,66:2,68:2,70:1", "72:2:x", // an unknown third field is ignored and not written back
+        )
+        for (s in strings) assertEquals(s.replace(":x", ""), Tune.encode(Tune.decode(s, legacyBpm = 100)))
+    }
+
+    @Test
+    fun `a hold under 0_375 beats is a sixteenth`() {
+        // 2026-11-25, the teacher's ask, the user's pick A: a quick tap writes a sixteenth, the line halfway to an eighth.
+        assertEquals(SIXTEENTH, NoteLength.ofBeats(0.374))
+        assertEquals(EIGHTH, NoteLength.ofBeats(0.375))
+        assertEquals(EIGHTH, NoteLength.ofBeats(0.749))
+        assertEquals(QUARTER, NoteLength.ofBeats(0.75))
+    }
+
+    @Test
+    fun `a sixteenth is stored as an eighth's value with its marker`() {
+        val tune = listOf(TuneNote(60, SIXTEENTH), TuneNote(62, SIXTEENTH, joined = true), TuneRest(SIXTEENTH))
+        assertEquals("60:1:16,62:1:s:16,r:1:16", Tune.encode(tune))
+        assertEquals(tune, Tune.decode("60:1:16,62:1:s:16,r:1:16", legacyBpm = 100))
+    }
+
+    @Test
+    fun `the marker means nothing on a longer value`() =
+        assertEquals(listOf(TuneNote(60, QUARTER), TuneRest(HALF)), Tune.decode("60:2:16,r:4:16", legacyBpm = 100))
+
+    @Test
+    fun `an old build reads a sixteenth as an eighth and drops nothing`() =
+        assertEquals(
+            listOf(TuneNote(60, EIGHTH), TuneNote(62, EIGHTH, joined = true), TuneRest(EIGHTH)),
+            decodeAsV202("60:1:16,62:1:s:16,r:1:16", legacyBpm = 100),
+        )
+
+    @Test
+    fun `a held time from before lengths were snapped never becomes a sixteenth`() {
+        // 300 ms at 60 is 0.3 of a beat, a sixteenth on today's scale: a very old book must read as it always did.
+        assertEquals(listOf(TuneNote(60, EIGHTH)), Tune.decode("60:300", legacyBpm = 60))
+    }
+
+    /** v2.0.2's `Tune.decode` (git show v2.0.2), copied: what an older build installed over this one makes of a new string. */
+    private fun decodeAsV202(text: String, legacyBpm: Int): List<TuneItem> = Tune.sanitize(
+        text.split(",").mapNotNull { entry ->
+            val fields = entry.split(":").map(String::trim)
+            if (fields[0] == "b") return@mapNotNull TuneBreath
+            if (fields.size < 2) return@mapNotNull null
+            val value = fields[1].toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
+            if (fields[0] == "r") return@mapNotNull TuneRest(NoteLength.ofHalfBeats(value))
+            val midi = fields[0].toIntOrNull() ?: return@mapNotNull null
+            val length = if (value <= 8) NoteLength.ofHalfBeats(value) else Tune.lengthOf(value.toLong(), Pulse(legacyBpm))
+            TuneNote(midi, length, joined = fields.getOrNull(2) == "s")
+        },
+    )
 }

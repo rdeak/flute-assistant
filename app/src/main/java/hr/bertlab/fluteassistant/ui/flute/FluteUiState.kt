@@ -18,11 +18,11 @@ import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 
 /**
- * Play in progress: the step of the tune playing ([index]) and how many half beats into it the
- * metronome's last click fell ([halfBeat], 0 from the step's start until a click inside it), which
+ * Play in progress: the step of the tune playing ([index]) and how many sixteenths into it the
+ * metronome's last click fell ([sixteenth], 0 from the step's start until a click inside it), which
  * is the beat the animal stands over.
  */
-data class Playing(val index: Int, val halfBeat: Int = 0)
+data class Playing(val index: Int, val sixteenth: Int = 0)
 
 /**
  * Immutable snapshot of everything the flute tab renders. The tab is in one of four ways at a
@@ -140,8 +140,8 @@ data class FluteUiState(
     /** Whether the tab sounds or hears a note right now: the phone stays awake while it does (`KeepScreenAwake`). */
     val isBusy: Boolean get() = isPlaying || listening?.heardNow != null
 
-    /** How many half beats into [animalIndex]'s step the animal stands: the last click's, in Play and in Your turn's walk; else the step's start. */
-    val animalHalfBeat: Int get() = playing?.halfBeat ?: listening?.animalHalfBeat ?: 0
+    /** How many sixteenths into [animalIndex]'s step the animal stands: the last click's, in Play and in Your turn's walk; else the step's start. */
+    val animalSixteenth: Int get() = playing?.sixteenth ?: listening?.animalSixteenth ?: 0
 
     /** The child's speed when the run ended at another animal's than the knob's: the ended run's one line ([Listening.pace]). */
     val pace: Pace? get() = listening?.pace

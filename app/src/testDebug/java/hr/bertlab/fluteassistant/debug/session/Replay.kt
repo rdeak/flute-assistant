@@ -193,7 +193,7 @@ object Replay {
 
     private fun cells(step: ListenPath.Step, columns: Columns) =
         "${step.decision} ${step.sounding ?: "-"} ${step.onset?.let { if (it.fresh) "fresh" else "step" } ?: "-"} ${step.verdict?.name?.lowercase(Locale.ROOT) ?: "-"}" +
-            (if (columns.walk) " ${step.walk?.let { "${it.index}+${it.halfBeat} ${it.phase}" } ?: "-"}" else "") +
+            (if (columns.walk) " ${step.walk?.let { "${it.index}+${it.sixteenth} ${it.phase}" } ?: "-"}" else "") +
             (if (columns.pitch) " ${step.row.pitch ?: "-"}" else "") +
             if (columns.changed) " ${step.row.changed?.let { "${it.index}:${it.mark}" } ?: "-"}" else ""
 

@@ -384,7 +384,7 @@ private fun TuneAndKeys(
     val flash = rememberBeatFlash(state.beatPulse, running)
     val animal = if (running) {
         state.animalIndex?.let {
-            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, waiting = state.waiting, halfBeat = state.animalHalfBeat)
+            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, waiting = state.waiting, sixteenth = state.animalSixteenth)
         }
     } else {
         null

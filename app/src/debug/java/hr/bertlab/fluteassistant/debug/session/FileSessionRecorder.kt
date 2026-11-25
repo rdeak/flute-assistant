@@ -129,7 +129,7 @@ class FileSessionRecorder(
             frame.waited?.toString().orEmpty(), frame.expected?.toString().orEmpty(), frame.heardNow?.toString().orEmpty(),
             frame.advice.takeUnless { it == TunerAdvice.NONE }?.name.orEmpty(), frame.repeatHeld.toString(), frame.finishing.toString(),
             frame.hearing.name, frame.floor?.let(::level).orEmpty(),
-            frame.walk?.index?.toString().orEmpty(), frame.walk?.halfBeat?.toString().orEmpty(), frame.walk?.phase?.name.orEmpty(),
+            frame.walk?.index?.toString().orEmpty(), frame.walk?.sixteenth?.toString().orEmpty(), frame.walk?.phase?.name.orEmpty(),
             frame.pitch?.name.orEmpty(),
             frame.changed?.let { "${it.index}:${it.mark.name}" }.orEmpty(),
         )
@@ -224,11 +224,12 @@ class FileSessionRecorder(
         const val FRAMES = "frames.csv"
         const val LOG = "session.log"
         /**
-         * The frame table's columns; `walk,halfBeat,phase` since 2026-11-11 (older tables end at `floor`), `pitch` (the arrow
+         * The frame table's columns; `walk,halfBeat,phase` since 2026-11-11 (older tables end at `floor`; the walk's place in
+         * sixteenths, its column `sixteenth`, since 2026-11-25: `Session` reads either), `pitch` (the arrow
          * of a note walked off its pitch: HIGH, LOW or empty) since 2026-11-14 (older tables end at `phase`), `changed` (a
          * mark already given that changed on the frame, `<index>:<MARK>`, else empty) since 2026-11-16 (older end at `pitch`).
          */
-        const val HEADER = "frame,ms,f,p,level,minLevel,decision,sounding,onset,verdict,waited,expected,heardNow,advice,repeatHeld,finishing,hearing,floor,walk,halfBeat,phase,pitch,changed"
+        const val HEADER = "frame,ms,f,p,level,minLevel,decision,sounding,onset,verdict,waited,expected,heardNow,advice,repeatHeld,finishing,hearing,floor,walk,sixteenth,phase,pitch,changed"
         /** The rate of an empty `audio.wav` when the microphone never opened. */
         const val DEFAULT_RATE = 48_000
     }

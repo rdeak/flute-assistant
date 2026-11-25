@@ -191,6 +191,23 @@
         <item quantity="other">%1$s, %2$d doba</item>
     </plurals>
     <string name="flute_note_half_beat">%1$s, pola dobe</string>
+    <string name="flute_note_quarter_beat">%1$s, četvrtina dobe</string>
+    <string name="flute_note_three_quarters_beat">%1$s, tri četvrtine dobe</string>
+    <plurals name="flute_note_beats_and_quarter">
+        <item quantity="one">%1$s, %2$d i četvrt dobe</item>
+        <item quantity="few">%1$s, %2$d i četvrt dobe</item>
+        <item quantity="other">%1$s, %2$d i četvrt dobe</item>
+    </plurals>
+    <plurals name="flute_note_beats_and_half">
+        <item quantity="one">%1$s, %2$d i pol dobe</item>
+        <item quantity="few">%1$s, %2$d i pol dobe</item>
+        <item quantity="other">%1$s, %2$d i pol dobe</item>
+    </plurals>
+    <plurals name="flute_note_beats_and_three_quarters">
+        <item quantity="one">%1$s, %2$d i tri četvrtine dobe</item>
+        <item quantity="few">%1$s, %2$d i tri četvrtine dobe</item>
+        <item quantity="other">%1$s, %2$d i tri četvrtine dobe</item>
+    </plurals>
     <string name="flute_mark_first_try">pogodak</string>
     <string name="flute_mark_retry">pogodak iz drugog puta</string>
     <string name="flute_mark_high">previsoko</string>

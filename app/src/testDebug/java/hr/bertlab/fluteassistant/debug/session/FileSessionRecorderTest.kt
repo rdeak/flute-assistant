@@ -141,7 +141,7 @@ class FileSessionRecorderTest {
         r.frame(frame(f = null, p = 0.0, level = 0.05f, minLevel = 0.04f, decision = FrameDecision.SILENT, sounding = null, onset = null, floor = 0.05f, verdict = null, waited = 3, expected = 72, heardNow = 60, advice = TunerAdvice.COME_CLOSER, repeatHeld = true, finishing = true, hearing = Hearing.QUIET_UNCLEAR))
         r.end(emptyMap())
         val csv = File(sessions().single(), "frames.csv").readLines()
-        assertEquals("frame,ms,f,p,level,minLevel,decision,sounding,onset,verdict,waited,expected,heardNow,advice,repeatHeld,finishing,hearing,floor,walk,halfBeat,phase,pitch,changed", csv[0])
+        assertEquals("frame,ms,f,p,level,minLevel,decision,sounding,onset,verdict,waited,expected,heardNow,advice,repeatHeld,finishing,hearing,floor,walk,sixteenth,phase,pitch,changed", csv[0])
         assertEquals("1,42.67,493.88,0.912,0.4123,0.3000,SHOWN,71,fresh,right,0,71,,,false,false,CLEAR,,,,,,", csv[1])
         assertEquals("2,85.33,,0.000,0.0500,0.0400,SILENT,,,,3,72,60,COME_CLOSER,true,true,QUIET_UNCLEAR,0.0500,,,,,", csv[2])
         assertEquals(3, csv.size)
@@ -152,11 +152,11 @@ class FileSessionRecorderTest {
         val r = recorder()
         r.start(ListenRun.Setup(tune, pulse))
         r.opened(48_000, "MIC")
-        r.frame(frame(walk = Walk(3, 2, Walk.Phase.SHORT), advice = TunerAdvice.HOLD_LONGER))
+        r.frame(frame(walk = Walk(3, 4, Walk.Phase.SHORT), advice = TunerAdvice.HOLD_LONGER))
         r.end(emptyMap())
         val row = File(sessions().single(), "frames.csv").readLines()[1].split(',')
         assertEquals(listOf("HOLD_LONGER"), row.filter { it == "HOLD_LONGER" })
-        assertEquals(listOf("3", "2", "SHORT", ""), row.dropLast(1).takeLast(4)) // the last cell is `changed`
+        assertEquals(listOf("3", "4", "SHORT", ""), row.dropLast(1).takeLast(4)) // the last cell is `changed`
     }
 
     @Test

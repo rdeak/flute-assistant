@@ -15,8 +15,17 @@ sealed interface LineMark {
      * (tied, for a note) with a [BarLine] between two of them where it runs into the next bar. [sign]:
      * what is drawn before its first piece (since 2026-11-16): a black note's own sharp or flat, or a
      * natural on a white note whose place had a sharp or a flat earlier in the bar; null for none.
+     * [last]: the last step it draws, since 2026-11-25 ("follow book approach for every note"): a note
+     * the next presses of the same note are tied to by the ⌒ key ([Joins.tieRun]) is written with them
+     * as the one note a book writes for their whole length; [index] itself for any other step. For MusicXML (the next
+     * change): each length piece is a `<note>` of its type, with a dot when dotted; successive pieces of a note are tied
+     * (`<tie type="stop">` on each after the first, `start` on each before the last); a [Beam]'s first level runs `begin`,
+     * `continue` … `end` over its pieces in order.
      */
-    data class Step(val index: Int, val parts: List<StepPart>, val sign: Accidental? = null) : LineMark
+    data class Step(val index: Int, val parts: List<StepPart>, val sign: Accidental? = null, val last: Int = index) : LineMark {
+        /** Whether this mark draws step [step] of the tune. */
+        fun covers(step: Int?): Boolean = step != null && step in index..last
+    }
 
     /** Step [index] of the tune, a breath: no time, so it never moves a bar line. */
     data class Breath(val index: Int) : LineMark
@@ -31,25 +40,35 @@ sealed interface StepPart {
 }
 
 /**
- * The values a piece of a step is drawn in, in [halfBeats] of the flute's quarter-note beat: the five lengths a hold
- * makes ([NoteLength]) and the dotted quarter, which only a split draws (since 2026-11-25, spec
- * `2026-11-25-held-note-over-bar-design.md`): a hold never writes one, and the stored string never holds one. [dotted]:
- * drawn with a dot after its head.
+ * The values a piece of a step is drawn in, in [sixteenths] (since 2026-11-25; half beats before), shortest first: the six
+ * lengths a hold makes ([NoteLength]) and the dotted eighth and dotted quarter, which only a split draws (the dotted quarter
+ * since 2026-11-25, spec `2026-11-25-held-note-over-bar-design.md`; the dotted eighth with the sixteenths the same day,
+ * spec `2026-11-25-flute-sixteenths-design.md`): a hold never writes one, and the stored string never holds one. Each is a
+ * MusicXML note type, with a dot when [dotted].
  */
-enum class DrawnLength(val halfBeats: Int, val dotted: Boolean = false) {
-    EIGHTH(1),
-    QUARTER(2),
-    DOTTED_QUARTER(3, dotted = true),
-    HALF(4),
-    DOTTED_HALF(6, dotted = true),
-    WHOLE(8),
+enum class DrawnLength(val sixteenths: Int, val dotted: Boolean = false) {
+    SIXTEENTH(1),
+    EIGHTH(2),
+    DOTTED_EIGHTH(3, dotted = true),
+    QUARTER(4),
+    DOTTED_QUARTER(6, dotted = true),
+    HALF(8),
+    DOTTED_HALF(12, dotted = true),
+    WHOLE(16),
 }
 
 /** A piece of the written line: step [step] of the tune, its [piece]th length ([StepPart.Length], bar lines not counted). */
 data class BeamedPiece(val step: Int, val piece: Int)
 
-/** Eighth pieces of notes joined by one beam ([Bars.beams]): two or more, left to right. */
-data class Beam(val pieces: List<BeamedPiece>)
+/** A beam's value on one piece at one level, as MusicXML writes it (`<beam number="2">`; since 2026-11-25). */
+enum class BeamValue { BEGIN, CONTINUE, END, FORWARD_HOOK, BACKWARD_HOOK }
+
+/**
+ * Pieces of notes shorter than a quarter joined by one beam ([Bars.beams]): two or more, left to right. The first beam
+ * runs over all of them (MusicXML's `BEGIN`, `CONTINUE` … `END` in order); [second] lines up with [pieces], each piece's
+ * second beam, null for none (since 2026-11-25: sixteenths).
+ */
+data class Beam(val pieces: List<BeamedPiece>, val second: List<BeamValue?>)
 
 /**
  * Writes the child's tune in bars of the metronome's time signature, as the tune line shows it:
@@ -59,43 +78,46 @@ data class Beam(val pieces: List<BeamedPiece>)
  * `2026-11-25-held-note-over-bar-design.md`): a piece that starts off the beat fills up to the next
  * beat group ([beatStarts]), and one that starts on it is the longest drawn value that fits, a dotted
  * quarter among them ([DrawnLength]); in x/8 it also ends inside its group or on a later group's
- * start, so a half on the beat in 6/8 is a dotted quarter tied to an eighth. The tune itself never
+ * start, so a half on the beat in 6/8 is a dotted quarter tied to an eighth. A piece that starts off the
+ * eighths (since the sixteenths of 2026-11-25) first fills to the next quarter beat in x/4 and 2/2, or to
+ * the next eighth in x/8, keeping the book's inner pulse. The tune itself never
  * changes: this is only how it is drawn.
  */
 object Bars {
-    /** How many half beats of the flute's beat (a quarter note) fill a bar of [signature]: 8 for 4/4, 6 for 6/8. */
-    fun halfBeatsPerBar(signature: TimeSignature): Int = signature.beatsPerBar * signature.halfBeatsPerClick
+    /** How many sixteenths fill a bar of [signature]: 16 for 4/4, 12 for 6/8. */
+    fun sixteenthsPerBar(signature: TimeSignature): Int = signature.beatsPerBar * signature.sixteenthsPerClick
 
     /**
-     * Where each beat group of a bar of [signature] starts, in half beats into the bar: every click in x/4 and 2/2 (a
+     * Where each beat group of a bar of [signature] starts, in sixteenths into the bar: every click in x/4 and 2/2 (a
      * quarter, a half), and in x/8 every strong or medium click ([TimeSignature.accents]): 6/8 3 + 3, 7/8 2 + 2 + 3, 3/8
      * one group. The book's split and the beams follow them (since 2026-11-25).
      */
     fun beatStarts(signature: TimeSignature): List<Int> =
         signature.accents.indices
             .filter { signature.noteValue < 8 || signature.accents[it] != BeatStrength.WEAK }
-            .map { it * signature.halfBeatsPerClick }
+            .map { it * signature.sixteenthsPerClick }
 
     fun write(tune: List<TuneItem>, signature: TimeSignature): List<LineMark> {
-        val bar = halfBeatsPerBar(signature)
+        val bar = sixteenthsPerBar(signature)
         val starts = beatStarts(signature)
         val compound = signature.noteValue == 8
         val marks = mutableListOf<LineMark>()
-        var position = 0 // half beats into the current bar
+        var position = 0 // sixteenths into the current bar
         // The last sign on each staff place in the bar so far (sheet music's rule: a sharp holds to the bar's end).
         val placeSigns = mutableMapOf<Int, Accidental>()
-        for ((index, item) in tune.withIndex()) {
-            val length = when (item) {
-                is TuneNote -> item.length
-                is TuneRest -> item.length
-                TuneBreath -> {
-                    marks += LineMark.Breath(index)
-                    continue
-                }
+        var index = 0
+        while (index < tune.size) {
+            val item = tune[index]
+            if (item == TuneBreath) {
+                marks += LineMark.Breath(index)
+                index++
+                continue
             }
+            // A tie run (the same note joined by ⌒) is one note, its length all of theirs, split as one hold is.
+            val run = Joins.tieRun(tune, index)
             val sign = (item as? TuneNote)?.let { signFor(it.midi, placeSigns) }
             val parts = mutableListOf<StepPart>()
-            var left = length.halfBeats
+            var left = run.sumOf { tune[it].sixteenths }
             var barFull = false
             while (left > 0) {
                 if (barFull) parts += LineMark.BarLine
@@ -109,30 +131,37 @@ object Bars {
                     placeSigns.clear()
                 }
             }
-            marks += LineMark.Step(index, parts, sign)
+            marks += LineMark.Step(index, parts, sign, last = run.last)
             if (barFull) marks += LineMark.BarLine
+            index = run.last + 1
         }
         return marks
     }
 
     /**
-     * Which eighth pieces of [marks] (written from [tune] in [signature]'s bars) are joined by a beam, as a book beams them
-     * (since 2026-11-25, the user's pick "3"): the eighths of notes standing one after another in one beat group
-     * ([beatStarts]): a pair a beat in x/4, up to four a beat in 2/2, a group in x/8. A note's own pieces count like any
-     * other. A rest, a breath, a bar line, a longer piece or the group's end ends a beam; an eighth left alone keeps its
-     * flag, so it is in none.
+     * Which pieces of [marks] (written from [tune] in [signature]'s bars) are joined by a beam, as a book beams them
+     * (since 2026-11-25, the user's pick "3"): the pieces of notes shorter than a quarter (eighths, and since the same
+     * day sixteenths and dotted eighths) standing one after another in one beat group ([beatStarts]): a beat in x/4, a
+     * half in 2/2, a group in x/8. A note's own pieces count like any other. A rest, a breath, a bar line, a longer piece
+     * or the group's end ends a beam; a piece left alone keeps its flag, so it is in none. Sixteenths get a second beam
+     * ([secondBeam]). It walks the bar's position again from [marks], piece by piece, as [write] did: a change to
+     * how [write] counts the position must be made here too (`BarsTest` checks the two agree).
      */
     fun beams(tune: List<TuneItem>, marks: List<LineMark>, signature: TimeSignature): List<Beam> {
-        val bar = halfBeatsPerBar(signature)
+        val bar = sixteenthsPerBar(signature)
         val starts = beatStarts(signature)
         val beams = mutableListOf<Beam>()
         val run = mutableListOf<BeamedPiece>()
+        val runLengths = mutableListOf<DrawnLength>()
+        val runAt = mutableListOf<Int>() // each piece's sixteenths into its bar
         var runGroup = -1
         fun end() {
-            if (run.size >= 2) beams += Beam(run.toList())
+            if (run.size >= 2) beams += Beam(run.toList(), secondBeam(runLengths, runAt, signature))
             run.clear()
+            runLengths.clear()
+            runAt.clear()
         }
-        var position = 0 // half beats into the current bar
+        var position = 0 // sixteenths into the current bar
         for (mark in marks) {
             if (mark !is LineMark.Step) {
                 end()
@@ -146,15 +175,17 @@ object Bars {
                     continue
                 }
                 val group = starts.last { it <= position }
-                if (note && part.length == DrawnLength.EIGHTH) {
+                if (note && part.length.sixteenths < DrawnLength.QUARTER.sixteenths) {
                     if (group != runGroup) end()
                     run += BeamedPiece(mark.index, piece)
+                    runLengths += part.length
+                    runAt += position
                     runGroup = group
                 } else {
                     end()
                 }
                 piece++
-                position = (position + part.length.halfBeats) % bar
+                position = (position + part.length.sixteenths) % bar
             }
         }
         end()
@@ -170,7 +201,7 @@ object Bars {
      * with them, as a rest between them would otherwise hide the star of the note before it.
      */
     fun anchor(marks: List<LineMark>, tune: List<TuneItem>, litIndex: Int?): Int {
-        val lit = marks.indexOfFirst { it is LineMark.Step && it.index == litIndex }
+        val lit = marks.indexOfFirst { it is LineMark.Step && it.covers(litIndex) }
         if (lit < 0) return marks.lastIndex
         for (i in lit - 1 downTo 0) {
             val mark = marks[i]
@@ -192,16 +223,52 @@ object Bars {
     }
 
     /**
-     * The pieces of a part [length] half beats long starting [from] half beats into a bar [bar] long whose beat groups
-     * start at [starts]. Off a group's start: the longest values that fill up to the next one, or to the part's end if
-     * that comes first. On one: the longest value that fits, and in a [compound] (x/8) bar only one that ends inside its
-     * group or on a later group's start, the bar's end counting as one.
+     * The second beam over one beam's pieces of [lengths], standing [at] sixteenths into their bar, as MusicXML writes it
+     * ([BeamValue]; since 2026-11-25): sixteenths side by side inside one span (a quarter beat in x/4 and 2/2, the beat
+     * group in x/8) are joined; a sixteenth with no sixteenth beside it in its span gets a hook one head wide, forward at
+     * the beam's start, backward at its end, and between them forward when it starts on an eighth and backward off one
+     * (a dotted eighth and a sixteenth: backward; a sixteenth and a dotted eighth: forward); any other piece has none.
+     */
+    private fun secondBeam(lengths: List<DrawnLength>, at: List<Int>, signature: TimeSignature): List<BeamValue?> {
+        val starts = beatStarts(signature)
+        fun span(k: Int) = if (signature.noteValue == 8) starts.last { it <= at[k] } else at[k] / DrawnLength.QUARTER.sixteenths
+        fun sixteenth(k: Int) = lengths.getOrNull(k) == DrawnLength.SIXTEENTH
+        return lengths.indices.map { k ->
+            val before = sixteenth(k - 1) && span(k - 1) == span(k)
+            val after = sixteenth(k + 1) && span(k + 1) == span(k)
+            when {
+                !sixteenth(k) -> null
+                before && after -> BeamValue.CONTINUE
+                before -> BeamValue.END
+                after -> BeamValue.BEGIN
+                k == 0 -> BeamValue.FORWARD_HOOK
+                k == lengths.lastIndex -> BeamValue.BACKWARD_HOOK
+                at[k] % 2 == 0 -> BeamValue.FORWARD_HOOK
+                else -> BeamValue.BACKWARD_HOOK
+            }
+        }
+    }
+
+    /**
+     * The pieces of a part [length] sixteenths long starting [from] sixteenths into a bar [bar] long whose beat groups
+     * start at [starts]. Off the eighths (an odd sixteenth, since 2026-11-25): the longest values that fill up to the next
+     * quarter beat in x/4 and 2/2, or the next eighth in a [compound] (x/8) bar, so the book's inner pulse shows; then as
+     * below. Off a group's start: the longest values that fill up to the next one, or to the part's end if that comes
+     * first. On one: the longest value that fits, and in a [compound] bar only one that ends inside its group or on a
+     * later group's start, the bar's end counting as one.
      */
     private fun piecesOf(from: Int, length: Int, starts: List<Int>, bar: Int, compound: Boolean): List<DrawnLength> {
         val pieces = mutableListOf<DrawnLength>()
         val end = from + length
         var position = from
         while (position < end) {
+            if (position % 2 == 1) {
+                val pulse = if (compound) DrawnLength.EIGHTH.sixteenths else DrawnLength.QUARTER.sixteenths
+                val to = minOf((position / pulse + 1) * pulse, end)
+                pieces += longestFirst(to - position)
+                position = to
+                continue
+            }
             val next = starts.firstOrNull { it > position } ?: bar
             if (position !in starts) {
                 val to = minOf(next, end)
@@ -209,24 +276,24 @@ object Bars {
                 position = to
             } else {
                 val value = DrawnLength.entries.last {
-                    val ends = position + it.halfBeats
-                    it.halfBeats <= end - position && (!compound || ends <= next || ends in starts || ends == bar)
+                    val ends = position + it.sixteenths
+                    it.sixteenths <= end - position && (!compound || ends <= next || ends in starts || ends == bar)
                 }
                 pieces += value
-                position += value.halfBeats
+                position += value.sixteenths
             }
         }
         return pieces
     }
 
-    /** [halfBeats] as the longest drawn values that fill it, longest first: 3 is a dotted quarter, 2 a quarter. */
-    private fun longestFirst(halfBeats: Int): List<DrawnLength> {
+    /** [sixteenths] as the longest drawn values that fill it, longest first: 6 is a dotted quarter, 3 a dotted eighth. */
+    private fun longestFirst(sixteenths: Int): List<DrawnLength> {
         val pieces = mutableListOf<DrawnLength>()
-        var left = halfBeats
+        var left = sixteenths
         while (left > 0) {
-            val next = DrawnLength.entries.last { it.halfBeats <= left }
+            val next = DrawnLength.entries.last { it.sixteenths <= left }
             pieces += next
-            left -= next.halfBeats
+            left -= next.sixteenths
         }
         return pieces
     }

@@ -9,39 +9,43 @@ import kotlin.math.ceil
 import kotlin.math.roundToLong
 
 /**
- * How long a note of the child's tune lasts, in beats of the metronome's tempo: the five
- * lengths a beginner reads (eighth, quarter, half, dotted half and whole note), kept as
- * [halfBeats] so every length is a whole number.
+ * How long a note of the child's tune lasts, in beats of the metronome's tempo: the six
+ * lengths a hold makes (sixteenth since 2026-11-25, the teacher's ask; eighth, quarter, half, dotted half and whole), kept as
+ * [sixteenths] so every length is a whole number (since 2026-11-25; half beats before): MusicXML's duration at four
+ * divisions to the quarter, so the next change can write and read MusicXML with no second model (the user, 2026-11-25).
  */
-enum class NoteLength(val halfBeats: Int) {
-    EIGHTH(1),
-    QUARTER(2),
-    HALF(4),
-    DOTTED_HALF(6),
-    WHOLE(8),
+enum class NoteLength(val sixteenths: Int) {
+    SIXTEENTH(1),
+    EIGHTH(2),
+    QUARTER(4),
+    HALF(8),
+    DOTTED_HALF(12),
+    WHOLE(16),
     ;
 
-    /** Whole quarter-note beats: none for an eighth. */
-    val wholeBeats: Int get() = halfBeats / 2
+    /** Whole quarter-note beats: none for a sixteenth or an eighth. */
+    val wholeBeats: Int get() = sixteenths / 4
 
     companion object {
         /**
          * The beats after the press at which a held key's note grows into the next length:
-         * halfway between two lengths, so a hold always makes the nearest one.
+         * halfway between two lengths, so a hold always makes the nearest one. The first, ⅜ of a beat (173 ms at the
+         * writing pace), is the user's pick A of 2026-11-25: a quick tap writes a sixteenth; move it only at the user's
+         * word or from a phone test (`flute.note`'s `heldMs`).
          */
-        val GROW_AT_BEATS: List<Double> = listOf(0.75, 1.5, 2.5, 3.5)
+        val GROW_AT_BEATS: List<Double> = listOf(0.375, 0.75, 1.5, 2.5, 3.5)
 
         /**
-         * The length a key held for [beats] makes: the nearest of the five, so under ¾ of a beat
-         * is an eighth, then a quarter up to 1½ beats, a half up to 2½, a dotted half up to 3½,
-         * and anything longer a whole note.
+         * The length a key held for [beats] makes: the nearest of the six, so under ⅜ of a beat is a sixteenth, then
+         * an eighth up to ¾ of a beat, a quarter up to 1½ beats, a half up to 2½, a dotted half up to 3½, and anything
+         * longer a whole note.
          */
         fun ofBeats(beats: Double): NoteLength {
             val grown = GROW_AT_BEATS.count { beats >= it }
             return entries[grown]
         }
 
-        /** The stored [halfBeats], or the nearest length to it. */
+        /** The length of [halfBeats], the stored string's unit ([Tune]), or the nearest length to it. */
         fun ofHalfBeats(halfBeats: Int): NoteLength = ofBeats(halfBeats / 2.0)
     }
 }
@@ -55,18 +59,21 @@ data class Pulse(val bpm: Int, val timeSignature: TimeSignature = TimeSignature.
     /** How long one click lasts. */
     val clickMs: Double get() = 60_000.0 / bpm
 
-    /** How long a quarter note lasts, the unit [NoteLength] counts in: two clicks in 6/8, one in 4/4, half of one in 2/2. */
+    /** How long a quarter note lasts, the beat [NoteLength] counts in: two clicks in 6/8, one in 4/4, half of one in 2/2. */
     val quarterMs: Double get() = clickMs * timeSignature.noteValue / 4
 
-    /** How long a half beat lasts, the step [NoteLength.halfBeats] counts in: an eighth note. */
+    /** How long a half beat lasts, an eighth note: the unit Your turn's rules count their slack in (`ListenRun.Rules`). */
     val halfBeatMs: Double get() = quarterMs / 2
 
-    /** How many half beats of the flute's beat (a quarter note) one click lasts ([TimeSignature.halfBeatsPerClick]). */
-    val halfBeatsPerClick: Int get() = timeSignature.halfBeatsPerClick
+    /** How long a sixteenth lasts, the step [NoteLength.sixteenths] counts in. */
+    val sixteenthMs: Double get() = quarterMs / 4
+
+    /** How many sixteenths one click lasts ([TimeSignature.sixteenthsPerClick]). */
+    val sixteenthsPerClick: Int get() = timeSignature.sixteenthsPerClick
 }
 
-/** How many half beats of the flute's beat (a quarter note) one click of this bar lasts: 2 in x/4, 1 in x/8, 4 in x/2. */
-internal val TimeSignature.halfBeatsPerClick: Int get() = NoteLength.WHOLE.halfBeats / noteValue
+/** How many sixteenths one click of this bar lasts: 4 in x/4, 2 in x/8, 8 in x/2. */
+internal val TimeSignature.sixteenthsPerClick: Int get() = NoteLength.WHOLE.sixteenths / noteValue
 
 /** One step of the child's tune: a [TuneNote], a [TuneRest] or a [TuneBreath]. */
 sealed interface TuneItem {
@@ -74,8 +81,8 @@ sealed interface TuneItem {
     val length: NoteLength?
 }
 
-/** The step's written half beats: none for a breath. */
-val TuneItem.halfBeats: Int get() = length?.halfBeats ?: 0
+/** The step's written sixteenths: none for a breath. */
+val TuneItem.sixteenths: Int get() = length?.sixteenths ?: 0
 
 /** The note written at [index], which must be a note. */
 internal fun List<TuneItem>.midiAt(index: Int): Int = (this[index] as TuneNote).midi
@@ -114,8 +121,8 @@ data class PlayStep(
     val joined: Boolean = false,
     val tied: Boolean = false,
 ) {
-    /** Something inside a step, [atMs] after its start: a click [halfBeat] half beats into it, or (null) the note's end. */
-    data class Moment(val atMs: Long, val halfBeat: Int?)
+    /** Something inside a step, [atMs] after its start: a click [sixteenth] sixteenths into it, or (null) the note's end. */
+    data class Moment(val atMs: Long, val sixteenth: Int?)
 }
 
 /**
@@ -128,11 +135,14 @@ data class PlayStep(
  *
  * Stored as one string, `"60:2,r:2,b,67:4,69:2:s"`: each note's key and its length in half beats, a
  * rest as `r` and its length, a breath as `b`, and a third field `s` on a note joined to the one
- * before (since 2026-11-16; older builds ignore it and keep the note). The decoder is lenient:
- * entries it cannot read are dropped, any other third field is ignored, a join is kept only where
+ * before (since 2026-11-16; older builds ignore it and keep the note). A sixteenth (since 2026-11-25)
+ * is an eighth's value with a last field `16`, `60:1:16`, `60:1:s:16`, `r:1:16`: every string written
+ * before reads and saves unchanged, and an older build reads a sixteenth as an eighth and drops nothing
+ * (a short-lived format: the next change writes MusicXML). The decoder is lenient:
+ * entries it cannot read are dropped, any other field after the length is ignored, a join is kept only where
  * the step before is a note, and a note length above
  * [NoteLength.WHOLE]'s is a held time in milliseconds from before lengths were snapped (never
- * under 300), turned into a length at the tempo given. Older builds drop rests and breaths.
+ * under 300), turned into a length at the tempo given, never a sixteenth. Older builds drop rests and breaths.
  */
 object Tune {
     /** Far beyond what a child makes on purpose; rests and breaths count too. A press at the cap sounds but is not added. */
@@ -146,9 +156,13 @@ object Tune {
     private const val REST = "r"
     private const val BREATH = "b"
     private const val JOINED = "s"
+    private const val SIXTEENTH_MARK = "16"
 
     /** How long a note of [length] lasts at [pulse], gap included, in ms. */
-    fun durationMs(length: NoteLength, pulse: Pulse): Long = (length.halfBeats * pulse.halfBeatMs).roundToLong()
+    fun durationMs(length: NoteLength, pulse: Pulse): Long = durationMs(length.sixteenths, pulse)
+
+    /** How long a note [sixteenths] long lasts at [pulse], gap included, in ms: a tie run's whole length (since 2026-11-25). */
+    fun durationMs(sixteenths: Int, pulse: Pulse): Long = (sixteenths * pulse.sixteenthMs).roundToLong()
 
     /** The silence at the end of a note lasting [durationMs]. */
     fun gapMs(durationMs: Long): Long = minOf(GAP_MS, durationMs / 4)
@@ -164,20 +178,20 @@ object Tune {
 
     /**
      * The tune as Play plays it at [pulse], a [PlayStep] per note and rest; a breath takes no
-     * time and gives none. A click falls on every [Pulse.halfBeatsPerClick]th half beat counted
+     * time and gives none. A click falls on every [Pulse.sixteenthsPerClick]th sixteenth counted
      * from the start of the tune (the first with the first step).
      */
     fun playSteps(items: List<TuneItem>, pulse: Pulse): List<PlayStep> {
-        var startsAt = 0 // half beats from the start of the tune to this step
+        var startsAt = 0 // sixteenths from the start of the tune to this step
         return items.mapIndexedNotNull { index, item ->
             val length = item.length ?: return@mapIndexedNotNull null
             val duration = durationMs(length, pulse)
-            val clicks = (0 until length.halfBeats).filter { (startsAt + it) % pulse.halfBeatsPerClick == 0 }
+            val clicks = (0 until length.sixteenths).filter { (startsAt + it) % pulse.sixteenthsPerClick == 0 }
             // A note the next note is joined to goes on into it: no end, no gap.
             val goesOn = Joins.goesOn(items, index)
-            val inside = clicks.filter { it > 0 }.map { PlayStep.Moment((it * pulse.halfBeatMs).roundToLong(), it) } +
+            val inside = clicks.filter { it > 0 }.map { PlayStep.Moment((it * pulse.sixteenthMs).roundToLong(), it) } +
                 listOfNotNull(if (item is TuneNote && !goesOn) PlayStep.Moment(duration - gapMs(duration), null) else null)
-            startsAt += length.halfBeats
+            startsAt += length.sixteenths
             val note = item as? TuneNote
             val joined = note?.joined == true
             PlayStep(
@@ -208,11 +222,17 @@ object Tune {
 
     fun encode(items: List<TuneItem>): String = items.joinToString(NOTE_SEPARATOR) {
         when (it) {
-            is TuneNote -> "${it.midi}$FIELD_SEPARATOR${it.length.halfBeats}" + if (it.joined) "$FIELD_SEPARATOR$JOINED" else ""
-            is TuneRest -> "$REST$FIELD_SEPARATOR${it.length.halfBeats}"
+            is TuneNote -> "${it.midi}$FIELD_SEPARATOR${stored(it.length)}" + (if (it.joined) "$FIELD_SEPARATOR$JOINED" else "") + marked(it.length)
+            is TuneRest -> "$REST$FIELD_SEPARATOR${stored(it.length)}" + marked(it.length)
             TuneBreath -> BREATH
         }
     }
+
+    /** A length's stored value, in half beats: a sixteenth as an eighth's, which [marked] tells apart. */
+    private fun stored(length: NoteLength): Int = maxOf(1, length.sixteenths / 2)
+
+    /** The last field a sixteenth carries ([SIXTEENTH_MARK]); none for any other length. */
+    private fun marked(length: NoteLength): String = if (length == NoteLength.SIXTEENTH) "$FIELD_SEPARATOR$SIXTEENTH_MARK" else ""
 
     /** Reads a stored tune; old held times in ms become lengths at [legacyBpm]. */
     fun decode(text: String, legacyBpm: Int): List<TuneItem> = sanitize(
@@ -221,14 +241,17 @@ object Tune {
             if (fields[0] == BREATH) return@mapNotNull TuneBreath
             if (fields.size < 2) return@mapNotNull null
             val value = fields[1].toIntOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
-            if (fields[0] == REST) return@mapNotNull TuneRest(NoteLength.ofHalfBeats(value))
+            val after = fields.drop(2)
+            val sixteenth = value == 1 && SIXTEENTH_MARK in after
+            if (fields[0] == REST) return@mapNotNull TuneRest(if (sixteenth) NoteLength.SIXTEENTH else NoteLength.ofHalfBeats(value))
             val midi = fields[0].toIntOrNull() ?: return@mapNotNull null
-            val length = if (value <= NoteLength.WHOLE.halfBeats) {
-                NoteLength.ofHalfBeats(value)
-            } else {
-                lengthOf(value.toLong(), Pulse(legacyBpm)) // held when a beat was always a quarter note
+            val length = when {
+                sixteenth -> NoteLength.SIXTEENTH
+                value <= NoteLength.WHOLE.sixteenths / 2 -> NoteLength.ofHalfBeats(value)
+                // Held when a beat was always a quarter note, snapped on the lengths of then: never a sixteenth.
+                else -> lengthOf(value.toLong(), Pulse(legacyBpm)).coerceAtLeast(NoteLength.EIGHTH)
             }
-            TuneNote(midi, length, joined = fields.getOrNull(2) == JOINED)
+            TuneNote(midi, length, joined = JOINED in after)
         },
     )
 }

@@ -15,7 +15,7 @@ mono 32-bit float at the microphone's rate, from the first hop after it opened, 
 file is the newest hop of frame `k`), `frames.csv` (one row per frame the view model processed:
 frame, ms, f, p, level, minLevel, decision, sounding, onset `fresh`/`step`, verdict, the step
 waited on before the judgement and its note, heardNow, advice, repeatHeld, finishing, hearing,
-the tracker's floor, the walk (`walk,halfBeat,phase`, since 2026-11-11) and the arrow of a note
+the tracker's floor, the walk (`walk,halfBeat,phase`, since 2026-11-11; `walk,sixteenth,phase`, in sixteenths, since 2026-11-25) and the arrow of a note
 walked off its pitch (`pitch`: HIGH, LOW or empty, since 2026-11-14) and a mark already given that changed on the
 frame (`changed`: `<index>:<MARK>` or empty, since 2026-11-16: ✋ held too long); what the
 phone actually did) and `session.log` (the app's log format:
@@ -85,7 +85,7 @@ rule (`lengthSlack`, `maxNeedMs`) before 2026-11-11, `restartCuts` on, `graceFra
 let go too early was waited on), and before 2026-11-16 `longSlack` infinite (no note too long); a new rule gets a
 line there; a rule the app no longer has, `wholeNote` of 2026-11-16, is read and ignored), so a rule added since does not show up as a difference. A
 "wrong" logged before 2026-11-13 for a note heard while a note cut short waited is today's "ignored"
-(only the word changed: `Replay.sameVerdict`). A session that recorded the walk (`walk,halfBeat,phase` in `frames.csv`, since 2026-11-11)
+(only the word changed: `Replay.sameVerdict`). A session that recorded the walk (`walk,halfBeat,phase` in `frames.csv`, since 2026-11-11; `sixteenth` in place of `halfBeat` since 2026-11-25, read either way)
 has it compared too: the frame a note was earned or cut short on; one that recorded the arrow (`pitch`, since
 2026-11-14) has that compared too, and one that recorded `changed` (since 2026-11-16) the frame a mark changed on.
 `report.html` draws those frames

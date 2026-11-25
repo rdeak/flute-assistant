@@ -4,9 +4,10 @@
 """Cut the staves' music font from Bravura: app/src/main/res/font/flute_music.otf.
 
 Bravura is Steinberg's SMuFL engraving font (https://github.com/steinbergmedia/bravura, redist/otf/Bravura.otf),
-under the SIL Open Font License 1.1 with the Reserved Font Name "Bravura". The app's staves draw fourteen of its
-symbols (the treble clef, the heads, the flag, the rests, the signs, the dot and the breath comma; specs
-2026-11-24-fingers-music-symbols-and-book-chart-design.md and 2026-11-24-flute-staff-music-symbols-design.md), so
+under the SIL Open Font License 1.1 with the Reserved Font Name "Bravura". The app's staves draw sixteen of its
+symbols (the treble clef, the heads, the eighth's and the sixteenth's flags, the rests, the signs, the dot and the breath
+comma; specs 2026-11-24-fingers-music-symbols-and-book-chart-design.md, 2026-11-24-flute-staff-music-symbols-design.md
+and, for the sixteenth's flag and rest, 2026-11-25-flute-sixteenths-design.md), so
 this keeps those and nothing else. A cut is a Modified Version under the OFL, and a Modified Version may
 not use a Reserved Font Name: the cut is renamed "Flute Assistant Music". Steinberg's copyright and the licence stay
 in the font's name table (name ID 0), and docs/licenses/Bravura-OFL.txt carries the licence beside the app.
@@ -21,10 +22,13 @@ import sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-# SMuFL code points, what `ui/common/MusicSymbols.ALL` draws: gClef; noteheadWhole, noteheadHalf, noteheadBlack; flag8thUp;
-# restWhole, restHalf, restQuarter, rest8th; accidentalFlat, accidentalNatural, accidentalSharp; augmentationDot;
-# breathMarkComma.
-SYMBOLS = [0xE050, 0xE0A2, 0xE0A3, 0xE0A4, 0xE240, 0xE4E3, 0xE4E4, 0xE4E5, 0xE4E6, 0xE260, 0xE261, 0xE262, 0xE1E7, 0xE4CE]
+# SMuFL code points, what `ui/common/MusicSymbols.ALL` draws: gClef; noteheadWhole, noteheadHalf, noteheadBlack; flag8thUp,
+# flag16thUp; restWhole, restHalf, restQuarter, rest8th, rest16th; accidentalFlat, accidentalNatural, accidentalSharp;
+# augmentationDot; breathMarkComma.
+SYMBOLS = [
+    0xE050, 0xE0A2, 0xE0A3, 0xE0A4, 0xE240, 0xE242, 0xE4E3, 0xE4E4, 0xE4E5, 0xE4E6, 0xE4E7, 0xE260, 0xE261, 0xE262, 0xE1E7,
+    0xE4CE,
+]
 # The Bravura the app's sizes were measured from (`ui/common/MusicSymbols`' CLEF_WIDTH and the rest; MusicSymbolsTest checks them).
 # Another version may draw the symbols at other sizes: measure it again before cutting it.
 VERSION = "Version 1.482"

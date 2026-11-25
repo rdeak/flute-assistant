@@ -118,6 +118,25 @@ class ReplayTest {
     }
 
     @Test
+    fun `a table recorded before sixteenths reads its walk in half beats`() {
+        val dir = recorded()
+        val now = Session.load(dir).rows.mapNotNull { it.walk }
+        assertTrue("the run walks: $now", now.any { it.sixteenth > 0 })
+        // As a build before 2026-11-25 wrote it: the column named halfBeat, each place half the sixteenths.
+        val csv = File(dir, "frames.csv")
+        val lines = csv.readLines()
+        val header = lines.first().split(',')
+        val column = header.indexOf("sixteenth")
+        val old = listOf(header.joinToString(",").replace(",sixteenth,", ",halfBeat,")) + lines.drop(1).filter { it.isNotBlank() }.map { line ->
+            val cells = line.split(',').toMutableList()
+            cells[column].toIntOrNull()?.let { cells[column] = (it / 2).toString() }
+            cells.joinToString(",")
+        }
+        csv.writeText(old.joinToString("\n") + "\n")
+        assertEquals(now, Session.load(dir).rows.mapNotNull { it.walk })
+    }
+
+    @Test
     fun `an altered row is reported with its frame`() {
         val dir = recorded()
         val csv = File(dir, "frames.csv")
@@ -273,7 +292,7 @@ class ReplayTest {
      */
     @Test
     fun `a wrong note logged while a note cut short waited is the ignored one of today`() {
-        val short = Walk(0, 2, Walk.Phase.SHORT)
+        val short = Walk(0, 4, Walk.Phase.SHORT)
         fun step(verdict: Verdict, walk: Walk?) = ListenPath.Step(
             9,
             ListenFrame(

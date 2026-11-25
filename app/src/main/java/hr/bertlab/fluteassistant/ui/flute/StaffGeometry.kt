@@ -14,6 +14,7 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * Where [TuneStaff] draws everything, in dp. The canvas of 2026-11-02 drew the staff with lines
@@ -318,7 +319,14 @@ internal object StaffGeometry {
     /** Space per beat, as the canvas drew it; an eighth gets a quarter's, as half of it would crowd the heads. */
     const val BEAT_WIDTH = 29f
 
-    fun slotWidth(length: DrawnLength): Float = maxOf(BEAT_WIDTH * length.halfBeats / 2f, BEAT_WIDTH)
+    /**
+     * A drawn value's room: a beat's ([BEAT_WIDTH]) per quarter, never less than a beat, and a dotted value never less than
+     * [DOTTED_ROOM], so its dot keeps clear of what follows (the final review of 2026-11-25: a dotted eighth's dot ran
+     * into a bar line after it and into the next note's sharp).
+     */
+    fun slotWidth(length: DrawnLength): Float =
+        maxOf(BEAT_WIDTH * length.sixteenths / 4f, BEAT_WIDTH, if (length.dotted) DOTTED_ROOM else 0f)
+
 
     /** A bar line's room, the line in its middle. */
     const val BAR_SLOT = 10f
@@ -362,16 +370,29 @@ internal object StaffGeometry {
     }
 
     /**
+     * Where each of [lineMarks] starts along the row, in dp at rest, as the row lays its items out at [scale] on a screen
+     * of [density]: each item is its [markWidth] at [scale] in whole pixels (`Dp.roundToPx`), so these are the running
+     * sums of those pixels, back in dp at rest, one more than the marks (the last is the row's end). The layers over the
+     * row (the slurs, the beams) stand on them, so a beam meets its stems at any scale (the final review of 2026-11-25:
+     * from the sums in dp a beam drifted 4 px off its stems after 8 steps on the running staff, on the user's phone).
+     */
+    fun itemStarts(lineMarks: List<LineMark>, scale: Float, density: Float): List<Float> {
+        val px = scale * density
+        return lineMarks.runningFold(0) { sum, mark -> sum + (markWidth(mark) * scale * density).roundToInt() }.map { it / px }
+    }
+
+    /**
      * Where the pieces of one step stand, in dp from the step's left: the room its sign takes before the first head
      * ([signRoom], none without a sign), the step's whole [width], each piece's head centre ([heads]), the middle of each
-     * piece's name pill ([pills]) and the middle of each bar line inside the step ([bars]).
+     * piece's share of the step's one name pill ([pills], which only the muted arcs under the pills read) and the middle
+     * of each bar line inside the step ([bars]).
      */
     class StepLayout(val signRoom: Float, val width: Float, val heads: List<Float>, val pills: List<Float>, val bars: List<Float>)
 
     /**
-     * The layout of [mark]: the one place that knows a sign's room stands before the first head, makes that piece's
-     * pill as much wider and moves everything after it right. The staff's drawing, the slurs over it and the ties
-     * under its pills all read it, so they cannot part.
+     * The layout of [mark]: the one place that knows a sign's room stands before the first head, makes the first
+     * piece's share of the pill as much wider and moves everything after it right. The staff's drawing, the slurs and
+     * beams over it and the arcs under its pill all read it, so they cannot part.
      */
     fun layout(mark: LineMark.Step): StepLayout {
         val heads = mutableListOf<Float>()
@@ -395,24 +416,25 @@ internal object StaffGeometry {
     }
 
     /**
-     * Where the running animal stands, from the left of a step written as [parts], [halfBeat] half
-     * beats into it: over the head at 0, then half a beat's room ([BEAT_WIDTH] / 2) further for each
-     * half beat, as each beat of a piece has its own room, so on every click it lands on a new place
+     * Where the running animal stands, from the left of a step written as [parts], [sixteenth]
+     * sixteenths into it: over the head at 0, then a quarter of a beat's room ([BEAT_WIDTH] / 4) further for each
+     * sixteenth, as each beat of a piece has its own room, so on every click it lands on a new place
      * (a half note's second beat 29 dp on, a quarter's second click in 6/8 at the edge of its room),
-     * passing over a bar line inside a tied note. An eighth's room is a quarter's, but it lasts half a
-     * beat, so it only ever has its head. Past the step's end it stays on its last piece's head.
+     * passing over a bar line inside a tied note. An eighth's room is a quarter's but it lasts half a beat: a click
+     * lands only on its head, and a sixteenth into it (2026-11-25) is a quarter of the room on. Past the step's end it
+     * stays on its last piece's head.
      */
-    fun beatX(parts: List<StepPart>, halfBeat: Int): Float {
+    fun beatX(parts: List<StepPart>, sixteenth: Int): Float {
         var x = 0f
-        var left = halfBeat
+        var left = sixteenth
         var lastHead = HEAD_X
         for (part in parts) {
             when (part) {
                 LineMark.BarLine -> x += BAR_SLOT
                 is StepPart.Length -> {
-                    if (left < part.length.halfBeats) return x + HEAD_X + left * BEAT_WIDTH / 2
+                    if (left < part.length.sixteenths) return x + HEAD_X + left * BEAT_WIDTH / 4
                     lastHead = x + HEAD_X
-                    left -= part.length.halfBeats
+                    left -= part.length.sixteenths
                     x += slotWidth(part.length)
                 }
             }
@@ -457,13 +479,28 @@ internal object StaffGeometry {
     /** How far right of its head's centre an eighth's flag reaches: from its stem's left edge, the font's flag at its share. */
     const val FLAG_RIGHT = STEM_X - STEM_WIDTH / 2 + MusicSymbols.FLAG_WIDTH * LINE_GAP * FLAG_SHARE
 
+    /** How far right of its head's centre a sixteenth's flags reach (since 2026-11-25), as [FLAG_RIGHT]. */
+    const val FLAG_SIXTEENTH_RIGHT = STEM_X - STEM_WIDTH / 2 + MusicSymbols.FLAG_SIXTEENTH_WIDTH * LINE_GAP * FLAG_SHARE
+
     /**
-     * The beam joining eighths (since 2026-11-25, the user's pick "3"; spec `2026-11-25-held-note-over-bar-design.md`):
+     * The beam joining eighths, and since the sixteenths of the same day every note piece shorter than a quarter
+     * (the user's pick "3"; spec `2026-11-25-held-note-over-bar-design.md`):
      * hanging [BEAM_THICKNESS] down from its line through the stems' tops, about half a staff space as in the render the
      * user picked, and slanting at most [BEAM_MAX_SLANT] from end to end ([beamLine]).
      */
     const val BEAM_THICKNESS = 8f
     const val BEAM_MAX_SLANT = LINE_GAP
+
+    /**
+     * The second beam over sixteenths (since 2026-11-25, spec `2026-11-25-flute-sixteenths-design.md`): it hangs under the
+     * first, [BEAM_GAP] below it (Bravura's own spacing between beams, `engravingDefaults.beamSpacing`, a quarter of a staff
+     * space), along the same line ([secondBeamTop]); a lone sixteenth's hook is [BEAM_HOOK] long, one head wide.
+     */
+    const val BEAM_GAP = 0.25f * LINE_GAP
+    const val BEAM_HOOK = 2 * HEAD_RX
+
+    /** The second beam's top edge at [x], under the first beam's [line]. */
+    fun secondBeamTop(line: BeamLine, x: Float): Float = line.yAt(x) + BEAM_THICKNESS + BEAM_GAP
 
     /** A beam's top edge, from ([x0], [y0]) at its first stem to ([x1], [y1]) at its last, in dp. */
     data class BeamLine(val x0: Float, val y0: Float, val x1: Float, val y1: Float) {
@@ -500,6 +537,23 @@ internal object StaffGeometry {
     /** A dotted half's dot, right of the head. */
     const val DOT_X = 16.5f
     const val DOT_RADIUS = MusicSymbols.DOT_WIDTH * LINE_GAP * DOT_SHARE / 2
+
+    /**
+     * A dotted value's least room ([slotWidth]): to its dot's right edge, and 2.5 dp on (4.6 dp then stay to a sharp on
+     * the next note; the final review of 2026-11-25).
+     */
+    const val DOTTED_ROOM = HEAD_X + DOT_X + DOT_RADIUS + 2.5f
+
+    /**
+     * Where a lit or chosen rest's disc ([REST_LIT_RADIUS]) is centred: on the middle line, but a sixteenth rest's on the
+     * rest itself, which hangs lower (the final review of 2026-11-25: at night its foot fell off the disc into the dark).
+     */
+    fun restLitY(length: DrawnLength): Float =
+        if (length == DrawnLength.SIXTEENTH) {
+            MIDDLE_LINE_Y + (MusicSymbols.REST_SIXTEENTH_DROP - MusicSymbols.REST_SIXTEENTH_RISE) / 2 * LINE_GAP * REST_SHARE
+        } else {
+            MIDDLE_LINE_Y
+        }
 
     /** The yellow behind the lit note's head, and behind a lit rest. */
     const val LIT_RADIUS = 15f

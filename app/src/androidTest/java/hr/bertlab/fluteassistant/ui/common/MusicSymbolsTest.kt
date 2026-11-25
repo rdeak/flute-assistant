@@ -32,7 +32,7 @@ class MusicSymbolsTest {
 
     @Test
     fun the_font_has_every_symbol_the_staves_draw() {
-        assertEquals(14, MusicSymbols.ALL.size)
+        assertEquals(16, MusicSymbols.ALL.size)
         val paint = paint()
         MusicSymbols.ALL.forEach { assertTrue("U+%04X is in the font".format(it.first().code), paint.hasGlyph(it)) }
     }
@@ -58,6 +58,11 @@ class MusicSymbolsTest {
             drop("a black head's half height", NOTE_HALF_HEIGHT, NOTE_BLACK)
             width("the flag's width", FLAG_WIDTH, FLAG_EIGHTH)
             drop("the flag's drop", FLAG_DROP, FLAG_EIGHTH)
+            width("the sixteenth's flags' width", FLAG_SIXTEENTH_WIDTH, FLAG_SIXTEENTH)
+            drop("the sixteenth's flags' drop", FLAG_SIXTEENTH_DROP, FLAG_SIXTEENTH)
+            width("the sixteenth rest's width", REST_SIXTEENTH_WIDTH, REST_SIXTEENTH)
+            rise("the sixteenth rest's rise", REST_SIXTEENTH_RISE, REST_SIXTEENTH)
+            drop("the sixteenth rest's drop", REST_SIXTEENTH_DROP, REST_SIXTEENTH)
             rise("the quarter rest's rise", REST_QUARTER_RISE, REST_QUARTER)
             drop("the quarter rest's drop", REST_QUARTER_DROP, REST_QUARTER)
             width("the sharp's width", SHARP_WIDTH, SHARP)

@@ -11,8 +11,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   stored string, `playSteps` for Play), `TuneWriter` (a key held makes a note: growth at the writing pace, the rejoin
   window, the cap, breath, the join, the sign, erase, the step chosen on the staff; which key drops a waiting join or sign is its rule too, it says what
   it dropped, `TuneWriter.Dropped`, and the view model only shows and logs that), `Bars` (how the staff writes bars, ties,
-  signs, the split by the beat with its drawn-only dotted quarter, `DrawnLength`, and the beams, since 2026-11-25), `Joins` (runs of
-  joined notes: the arcs, and what Listen to me hears as one note), `TuneCheck` and `ListenRun` ("Your
+  signs, the split by the beat with its drawn-only dotted eighth and dotted quarter, `DrawnLength`, and the beams with
+  their second level as MusicXML writes it, `BeamValue`, since 2026-11-25; a tie run written as one note, `LineMark.Step.last`),
+  `Joins` (runs of joined notes: the arcs, what Listen to me hears as one note, and the tie run drawn and chosen as one,
+  `tieRun`), `TuneCheck` and `ListenRun` ("Your
   turn"; what the screen shows of one is `Listening`, in `Listening.kt`), `Songbook`.
 - `domain/listen/`: what the microphone's frames become (`NoteOnsetTracker`, `HearingTracker`,
   `ListenRules`), shared with the tuner (`../tuner/CLAUDE.md`).
@@ -47,10 +49,14 @@ change that part). The songbook is in `SONGBOOK.md`.
   2026-11-17: "set max tempo 200 just when child type notes and want to set duration, is just for note duration, do
   not make changes on tempo in metronom or flute view during the play / listen"; 2026-11-23: "reduce speed of adding
   notes to 130, just adding notes, not metronome"). A quarter is about 460 ms of holding, a whole note 1.6 s. It is
-  shown nowhere and never written to `MetronomeSettings`; the knob sets Play and Listen to me only. The
-  eighth/quarter line is at 347 ms: change the number only at the user's word or from a phone test (`flute.note`'s
-  `heldMs`). The time between presses is
-  never recorded. No record button, clear-all or length control (root CLAUDE.md, "Turned down").
+  shown nowhere and never written to `MetronomeSettings`; the knob sets Play and Listen to me only. Six lengths since
+  2026-11-25 (the teacher's ask, the user's pick A: a quick tap writes a sixteenth; spec
+  `docs/superpowers/specs/2026-11-25-flute-sixteenths-design.md`): the sixteenth/eighth line is at 174 ms (⅜ of a
+  beat), the eighth/quarter line at 347 ms: change either only at the user's word or from a phone test (`flute.note`'s
+  `heldMs`). Lengths count in sixteenths (`NoteLength.sixteenths`, MusicXML's duration at four divisions to the
+  quarter); the stored string keeps half beats, a sixteenth an eighth's value with a last field `16` (`60:1:16`), so
+  every string written before reads unchanged and an older build reads a sixteenth as an eighth. The time between
+  presses is never recorded. No record button, clear-all or length control (root CLAUDE.md, "Turned down").
 - "Your turn" is opt-in and score-free, no number, marks not saved. The child decides when each
   note starts; the metronome decides how long it lasts: a note counts once it has sounded its
   written length less three quarters of a beat (`ListenRun.LENGTH_SLACK`, the user's pick of
@@ -121,7 +127,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   key is held joins the held note and must not end it. A second tap, 💤, 😮‍💨, 🧽 (it cancels and erases nothing), Play,
   Listen to me, the book, the speed panel and leaving the tab cancel a waiting join; it is never saved. Faded with
   nothing to join from. A join to the same note is a tie: one sound in Play, one note to Listen to me, as is a slur to
-  the same letter in another octave (`Joins.lastHeardWith`). Play has no gap before a joined note and glides into it.
+  the same letter in another octave (`Joins.lastHeardWith`), and since 2026-11-25 one note on the staff (the user: "follow
+  book approach for every note"): a tie run (`Joins.tieRun`) is written as the one note a book writes for its whole length,
+  split only at a bar line or by the beat, with one name, read out once; slurs to another note or octave and rests are
+  never merged, and the tune keeps a step per press. Play has no gap before a joined note and glides into it.
   A note joined to another letter that starts after a gap or a stop at least `ListenRun.SLUR_STOP_DROP`
   deep gets ✂️ (`StepMark.TONGUED`) and "✂️ Join them, no tongue"; never after a wrong note; notes not joined are not
   checked for tonguing. The depth is measured under the quieter side of the stop (a softer joined note must not make a
@@ -186,7 +195,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   leaving the tab let it go, through `FluteViewModel.dropWaiting`, the one change on the listening path; never saved;
   nothing while a key is held or the tune runs: a key held on the chosen step keeps the choice until it is let go (a tap
   on a step or on the stage does nothing), and ⌒ is faded and does nothing then, the next note being written at the end
-  (`TuneWriter.unselect`, `canJoin`). A breath is chosen like a note (a yellow disc behind its face). A note
+  (`TuneWriter.unselect`, `canJoin`). A tie run drawn as one note acts as one (since 2026-11-25, the user: "acts as one
+  note"): a tap anywhere on it chooses it by its first step, a key, 💤 or 😮‍💨 replaces all of it, 🧽 erases all of it, and
+  a tap sounds its whole length. A breath is chosen like a note (a yellow disc behind its face). A note
   joined to a step removed or turned into a rest or a breath loses its join; two breaths never stand side by side;
   choosing another step drops a waiting ⌒ (its note changed); 💤 pressed again later does not go on with the rest it
   wrote in the middle. While a
@@ -229,6 +240,7 @@ the cable and never goes into git (the repository is public).
   `TuneTest`, `BarsTest`, `TuneCheckTest`, `SongbookTest`, `StaffGeometryTest`, `JoinsTest`, `FluteNotesTest`,
   and `NoteSpellingTest` in `domain/tuner`.
 - `ListenPathTest`: synthetic flute sound through the real detector and `ListenRun` (the emulator
-  has no microphone).
+  has no microphone). `SixteenthsHearingTest` (since 2026-11-25): how well sixteenths are heard at each animal's speed,
+  a table in `build/reports/sixteenths-hearing.txt` and the cases heard in full pinned.
 - `FluteViewModelTest`: the wiring, the saving and the log lines.
 - On the emulator: `FluteScreenTest`, `FluteSidewaysTest`, `FluteTabletTest`.

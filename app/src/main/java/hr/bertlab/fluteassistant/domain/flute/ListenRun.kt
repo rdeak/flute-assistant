@@ -330,8 +330,8 @@ class ListenRun(private val setup: Setup) {
     var listening = Listening(index = check.index, walk = restFrom(0)?.let { Walk(it, 0, Walk.Phase.REST) })
         private set
 
-    /** Where the animal stands: its step and the half beat into it. */
-    private val place get() = listening.animalIndex to listening.animalHalfBeat
+    /** Where the animal stands: its step and the sixteenth into it. */
+    private val place get() = listening.animalIndex to listening.animalSixteenth
 
     /** What each judged step earned so far, by its index in the tune. */
     val marks: Map<Int, StepMark> get() = check.marks
@@ -713,8 +713,8 @@ class ListenRun(private val setup: Setup) {
     /** The animal steps to the last click inside the note or rest walked that [since] has reached. */
     private fun stepTo(since: Double) {
         val walk = walked
-        val place = clicks[walk.index].orEmpty().lastOrNull { it * pulse.halfBeatMs <= since + EPSILON_MS } ?: 0
-        if (place > walk.halfBeat) listening = listening.copy(walk = walk.copy(halfBeat = place))
+        val place = clicks[walk.index].orEmpty().lastOrNull { it * pulse.sixteenthMs <= since + EPSILON_MS } ?: 0
+        if (place > walk.sixteenth) listening = listening.copy(walk = walk.copy(sixteenth = place))
     }
 
     /**
@@ -763,9 +763,9 @@ class ListenRun(private val setup: Setup) {
      */
     private fun measurePace(): Pace? {
         val beats = starts.entries.zipWithNext().filter { (_, second) -> second.value.clean }.mapNotNull { (first, second) ->
-            val halfBeats = (first.key until second.key).sumOf(::ownHalfBeats)
+            val sixteenths = (first.key until second.key).sumOf(::ownSixteenths)
             // Per click of the knob, the beat its bpm counts: a quarter in x/4, an eighth in x/8, a half in x/2.
-            if (halfBeats == 0) null else (second.value.ms - first.value.ms) / (halfBeats.toDouble() / pulse.halfBeatsPerClick)
+            if (sixteenths == 0) null else (second.value.ms - first.value.ms) / (sixteenths.toDouble() / pulse.sixteenthsPerClick)
         }
         if (beats.isEmpty()) return null
         val bpm = (60_000.0 / median(beats)).roundToInt()
@@ -774,37 +774,40 @@ class ListenRun(private val setup: Setup) {
         return Pace(bpm, beats.size, knob, speaks)
     }
 
-    /** The clicks of the notes heard as one from [head], in half beats from the head's start ([clicks]). */
+    /** The clicks of the notes heard as one from [head], in sixteenths from the head's start ([clicks]). */
     private fun clicksFrom(head: Int, steps: Map<Int, PlayStep>): List<Int> = buildList {
         var offset = 0
         for (index in head..lastOf(head)) {
             val own = steps.getValue(index)
             if (index > head && own.clickAtStart) add(offset)
-            for (moment in own.inside) moment.halfBeat?.let { add(it + offset) }
-            offset += ownHalfBeats(index)
+            for (moment in own.inside) moment.sixteenth?.let { add(it + offset) }
+            offset += ownSixteenths(index)
         }
     }
 
-    /** The written half beats of the step at [index]: with the notes heard as one with it, all of theirs. */
-    private fun halfBeatsAt(index: Int): Int = (index..lastOf(index)).sumOf(::ownHalfBeats)
+    /** The written sixteenths of the step at [index]: with the notes heard as one with it, all of theirs. */
+    private fun sixteenthsAt(index: Int): Int = (index..lastOf(index)).sumOf(::ownSixteenths)
 
-    /** The written half beats of the step at [index] alone. */
-    private fun ownHalfBeats(index: Int): Int = tune[index].halfBeats
+    /** The written sixteenths of the step at [index] alone. */
+    private fun ownSixteenths(index: Int): Int = tune[index].sixteenths
 
     /** The last step heard as one with the step at [index] ([Joins.lastHeardWith]): itself unless a tie or an octave slur goes on. */
     private fun lastOf(index: Int): Int = Joins.lastHeardWith(tune, index)
 
     /** How long the note at [index] must sound to be earned ([needFor]), with the notes heard as one with it. */
-    private fun needMs(index: Int): Double = needFor(halfBeatsAt(index))
+    private fun needMs(index: Int): Double = needFor(sixteenthsAt(index))
 
     /** How long the note at [index] alone must sound, not the notes heard as one with it. */
-    private fun ownNeedMs(index: Int): Double = needFor(ownHalfBeats(index))
+    private fun ownNeedMs(index: Int): Double = needFor(ownSixteenths(index))
 
-    /** How long a note written [halfBeats] long must sound: its length less the slack, never under nothing nor over the longest hold. */
-    private fun needFor(halfBeats: Int): Double = minOf(maxOf(0.0, halfBeats - run.lengthSlack) * pulse.halfBeatMs, run.maxNeedMs)
+    /**
+     * How long a note written [sixteenths] long must sound: its length less the slack, never under nothing nor over the
+     * longest hold. The slack counts in half beats, as the rules always have (`lengthSlack`, recorded in every session).
+     */
+    private fun needFor(sixteenths: Int): Double = minOf(maxOf(0.0, sixteenths / 2.0 - run.lengthSlack) * pulse.halfBeatMs, run.maxNeedMs)
 
     /** The note's written length at [pulse]. */
-    private fun fullMs(index: Int): Double = halfBeatsAt(index) * pulse.halfBeatMs
+    private fun fullMs(index: Int): Double = sixteenthsAt(index) * pulse.sixteenthMs
 
     companion object {
         /**

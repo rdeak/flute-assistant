@@ -33,10 +33,12 @@ object MusicSymbols {
     const val NOTE_HALF = "\uE0A3"
     const val NOTE_WHOLE = "\uE0A2"
     const val FLAG_EIGHTH = "\uE240"
+    const val FLAG_SIXTEENTH = "\uE242"
     const val REST_WHOLE = "\uE4E3"
     const val REST_HALF = "\uE4E4"
     const val REST_QUARTER = "\uE4E5"
     const val REST_EIGHTH = "\uE4E6"
+    const val REST_SIXTEENTH = "\uE4E7"
     const val SHARP = "\uE262"
     const val FLAT = "\uE260"
     const val NATURAL = "\uE261"
@@ -45,8 +47,8 @@ object MusicSymbols {
 
     /** Every symbol the font must hold: what `tools/cut-music-font.py` keeps. */
     val ALL: List<String> = listOf(
-        G_CLEF, NOTE_BLACK, NOTE_HALF, NOTE_WHOLE, FLAG_EIGHTH, REST_WHOLE, REST_HALF, REST_QUARTER, REST_EIGHTH,
-        SHARP, FLAT, NATURAL, DOT, BREATH,
+        G_CLEF, NOTE_BLACK, NOTE_HALF, NOTE_WHOLE, FLAG_EIGHTH, FLAG_SIXTEENTH, REST_WHOLE, REST_HALF, REST_QUARTER,
+        REST_EIGHTH, REST_SIXTEENTH, SHARP, FLAT, NATURAL, DOT, BREATH,
     )
 
     /** The treble clef: its width, its reach over and under its G line, and where along it its highest point stands. */
@@ -64,12 +66,22 @@ object MusicSymbols {
     const val FLAG_WIDTH = 1.056f
     const val FLAG_DROP = 3.24f
 
+    /** A sixteenth's two flags (since 2026-11-25), hanging from its stem's top: their width, their reach over it and how far they hang. */
+    const val FLAG_SIXTEENTH_WIDTH = 1.116f
+    const val FLAG_SIXTEENTH_RISE = 0.008f
+    const val FLAG_SIXTEENTH_DROP = 3.252f
+
     /** The half and the whole rest's block: its width. */
     const val REST_BLOCK_WIDTH = 1.132f
 
     /** The quarter rest's reach over and under the middle line. */
     const val REST_QUARTER_RISE = 1.492f
     const val REST_QUARTER_DROP = 1.5f
+
+    /** The sixteenth rest (since 2026-11-25): its width and its reach over and under the middle line. */
+    const val REST_SIXTEENTH_WIDTH = 1.28f
+    const val REST_SIXTEENTH_RISE = 0.716f
+    const val REST_SIXTEENTH_DROP = 2.0f
 
     /** The signs: each one's width and its reach over and under its note's line. */
     const val SHARP_WIDTH = 0.996f

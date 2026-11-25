@@ -74,9 +74,9 @@ class FluteUiStateTest {
     @Test
     fun `the animal stands on the last click's beat only while the tune plays`() {
         val tune = listOf(TuneNote(60, NoteLength.HALF), TuneNote(67, NoteLength.QUARTER))
-        assertEquals(2, FluteUiState(tune = tune, playing = Playing(0, halfBeat = 2)).animalHalfBeat)
+        assertEquals(4, FluteUiState(tune = tune, playing = Playing(0, sixteenth = 4)).animalSixteenth)
         // Your turn waits over the head of the step.
-        assertEquals(0, FluteUiState(tune = tune, listening = Listening(index = 0)).animalHalfBeat)
+        assertEquals(0, FluteUiState(tune = tune, listening = Listening(index = 0)).animalSixteenth)
     }
 
     @Test
@@ -163,9 +163,9 @@ class FluteUiStateTest {
     @Test
     fun `the animal stands where the walk is`() {
         val tune = listOf(TuneNote(60, NoteLength.HALF), TuneNote(67, NoteLength.QUARTER))
-        val walking = FluteUiState(tune = tune, listening = Listening(index = 0, walk = Walk(0, 2, Walk.Phase.SOUNDING)))
+        val walking = FluteUiState(tune = tune, listening = Listening(index = 0, walk = Walk(0, 4, Walk.Phase.SOUNDING)))
         assertEquals(0, walking.animalIndex)
-        assertEquals(2, walking.animalHalfBeat)
+        assertEquals(4, walking.animalSixteenth)
         assertEquals(0, walking.litIndex)
         assertTrue("the note is still waited on while it sounds", walking.waiting)
     }
@@ -175,10 +175,10 @@ class FluteUiStateTest {
         val tune = listOf(TuneNote(60, NoteLength.HALF), TuneNote(67, NoteLength.QUARTER))
         val done = FluteUiState(
             tune = tune, marks = mapOf(0 to StepMark.FIRST_TRY),
-            listening = Listening(index = 1, walk = Walk(0, 2, Walk.Phase.DONE)),
+            listening = Listening(index = 1, walk = Walk(0, 4, Walk.Phase.DONE)),
         )
         assertEquals(0, done.animalIndex)
-        assertEquals(2, done.animalHalfBeat)
+        assertEquals(4, done.animalSixteenth)
         assertEquals("the ring stays with the animal", 0, done.litIndex)
         assertFalse(done.waiting)
     }

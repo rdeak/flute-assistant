@@ -38,10 +38,10 @@ data class Pace(val bpm: Int, val pairs: Int, val knobBpm: Int, val speaks: Bool
 
 /**
  * Where the knob's animal is in "Your turn" when it is not simply waiting at the head of the step waited
- * on: on the step at [index], [halfBeat] half beats into it (the place of a click inside it, as in Play),
+ * on: on the step at [index], [sixteenth] sixteenths into it (the place of a click inside it, as in Play),
  * and why ([phase]).
  */
-data class Walk(val index: Int, val halfBeat: Int, val phase: Phase) {
+data class Walk(val index: Int, val sixteenth: Int, val phase: Phase) {
     enum class Phase {
         /** The step's right note sounds and is not long enough yet: the animal walks it on the clicks. */
         SOUNDING,
@@ -119,8 +119,8 @@ data class Listening(
     /** The step the animal stands on: the one it walks, else the one waited on. */
     val animalIndex: Int? get() = walk?.index ?: index
 
-    /** Half beats into [animalIndex] the animal stands: where its walk got to, else the step's head. */
-    val animalHalfBeat: Int get() = walk?.halfBeat ?: 0
+    /** Sixteenths into [animalIndex] the animal stands: where its walk got to, else the step's head. */
+    val animalSixteenth: Int get() = walk?.sixteenth ?: 0
 
     /** The run is over and its screen stands, with the line about the child's speed ([pace]), until it is stopped. */
     val ended: Boolean get() = pace != null

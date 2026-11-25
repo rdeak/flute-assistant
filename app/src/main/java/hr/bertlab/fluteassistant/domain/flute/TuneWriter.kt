@@ -18,7 +18,7 @@ data class Held(val midi: Int?, val index: Int?, val key: Int? = midi?.let(NoteS
 }
 
 /**
- * Writes the child's [tune] as the keys go down and up. A key pressed adds an eighth (a note, or
+ * Writes the child's [tune] as the keys go down and up. A key pressed adds a sixteenth (an eighth until 2026-11-25; a note, or
  * a rest for the rest key), which [grow]s while the key stays down and takes the length the whole
  * hold made when it is let go ([release], [Tune.lengthOf]). A press while another key is held
  * ends that one first: the newest press wins. At [Tune.MAX_NOTES] a key is held but nothing is
@@ -164,7 +164,8 @@ class TuneWriter(tune: List<TuneItem> = emptyList()) {
         joinWaiting = false
         if (midi != null) signWaiting = false
         pressedAt = now
-        val step = if (midi == null) TuneRest(NoteLength.EIGHTH) else TuneNote(midi, NoteLength.EIGHTH, joined)
+        // The shortest length, a sixteenth since 2026-11-25: the hold grows it from there.
+        val step = if (midi == null) TuneRest(NoteLength.SIXTEENTH) else TuneNote(midi, NoteLength.SIXTEENTH, joined)
         val at = selected
         if (at != null) {
             held = Held(midi, index = at, key = key, replaces = true)
@@ -229,11 +230,13 @@ class TuneWriter(tune: List<TuneItem> = emptyList()) {
      * A tap on the step at [index] of the staff: it is chosen for the keys to change, or let go when it was the chosen
      * one; another step moves the choice there. A step not in the tune, or a tap while a key is held, changes nothing.
      * Says the chosen step after it. A waiting sign stays, a waiting join is dropped (the note it would join from is
-     * another now), and the rejoin window ends.
+     * another now), and the rejoin window ends. A tie run (the same note joined by ⌒, drawn as one note since 2026-11-25)
+     * is chosen whole, by its first step, wherever on it the tap fell: the user, "acts as one note".
      */
     fun select(index: Int): Int? {
         if (held != null || index !in tune.indices) return selected
-        selected = if (index == selected) null else index
+        val first = Joins.tieRun(tune, index).first
+        selected = if (first == selected) null else first
         joinWaiting = false // the note it would join from ([joinFrom]) is another now
         forget()
         return selected
@@ -253,11 +256,16 @@ class TuneWriter(tune: List<TuneItem> = emptyList()) {
         }
     }
 
-    /** Puts [item] in the place of the step at [index]; a note joined to that step stays joined only if [item] is a note. */
+    /**
+     * Puts [item] in the place of the step at [index] and of the notes tied on to it (a tie run, changed as the one note it
+     * is drawn as, since 2026-11-25); a note joined to what was replaced stays joined only if [item] is a note.
+     */
     private fun replaceAt(index: Int, item: TuneItem) {
+        val run = Joins.tieRun(tune, index)
         tune = tune.toMutableList().also {
-            it[index] = item
-            if (item !is TuneNote) unjoin(it, index + 1)
+            repeat(run.last - run.first) { _ -> it.removeAt(run.first + 1) }
+            it[run.first] = item
+            if (item !is TuneNote) unjoin(it, run.first + 1)
         }
     }
 
@@ -321,7 +329,7 @@ class TuneWriter(tune: List<TuneItem> = emptyList()) {
         val dropped = Dropped(join = cancelJoin())
         letGo = null
         selected?.let { at ->
-            val beside = tune.getOrNull(at - 1) == TuneBreath || tune.getOrNull(at + 1) == TuneBreath
+            val beside = tune.getOrNull(at - 1) == TuneBreath || tune.getOrNull(Joins.tieRun(tune, at).last + 1) == TuneBreath
             val replaced = tune[at] != TuneBreath && !beside
             if (replaced) {
                 replaceAt(at, TuneBreath)
@@ -336,7 +344,9 @@ class TuneWriter(tune: List<TuneItem> = emptyList()) {
 
     /**
      * Drops the chosen step, and the choice with it, or else the last step; refused while a key is held or the tune is
-     * empty. A waiting join or sign goes first: both dropped, nothing erased.
+     * empty. A waiting join or sign goes first: both dropped, nothing erased. A chosen tie run goes whole (since
+     * 2026-11-25, "acts as one note"); with nothing chosen it is the last press that goes, a tie's too, the undo of one
+     * press (a dotted quarter written as quarter ⌒ eighth becomes the quarter: the final review's call, kept).
      */
     fun erase(): Erase {
         val dropped = dropWaiting()
@@ -346,8 +356,9 @@ class TuneWriter(tune: List<TuneItem> = emptyList()) {
             tune = tune.dropLast(1)
             return Erase(dropped, erased = true)
         }
+        val run = Joins.tieRun(tune, at)
         tune = tune.toMutableList().also {
-            it.removeAt(at)
+            repeat(run.last - run.first + 1) { _ -> it.removeAt(run.first) }
             // Two breaths that would now stand side by side are one, as [Tune.sanitize] keeps them.
             if (it.getOrNull(at - 1) == TuneBreath && it.getOrNull(at) == TuneBreath) it.removeAt(at)
             unjoin(it, at) // it was joined to the step removed
@@ -391,7 +402,8 @@ class TuneWriter(tune: List<TuneItem> = emptyList()) {
          * The pace a held key is counted at, in quarter notes a minute whatever the time signature: 130 since
          * 2026-11-23 (the user: "reduce speed of adding notes to 130, just adding notes, not metronome"; 200, the ring's
          * fastest, from 2026-11-17), so a quarter is about 460 ms of holding and a whole note 1.6 s. Writing only: it is
-         * shown nowhere and never reaches the metronome. The line between an eighth and a quarter is at 347 ms;
+         * shown nowhere and never reaches the metronome. The line between a sixteenth and an eighth is at 174 ms (since
+         * 2026-11-25), between an eighth and a quarter at 347 ms;
          * `flute.note`'s `heldMs` shows where a child's taps fall, and the number changes only at the user's word or
          * from that.
          */

@@ -132,7 +132,9 @@ class Session(
                 fun cell(name: String) = cells.getOrNull(columns.getValue(name)).orEmpty()
                 val sounding = cell("sounding").toIntOrNull()
                 val walk = if (has.walk && cell("phase").isNotEmpty()) {
-                    Walk(cell("walk").toInt(), cell("halfBeat").toInt(), Walk.Phase.valueOf(cell("phase")))
+                    // The walk's place: `sixteenth` since 2026-11-25, `halfBeat` (in half beats) in tables recorded before.
+                    val sixteenth = if ("sixteenth" in columns) cell("sixteenth").toInt() else cell("halfBeat").toInt() * 2
+                    Walk(cell("walk").toInt(), sixteenth, Walk.Phase.valueOf(cell("phase")))
                 } else {
                     null
                 }

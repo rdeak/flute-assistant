@@ -20,8 +20,11 @@ data class Book(
     /** True when the book has no step at all; a book holding only a rest or a breath is not empty. */
     val isEmpty: Boolean get() = tune.isEmpty()
 
-    /** How many of the steps are notes; rests and breaths are not counted. */
-    val noteCount: Int get() = tune.count { it is TuneNote }
+    /**
+     * How many notes the staff draws: rests and breaths are not counted, and a tie run (the same note joined by ⌒) is one
+     * note, as the staff draws it (since 2026-11-25, [Joins.tieRun]).
+     */
+    val noteCount: Int get() = tune.indices.count { tune[it] is TuneNote && Joins.tieRun(tune, it).first == it }
 
     /** The keys of the first [Songbook.COVER_NOTES] notes, which the shelf draws on the book's cover. */
     val coverNotes: List<Int>

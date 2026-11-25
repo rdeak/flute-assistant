@@ -42,6 +42,22 @@ object Joins {
         return arcs
     }
 
+    /**
+     * The steps drawn and chosen as one with the step at [index] (since 2026-11-25, "follow book approach for every note",
+     * then "acts as one note"): the same MIDI note pressed again and joined by the ⌒ key, one after another, a tie run;
+     * [index] alone for any other step. A slur to another note, or to the same letter in another octave, is no part of one.
+     */
+    fun tieRun(tune: List<TuneItem>, index: Int): IntRange {
+        val note = tune.getOrNull(index) as? TuneNote ?: return index..index
+        fun tiedTo(at: Int): Boolean = (tune.getOrNull(at) as? TuneNote)?.let { it.joined && it.midi == note.midi } == true &&
+            (tune.getOrNull(at - 1) as? TuneNote)?.midi == note.midi
+        var first = index
+        while (tiedTo(first)) first--
+        var last = index
+        while (tiedTo(last + 1)) last++
+        return first..last
+    }
+
     /** Whether the step at [index] goes on into the next one: the next step is a note joined to it. */
     fun goesOn(tune: List<TuneItem>, index: Int): Boolean = (tune.getOrNull(index + 1) as? TuneNote)?.joined == true
 
@@ -59,16 +75,16 @@ object Joins {
     }
 
     /**
-     * Where a walk [halfBeat] half beats into the notes heard as one from [head] stands: the step among them it has
-     * reached, and the half beats into that step. Listen to me walks a tie or an octave slur as one note, counted from
+     * Where a walk [sixteenth] sixteenths into the notes heard as one from [head] stands: the step among them it has
+     * reached, and the sixteenths into that step. Listen to me walks a tie or an octave slur as one note, counted from
      * its first note's head ([lastHeardWith]); the staff draws the animal on the note it is over. Past the last of
      * them it stays on the last, however far.
      */
-    fun placeOf(tune: List<TuneItem>, head: Int, halfBeat: Int): Pair<Int, Int> {
+    fun placeOf(tune: List<TuneItem>, head: Int, sixteenth: Int): Pair<Int, Int> {
         var index = head
-        var left = halfBeat
+        var left = sixteenth
         while (heardWithBefore(tune, index + 1)) {
-            val length = tune[index].halfBeats
+            val length = tune[index].sixteenths
             if (left < length) break
             left -= length
             index++

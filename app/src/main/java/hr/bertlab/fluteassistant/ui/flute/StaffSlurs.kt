@@ -40,7 +40,10 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 // The slurs and ties over the staff's row, and the arcs under its name pills: where each stands and how it is drawn.
 // The curves themselves are SlurPath.kt's.
 
-/** Where a step's pieces stand along the row, in dp at rest from its first mark: each piece's head and its pill's middle. */
+/**
+ * Where a step's pieces stand along the row, in dp at rest from its first mark: each piece's head and its pill's middle. A
+ * tie run drawn as one mark (since 2026-11-25) gives every step it covers that mark's place.
+ */
 internal class StepPlace(val heads: List<Float>, val pills: List<Float>, val signed: Boolean = false)
 
 internal fun stepPlaces(lineMarks: List<LineMark>, starts: List<Float>): Map<Int, StepPlace> =
@@ -48,12 +51,15 @@ internal fun stepPlaces(lineMarks: List<LineMark>, starts: List<Float>): Map<Int
         val step = mark as LineMark.Step
         val layout = StaffGeometry.layout(step)
         step.index to StepPlace(layout.heads.map { starts[at] + it }, layout.pills.map { starts[at] + it }, signed = step.sign != null)
+    }.let { places ->
+        places + lineMarks.filterIsInstance<LineMark.Step>().flatMap { step -> (step.index + 1..step.last).map { it to places.getValue(step.index) } }
     }
 
 /**
  * The arcs over joined notes (since 2026-11-16, the ⌒ key, [Joins.arcs]): a slur under the heads in ink, a crescent
  * ([StaffGeometry.slurCurve]) passing under the heads and ties between its ends, with one muted arc under the name pills
- * of its notes, as a tie's pills are joined; a tie between two notes of one pitch drawn as the ties inside a note are;
+ * of its notes (a tie between two presses of one note is no arc here since 2026-11-25: it is drawn inside the one note its
+ * run is written as);
  * and, while [joinWaiting], a dashed half arc running on from the last note, on the staff and under its pill. One layer
  * over the row, placed from the row's own layout at every frame as [WalkingAnimal] is, so an arc whose first note has
  * scrolled away is still drawn, and clipped at the row's sides only.
@@ -68,7 +74,8 @@ internal fun SlurLayer(
     ink: StaffInk,
     selectedIndex: Int? = null,
 ) {
-    val arcs = remember(tune) { Joins.arcs(tune) }
+    // A tie is drawn inside the one note its run is written as (since 2026-11-25): only the slurs are arcs over the row.
+    val arcs = remember(tune) { Joins.arcs(tune).filterNot { it.tie } }
     // From the last note, or, with a step chosen (since 2026-11-24), from the note before it.
     val waitingFrom = TuneWriter.joinFrom(tune, selectedIndex)?.takeIf { joinWaiting }
     val waitingOn = waitingFrom?.let { tune[it] as TuneNote }
@@ -127,7 +134,7 @@ internal fun Modifier.clippedAtRowSides(): Modifier =
 /** The y of a note's head on the staff. */
 private fun headY(note: TuneNote): Float = yOf(FluteNotes.positionOf(note.midi))
 
-/** The top of the arcs under the name pills, as a tie's pills have them. */
+/** The top of the muted arcs under the name pills. */
 private const val PILL_ARC_TOP = StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT + StaffGeometry.PILL_TIE_GAP
 
 /** One stroke or fill of the slur layer, in dp, made once and drawn on every frame. */
@@ -136,19 +143,13 @@ private class ArcDrawing(val path: Path, val color: Color, val style: DrawStyle 
 private fun pillArc(from: Float, to: Float, color: Color) =
     ArcDrawing(pillArcPath(from, to, PILL_ARC_TOP), color, Stroke(2f, cap = StrokeCap.Round))
 
-/** What one arc of [Joins.arcs] draws, in dp: a slur and its arc under the pills, or a tie between two steps of one note. */
+/**
+ * What one slur of [Joins.arcs] draws, in dp: the slur and its arc under the pills. A tie is drawn inside the one note its
+ * run is written as (`drawStep`, since 2026-11-25), so the slur layer is handed none.
+ */
 private fun joinArc(arc: JoinArc, tune: List<TuneItem>, places: Map<Int, StepPlace>, ink: Color, muted: Color): List<ArcDrawing> {
     val from = places[arc.from] ?: return emptyList()
     val to = places[arc.to] ?: return emptyList()
-    val first = tune[arc.from] as TuneNote
-    if (arc.tie) {
-        val tie = ArcDrawing(
-            tiePath(from.heads.last(), to.heads.first(), headY(first)),
-            ink, // the staff's ink since 2026-11-24 (A2: colour only in the heads); the note's colour before
-            Stroke(StaffGeometry.TIE_WIDTH, cap = StrokeCap.Round),
-        )
-        return listOf(tie, pillArc(from.pills.last(), to.pills.first(), muted))
-    }
     return listOf(ArcDrawing(slurPath(slurFor(arc, tune, places)), ink), pillArc(from.pills.first(), to.pills.last(), muted))
 }
 
@@ -161,12 +162,15 @@ internal fun slurFor(arc: JoinArc, tune: List<TuneItem>, places: Map<Int, StepPl
     // Everything between the slur's two end heads it must pass under: the other heads, and the ties under them.
     val tieLow = StaffGeometry.TIE_LOW
     val clear = mutableListOf<Pair<Float, Float>>()
+    // Each mark between once: a tie run's steps share one place (since 2026-11-25), and its ties are inside it.
+    val seen = mutableSetOf<StepPlace>()
     for (index in arc.from..arc.to) {
         val note = tune[index] as TuneNote
         val place = places[index] ?: continue
+        if (!seen.add(place)) continue
         val y = headY(note)
         place.heads.forEachIndexed { k, x ->
-            val end = (index == arc.from && k == 0) || (index == arc.to && k == place.heads.lastIndex)
+            val end = (place == from && k == 0) || (place == to && k == place.heads.lastIndex)
             if (!end) clear += x to y + StaffGeometry.HEAD_RY
         }
         place.heads.zipWithNext().forEach { (a, b) -> clear += (a + b) / 2 to y + tieLow }
@@ -176,10 +180,6 @@ internal fun slurFor(arc: JoinArc, tune: List<TuneItem>, places: Map<Int, StepPl
             val sign = place.heads.first() - StaffGeometry.SIGN_X
             val foot = y + StaffGeometry.SIGN_BELOW - StaffGeometry.SLUR_CLEAR + StaffGeometry.SIGN_SLUR_AIR
             for (x in listOf(sign - StaffGeometry.SIGN_HALF_WIDTH + 2f, sign + StaffGeometry.SIGN_HALF_WIDTH - 2f)) clear += x to foot
-        }
-        val next = places[index + 1]
-        if (index < arc.to && next != null && (tune[index + 1] as TuneNote).midi == note.midi) {
-            clear += (place.heads.last() + next.heads.first()) / 2 to y + tieLow
         }
     }
     return StaffGeometry.slurCurve(from.heads.first(), headY(first), to.heads.last(), headY(last), clear)

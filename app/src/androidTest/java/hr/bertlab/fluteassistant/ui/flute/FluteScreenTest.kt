@@ -83,6 +83,7 @@ import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
+import hr.bertlab.fluteassistant.ui.theme.Sun
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -377,6 +378,19 @@ class FluteScreenTest {
     }
 
     @Test
+    fun a_sixteenth_is_read_out_as_a_quarter_of_a_beat() {
+        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.SIXTEENTH), TuneRest(NoteLength.SIXTEENTH))))
+        compose.onNodeWithContentDescription("C4, a quarter of a beat").assertExists()
+        compose.onNodeWithContentDescription("Rest, a quarter of a beat").assertExists()
+    }
+
+    @Test
+    fun a_sixteenth_is_read_out_in_croatian() {
+        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.SIXTEENTH))), Locale("hr"))
+        compose.onNodeWithContentDescription("c1, četvrtina dobe").assertExists()
+    }
+
+    @Test
     fun note_lengths_are_said_in_croatian() {
         show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.EIGHTH), TuneNote(62, NoteLength.DOTTED_HALF))), Locale("hr"))
         compose.onNodeWithContentDescription("c1, pola dobe").assertExists()
@@ -476,11 +490,76 @@ class FluteScreenTest {
         compose.onAllNodesWithTag(REST_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(1)
     }
 
-    /** Two presses joined by ⌒ into a tie are two notes written: two names, the muted arc between them. */
+    /**
+     * Two presses joined by ⌒ into a tie are the one note a book writes for their whole length (since 2026-11-25, "follow
+     * book approach for every note"; until then two names and a muted arc): one name, read out once.
+     */
     @Test
-    fun a_tie_between_two_presses_keeps_two_names() {
+    fun a_tie_between_two_presses_is_one_note_with_one_name() {
         show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.HALF), TuneNote(60, NoteLength.HALF, joined = true))))
-        compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).assertCountEquals(2)
+        compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithContentDescription("C4, 4 beats").assertExists()
+    }
+
+    @Test
+    fun a_merged_note_is_read_out_once_with_its_whole_length() {
+        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true))))
+        compose.onNodeWithContentDescription("C4, 1 and a half beats").assertExists()
+        compose.onAllNodes(hasContentDescription("C4, ", substring = true)).assertCountEquals(1)
+    }
+
+    @Test
+    fun the_tune_line_counts_a_tie_as_one_note() {
+        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true), TuneNote(64, NoteLength.QUARTER))))
+        compose.onNodeWithContentDescription("Your tune, 2 notes").assertExists()
+    }
+
+    /**
+     * A merged note is lit through any step it draws (since 2026-11-25): here a key held on its second press, the same
+     * `litIndex` that Play and Your turn light. The yellow disc stands round the one head.
+     */
+    @Test
+    fun a_merged_note_is_lit_through_its_second_step() {
+        needsDevice()
+        show(FluteUiState(tune = listOf(TuneNote(64, NoteLength.QUARTER), TuneNote(64, NoteLength.EIGHTH, joined = true)), held = Held(64, index = 1)))
+        val row = tuneRow()
+        val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
+        val y = StaffGeometry.yOf(StaffNotes.positionOf(64)) + roomOf(row)
+        // Under the head, inside the disc: the disc's own yellow, not the held band's paler one.
+        assertTrue(row.countNear(Sun, first - 2f, first + 2f, y + StaffGeometry.LIT_RADIUS - 2.5f) > 0)
+    }
+
+    @Test
+    fun a_merged_note_is_read_out_in_croatian() {
+        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.SIXTEENTH, joined = true))), Locale("hr"))
+        compose.onNodeWithContentDescription("c1, 1 i četvrt dobe").assertExists()
+    }
+
+    @Test
+    fun a_tap_anywhere_on_a_merged_note_chooses_its_first_step() {
+        show(FluteUiState(tune = listOf(TuneNote(64, NoteLength.QUARTER), TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true))))
+        compose.onNodeWithContentDescription("C4, 1 and a half beats").performClick()
+        assertEquals(listOf(1), stepTaps)
+    }
+
+    @Test
+    fun a_merged_note_chosen_by_its_second_press_is_selected_whole() {
+        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true)), selected = 1))
+        compose.onNodeWithContentDescription("C4, 1 and a half beats").assertIsSelected()
+    }
+
+    @Test
+    fun your_turn_on_a_merged_note_shows_one_bubble_and_one_mark() {
+        val tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true), TuneNote(64, NoteLength.QUARTER))
+        show(FluteUiState(tune = tune, listening = Listening(index = 0)))
+        compose.onNodeWithContentDescription("C4, 1 and a half beats, play this one").assertExists()
+        compose.onAllNodes(hasContentDescription("play this one", substring = true)).assertCountEquals(1)
+        state.value = state.value.copy(listening = Listening(index = 0, wrong = WrongNote(index = 0, midi = 62)))
+        compose.onNodeWithContentDescription("C4, 1 and a half beats, heard D4").assertExists()
+        // TuneCheck marks every step of the run alike: the merged note shows it once.
+        state.value = state.value.copy(listening = null, marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY))
+        compose.onNodeWithContentDescription("C4, 1 and a half beats, got it").assertExists()
+        compose.onAllNodes(hasContentDescription("got it", substring = true)).assertCountEquals(1)
     }
 
     @Test

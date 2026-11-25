@@ -13,6 +13,7 @@ import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.flute.Book
+import hr.bertlab.fluteassistant.domain.flute.Joins
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.Pace
@@ -23,6 +24,7 @@ import hr.bertlab.fluteassistant.domain.flute.Tune
 import hr.bertlab.fluteassistant.domain.flute.TuneNote
 import hr.bertlab.fluteassistant.domain.flute.TuneRest
 import hr.bertlab.fluteassistant.domain.flute.TuneWriter
+import hr.bertlab.fluteassistant.domain.flute.sixteenths
 import hr.bertlab.fluteassistant.domain.listen.FrameSummary
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
@@ -56,7 +58,7 @@ import javax.inject.Inject
  *   of the tempo and the beat, which the speed panel sets through [setBpm] and [setTimeSignature]).
  * - **Play.** [Tune.playSteps] says when each step sounds and where the metronome's clicks fall;
  *   [FluteUiState.beatPulse] counts them for the animal's hop and
- *   [FluteUiState.playingHalfBeat] says how far into the playing step the last one fell.
+ *   [Playing.sixteenth] says how far into the playing step the last one fell.
  * - **Your turn.** [startListening] opens the tuner's microphone ([TunerEngine]) and feeds a
  *   [ListenRun], which judges the child's playing note by note, each note's pitch and, at the
  *   metronome's pulse as it was at the start, its length (the knob ends a run, so the pulse
@@ -260,10 +262,10 @@ class FluteViewModel @Inject constructor(
                 for (moment in step.inside) {
                     delay(moment.atMs - waited)
                     waited = moment.atMs
-                    if (moment.halfBeat == null) {
+                    if (moment.sixteenth == null) {
                         tonePlayer.noteOff()
                     } else {
-                        _state.update { it.copy(playing = Playing(step.index, moment.halfBeat), beatPulse = it.beatPulse + 1) }
+                        _state.update { it.copy(playing = Playing(step.index, moment.sixteenth), beatPulse = it.beatPulse + 1) }
                     }
                 }
                 delay(step.durationMs - waited)
@@ -748,8 +750,10 @@ class FluteViewModel @Inject constructor(
             return
         }
         tonePlayer.noteOn(NoteMath.midiToFrequency(note.midi), TONE_VOLUME)
+        // A tie run sounds as the one note it is drawn as, all of its length (since 2026-11-25).
+        val sixteenths = Joins.tieRun(writer.tune, index).sumOf { writer.tune[it].sixteenths }
         tapSoundJob = viewModelScope.launch {
-            delay(Tune.durationMs(note.length, pulse()))
+            delay(Tune.durationMs(sixteenths, pulse()))
             tonePlayer.noteOff()
         }
     }

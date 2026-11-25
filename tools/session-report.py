@@ -415,7 +415,7 @@ def build(session, folder):
         strip(start, n, cur)
     labels = [("heardNow", "heard now", lambda r: note_name(int(r["heardNow"])) if r["heardNow"] else ""),
               ("advice", "advice", lambda r: r["advice"].replace("_", " ").lower() if r["advice"] else ""),
-              ("phase", "walk", lambda r: ("step %s +%s %s" % (r["walk"], r["halfBeat"], r["phase"].lower())) if r.get("phase") else ""),
+              ("phase", "walk (16ths)", lambda r: ("step %s +%s %s" % (r["walk"], walk_sixteenths(r), r["phase"].lower())) if r.get("phase") else ""),
               ("finishing", "finishing", lambda r: "finishing" if r["finishing"] == "true" else "")]
     for k, (key, title, text_of) in enumerate(labels):
         y = c_top + strip_h + 4 + k * row_h
@@ -511,6 +511,13 @@ def main(argv):
         f.write(build(session, folder))
     print(out)
     return 0
+
+
+def walk_sixteenths(row):
+    """How far into its step the walk stood, in sixteenths: the `sixteenth` column since 2026-11-25, `halfBeat` before."""
+    if "sixteenth" in row:
+        return row["sixteenth"]
+    return str(int(row["halfBeat"]) * 2) if row.get("halfBeat") else ""
 
 
 if __name__ == "__main__":
