@@ -28,9 +28,8 @@ Kotlin, Java, Python or shell source file starts with the two-line header (after
 
 Section 7 is why the header is there: the terms, or a pointer to them, must be in the source files.
 The source address is written in `NOTICE` only: the app does not show it (the user dropped it on
-2026-11-05, users do not need it). Since 2026-11-11 the credits show neither the licence nor the
-privacy policy, only the website's address (`credits_website_url`), whose footer leads to the
-policy. The policy's address is the Play Console field, which only changes after a review.
+2026-11-05, users do not need it); what the credits show is in `ui/CLAUDE.md`. The privacy policy's
+address is the Play Console field, which only changes after a review.
 
 ## Commands
 
@@ -70,12 +69,7 @@ signing, Play upload, store graphics and screenshots) is in the `release` skill
 
 ## Website
 
-`site/` is the app's website, flute-assistant.bertlab.hr (Astro, English and Croatian, a landing page
-and the privacy policy), built and published to GitHub Pages by `.github/workflows/site.yml`. It
-reads the privacy policy (`docs/release/privacy-policy*.md`) and the Play screenshots
-(`docs/release/play-listing/`) where they are. `site/README.md` holds the commands, how to add a
-language, what must not break (the old `/release/privacy-policy.html` address that older app
-versions and the Play Console link to) and how it went live. Check a change with `cd site && npm run build`.
+`site/` is the app's website, flute-assistant.bertlab.hr; what to know before changing it is in `site/CLAUDE.md`.
 
 ## Build wiring
 
@@ -92,9 +86,8 @@ rules moved out of the ViewModels):
   `settings/SettingsStore` is the one storage interface, and `settings/MetronomeSettings` the one
   owner of the metronome's tempo and beat, which the metronome tab and the flute both read and change
   there and nowhere else. A rule goes here and is tested here, on the JVM, with no dispatcher.
-- `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use: the
-  engines and players, the SharedPreferences store, the foreground service. `di/AppModule` binds
-  them; the logger and the session recorder differ by build type (`SessionModule`).
+- `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use; the logger
+  and the session recorder differ by build type (`SessionModule`).
 - `ui/` shows it: one ViewModel per tab, which gives the rules the clock, the sound, the storage
   and the log and holds no rule of its own, and stateless `*Content` composables that take the
   state and the callbacks.
@@ -137,18 +130,10 @@ tab's CLAUDE.md; these rules hold on all of them:
   `docs/superpowers/specs/2026-11-05-landscape-design.md`, `ui/DESIGN.md`): its width goes to size and
   air, not to more things, and the turned-down list below holds there too. A tablet's room goes the
   same way (2026-11-06, `ui/DESIGN.md`, "Tablets"): the tab grows, and nothing is added.
-- Added at the user's request, each told in full, with what must not change, in the file named: a day/night
-  switch in the top bar before the flag, a moon or a sun with no words, part of the frame like the flag and not a
-  control on a tab (2026-11-07, `ui/DESIGN.md`); the tuner's four picture cards on tuning the flute, opened from its
-  one line of words, with no 🔧 How? or 🔊 Hear button (2026-11-14, calmer since 2026-11-18, `ui/tuner/CLAUDE.md`);
-  on the flute (`ui/flute/CLAUDE.md`) the ⌒ join key (2026-11-16, "Legato"), the ♯♭ key (2026-11-17, "Sharps and
-  flats") and c¹ to c⁴ as four octave pills over seven letter keys named for the chosen octave (2026-11-18,
-  "Octaves"): a key writes exactly the note on it and only a pill changes the octave; do not hide the octave figure,
-  work the octave out for the child (the nearest note and ⬇ ⬆) or move the notes over rows (a high-notes key): both
-  were withdrawn after a child and an adult could not find the octave; a tap on a step of the flute's staff chooses it
-  for the keys to change or 🧽 to remove (2026-11-24, "Changing a note"); and the fifth tab, Fingers 🖐️, last in the
-  row, nothing else on it, whose flutes open their note in the tuner's Tune mode (2026-11-17, a teacher's ask,
-  `ui/fingers/CLAUDE.md`).
+- Added at the user's request, each told in full, with what must not change, in its file: the day/night switch
+  (`ui/DESIGN.md`), the tuner's picture cards (`ui/tuner/CLAUDE.md`), the flute's ⌒ and ♯♭ keys, its octave pills
+  and choosing a step to change (`ui/flute/CLAUDE.md`: never hide the octave figure, work the octave out for the
+  child or move the notes over rows; both were withdrawn), and the Fingers tab (`ui/fingers/CLAUDE.md`).
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
   press on the logo), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
