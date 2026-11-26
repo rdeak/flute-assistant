@@ -14,9 +14,7 @@
       <supports element="stem" type="yes" />
       <supports element="accidental" type="yes" />
     </encoding>
-    <miscellaneous>
-      <miscellaneous-field name="humdrum:ONM">1</miscellaneous-field>
-    </miscellaneous>
+    <source>Unknown</source>
   </identification>
   <defaults>
     <scaling>
@@ -25,13 +23,13 @@
     </scaling>
   </defaults>
   <part-list>
-    <score-part id="Pb1e285113b37d3f48698cef841353d75">
+    <score-part id="Paa76891b7f7c9b0bd8890ec6f8375e27">
       <part-name>Fife</part-name>
       <part-abbreviation>Fi.</part-abbreviation>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
-  <part id="Pb1e285113b37d3f48698cef841353d75">
+  <part id="Paa76891b7f7c9b0bd8890ec6f8375e27">
     <!--========================= Measure 1 ==========================-->
     <measure implicit="no" number="1">
       <attributes>

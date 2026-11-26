@@ -14,9 +14,7 @@
       <supports element="stem" type="yes" />
       <supports element="accidental" type="yes" />
     </encoding>
-    <miscellaneous>
-      <miscellaneous-field name="humdrum:ONM">1</miscellaneous-field>
-    </miscellaneous>
+    <source>Unknown</source>
   </identification>
   <defaults>
     <scaling>
@@ -25,17 +23,17 @@
     </scaling>
   </defaults>
   <part-list>
-    <score-part id="P2ee28c386ed22e7e7477c882a221a56f">
+    <score-part id="P645ae131ac9f0b18f16e45bd4d5f45a7">
       <part-name>Fife 1</part-name>
       <part-abbreviation>Fi. 1</part-abbreviation>
     </score-part>
-    <score-part id="Pbd7a1d53e2e9d17ad7c76936dc0125a5">
+    <score-part id="Pd74de25481f8a77894529993746fcb13">
       <part-name>Fife 2</part-name>
       <part-abbreviation>Fi. 2</part-abbreviation>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
-  <part id="P2ee28c386ed22e7e7477c882a221a56f">
+  <part id="P645ae131ac9f0b18f16e45bd4d5f45a7">
     <!--========================= Measure 1 ==========================-->
     <measure implicit="no" number="1">
       <attributes>
@@ -689,7 +687,7 @@
     </measure>
   </part>
   <!--=========================== Part 2 ===========================-->
-  <part id="Pbd7a1d53e2e9d17ad7c76936dc0125a5">
+  <part id="Pd74de25481f8a77894529993746fcb13">
     <!--========================= Measure 1 ==========================-->
     <measure implicit="no" number="1">
       <attributes>

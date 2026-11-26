@@ -6,7 +6,6 @@
   </work>
   <movement-title>Rigadoon</movement-title>
   <identification>
-    <creator type="composer">Music21</creator>
     <encoding>
       <encoding-date>2026-11-26</encoding-date>
       <software>music21 v.10.5.2</software>
@@ -14,9 +13,7 @@
       <supports element="stem" type="yes" />
       <supports element="accidental" type="yes" />
     </encoding>
-    <miscellaneous>
-      <miscellaneous-field name="humdrum:ONM">1</miscellaneous-field>
-    </miscellaneous>
+    <source>Unknown</source>
   </identification>
   <defaults>
     <scaling>
@@ -25,13 +22,13 @@
     </scaling>
   </defaults>
   <part-list>
-    <score-part id="P4f7fde9ce5d30d9535b393da165b36a7">
+    <score-part id="P440bfd69ace84679ce17b09099518605">
       <part-name>Fife</part-name>
       <part-abbreviation>Fi.</part-abbreviation>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
-  <part id="P4f7fde9ce5d30d9535b393da165b36a7">
+  <part id="P440bfd69ace84679ce17b09099518605">
     <!--========================= Measure 1 ==========================-->
     <measure implicit="no" number="1">
       <attributes>

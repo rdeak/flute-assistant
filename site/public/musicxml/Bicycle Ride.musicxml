@@ -6,7 +6,6 @@
   </work>
   <movement-title>Bicycle Ride</movement-title>
   <identification>
-    <creator type="composer">Music21</creator>
     <encoding>
       <encoding-date>2026-11-26</encoding-date>
       <software>music21 v.10.5.2</software>
@@ -14,9 +13,7 @@
       <supports element="stem" type="yes" />
       <supports element="accidental" type="yes" />
     </encoding>
-    <miscellaneous>
-      <miscellaneous-field name="humdrum:ONM">1</miscellaneous-field>
-    </miscellaneous>
+    <source>Unknown</source>
   </identification>
   <defaults>
     <scaling>
@@ -25,13 +22,13 @@
     </scaling>
   </defaults>
   <part-list>
-    <score-part id="Pef6444cf23f10daf29bd2cc88ef384f3">
+    <score-part id="P35721e71f7398751dd5636182014d6c6">
       <part-name>Fife</part-name>
       <part-abbreviation>Fi.</part-abbreviation>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
-  <part id="Pef6444cf23f10daf29bd2cc88ef384f3">
+  <part id="P35721e71f7398751dd5636182014d6c6">
     <!--========================= Measure 1 ==========================-->
     <measure implicit="no" number="1">
       <attributes>

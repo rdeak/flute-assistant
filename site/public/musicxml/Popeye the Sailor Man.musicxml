@@ -6,7 +6,6 @@
   </work>
   <movement-title>Popeye the Sailor Man</movement-title>
   <identification>
-    <creator type="composer">Music21</creator>
     <encoding>
       <encoding-date>2026-11-26</encoding-date>
       <software>music21 v.10.5.2</software>
@@ -14,9 +13,7 @@
       <supports element="stem" type="yes" />
       <supports element="accidental" type="yes" />
     </encoding>
-    <miscellaneous>
-      <miscellaneous-field name="humdrum:ONM">1</miscellaneous-field>
-    </miscellaneous>
+    <source>Unknown</source>
   </identification>
   <defaults>
     <scaling>
@@ -25,13 +22,13 @@
     </scaling>
   </defaults>
   <part-list>
-    <score-part id="Pf32a10f97284a3076d30f33eb7bd4c2c">
+    <score-part id="Pcb57fce5c347dfff0c2a252d2a7436b5">
       <part-name>Fife</part-name>
       <part-abbreviation>Fi.</part-abbreviation>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
-  <part id="Pf32a10f97284a3076d30f33eb7bd4c2c">
+  <part id="Pcb57fce5c347dfff0c2a252d2a7436b5">
     <!--========================= Measure 0 ==========================-->
     <measure implicit="yes" number="0">
       <attributes>

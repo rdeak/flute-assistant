@@ -6,7 +6,6 @@
   </work>
   <movement-title>Brian Boru's March</movement-title>
   <identification>
-    <creator type="composer">Music21</creator>
     <encoding>
       <encoding-date>2026-11-26</encoding-date>
       <software>music21 v.10.5.2</software>
@@ -14,9 +13,7 @@
       <supports element="stem" type="yes" />
       <supports element="accidental" type="yes" />
     </encoding>
-    <miscellaneous>
-      <miscellaneous-field name="humdrum:ONM">1</miscellaneous-field>
-    </miscellaneous>
+    <source>Unknown</source>
   </identification>
   <defaults>
     <scaling>
@@ -25,17 +22,17 @@
     </scaling>
   </defaults>
   <part-list>
-    <score-part id="P0cba93bfa9c4c819c161431a6d0ddea9">
+    <score-part id="Pc213921a17069e082e7592eff1dc67c9">
       <part-name>Fife 1</part-name>
       <part-abbreviation>Fi. 1</part-abbreviation>
     </score-part>
-    <score-part id="P005fc23e6fd01e64e8058627e13aed12">
+    <score-part id="P3c75ec354d815c5c70d999828750ac1e">
       <part-name>Fife 2</part-name>
       <part-abbreviation>Fi. 2</part-abbreviation>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
-  <part id="P0cba93bfa9c4c819c161431a6d0ddea9">
+  <part id="Pc213921a17069e082e7592eff1dc67c9">
     <!--========================= Measure 0 ==========================-->
     <measure implicit="yes" number="0">
       <attributes>
@@ -894,7 +891,7 @@
     </measure>
   </part>
   <!--=========================== Part 2 ===========================-->
-  <part id="P005fc23e6fd01e64e8058627e13aed12">
+  <part id="P3c75ec354d815c5c70d999828750ac1e">
     <!--========================= Measure 0 ==========================-->
     <measure implicit="yes" number="0">
       <attributes>

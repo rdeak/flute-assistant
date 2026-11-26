@@ -6,7 +6,6 @@
   </work>
   <movement-title>Andrew's Song</movement-title>
   <identification>
-    <creator type="composer">Music21</creator>
     <encoding>
       <encoding-date>2026-11-26</encoding-date>
       <software>music21 v.10.5.2</software>
@@ -14,9 +13,7 @@
       <supports element="stem" type="yes" />
       <supports element="accidental" type="yes" />
     </encoding>
-    <miscellaneous>
-      <miscellaneous-field name="humdrum:ONM">1</miscellaneous-field>
-    </miscellaneous>
+    <source>Unknown</source>
   </identification>
   <defaults>
     <scaling>
@@ -25,13 +22,13 @@
     </scaling>
   </defaults>
   <part-list>
-    <score-part id="Pa8ea8fa4d509097bd1e611e8d96373f6">
+    <score-part id="Pd6c31b981f98ea83c7c0875aa70c7068">
       <part-name>Fife</part-name>
       <part-abbreviation>Fi.</part-abbreviation>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
-  <part id="Pa8ea8fa4d509097bd1e611e8d96373f6">
+  <part id="Pd6c31b981f98ea83c7c0875aa70c7068">
     <!--========================= Measure 1 ==========================-->
     <measure implicit="no" number="1">
       <attributes>

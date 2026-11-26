@@ -6,7 +6,6 @@
   </work>
   <movement-title>A Duet</movement-title>
   <identification>
-    <creator type="composer">Music21</creator>
     <encoding>
       <encoding-date>2026-11-26</encoding-date>
       <software>music21 v.10.5.2</software>
@@ -14,9 +13,7 @@
       <supports element="stem" type="yes" />
       <supports element="accidental" type="yes" />
     </encoding>
-    <miscellaneous>
-      <miscellaneous-field name="humdrum:ONM">1</miscellaneous-field>
-    </miscellaneous>
+    <source>Unknown</source>
   </identification>
   <defaults>
     <scaling>
@@ -25,17 +22,17 @@
     </scaling>
   </defaults>
   <part-list>
-    <score-part id="P1d8d9c18605cb3707e1f22c12b2a42c1">
+    <score-part id="P063bc740ffed02d41c9d40de8e388c83">
       <part-name>Fife 1</part-name>
       <part-abbreviation>Fi. 1</part-abbreviation>
     </score-part>
-    <score-part id="Pe4a14580c09a046eca4e7aaa89405b12">
+    <score-part id="P520d3fdda58a2f3d6cb9dfee7c164307">
       <part-name>Fife 2</part-name>
       <part-abbreviation>Fi. 2</part-abbreviation>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
-  <part id="P1d8d9c18605cb3707e1f22c12b2a42c1">
+  <part id="P063bc740ffed02d41c9d40de8e388c83">
     <!--========================= Measure 1 ==========================-->
     <measure implicit="no" number="1">
       <attributes>
@@ -445,7 +442,7 @@
     </measure>
   </part>
   <!--=========================== Part 2 ===========================-->
-  <part id="Pe4a14580c09a046eca4e7aaa89405b12">
+  <part id="P520d3fdda58a2f3d6cb9dfee7c164307">
     <!--========================= Measure 1 ==========================-->
     <measure implicit="no" number="1">
       <attributes>

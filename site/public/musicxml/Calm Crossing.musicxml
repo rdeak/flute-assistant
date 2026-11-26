@@ -6,7 +6,6 @@
   </work>
   <movement-title>Calm Crossing</movement-title>
   <identification>
-    <creator type="composer">Music21</creator>
     <encoding>
       <encoding-date>2026-11-26</encoding-date>
       <software>music21 v.10.5.2</software>
@@ -14,9 +13,7 @@
       <supports element="stem" type="yes" />
       <supports element="accidental" type="yes" />
     </encoding>
-    <miscellaneous>
-      <miscellaneous-field name="humdrum:ONM">1</miscellaneous-field>
-    </miscellaneous>
+    <source>Unknown</source>
   </identification>
   <defaults>
     <scaling>
@@ -25,13 +22,13 @@
     </scaling>
   </defaults>
   <part-list>
-    <score-part id="P54d8b6e6ffb711f5f5a992110010a6cd">
+    <score-part id="P7ee684fbfd5e3bed25d8e3675cc5b75d">
       <part-name>Fife</part-name>
       <part-abbreviation>Fi.</part-abbreviation>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
-  <part id="P54d8b6e6ffb711f5f5a992110010a6cd">
+  <part id="P7ee684fbfd5e3bed25d8e3675cc5b75d">
     <!--========================= Measure 1 ==========================-->
     <measure implicit="no" number="1">
       <attributes>
