@@ -66,14 +66,16 @@ export interface Strings {
     levelSpoken: string;
     /** For screen readers, short to long. */
     lengthSpoken: [string, string, string];
-    /** The word for tunes in the count, by Intl.PluralRules of the total. */
+    /** The word for tunes in the count, by Intl.PluralRules of the total ("74 tunes"). */
     noun: { one: string; few?: string; other: string };
+    /** The same word after "of" in countSome, where a language declines it ("5 od 71 pjesme"). */
+    nounOf: { one: string; few?: string; other: string };
     /** {total} and {noun}; {n} the tunes the filters leave. */
     countAll: string;
     countSome: string;
     /** The alphabet's label for screen readers. */
     jump: string;
-    /** When no tune fits both filters. */
+    /** When no tune fits the filters chosen. */
     empty: string;
   };
   /** The banner a visitor whose browser asks for this language sees on another language's page. */

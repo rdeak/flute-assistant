@@ -12,10 +12,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Base from '../../../layouts/Base.astro';
-import { language, langPaths, type Lang } from '../../../i18n';
-import { readTuneFacts, levelOf, lengthOf } from '../../../data/tune-facts';
-import { initialOf, lettersFor, sortTitles } from '../../../data/alphabet';
-import { checkEntries, comboTokens, filterCss, hrefFor, type ListedTune } from '../../../data/library';
+import { language, langPaths, APP_NAME, type Lang } from '../../../i18n';
+import { lettersFor } from '../../../data/alphabet';
+import { CHOICES, alphabetLayout, comboTokens, countText, filterCss, fits, listTunes } from '../../../data/library';
 import { entries } from '../../../data/tunes';
 
 export function getStaticPaths() {
@@ -26,57 +25,33 @@ const { lang } = Astro.props as { lang: Lang };
 const t = language(lang).strings.tunes;
 
 const folder = join(process.cwd(), 'public', 'musicxml');
-const files = readdirSync(folder);
-const problems = checkEntries(files, entries);
+const files = readdirSync(folder).map((name) => ({
+  name,
+  xml: name.startsWith('.') ? '' : readFileSync(join(folder, name), 'utf8'),
+}));
+const { tunes, problems } = listTunes(files, entries, lang);
 if (problems.length > 0) {
   const message = `The tune library cannot be published (${problems.length}):\n- ${problems.join('\n- ')}`;
-  if (import.meta.env.DEV || process.env.TUNES_DRAFT === '1') console.warn(message);
-  else throw new Error(message);
+  if (!(import.meta.env.DEV || process.env.TUNES_DRAFT === '1')) throw new Error(message);
+  // Once per process, not on every page of every request.
+  const flag = globalThis as { tunesWarned?: boolean };
+  if (!flag.tunesWarned) console.warn(message);
+  flag.tunesWarned = true;
 }
-
-const byFile = new Map(entries.map((e) => [e.file, e]));
-const tunes: ListedTune[] = sortTitles(
-  files
-    .filter((file) => !file.startsWith('.') && file.endsWith('.musicxml'))
-    .map((file) => {
-      const facts = readTuneFacts(readFileSync(join(folder, file), 'utf8'));
-      const entry = byFile.get(file);
-      const title = entry?.title?.[lang] ?? entry?.title?.en ?? facts.title ?? file.replace(/\.musicxml$/, '');
-      return {
-        title,
-        letter: initialOf(title, lang),
-        level: entry?.level ?? levelOf(facts),
-        length: lengthOf(facts),
-        href: hrefFor(file),
-      };
-    }),
-  lang,
-);
 
 const letters = lettersFor(lang, tunes.map((tune) => tune.letter));
 const tunesOf = (letter: string) => tunes.filter((tune) => tune.letter === letter);
 const filled = letters.filter((letter) => tunesOf(letter).length > 0);
 
-// The alphabet in as few rows as fit: 13 letters to a row on a phone, 26 from 700 px.
-const rows = Math.ceil(letters.length / 13);
-const rowsWide = Math.ceil(letters.length / 26);
-const layout = [
-  `--abc-cols: ${Math.ceil(letters.length / rows)}`,
-  `--abc-rows: ${rows}`,
-  `--abc-cols-wide: ${Math.ceil(letters.length / rowsWide)}`,
-  `--abc-rows-wide: ${rowsWide}`,
-].join('; ');
+const abc = alphabetLayout(letters.length);
+const layout = `--abc-cols: ${abc.cols}; --abc-rows: ${abc.rows}; --abc-cols-wide: ${abc.colsWide}; --abc-rows-wide: ${abc.rowsWide}`;
 
 const total = tunes.length;
-const noun = t.noun[new Intl.PluralRules(lang).select(total) as keyof typeof t.noun] ?? t.noun.other;
-const fill = (text: string, n: number) =>
-  text.replace('{n}', String(n)).replace('{total}', String(total)).replace('{noun}', noun);
-const picks = [0, 1, 2, 3] as const;
-const counts = picks.flatMap((a) =>
-  picks.map((b) => {
-    const n = tunes.filter((tune) => (a === 0 || tune.level === a) && (b === 0 || tune.length === b)).length;
-    return { key: `${a}${b}`, text: a === 0 && b === 0 ? fill(t.countAll, n) : fill(t.countSome, n) };
-  }),
+const counts = CHOICES.flatMap((a) =>
+  CHOICES.map((b) => ({
+    key: `${a}${b}`,
+    text: a === 0 && b === 0 ? countText(t, lang, total) : countText(t, lang, total, tunes.filter((tune) => fits(tune, a, b)).length),
+  })),
 );
 
 const NOTE_COLOURS = ['--note-c', '--note-d', '--note-e', '--note-f', '--note-g', '--note-a', '--note-b'];
@@ -84,7 +59,8 @@ const levelPills = [t.all, '♪', '♪♪', '♪♪♪'];
 const lengthPills = [t.all, ...t.lengths];
 ---
 
-<Base lang={lang} page="tunes" title={t.title} description={t.description}>
+<Base lang={lang} page="tunes" title={`${t.title} – ${APP_NAME}`} description={t.description}>
+  <style is:inline slot="head" set:html={filterCss(tunes)}></style>
   <div class="wrap wrap--narrow tunes" style={layout}>
     <h1>{t.title}</h1>
     <p class="lead">{t.lead}</p>
@@ -95,7 +71,7 @@ const lengthPills = [t.all, ...t.lengths];
         <legend class="filter__label">{t.levelLabel}</legend>
         <div class="filter__picks">
           {
-            picks.map((a) => (
+            CHOICES.map((a) => (
               <>
                 <input type="radio" class="sr-only pick-input" name="lv" id={`lv${a}`} checked={a === 0} />
                 <label for={`lv${a}`} class="pick">
@@ -117,7 +93,7 @@ const lengthPills = [t.all, ...t.lengths];
         <legend class="filter__label">{t.lengthLabel}</legend>
         <div class="filter__picks">
           {
-            picks.map((b) => (
+            CHOICES.map((b) => (
               <>
                 <input type="radio" class="sr-only pick-input" name="ln" id={`ln${b}`} checked={b === 0} />
                 <label for={`ln${b}`} class="pick">{lengthPills[b]}</label>
@@ -127,14 +103,19 @@ const lengthPills = [t.all, ...t.lengths];
         </div>
       </fieldset>
     </div>
-    <p class="tunes__count">{counts.map((c) => <span class={`count count--${c.key}`}>{c.text}</span>)}</p>
+    <p class="tunes__count" role="status">{counts.map((c) => <span class={`count count--${c.key}`}>{c.text}</span>)}</p>
 
     <nav class="abc" aria-label={t.jump}>
       {
         letters.map((letter) => {
           const own = tunesOf(letter);
+          // A letter with tunes is a link, followed by its faded twin, which the filters show
+          // in its place when none of its tunes is left (src/data/library.ts).
           return own.length > 0 ? (
-            <a href={`#t-${letter}`} data-k={comboTokens(own)}>{letter}</a>
+            <>
+              <a href={`#t-${letter}`} data-k={comboTokens(own)}>{letter}</a>
+              <span class="abc__off" aria-hidden="true">{letter}</span>
+            </>
           ) : (
             <span aria-hidden="true">{letter}</span>
           );
@@ -173,5 +154,4 @@ const lengthPills = [t.all, ...t.lengths];
     }
     <p class="tunes__empty">{t.empty}</p>
   </div>
-  <style is:inline set:html={filterCss(tunes)}></style>
 </Base>

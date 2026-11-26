@@ -12,7 +12,7 @@ export type Length = 1 | 2 | 3;
 export interface TuneFacts {
   /** <work-title>, else <movement-title>, else null; entities decoded. */
   title: string | null;
-  /** Sounding notes of the first part: not rests, not a chord's other notes, not grace notes. */
+  /** Sounding notes of the first part: not rests, not a chord's other notes, not grace or cue notes. */
   notes: number;
   eighths: boolean;
   /** A sixteenth or anything shorter. */
@@ -61,7 +61,7 @@ function firstPart(xml: string): string {
 
 function isCompoundOrCut(part: string): boolean {
   for (const [, attrs, body] of part.matchAll(/<time(\s[^>]*)?>([\s\S]*?)<\/time>/g)) {
-    if (/symbol="cut"/.test(attrs ?? '')) return true;
+    if (/symbol=["']cut["']/.test(attrs ?? '')) return true;
     const beats = Number(textOf(body, 'beats'));
     const beatType = Number(textOf(body, 'beat-type'));
     if (beatType === 8 && [6, 9, 12].includes(beats)) return true;
@@ -80,7 +80,7 @@ export function readTuneFacts(xml: string): TuneFacts {
     dotted: false,
     ties: false,
     keySignature: [...part.matchAll(/<fifths>\s*(-?\d+)\s*<\/fifths>/g)].some(([, f]) => Number(f) !== 0),
-    pickup: /^<measure\s[^>]*implicit="yes"/.test(/<measure(?:\s[^>]*)?>/.exec(part)?.[0] ?? ''),
+    pickup: /^<measure\s[^>]*implicit=["']yes["']/.test(/<measure(?:\s[^>]*)?>/.exec(part)?.[0] ?? ''),
     repeats: /<(?:repeat|ending)\s/.test(part),
     span: 0,
     compoundOrCut: isCompoundOrCut(part),
@@ -88,13 +88,13 @@ export function readTuneFacts(xml: string): TuneFacts {
   let low = Infinity;
   let high = -Infinity;
   for (const [, body] of part.matchAll(/<note(?:\s[^>]*)?>([\s\S]*?)<\/note>/g)) {
-    if (/<(?:rest|chord|grace)[\s/>]/.test(body)) continue;
+    if (/<(?:rest|chord|grace|cue)[\s/>]/.test(body)) continue;
     facts.notes++;
     const type = textOf(body, 'type');
     if (type === 'eighth') facts.eighths = true;
     if (type !== null && SHORT_TYPES.has(type)) facts.sixteenths = true;
     if (/<dot[\s/>]/.test(body)) facts.dotted = true;
-    if (/<tie\s[^>]*type="start"/.test(body)) facts.ties = true;
+    if (/<tie\s[^>]*type=["']start["']/.test(body)) facts.ties = true;
     const pitch = textOf(body, 'pitch');
     if (pitch !== null) {
       const step = STEPS[textOf(pitch, 'step') ?? ''];

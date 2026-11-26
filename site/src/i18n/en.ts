@@ -193,10 +193,11 @@ export const en: Strings = {
     levelSpoken: 'Level {n} of 3',
     lengthSpoken: ['short', 'medium length', 'long'],
     noun: { one: 'tune', other: 'tunes' },
+    nounOf: { one: 'tune', other: 'tunes' },
     countAll: '{total} {noun}',
     countSome: '{n} of {total} {noun}',
     jump: 'Jump to a letter',
-    empty: 'No tune is both. Choose “All” for one of them.',
+    empty: 'No tune fits this choice. Try “All”.',
   },
   suggest: { text: 'This page is also in English.', open: 'Read it in English', dismiss: 'No, thanks' },
   notFound: {

@@ -20,7 +20,7 @@ TUNES_DRAFT=1 npm run build   # the same, letting unsourced tunes through to loo
 npm run preview     # serve dist/ as Pages will
 ```
 
-Node 22.12 or newer (the workflow uses 24). The dev server shows the old privacy address as
+Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 24). The dev server shows the old privacy address as
 `/release/privacy-policy/`; the build writes it as `release/privacy-policy.html`, as Pages serves it.
 
 ## Where things are
@@ -53,8 +53,9 @@ To add a tune:
    be published. Only melodies free to publish, set by us; never a method book's own piece or its
    setting of a tune. Give `title: { hr: '…' }` for a Croatian name, `level` where the worked-out one
    is wrong.
-3. `npm test` and `npm run build`. The build fails while a file has no entry, an entry has no file or
-   a `source` is empty, so nothing unsourced is published, the rest of the site included.
+3. `npm test` and `npm run build`. The build fails while a file has no entry, an entry has no file,
+   a `source` is empty, or no note can be read from a file (timewise MusicXML, another encoding than
+   UTF-8), so nothing unsourced is published, the rest of the site included.
 
 The level (`src/data/tune-facts.ts`): one point each for eighth notes, dotted notes, ties, a key
 signature, a pickup, a repeat or an ending, a range wider than a fifth, wider than an octave, and 6/8,

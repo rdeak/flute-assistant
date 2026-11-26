@@ -19,7 +19,11 @@ export function alphabet(lang: Lang): string[] {
   return [...ALPHABETS[lang]];
 }
 
-const withoutMarks = (letter: string) => letter.normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
+/** Letters with no decomposition into a base letter and a mark. */
+const FOLDS: Record<string, string> = { Đ: 'D', Ø: 'O', Ł: 'L' };
+
+const withoutMarks = (letter: string) =>
+  (FOLDS[letter] ?? letter).normalize('NFD').replace(/\p{M}/gu, '').normalize('NFC');
 
 /** The letter a title is filed under: its first letter, a digraph where the language has one, accents dropped where the alphabet has no such letter. */
 export function initialOf(title: string, lang: Lang): string {

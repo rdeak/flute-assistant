@@ -1027,6 +1027,9 @@ section {
 .tunes {
   padding-block: clamp(32px, 6vw, 72px);
   --abc-top: 70px;
+  /* Where a jumped-to letter or a focused tune stops: under the header, the band's rows of 36 px
+     with 4 px between, its padding and border, and air. */
+  --under-band: calc(var(--abc-top) + var(--abc-rows, 2) * 40px + 26px);
 }
 
 .tunes h1 {
@@ -1068,19 +1071,6 @@ section {
   gap: 8px;
 }
 
-@media (max-width: 440px) {
-  .filter__label {
-    float: none;
-    margin: 0 0 4px;
-  }
-  .filter__picks {
-    gap: 6px;
-  }
-  .pick {
-    padding-inline: 11px;
-  }
-}
-
 .pick {
   display: inline-flex;
   align-items: center;
@@ -1112,6 +1102,20 @@ section {
 @media (prefers-color-scheme: dark) {
   .pick-input:focus-visible + .pick {
     outline-color: var(--sun);
+  }
+}
+
+/* After .pick, so it wins: Croatian's four length pills fit one row at 360 px. */
+@media (max-width: 440px) {
+  .filter__label {
+    float: none;
+    margin: 0 0 4px;
+  }
+  .filter__picks {
+    gap: 6px;
+  }
+  .pick {
+    padding-inline: 11px;
   }
 }
 
@@ -1174,18 +1178,37 @@ section {
   color: color-mix(in srgb, var(--muted) 40%, transparent);
 }
 
+/* A letter's faded twin, shown by the filters in place of a link that would lead nowhere. */
+.abc .abc__off {
+  display: none;
+}
+
 .letter {
   padding-block: 22px 4px;
-  /* The header, the band's rows of 36 px with 4 px between, its padding and border, and air. */
-  scroll-margin-top: calc(var(--abc-top) + var(--abc-rows, 2) * 40px + 26px);
+}
+
+.letter,
+.tune {
+  scroll-margin-top: var(--under-band);
+  scroll-margin-bottom: 16px;
 }
 
 @media (min-width: 700px) {
   .abc {
     grid-template-columns: repeat(var(--abc-cols-wide, 26), 1fr);
   }
-  .letter {
-    scroll-margin-top: calc(var(--abc-top) + var(--abc-rows-wide, 1) * 40px + 26px);
+  .tunes {
+    --under-band: calc(var(--abc-top) + var(--abc-rows-wide, 1) * 40px + 26px);
+  }
+}
+
+/* A phone on its side: the letters scroll away with the filters, or they would take half the screen. */
+@media (max-height: 480px) {
+  .abc {
+    position: static;
+  }
+  .tunes {
+    --under-band: calc(var(--abc-top) + 16px);
   }
 }
 

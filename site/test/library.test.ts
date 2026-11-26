@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { hrefFor, checkEntries, comboTokens, filterCss, type ListedTune } from '../src/data/library.ts';
+import { hrefFor, checkEntries, comboTokens, filterCss, countText, alphabetLayout, listTunes, fits, type ListedTune } from '../src/data/library.ts';
 import { entries, type TuneEntry } from '../src/data/tunes.ts';
 
 const sourced = (file: string): TuneEntry => ({ file, source: 'Traditional. Public domain.' });
@@ -51,7 +51,15 @@ test('filterCss', () => {
   assert.ok(!css.includes('.tunes:has(#lv0:checked):has(#ln0:checked) .tunes__empty'));
   assert.ok(css.includes('.tunes:has(#lv0:checked):has(#ln0:checked) .count--00 { display: inline; }'));
   assert.ok(css.includes('.tunes:has(#lv2:checked):has(#ln3:checked) .letter:not([data-k~="f23"]) { display: none; }'));
-  assert.ok(css.includes('.tunes:has(#lv2:checked):has(#ln3:checked) .abc a:not([data-k~="f23"]) { opacity: 0.3; pointer-events: none; }'));
+  assert.ok(css.includes('.tunes:has(#lv2:checked):has(#ln3:checked) .abc a:not([data-k~="f23"]) { display: none; }'));
+  assert.ok(css.includes('.tunes:has(#lv2:checked):has(#ln3:checked) .abc a:not([data-k~="f23"]) + .abc__off { display: grid; }'));
+  assert.ok(!css.includes('pointer-events'), 'a faded letter is a span, not a link that does nothing');
+});
+
+test('filterCss never says nothing fits All and All', () => {
+  const css = filterCss([]);
+  assert.ok(!css.includes('.tunes:has(#lv0:checked):has(#ln0:checked) .tunes__empty'));
+  assert.ok(css.includes('.tunes:has(#lv1:checked):has(#ln0:checked) .tunes__empty { display: block; }'));
 });
 
 test('one entry per tune in public/musicxml', () => {
@@ -59,4 +67,91 @@ test('one entry per tune in public/musicxml', () => {
   const problems = checkEntries(files, entries);
   assert.ok(files.filter((f) => f.endsWith('.musicxml')).length > 0);
   assert.deepEqual(problems.filter((p) => !p.includes('no source line')), []);
+});
+
+test('checkEntries matches a name the Mac stored decomposed', () => {
+  const decomposed = 'Z\u030Caba.musicxml';
+  assert.deepEqual(checkEntries([decomposed], [sourced('\u017Daba.musicxml')]), []);
+});
+
+test('fits', () => {
+  assert.equal(fits({ level: 2, length: 3 }, 0, 0), true);
+  assert.equal(fits({ level: 2, length: 3 }, 2, 3), true);
+  assert.equal(fits({ level: 2, length: 3 }, 0, 3), true);
+  assert.equal(fits({ level: 2, length: 3 }, 1, 0), false);
+});
+
+test('countText', () => {
+  const hr = {
+    noun: { one: 'pjesma', few: 'pjesme', other: 'pjesama' },
+    nounOf: { one: 'pjesme', few: 'pjesme', other: 'pjesama' },
+    countAll: '{total} {noun}',
+    countSome: '{n} od {total} {noun}',
+  };
+  assert.equal(countText(hr, 'hr', 71), '71 pjesma');
+  assert.equal(countText(hr, 'hr', 74), '74 pjesme');
+  assert.equal(countText(hr, 'hr', 75), '75 pjesama');
+  assert.equal(countText(hr, 'hr', 71, 5), '5 od 71 pjesme');
+  assert.equal(countText(hr, 'hr', 74, 5), '5 od 74 pjesme');
+  assert.equal(countText(hr, 'hr', 75, 5), '5 od 75 pjesama');
+  assert.equal(countText(hr, 'hr', 11, 5), '5 od 11 pjesama');
+  const en = { noun: { one: 'tune', other: 'tunes' }, nounOf: { one: 'tune', other: 'tunes' }, countAll: '{total} {noun}', countSome: '{n} of {total} {noun}' };
+  assert.equal(countText(en, 'en', 1), '1 tune');
+  assert.equal(countText(en, 'en', 74, 0), '0 of 74 tunes');
+});
+
+test('alphabetLayout', () => {
+  assert.deepEqual(alphabetLayout(26), { cols: 13, rows: 2, colsWide: 26, rowsWide: 1 });
+  assert.deepEqual(alphabetLayout(31), { cols: 11, rows: 3, colsWide: 16, rowsWide: 2 });
+  assert.deepEqual(alphabetLayout(30), { cols: 10, rows: 3, colsWide: 15, rowsWide: 2 });
+});
+
+const xmlOf = (title: string | null, notes = 1, root = 'score-partwise') =>
+  `<${root}>${title ? `<work><work-title>${title}</work-title></work>` : ''}<part-list><score-part id="P1"><part-name>Fife</part-name></score-part></part-list>` +
+  `<part id="P1"><measure number="1">${'<note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>'.repeat(notes)}</measure></part></${root}>`;
+
+test('listTunes', () => {
+  const files = [
+    { name: 'b.musicxml', xml: xmlOf('Twinkle') },
+    { name: 'a.musicxml', xml: xmlOf(null) },
+    { name: 'c.musicxml', xml: xmlOf('Ode to Joy', 40) },
+    { name: '.DS_Store', xml: '' },
+  ];
+  const list = [
+    sourced('a.musicxml'),
+    { ...sourced('b.musicxml'), title: { hr: 'Blistaj, blistaj' } },
+    { ...sourced('c.musicxml'), title: { en: 'Ode to Joy (Beethoven)' }, level: 3 as const },
+  ];
+  const en = listTunes(files, list, 'en');
+  assert.deepEqual(en.problems, []);
+  assert.deepEqual(en.tunes.map((t) => t.title), ['a', 'Ode to Joy (Beethoven)', 'Twinkle']);
+  assert.deepEqual(en.tunes.map((t) => [t.letter, t.level, t.length]), [['A', 1, 1], ['O', 3, 2], ['T', 1, 1]]);
+  const hr = listTunes(files, list, 'hr');
+  assert.deepEqual(hr.tunes.map((t) => t.title), ['a', 'Blistaj, blistaj', 'Ode to Joy (Beethoven)']);
+  assert.equal(hr.tunes[1].href, '/musicxml/b.musicxml');
+});
+
+test('listTunes finds the entry of a decomposed name and links the name as stored', () => {
+  const decomposed = 'Z\u030Caba.musicxml';
+  const { tunes, problems } = listTunes([{ name: decomposed, xml: xmlOf(null) }], [{ ...sourced('\u017Daba.musicxml'), title: { hr: 'Žaba' } }], 'hr');
+  assert.deepEqual(problems, []);
+  assert.equal(tunes[0].title, 'Žaba');
+  assert.equal(tunes[0].href, '/musicxml/' + encodeURIComponent(decomposed));
+});
+
+test('listTunes refuses a tune it cannot read', () => {
+  const files = [
+    { name: 'empty.musicxml', xml: '' },
+    { name: 'timewise.musicxml', xml: xmlOf('T', 3, 'score-timewise') },
+  ];
+  const { problems } = listTunes(files, files.map((f) => sourced(f.name)), 'en');
+  assert.equal(problems.length, 2, problems.join(' | '));
+  assert.ok(problems[0].includes('empty.musicxml') && problems[0].includes('no notes'), problems[0]);
+  assert.ok(problems[1].includes('timewise.musicxml') && problems[1].includes('partwise'), problems[1]);
+});
+
+test('listTunes includes the entries gate', () => {
+  const { problems } = listTunes([{ name: 'a.musicxml', xml: xmlOf('A') }], [{ file: 'a.musicxml', source: '' }], 'en');
+  assert.equal(problems.length, 1);
+  assert.ok(problems[0].includes('no source line'));
 });

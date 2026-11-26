@@ -43,3 +43,12 @@ test('sortTitles', () => {
   assert.deepEqual(sortTitles(en, 'en').map((t) => t.title), ['Four Four', 'Frère Jacques', 'German Dance']);
   assert.equal(hr[0].title, 'Most', 'the input is left as it was');
 });
+
+test('Đ files under D on the English page', () => {
+  assert.equal(initialOf('Đurđevak', 'en'), 'D');
+  assert.equal(initialOf('Đurđevak', 'hr'), 'Đ');
+});
+
+test('the Croatian letters keep their order with no extra letter', () => {
+  assert.deepEqual(lettersFor('hr', []), alphabet('hr'));
+});

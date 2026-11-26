@@ -103,3 +103,17 @@ test('length', () => {
   assert.equal(lengthOf({ ...plain, notes: 55 }), 2);
   assert.equal(lengthOf({ ...plain, notes: 56 }), 3);
 });
+
+test('reads single-quoted attributes', () => {
+  const pickup = score([measure(attributes() + note('G', 4), "number='0' implicit='yes'")]);
+  assert.equal(readTuneFacts(pickup).pickup, true);
+  assert.equal(readTuneFacts(oneG('', attributes(0, 4, 4, " symbol='cut'"))).compoundOrCut, true);
+  assert.equal(readTuneFacts(score([measure(attributes() + note('G', 4, 'quarter', "<tie type='start'/>"))])).ties, true);
+});
+
+test('skips cue notes', () => {
+  const cue = '<note><cue/><pitch><step>C</step><octave>6</octave></pitch><duration>2</duration><type>quarter</type></note>';
+  const f = readTuneFacts(score([measure(attributes() + note('G', 4) + cue)]));
+  assert.equal(f.notes, 1);
+  assert.equal(f.span, 0);
+});

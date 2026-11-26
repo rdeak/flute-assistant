@@ -190,10 +190,11 @@ export const hr: Strings = {
     levelSpoken: 'Razina {n} od 3',
     lengthSpoken: ['kratka', 'srednje duljine', 'duga'],
     noun: { one: 'pjesma', few: 'pjesme', other: 'pjesama' },
+    nounOf: { one: 'pjesme', few: 'pjesme', other: 'pjesama' },
     countAll: '{total} {noun}',
     countSome: '{n} od {total} {noun}',
     jump: 'Skoči na slovo',
-    empty: 'Nijedna pjesma nije oboje. Za jedno od njih odaberite „Sve”.',
+    empty: 'Nijedna pjesma ne odgovara odabiru. Pokušajte „Sve”.',
   },
   suggest: { text: 'Ova stranica postoji i na hrvatskom.', open: 'Otvori na hrvatskom', dismiss: 'Ne, hvala' },
   notFound: {
