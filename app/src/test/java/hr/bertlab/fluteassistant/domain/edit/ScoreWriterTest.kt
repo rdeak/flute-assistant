@@ -1,31 +1,55 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
-package hr.bertlab.fluteassistant.domain.flute
+package hr.bertlab.fluteassistant.domain.edit
 
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.DOTTED_HALF
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.EIGHTH
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.HALF
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.QUARTER
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.SIXTEENTH
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.WHOLE
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.DOTTED_HALF
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.EIGHTH
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.HALF
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.QUARTER
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.SIXTEENTH
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.WHOLE
+import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Playback
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Measure
+import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.domain.score.Pitched
+import hr.bertlab.fluteassistant.domain.score.Rest
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Silence
+import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.rest
+import hr.bertlab.fluteassistant.domain.score.s
+import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.domain.score.sixteenths
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The writing rules by themselves, no clock and no coroutines: at the writing pace (130 a minute) a quarter note is about 462 ms. */
-class TuneWriterTest {
+/**
+ * The writing rules by themselves, no clock and no coroutines: at the writing pace (130 a minute) a quarter note is about
+ * 462 ms. `TuneWriterTest`'s cases on the score's line (the MusicXML stage, 2026-11-26), with the ties' cases as the
+ * spec's list says: a tie is one note.
+ */
+class ScoreWriterTest {
 
-    private val writer = TuneWriter()
+    private val writer = ScoreWriter()
 
     /**
      * How long a key is held to write [length] at the writing pace: the length's own time, halfway between the points
-     * where it grows, so these tests follow [TuneWriter.WRITING_PULSE] and only the pace test pins its numbers.
+     * where it grows, so these tests follow [ScoreWriter.WRITING_PULSE] and only the pace test pins its numbers.
      */
-    private fun hold(length: NoteLength): Long = Tune.durationMs(length, TuneWriter.WRITING_PULSE)
+    private fun hold(length: HoldLength): Long = Playback.durationMs(length.duration, ScoreWriter.WRITING_PULSE)
 
     /** A quarter note's hold at the writing pace. */
     private val quarter = hold(QUARTER)
@@ -34,7 +58,7 @@ class TuneWriterTest {
      * The letter key of the white note [midi] (0 = C to 6 = B), after choosing its octave: since 2026-11-18 the keys are
      * seven letters and four octave pills, and these tests name a key by the note it writes.
      */
-    private fun TuneWriter.key(midi: Int): Int {
+    private fun ScoreWriter.key(midi: Int): Int {
         chooseOctave(Math.floorDiv(midi - 60, 12) + 1)
         return NoteSpelling.letterOf(midi)
     }
@@ -48,14 +72,14 @@ class TuneWriterTest {
     @Test
     fun `a press adds a sixteenth, which takes the length of the hold when let go`() {
         val press = writer.press(writer.key(60), 0)!!
-        assertEquals(TuneWriter.Press(ended = null, rejoinGapMs = null, elapsedMs = 0), press)
-        assertEquals(listOf(TuneNote(60, SIXTEENTH)), writer.tune)
+        assertEquals(ScoreWriter.Press(ended = null, rejoinGapMs = null, elapsedMs = 0), press)
+        assertEquals(listOf(note(60, SIXTEENTH)), writer.tune)
         assertEquals(Held(60, index = 0), writer.held)
         writer.grow(QUARTER)
-        assertEquals(listOf(TuneNote(60, QUARTER)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER)), writer.tune)
         val half = hold(HALF)
-        assertEquals(TuneWriter.Ended(60, heldMs = half, length = HALF, added = true), writer.release(half))
-        assertEquals(listOf(TuneNote(60, HALF)), writer.tune)
+        assertEquals(ScoreWriter.Ended(60, heldMs = half, length = HALF, added = true), writer.release(half))
+        assertEquals(listOf(note(60, HALF)), writer.tune)
         assertNull(writer.held)
         assertNull("nothing held: nothing ends", writer.release(2000))
     }
@@ -64,16 +88,16 @@ class TuneWriterTest {
     fun `a held key grows at the writing pace whatever the metronome says`() {
         // 2026-11-17, the user: a held key is counted at its own pace, only to choose a length; 130 a minute since
         // 2026-11-23 ("reduce speed of adding notes to 130, just adding notes, not metronome").
-        assertEquals(130, TuneWriter.WRITING_PULSE.bpm)
-        assertEquals(60_000.0 / 130, TuneWriter.WRITING_PULSE.quarterMs, 1e-9)
-        assertEquals(listOf(174L, 347L, 693L, 1154L, 1616L), Tune.growAtMs(TuneWriter.WRITING_PULSE))
-        assertEquals(462L, TuneWriter.TAP_MS)
+        assertEquals(130, ScoreWriter.WRITING_PULSE.bpm)
+        assertEquals(60_000.0 / 130, ScoreWriter.WRITING_PULSE.quarterMs, 1e-9)
+        assertEquals(listOf(174L, 347L, 693L, 1154L, 1616L), HoldLength.growAtMs(ScoreWriter.WRITING_PULSE))
+        assertEquals(462L, ScoreWriter.TAP_MS)
         val edges = listOf(
             173L to SIXTEENTH, 174L to EIGHTH, 346L to EIGHTH, 347L to QUARTER, 692L to QUARTER, 693L to HALF,
             1153L to HALF, 1154L to DOTTED_HALF, 1615L to DOTTED_HALF, 1616L to WHOLE,
         )
         for ((heldMs, length) in edges) {
-            val writer = TuneWriter()
+            val writer = ScoreWriter()
             writer.press(writer.key(60), 0)
             assertEquals("held $heldMs ms", length, writer.release(heldMs)?.length)
         }
@@ -83,35 +107,35 @@ class TuneWriterTest {
     fun `the rest key writes a rest the same way`() {
         writer.press(null, 0)
         assertEquals(Held(midi = null, index = 0), writer.held)
-        assertEquals(TuneWriter.Ended(null, heldMs = quarter, length = QUARTER, added = true), writer.release(quarter))
-        assertEquals(listOf(TuneRest(QUARTER)), writer.tune)
+        assertEquals(ScoreWriter.Ended(null, heldMs = quarter, length = QUARTER, added = true), writer.release(quarter))
+        assertEquals(listOf(rest(QUARTER)), writer.tune)
     }
 
     @Test
     fun `a press over a held key ends that key first`() {
         writer.press(writer.key(60), 0)
         val press = writer.press(writer.key(62), quarter)!!
-        assertEquals(TuneWriter.Ended(60, heldMs = quarter, length = QUARTER, added = true), press.ended)
+        assertEquals(ScoreWriter.Ended(60, heldMs = quarter, length = QUARTER, added = true), press.ended)
         assertNull(press.rejoinGapMs)
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneNote(62, SIXTEENTH)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER), note(62, SIXTEENTH)), writer.tune)
         assertEquals(Held(62, index = 1), writer.held)
     }
 
     @Test
     fun `a note key pressed again inside the window goes on with its note, gap included`() {
         tap(60, at = 0, heldMs = 100)
-        val press = writer.press(writer.key(60), 100 + TuneWriter.HOLD_REJOIN_MS)!!
-        assertEquals(TuneWriter.HOLD_REJOIN_MS, press.rejoinGapMs)
-        assertEquals("counted from the first press", 100 + TuneWriter.HOLD_REJOIN_MS, press.elapsedMs)
+        val press = writer.press(writer.key(60), 100 + ScoreWriter.HOLD_REJOIN_MS)!!
+        assertEquals(ScoreWriter.HOLD_REJOIN_MS, press.rejoinGapMs)
+        assertEquals("counted from the first press", 100 + ScoreWriter.HOLD_REJOIN_MS, press.elapsedMs)
         assertEquals(Held(60, index = 0), writer.held)
         writer.release(quarter)
-        assertEquals(listOf(TuneNote(60, QUARTER)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER)), writer.tune)
     }
 
     @Test
     fun `a note key pressed again past the window is a new note`() {
         tap(60, at = 0, heldMs = 100)
-        val press = writer.press(writer.key(60), 100 + TuneWriter.HOLD_REJOIN_MS + 1)!!
+        val press = writer.press(writer.key(60), 100 + ScoreWriter.HOLD_REJOIN_MS + 1)!!
         assertNull(press.rejoinGapMs)
         assertEquals(2, writer.tune.size)
     }
@@ -123,20 +147,20 @@ class TuneWriterTest {
         assertEquals(5_000L - quarter, press.rejoinGapMs)
         assertEquals("the pause is not counted", quarter, press.elapsedMs)
         writer.release(5_000 + quarter) // another quarter's hold: a half rest in all
-        assertEquals(listOf(TuneRest(HALF)), writer.tune)
+        assertEquals(listOf(rest(HALF)), writer.tune)
     }
 
     @Test
     fun `forget, another key, a breath, an erase and another book each end the chance to go on`() {
-        val acts: List<(TuneWriter) -> Unit> = listOf(
+        val acts: List<(ScoreWriter) -> Unit> = listOf(
             { it.forget() },
             { it.press(1, 101); it.release(102) }, // the D key
             { it.breath() },
             { it.erase() },
-            { it.open(listOf(TuneNote(60, EIGHTH))) },
+            { it.open(score(note(60, EIGHTH))) },
         )
         for (act in acts) {
-            val writer = TuneWriter()
+            val writer = ScoreWriter()
             writer.press(writer.key(60), 0)
             writer.release(100)
             act(writer)
@@ -146,12 +170,12 @@ class TuneWriterTest {
 
     @Test
     fun `at the cap a key is held but nothing is added`() {
-        val full = TuneWriter(List(Tune.MAX_NOTES) { TuneNote(60, EIGHTH) })
+        val full = ScoreWriter(score(*Array(ScoreWriter.MAX_ITEMS) { note(60, EIGHTH) }))
         full.press(1, 0)
         assertEquals(Held(62, index = null), full.held)
         full.grow(WHOLE)
-        assertEquals(TuneWriter.Ended(62, heldMs = quarter, length = QUARTER, added = false), full.release(quarter))
-        assertEquals(Tune.MAX_NOTES, full.tune.size)
+        assertEquals(ScoreWriter.Ended(62, heldMs = quarter, length = QUARTER, added = false), full.release(quarter))
+        assertEquals(ScoreWriter.MAX_ITEMS, full.tune.size)
         assertFalse(full.breath().added)
     }
 
@@ -160,7 +184,7 @@ class TuneWriterTest {
         tap(60, at = 0, heldMs = 100)
         assertTrue(writer.breath().added)
         assertFalse(writer.breath().added)
-        assertEquals(listOf(TuneNote(60, SIXTEENTH), TuneBreath), writer.tune)
+        assertEquals(listOf(note(60, SIXTEENTH), Breath), writer.tune)
     }
 
     @Test
@@ -171,7 +195,7 @@ class TuneWriterTest {
         assertFalse(writer.erase().erased)
         writer.release(1_100)
         assertTrue(writer.erase().erased)
-        assertEquals(listOf(TuneNote(60, SIXTEENTH)), writer.tune)
+        assertEquals(listOf(note(60, SIXTEENTH)), writer.tune)
     }
 
     // ---- The join key (2026-11-16): ⌒ joins the next note to the last one, one tap per pair ----
@@ -182,10 +206,10 @@ class TuneWriterTest {
         assertTrue(writer.join())
         assertTrue(writer.joinWaiting)
         tap(62, at = 1000, heldMs = quarter)
-        assertEquals(TuneNote(62, QUARTER, joined = true), writer.tune[1])
+        assertEquals(note(62, QUARTER, joined = true), writer.tune[1])
         assertFalse(writer.joinWaiting)
         tap(64, at = 2000, heldMs = quarter)
-        assertFalse("one tap joins one pair", (writer.tune[2] as TuneNote).joined)
+        assertFalse("one tap joins one pair", (writer.tune[2] as Sounding).slurred)
     }
 
     @Test
@@ -195,26 +219,26 @@ class TuneWriterTest {
         assertFalse(writer.join())
         assertFalse(writer.joinWaiting)
         tap(62, at = 1000, heldMs = quarter)
-        assertFalse((writer.tune[1] as TuneNote).joined)
+        assertFalse((writer.tune[1] as Sounding).slurred)
     }
 
     @Test
     fun `the rest key cancels a waiting join`() {
         tap(60, at = 0, heldMs = quarter)
         writer.join()
-        assertEquals("the press says it dropped the join", TuneWriter.Dropped(join = true), writer.press(null, 1000)!!.dropped)
+        assertEquals("the press says it dropped the join", ScoreWriter.Dropped(join = true), writer.press(null, 1000)!!.dropped)
         writer.release(1000 + quarter)
         assertFalse(writer.joinWaiting)
-        assertEquals("a note key spends a join, it drops nothing", TuneWriter.Dropped(), writer.press(writer.key(62), 2000)!!.dropped)
+        assertEquals("a note key spends a join, it drops nothing", ScoreWriter.Dropped(), writer.press(writer.key(62), 2000)!!.dropped)
         writer.release(2000 + quarter)
-        assertFalse((writer.tune[2] as TuneNote).joined)
+        assertFalse((writer.tune[2] as Sounding).slurred)
     }
 
     @Test
     fun `the breath cancels a waiting join`() {
         tap(60, at = 0, heldMs = quarter)
         writer.join()
-        assertEquals("the breath says it dropped the join", TuneWriter.Dropped(join = true), writer.breath().dropped)
+        assertEquals("the breath says it dropped the join", ScoreWriter.Dropped(join = true), writer.breath().dropped)
         assertFalse(writer.joinWaiting)
     }
 
@@ -222,21 +246,21 @@ class TuneWriterTest {
     fun `erase while a join waits cancels the join and erases nothing, the next erase erases`() {
         tap(60, at = 0, heldMs = quarter)
         writer.join()
-        assertEquals(TuneWriter.Erase(TuneWriter.Dropped(join = true), erased = false), writer.erase())
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(join = true), erased = false), writer.erase())
         assertEquals(1, writer.tune.size)
         assertFalse(writer.joinWaiting)
-        assertEquals(TuneWriter.Erase(TuneWriter.Dropped(), erased = true), writer.erase())
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(), erased = true), writer.erase())
         assertTrue(writer.tune.isEmpty())
     }
 
     @Test
     fun `nothing to join from refuses the key`() {
-        assertFalse(Joins.canJoinAfter(writer.tune))
+        assertFalse(ScoreWriter.canJoin(writer.tune, null))
         assertFalse(writer.join())
         assertFalse(writer.joinWaiting)
         tap(60, at = 0, heldMs = quarter)
         writer.breath()
-        assertFalse(Joins.canJoinAfter(writer.tune))
+        assertFalse(ScoreWriter.canJoin(writer.tune, null))
         assertFalse(writer.join())
         tap(null, at = 1000, heldMs = quarter)
         assertFalse(writer.join())
@@ -247,27 +271,28 @@ class TuneWriterTest {
         writer.press(writer.key(60), 0)
         assertTrue(writer.join())
         writer.press(writer.key(62), 200) // ends 60
-        assertEquals(TuneNote(60, EIGHTH), writer.tune[0])
-        assertEquals(TuneNote(62, SIXTEENTH, joined = true), writer.tune[1])
+        assertEquals(note(60, EIGHTH), writer.tune[0])
+        assertEquals(note(62, SIXTEENTH, joined = true), writer.tune[1])
     }
 
     @Test
-    fun `a join ends the rejoin window, so the same key again is a tie of two notes`() {
+    fun `a join ends the rejoin window, so the same key again is a tie, the one note growing`() {
         tap(60, at = 0, heldMs = quarter)
         writer.join()
-        writer.press(writer.key(60), quarter + 20) // 20 ms after the release: inside HOLD_REJOIN_MS, but the join came between
-        assertEquals(2, writer.tune.size)
-        assertEquals(TuneNote(60, SIXTEENTH, joined = true), writer.tune[1])
+        val press = writer.press(writer.key(60), quarter + 20) // 20 ms after the release: inside HOLD_REJOIN_MS, but the join came between
+        assertNull("a press, not the hold going on", press?.rejoinGapMs)
+        assertEquals(listOf(n(60, 5)), writer.tune) // the quarter and the sixteenth the press begins with
+        assertEquals(Held(60, index = 0, base = Duration(4)), writer.held)
     }
 
     @Test
     fun `dropWaiting says whether a join waited, and another book drops it`() {
         tap(60, at = 0, heldMs = quarter)
         writer.join()
-        assertEquals(TuneWriter.Dropped(join = true), writer.dropWaiting())
-        assertEquals(TuneWriter.Dropped(), writer.dropWaiting())
+        assertEquals(ScoreWriter.Dropped(join = true), writer.dropWaiting())
+        assertEquals(ScoreWriter.Dropped(), writer.dropWaiting())
         writer.join()
-        writer.open(emptyList())
+        writer.open(Score())
         assertFalse(writer.joinWaiting)
     }
 
@@ -280,7 +305,7 @@ class TuneWriterTest {
         writer.press(writer.key(60), quarter + 20) // the same hold going on
         assertTrue(writer.joinWaiting)
         writer.press(writer.key(62), 800)
-        assertTrue((writer.tune[1] as TuneNote).joined)
+        assertTrue((writer.tune[1] as Sounding).slurred)
     }
 
     // ---- The ♯♭ key (2026-11-17): the next note its letter's sharp or flat, one tap per note ----
@@ -291,14 +316,14 @@ class TuneWriterTest {
         assertTrue(writer.signWaiting)
         assertEquals(63, writer.writes(writer.key(64)))
         writer.press(writer.key(64), 0)
-        assertEquals(listOf(TuneNote(63, SIXTEENTH)), writer.tune)
+        assertEquals(listOf(note(63, SIXTEENTH)), writer.tune)
         assertEquals(Held(63, index = 0, key = 2), writer.held)
         assertFalse("spent by the note", writer.signWaiting)
         assertEquals(64, writer.writes(writer.key(64)))
         writer.release(quarter)
-        assertEquals(listOf(TuneNote(63, QUARTER)), writer.tune)
+        assertEquals(listOf(note(63, QUARTER)), writer.tune)
         writer.press(writer.key(64), 1000)
-        assertEquals(TuneNote(64, SIXTEENTH), writer.tune[1])
+        assertEquals(note(64, SIXTEENTH), writer.tune[1])
     }
 
     @Test
@@ -318,7 +343,7 @@ class TuneWriterTest {
         assertEquals("C6 takes its sharp since the range runs to C7", 85, writer.writes(writer.key(84)))
         assertNull(writer.press(writer.key(62), 100))
         assertEquals(Held(60, index = 0), writer.held)
-        assertEquals(listOf(TuneNote(60, SIXTEENTH)), writer.tune)
+        assertEquals(listOf(note(60, SIXTEENTH)), writer.tune)
         assertTrue(writer.signWaiting)
     }
 
@@ -331,7 +356,7 @@ class TuneWriterTest {
         writer.breath()
         assertTrue(writer.signWaiting)
         tap(65, at = 2000, heldMs = quarter)
-        assertEquals(TuneNote(66, QUARTER), writer.tune.last())
+        assertEquals(note(66, QUARTER), writer.tune.last())
     }
 
     @Test
@@ -339,7 +364,7 @@ class TuneWriterTest {
         tap(60, at = 0, heldMs = quarter)
         writer.join()
         writer.sign()
-        assertEquals(TuneWriter.Erase(TuneWriter.Dropped(join = true, sign = true), erased = false), writer.erase())
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(join = true, sign = true), erased = false), writer.erase())
         assertEquals(1, writer.tune.size)
         assertFalse(writer.joinWaiting)
         assertFalse(writer.signWaiting)
@@ -351,7 +376,7 @@ class TuneWriterTest {
     fun `erase drops a waiting sign alone and erases nothing`() {
         tap(60, at = 0, heldMs = quarter)
         writer.sign()
-        assertEquals(TuneWriter.Erase(TuneWriter.Dropped(sign = true), erased = false), writer.erase())
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(sign = true), erased = false), writer.erase())
         assertEquals(1, writer.tune.size)
         assertFalse(writer.signWaiting)
     }
@@ -359,10 +384,10 @@ class TuneWriterTest {
     @Test
     fun `dropWaiting says whether a sign waited, and another book drops it`() {
         writer.sign()
-        assertEquals(TuneWriter.Dropped(sign = true), writer.dropWaiting())
-        assertEquals(TuneWriter.Dropped(), writer.dropWaiting())
+        assertEquals(ScoreWriter.Dropped(sign = true), writer.dropWaiting())
+        assertEquals(ScoreWriter.Dropped(), writer.dropWaiting())
         writer.sign()
-        writer.open(emptyList())
+        writer.open(Score())
         assertFalse(writer.signWaiting)
     }
 
@@ -373,7 +398,7 @@ class TuneWriterTest {
         writer.release(quarter)
         val press = writer.press(writer.key(64), quarter + 30) // 30 ms after the release: the same hold going on, the key white again
         assertEquals(30L, press?.rejoinGapMs)
-        assertEquals(listOf(TuneNote(63, QUARTER)), writer.tune)
+        assertEquals(listOf(note(63, QUARTER)), writer.tune)
         assertEquals(Held(63, index = 0, key = 2), writer.held)
     }
 
@@ -383,7 +408,7 @@ class TuneWriterTest {
         assertTrue(writer.sign())
         assertEquals(Held(60, index = 0), writer.held)
         writer.press(writer.key(65), quarter)
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneNote(66, SIXTEENTH)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER), note(66, SIXTEENTH)), writer.tune)
     }
 
     @Test
@@ -391,7 +416,7 @@ class TuneWriterTest {
         tap(64, at = 0, heldMs = 200)
         writer.sign()
         writer.press(writer.key(64), 220) // 20 ms after the release: inside HOLD_REJOIN_MS, but the sign came between
-        assertEquals(listOf(TuneNote(64, EIGHTH), TuneNote(63, SIXTEENTH)), writer.tune)
+        assertEquals(listOf(note(64, EIGHTH), note(63, SIXTEENTH)), writer.tune)
     }
 
     @Test
@@ -400,19 +425,19 @@ class TuneWriterTest {
         writer.join()
         writer.sign()
         tap(67, at = 1000, heldMs = quarter)
-        assertEquals(TuneNote(68, QUARTER, joined = true), writer.tune[1])
+        assertEquals(note(68, QUARTER, joined = true), writer.tune[1])
         assertFalse(writer.joinWaiting)
         assertFalse(writer.signWaiting)
     }
 
     @Test
     fun `a signed press at the cap sounds, adds nothing and spends the sign`() {
-        val full = TuneWriter(List(Tune.MAX_NOTES) { TuneNote(60, EIGHTH) })
+        val full = ScoreWriter(score(*Array(ScoreWriter.MAX_ITEMS) { note(60, EIGHTH) }))
         full.sign()
         full.press(6, 0) // the B key
         assertEquals(Held(70, index = null, key = 6), full.held)
         assertFalse(full.signWaiting)
-        assertEquals(Tune.MAX_NOTES, full.tune.size)
+        assertEquals(ScoreWriter.MAX_ITEMS, full.tune.size)
     }
 
     @Test
@@ -427,7 +452,7 @@ class TuneWriterTest {
         assertEquals(20L, press?.rejoinGapMs)
         assertEquals(Held(62, index = 0), writer.held)
         assertTrue("the sign still waits for the next note", writer.signWaiting)
-        assertEquals(listOf(TuneNote(62, QUARTER)), writer.tune)
+        assertEquals(listOf(note(62, QUARTER)), writer.tune)
     }
 
     // ---- The octave pills (2026-11-18): the letter keys write in the chosen octave until another is chosen ----
@@ -440,7 +465,7 @@ class TuneWriterTest {
         writer.release(quarter)
         writer.press(1, 1000)
         writer.release(1000 + quarter)
-        assertEquals(listOf(TuneNote(72, QUARTER), TuneNote(74, QUARTER)), writer.tune)
+        assertEquals(listOf(note(72, QUARTER), note(74, QUARTER)), writer.tune)
         assertTrue(writer.chooseOctave(1))
         writer.press(6, 2000)
         assertEquals(Held(71, index = 2), writer.held)
@@ -463,7 +488,7 @@ class TuneWriterTest {
         writer.release(quarter)
         writer.chooseOctave(2)
         assertNull("a new note, not the hold going on", writer.press(0, quarter + 60)?.rejoinGapMs)
-        assertEquals(listOf(60, 72), writer.tune.map { (it as TuneNote).midi })
+        assertEquals(listOf(60, 72), writer.tune.map { (it as Sounding).midi })
     }
 
     @Test
@@ -486,7 +511,7 @@ class TuneWriterTest {
         writer.release(quarter)
         assertEquals(20L, writer.press(0, quarter + 20)?.rejoinGapMs)
         assertEquals(Held(60, index = 0), writer.held)
-        assertEquals(listOf(TuneNote(60, QUARTER)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER)), writer.tune)
     }
 
     @Test
@@ -501,7 +526,7 @@ class TuneWriterTest {
     @Test
     fun `another book keeps the octave`() {
         writer.chooseOctave(3)
-        writer.open(listOf(TuneNote(67, QUARTER)))
+        writer.open(score(note(67, QUARTER)))
         assertEquals(3, writer.octave)
     }
 
@@ -533,11 +558,11 @@ class TuneWriterTest {
         assertEquals("chosen while the key is held", 1, writer.selected)
         val ended = writer.release(3000 + hold(HALF))!!
         assertTrue(ended.replaced)
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneNote(67, HALF), TuneNote(64, QUARTER)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER), note(67, HALF), note(64, QUARTER)), writer.tune)
         assertNull("the key that changed it let the choice go", writer.selected)
         writer.press(writer.key(69), 4000)
         writer.release(4000 + hold(EIGHTH))
-        assertEquals("the next key writes at the end", TuneNote(69, EIGHTH), writer.tune.last())
+        assertEquals("the next key writes at the end", note(69, EIGHTH), writer.tune.last())
         assertEquals(4, writer.tune.size)
     }
 
@@ -552,7 +577,7 @@ class TuneWriterTest {
         assertEquals(Held(67, index = 1, replaces = true), writer.held)
         assertEquals("chosen again while it goes on", 1, writer.selected)
         writer.release(3000 + hold(HALF))
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneNote(67, HALF), TuneNote(64, QUARTER)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER), note(67, HALF), note(64, QUARTER)), writer.tune)
         assertNull(writer.selected)
     }
 
@@ -563,24 +588,25 @@ class TuneWriterTest {
         writer.select(0)
         writer.press(null, 2000)
         writer.release(2000 + quarter)
-        assertEquals(listOf(TuneRest(QUARTER), TuneNote(62, QUARTER)), writer.tune)
+        assertEquals(listOf(rest(QUARTER), note(62, QUARTER)), writer.tune)
         assertNull("the rest key let the choice go", writer.selected)
-        writer.select(0)
+        // A breath belongs to the step before it (2026-11-26): it takes the second step's place, never the first's.
+        writer.select(1)
         val breath = writer.breath()
         assertTrue(breath.added)
         assertTrue(breath.replaced)
-        assertEquals(listOf(TuneBreath, TuneNote(62, QUARTER)), writer.tune)
+        assertEquals(listOf(rest(QUARTER), Breath), writer.tune)
         assertNull("so did the breath key", writer.selected)
     }
 
     @Test
     fun `a selected step is changed at the cap, where nothing can be added`() {
-        repeat(Tune.MAX_NOTES) { tap(60, at = it * 1000L, heldMs = quarter) }
+        repeat(ScoreWriter.MAX_ITEMS) { tap(60, at = it * 1000L, heldMs = quarter) }
         writer.select(5)
         writer.press(writer.key(62), 999_000)
         writer.release(999_000 + quarter)
-        assertEquals(TuneNote(62, QUARTER), writer.tune[5])
-        assertEquals(Tune.MAX_NOTES, writer.tune.size)
+        assertEquals(note(62, QUARTER), writer.tune[5])
+        assertEquals(ScoreWriter.MAX_ITEMS, writer.tune.size)
     }
 
     @Test
@@ -591,14 +617,14 @@ class TuneWriterTest {
         writer.select(1)
         writer.press(writer.key(64), 2000)
         writer.release(2000 + quarter)
-        assertEquals("a replacement made without ⌒ is not joined", TuneNote(64, QUARTER), writer.tune[1])
+        assertEquals("a replacement made without ⌒ is not joined", note(64, QUARTER), writer.tune[1])
         writer.select(1)
         writer.sign()
         writer.chooseOctave(2)
         assertTrue(writer.join())
         writer.press(3, 3000) // F, with the sign, in octave 2
         writer.release(3000 + quarter)
-        assertEquals(TuneNote(78, QUARTER, joined = true), writer.tune[1]) // F♯5, joined to the c before it
+        assertEquals(note(78, QUARTER, joined = true), writer.tune[1]) // F♯5, joined to the c before it
     }
 
     @Test
@@ -606,12 +632,12 @@ class TuneWriterTest {
         tap(null, at = 0, heldMs = quarter)
         tap(62, at = 1000, heldMs = quarter)
         writer.select(1)
-        assertFalse(TuneWriter.canJoin(writer.tune, writer.selected))
+        assertFalse(ScoreWriter.canJoin(writer.tune, writer.selected))
         assertFalse(writer.join())
         writer.select(0)
-        assertFalse(TuneWriter.canJoin(writer.tune, 0))
+        assertFalse(ScoreWriter.canJoin(writer.tune, 0))
         writer.unselect()
-        assertTrue(TuneWriter.canJoin(writer.tune, null))
+        assertTrue(ScoreWriter.canJoin(writer.tune, null))
     }
 
     @Test
@@ -619,12 +645,12 @@ class TuneWriterTest {
         cde()
         writer.select(1)
         writer.sign()
-        assertEquals(TuneWriter.Erase(TuneWriter.Dropped(sign = true), erased = false), writer.erase())
-        assertEquals(TuneWriter.Erase(TuneWriter.Dropped(), erased = true, selected = true), writer.erase())
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneNote(64, QUARTER)), writer.tune)
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(sign = true), erased = false), writer.erase())
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(), erased = true, selected = true), writer.erase())
+        assertEquals(listOf(note(60, QUARTER), note(64, QUARTER)), writer.tune)
         assertNull(writer.selected)
         assertTrue("no selection: the last step again", writer.erase().erased)
-        assertEquals(listOf(TuneNote(60, QUARTER)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER)), writer.tune)
     }
 
     @Test
@@ -637,17 +663,17 @@ class TuneWriterTest {
         writer.select(1)
         writer.press(writer.key(65), 3000)
         writer.release(3000 + quarter)
-        assertEquals("a note in its place keeps the next note's join", TuneNote(64, QUARTER, joined = true), writer.tune[2])
+        assertEquals("a note in its place keeps the next note's join", note(64, QUARTER, joined = true), writer.tune[2])
         writer.select(1)
         writer.press(null, 4000) // the chosen step becomes a rest
         writer.release(4000 + quarter)
-        assertEquals(TuneNote(64, QUARTER), writer.tune[2])
+        assertEquals(note(64, QUARTER), writer.tune[2])
         tap(60, at = 5000, heldMs = quarter)
         writer.join()
         tap(62, at = 6000, heldMs = quarter) // … c ⌒ d at the end
         writer.select(3)
         writer.erase() // removes the c the last d is joined to
-        assertEquals(TuneNote(62, QUARTER), writer.tune.last())
+        assertEquals(note(62, QUARTER), writer.tune.last())
     }
 
     @Test
@@ -665,7 +691,7 @@ class TuneWriterTest {
         assertNull(writer.select(2))
         assertNull(writer.select(-1))
         writer.select(1)
-        writer.open(listOf(TuneNote(60, QUARTER)))
+        writer.open(score(note(60, QUARTER)))
         assertNull(writer.selected)
         writer.select(0)
         writer.erase()
@@ -681,10 +707,10 @@ class TuneWriterTest {
         assertFalse("the note it would join from changed", writer.joinWaiting)
         writer.press(writer.key(65), 3000)
         writer.release(3000 + quarter)
-        assertEquals(TuneNote(65, QUARTER), writer.tune[0])
-        assertNull("no note before the first step", TuneWriter.joinFrom(writer.tune, 0))
-        assertEquals(0, TuneWriter.joinFrom(writer.tune, 1))
-        assertEquals("nothing chosen: the last note", 2, TuneWriter.joinFrom(writer.tune, null))
+        assertEquals(note(65, QUARTER), writer.tune[0])
+        assertNull("no note before the first step", ScoreWriter.joinFrom(writer.tune, 0))
+        assertEquals(0, ScoreWriter.joinFrom(writer.tune, 1))
+        assertEquals("nothing chosen: the last note", 2, ScoreWriter.joinFrom(writer.tune, null))
         writer.select(1)
         assertTrue(writer.join())
         writer.select(1) // let go: the join would now run from the last note
@@ -697,11 +723,11 @@ class TuneWriterTest {
         writer.select(1)
         writer.press(null, 3000)
         writer.release(3000 + hold(HALF))
-        assertEquals(TuneRest(HALF), writer.tune[1])
+        assertEquals(rest(HALF), writer.tune[1])
         writer.press(null, 5000)
         writer.release(5000 + quarter)
-        assertEquals("the rest in the middle stays as it was", TuneRest(HALF), writer.tune[1])
-        assertEquals("a new rest at the end", TuneRest(QUARTER), writer.tune.last())
+        assertEquals("the rest in the middle stays as it was", rest(HALF), writer.tune[1])
+        assertEquals("a new rest at the end", rest(QUARTER), writer.tune.last())
     }
 
     @Test
@@ -714,7 +740,7 @@ class TuneWriterTest {
         writer.press(null, 5000)
         writer.release(5000 + quarter)
         assertEquals(
-            listOf(TuneNote(60, QUARTER), TuneRest(QUARTER), TuneNote(64, QUARTER), TuneRest(QUARTER)),
+            listOf(note(60, QUARTER), rest(QUARTER), note(64, QUARTER), rest(QUARTER)),
             writer.tune,
         )
     }
@@ -728,9 +754,9 @@ class TuneWriterTest {
         tap(64, at = 2000, heldMs = quarter) // c , d , e
         writer.select(2)
         assertFalse(writer.breath().added)
-        assertEquals(TuneNote(62, QUARTER), writer.tune[2])
+        assertEquals(note(62, QUARTER), writer.tune[2])
         writer.erase() // d goes, and the two breaths would meet
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneBreath, TuneNote(64, QUARTER)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER), Breath, note(64, QUARTER)), writer.tune)
     }
 
     @Test
@@ -753,13 +779,13 @@ class TuneWriterTest {
         tap(null, at = 2000, heldMs = quarter) // c d 💤
         writer.select(1)
         writer.press(writer.key(64), 3000)
-        assertFalse("faded", TuneWriter.canJoin(writer.tune, writer.selected, writer.held))
+        assertFalse("faded", ScoreWriter.canJoin(writer.tune, writer.selected, writer.held))
         assertFalse("the next note is written at the end, not after the held one", writer.join())
         assertFalse(writer.joinWaiting)
         writer.release(3000 + quarter)
         tap(65, at = 4000, heldMs = quarter)
         assertEquals(
-            listOf(TuneNote(60, QUARTER), TuneNote(64, QUARTER), TuneRest(QUARTER), TuneNote(65, QUARTER)),
+            listOf(note(60, QUARTER), note(64, QUARTER), rest(QUARTER), note(65, QUARTER)),
             writer.tune,
         )
     }
@@ -768,10 +794,10 @@ class TuneWriterTest {
     fun `a key held at the end still joins its note to the next`() {
         tap(60, at = 0, heldMs = quarter)
         writer.press(writer.key(62), 1000)
-        assertTrue(TuneWriter.canJoin(writer.tune, writer.selected, writer.held))
+        assertTrue(ScoreWriter.canJoin(writer.tune, writer.selected, writer.held))
         assertTrue(writer.join())
         writer.press(writer.key(64), 1000 + quarter)
-        assertEquals(TuneNote(64, SIXTEENTH, joined = true), writer.tune.last())
+        assertEquals(note(64, SIXTEENTH, joined = true), writer.tune.last())
     }
 
     @Test
@@ -788,15 +814,15 @@ class TuneWriterTest {
     @Test
     fun `a press writes a sixteenth that becomes an eighth at 174 ms`() {
         tap(60, at = 0, heldMs = 173)
-        assertEquals(TuneNote(60, SIXTEENTH), writer.tune.last())
+        assertEquals(note(60, SIXTEENTH), writer.tune.last())
         tap(62, at = 1000, heldMs = 174)
-        assertEquals(TuneNote(62, EIGHTH), writer.tune.last())
+        assertEquals(note(62, EIGHTH), writer.tune.last())
     }
 
     @Test
     fun `a quick tap on the rest key writes a sixteenth rest`() {
         tap(null, at = 0, heldMs = 90)
-        assertEquals(listOf(TuneRest(SIXTEENTH)), writer.tune)
+        assertEquals(listOf(rest(SIXTEENTH)), writer.tune)
     }
 
     @Test
@@ -804,43 +830,33 @@ class TuneWriterTest {
         // A touch screen reports one hold as two: up at 80 ms, down again 40 ms later, inside HOLD_REJOIN_MS.
         writer.press(writer.key(60), 0)
         writer.release(80)
-        assertEquals(listOf(TuneNote(60, SIXTEENTH)), writer.tune)
+        assertEquals(listOf(note(60, SIXTEENTH)), writer.tune)
         writer.press(writer.key(60), 120)
         writer.release(400)
-        assertEquals(listOf(TuneNote(60, QUARTER)), writer.tune)
+        assertEquals(listOf(note(60, QUARTER)), writer.tune)
     }
 
-    // ---- Part 3 (2026-11-25, "acts as one note"): a tie is chosen, changed and erased as the one note it is drawn as ----
+    // ---- Part 3 (2026-11-25, "acts as one note"): since 2026-11-26 a tie is one note, so it is chosen, changed and erased as one ----
 
-    /** d¹, then c¹ slurred to from it and tied on as an eighth, then e¹ slurred on from the tie. */
-    private val tied = listOf(
-        TuneNote(62, QUARTER), TuneNote(60, QUARTER, joined = true), TuneNote(60, EIGHTH, joined = true), TuneNote(64, QUARTER, joined = true),
-    )
+    /** d¹, then c¹ slurred to from it and tied on as an eighth (one note, step 1), then e¹ slurred on from it. */
+    private val tied = score(note(62, QUARTER), note(60, QUARTER, joined = true), note(60, EIGHTH, joined = true), note(64, QUARTER, joined = true))
 
     @Test
-    fun `a tap on any note of a tie chooses the whole tie, from its first note`() {
+    fun `a tied note is one step`() {
         writer.open(tied)
-        assertEquals(1, writer.select(2))
-        assertEquals(1, writer.selected)
-    }
-
-    @Test
-    fun `a tap on the chosen tie lets it go, wherever on it`() {
-        writer.open(tied)
-        writer.select(1)
-        assertNull(writer.select(2))
-        assertNull(writer.selected)
+        assertEquals(listOf(n(62, 4), n(60, 6, slurred = true), n(64, 4, slurred = true)), writer.tune)
+        assertEquals(1, writer.select(1))
     }
 
     @Test
     fun `a key replaces the whole tie with the one note it writes`() {
         writer.open(tied)
-        writer.select(2)
+        writer.select(1)
         writer.press(writer.key(64), 0)
-        assertEquals(Held(64, index = 1, replaces = true), writer.held)
+        // The replacement joins nothing (no ⌒ waited); e¹ after it was slurred to it, the same note: one note with it.
+        assertEquals(Held(64, index = 1, replaces = true, base = Duration(4)), writer.held)
         writer.release(500)
-        // The replacement joins nothing (no ⌒ waited); e¹ after it stays joined to it, a note: now a tie of its own.
-        assertEquals(listOf(TuneNote(62, QUARTER), TuneNote(64, QUARTER), TuneNote(64, QUARTER, joined = true)), writer.tune)
+        assertEquals(listOf(n(62, 4), n(64, 8)), writer.tune)
         assertNull(writer.selected)
     }
 
@@ -850,7 +866,7 @@ class TuneWriterTest {
         writer.select(1)
         writer.press(null, 0)
         writer.release(500)
-        assertEquals(listOf(TuneNote(62, QUARTER), TuneRest(QUARTER), TuneNote(64, QUARTER)), writer.tune)
+        assertEquals(listOf(note(62, QUARTER), rest(QUARTER), note(64, QUARTER)), writer.tune)
     }
 
     @Test
@@ -858,35 +874,168 @@ class TuneWriterTest {
         writer.open(tied)
         writer.select(1)
         writer.breath()
-        assertEquals(listOf(TuneNote(62, QUARTER), TuneBreath, TuneNote(64, QUARTER)), writer.tune)
+        assertEquals(listOf(note(62, QUARTER), Breath, note(64, QUARTER)), writer.tune)
     }
 
     @Test
     fun `the sponge erases the whole tie`() {
         writer.open(tied)
-        writer.select(2)
+        writer.select(1)
         assertTrue(writer.erase().erased)
-        assertEquals(listOf(TuneNote(62, QUARTER), TuneNote(64, QUARTER)), writer.tune)
+        assertEquals(listOf(note(62, QUARTER), note(64, QUARTER)), writer.tune)
         assertNull(writer.selected)
     }
 
     @Test
     fun `a tie at the tune's end is erased whole`() {
-        writer.open(tied.take(3))
+        writer.open(score(note(62, QUARTER), note(60, QUARTER, joined = true), note(60, EIGHTH, joined = true)))
         writer.select(1)
         writer.erase()
-        assertEquals(listOf(TuneNote(62, QUARTER)), writer.tune)
+        assertEquals(listOf(note(62, QUARTER)), writer.tune)
+    }
+
+    // ---- The score (2026-11-26, the MusicXML stage): the spec's list of what the keys do otherwise ----
+
+    private val g = NoteSpelling.letterOf(67)
+
+    /** Presses the letter key [key] (null: the rest key) at [at] and lets go after [ScoreWriter.TAP_MS], a quarter. */
+    private fun ScoreWriter.tap(key: Int?, at: Long) {
+        press(key, at)
+        release(at + ScoreWriter.TAP_MS)
     }
 
     /**
-     * The sponge with nothing chosen takes back the last press, a tie's too (the final review of 2026-11-25; kept as the
-     * undo of one press, which helps a child who tapped ⌒ by mistake): a dotted quarter written as quarter ⌒ eighth
-     * becomes the quarter. A chosen tie goes whole (`the sponge erases the whole tie`).
+     * A score from elsewhere with a slur left open over a rest (the final review of 2026-11-26): a note of the pitch before
+     * the rest pressed after it grows as its own note, and its index stays the line's.
      */
     @Test
-    fun `the sponge with nothing chosen takes back only the last press of a tie`() {
-        writer.open(listOf(TuneNote(60, QUARTER), TuneNote(60, EIGHTH, joined = true)))
-        writer.erase()
-        assertEquals(listOf(TuneNote(60, QUARTER)), writer.tune)
+    fun `a note pressed after a slur left open over a rest grows as its own note`() {
+        val foreign = Score(
+            TimeSignature.FOUR_FOUR, 100,
+            listOf(
+                Measure(listOf(Pitched(Pitch.of(67), NoteValue.QUARTER, slurStart = true), Rest(NoteValue.QUARTER), Rest(NoteValue.HALF))),
+                Measure(listOf(Pitched(Pitch.of(69), NoteValue.QUARTER))),
+            ),
+        )
+        val writer = ScoreWriter(foreign)
+        writer.press(writer.key(69), 0)
+        assertEquals(3, writer.held?.index)
+        writer.grow(EIGHTH)
+        writer.release(hold(EIGHTH))
+        assertEquals(listOf(n(67, 4), s(12), n(69, 4), n(69, 2)), writer.tune)
+    }
+
+    /**
+     * ⌒ with a step chosen, and the key of the step before it (a gap the final review found untested): the note written
+     * in the chosen step's place is a tie onto the step before, so the key holds that note on, from its length; a bounce
+     * of the finger goes on with it.
+     */
+    @Test
+    fun `a chosen step joined to the note before by its own pitch makes that note longer`() {
+        writer.tap(NoteSpelling.letterOf(60), 0)
+        writer.tap(NoteSpelling.letterOf(62), 1_000)
+        writer.tap(NoteSpelling.letterOf(64), 2_000) // C D E, quarters
+        writer.select(2)
+        writer.join()
+        writer.press(NoteSpelling.letterOf(62), 3_000)
+        assertEquals(listOf(n(60, 4), n(62, 5)), writer.tune)
+        assertEquals(Held(62, index = 1, replaces = true, base = Duration(4)), writer.held)
+        assertEquals(1, writer.selected)
+        writer.release(3_050)
+        writer.press(NoteSpelling.letterOf(62), 3_080) // the finger bounced: the same hold goes on
+        assertEquals(1, writer.held?.index)
+        writer.release(3_000 + ScoreWriter.TAP_MS)
+        assertEquals(listOf(n(60, 4), n(62, 8)), writer.tune)
+    }
+
+    @Test
+    fun `a tie press makes the last note longer and adds nothing`() {
+        writer.tap(g, 0)
+        writer.join()
+        writer.press(g, 5_000)
+        assertEquals(Held(67, index = 0, key = g, base = Duration(4)), writer.held)
+        assertEquals(listOf(n(67, 5)), writer.tune) // a quarter and the sixteenth a press begins with
+        writer.release(5_000 + ScoreWriter.TAP_MS)
+        assertEquals(listOf(n(67, 8)), writer.tune)
+    }
+
+    @Test
+    fun `the sponge takes a tied note whole`() {
+        writer.tap(g, 0)
+        writer.join()
+        writer.tap(g, 5_000)
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(), erased = true), writer.erase())
+        assertEquals(emptyList<LineItem>(), writer.tune)
+    }
+
+    @Test
+    fun `the rest key after something else happened makes the silence longer`() {
+        writer.tap(null, 0)
+        writer.forget()
+        writer.press(null, 9_000)
+        assertEquals(Held(null, index = 0, key = null, base = Duration(4)), writer.held)
+        writer.release(9_000 + ScoreWriter.TAP_MS)
+        assertEquals(listOf(s(8)), writer.tune)
+    }
+
+    @Test
+    fun `a rest written beside a silence joins it, and the held key follows`() {
+        writer.tap(g, 0)
+        writer.tap(null, 1_000)
+        writer.tap(g, 2_000)
+        writer.tap(null, 3_000) // G rest G rest
+        writer.select(2)
+        writer.press(null, 9_000) // the second G becomes a rest
+        assertEquals(listOf(n(67, 4), s(9)), writer.tune)
+        assertEquals(1, writer.held?.index)
+        assertEquals(8, writer.held?.base?.sixteenths)
+        assertEquals(1, writer.selected)
+    }
+
+    @Test
+    fun `a breath does nothing on an empty staff and does not take the first step's place`() {
+        assertEquals(ScoreWriter.BreathTap(added = false, dropped = ScoreWriter.Dropped()), writer.breath())
+        writer.tap(g, 0)
+        writer.select(0)
+        assertFalse(writer.breath().added)
+        assertEquals(listOf(n(67, 4)), writer.tune)
+    }
+
+    @Test
+    fun `a press that only makes the last silence longer is taken at the cap, a new note is not`() {
+        repeat(ScoreWriter.MAX_ITEMS - 1) { writer.tap(g, it * 1_000L) }
+        writer.tap(null, 800_000)
+        writer.forget()
+        writer.press(null, 900_000)
+        assertEquals(ScoreWriter.MAX_ITEMS - 1, writer.held?.index)
+        assertEquals(ScoreWriter.MAX_ITEMS, writer.tune.size)
+        writer.release(900_000 + ScoreWriter.TAP_MS)
+        writer.press(g, 950_000)
+        assertNull(writer.held?.index)
+        assertEquals(ScoreWriter.MAX_ITEMS, writer.tune.size)
+    }
+
+    @Test
+    fun `a new beat rewrites the bars and keeps the line, the choice and what waits`() {
+        writer.tap(g, 0)
+        writer.tap(g, 1_000)
+        writer.tap(g, 2_000)
+        writer.select(1)
+        writer.sign()
+        val line = writer.tune
+        assertTrue(writer.retime(TimeSignature.TWO_FOUR))
+        assertEquals(TimeSignature.TWO_FOUR, writer.score.time)
+        assertEquals(listOf(8, 4), writer.score.measures.map { it.duration.sixteenths })
+        assertEquals(line, writer.tune)
+        assertEquals(1, writer.selected)
+        assertTrue(writer.signWaiting)
+    }
+
+    @Test
+    fun `the bars before a change stay the objects they were`() {
+        repeat(9) { writer.tap(g, it * 1_000L) } // 4/4: two full bars and a quarter
+        val first = writer.score.measures[0]
+        writer.tap(0, 20_000)
+        assertSame(first, writer.score.measures[0])
     }
 }

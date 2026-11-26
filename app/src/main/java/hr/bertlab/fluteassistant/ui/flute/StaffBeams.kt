@@ -7,12 +7,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Path
-import hr.bertlab.fluteassistant.domain.flute.Beam
-import hr.bertlab.fluteassistant.domain.flute.BeamValue
-import hr.bertlab.fluteassistant.domain.flute.BeamedPiece
+import hr.bertlab.fluteassistant.domain.engrave.Beam
+import hr.bertlab.fluteassistant.domain.engrave.BeamedPiece
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
+import hr.bertlab.fluteassistant.domain.score.BeamValue
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.yOf
 
 // The beams over the staff's eighths and sixteenths (since 2026-11-25, the user's pick "3"; specs
@@ -23,11 +23,11 @@ import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.yOf
  * The stems of [beam]'s pieces, left to right: each stem's x along the row (its head's, from [places], so after a sign's
  * room, and [StaffGeometry.STEM_X] on) and today's top, [StaffGeometry.STEM_REACH] over its head.
  */
-internal fun beamStems(beam: Beam, tune: List<TuneItem>, places: Map<Int, StepPlace>): List<Pair<Float, Float>> =
+internal fun beamStems(beam: Beam, tune: List<LineItem>, places: Map<Int, StepPlace>): List<Pair<Float, Float>> =
     beam.pieces.map { piece ->
-        val note = tune[piece.step] as TuneNote
+        val note = tune[piece.step] as Sounding
         val x = places.getValue(piece.step).heads[piece.piece] + StaffGeometry.STEM_X
-        x to yOf(FluteNotes.positionOf(note.midi)) - StaffGeometry.STEM_REACH
+        x to yOf(note.pitch.place) - StaffGeometry.STEM_REACH
     }
 
 /**
@@ -47,7 +47,7 @@ internal class BeamPlace(
 )
 
 /** Lays out [beams] over [tune] written where [places] puts its steps ([StaffGeometry.beamLine]). */
-internal fun beamPlaces(beams: List<Beam>, tune: List<TuneItem>, places: Map<Int, StepPlace>): List<BeamPlace> = beams.map { beam ->
+internal fun beamPlaces(beams: List<Beam>, tune: List<LineItem>, places: Map<Int, StepPlace>): List<BeamPlace> = beams.map { beam ->
     val stems = beamStems(beam, tune, places)
     val line = StaffGeometry.beamLine(stems)
     val half = StaffGeometry.STEM_WIDTH / 2

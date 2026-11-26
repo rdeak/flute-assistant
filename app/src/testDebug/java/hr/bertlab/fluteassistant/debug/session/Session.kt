@@ -4,16 +4,11 @@
 package hr.bertlab.fluteassistant.debug.session
 
 import hr.bertlab.fluteassistant.core.log.LogLine
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.MarkChange
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
 import hr.bertlab.fluteassistant.domain.flute.Pitch
-import hr.bertlab.fluteassistant.domain.flute.Pulse
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneBreath
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
-import hr.bertlab.fluteassistant.domain.flute.TuneRest
 import hr.bertlab.fluteassistant.domain.flute.Verdict
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.listen.FrameDecision
@@ -22,6 +17,13 @@ import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
+import hr.bertlab.fluteassistant.domain.score.Silence
+import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.ui.flute.ListenPath
 import java.io.File
 import java.util.Locale
@@ -43,7 +45,7 @@ data class Columns(val walk: Boolean = false, val pitch: Boolean = false, val ch
  */
 class Session(
     val dir: File,
-    val tune: List<TuneItem>,
+    val tune: List<LineItem>,
     val audio: WavFile.Audio,
     val floor: Float?,
     val rows: List<ListenPath.Step>,
@@ -60,11 +62,14 @@ class Session(
     val frames: ListenPath.Frames by lazy { ListenPath.frames(audio.samples, audio.sampleRate) }
 
     companion object {
+        /** A rest's length as a header gives it: a count of sixteenths, or a hold's name in sessions before 2026-11-26. */
+        private fun lengthOf(value: String): Duration = value.toIntOrNull()?.let(::Duration) ?: HoldLength.valueOf(value).duration
+
         private val HEADER_EVENTS = setOf("session.start", "session.rules", "session.pulse", "session.tune", "pin")
 
         fun load(dir: File): Session {
             val lines = File(dir, FileSessionRecorder.LOG).readLines().filter { it.isNotBlank() }
-            val tune = sortedMapOf<Int, TuneItem>()
+            val tune = sortedMapOf<Int, LineItem>()
             var floor: Float? = null
             var rules = emptyMap<String, String>()
             var facts = emptyMap<String, String>()
@@ -83,14 +88,15 @@ class Session(
                         f.getValue("bpm").toInt(),
                         TimeSignature.entries.first { it.label == f.getValue("time") },
                     )
+                    // A length in sixteenths since 2026-11-26 (`sixteenths=4`, `rest=4`); a hold's name before (`length=QUARTER`).
                     "session.tune" -> tune[f.getValue("index").toInt()] = when {
-                        f["note"] != null -> TuneNote(
-                            f.getValue("note").toInt(),
-                            NoteLength.valueOf(f.getValue("length")),
-                            joined = f["joined"] == "true",
+                        f["note"] != null -> Sounding(
+                            WrittenPitch.of(f.getValue("note").toInt()),
+                            f["sixteenths"]?.toInt()?.let(::Duration) ?: HoldLength.valueOf(f.getValue("length")).duration,
+                            slurred = f["joined"] == "true",
                         )
-                        f["rest"] != null -> TuneRest(NoteLength.valueOf(f.getValue("rest")))
-                        else -> TuneBreath
+                        f["rest"] != null -> Silence(lengthOf(f.getValue("rest")))
+                        else -> Breath
                     }
                     "pin" -> pin = marks(f["marks"])
                     else -> if (event !in HEADER_EVENTS) events += line
@@ -134,7 +140,7 @@ class Session(
                 val walk = if (has.walk && cell("phase").isNotEmpty()) {
                     // The walk's place: `sixteenth` since 2026-11-25, `halfBeat` (in half beats) in tables recorded before.
                     val sixteenth = if ("sixteenth" in columns) cell("sixteenth").toInt() else cell("halfBeat").toInt() * 2
-                    Walk(cell("walk").toInt(), sixteenth, Walk.Phase.valueOf(cell("phase")))
+                    Walk(cell("walk").toInt(), Duration(sixteenth), Walk.Phase.valueOf(cell("phase")))
                 } else {
                     null
                 }

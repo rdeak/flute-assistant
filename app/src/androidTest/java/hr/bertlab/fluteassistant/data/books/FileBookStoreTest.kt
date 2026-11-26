@@ -1,0 +1,262 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.data.books
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
+import androidx.core.util.AtomicFile
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.core.log.Logger
+import hr.bertlab.fluteassistant.data.musicxml.MusicXmlWriter
+import hr.bertlab.fluteassistant.data.settings.SharedPreferencesSettingsStore
+import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Silence
+import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.s
+import hr.bertlab.fluteassistant.domain.score.score
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TestName
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * The books as MusicXML files and the one-time conversion of the strings older builds stored (spec 2026-11-26, "Storage
+ * and the one-time conversion"), on real files under the test's cache folder and a throwaway preferences file, one of
+ * each per test, so the app's own books and settings are never touched.
+ */
+@RunWith(AndroidJUnit4::class)
+class FileBookStoreTest {
+
+    @get:Rule
+    val testName = TestName()
+
+    private val target: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private lateinit var prefsName: String
+    private lateinit var raw: SharedPreferences
+    private lateinit var dir: File
+    private val logged = mutableListOf<String>()
+
+    private val logger = object : Logger {
+        override fun isVerbose(tag: String) = false
+        override fun v(tag: String, event: String, vararg fields: Pair<String, Any?>) = Unit
+        override fun d(tag: String, event: String, vararg fields: Pair<String, Any?>) = Unit
+        override fun i(tag: String, event: String, vararg fields: Pair<String, Any?>) = record(event, fields)
+        override fun w(tag: String, event: String, vararg fields: Pair<String, Any?>, error: Throwable?) = record(event, fields)
+        override fun e(tag: String, event: String, vararg fields: Pair<String, Any?>, error: Throwable?) = record(event, fields)
+        private fun record(event: String, fields: Array<out Pair<String, Any?>>) {
+            logged += (listOf(event) + fields.map { "${it.first}=${it.second}" }).joinToString(" ")
+        }
+    }
+
+    @Before
+    fun setUp() {
+        prefsName = "books_test_" + testName.methodName
+        target.deleteSharedPreferences(prefsName)
+        raw = target.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+        dir = File(target.cacheDir, "books_test_" + testName.methodName).apply { deleteRecursively() }
+    }
+
+    @After
+    fun tearDown() {
+        target.deleteSharedPreferences(prefsName)
+        dir.deleteRecursively()
+    }
+
+    private val settings = lazy {
+        SharedPreferencesSettingsStore(
+            object : ContextWrapper(target) {
+                override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
+                    baseContext.getSharedPreferences(prefsName, mode)
+            },
+        )
+    }
+
+    private fun TestScope.store() = FileBookStore(dir, settings.value, logger, StandardTestDispatcher(testScheduler), backgroundScope)
+
+    private fun file(index: Int) = File(dir, "book_$index.musicxml")
+
+    private val a = score(n(67, 4), n(69, 8))
+    private val b = score(n(72, 2), n(74, 6), time = TimeSignature.THREE_FOUR, tempo = 88)
+
+    @Test
+    fun a_saved_book_is_read_back() = runTest {
+        val store = store()
+        store.save(1, a)
+        val scores = store.loadScores()
+        assertEquals(a, scores[1])
+        assertTrue(scores.filterIndexed { i, _ -> i != 1 }.all { it == Score() })
+    }
+
+    @Test
+    fun an_empty_score_removes_its_file() = runTest {
+        val store = store()
+        store.save(1, a)
+        store.save(1, Score())
+        advanceUntilIdle()
+        assertFalse(file(1).exists())
+    }
+
+    @Test
+    fun the_last_of_several_saves_is_what_is_stored() = runTest {
+        val store = store()
+        store.save(0, a)
+        store.save(0, b)
+        assertEquals(b, store.loadScores()[0])
+    }
+
+    @Test
+    fun the_old_strings_are_converted_once_and_their_keys_removed() = runTest {
+        assertTrue(raw.edit().putInt("open_book", 0).putString("book_0", "100;FOUR_FOUR;60:2,62:2").putString("book_3", "80;THREE_FOUR;r:2,64:4").commit())
+        val store = store()
+        val scores = store.loadScores()
+        assertEquals(listOf(n(60, 4), n(62, 4)), scores[0].line.items)
+        assertEquals(TimeSignature.FOUR_FOUR to 100, scores[0].time to scores[0].tempo)
+        assertEquals(listOf(s(4), n(64, 8)), scores[3].line.items)
+        assertEquals(TimeSignature.THREE_FOUR to 80, scores[3].time to scores[3].tempo)
+        assertTrue(settings.value.loadStoredTunes().isEmpty)
+        assertTrue(logged.toString(), "flute.books_converted books=2 failed=0" in logged)
+        val written = listOf(file(0).lastModified(), file(3).lastModified())
+        logged.clear()
+        assertEquals(scores, store.loadScores())
+        assertEquals(written, listOf(file(0).lastModified(), file(3).lastModified()))
+        assertTrue("nothing to convert the second time: $logged", logged.none { it.startsWith("flute.books_converted") })
+    }
+
+    @Test
+    fun the_oldest_builds_single_tune_becomes_the_first_book() = runTest {
+        assertTrue(raw.edit().putString("tune", "60:2,62:2").commit())
+        val scores = store().loadScores()
+        assertEquals(listOf(n(60, 4), n(62, 4)), scores[0].line.items)
+        assertEquals(0, settings.value.loadOpenBook())
+        assertTrue(settings.value.loadStoredTunes().isEmpty)
+    }
+
+    @Test
+    fun a_conversion_cut_short_runs_again_and_does_not_write_over_a_newer_file() = runTest {
+        assertTrue(raw.edit().putInt("open_book", 0).putString("book_0", "100;FOUR_FOUR;60:2").putString("book_3", "80;THREE_FOUR;64:4").commit())
+        // A directory where book 3's file goes, with something in it, so its write cannot land (a full disk's stand-in).
+        assertTrue(File(file(3), "in-the-way").let { it.parentFile!!.mkdirs() && it.createNewFile() })
+        val store = store()
+        val first = store.loadScores()
+        assertEquals("the book that could not be written shows its tune all the same", listOf(n(64, 8)), first[3].line.items)
+        assertTrue(logged.toString(), "flute.books_converted books=1 failed=1" in logged)
+        assertTrue(logged.toString(), logged.any { it.startsWith("flute.book_save_failed book=3") })
+        assertEquals("the key of the book written goes, the other stays", listOf(null, null, null, "80;THREE_FOUR;64:4", null, null), settings.value.loadStoredTunes().books)
+        val newer = score(n(72, 16))
+        store.save(0, newer)
+        assertTrue(file(3).deleteRecursively())
+        val scores = store.loadScores()
+        assertEquals("a file already there is never written over", newer, scores[0])
+        assertEquals(listOf(n(64, 8)), scores[3].line.items)
+        assertEquals(TimeSignature.THREE_FOUR to 80, scores[3].time to scores[3].tempo)
+        assertTrue(settings.value.loadStoredTunes().isEmpty)
+    }
+
+    /** A book written in a session where its conversion failed (the final review): written once, kept, never lost. */
+    @Test
+    fun a_book_whose_conversion_failed_keeps_its_tune_when_it_is_written_to() = runTest {
+        assertTrue(raw.edit().putInt("open_book", 3).putString("book_3", "80;THREE_FOUR;64:4").commit())
+        assertTrue(File(file(3), "in-the-way").let { it.parentFile!!.mkdirs() && it.createNewFile() })
+        val store = store()
+        assertEquals(listOf(n(64, 8)), store.loadScores()[3].line.items)
+        assertTrue(file(3).deleteRecursively()) // the disk has room again
+        val longer = score(n(64, 8), n(65, 4), time = TimeSignature.THREE_FOUR, tempo = 80)
+        store.save(3, longer)
+        assertEquals(longer, store.loadScores()[3])
+        assertTrue(settings.value.loadStoredTunes().isEmpty)
+    }
+
+    /** A converted book the child wipes stays wiped when a conversion cut short runs again (the final review). */
+    @Test
+    fun a_converted_book_wiped_stays_wiped_when_the_conversion_runs_again() = runTest {
+        assertTrue(raw.edit().putInt("open_book", 0).putString("book_0", "100;FOUR_FOUR;60:2").putString("book_3", "80;THREE_FOUR;64:4").commit())
+        assertTrue(File(file(3), "in-the-way").let { it.parentFile!!.mkdirs() && it.createNewFile() })
+        val store = store()
+        store.loadScores()
+        store.save(0, Score()) // the child wipes book 0
+        advanceUntilIdle()
+        assertTrue(file(3).deleteRecursively())
+        val scores = store.loadScores()
+        assertEquals(Score(), scores[0])
+        assertEquals(listOf(n(64, 8)), scores[3].line.items)
+    }
+
+    /** A file whose numbers are not numbers (the final review: `NaN` crashed every start) loads, and so do the others. */
+    @Test
+    fun a_book_with_a_number_that_is_not_one_loads_and_so_do_the_others() = runTest {
+        val store = store()
+        store.save(0, a)
+        advanceUntilIdle()
+        file(2).writeText(MusicXmlWriter.write(b).replace(Regex("tempo=\"[^\"]*\""), "tempo=\"NaN\"").replace(Regex("<per-minute>[^<]*"), "<per-minute>NaN"))
+        val scores = store.loadScores()
+        assertEquals(a, scores[0])
+        assertEquals(b.line.items, scores[2].line.items)
+    }
+
+    /** An unreadable book's file stays until the book is written to: an empty save is not a write (the final review). */
+    @Test
+    fun an_unreadable_book_is_not_removed_by_an_empty_save() = runTest {
+        assertTrue(dir.mkdirs())
+        file(2).writeText("garbage")
+        val store = store()
+        store.loadScores()
+        store.save(2, Score())
+        advanceUntilIdle()
+        assertEquals("garbage", file(2).readText())
+        store.save(2, a)
+        store.save(2, Score())
+        advanceUntilIdle()
+        assertFalse("written to, the book is the child's again", file(2).exists())
+    }
+
+    /** A wiped book whose file cannot go says so (the final review): the old tune would come back at the next start. */
+    @Test
+    fun a_delete_that_fails_is_logged() = runTest {
+        assertTrue(File(file(1), "in-the-way").let { it.parentFile!!.mkdirs() && it.createNewFile() })
+        store().save(1, Score())
+        advanceUntilIdle()
+        assertTrue(logged.toString(), logged.any { it.startsWith("flute.book_save_failed book=1") })
+    }
+
+    @Test
+    fun a_file_that_cannot_be_read_is_an_empty_book_and_is_left_where_it_is() = runTest {
+        assertTrue(dir.mkdirs())
+        file(2).writeText("garbage")
+        assertEquals(Score(), store().loadScores()[2])
+        assertEquals("garbage", file(2).readText())
+        assertTrue(logged.toString(), logged.any { it.startsWith("flute.book_unreadable book=2") })
+    }
+
+    @Test
+    fun a_save_left_half_done_does_not_harm_the_book() = runTest {
+        val store = store()
+        store.save(0, a)
+        advanceUntilIdle()
+        AtomicFile(file(0)).startWrite().use { it.write("<score".toByteArray()) } // the process died before finishWrite
+        assertEquals(a, store.loadScores()[0])
+    }
+
+    @Test
+    fun a_book_written_by_hand_that_is_not_regular_comes_back_regular() = runTest {
+        assertTrue(dir.mkdirs())
+        val overFull = MusicXmlWriter.write(score(n(67, 8), time = TimeSignature.TWO_FOUR))
+            .replace("<duration>8</duration>", "<duration>16</duration>")
+            .replace("<type>half</type>", "<type>whole</type>")
+        file(4).writeText(overFull)
+        assertEquals(score(n(67, 16), time = TimeSignature.TWO_FOUR), store().loadScores()[4])
+    }
+}

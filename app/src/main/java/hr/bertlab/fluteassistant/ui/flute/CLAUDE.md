@@ -6,16 +6,20 @@ change that part). The songbook is in `SONGBOOK.md`.
 
 ## Where things are
 
-- `domain/flute/`: the rules, pure Kotlin with no clock and no coroutine. `FluteNotes` (the flute's 37 notes,
-  C4 to C7 since 2026-11-18, and the note a letter key writes in the chosen octave, `inOctave`), `Tune` (lengths, the
-  stored string, `playSteps` for Play), `TuneWriter` (a key held makes a note: growth at the writing pace, the rejoin
-  window, the cap, breath, the join, the sign, erase, the step chosen on the staff; which key drops a waiting join or sign is its rule too, it says what
-  it dropped, `TuneWriter.Dropped`, and the view model only shows and logs that), `Bars` (how the staff writes bars, ties,
-  signs, the split by the beat with its drawn-only dotted eighth and dotted quarter, `DrawnLength`, and the beams with
-  their second level as MusicXML writes it, `BeamValue`, since 2026-11-25; a tie run written as one note, `LineMark.Step.last`),
-  `Joins` (runs of joined notes: the arcs, what Listen to me hears as one note, and the tie run drawn and chosen as one,
-  `tieRun`), `TuneCheck` and `ListenRun` ("Your
-  turn"; what the screen shows of one is `Listening`, in `Listening.kt`), `Songbook`.
+- The tune is a score since 2026-11-26 (spec `docs/superpowers/specs/2026-11-26-musicxml-score-model-design.md`; the
+  user: "full refactor", the page as printed, MusicXML's structure), its code in packages by what it does, each with a
+  short CLAUDE.md of what must not be broken: `domain/score` (the `Score` of measures and written notes, its `Line` of
+  what sounds, one item a step, and `Duration`, every written length), `domain/engrave` (the book's rules, `Engraver`:
+  bars, ties, signs, the split by the beat and the three book rules, beams; `StaffLine`, what the staff draws, read
+  back with no rule of its own), `domain/perform` (`Pulse`, Play's steps), `domain/edit` (`ScoreWriter`, every key's
+  rule: growth at the writing pace, the rejoin window, the cap, breath, the join, the sign, erase, the step chosen on
+  the staff; which key drops a waiting join or sign is its rule too, it says what it dropped, `ScoreWriter.Dropped`, and
+  the view model only shows and logs that; `HoldLength`), `data/musicxml` (the file) and `data/books` (the six book
+  files and the one-time conversion). It replaced `Tune`, `TuneWriter`, `Bars` and `Joins`, which kept a press list.
+- `domain/flute/`: the flute's own rules, pure Kotlin with no clock and no coroutine. `FluteNotes` (the flute's 37 notes,
+  C4 to C7 since 2026-11-18, and the note a letter key writes in the chosen octave, `inOctave`), `HeardAsOne` (a tie or a
+  slur to the same letter in another octave, heard as one note by Listen to me), `TuneCheck` and `ListenRun` ("Your
+  turn"; what the screen shows of one is `Listening`, in `Listening.kt`), `Songbook` and `BookStore`.
 - `domain/listen/`: what the microphone's frames become (`NoteOnsetTracker`, `HearingTracker`,
   `ListenRules`), shared with the tuner (`../tuner/CLAUDE.md`).
 - `FluteViewModel`: gives the rules the clock, the sound, the microphone, the storage and the log.
@@ -36,15 +40,17 @@ change that part). The songbook is in `SONGBOOK.md`.
 ## Rules
 
 - Every write to the tune goes through `FluteViewModel.save()`: it stores the open book and clears
-  the marks of the last "Your turn".
+  the marks of the last "Your turn". The one other store is a new beat from the metronome (`onBeat`, since
+  2026-11-26): the bars are written again and the book stored, while the line, the marks and the chosen step stay.
 - The metronome's tempo and beat have one owner, `MetronomeSettings` (`domain/settings`): read its
   `config`, change it through `update`, and never keep a copy or go to `SettingsStore` for them.
   `FluteViewModel` and `MetronomeViewModel` never reference each other and no screen is handed
   another tab's ViewModel: `openBook()` saves the book being left with the tempo as it is and then
   gives the owner the opened book's, and the metronome follows by itself.
 - The old single tune is migrated by the `open_book` key being missing, never by the books being
-  empty: a child who wipes all six must not get the old tune back (`SONGBOOK.md`).
-- A note's length comes only from how long its key is held, counted at `TuneWriter.WRITING_PULSE`
+  empty: a child who wipes all six must not get the old tune back (`SONGBOOK.md`). Since 2026-11-26 the books are
+  MusicXML files and the strings of older builds are read once (`data/books`): the conversion never writes over a file.
+- A note's length comes only from how long its key is held, counted at `ScoreWriter.WRITING_PULSE`
   (`WRITING_BPM`): 130 quarter notes a minute whatever the speed knob and the time signature say (the user,
   2026-11-17: "set max tempo 200 just when child type notes and want to set duration, is just for note duration, do
   not make changes on tempo in metronom or flute view during the play / listen"; 2026-11-23: "reduce speed of adding
@@ -53,9 +59,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   2026-11-25 (the teacher's ask, the user's pick A: a quick tap writes a sixteenth; spec
   `docs/superpowers/specs/2026-11-25-flute-sixteenths-design.md`): the sixteenth/eighth line is at 174 ms (⅜ of a
   beat), the eighth/quarter line at 347 ms: change either only at the user's word or from a phone test (`flute.note`'s
-  `heldMs`). Lengths count in sixteenths (`NoteLength.sixteenths`, MusicXML's duration at four divisions to the
-  quarter); the stored string keeps half beats, a sixteenth an eighth's value with a last field `16` (`60:1:16`), so
-  every string written before reads unchanged and an older build reads a sixteenth as an eighth. The time between
+  `heldMs`). A written length is a `Duration` (since 2026-11-26; MusicXML's duration at four divisions to the quarter,
+  a sixteenth one; sixteenths since 2026-11-25), never a bare number (`domain/score/CLAUDE.md`). The time between
   presses is never recorded. No record button, clear-all or length control (root CLAUDE.md, "Turned down").
 - "Your turn" is opt-in and score-free, no number, marks not saved. The child decides when each
   note starts; the metronome decides how long it lasts: a note counts once it has sounded its
@@ -98,7 +103,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   `finally`, so a key held through a turn ends its note. `staffPlace` is created in `TuneAndKeys` (`FluteContent`'s tab itself, beside its three panels), above its writing and
   running branch, so the staff keeps its scroll through a turn, Play and Stop.
 - Text and emoji on the staff are sized in dp, so they stay in the staff at any text size.
-- The running staff keeps the note before the lit one at its left (`Bars.anchor`) and scrolls on only
+- The running staff keeps the note before the lit one at its left (`StaffLine.anchor`) and scrolls on only
   as far as the walking animal needs to stay in view (`StaffGeometry.followScroll`).
 - Feedback, not stars (the user, 2026-11-14: "it's about giving right feedback how far it's from
   correct tone and cadence"; spec `docs/superpowers/specs/2026-11-14-flute-your-turn-feedback-design.md`,
@@ -123,14 +128,16 @@ change that part). The songbook is in `SONGBOOK.md`.
   `wholeNote`; the replay reads both and ignores them.
 - Legato (the user, 2026-11-16: "legato is next thing child has learned and has notes with it"; spec
   `docs/superpowers/specs/2026-11-16-flute-legato-design.md`, `DESIGN.md`, "Legato"): the ⌒ key, left of 💤, joins the
-  next note pressed to the last one (`TuneNote.joined`, stored as a third field `s`), one tap per pair; a tap while a
+  next note pressed to the last one (`Sounding.slurred`, a slur or a tie in the file), one tap per pair; a tap while a
   key is held joins the held note and must not end it. A second tap, 💤, 😮‍💨, 🧽 (it cancels and erases nothing), Play,
   Listen to me, the book, the speed panel and leaving the tab cancel a waiting join; it is never saved. Faded with
   nothing to join from. A join to the same note is a tie: one sound in Play, one note to Listen to me, as is a slur to
-  the same letter in another octave (`Joins.lastHeardWith`), and since 2026-11-25 one note on the staff (the user: "follow
-  book approach for every note"): a tie run (`Joins.tieRun`) is written as the one note a book writes for its whole length,
-  split only at a bar line or by the beat, with one name, read out once; slurs to another note or octave and rests are
-  never merged, and the tune keeps a step per press. Play has no gap before a joined note and glides into it.
+  the same letter in another octave (`HeardAsOne`), and since 2026-11-25 one note on the staff (the user: "follow
+  book approach for every note"): written as the one note a book writes for its whole length, split only at a bar line
+  or by the beat, with one name, read out once. Since 2026-11-26 a tie is one step, one line item (`Line.order`): a tie
+  press makes the note longer, 🧽 with nothing chosen erases it whole, Your turn judges it as one note, and a book's
+  cover shows it once (the user at the gate of 2026-11-26: "Once"). Slurs to another note or octave are never merged;
+  rests side by side are one silence with one 💤. Play has no gap before a joined note and glides into it.
   A note joined to another letter that starts after a gap or a stop at least `ListenRun.SLUR_STOP_DROP`
   deep gets ✂️ (`StepMark.TONGUED`) and "✂️ Join them, no tongue"; never after a wrong note; notes not joined are not
   checked for tonguing. The depth is measured under the quieter side of the stop (a softer joined note must not make a
@@ -151,7 +158,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   bounce by the key, signed or not). Do not key a key's gesture on its name, its note or its faded state. The
   scrolling piano rows of 2026-11-16 and the three octave rows are gone (`DESIGN.md`, "Sharps and flats", "Octaves").
   The staff: a black note on its letter's place with its ♯ or ♭, and a ♮ on a
-  white note whose place carried a ♯ or ♭ earlier in the bar (`Bars`); a signed step is `ACCIDENTAL_ROOM` (10 dp)
+  white note whose place carried a ♯ or ♭ earlier in the bar (`Engraver`); a signed step is `ACCIDENTAL_ROOM` (10 dp)
   wider. Listen to me keeps exact semitones; a semitone slurred on a flute off its pitch is a step, read from the
   note heard sounding (`NoteOnsetTracker.Rules.stepFromSounding`); F fingered for F♯ on a flute 60 cents sharp reads
   as F♯ played low, ⬆️ (pitch alone cannot tell them apart): a known limit, pinned in `ListenRunTest` and left.
@@ -163,7 +170,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   screen reader hears "Octave 1"), 40 dp tall with the name at 22 (the user, 2026-11-19: "very hard to read", the
   room taken from the staff's box), the chosen one yellow and down; seven letter keys named for the note they write in that octave (c¹, d³;
   `FluteNotes.inOctave`, which `FluteKeys` asks for each letter); the tools in columns 1 2, 4 5 and 7 (♯♭ ⌒, 💤 😮‍💨, 🧽). A key
-  writes exactly the note on it, and only a pill changes the octave (`TuneWriter.chooseOctave`): it starts at 1, stays
+  writes exactly the note on it, and only a pill changes the octave (`ScoreWriter.chooseOctave`): it starts at 1, stays
   through Play, Listen to me and the books, and is not stored; the chosen pill again does nothing at all. In octave 4
   the keys read c⁴ to h⁴ and only c⁴ is live: the flute's range ends there. A pill acts as the finger goes down; tapped
   while a key is held it leaves that note sounding (a key is its letter), ends the rejoin window as ♯♭ does, and drops
@@ -182,7 +189,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 - Changing a note (the user, 2026-11-24: "tap on note, mark note as selected and change with note user tap, to unselect
   tap again and selection is gone, if note is selected and sponge is tapped remove selected note"; spec
   `docs/superpowers/specs/2026-11-24-flute-edit-a-note-design.md`, `DESIGN.md`, "Changing a note"): a tap on a step of
-  the writing staff chooses it (`TuneWriter.select`), lit with Play's yellow ring; the next key writes in its place, the
+  the writing staff chooses it (`ScoreWriter.select`), lit with Play's yellow ring; the next key writes in its place, the
   length from the hold as always, and lets the choice go when it is let go (the user, the same day: "if user tap on
   notes it should also deselect currently selected note"), 😮‍💨 at once; the same tap lets it go, a tap on another moves it,
   and a tap on the stage beside the notes lets it go (the user: "when user tap on white section with metronom and notes,
@@ -195,9 +202,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   leaving the tab let it go, through `FluteViewModel.dropWaiting`, the one change on the listening path; never saved;
   nothing while a key is held or the tune runs: a key held on the chosen step keeps the choice until it is let go (a tap
   on a step or on the stage does nothing), and ⌒ is faded and does nothing then, the next note being written at the end
-  (`TuneWriter.unselect`, `canJoin`). A tie run drawn as one note acts as one (since 2026-11-25, the user: "acts as one
-  note"): a tap anywhere on it chooses it by its first step, a key, 💤 or 😮‍💨 replaces all of it, 🧽 erases all of it, and
-  a tap sounds its whole length. A breath is chosen like a note (a yellow disc behind its face). A note
+  (`ScoreWriter.unselect`, `canJoin`). A tied note acts as one (since 2026-11-25, the user: "acts as one note"; one step
+  since 2026-11-26): a tap anywhere on it chooses it, a key, 💤 or 😮‍💨 replaces all of it, 🧽 erases all of it, and a tap
+  sounds its whole length. A breath is chosen like a note (a yellow disc behind its face). A note
   joined to a step removed or turned into a rest or a breath loses its join; two breaths never stand side by side;
   choosing another step drops a waiting ⌒ (its note changed); 💤 pressed again later does not go on with the rest it
   wrote in the middle. While a
@@ -207,14 +214,15 @@ change that part). The songbook is in `SONGBOOK.md`.
 - A finished run played at another animal's speed than the knob's says so in one line, "🐢 Slower
   than the 🐇", the child's animal first (`Pace`, rules `paceMinPairs` 6 and `paceOff` 15%); its
   screen stays as the run ended, the microphone closed, until Stop. No other summary.
-- Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment, and
-  with what each means in `DESIGN.md` ("Log events").
+- Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment (the book files' three,
+  `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`), and with what
+  each means in `DESIGN.md` ("Log events").
 
 ## Read first (`DESIGN.md`)
 
 | Before changing | Read |
 |---|---|
-| Lengths, the pulse, the stored string, bars and ties | the first paragraph |
+| The score, the line, lengths, bars and ties | the spec `2026-11-26-musicxml-score-model-design.md`, then the first paragraph (read its names as the note at its top says) |
 | The staff's drawing, the names row, its sizes | the second paragraph ("The stage") |
 | Key presses, the rejoin window, the rest key, Play | the same paragraph, from "`FluteViewModel` (Activity-scoped" |
 | The keys; the speed knob and its panel | "The keys", "The speed knob and its panel" |
@@ -236,11 +244,14 @@ the cable and never goes into git (the repository is public).
 
 ## Tests
 
-- Rules, on the JVM with no dispatcher: `TuneWriterTest`, `ListenRunTest`, `PlayStepsTest`,
-  `TuneTest`, `BarsTest`, `TuneCheckTest`, `SongbookTest`, `StaffGeometryTest`, `JoinsTest`, `FluteNotesTest`,
-  and `NoteSpellingTest` in `domain/tuner`.
+- Rules, on the JVM with no dispatcher: `ScoreWriterTest` and `HoldLengthTest` (`domain/edit`), `EngraverTest`,
+  `BookRulesTest`, `EngraverReplaceTest` and `StaffLineTest` (`domain/engrave`), `LineTest`, `PitchTest` and
+  `DurationTest` (`domain/score`), `PlaybackTest` (`domain/perform`), `ListenRunTest`, `HeardAsOneTest`,
+  `TuneCheckTest`, `SongbookTest`, `FluteNotesTest`, `StaffGeometryTest`, and `NoteSpellingTest` in `domain/tuner`;
+  the file and the books: `MusicXmlTest` (the schema, a golden file, random scores read back) and `LegacyBooksTest`.
 - `ListenPathTest`: synthetic flute sound through the real detector and `ListenRun` (the emulator
   has no microphone). `SixteenthsHearingTest` (since 2026-11-25): how well sixteenths are heard at each animal's speed,
   a table in `build/reports/sixteenths-hearing.txt` and the cases heard in full pinned.
 - `FluteViewModelTest`: the wiring, the saving and the log lines.
-- On the emulator: `FluteScreenTest`, `FluteSidewaysTest`, `FluteTabletTest`.
+- On the emulator: `FluteScreenTest`, `FluteSidewaysTest`, `FluteTabletTest`, and for the files
+  `MusicXmlOnDeviceTest` (the same bytes on a phone) and `FileBookStoreTest` (the books and the conversion).

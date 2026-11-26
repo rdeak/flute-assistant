@@ -12,25 +12,26 @@ import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
 import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.flute.Book
-import hr.bertlab.fluteassistant.domain.flute.Joins
+import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.Pace
-import hr.bertlab.fluteassistant.domain.flute.Pulse
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.Tune
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
-import hr.bertlab.fluteassistant.domain.flute.TuneRest
-import hr.bertlab.fluteassistant.domain.flute.TuneWriter
-import hr.bertlab.fluteassistant.domain.flute.sixteenths
 import hr.bertlab.fluteassistant.domain.listen.FrameSummary
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Playback
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Silence
+import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
@@ -41,24 +42,27 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The flute tab. The rules are plain classes in `domain/flute`, and this class gives them the
+ * The flute tab. The rules are plain classes in `domain` (the score and its keys in `domain/score`, `engrave`,
+ * `perform` and `edit` since 2026-11-26; Your turn and the shelf in `domain/flute`), and this class gives them the
  * clock, the sound, the microphone, the storage and the log:
  *
- * - **Writing.** [TuneWriter] turns key presses and releases into the tune: a key sounds through
- *   [FluteTonePlayer] while it is held, its note (or the rest key's rest) grows at each of
- *   [Tune.growAtMs] and takes the length the hold made; a key let go of and pressed again at once
- *   goes on with the same note. The breath key adds a breath, erase drops the last step. A hold is
- *   counted at the writing pace ([TuneWriter.WRITING_PULSE], since 2026-11-17), never the metronome's;
+ * - **Writing.** [ScoreWriter] turns key presses and releases into the tune, a score (since 2026-11-26, the MusicXML
+ *   stage): a key sounds through [FluteTonePlayer] while it is held, its note (or the rest key's silence) grows at each
+ *   of [HoldLength.growAtMs] and takes the length the hold made; a key let go of and pressed again at once goes on with
+ *   the same note. The breath key adds a breath, erase drops the last step. A hold is counted at the writing pace
+ *   ([ScoreWriter.WRITING_PULSE], since 2026-11-17), never the metronome's;
  *   Play and Your turn count in the metronome's [Pulse], read from [MetronomeSettings] (the one owner
  *   of the tempo and the beat, which the speed panel sets through [setBpm] and [setTimeSignature]).
- * - **Play.** [Tune.playSteps] says when each step sounds and where the metronome's clicks fall;
+ * - **Play.** [Playback.steps] says when each step sounds and where the metronome's clicks fall;
  *   [FluteUiState.beatPulse] counts them for the animal's hop and
- *   [Playing.sixteenth] says how far into the playing step the last one fell.
+ *   [Playing.at] says how far into the playing step the last one fell.
  * - **Your turn.** [startListening] opens the tuner's microphone ([TunerEngine]) and feeds a
  *   [ListenRun], which judges the child's playing note by note, each note's pitch and, at the
  *   metronome's pulse as it was at the start, its length (the knob ends a run, so the pulse
@@ -69,11 +73,13 @@ import javax.inject.Inject
  *   receives the phone's answer about the microphone; a no shows the microphone card
  *   ([FluteUiState.micDenied]) until [dismissMic], with Settings on it once the phone will not ask
  *   again ([FluteUiState.micBlocked]).
- * - **Books.** The tune is saved to the open book of [SettingsStore]'s shelf (with the
- *   metronome's speed and beat) on every change ([save]), and the open book's tune is restored,
- *   sanitised, on creation. [openBook] switches to another of the [Songbook.SIZE] books: the book
- *   left keeps the metronome's speed and beat as they are at that moment, and the metronome takes
- *   the opened book's.
+ * - **Books.** The shelf is read off the main thread when the view model is made ([BookStore]); until it has
+ *   loaded the staff is empty, in the metronome's beat, and nothing writes the tune, saves or opens a book. The tune is
+ *   saved to the open book (with the metronome's speed and beat) on every change ([save]); which book is open is a
+ *   setting. [openBook] switches to another of the [Songbook.SIZE] books: the book left keeps the metronome's speed
+ *   and beat as they are at that moment, and the metronome takes the opened book's. The open book follows the
+ *   metronome's beat ([onBeat]): a new beat writes its bars again and saves it, the line, the marks and the chosen step
+ *   as they were.
  *
  * Activity-scoped, so the tune survives tab switches and rotation; [enterTab] and [leaveTab]
  * follow the tab's visibility so the player is open only while the flute is on screen.
@@ -114,6 +120,7 @@ import javax.inject.Inject
 @HiltViewModel
 class FluteViewModel @Inject constructor(
     private val settings: SettingsStore,
+    private val books: BookStore,
     private val metronome: MetronomeSettings,
     private val tonePlayer: FluteTonePlayer,
     private val engine: TunerEngine,
@@ -122,20 +129,16 @@ class FluteViewModel @Inject constructor(
     private val recorder: ListenRecorder,
 ) : ViewModel() {
 
-    private val writer: TuneWriter
-    private val _state: MutableStateFlow<FluteUiState>
+    /** Empty in the metronome's beat until the shelf has loaded ([load]). */
+    private val writer = ScoreWriter(Score(time = metronome.config.value.timeSignature))
+    private val _state = MutableStateFlow(FluteUiState(score = writer.score))
 
-    init {
-        val shelf = settings.loadShelf()
-        writer = TuneWriter(Tune.sanitize(shelf.books[shelf.open].tune))
-        _state = MutableStateFlow(
-            FluteUiState(tune = writer.tune, openBook = shelf.open, books = shelf.books),
-        )
-    }
+    /** False until the shelf has loaded ([load]): until then nothing writes the tune, saves or opens a book. */
+    private var loaded = false
 
     val state: StateFlow<FluteUiState> = _state.asStateFlow()
 
-    /** Grows the held key's note or rest at each of [Tune.growAtMs] while the key stays down. */
+    /** Grows the held key's note or rest at each of [HoldLength.growAtMs] while the key stays down. */
     private var growJob: Job? = null
     private var playbackJob: Job? = null
     private var activationJob: Job? = null
@@ -151,6 +154,40 @@ class FluteViewModel @Inject constructor(
     private var roomFloor: Float? = null
     private val listenSummary = FrameSummary()
 
+    init {
+        // After every property above: a load that does not suspend (a test's store) runs through here at once.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { load() }
+    }
+
+    /**
+     * Reads the shelf ([BookStore], off the main thread), opens the open book, and from then on follows the metronome's
+     * beat for it ([onBeat]): the first beat heard is the metronome's now, so a book stored in another beat is written
+     * again in it.
+     */
+    private suspend fun load() {
+        val scores = books.loadScores()
+        val open = (settings.loadOpenBook() ?: 0).coerceIn(0, Songbook.SIZE - 1)
+        writer.open(scores[open])
+        loaded = true
+        _state.update { it.copy(score = writer.score, openBook = open, books = scores.map(::Book)) }
+        metronome.config.map { it.timeSignature }.distinctUntilChanged().collect(::onBeat)
+    }
+
+    /**
+     * The metronome's beat is [time] (when the shelf has loaded, and on every change, from the speed panel or the
+     * metronome tab): the open book is written again in it and saved, its line, the marks of the last "Your turn" and
+     * the chosen step as they were. A running tune stops and a held key ends first: a tune runs, and a key holds, at one
+     * beat.
+     */
+    private fun onBeat(time: TimeSignature) {
+        if (writer.score.time == time) return
+        stopRunning(reason = "speed")
+        endHeld()
+        if (!writer.retime(time)) return
+        written()
+        store()
+    }
+
     /** The tab came on screen: open the output now so the first press is not late. */
     fun enterTab() {
         tonePlayer.open()
@@ -164,11 +201,12 @@ class FluteViewModel @Inject constructor(
 
     /**
      * A finger went down on the letter key [key] (0 = C to 6 = B, since 2026-11-18): sound the note it writes at once, its
-     * own in the chosen octave, and add it to the tune, or go on with its note ([TuneWriter]). While the ♯♭ key waits it
+     * own in the chosen octave, and add it to the tune, or go on with its note ([ScoreWriter]). While the ♯♭ key waits it
      * writes its letter's black note, and D and A do nothing but go on with a hold the touch screen split
-     * ([TuneWriter.takes]); in octave 4 only c⁴ writes.
+     * ([ScoreWriter.takes]); in octave 4 only c⁴ writes.
      */
     fun onKeyPressed(key: Int) {
+        if (!loaded) return
         if (!writer.takes(key, clock.nowMillis())) return // a key the keys do not have is not taken either
         hushTap(silence = false) // the key's own note takes the voice
         stopRunning(reason = "key")
@@ -192,6 +230,7 @@ class FluteViewModel @Inject constructor(
 
     /** A finger went down on the rest key: silence a held note and add a rest that grows while the key stays down, or go on with its rest. */
     fun onRestPressed() {
+        if (!loaded) return
         hushTap(silence = true)
         stopRunning(reason = "key")
         activationJob?.cancel()
@@ -216,6 +255,7 @@ class FluteViewModel @Inject constructor(
      * rest key: the breath may take its place.
      */
     fun onBreath() {
+        if (!loaded) return
         hushTap(silence = true)
         stopRunning(reason = "key")
         endHeld()
@@ -229,6 +269,7 @@ class FluteViewModel @Inject constructor(
 
     /** Plays the tune from the first step, or stops a playback in progress. Nothing to play, or the flute listening: nothing happens. */
     fun togglePlayback() {
+        if (!loaded) return
         if (_state.value.isPlaying) {
             stopPlayback(reason = "pill")
             return
@@ -242,19 +283,19 @@ class FluteViewModel @Inject constructor(
         logger.d(
             LogTags.FLUTE,
             "flute.play",
-            "notes" to items.count { it is TuneNote },
-            "rests" to items.count { it is TuneRest },
+            "notes" to items.count { it is Sounding },
+            "rests" to items.count { it is Silence },
             *pulse.fields(),
         )
         // Undispatched, so the first note sounds and lights before this call returns.
         playbackJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            for (step in Tune.playSteps(items, pulse)) {
+            for (step in Playback.steps(items, pulse)) {
                 _state.update {
                     it.copy(playing = Playing(step.index), beatPulse = if (step.clickAtStart) it.beatPulse + 1 else it.beatPulse)
                 }
-                // A tie is the note before going on; a joined note glides on from it with no new attack.
+                // A slurred note glides on from the note before with no new attack (a tie is one step).
                 when {
-                    step.midi == null || step.tied -> Unit
+                    step.midi == null -> Unit
                     step.joined -> tonePlayer.glide(NoteMath.midiToFrequency(step.midi), TONE_VOLUME)
                     else -> tonePlayer.noteOn(NoteMath.midiToFrequency(step.midi), TONE_VOLUME)
                 }
@@ -262,10 +303,10 @@ class FluteViewModel @Inject constructor(
                 for (moment in step.inside) {
                     delay(moment.atMs - waited)
                     waited = moment.atMs
-                    if (moment.sixteenth == null) {
+                    if (moment.at == null) {
                         tonePlayer.noteOff()
                     } else {
-                        _state.update { it.copy(playing = Playing(step.index, moment.sixteenth), beatPulse = it.beatPulse + 1) }
+                        _state.update { it.copy(playing = Playing(step.index, moment.at), beatPulse = it.beatPulse + 1) }
                     }
                 }
                 delay(step.durationMs - waited)
@@ -284,6 +325,7 @@ class FluteViewModel @Inject constructor(
      * when the tune holds no note.
      */
     fun startListening() {
+        if (!loaded) return
         val current = _state.value
         if (current.isPlaying || current.isListening || !current.canListen) return
         hushTap(silence = true) // the microphone must not hear a tapped note
@@ -303,7 +345,7 @@ class FluteViewModel @Inject constructor(
         listenSummary.reset()
         _state.update { it.copy(listening = run.listening, marks = emptyMap(), beatPulse = it.beatPulse + 1) }
         recorder.start(setup) // the same value the run has: the session writes down what ran
-        logger.d(LogTags.FLUTE, "flute.listen", "notes" to writer.tune.count { it is TuneNote })
+        logger.d(LogTags.FLUTE, "flute.listen", "notes" to writer.tune.count { it is Sounding })
     }
 
     /** Hears the microphone until the job is cancelled; a failure ends the listening. */
@@ -377,36 +419,40 @@ class FluteViewModel @Inject constructor(
      * is off the shelf.
      */
     fun openBook(index: Int) {
-        if (index !in 0 until Songbook.SIZE) return
+        if (!loaded || index !in 0 until Songbook.SIZE) return
         val open = _state.value.openBook
         if (index == open) {
             logger.d(LogTags.FLUTE, "flute.shelf_close", "book" to open)
             return
         }
         clearStage(reason = "book") // before the tune is read: a held note is part of the book left
-        val leaving = bookNow()
-        settings.saveBook(open, leaving)
+        // The book left keeps the metronome's beat as it is now, even before its change has reached [onBeat].
+        onBeat(metronome.config.value.timeSignature)
+        val leaving = scoreNow()
+        books.save(open, leaving)
         settings.saveOpenBook(index)
-        val target = _state.value.books[index]
-        writer.open(Tune.sanitize(target.tune))
+        val target = _state.value.books[index].score
+        writer.open(target)
+        val pulse = if (target.isEmpty) null else {
+            Pulse(TempoBand.clamp(target.tempo), target.time)
+        }
+        if (pulse != null) metronome.update { it.withBpm(pulse.bpm).copy(timeSignature = pulse.timeSignature) }
+        // An empty book has no beat of its own: it takes the metronome's, as the child writes in it.
+        writer.retime(metronome.config.value.timeSignature)
         _state.update { s ->
             s.copy(
-                tune = writer.tune,
+                score = writer.score,
                 openBook = index,
-                books = s.books.toMutableList().also { it[open] = leaving },
+                books = s.books.toMutableList().also { it[open] = Book(leaving) },
                 marks = emptyMap(),
             )
         }
-        val pulse = if (target.isEmpty) null else {
-            Pulse(TempoBand.clamp(target.bpm), target.timeSignature)
-        }
-        if (pulse != null) metronome.update { it.withBpm(pulse.bpm).copy(timeSignature = pulse.timeSignature) }
         logger.d(
             LogTags.FLUTE,
             "flute.book_open",
             "from" to open,
             "to" to index,
-            "notes" to target.tune.size,
+            "notes" to target.line.items.size,
             *pulse.fields(),
         )
     }
@@ -416,6 +462,7 @@ class FluteViewModel @Inject constructor(
      * empty. Stops playback and listening first, and silences a tapped note: one taken out of the tune must not sound on.
      */
     fun eraseLast() {
+        if (!loaded) return
         hushTap(silence = true)
         stopRunning(reason = "erase")
         val erase = writer.erase()
@@ -545,7 +592,7 @@ class FluteViewModel @Inject constructor(
         logger.d(
             LogTags.FLUTE, "flute.listen_summary",
             *listenSummary.fields(), "gate" to ListenRules.MIN_PROBABILITY,
-            "expected" to index?.let { (writer.tune.getOrNull(it) as? TuneNote)?.midi }, "hearing" to hearing,
+            "expected" to index?.let { (writer.tune.getOrNull(it) as? Sounding)?.midi }, "hearing" to hearing,
         )
         listenSummary.reset()
     }
@@ -569,14 +616,14 @@ class FluteViewModel @Inject constructor(
             // The hold that changed the chosen step goes on with it chosen again; the release before logged it let go.
             if (writer.held?.replaces == true) logger.d(LogTags.FLUTE, "flute.select", "index" to writer.selected, "reason" to "key")
         }
-        val pulse = TuneWriter.WRITING_PULSE
+        val pulse = ScoreWriter.WRITING_PULSE
         growJob = viewModelScope.launch {
             var waited = press.elapsedMs
-            for (at in Tune.growAtMs(pulse)) {
+            for (at in HoldLength.growAtMs(pulse)) {
                 if (at <= waited) continue
                 delay(at - waited)
                 waited = at
-                writer.grow(Tune.lengthOf(at, pulse))
+                writer.grow(HoldLength.of(at, pulse))
                 written()
             }
         }
@@ -605,13 +652,13 @@ class FluteViewModel @Inject constructor(
     /** A screen reader's tap: the key just pressed is let go after one beat of the writing pace, if it is [stillHeld] then. */
     private fun letGoAfterTap(stillHeld: () -> Boolean) {
         activationJob = viewModelScope.launch {
-            delay(TuneWriter.TAP_MS)
-            if (stillHeld()) letGo(heldMs = TuneWriter.TAP_MS)
+            delay(ScoreWriter.TAP_MS)
+            if (stillHeld()) letGo(heldMs = ScoreWriter.TAP_MS)
         }
     }
 
     /** A hold ended ([ended], null when no key was held): its step stops growing, shows the length it made and is saved. */
-    private fun ended(ended: TuneWriter.Ended?) {
+    private fun ended(ended: ScoreWriter.Ended?) {
         if (ended == null) return
         growJob?.cancel()
         growJob = null
@@ -620,7 +667,7 @@ class FluteViewModel @Inject constructor(
         logEnded(ended)
     }
 
-    private fun logEnded(ended: TuneWriter.Ended) {
+    private fun logEnded(ended: ScoreWriter.Ended) {
         if (ended.midi != null) {
             logger.d(
                 LogTags.FLUTE, "flute.note",
@@ -641,7 +688,7 @@ class FluteViewModel @Inject constructor(
     private fun written() {
         _state.update {
             it.copy(
-                tune = writer.tune, held = writer.held, joinWaiting = writer.joinWaiting, signWaiting = writer.signWaiting,
+                score = writer.score, held = writer.held, joinWaiting = writer.joinWaiting, signWaiting = writer.signWaiting,
                 octave = writer.octave, selected = writer.selected,
             )
         }
@@ -649,9 +696,10 @@ class FluteViewModel @Inject constructor(
 
     /**
      * A tap on the step at [index] of the staff (since 2026-11-24): it is chosen for the keys to change, or let go when it
-     * was the chosen one ([TuneWriter.select]). Nothing while the tune runs, whose staff takes no tap.
+     * was the chosen one ([ScoreWriter.select]). Nothing while the tune runs, whose staff takes no tap.
      */
     fun onStepTapped(index: Int) {
+        if (!loaded) return
         if (_state.value.isRunning) return
         soundStep(index)
         val before = writer.selected
@@ -660,16 +708,17 @@ class FluteViewModel @Inject constructor(
         if (selected == before) return // a tap while a key is held, or off the tune
         written()
         logger.d(LogTags.FLUTE, "flute.select", "index" to selected, "reason" to "tap")
-        if (joinWaited && !writer.joinWaiting) logDropped(TuneWriter.Dropped(join = true), reason = "select")
+        if (joinWaited && !writer.joinWaiting) logDropped(ScoreWriter.Dropped(join = true), reason = "select")
     }
 
     /**
      * The ⌒ key (since 2026-11-16): the next note pressed is joined to the last one, or a second tap cancels the join.
      * It never ends a held key, unlike the breath key: a tap while a key is held joins the held note to the next, so that
      * note goes on sounding and growing until the next press ends it. A key held on the chosen step is not joined to
-     * anything: the next note is written at the end ([TuneWriter.canJoin]).
+     * anything: the next note is written at the end ([ScoreWriter.canJoin]).
      */
     fun onJoin() {
+        if (!loaded) return
         stopRunning(reason = "key")
         val waiting = writer.join()
         written()
@@ -681,6 +730,7 @@ class FluteViewModel @Inject constructor(
      * It never ends a held key: a tap while a key is held waits for the next press.
      */
     fun onSign() {
+        if (!loaded) return
         stopRunning(reason = "key")
         val waiting = writer.sign()
         written()
@@ -725,7 +775,7 @@ class FluteViewModel @Inject constructor(
     /**
      * A tap on the stage beside the notes (since 2026-11-24, the user: "when user tap on white section with metronom and
      * notes, but does not select any note it should deselect currently selected note"): the chosen step is let go.
-     * Nothing while the tune runs, while a key is held ([TuneWriter.unselect]: a second finger must not end the choice
+     * Nothing while the tune runs, while a key is held ([ScoreWriter.unselect]: a second finger must not end the choice
      * under the held key), or with nothing chosen.
      */
     fun onStageTapped() {
@@ -734,7 +784,7 @@ class FluteViewModel @Inject constructor(
         if (!writer.unselect()) return
         written()
         logger.d(LogTags.FLUTE, "flute.select", "index" to null, "reason" to "tap")
-        if (joinWaited && !writer.joinWaiting) logDropped(TuneWriter.Dropped(join = true), reason = "select")
+        if (joinWaited && !writer.joinWaiting) logDropped(ScoreWriter.Dropped(join = true), reason = "select")
     }
 
     /**
@@ -744,16 +794,15 @@ class FluteViewModel @Inject constructor(
     private fun soundStep(index: Int) {
         if (writer.held != null) return // the key under a finger keeps the voice
         hushTap(silence = false)
-        val note = writer.tune.getOrNull(index) as? TuneNote
+        val note = writer.tune.getOrNull(index) as? Sounding
         if (note == null) {
             tonePlayer.noteOff()
             return
         }
         tonePlayer.noteOn(NoteMath.midiToFrequency(note.midi), TONE_VOLUME)
-        // A tie run sounds as the one note it is drawn as, all of its length (since 2026-11-25).
-        val sixteenths = Joins.tieRun(writer.tune, index).sumOf { writer.tune[it].sixteenths }
+        // A tied note is one note, all of its length (since 2026-11-25; one line item since 2026-11-26).
         tapSoundJob = viewModelScope.launch {
-            delay(Tune.durationMs(sixteenths, pulse()))
+            delay(Playback.durationMs(note.duration, pulse()))
             tonePlayer.noteOff()
         }
     }
@@ -785,7 +834,7 @@ class FluteViewModel @Inject constructor(
      * What the writer dropped ([dropped]: which key or event drops what is the writer's rule), logged with what dropped
      * it: `flute.join_cancel`, then `flute.sign_cancel`.
      */
-    private fun logDropped(dropped: TuneWriter.Dropped, reason: String) {
+    private fun logDropped(dropped: ScoreWriter.Dropped, reason: String) {
         if (dropped.join) logger.d(LogTags.FLUTE, "flute.join_cancel", "reason" to reason)
         if (dropped.sign) logger.d(LogTags.FLUTE, "flute.sign_cancel", "reason" to reason)
     }
@@ -806,14 +855,14 @@ class FluteViewModel @Inject constructor(
      */
     private fun save() {
         if (_state.value.marks.isNotEmpty()) _state.update { it.copy(marks = emptyMap()) }
-        settings.saveBook(_state.value.openBook, bookNow())
+        store()
     }
 
-    /** The tune as it stands, as a book: with the speed and the beat the metronome has now. */
-    private fun bookNow(): Book {
-        val config = metronome.config.value
-        return Book(writer.tune, config.bpm, config.timeSignature)
-    }
+    /** Stores the open book as it stands ([scoreNow]); the marks are left as they are ([onBeat] keeps them). */
+    private fun store() = books.save(_state.value.openBook, scoreNow())
+
+    /** The tune as it stands, with the speed the metronome has now (its beat is the score's, [onBeat]). */
+    private fun scoreNow(): Score = writer.score.copy(tempo = metronome.config.value.bpm)
 
     /** A pulse's two fields of a log line, `none` for both when there is none (an empty book). */
     private fun Pulse?.fields(): Array<Pair<String, Any?>> = arrayOf("bpm" to this?.bpm, "time" to this?.timeSignature?.label)

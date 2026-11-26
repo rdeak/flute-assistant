@@ -14,9 +14,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import hr.bertlab.fluteassistant.ui.common.TabletHost
@@ -43,9 +44,9 @@ class FluteTabletTest {
     private var size by mutableStateOf(TabletSize.TEN_UPRIGHT)
     private var state by mutableStateOf(FluteUiState())
 
-    private val twoNotes = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(67, NoteLength.QUARTER))
+    private val twoNotes = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
 
-    private fun show(first: TabletSize, initial: FluteUiState = FluteUiState(tune = twoNotes)) {
+    private fun show(first: TabletSize, initial: FluteUiState = FluteUiState(score = score(twoNotes))) {
         size = first
         state = initial
         val metronome = MetronomeUiState(config = MetronomeConfig(bpm = 120))
@@ -114,7 +115,7 @@ class FluteTabletTest {
 
     @Test
     fun a_running_staff_keeps_its_scale() {
-        show(TabletSize.TEN_SIDEWAYS, FluteUiState(tune = twoNotes, playing = Playing(0)))
+        show(TabletSize.TEN_SIDEWAYS, FluteUiState(score = score(twoNotes), playing = Playing(0)))
         val below = bounds(book()).top - bounds(staff()).top
         assertNear("the book under the staff's top", StaffGeometry.bookButtonTop(4f / 3f).dp, below)
     }

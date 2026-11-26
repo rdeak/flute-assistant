@@ -3,24 +3,33 @@
 
 package hr.bertlab.fluteassistant.domain.flute
 
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.EIGHTH
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.HALF
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.QUARTER
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.WHOLE
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.EIGHTH
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.HALF
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.QUARTER
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.WHOLE
 import hr.bertlab.fluteassistant.domain.flute.TestTunes.h
 import hr.bertlab.fluteassistant.domain.flute.TestTunes.j
 import hr.bertlab.fluteassistant.domain.flute.TestTunes.q
-import hr.bertlab.fluteassistant.domain.listen.TestFrames.framesFor
-import hr.bertlab.fluteassistant.domain.listen.TestFrames.pitched
-import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.HearingTracker
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.framesFor
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.pitched
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.rest
+import hr.bertlab.fluteassistant.domain.score.sixteenths
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,7 +41,7 @@ import org.junit.Test
 class ListenRunTest {
 
     /** The rule of before 2026-11-11, pitch only: every note is long enough at its onset. */
-    private fun pitchOnly(tune: List<TuneItem>) = ListenRun(ListenRun.Setup(tune, Pulse(60), run = ListenRun.Rules.PITCH_ONLY))
+    private fun pitchOnly(tune: List<LineItem>) = ListenRun(ListenRun.Setup(tune, Pulse(60), run = ListenRun.Rules.PITCH_ONLY))
 
     /**
      * The walk's workings at half a beat's slack, whose numbers are round: at 60 a minute in 4/4 a quarter note lasts
@@ -45,7 +54,7 @@ class ListenRunTest {
 
     /** The rule until 2026-11-14: a note let go too early is waited on until it is played long enough. */
     private val waits = halfBeatSlack.copy(shortMovesOn = false)
-    private fun timed(vararg tune: TuneItem, pulse: Pulse = Pulse(60), run: ListenRun.Rules = halfBeatSlack) =
+    private fun timed(vararg tune: LineItem, pulse: Pulse = Pulse(60), run: ListenRun.Rules = halfBeatSlack) =
         ListenRun(ListenRun.Setup(tune.toList(), pulse, run = run))
 
     /**
@@ -67,8 +76,8 @@ class ListenRunTest {
 
     @Test
     fun `it waits on the first note, and a right note in any octave earns a star and moves on`() {
-        val run = pitchOnly(listOf(TuneRest(QUARTER), q(60), q(62)))
-        assertEquals("the opening rest is walked, as in Play", Listening(index = 1, walk = Walk(0, 0, Walk.Phase.REST)), run.listening)
+        val run = pitchOnly(listOf(rest(QUARTER), q(60), q(62)))
+        assertEquals("the opening rest is walked, as in Play", Listening(index = 1, walk = Walk(0, Duration(0), Walk.Phase.REST)), run.listening)
         val step = run.begin(72)
         assertEquals(ListenRun.Heard(index = 1, expected = 60, NoteOnsetTracker.Onset(72, fresh = true), Verdict.RIGHT), step.heard)
         assertTrue(step.advanced)
@@ -175,7 +184,7 @@ class ListenRunTest {
     @Test
     fun `a clear note too faint for the phone is not judged and asks to come closer`() {
         val faint = PitchFrame(NoteMath.midiToFrequency(64), 0.97, level = 0.36f)
-        val run = pitchOnly(listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(62, NoteLength.QUARTER)))
+        val run = pitchOnly(listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER)))
         repeat(HearingTracker.UNCLEAR_FRAMES) { run.onFrame(faint) }
         assertEquals(emptyMap<Int, StepMark>(), run.marks)
         assertNull(run.listening.wrong)
@@ -183,7 +192,7 @@ class ListenRunTest {
         assertEquals(0, run.listening.index)
         assertEquals(TunerAdvice.COME_CLOSER, run.listening.advice)
 
-        val before = ListenRun(ListenRun.Setup(listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(62, NoteLength.QUARTER)), Pulse(60), NoteOnsetTracker.Rules(minLevel = 0f), run = ListenRun.Rules.PITCH_ONLY))
+        val before = ListenRun(ListenRun.Setup(listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER)), Pulse(60), NoteOnsetTracker.Rules(minLevel = 0f), run = ListenRun.Rules.PITCH_ONLY))
         repeat(HearingTracker.UNCLEAR_FRAMES) { before.onFrame(faint) }
         assertEquals(WrongNote(0, 64), before.listening.wrong)
     }
@@ -231,7 +240,7 @@ class ListenRunTest {
 
     @Test
     fun `a whole note at 60 a minute still needs the longest hold, not more`() {
-        val run = ListenRun(ListenRun.Setup(listOf(TuneNote(60, WHOLE), q(62)), Pulse(60)))
+        val run = ListenRun(ListenRun.Setup(listOf(note(60, WHOLE), q(62)), Pulse(60)))
         run.begin(60)
         repeat(after(3000.0) - 1) { assertFalse(run.onFrame(pitched(60)).advanced) }
         assertEquals(3000L, run.onFrame(pitched(60)).held?.needMs)
@@ -243,7 +252,7 @@ class ListenRunTest {
         val onset = run.begin(60)
         assertFalse("the animal stands on this note's head already: no hop on the spot", onset.hop)
         assertFalse(onset.advanced)
-        assertEquals(Walk(0, 0, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(0, Duration(0), Walk.Phase.SOUNDING), run.listening.walk)
         repeat(after(500.0) - 1) { assertFalse(run.onFrame(pitched(60)).advanced) }
         assertTrue(run.marks.isEmpty())
         assertEquals(0, run.listening.index)
@@ -254,7 +263,7 @@ class ListenRunTest {
         assertTrue("${earned.held}", earned.held!!.heldMs >= 500)
         assertEquals(mapOf(0 to StepMark.FIRST_TRY), run.marks)
         assertEquals("the run waits on the next note", 1, run.listening.index)
-        assertEquals("the animal finishes the beat on the note it earned", Walk(0, 0, Walk.Phase.DONE), run.listening.walk)
+        assertEquals("the animal finishes the beat on the note it earned", Walk(0, Duration(0), Walk.Phase.DONE), run.listening.walk)
     }
 
     @Test
@@ -262,17 +271,17 @@ class ListenRunTest {
         val run = timed(h(60), q(62))
         run.begin(60)
         run.hold(60, after(1000.0) - 1)
-        assertEquals(0, run.listening.walk?.sixteenth)
+        assertEquals(0, run.listening.walk?.at?.sixteenths)
         val click = run.hold(60, 1)
         assertTrue(click.hop)
-        assertEquals(Walk(0, 4, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(0, Duration(4), Walk.Phase.SOUNDING), run.listening.walk)
         val earned = run.hold(60, after(1500.0) - after(1000.0))
         assertTrue(earned.advanced)
         assertFalse("no click at the moment it is earned", earned.hop)
         // Let go in its last half beat: it was long enough, so the animal still finishes the note's time.
         val waits = List(after(2000.0) - after(1500.0) - 1) { run.onFrame(silent) }
         assertTrue(waits.none { it.hop })
-        assertEquals(Walk(0, 4, Walk.Phase.DONE), run.listening.walk)
+        assertEquals(Walk(0, Duration(4), Walk.Phase.DONE), run.listening.walk)
         val moved = run.onFrame(silent)
         assertTrue(moved.hop)
         assertNull(run.listening.walk)
@@ -281,7 +290,7 @@ class ListenRunTest {
 
     @Test
     fun `an eighth is earned at its onset and the animal moves on after its half beat`() {
-        val run = timed(TuneNote(60, EIGHTH), q(62))
+        val run = timed(note(60, EIGHTH), q(62))
         val onset = run.begin(60)
         assertTrue(onset.advanced)
         assertEquals(mapOf(0 to StepMark.FIRST_TRY), run.marks)
@@ -297,7 +306,7 @@ class ListenRunTest {
         val run = timed(h(60), q(62), run = waits)
         run.begin(60)
         run.hold(60, after(1200.0))
-        assertEquals(4, run.listening.walk?.sixteenth)
+        assertEquals(4, run.listening.walk?.at?.sixteenths)
         val steps = List(NoteOnsetTracker.ONSET_GAP_FRAMES) { run.onFrame(silent) }
         val cut = steps.last()
         assertTrue(steps.dropLast(1).all { it.short == null })
@@ -305,7 +314,7 @@ class ListenRunTest {
         assertEquals(1500L, cut.short?.needMs)
         assertTrue("${cut.short}", cut.short!!.heldMs in 1200 until 1500)
         assertFalse(cut.hop)
-        assertEquals(Walk(0, 4, Walk.Phase.SHORT), run.listening.walk)
+        assertEquals(Walk(0, Duration(4), Walk.Phase.SHORT), run.listening.walk)
         assertEquals(TunerAdvice.HOLD_LONGER, run.listening.advice)
         assertEquals(0, run.listening.index)
         assertTrue(run.marks.isEmpty())
@@ -335,7 +344,7 @@ class ListenRunTest {
         assertNull(again.short)
         assertNull("nothing new is judged", again.heard)
         assertFalse(again.hop)
-        assertEquals(Walk(0, 4, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(0, Duration(4), Walk.Phase.SOUNDING), run.listening.walk)
         val earned = run.hold(60, after(1500.0) - after(1200.0) - 2)
         assertTrue("its time counts from its first onset: ${earned.held}", earned.advanced)
         assertEquals(mapOf(0 to StepMark.FIRST_TRY), run.marks)
@@ -350,7 +359,7 @@ class ListenRunTest {
         val again = run.onFrame(pitched(60))
         assertEquals(0, again.short?.index)
         assertTrue(again.hop)
-        assertEquals(Walk(0, 0, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(0, Duration(0), Walk.Phase.SOUNDING), run.listening.walk)
         // Started again from a tongued stop, the note's start is the onset itself (no frames locked it).
         run.hold(60, after(1500.0) + ListenRules.LOCK_FRAMES - 1)
         assertEquals(mapOf(0 to StepMark.RETRY), run.marks)
@@ -374,7 +383,7 @@ class ListenRunTest {
         run.stop()
         val again = run.begin(60)
         assertTrue(again.hop)
-        assertEquals(Walk(0, 0, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(0, Duration(0), Walk.Phase.SOUNDING), run.listening.walk)
         assertEquals(TunerAdvice.NONE, run.listening.advice)
         val earned = run.hold(60, after(1500.0))
         assertTrue(earned.advanced)
@@ -412,7 +421,7 @@ class ListenRunTest {
     @Test
     fun `a long note sagging into the next letter is still the same note`() {
         // The tracker's drift: past halfway to c#1 for SWITCH_FRAMES moves the sounding note with no onset.
-        val run = timed(TuneNote(60, WHOLE), q(62))
+        val run = timed(note(60, WHOLE), q(62))
         run.begin(60)
         val sag = List(after(3500.0)) { run.onFrame(pitched(60, cents = 60.0)) }
         assertTrue("the drift happened", sag.any { it.row.sounding == 61 })
@@ -440,7 +449,7 @@ class ListenRunTest {
         assertEquals(Walk.Phase.DONE, run.listening.walk?.phase)
         val next = run.begin(62)
         assertTrue(next.hop)
-        assertEquals(Walk(1, 0, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(1, Duration(0), Walk.Phase.SOUNDING), run.listening.walk)
         assertEquals(1, run.listening.index)
     }
 
@@ -477,13 +486,13 @@ class ListenRunTest {
         val sixEight = timed(q(60), q(62), pulse = Pulse(60, TimeSignature.SIX_EIGHT))
         sixEight.begin(60)
         sixEight.hold(60, after(1000.0) - 1)
-        assertEquals(0, sixEight.listening.walk?.sixteenth)
+        assertEquals(0, sixEight.listening.walk?.at?.sixteenths)
         assertTrue(sixEight.hold(60, 1).hop)
-        assertEquals(2, sixEight.listening.walk?.sixteenth)
+        assertEquals(2, sixEight.listening.walk?.at?.sixteenths)
         // 2/2: a click is a half note, so a whole note hops once, to its fifth half beat, at 1000 ms.
-        val twoTwo = timed(TuneNote(60, WHOLE), q(62), pulse = Pulse(60, TimeSignature.TWO_TWO))
+        val twoTwo = timed(note(60, WHOLE), q(62), pulse = Pulse(60, TimeSignature.TWO_TWO))
         twoTwo.begin(60)
-        val beats = List(after(1750.0)) { twoTwo.onFrame(pitched(60)); twoTwo.listening.walk?.sixteenth }
+        val beats = List(after(1750.0)) { twoTwo.onFrame(pitched(60)); twoTwo.listening.walk?.at?.sixteenths }
         assertEquals(listOf(0, 8), beats.filterNotNull().distinct())
         assertEquals(mapOf(0 to StepMark.FIRST_TRY), twoTwo.marks)
     }
@@ -509,12 +518,12 @@ class ListenRunTest {
         val slur = run.begin(62)
         assertEquals(listOf(1), slur.forgiven)
         assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.RETRY), run.marks)
-        assertEquals(Walk(2, 0, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(2, Duration(0), Walk.Phase.SOUNDING), run.listening.walk)
     }
 
     @Test
     fun `the advice order puts hold it longer under the microphone's and the held repeat's`() {
-        val short = Walk(0, 4, Walk.Phase.SHORT)
+        val short = Walk(0, Duration(4), Walk.Phase.SHORT)
         assertEquals(TunerAdvice.HOLD_LONGER, Listening(index = 0, walk = short).advice)
         assertEquals(TunerAdvice.COME_CLOSER, Listening(index = 0, walk = short, hearing = Hearing.QUIET_UNCLEAR).advice)
         assertEquals(TunerAdvice.CLEAR_NOTE, Listening(index = 0, walk = short, hearing = Hearing.LOUD_UNCLEAR).advice)
@@ -529,7 +538,7 @@ class ListenRunTest {
 
     // ---- Rests walked as in Play (2026-11-13, spec 2026-11-13-flute-your-turn-rests-design) ----
 
-    private val rest = TuneRest(QUARTER)
+    private val rest = rest(QUARTER)
 
     /** Feeds [frames], keeping each new walk the run shows with whether that frame hopped, and how many frames a rest was walked. */
     private class Watch(val run: ListenRun) {
@@ -549,7 +558,7 @@ class ListenRunTest {
     }
 
     /** A watched run over [tune] whose first note (60) has been earned: begun, then held half a beat. */
-    private fun earned(vararg tune: TuneItem, run: ListenRun.Rules = halfBeatSlack): Watch {
+    private fun earned(vararg tune: LineItem, run: ListenRun.Rules = halfBeatSlack): Watch {
         val watch = Watch(timed(*tune, run = run))
         watch.feed(pitched(60), ListenRules.LOCK_FRAMES + after(500.0))
         assertTrue(watch.run.marks.isNotEmpty())
@@ -564,10 +573,10 @@ class ListenRunTest {
 
     @Test
     fun `a rest after a note is walked on its clicks and then the animal waits at the next note`() {
-        val watch = earned(q(60), TuneRest(HALF), q(62))
+        val watch = earned(q(60), rest(HALF), q(62))
         watch.feed(silent, framesFor(3500.0))
         assertEquals(
-            listOf(Walk(0, 0, Walk.Phase.SOUNDING), Walk(0, 0, Walk.Phase.DONE), Walk(1, 0, Walk.Phase.REST), Walk(1, 4, Walk.Phase.REST), null),
+            listOf(Walk(0, Duration(0), Walk.Phase.SOUNDING), Walk(0, Duration(0), Walk.Phase.DONE), Walk(1, Duration(0), Walk.Phase.REST), Walk(1, Duration(4), Walk.Phase.REST), null),
             watch.walks.map { it.first },
         )
         assertTrue("every move after the note was earned is a hop: ${watch.walks}", watch.walks.drop(2).all { it.second })
@@ -581,24 +590,24 @@ class ListenRunTest {
         val watch = earned(q(60), rest, q(62))
         watch.feed(silent, NoteOnsetTracker.ONSET_GAP_FRAMES)
         watch.feed(pitched(62), ListenRules.LOCK_FRAMES)
-        assertEquals(Walk(2, 0, Walk.Phase.SOUNDING), watch.run.listening.walk)
+        assertEquals(Walk(2, Duration(0), Walk.Phase.SOUNDING), watch.run.listening.walk)
         assertFalse(watch.sawRest)
     }
 
     @Test
     fun `a right note during a rest counts at once`() {
-        val watch = earned(q(60), TuneRest(HALF), q(62))
+        val watch = earned(q(60), rest(HALF), q(62))
         watch.untilRest()
         val step = watch.feed(pitched(62), ListenRules.LOCK_FRAMES)!!
         assertEquals(2, step.heard?.index)
         assertEquals(Verdict.RIGHT, step.heard?.verdict)
-        assertEquals(Walk(2, 0, Walk.Phase.SOUNDING), watch.run.listening.walk)
+        assertEquals(Walk(2, Duration(0), Walk.Phase.SOUNDING), watch.run.listening.walk)
         assertTrue(step.hop)
     }
 
     @Test
     fun `a wrong note during a rest shows at the next note`() {
-        val watch = earned(q(60), TuneRest(HALF), q(62))
+        val watch = earned(q(60), rest(HALF), q(62))
         watch.untilRest()
         val step = watch.feed(pitched(64), ListenRules.LOCK_FRAMES)!!
         assertEquals(WrongNote(2, 64), watch.run.listening.wrong)
@@ -612,7 +621,7 @@ class ListenRunTest {
         val watch = earned(q(60), rest, rest, q(62))
         watch.feed(silent, framesFor(3500.0))
         assertEquals(
-            listOf(Walk(1, 0, Walk.Phase.REST), Walk(2, 0, Walk.Phase.REST), null),
+            listOf(Walk(1, Duration(0), Walk.Phase.REST), Walk(2, Duration(0), Walk.Phase.REST), null),
             watch.walks.map { it.first }.dropWhile { it?.phase != Walk.Phase.REST },
         )
         assertEquals(3, watch.run.listening.index)
@@ -620,7 +629,7 @@ class ListenRunTest {
 
     @Test
     fun `a breath still takes no time`() {
-        val watch = earned(q(60), TuneBreath, q(62))
+        val watch = earned(q(60), Breath, q(62))
         watch.feed(silent, framesFor(1500.0))
         assertFalse(watch.sawRest)
         assertNull(watch.run.listening.walk)
@@ -630,13 +639,13 @@ class ListenRunTest {
     @Test
     fun `a rest that opens the tune is walked from the start`() {
         val run = timed(rest, q(60))
-        assertEquals(Walk(0, 0, Walk.Phase.REST), run.listening.walk)
+        assertEquals(Walk(0, Duration(0), Walk.Phase.REST), run.listening.walk)
         assertEquals(1, run.listening.index)
         repeat(framesFor(1000.0)) { run.onFrame(silent) }
         assertNull(run.listening.walk)
         val early = timed(rest, q(60))
         early.begin(60)
-        assertEquals("the first note may begin during it", Walk(1, 0, Walk.Phase.SOUNDING), early.listening.walk)
+        assertEquals("the first note may begin during it", Walk(1, Duration(0), Walk.Phase.SOUNDING), early.listening.walk)
     }
 
     @Test
@@ -644,7 +653,7 @@ class ListenRunTest {
         val watch = earned(q(60), rest)
         assertTrue(watch.run.marks.isNotEmpty())
         watch.feed(pitched(60), framesFor(1100.0)) // the last note held on past its written time
-        assertEquals(Walk(1, 0, Walk.Phase.REST), watch.run.listening.walk)
+        assertEquals(Walk(1, Duration(0), Walk.Phase.REST), watch.run.listening.walk)
         assertFalse(watch.run.listening.finishing)
         assertFalse(watch.run.isOver)
         val late = watch.feed(pitched(62), ListenRules.LOCK_FRAMES)!!
@@ -846,7 +855,7 @@ class ListenRunTest {
         val d = run.begin(62)
         assertTrue(d.forgiven.isEmpty())
         assertEquals(mapOf(0 to StepMark.FIRST_TRY), run.marks)
-        assertEquals(Walk(1, run.listening.walk!!.sixteenth, Walk.Phase.SHORT), run.listening.walk)
+        assertEquals(Walk(1, run.listening.walk!!.at, Walk.Phase.SHORT), run.listening.walk)
         assertEquals(TunerAdvice.HOLD_LONGER, run.listening.advice)
     }
 
@@ -881,7 +890,7 @@ class ListenRunTest {
     fun `a long note at a slow tempo is earned after the longest hold a child can give`() {
         // A whole note at 40 a minute would need 5250 ms: more breath than a child has. Since 2026-11-11 (the user's
         // "ok") no note needs more than MAX_NEED_MS; the animal still walks its written time until the next note.
-        val run = timed(TuneNote(60, WHOLE), q(62), pulse = Pulse(40))
+        val run = timed(note(60, WHOLE), q(62), pulse = Pulse(40))
         run.begin(60)
         repeat(after(ListenRun.MAX_NEED_MS) - 1) { assertFalse(run.onFrame(pitched(60)).advanced) }
         val earned = run.onFrame(pitched(60))
@@ -890,12 +899,12 @@ class ListenRunTest {
         assertEquals(Walk.Phase.DONE, run.listening.walk?.phase)
         val next = run.begin(62)
         assertTrue("the next note takes the animal there at once", next.hop)
-        assertEquals(Walk(1, 0, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(1, Duration(0), Walk.Phase.SOUNDING), run.listening.walk)
     }
 
     @Test
     fun `the longest hold is a rule a replay can move`() {
-        val run = timed(TuneNote(60, HALF), q(62), run = halfBeatSlack.copy(maxNeedMs = 1000.0))
+        val run = timed(note(60, HALF), q(62), run = halfBeatSlack.copy(maxNeedMs = 1000.0))
         run.begin(60)
         val steps = List(after(1000.0)) { run.onFrame(pitched(60)) }
         assertEquals(1000L, steps.last().held?.needMs)
@@ -916,7 +925,7 @@ class ListenRunTest {
         assertEquals(Walk.Phase.SHORT, run.listening.walk?.phase)
         val back = run.begin(60)
         assertEquals(Verdict.RETRY, back.heard?.verdict)
-        assertEquals(Walk(1, 0, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(1, Duration(0), Walk.Phase.SOUNDING), run.listening.walk)
         run.hold(60, after(1500.0))
         assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.RETRY), run.marks)
     }
@@ -929,7 +938,7 @@ class ListenRunTest {
         val places = mutableListOf<Pair<Int?, Int>>()
         fun feed(frame: PitchFrame) {
             val step = run.onFrame(frame)
-            if (step.hop) places += run.listening.animalIndex to run.listening.animalSixteenth
+            if (step.hop) places += run.listening.animalIndex to run.listening.animalAt.sixteenths
         }
         repeat(ListenRules.LOCK_FRAMES + after(1000.0)) { feed(pitched(60)) } // c, for all of its beat
         repeat(NoteOnsetTracker.ONSET_GAP_FRAMES) { feed(silent) }
@@ -946,12 +955,12 @@ class ListenRunTest {
         run.begin(60)
         run.hold(60, after(1200.0))
         run.stop()
-        assertEquals(Walk(0, 4, Walk.Phase.SHORT), run.listening.walk)
+        assertEquals(Walk(0, Duration(4), Walk.Phase.SHORT), run.listening.walk)
         repeat(framesFor(1000.0)) { run.onFrame(pitched(60, cents = if (it % 2 == 0) 20.0 else -20.0)) }
-        assertEquals("the wavering attack is no note yet", Walk(0, 4, Walk.Phase.SHORT), run.listening.walk)
+        assertEquals("the wavering attack is no note yet", Walk(0, Duration(4), Walk.Phase.SHORT), run.listening.walk)
         val again = generateSequence { run.onFrame(pitched(60)) }.first { it.heard != null }
         assertEquals(Verdict.RETRY, again.heard?.verdict)
-        assertEquals(Walk(0, 4, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(0, Duration(4), Walk.Phase.SOUNDING), run.listening.walk)
         assertFalse("it stands where it stood", again.hop)
     }
 
@@ -1066,7 +1075,7 @@ class ListenRunTest {
     @Test
     fun `pitch only, any note is long enough the moment it is heard`() {
         // No slack to run out of however long a note is written: the rule of before 2026-11-11.
-        val run = ListenRun(ListenRun.Setup(listOf(TuneNote(60, WHOLE), q(62)), Pulse(40), run = ListenRun.Rules.PITCH_ONLY))
+        val run = ListenRun(ListenRun.Setup(listOf(note(60, WHOLE), q(62)), Pulse(40), run = ListenRun.Rules.PITCH_ONLY))
         assertTrue(run.begin(60).advanced)
         assertEquals(mapOf(0 to StepMark.FIRST_TRY), run.marks)
     }
@@ -1199,7 +1208,7 @@ class ListenRunTest {
         assertTrue(cut.advanced)
         assertEquals(mapOf(0 to StepMark.SHORT), run.marks)
         assertEquals(1, run.listening.index)
-        assertEquals(Walk(0, 0, Walk.Phase.CUT), run.listening.walk)
+        assertEquals(Walk(0, Duration(0), Walk.Phase.CUT), run.listening.walk)
         assertEquals(TunerAdvice.HOLD_LONGER, run.listening.advice)
         val next = run.begin(62)
         assertEquals(ListenRun.Heard(1, 62, NoteOnsetTracker.Onset(62, fresh = true), Verdict.RIGHT), next.heard)
@@ -1270,7 +1279,7 @@ class ListenRunTest {
         return steps.lastOrNull { it.done } ?: steps.last()
     }
 
-    private fun eight() = Array<TuneItem>(8) { q(if (it % 2 == 0) 60 else 62) }
+    private fun eight() = Array<LineItem>(8) { q(if (it % 2 == 0) 60 else 62) }
 
     @Test
     fun `a run at the turtle's pace with the knob on the rabbit says slower`() {
@@ -1304,7 +1313,7 @@ class ListenRunTest {
 
     @Test
     fun `fewer than six pairs say nothing`() {
-        val six = Array<TuneItem>(6) { q(if (it % 2 == 0) 60 else 62) }
+        val six = Array<LineItem>(6) { q(if (it % 2 == 0) 60 else 62) }
         val run = timed(*six, pulse = Pulse(100))
         val steps = (0 until 6).map { run.note(if (it % 2 == 0) 60 else 62, every = 22) }
         assertEquals(Pace(64, 5, 100, speaks = false), steps.last { it.done }.pace)
@@ -1322,7 +1331,7 @@ class ListenRunTest {
 
     @Test
     fun `a rest between two notes counts as written`() {
-        val run = timed(q(60), TuneRest(QUARTER), q(62), pulse = Pulse(100))
+        val run = timed(q(60), rest(QUARTER), q(62), pulse = Pulse(100))
         run.note(60, every = 44) // two written beats to the next head
         val last = run.note(62, every = 22)
         assertEquals(64, last.pace?.bpm)
@@ -1371,7 +1380,7 @@ class ListenRunTest {
         List(ListenRules.LOCK_FRAMES) { run.onFrame(pitched(71, cents = 60.0)) }
         val popped = List(6) { run.onFrame(pitched(83, cents = 60.0)) }
         assertTrue(popped.none { it.short != null || it.heard?.verdict == Verdict.RIGHT })
-        assertEquals(Walk(0, 0, Walk.Phase.SOUNDING), run.listening.walk)
+        assertEquals(Walk(0, Duration(0), Walk.Phase.SOUNDING), run.listening.walk)
     }
 
     /** A breath dip: one frame whose quietest stretch falls far under the note, the tone back after it. */
@@ -1424,12 +1433,12 @@ class ListenRunTest {
 
     @Test
     fun `a rest after a note let go too early is walked after its written time`() {
-        val run = timed(h(60), TuneRest(QUARTER), q(62))
+        val run = timed(h(60), rest(QUARTER), q(62))
         run.begin(60)
         run.hold(60, after(500.0))
         run.gap()
         repeat(framesFor(2000.0) - framesFor(500.0) - NoteOnsetTracker.ONSET_GAP_FRAMES) { run.onFrame(silent) }
-        assertEquals("the half note's written time is over: the rest is walked", Walk(1, 0, Walk.Phase.REST), run.listening.walk)
+        assertEquals("the half note's written time is over: the rest is walked", Walk(1, Duration(0), Walk.Phase.REST), run.listening.walk)
         repeat(framesFor(1000.0)) { run.onFrame(silent) }
         assertNull("then the animal waits at the next note", run.listening.walk)
         assertEquals(2, run.listening.index)
@@ -1461,7 +1470,7 @@ class ListenRunTest {
     private fun ListenRun.quiet(ms: Double): List<ListenRun.Step> = List(framesFor(ms)) { onFrame(silent) }
 
     /** A run under the app's rules, [ListenRun.Rules] at their defaults (Practice's until the levels went, 2026-11-17). */
-    private fun practice(vararg tune: TuneItem, pulse: Pulse = Pulse(60)) = timed(*tune, pulse = pulse, run = ListenRun.Rules())
+    private fun practice(vararg tune: LineItem, pulse: Pulse = Pulse(60)) = timed(*tune, pulse = pulse, run = ListenRun.Rules())
 
     @Test
     fun `a quarter note held a beat over is too long, once, and says so`() {
@@ -1540,7 +1549,7 @@ class ListenRunTest {
 
     @Test
     fun `a note that needs only three seconds is too long only past its written length`() {
-        val run = practice(TuneNote(67, WHOLE), q(69), pulse = Pulse(40)) // 6000 ms written, earned at 3000
+        val run = practice(note(67, WHOLE), q(69), pulse = Pulse(40)) // 6000 ms written, earned at 3000
         run.sound(67, 6500.0)
         assertEquals(StepMark.FIRST_TRY, run.marks[0])
     }
@@ -1596,14 +1605,14 @@ class ListenRunTest {
 
     @Test
     fun `a tie is walked as one note across both`() {
-        val run = timed(q(60), j(60), q(62))
+        val run = timed(n(60, 8), q(62)) // q(60) ⌒ q(60): one note since 2026-11-26
         run.begin(60)
         run.hold(60, after(1100.0))
         assertTrue("the tie needs both its beats less the slack", run.marks.isEmpty())
-        assertEquals(4, run.listening.walk?.sixteenth) // the click at 1000 ms, on the tie's second note
+        assertEquals(4, run.listening.walk?.at?.sixteenths) // the click at 1000 ms, on the tie's second beat
         run.hold(60, after(1600.0) - after(1100.0))
-        assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY), run.marks)
-        assertEquals(2, run.listening.index)
+        assertEquals(mapOf(0 to StepMark.FIRST_TRY), run.marks)
+        assertEquals(1, run.listening.index)
     }
 
     @Test
@@ -1621,11 +1630,11 @@ class ListenRunTest {
 
     @Test
     fun `a tie that ends the tune is never too long and the run finishes`() {
-        val run = practice(q(60), j(60))
+        val run = practice(n(60, 8)) // q(60) ⌒ q(60)
         run.begin(60)
         run.hold(60, after(4000.0))
         run.stop()
-        assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY), run.marks)
+        assertEquals(mapOf(0 to StepMark.FIRST_TRY), run.marks)
         assertTrue(run.isOver)
     }
 
@@ -1805,11 +1814,35 @@ class ListenRunTest {
         early.hold(60, 1)
         early.stop()
         assertEquals(mapOf(0 to StepMark.SHORT, 1 to StepMark.SHORT), early.marks)
-        val tie = practice(q(60), j(60), q(62))
+        val tie = practice(n(60, 8), q(62)) // q(60) ⌒ q(60)
         tie.begin(60)
         tie.hold(60, after(950.0))
         tie.stop()
-        assertEquals("a tie is one written sound", mapOf(0 to StepMark.SHORT, 1 to StepMark.SHORT), tie.marks)
+        assertEquals("a tie is one written sound", mapOf(0 to StepMark.SHORT), tie.marks)
+    }
+
+    /**
+     * A tied note followed by an octave slur (2026-11-26: a tie is one note, so the slur's first note is the whole tied
+     * note): whether the slur was broken asks if that whole note sounded its length. The spec's "Your turn": a teacher's
+     * call, no tolerance changed (LENGTH_SLACK, three quarters of a beat).
+     */
+    @Test
+    fun `a tied note before an octave slur is judged as one note from its start`() {
+        // 4/4 at 100: c² a half (a quarter ⌒ a quarter), then c³ slurred on. c² for one beat, 600 ms, and a gap: the half
+        // needed 1¼ beats (750 ms), so it is too short, and the run is on the note after the slur.
+        val early = practice(n(72, 8), n(84, 4, slurred = true), q(74), pulse = Pulse(100))
+        early.begin(72)
+        early.hold(72, after(600.0))
+        early.stop()
+        assertEquals(StepMark.SHORT, early.marks[0])
+        assertEquals(2, early.listening.index)
+        // c² for 800 ms, a gap, then c³: the half earns its star and the slur, broken by the gap, ✂️.
+        val held = practice(n(72, 8), n(84, 4, slurred = true), q(74), pulse = Pulse(100))
+        held.begin(72)
+        held.hold(72, after(800.0))
+        held.stop()
+        assertEquals(StepMark.FIRST_TRY, held.marks[0])
+        assertEquals(StepMark.TONGUED, held.marks[1])
     }
 
     @Test

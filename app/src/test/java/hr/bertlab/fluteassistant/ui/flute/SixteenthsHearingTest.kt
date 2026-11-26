@@ -3,11 +3,11 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
-import hr.bertlab.fluteassistant.domain.flute.Pulse
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.note
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,7 +51,7 @@ class SixteenthsHearingTest {
     private fun hear(case: Case): Result {
         val bpm = case.bpm
         val sixteenthMs = (15_000.0 / bpm).roundToInt()
-        val tune = case.midis.map { TuneNote(it, NoteLength.SIXTEENTH) }
+        val tune = case.midis.map { note(it, HoldLength.SIXTEENTH) }
         val samples = FluteSound.line(case.midis.map { it to sixteenthMs }, changeStopMs = case.stopMs)
         val run = ListenPath.run(FluteSound.render(samples), rate, tune, Pulse(bpm))
         return Result(case, run.marks, run.heard.count { it.index != null })

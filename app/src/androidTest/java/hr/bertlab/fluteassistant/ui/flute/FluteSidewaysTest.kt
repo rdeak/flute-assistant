@@ -28,17 +28,20 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
@@ -198,7 +201,7 @@ class FluteSidewaysTest {
 
     @Test
     fun writing_shows_every_key_and_both_buttons_on_every_phone() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         PHONES.forEach { each ->
             on(each)
             listOf("C4", "B4", "Sharp or flat for the next note", "Join to the next note", "Rest", "Breathe", "Erase the last note").forEach { name ->
@@ -219,7 +222,7 @@ class FluteSidewaysTest {
     /** The octave pills over two key rows on its side too (2026-11-18): the letters, then the tools, as tall as the height allows. */
     @Test
     fun the_pills_and_two_key_rows_stand_in_the_keys_column() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         PHONES.forEach { each ->
             on(each)
             val pill = bounds(key("Octave 4"))
@@ -241,7 +244,7 @@ class FluteSidewaysTest {
     /** The keys stand beside the staff with the two buttons under them, the board the user picked. */
     @Test
     fun the_staff_takes_the_room_the_keys_leave() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         PHONES.forEach { each ->
             on(each)
             val staff = bounds(staff())
@@ -261,7 +264,7 @@ class FluteSidewaysTest {
     /** The key gap has three uses, which must agree, or the tools stop standing under the letters above them. */
     @Test
     fun the_tools_stand_under_the_letters_column_by_column() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         val columns = listOf("C4" to "Sharp or flat for the next note", "D4" to "Join to the next note", "F4" to "Rest", "G4" to "Breathe")
         PHONES.forEach { each ->
             on(each)
@@ -273,7 +276,7 @@ class FluteSidewaysTest {
 
     @Test
     fun play_stays_left_of_listen_to_me() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         PHONES.forEach { each ->
             on(each)
             val play = bounds(word("Play"))
@@ -294,7 +297,7 @@ class FluteSidewaysTest {
 
     @Test
     fun running_swaps_the_keys_for_stop() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         fun assertRunning() {
             key("C4").assertDoesNotExist()
             key("Erase the last note").assertDoesNotExist()
@@ -308,12 +311,12 @@ class FluteSidewaysTest {
             assertTrue("the card ends at ${bounds(staff()).right}, Stop starts at ${stop.left}", bounds(staff()).right < stop.left)
         }
         assertRunning()
-        compose.runOnIdle { state.value = FluteUiState(tune = twoNotes, playing = Playing(0)) }
+        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), playing = Playing(0)) }
         compose.waitForIdle()
         assertRunning()
         word("Stop").performClick()
         assertEquals(1, stops)
-        compose.runOnIdle { state.value = FluteUiState(tune = twoNotes) }
+        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes)) }
         compose.waitForIdle()
         word("Stop").assertDoesNotExist()
         key("C4").assertIsDisplayed()
@@ -323,7 +326,7 @@ class FluteSidewaysTest {
     /** Stop takes Listen to me's corner, so after Your turn it is under the same thumb. */
     @Test
     fun stop_comes_up_in_listen_to_mes_corner() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         val listen = bounds(word("Listen to me"))
         compose.runOnIdle { state.value = state.value.copy(listening = Listening(index = 0)) }
         compose.waitForIdle()
@@ -335,7 +338,7 @@ class FluteSidewaysTest {
     /** A tune up to c⁴ (2026-11-18) needs 320 dp of staff: on a phone 360 dp tall it is drawn a little smaller and fits its card. */
     @Test
     fun a_tune_up_to_c4_fits_its_card_on_every_phone() {
-        show(FluteUiState(tune = listOf(TuneNote(72, NoteLength.QUARTER), TuneNote(96, NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(note(72, HoldLength.QUARTER), note(96, HoldLength.QUARTER)))))
         PHONES.forEach { each ->
             on(each)
             assertInside("$each: the staff", staff())
@@ -346,7 +349,7 @@ class FluteSidewaysTest {
 
     @Test
     fun the_running_staff_is_as_big_as_the_height_lets_it() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         PHONES.forEach { each ->
             on(each)
             val scale = SidewaysGeometry.runningStaffScale(each.height.toFloat(), StaffGeometry.TOTAL_HEIGHT)
@@ -364,7 +367,7 @@ class FluteSidewaysTest {
     @Test
     fun advice_wraps_in_the_column() {
         phone = Phone(640, 360)
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)))
         val advice = word(CLEAR_NOTE).assertIsDisplayed()
         assertWholeWords(CLEAR_NOTE)
         assertTrue("the advice is one line, it should wrap in the column", layoutOf(CLEAR_NOTE).lineCount > 1)
@@ -379,13 +382,13 @@ class FluteSidewaysTest {
     /** The Croatian advice's long words in the 100 dp column at large text: smaller, never cut. */
     private fun assertCroatianAdviceFits(fontScale: Float) {
         phone = Phone(640, 360)
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)), Locale("hr"), fontScale = fontScale)
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)), Locale("hr"), fontScale = fontScale)
         listOf(
             state.value.copy(listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)) to "🎵 Odsviraj jedan dug, čist ton",
             state.value.copy(listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR)) to "📱 Dođi bliže mobitelu",
             state.value.copy(listening = Listening(index = 0, repeatHeld = true)) to "🔁 Stani, pa odsviraj opet",
-            state.value.copy(listening = Listening(index = 0, walk = Walk(0, 0, Walk.Phase.SHORT))) to "⏳ Prekratko, drži dulje",
-            state.value.copy(listening = Listening(index = 0, walk = Walk(0, 0, Walk.Phase.SHORT), faded = true)) to
+            state.value.copy(listening = Listening(index = 0, walk = Walk(0, Duration(0), Walk.Phase.SHORT))) to "⏳ Prekratko, drži dulje",
+            state.value.copy(listening = Listening(index = 0, walk = Walk(0, Duration(0), Walk.Phase.SHORT), faded = true)) to
                 "😮‍💨 Možda nema zraka? Udahni",
             state.value.copy(listening = Listening(index = 0, pitch = Pitch.HIGH)) to "⬇️ Malo niže",
             state.value.copy(listening = Listening(index = 0, pitch = Pitch.LOW)) to "⬆️ Malo više",
@@ -413,7 +416,7 @@ class FluteSidewaysTest {
 
     @Test
     fun stop_stays_on_screen_on_every_phone() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)))
         PHONES.forEach { each ->
             on(each)
             assertInside("Stop", word("Stop").assertIsDisplayed(), shadow = 8.dp)
@@ -425,7 +428,7 @@ class FluteSidewaysTest {
 
     @Test
     fun the_speed_panel_shows_the_ring_and_ok() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         knob().performClick()
         assertEquals(1, speedOpens)
         ring().assertIsDisplayed()
@@ -448,7 +451,7 @@ class FluteSidewaysTest {
 
     @Test
     fun the_speed_panel_fits_every_phone() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         knob().performClick()
         PHONES.forEach { each ->
             on(each)
@@ -462,7 +465,7 @@ class FluteSidewaysTest {
 
     @Test
     fun a_touch_elsewhere_closes_the_panels_wheel() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         knob().performClick()
         word("120").performClick()
         word("119").assertIsDisplayed()
@@ -473,7 +476,7 @@ class FluteSidewaysTest {
 
     @Test
     fun a_panel_stays_open_when_the_phone_turns() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         knob().performClick()
         ring().assertIsDisplayed()
         assertNear("OK stands in the column", 116.dp, width(word("OK")))
@@ -492,7 +495,7 @@ class FluteSidewaysTest {
 
     @Test
     fun an_open_wheel_stays_open_when_the_phone_turns() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         knob().performClick()
         word("120").performClick()
         word("119").assertIsDisplayed()
@@ -512,7 +515,7 @@ class FluteSidewaysTest {
      */
     @Test
     fun a_key_held_during_a_turn_is_released() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         key("G4").performTouchInput { down(center) }
         assertEquals(listOf(4), pressed)
         assertTrue(released.isEmpty())
@@ -522,7 +525,7 @@ class FluteSidewaysTest {
 
     @Test
     fun a_rest_held_during_a_turn_is_released() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         key("Rest").performTouchInput { down(center) }
         assertEquals(listOf("press"), restEvents)
         flip()
@@ -533,7 +536,7 @@ class FluteSidewaysTest {
     fun a_key_held_upright_during_a_turn_is_released() {
         phone = UPRIGHT
         sideways = false
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         key("G4").performTouchInput { down(center) }
         assertEquals(listOf(4), pressed)
         assertTrue(released.isEmpty())
@@ -545,7 +548,7 @@ class FluteSidewaysTest {
     fun a_rest_held_upright_during_a_turn_is_released() {
         phone = UPRIGHT
         sideways = false
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         key("Rest").performTouchInput { down(center) }
         assertEquals(listOf("press"), restEvents)
         flip()
@@ -561,7 +564,7 @@ class FluteSidewaysTest {
     @Test
     fun a_key_whose_gesture_is_cancelled_is_released() {
         needsDevice()
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         key("G4").performTouchInput { down(center) }
         assertEquals(listOf(4), pressed)
         assertTrue(released.isEmpty())
@@ -572,7 +575,7 @@ class FluteSidewaysTest {
     @Test
     fun a_rest_whose_gesture_is_cancelled_is_released() {
         needsDevice()
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         key("Rest").performTouchInput { down(center) }
         assertEquals(listOf("press"), restEvents)
         cancelTheGestures()
@@ -620,7 +623,7 @@ class FluteSidewaysTest {
     @Test
     fun croatian_buttons_fit_at_large_text() {
         phone = Phone(640, 360)
-        show(FluteUiState(tune = twoNotes), Locale("hr"), fontScale = 1.5f)
+        show(FluteUiState(score = score(twoNotes)), Locale("hr"), fontScale = 1.5f)
         listOf("Odsviraj", "Poslušaj me").forEach { name ->
             assertInside(name, word(name).assertIsDisplayed(), shadow = 8.dp)
             assertWhole(name)
@@ -631,7 +634,7 @@ class FluteSidewaysTest {
     @Test
     fun croatian_stop_and_ok_fit_at_large_text() {
         phone = Phone(640, 360)
-        show(FluteUiState(tune = twoNotes), Locale("hr"), fontScale = 1.5f)
+        show(FluteUiState(score = score(twoNotes)), Locale("hr"), fontScale = 1.5f)
         compose.onNodeWithContentDescription("Brzina: Zec, dodirni za promjenu").performClick()
         assertInside("OK", word("U redu").assertIsDisplayed(), shadow = 8.dp)
         assertWhole("U redu")
@@ -652,7 +655,7 @@ class FluteSidewaysTest {
     @Test
     fun below_305_dp_tall_the_keys_scroll_and_stay_clear_of_play() {
         phone = Phone(640, 287)
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         listOf(Phone(640, 287), Phone(640, 270)).forEach { each ->
             on(each)
             key("Octave 4").performScrollTo() // the column back at its top: the phone before scrolled it to Play
@@ -671,7 +674,7 @@ class FluteSidewaysTest {
     @Test
     fun just_over_305_dp_tall_nothing_needs_to_scroll() {
         phone = Phone(640, 307)
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         assertInside("Play", word("Play").assertIsDisplayed(), shadow = 8.dp)
         assertInside("the first pill", key("Octave 4"))
         assertInside("the last tool", key("Erase the last note"), shadow = 5.dp)
@@ -680,7 +683,7 @@ class FluteSidewaysTest {
     // ---- The staff keeps its place ----
 
     /** A tune of 40 notes, far longer than the staff shows; the first is the only D4, so its step can be asked for. */
-    private val longTune = listOf(TuneNote(62, NoteLength.QUARTER)) + List(40) { TuneNote(60, NoteLength.QUARTER) }
+    private val longTune = listOf(note(62, HoldLength.QUARTER)) + List(40) { note(60, HoldLength.QUARTER) }
 
     private fun firstStep() = compose.onAllNodesWithContentDescription("D4, 1 beat")
 
@@ -700,7 +703,7 @@ class FluteSidewaysTest {
 
     @Test
     fun the_staff_keeps_its_place_when_the_phone_turns() {
-        show(FluteUiState(tune = longTune))
+        show(FluteUiState(score = score(longTune)))
         compose.waitForIdle()
         assertTheStaffNeverGoesBackToItsStart { sideways = false }
         assertTheStaffNeverGoesBackToItsStart { sideways = true }
@@ -708,16 +711,16 @@ class FluteSidewaysTest {
 
     @Test
     fun the_staff_keeps_its_place_when_a_run_ends() {
-        show(FluteUiState(tune = longTune, listening = Listening(index = 38)))
+        show(FluteUiState(score = score(longTune), listening = Listening(index = 38)))
         compose.waitForIdle()
-        assertTheStaffNeverGoesBackToItsStart { state.value = FluteUiState(tune = longTune) }
+        assertTheStaffNeverGoesBackToItsStart { state.value = FluteUiState(score = score(longTune)) }
     }
 
     @Test
     fun the_staff_keeps_its_place_when_a_run_starts() {
-        show(FluteUiState(tune = longTune))
+        show(FluteUiState(score = score(longTune)))
         compose.waitForIdle()
-        assertTheStaffNeverGoesBackToItsStart { state.value = FluteUiState(tune = longTune, playing = Playing(38)) }
+        assertTheStaffNeverGoesBackToItsStart { state.value = FluteUiState(score = score(longTune), playing = Playing(38)) }
     }
 
     // ---- The microphone card ----
@@ -728,7 +731,7 @@ class FluteSidewaysTest {
      */
     @Test
     fun the_microphone_card_shows_not_now_on_every_phone() {
-        show(FluteUiState(tune = twoNotes, micDenied = true, micBlocked = true))
+        show(FluteUiState(score = score(twoNotes), micDenied = true, micBlocked = true))
         PHONES.forEach { each ->
             on(each)
             listOf("Can I listen?", "Settings", "Not now", "Yes").forEach { name ->
@@ -755,7 +758,7 @@ class FluteSidewaysTest {
     @Test
     fun the_microphone_cards_way_back_is_whole_in_croatian_at_large_text() {
         phone = Phone(640, 360)
-        show(FluteUiState(tune = twoNotes, micDenied = true, micBlocked = true), Locale("hr"), fontScale = 1.5f)
+        show(FluteUiState(score = score(twoNotes), micDenied = true, micBlocked = true), Locale("hr"), fontScale = 1.5f)
         listOf("Postavke", "Ne sad", "Da").forEach { name ->
             assertInside(name, word(name).assertIsDisplayed(), shadow = 8.dp)
             assertWhole(name)
@@ -768,14 +771,14 @@ class FluteSidewaysTest {
 
     /** The cookie holds five notes (C4 to G4), of which the label shows as many as fit; the others are empty. */
     private val fiveNoteCookie = List(6) { Book() }.toMutableList().also {
-        it[1] = Book(listOf(60, 62, 64, 65, 67).map { midi -> TuneNote(midi, NoteLength.QUARTER) })
+        it[1] = Book(score(listOf(60, 62, 64, 65, 67).map { midi -> note(midi, HoldLength.QUARTER) }, tempo = 120))
     }
 
     private val shelfNames = listOf("Lollipop, open now", "Cookie, 5 notes", "Cupcake, empty", "Donut, empty", "Ice cream, empty", "Candy, empty")
 
     /** The open lollipop's tune is the one A4, so no letter of the cookie's is its. */
     private fun showShelf() {
-        show(FluteUiState(tune = listOf(TuneNote(69, NoteLength.HALF)), books = fiveNoteCookie))
+        show(FluteUiState(score = score(listOf(note(69, HoldLength.HALF))), books = fiveNoteCookie))
         book().performClick()
     }
 
@@ -877,7 +880,7 @@ class FluteSidewaysTest {
         /** Rounding of the forced density, in dp. */
         val SLACK = 1.dp
 
-        val twoNotes = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(67, NoteLength.QUARTER))
+        val twoNotes = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
     }
 
     // ---- The listening room on a phone on its side (the user's "3C" of 2026-11-10) ----
@@ -888,14 +891,14 @@ class FluteSidewaysTest {
      */
     @Test
     fun on_its_side_the_room_is_the_line_in_the_column_and_no_fingering() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         PHONES.forEach { each ->
             on(each)
             val stop = bounds(word("Stop"))
             val prompt = bounds(word("🪈 Play C4").assertIsDisplayed())
             assertTrue("$each: the prompt $prompt is in the column of Stop $stop", prompt.left >= stop.left - SLACK && prompt.right <= stop.right + SLACK && prompt.bottom <= stop.top)
         }
-        compose.runOnIdle { state.value = FluteUiState(tune = twoNotes, listening = Listening(index = 0, wrong = WrongNote(0, 64))) }
+        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, wrong = WrongNote(0, 64))) }
         PHONES.forEach { each ->
             on(each)
             val stop = bounds(word("Stop"))

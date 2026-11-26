@@ -13,12 +13,13 @@ import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneBreath
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
-import hr.bertlab.fluteassistant.domain.flute.TuneRest
 import hr.bertlab.fluteassistant.domain.flute.Verdict
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Silence
+import hr.bertlab.fluteassistant.domain.score.Sounding
 import java.io.BufferedWriter
 import java.io.File
 import java.io.IOException
@@ -79,15 +80,17 @@ class FileSessionRecorder(
         val rules = setup.rules.fields() + setup.run.fields()
         note(s, "session.rules", *rules.toTypedArray())
         note(s, "session.pulse", "bpm" to setup.pulse.bpm, "time" to setup.pulse.timeSignature.label)
+        // The line the run listens to, a length in sixteenths (since 2026-11-26, MusicXML; a hold's name, `length=QUARTER`,
+        // before: the session reader and tools/session-report.py read both).
         setup.tune.forEachIndexed { index, item ->
             when (item) {
-                is TuneNote -> {
-                    // A note joined to the one before says so (since 2026-11-16); older lines have no such field.
-                    val joined = if (item.joined) arrayOf("joined" to true) else emptyArray()
-                    note(s, "session.tune", "index" to index, "note" to item.midi, "length" to item.length, *joined)
+                is Sounding -> {
+                    // A note slurred to the one before says so (since 2026-11-16); older lines have no such field.
+                    val joined = if (item.slurred) arrayOf("joined" to true) else emptyArray()
+                    note(s, "session.tune", "index" to index, "note" to item.midi, "sixteenths" to item.duration / Duration.SIXTEENTH, *joined)
                 }
-                is TuneRest -> note(s, "session.tune", "index" to index, "rest" to item.length)
-                TuneBreath -> note(s, "session.tune", "index" to index, "breath" to true)
+                is Silence -> note(s, "session.tune", "index" to index, "rest" to item.duration / Duration.SIXTEENTH)
+                Breath -> note(s, "session.tune", "index" to index, "breath" to true)
             }
         }
         csv.writeLine(HEADER)
@@ -129,7 +132,7 @@ class FileSessionRecorder(
             frame.waited?.toString().orEmpty(), frame.expected?.toString().orEmpty(), frame.heardNow?.toString().orEmpty(),
             frame.advice.takeUnless { it == TunerAdvice.NONE }?.name.orEmpty(), frame.repeatHeld.toString(), frame.finishing.toString(),
             frame.hearing.name, frame.floor?.let(::level).orEmpty(),
-            frame.walk?.index?.toString().orEmpty(), frame.walk?.sixteenth?.toString().orEmpty(), frame.walk?.phase?.name.orEmpty(),
+            frame.walk?.index?.toString().orEmpty(), frame.walk?.at?.let { it / Duration.SIXTEENTH }?.toString().orEmpty(), frame.walk?.phase?.name.orEmpty(),
             frame.pitch?.name.orEmpty(),
             frame.changed?.let { "${it.index}:${it.mark.name}" }.orEmpty(),
         )

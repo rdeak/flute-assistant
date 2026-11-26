@@ -3,26 +3,27 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import hr.bertlab.fluteassistant.domain.edit.Held
+import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
-import hr.bertlab.fluteassistant.domain.flute.Held
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
-import hr.bertlab.fluteassistant.domain.flute.TuneRest
-import hr.bertlab.fluteassistant.domain.flute.TuneWriter
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Silence
+import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 
 /**
- * Play in progress: the step of the tune playing ([index]) and how many sixteenths into it the
- * metronome's last click fell ([sixteenth], 0 from the step's start until a click inside it), which
- * is the beat the animal stands over.
+ * Play in progress: the step of the tune playing ([index]) and how far into it the metronome's last click fell ([at],
+ * nothing from the step's start until a click inside it), which is the beat the animal stands over.
  */
-data class Playing(val index: Int, val sixteenth: Int = 0)
+data class Playing(val index: Int, val at: Duration = Duration.ZERO)
 
 /**
  * Immutable snapshot of everything the flute tab renders. The tab is in one of four ways at a
@@ -30,8 +31,8 @@ data class Playing(val index: Int, val sixteenth: Int = 0)
  * back ([playing]), "Your turn" listening ([listening]), or none of them, the tune at rest.
  */
 data class FluteUiState(
-    /** The child's tune, oldest first; saved on every change. */
-    val tune: List<TuneItem> = emptyList(),
+    /** The child's tune as the page prints it (since 2026-11-26, MusicXML's structure); saved on every change. */
+    val score: Score = Score(),
     /** The key under a finger right now, a note key sounding or the rest key, its step growing; null when none. */
     val held: Held? = null,
     /** The step playing back; null when the tune does not play. */
@@ -51,9 +52,9 @@ data class FluteUiState(
     val micDenied: Boolean = false,
     /** True when that no was one the phone will not ask about again: only then does the card offer Settings. */
     val micBlocked: Boolean = false,
-    /** Which of the [Songbook.SIZE] books of the shelf is open: the one [tune] belongs to and every change is saved to. */
+    /** Which of the [Songbook.SIZE] books of the shelf is open: the one [score] belongs to and every change is saved to. */
     val openBook: Int = 0,
-    /** The shelf as last stored; the open entry may lag behind [tune], so the shelf draws [shelf]. */
+    /** The shelf as last stored; the open entry may lag behind [score], so the shelf draws [shelf]. */
     val books: List<Book> = List(Songbook.SIZE) { Book() },
     /** The ⌒ key was tapped: the next note pressed will be joined to the last one (since 2026-11-16). */
     val joinWaiting: Boolean = false,
@@ -64,16 +65,19 @@ data class FluteUiState(
     /** The step chosen on the staff for the keys to change (since 2026-11-24); null when none. Never saved. */
     val selected: Int? = null,
 ) {
+    /** What sounds, in order: the score's line, read once per score. A step is an index into it. */
+    val tune: List<LineItem> get() = score.line.items
+
     /**
      * Whether the ⌒ key has a note to join the next one to: the last step is a note and the tune is not full, or, with a
      * step [selected], the step before it is a note; never while the key [held] is changing the chosen step
-     * ([TuneWriter.canJoin]).
+     * ([ScoreWriter.canJoin]).
      */
-    val canJoin: Boolean get() = TuneWriter.canJoin(tune, selected, held)
+    val canJoin: Boolean get() = ScoreWriter.canJoin(tune, selected, held)
 
-    /** [books] with the open entry's tune replaced by [tune], the tune as the child sees it now. */
+    /** [books] with the open entry's score replaced by [score], the tune as the child sees it now. */
     val shelf: List<Book>
-        get() = books.mapIndexed { index, book -> if (index == openBook) book.copy(tune = tune) else book }
+        get() = books.mapIndexed { index, book -> if (index == openBook) Book(score) else book }
 
     /**
      * The note the room under the stage asks for by name, "Play B4": the one waited on, from the start of a
@@ -93,7 +97,7 @@ data class FluteUiState(
      */
     val fingeringMidi: Int? get() = listening?.wrong?.let { noteAt(it.index) }
 
-    private fun noteAt(index: Int): Int? = (tune.getOrNull(index) as? TuneNote)?.midi
+    private fun noteAt(index: Int): Int? = (tune.getOrNull(index) as? Sounding)?.midi
 
     val isPlaying: Boolean get() = playing != null
     val isListening: Boolean get() = listening != null
@@ -103,7 +107,7 @@ data class FluteUiState(
     val isRunning: Boolean get() = isPlaying || isListening
 
     /** Whether there is a note to check: rests and breaths alone give "Your turn" nothing to do. */
-    val canListen: Boolean get() = tune.any { it is TuneNote }
+    val canListen: Boolean get() = tune.any { it is Sounding }
 
     /**
      * The letter key drawn pressed: the playing note's letter while the keys show its octave (E's for an E♭; none while
@@ -115,7 +119,7 @@ data class FluteUiState(
             ?: held?.key
 
     /** Whether the rest key is drawn pressed: held, or its rest playing. */
-    val restLit: Boolean get() = held?.isRest == true || playing?.let { tune.getOrNull(it.index) is TuneRest } == true
+    val restLit: Boolean get() = held?.isRest == true || playing?.let { tune.getOrNull(it.index) is Silence } == true
 
     /** Where the held key's note or rest sits in [tune]: the step with the yellow band; null at the cap, where a press is not added. */
     val heldIndex: Int? get() = held?.index
@@ -140,8 +144,8 @@ data class FluteUiState(
     /** Whether the tab sounds or hears a note right now: the phone stays awake while it does (`KeepScreenAwake`). */
     val isBusy: Boolean get() = isPlaying || listening?.heardNow != null
 
-    /** How many sixteenths into [animalIndex]'s step the animal stands: the last click's, in Play and in Your turn's walk; else the step's start. */
-    val animalSixteenth: Int get() = playing?.sixteenth ?: listening?.animalSixteenth ?: 0
+    /** How far into [animalIndex]'s step the animal stands: the last click's, in Play and in Your turn's walk; else the step's start. */
+    val animalAt: Duration get() = playing?.at ?: listening?.animalAt ?: Duration.ZERO
 
     /** The child's speed when the run ended at another animal's than the knob's: the ended run's one line ([Listening.pace]). */
     val pace: Pace? get() = listening?.pace

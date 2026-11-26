@@ -18,6 +18,9 @@ junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 # Runs the screen tests on the JVM; see the sourceSets block in app/build.gradle.kts.
 robolectric = "4.17"
+# The XML pull parser Android has built in, for the plain JVM tests of the MusicXML reader (data/musicxml): the
+# JVM has none, and android.jar's copy is a stub there.
+kxml2 = "2.3.0"
 # Leak detection, in a debug build only when asked for: -PleakCanary (see app/build.gradle.kts).
 leakcanary = "2.14"
 
@@ -56,6 +59,7 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+kxml2 = { group = "net.sf.kxml", name = "kxml2", version.ref = "kxml2" }
 leakcanary-android = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
 
 [plugins]

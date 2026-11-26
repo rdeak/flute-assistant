@@ -83,11 +83,15 @@ Three layers, each a top-level package under `hr.bertlab.fluteassistant` (since 
 rules moved out of the ViewModels):
 
 - `domain/` holds the rules as plain Kotlin with no Android import, a package per feature.
-  `settings/SettingsStore` is the one storage interface, and `settings/MetronomeSettings` the one
+  `settings/SettingsStore` is the one storage interface for settings (and `flute/BookStore` the books', since
+  2026-11-26), and `settings/MetronomeSettings` the one
   owner of the metronome's tempo and beat, which the metronome tab and the flute both read and change
   there and nowhere else. A rule goes here and is tested here, on the JVM, with no dispatcher.
-- `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use; the logger
-  and the session recorder differ by build type (`SessionModule`).
+  Since 2026-11-26 the flute's tune is a score, MusicXML's structure, with packages by ability: `domain/score` (the
+  score, its line of what sounds and `Duration`), `domain/engrave` (the book's rules), `domain/perform` (Play's
+  timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook).
+- `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
+  `data/books` the books on the phone); the logger and the session recorder differ by build type (`SessionModule`).
 - `ui/` shows it: one ViewModel per tab, which gives the rules the clock, the sound, the storage
   and the log and holds no rule of its own, and stateless `*Content` composables that take the
   state and the callbacks.
@@ -173,7 +177,7 @@ adb logcat -v time -s FA.Tuner | grep tuner.summary     # one line a second: did
 ## Testing conventions
 
 A rule is tested where it lives, in `domain`, as a plain JVM test with no dispatcher and no fake
-(`TuneWriterTest`, `ListenRunTest`, `NotesRoundTest`). Other unit tests use hand-written fakes from
+(`ScoreWriterTest`, `EngraverTest`, `ListenRunTest`, `NotesRoundTest`). Other unit tests use hand-written fakes from
 `app/src/test/.../fakes/Fakes.kt`; there is no mocking library. ViewModel tests cover the wiring (the
 sound, the waits, the saving, the log lines): they run under `StandardTestDispatcher` with
 `Dispatchers.setMain` and drive time with `advanceTimeBy` / `advanceUntilIdle`. The screen tests (`app/src/androidTest`,

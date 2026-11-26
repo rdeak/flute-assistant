@@ -32,12 +32,12 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -55,22 +55,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.domain.edit.Held
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.flute.Book
-import hr.bertlab.fluteassistant.domain.flute.Held
 import hr.bertlab.fluteassistant.domain.flute.Listening
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneBreath
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
-import hr.bertlab.fluteassistant.domain.flute.TuneRest
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.rest
+import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.assertWhole
@@ -84,7 +88,6 @@ import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import hr.bertlab.fluteassistant.ui.theme.Sun
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -92,6 +95,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -142,7 +146,7 @@ class FluteScreenTest {
         timeSignature: TimeSignature = TimeSignature.FOUR_FOUR,
         dark: Boolean = false,
     ) {
-        state = mutableStateOf(initial)
+        state = mutableStateOf(initial.inTime(timeSignature))
         metronome = mutableStateOf(MetronomeUiState(config = MetronomeConfig(bpm = 120, timeSignature = timeSignature)))
         val content: @Composable () -> Unit = {
             LocaleProvider(locale) {
@@ -195,9 +199,15 @@ class FluteScreenTest {
     }
 
     /** The metronome takes [timeSignature], as its tab or the flute's speed panel sets it. */
+    /** The metronome's beat changes: the score is written again in it, as the view model does (since 2026-11-26). */
     private fun setTimeSignature(timeSignature: TimeSignature) {
         metronome.value = metronome.value.copy(config = metronome.value.config.copy(timeSignature = timeSignature))
+        state.value = state.value.inTime(timeSignature)
     }
+
+    /** This state's score in [time]: the staff draws the score's beat, which the view model keeps the metronome's. */
+    private fun FluteUiState.inTime(time: TimeSignature): FluteUiState =
+        if (score.time == time) this else copy(score = Engraver.write(tune, time, score.tempo))
 
     @Test
     fun shows_the_letter_keys_with_a_hint_before_the_first_tap() {
@@ -239,7 +249,7 @@ class FluteScreenTest {
     fun the_held_note_is_on_the_staff_and_named_in_the_line() {
         show(
             FluteUiState(
-                tune = listOf(TuneNote(67, NoteLength.QUARTER)),
+                score = score(listOf(note(67, HoldLength.QUARTER))),
                 held = Held(67, index = 0),
             ),
         )
@@ -256,7 +266,7 @@ class FluteScreenTest {
         compose.onNodeWithText("Play").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Erase the last note").assertIsNotEnabled()
         compose.onNodeWithText("👆 Tap or hold a note").assertIsDisplayed()
-        state.value = state.value.copy(tune = listOf(TuneNote(60, NoteLength.QUARTER)))
+        state.value = state.value.copy(score = score(listOf(note(60, HoldLength.QUARTER))))
         compose.waitForIdle()
         compose.onNodeWithText("Play").assertIsEnabled()
         compose.onNodeWithContentDescription("Erase the last note").assertIsEnabled()
@@ -269,7 +279,7 @@ class FluteScreenTest {
     @Test
     fun the_erase_button_sinks_while_pressed() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
         val erase = compose.onNodeWithContentDescription("Erase the last note")
         // A pixel on the button's top edge: its ink outline at rest, empty once it sinks.
         fun topPixel(): Color {
@@ -285,21 +295,21 @@ class FluteScreenTest {
 
     @Test
     fun the_pill_reads_stop_while_playing() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(67, NoteLength.QUARTER)), playing = Playing(1)))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER))), playing = Playing(1)))
         compose.onNodeWithText("Stop").assertIsDisplayed()
         compose.onNodeWithText("Play").assertDoesNotExist()
     }
 
     @Test
     fun the_line_scrolls_to_the_newest_note() {
-        val tune = List(29) { TuneNote(if (it % 2 == 0) 60 else 62, NoteLength.QUARTER) } + TuneNote(84, NoteLength.QUARTER)
-        show(FluteUiState(tune = tune, held = Held(84, index = 29)))
+        val tune = List(29) { note(if (it % 2 == 0) 60 else 62, HoldLength.QUARTER) } + note(84, HoldLength.QUARTER)
+        show(FluteUiState(score = score(tune), held = Held(84, index = 29)))
         compose.onNode(hasContentDescription("C6, 1 beat") and hasAnyAncestor(hasContentDescription("Your tune, 30 notes"))).assertIsDisplayed()
     }
 
     @Test
     fun the_two_button_labels_fit_a_narrow_phone_in_croatian() {
-        state = mutableStateOf(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))))
+        state = mutableStateOf(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
         compose.setContent {
             LocaleProvider(Locale("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
@@ -324,8 +334,8 @@ class FluteScreenTest {
     /** Upright the advice is one line that shrinks to 14 sp and no further: every line, the longest Croatian ones too, shows whole. */
     @Test
     fun every_advice_shows_whole_on_a_narrow_phone_in_croatian_at_large_text() {
-        val twoNotes = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(62, NoteLength.QUARTER))
-        val short = Walk(0, 0, Walk.Phase.SHORT)
+        val twoNotes = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
+        val short = Walk(0, Duration(0), Walk.Phase.SHORT)
         val lines = listOf(
             Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR) to "🎵 Odsviraj jedan dug, čist ton",
             Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR) to "📱 Dođi bliže mobitelu",
@@ -336,7 +346,7 @@ class FluteScreenTest {
             Listening(index = 0, wrong = WrongNote(0, 64)) to "👀 Provjeri prste",
             Listening(index = 0, tongued = true) to "✂️ Poveži ih, bez jezika",
         )
-        state = mutableStateOf(FluteUiState(tune = twoNotes, listening = lines.first().first))
+        state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = lines.first().first))
         compose.setContent {
             LocaleProvider(Locale("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
@@ -360,7 +370,7 @@ class FluteScreenTest {
 
     @Test
     fun croatian_copy() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(62, NoteLength.QUARTER), TuneNote(64, NoteLength.QUARTER))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), note(64, HoldLength.QUARTER)))), Locale("hr"))
         compose.onNodeWithText("Odsviraj").assertExists()
         compose.onNodeWithText("Poslušaj me").assertExists()
         compose.onNodeWithContentDescription("Obriši zadnju notu").assertExists()
@@ -371,7 +381,7 @@ class FluteScreenTest {
 
     @Test
     fun each_note_in_the_line_says_how_long_it_is() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.EIGHTH), TuneNote(62, NoteLength.HALF), TuneNote(64, NoteLength.WHOLE))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.EIGHTH), note(62, HoldLength.HALF), note(64, HoldLength.WHOLE)))))
         compose.onNodeWithContentDescription("C4, half a beat").assertExists()
         compose.onNodeWithContentDescription("D4, 2 beats").assertExists()
         compose.onNodeWithContentDescription("E4, 4 beats").assertExists()
@@ -379,29 +389,29 @@ class FluteScreenTest {
 
     @Test
     fun a_sixteenth_is_read_out_as_a_quarter_of_a_beat() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.SIXTEENTH), TuneRest(NoteLength.SIXTEENTH))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.SIXTEENTH), rest(HoldLength.SIXTEENTH)))))
         compose.onNodeWithContentDescription("C4, a quarter of a beat").assertExists()
         compose.onNodeWithContentDescription("Rest, a quarter of a beat").assertExists()
     }
 
     @Test
     fun a_sixteenth_is_read_out_in_croatian() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.SIXTEENTH))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.SIXTEENTH)))), Locale("hr"))
         compose.onNodeWithContentDescription("c1, četvrtina dobe").assertExists()
     }
 
     @Test
     fun note_lengths_are_said_in_croatian() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.EIGHTH), TuneNote(62, NoteLength.DOTTED_HALF))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.EIGHTH), note(62, HoldLength.DOTTED_HALF)))), Locale("hr"))
         compose.onNodeWithContentDescription("c1, pola dobe").assertExists()
         compose.onNodeWithContentDescription("d1, 3 dobe").assertExists()
     }
 
     @Test
     fun holding_a_key_does_not_move_the_keys() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
         val before = compose.onNodeWithContentDescription("C4").getBoundsInRoot()
-        state.value = state.value.copy(tune = listOf(TuneNote(60, NoteLength.HALF)), held = Held(60, index = 0))
+        state.value = state.value.copy(score = score(listOf(note(60, HoldLength.HALF))), held = Held(60, index = 0))
         compose.onNodeWithContentDescription("C4, 2 beats").assertExists()
         assertEquals(before, compose.onNodeWithContentDescription("C4").getBoundsInRoot())
         state.value = FluteUiState()
@@ -429,7 +439,8 @@ class FluteScreenTest {
     fun rests_and_breaths_in_the_line_say_what_they_are() {
         show(
             FluteUiState(
-                tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneRest(NoteLength.EIGHTH), TuneRest(NoteLength.HALF), TuneBreath),
+                // A breath between the two rests: side by side they are one silence (2026-11-26).
+                score = score(listOf(note(60, HoldLength.QUARTER), rest(HoldLength.EIGHTH), Breath, rest(HoldLength.HALF))),
             ),
         )
         val line = hasAnyAncestor(hasContentDescription("Your tune, 1 note"))
@@ -441,14 +452,15 @@ class FluteScreenTest {
 
     @Test
     fun a_held_rest_is_written_on_the_staff_with_its_length() {
-        show(FluteUiState(tune = listOf(TuneRest(NoteLength.HALF)), held = Held(midi = null, index = 0)))
+        show(FluteUiState(score = score(listOf(rest(HoldLength.HALF))), held = Held(midi = null, index = 0)))
         compose.onAllNodesWithContentDescription("Rest").assertCountEquals(1) // the key
         compose.onNodeWithContentDescription("Rest, 2 beats").assertExists()
     }
 
     @Test
     fun rests_and_breaths_in_croatian() {
-        show(FluteUiState(tune = listOf(TuneRest(NoteLength.QUARTER), TuneRest(NoteLength.EIGHTH), TuneBreath)), Locale("hr"))
+        // A breath between the two rests: side by side they are one silence (2026-11-26).
+        show(FluteUiState(score = score(listOf(rest(HoldLength.QUARTER), Breath, rest(HoldLength.EIGHTH)))), Locale("hr"))
         compose.onNodeWithContentDescription("Stanka, 1 doba").assertExists()
         compose.onNodeWithContentDescription("Stanka, pola dobe").assertExists()
         compose.onNodeWithContentDescription("Ovdje udahni").assertExists()
@@ -461,7 +473,7 @@ class FluteScreenTest {
         show(FluteUiState(), timeSignature = TimeSignature.THREE_FOUR)
         compose.onNodeWithContentDescription("Time signature 3/4").assertIsDisplayed()
         compose.onNodeWithText("👆 Tap or hold a note").assertIsDisplayed()
-        state.value = state.value.copy(tune = listOf(TuneNote(60, NoteLength.QUARTER)))
+        state.value = state.value.copy(score = score(listOf(note(60, HoldLength.QUARTER))))
         setTimeSignature(TimeSignature.SIX_EIGHT)
         compose.onNodeWithContentDescription("Time signature 6/8").assertIsDisplayed()
         compose.onNodeWithContentDescription("Time signature 3/4").assertDoesNotExist()
@@ -469,7 +481,7 @@ class FluteScreenTest {
 
     @Test
     fun a_note_tied_across_a_bar_line_is_read_once_at_its_whole_length() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.DOTTED_HALF), TuneNote(69, NoteLength.HALF), TuneRest(NoteLength.WHOLE))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.DOTTED_HALF), note(69, HoldLength.HALF), rest(HoldLength.WHOLE)))))
         compose.onAllNodesWithContentDescription("A4, 2 beats").assertCountEquals(1)
         compose.onAllNodesWithContentDescription("Rest, 4 beats").assertCountEquals(1)
     }
@@ -477,7 +489,7 @@ class FluteScreenTest {
     /** A held note over a bar line reads as one note (the user's pick "3", 2026-11-25): one name pill across its pieces. */
     @Test
     fun a_held_note_over_a_bar_line_has_one_name() {
-        show(FluteUiState(tune = listOf(TuneNote(65, NoteLength.EIGHTH), TuneNote(67, NoteLength.EIGHTH), TuneNote(69, NoteLength.EIGHTH), TuneNote(71, NoteLength.DOTTED_HALF))))
+        show(FluteUiState(score = score(listOf(note(65, HoldLength.EIGHTH), note(67, HoldLength.EIGHTH), note(69, HoldLength.EIGHTH), note(71, HoldLength.DOTTED_HALF)))))
         val pills = compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true)
         pills.assertCountEquals(4)
         // h¹'s one pill runs over its pieces and the bar line: 29 + 58 + 10 + 29, less the 3 dp gap.
@@ -486,7 +498,7 @@ class FluteScreenTest {
 
     @Test
     fun a_rest_over_a_bar_line_has_one_sleep() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.DOTTED_HALF), TuneRest(NoteLength.HALF))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.DOTTED_HALF), rest(HoldLength.HALF)))))
         compose.onAllNodesWithTag(REST_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(1)
     }
 
@@ -496,32 +508,33 @@ class FluteScreenTest {
      */
     @Test
     fun a_tie_between_two_presses_is_one_note_with_one_name() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.HALF), TuneNote(60, NoteLength.HALF, joined = true))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.HALF), note(60, HoldLength.HALF, joined = true)))))
         compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).assertCountEquals(1)
         compose.onNodeWithContentDescription("C4, 4 beats").assertExists()
     }
 
     @Test
     fun a_merged_note_is_read_out_once_with_its_whole_length() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(60, HoldLength.EIGHTH, joined = true)))))
         compose.onNodeWithContentDescription("C4, 1 and a half beats").assertExists()
         compose.onAllNodes(hasContentDescription("C4, ", substring = true)).assertCountEquals(1)
     }
 
     @Test
     fun the_tune_line_counts_a_tie_as_one_note() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true), TuneNote(64, NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(60, HoldLength.EIGHTH, joined = true), note(64, HoldLength.QUARTER)))))
         compose.onNodeWithContentDescription("Your tune, 2 notes").assertExists()
     }
 
     /**
-     * A merged note is lit through any step it draws (since 2026-11-25): here a key held on its second press, the same
-     * `litIndex` that Play and Your turn light. The yellow disc stands round the one head.
+     * A tied note is lit as the one note it is (since 2026-11-25; one step since 2026-11-26): here the key held on a tie
+     * press, which grows that note, the same `litIndex` that Play and Your turn light. The yellow disc stands round the one
+     * head.
      */
     @Test
-    fun a_merged_note_is_lit_through_its_second_step() {
+    fun a_tied_note_is_lit_while_a_tie_press_grows_it() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneNote(64, NoteLength.QUARTER), TuneNote(64, NoteLength.EIGHTH, joined = true)), held = Held(64, index = 1)))
+        show(FluteUiState(score = score(listOf(note(64, HoldLength.QUARTER), note(64, HoldLength.EIGHTH, joined = true))), held = Held(64, index = 0, base = Duration(4))))
         val row = tuneRow()
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
         val y = StaffGeometry.yOf(StaffNotes.positionOf(64)) + roomOf(row)
@@ -531,33 +544,34 @@ class FluteScreenTest {
 
     @Test
     fun a_merged_note_is_read_out_in_croatian() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.SIXTEENTH, joined = true))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(60, HoldLength.SIXTEENTH, joined = true)))), Locale("hr"))
         compose.onNodeWithContentDescription("c1, 1 i četvrt dobe").assertExists()
     }
 
     @Test
     fun a_tap_anywhere_on_a_merged_note_chooses_its_first_step() {
-        show(FluteUiState(tune = listOf(TuneNote(64, NoteLength.QUARTER), TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true))))
+        show(FluteUiState(score = score(listOf(note(64, HoldLength.QUARTER), note(60, HoldLength.QUARTER), note(60, HoldLength.EIGHTH, joined = true)))))
         compose.onNodeWithContentDescription("C4, 1 and a half beats").performClick()
         assertEquals(listOf(1), stepTaps)
     }
 
     @Test
-    fun a_merged_note_chosen_by_its_second_press_is_selected_whole() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true)), selected = 1))
+    fun a_tied_note_chosen_is_selected_whole() {
+        // A tie is one step since 2026-11-26: there is no second press to choose it by.
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(60, HoldLength.EIGHTH, joined = true))), selected = 0))
         compose.onNodeWithContentDescription("C4, 1 and a half beats").assertIsSelected()
     }
 
     @Test
     fun your_turn_on_a_merged_note_shows_one_bubble_and_one_mark() {
-        val tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(60, NoteLength.EIGHTH, joined = true), TuneNote(64, NoteLength.QUARTER))
-        show(FluteUiState(tune = tune, listening = Listening(index = 0)))
+        val tune = listOf(note(60, HoldLength.QUARTER), note(60, HoldLength.EIGHTH, joined = true), note(64, HoldLength.QUARTER))
+        show(FluteUiState(score = score(tune), listening = Listening(index = 0)))
         compose.onNodeWithContentDescription("C4, 1 and a half beats, play this one").assertExists()
         compose.onAllNodes(hasContentDescription("play this one", substring = true)).assertCountEquals(1)
         state.value = state.value.copy(listening = Listening(index = 0, wrong = WrongNote(index = 0, midi = 62)))
         compose.onNodeWithContentDescription("C4, 1 and a half beats, heard D4").assertExists()
-        // TuneCheck marks every step of the run alike: the merged note shows it once.
-        state.value = state.value.copy(listening = null, marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY))
+        // The tie is one step since 2026-11-26: one mark.
+        state.value = state.value.copy(listening = null, marks = mapOf(0 to StepMark.FIRST_TRY))
         compose.onNodeWithContentDescription("C4, 1 and a half beats, got it").assertExists()
         compose.onAllNodes(hasContentDescription("got it", substring = true)).assertCountEquals(1)
     }
@@ -570,7 +584,7 @@ class FluteScreenTest {
 
     @Test
     fun a_new_time_signature_rewrites_the_staff_without_moving_the_keys() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.HALF)), held = Held(60, index = 0)))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.HALF))), held = Held(60, index = 0)))
         val before = compose.onNodeWithContentDescription("C4").getBoundsInRoot()
         setTimeSignature(TimeSignature.SIX_EIGHT)
         compose.onNodeWithContentDescription("Time signature 6/8").assertIsDisplayed()
@@ -580,7 +594,7 @@ class FluteScreenTest {
 
     @Test
     fun the_speed_knob_names_the_drums_animal_and_sits_at_the_staffs_top_left() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
         val knob = compose.onNodeWithContentDescription("Speed: Rabbit, tap to change")
         knob.assertIsDisplayed()
         val knobBounds = knob.getBoundsInRoot()
@@ -644,7 +658,7 @@ class FluteScreenTest {
     @Test
     fun the_knob_keeps_its_drum_and_loses_its_animal_while_the_tune_runs() {
         needsDevice()
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         val rabbit = knobPixels("Rabbit")
         setSpeed(60)
         val turtle = knobPixels("Turtle")
@@ -700,7 +714,7 @@ class FluteScreenTest {
 
     @Test
     fun the_book_button_is_inert_while_the_tune_runs() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER)), playing = Playing(0)))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER))), playing = Playing(0)))
         compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").assertIsNotEnabled().performClick()
         assertEquals(0, shelfOpens)
         compose.onNodeWithContentDescription("Lollipop, open now").assertDoesNotExist()
@@ -708,7 +722,7 @@ class FluteScreenTest {
 
     @Test
     fun the_corner_buttons_tell_a_screen_reader_they_are_off_once_the_tune_starts() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
         val book = "Tune: Lollipop, tap to change"
         val knob = "Speed: Rabbit, tap to change"
         assertTrue("the book at rest", accessibilityEnabled(book))
@@ -747,7 +761,7 @@ class FluteScreenTest {
 
     @Test
     fun the_book_button_sits_under_the_clef_left_of_the_notes() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
         // The node is the book's cover, the pressable part; its page edges stand 6 dp further right.
         val cover = compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").getBoundsInRoot()
         val bookRight = cover.right + 6.dp
@@ -767,12 +781,12 @@ class FluteScreenTest {
 
     /** Six books, all empty but the cookie's, which holds three notes. */
     private val threeNoteCookie = List(6) { Book() }.toMutableList().also {
-        it[1] = Book(listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(62, NoteLength.QUARTER), TuneNote(64, NoteLength.QUARTER)))
+        it[1] = Book(score(listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), note(64, HoldLength.QUARTER)), tempo = 120))
     }
 
     @Test
     fun the_shelf_takes_the_stage_with_six_books() {
-        show(FluteUiState(tune = listOf(TuneNote(67, NoteLength.HALF)), books = threeNoteCookie))
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie))
         compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
         assertEquals(1, shelfOpens)
         compose.onNodeWithContentDescription("Flute keys").assertDoesNotExist()
@@ -784,7 +798,7 @@ class FluteScreenTest {
 
     @Test
     fun a_tap_on_a_book_chooses_it_and_closes_the_shelf() {
-        show(FluteUiState(tune = listOf(TuneNote(67, NoteLength.HALF)), books = threeNoteCookie))
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie))
         compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
         compose.onNodeWithContentDescription("Cookie, 3 notes").performClick()
         assertEquals(listOf(1), chosenBooks)
@@ -794,7 +808,7 @@ class FluteScreenTest {
 
     @Test
     fun a_tap_on_the_open_book_closes_the_shelf() {
-        show(FluteUiState(tune = listOf(TuneNote(67, NoteLength.HALF)), books = threeNoteCookie))
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie))
         compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
         compose.onNodeWithContentDescription("Lollipop, open now").performClick()
         assertEquals(listOf(0), chosenBooks)
@@ -814,7 +828,7 @@ class FluteScreenTest {
     @Test
     fun an_empty_book_shows_its_sweet_whole() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneNote(67, NoteLength.HALF)), books = List(6) { Book() }))
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = List(6) { Book() }))
         compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
         val empty = coverPixels("Cookie, empty")
         compose.runOnIdle { state.value = state.value.copy(books = threeNoteCookie) }
@@ -846,7 +860,7 @@ class FluteScreenTest {
     @Test
     fun an_empty_books_label_is_dashed() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneNote(67, NoteLength.HALF)), books = threeNoteCookie))
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie))
         compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
         val full = coverPixels("Cookie, 3 notes")
         val empty = coverPixels("Cupcake, empty")
@@ -858,13 +872,13 @@ class FluteScreenTest {
 
     @Test
     fun back_leaves_the_app_while_the_child_writes() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         assertFalse("nothing is open, so Back is the phone's, as before", back.taken(compose))
     }
 
     @Test
     fun back_closes_the_speed_panel_as_ok_does() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick()
         back.press(compose)
         assertEquals(1, speedDones)
@@ -874,7 +888,7 @@ class FluteScreenTest {
 
     @Test
     fun back_closes_an_open_wheel_before_the_speed_panel() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick()
         compose.onNodeWithText("120").performClick()
         compose.onNodeWithText("119").assertIsDisplayed()
@@ -888,7 +902,7 @@ class FluteScreenTest {
 
     @Test
     fun back_closes_the_shelf_on_the_open_book() {
-        show(FluteUiState(tune = listOf(TuneNote(67, NoteLength.HALF)), books = threeNoteCookie))
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie))
         compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
         back.press(compose)
         assertEquals(listOf(0), chosenBooks)
@@ -898,14 +912,14 @@ class FluteScreenTest {
 
     @Test
     fun back_is_not_now_on_the_microphone_card() {
-        show(FluteUiState(tune = twoNotes, micDenied = true))
+        show(FluteUiState(score = score(twoNotes), micDenied = true))
         back.press(compose)
         assertEquals(1, micDismissals)
     }
 
     @Test
     fun back_stops_a_tune_that_runs() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         back.press(compose)
         assertEquals(1, stops)
     }
@@ -948,7 +962,7 @@ class FluteScreenTest {
 
     @Test
     fun tapping_the_knob_opens_the_drums_stage_in_place_and_ok_brings_the_tune_back() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick()
         assertEquals(1, speedOpens)
         compose.onNodeWithContentDescription("Tempo ring, drag around it to change the speed").assertIsDisplayed()
@@ -976,7 +990,7 @@ class FluteScreenTest {
     @Test
     fun the_speed_panel_survives_recreation() {
         val restoration = StateRestorationTester(compose)
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))), restoration = restoration)
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))), restoration = restoration)
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithContentDescription("Tempo ring, drag around it to change the speed").assertIsDisplayed()
@@ -986,7 +1000,7 @@ class FluteScreenTest {
     @Test
     fun the_speed_panel_fits_a_short_screen() {
         // Short, but above the drum's 420 dp minimum, so the panel does not scroll: the ring shrinks.
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))), height = 500.dp)
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))), height = 500.dp)
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick()
         compose.onNodeWithText("OK").assertIsDisplayed()
         val ring = compose.onNodeWithContentDescription("Tempo ring, drag around it to change the speed")
@@ -996,11 +1010,11 @@ class FluteScreenTest {
 
     // ---- Your turn ----
 
-    private val twoNotes = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(67, NoteLength.QUARTER))
+    private val twoNotes = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
 
     @Test
     fun your_turn_sits_beside_play_and_needs_a_note() {
-        show(FluteUiState(tune = listOf(TuneRest(NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(rest(HoldLength.QUARTER)))))
         compose.onNodeWithText("Play").assertIsEnabled()
         compose.onNodeWithText("Listen to me").assertIsDisplayed()
         compose.onNodeWithText("Listen to me").assertIsNotEnabled()
@@ -1014,7 +1028,7 @@ class FluteScreenTest {
             "Play $play and Your turn $yourTurn should span the keys' width $keys",
             abs((play.left - keys.left).value) <= 1f && abs((yourTurn.right - keys.right).value) <= 1f,
         )
-        state.value = state.value.copy(tune = twoNotes)
+        state.value = state.value.copy(score = score(twoNotes))
         compose.onNodeWithText("Listen to me").assertIsEnabled()
         compose.onNodeWithText("Listen to me").performClick()
         assertEquals(1, yourTurns)
@@ -1022,7 +1036,7 @@ class FluteScreenTest {
 
     @Test
     fun while_the_tune_runs_the_keys_and_the_sponge_are_gone_and_stop_is_wide() {
-        show(FluteUiState(tune = twoNotes, playing = Playing(0)))
+        show(FluteUiState(score = score(twoNotes), playing = Playing(0)))
         fun checkRunning() {
             compose.onNodeWithText("Stop").assertIsDisplayed()
             compose.onNodeWithText("Play").assertDoesNotExist()
@@ -1036,7 +1050,7 @@ class FluteScreenTest {
         checkRunning()
         compose.onNodeWithText("Stop").performClick()
         assertEquals(1, stops)
-        state.value = FluteUiState(tune = twoNotes, listening = Listening(index = 0))
+        state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0))
         checkRunning()
         compose.onNodeWithText("Stop").performClick()
         assertEquals(2, stops)
@@ -1045,7 +1059,7 @@ class FluteScreenTest {
 
     @Test
     fun the_staff_grows_while_the_tune_runs() {
-        show(FluteUiState(tune = twoNotes), height = 653.dp)
+        show(FluteUiState(score = score(twoNotes)), height = 653.dp)
         val rest = compose.onNodeWithContentDescription("Your tune, 2 notes").getBoundsInRoot()
         // On a tab of 653 dp (a Galaxy A55) the staff's box is the released 257 and the 35 the tab has to spare.
         val box = TuneStaffHeight + 35.dp
@@ -1064,7 +1078,7 @@ class FluteScreenTest {
      */
     @Test
     fun a_phone_that_only_just_holds_the_tab_is_laid_out_like_a_taller_one() {
-        show(FluteUiState(tune = twoNotes), height = 652.dp)
+        show(FluteUiState(score = score(twoNotes)), height = 652.dp)
         val keys = compose.onNodeWithContentDescription("Flute keys").getBoundsInRoot()
         // Since 2026-11-18 what the tab has over its least (618) goes to the staff's box first, up to 63 dp: 34 here.
         val expected = FluteKeysMinHeight
@@ -1077,7 +1091,7 @@ class FluteScreenTest {
 
     @Test
     fun marks_and_the_waiting_animal_read_on_the_staff() {
-        show(FluteUiState(tune = twoNotes, marks = mapOf(0 to StepMark.FIRST_TRY), listening = Listening(index = 1)))
+        show(FluteUiState(score = score(twoNotes), marks = mapOf(0 to StepMark.FIRST_TRY), listening = Listening(index = 1)))
         compose.onNodeWithContentDescription("C4, 1 beat, got it").assertExists()
         compose.onNodeWithContentDescription("G4, 1 beat, play this one").assertExists()
         state.value = state.value.copy(listening = Listening(index = 1, wrong = WrongNote(index = 1, midi = 69)))
@@ -1107,7 +1121,7 @@ class FluteScreenTest {
     @Test
     fun the_note_heard_now_shows_live_under_the_waited_step_and_dots_while_nothing_is_heard() {
         needsDevice()
-        show(FluteUiState(tune = twoNotes, marks = mapOf(0 to StepMark.FIRST_TRY), listening = Listening(index = 1)))
+        show(FluteUiState(score = score(twoNotes), marks = mapOf(0 to StepMark.FIRST_TRY), listening = Listening(index = 1)))
         val waited = compose.onNodeWithContentDescription("G4, 1 beat, play this one")
         val a = noteColor(69)
         val silent = marksRow(waited.captureToImage().toPixelMap())
@@ -1126,11 +1140,11 @@ class FluteScreenTest {
     @Test
     fun the_staff_keeps_the_note_just_played_in_view_before_the_lit_one() {
         // Thirty quarter notes, far more than the running staff shows at once, so the lit one lands mid-tune.
-        val tune = MutableList(30) { TuneNote(if (it % 2 == 0) 60 else 62, NoteLength.QUARTER) }
-        tune[18] = TuneNote(84, NoteLength.QUARTER) // C6: the note before the one just played
-        tune[19] = TuneNote(83, NoteLength.QUARTER) // B5: just played, with its star
-        tune[20] = TuneNote(81, NoteLength.QUARTER) // A5: waited on now
-        show(FluteUiState(tune = tune, marks = mapOf(19 to StepMark.FIRST_TRY), listening = Listening(index = 20)))
+        val tune = MutableList(30) { note(if (it % 2 == 0) 60 else 62, HoldLength.QUARTER) }
+        tune[18] = note(84, HoldLength.QUARTER) // C6: the note before the one just played
+        tune[19] = note(83, HoldLength.QUARTER) // B5: just played, with its star
+        tune[20] = note(81, HoldLength.QUARTER) // A5: waited on now
+        show(FluteUiState(score = score(tune), marks = mapOf(19 to StepMark.FIRST_TRY), listening = Listening(index = 20)))
         val line = hasAnyAncestor(hasContentDescription("Your tune, 30 notes"))
         assertWhollyShown(hasContentDescription("B5, 1 beat, got it") and line)
         assertWhollyShown(hasContentDescription("A5, 1 beat, play this one") and line)
@@ -1152,14 +1166,14 @@ class FluteScreenTest {
 
     @Test
     fun the_advice_line_speaks_only_while_the_sound_is_unclear() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)))
         compose.onNodeWithText("🎵 Play one long, clear note").assertIsDisplayed()
         state.value = state.value.copy(listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR))
         compose.onNodeWithText("📱 Come closer to the phone").assertIsDisplayed()
         state.value = state.value.copy(listening = Listening(index = 0))
         compose.onNodeWithText("📱 Come closer to the phone").assertDoesNotExist()
         compose.onNodeWithText("🎵 Play one long, clear note").assertDoesNotExist()
-        state.value = FluteUiState(tune = twoNotes, playing = Playing(0))
+        state.value = FluteUiState(score = score(twoNotes), playing = Playing(0))
         compose.onNodeWithText("🎵 Play one long, clear note").assertDoesNotExist()
     }
 
@@ -1180,7 +1194,7 @@ class FluteScreenTest {
     @Test
     fun the_faded_knob_and_book_keep_their_whole_shadow_while_the_tune_runs() {
         needsDevice()
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         assertWholeShadowUnder(compose.onNodeWithContentDescription("Speed: Rabbit, tap to change"), 5.dp)
         assertWholeShadowUnder(compose.onNodeWithContentDescription("Tune: Lollipop, tap to change"), 5.dp)
     }
@@ -1196,19 +1210,19 @@ class FluteScreenTest {
 
     @Test
     fun the_knob_is_inert_while_the_tune_runs() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         val knob = compose.onNodeWithContentDescription("Speed: Rabbit, tap to change")
         knob.assertIsDisplayed()
         knob.assertIsNotEnabled()
         knob.performClick()
         assertEquals(0, speedOpens)
-        state.value = FluteUiState(tune = twoNotes)
+        state.value = FluteUiState(score = score(twoNotes))
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").assertIsEnabled()
     }
 
     @Test
     fun a_denied_microphone_shows_the_card_with_a_way_back() {
-        show(FluteUiState(tune = twoNotes, micDenied = true))
+        show(FluteUiState(score = score(twoNotes), micDenied = true))
         compose.onNodeWithText("Can I listen?").assertIsDisplayed()
         compose.onNodeWithText("Yes").assertIsDisplayed()
         // Settings leaves the app, so it waits until the phone will not ask again.
@@ -1231,7 +1245,7 @@ class FluteScreenTest {
 
     @Test
     fun croatian_mic_card() {
-        show(FluteUiState(tune = twoNotes, micDenied = true, micBlocked = true), Locale("hr"))
+        show(FluteUiState(score = score(twoNotes), micDenied = true, micBlocked = true), Locale("hr"))
         compose.onNodeWithText("Smijem li slušati?").assertIsDisplayed()
         compose.onNodeWithText("Da").assertIsDisplayed()
         compose.onNodeWithText("Postavke").assertIsDisplayed()
@@ -1242,10 +1256,10 @@ class FluteScreenTest {
 
     @Test
     fun listening_asks_for_the_first_note_until_one_is_judged() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         compose.onNodeWithText("🪈 Play C4").assertIsDisplayed()
         compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist()
-        state.value = FluteUiState(tune = twoNotes, listening = Listening(index = 1), marks = mapOf(0 to StepMark.FIRST_TRY))
+        state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 1), marks = mapOf(0 to StepMark.FIRST_TRY))
         compose.onNodeWithText("🪈 Play C4").assertDoesNotExist()
         compose.onNodeWithText("🪈 Play G4").assertDoesNotExist()
     }
@@ -1256,7 +1270,7 @@ class FluteScreenTest {
      */
     @Test
     fun a_wrong_note_brings_the_wanted_notes_fingering() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0, wrong = WrongNote(0, 64))))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, wrong = WrongNote(0, 64))))
         val fingering = compose.onNodeWithContentDescription("Fingering for C4").assertIsDisplayed().getBoundsInRoot()
         compose.onNodeWithText("👀 Check your fingers").assertIsDisplayed()
         compose.onNodeWithText("🪈 Play C4").assertDoesNotExist()
@@ -1266,14 +1280,14 @@ class FluteScreenTest {
         assertTrue("the fingering $fingering stands under the staff $staff", fingering.top >= staff.bottom)
         assertTrue("the line $line stands under the fingering $fingering and over Stop $stop", line.top >= fingering.bottom && line.bottom <= stop.top)
         assertTrue("the fingering is ${fingering.width} wide", fingering.width > 300.dp)
-        state.value = FluteUiState(tune = twoNotes, listening = Listening(index = 1), marks = mapOf(0 to StepMark.RETRY))
+        state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 1), marks = mapOf(0 to StepMark.RETRY))
         compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist()
         compose.onNodeWithText("👀 Check your fingers").assertDoesNotExist()
     }
 
     @Test
     fun playing_the_tune_back_asks_for_nothing() {
-        show(FluteUiState(tune = twoNotes, playing = Playing(0)))
+        show(FluteUiState(score = score(twoNotes), playing = Playing(0)))
         compose.onNodeWithText("🪈 Play C4").assertDoesNotExist()
         compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist()
     }
@@ -1281,42 +1295,42 @@ class FluteScreenTest {
     /** A note cut short: the line asks to hold it longer, and no fingering shows, the fingers were right (2026-11-11). */
     @Test
     fun a_note_cut_short_asks_to_hold_it_longer_with_no_fingering() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0, walk = Walk(0, 0, Walk.Phase.SHORT))))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, walk = Walk(0, Duration(0), Walk.Phase.SHORT))))
         compose.onNodeWithText("⏳ Too short, hold longer").assertIsDisplayed()
         compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist()
         compose.onNodeWithText("🪈 Play C4").assertDoesNotExist()
-        state.value = FluteUiState(tune = twoNotes, listening = Listening(index = 0, walk = Walk(0, 0, Walk.Phase.SOUNDING)))
+        state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, walk = Walk(0, Duration(0), Walk.Phase.SOUNDING)))
         compose.onNodeWithText("⏳ Too short, hold longer").assertDoesNotExist()
     }
 
     @Test
     fun the_listening_room_speaks_croatian() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)), Locale("hr"))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)), Locale("hr"))
         compose.onNodeWithText("🪈 Odsviraj c1").assertIsDisplayed()
-        state.value = FluteUiState(tune = twoNotes, listening = Listening(index = 0, wrong = WrongNote(0, 64)))
+        state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, wrong = WrongNote(0, 64)))
         compose.onNodeWithContentDescription("Grif za c1").assertIsDisplayed()
         compose.onNodeWithText("👀 Provjeri prste").assertIsDisplayed()
-        state.value = FluteUiState(tune = twoNotes, listening = Listening(index = 0, walk = Walk(0, 0, Walk.Phase.SHORT)))
+        state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, walk = Walk(0, Duration(0), Walk.Phase.SHORT)))
         compose.onNodeWithText("⏳ Prekratko, drži dulje").assertIsDisplayed()
     }
 
     /** The guess says maybe (2026-11-13): out of air for a note that faded. A note blown high has the tuner's words, and no fingering: the fingers were right (2026-11-14). */
     @Test
     fun the_why_lines_say_maybe_in_both_languages() {
-        val faded = Listening(index = 0, walk = Walk(0, 0, Walk.Phase.SHORT), faded = true)
+        val faded = Listening(index = 0, walk = Walk(0, Duration(0), Walk.Phase.SHORT), faded = true)
         val high = Listening(index = 0, pitch = Pitch.HIGH)
-        show(FluteUiState(tune = twoNotes, listening = faded))
+        show(FluteUiState(score = score(twoNotes), listening = faded))
         compose.onNodeWithText("😮‍💨 Maybe out of air? Big breath first").assertIsDisplayed()
-        state.value = FluteUiState(tune = twoNotes, listening = high)
+        state.value = FluteUiState(score = score(twoNotes), listening = high)
         compose.onNodeWithText("⬇️ A little lower").assertIsDisplayed()
         compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist() // the fingers were right
     }
 
     @Test
     fun the_why_lines_speak_croatian() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0, walk = Walk(0, 0, Walk.Phase.SHORT), faded = true)), Locale("hr"))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, walk = Walk(0, Duration(0), Walk.Phase.SHORT), faded = true)), Locale("hr"))
         compose.onNodeWithText("😮‍💨 Možda nema zraka? Udahni").assertIsDisplayed()
-        state.value = FluteUiState(tune = twoNotes, listening = Listening(index = 0, pitch = Pitch.HIGH))
+        state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, pitch = Pitch.HIGH))
         compose.onNodeWithText("⬇️ Malo niže").assertIsDisplayed()
     }
 
@@ -1324,8 +1338,8 @@ class FluteScreenTest {
 
     @Test
     fun a_note_blown_high_or_low_has_the_tuners_words_and_no_fingering() {
-        val sounding = Walk(0, 0, Walk.Phase.SOUNDING)
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0, heardNow = 60, pitch = Pitch.HIGH, walk = sounding)))
+        val sounding = Walk(0, Duration(0), Walk.Phase.SOUNDING)
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, heardNow = 60, pitch = Pitch.HIGH, walk = sounding)))
         compose.onNodeWithText("⬇️ A little lower").assertIsDisplayed()
         compose.onNodeWithContentDescription("Fingering", substring = true).assertDoesNotExist()
         state.value = state.value.copy(listening = Listening(index = 0, heardNow = 60, pitch = Pitch.LOW, walk = sounding))
@@ -1334,8 +1348,8 @@ class FluteScreenTest {
 
     @Test
     fun the_marks_say_what_each_note_was() {
-        val three = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(67, NoteLength.QUARTER), TuneNote(69, NoteLength.QUARTER))
-        show(FluteUiState(tune = three, marks = mapOf(0 to StepMark.HIGH, 1 to StepMark.LOW, 2 to StepMark.SHORT)))
+        val three = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER), note(69, HoldLength.QUARTER))
+        show(FluteUiState(score = score(three), marks = mapOf(0 to StepMark.HIGH, 1 to StepMark.LOW, 2 to StepMark.SHORT)))
         compose.onNodeWithContentDescription("C4, 1 beat, too high").assertExists()
         compose.onNodeWithContentDescription("G4, 1 beat, too low").assertExists()
         compose.onNodeWithContentDescription("A4, 1 beat, let go too early").assertExists()
@@ -1344,7 +1358,7 @@ class FluteScreenTest {
     @Test
     fun an_ended_run_says_how_its_speed_was_and_waits_for_the_pill() {
         val slower = Listening(index = 1, finishing = true, pace = Pace(bpm = 64, pairs = 7, knobBpm = 100, speaks = true))
-        show(FluteUiState(tune = twoNotes, listening = slower, marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY)))
+        show(FluteUiState(score = score(twoNotes), listening = slower, marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY)))
         compose.onNodeWithText("🐢 Slower than the 🐇").assertIsDisplayed()
         compose.onNodeWithText("Stop").assertIsDisplayed()
         compose.onNodeWithContentDescription("play this one", substring = true).assertDoesNotExist()
@@ -1356,39 +1370,39 @@ class FluteScreenTest {
 
     @Test
     fun a_note_held_too_long_shows_the_hand() {
-        show(FluteUiState(tune = twoNotes, marks = mapOf(0 to StepMark.LONG)))
+        show(FluteUiState(score = score(twoNotes), marks = mapOf(0 to StepMark.LONG)))
         compose.onNodeWithContentDescription("C4, 1 beat, held too long").assertExists()
-        compose.runOnIdle { state.value = FluteUiState(tune = twoNotes, listening = Listening(index = 1, remark = StepMark.LONG), marks = mapOf(0 to StepMark.LONG)) }
+        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 1, remark = StepMark.LONG), marks = mapOf(0 to StepMark.LONG)) }
         compose.onNodeWithText("✋ Too long, let go sooner").assertIsDisplayed()
     }
 
     @Test
     fun a_note_held_too_long_says_so_in_croatian() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 1, remark = StepMark.LONG), marks = mapOf(0 to StepMark.LONG)), Locale("hr"))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, remark = StepMark.LONG), marks = mapOf(0 to StepMark.LONG)), Locale("hr"))
         compose.onNodeWithText("✋ Predugo, pusti ranije").assertIsDisplayed()
         compose.onNodeWithContentDescription("c1, 1 doba, predugo").assertExists()
     }
 
     // ---- Legato (2026-11-16): the slur, a joined note's words, ✂️ ----
 
-    private val slurred = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(62, NoteLength.QUARTER, joined = true), TuneNote(64, NoteLength.QUARTER))
+    private val slurred = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER, joined = true), note(64, HoldLength.QUARTER))
 
     @Test
     fun a_joined_note_is_described_as_joined() {
-        show(FluteUiState(tune = slurred))
+        show(FluteUiState(score = score(slurred)))
         compose.onNodeWithContentDescription("D4, 1 beat, joined to the note before").assertExists()
         compose.onNodeWithContentDescription("E4, 1 beat").assertExists()
     }
 
     @Test
     fun a_tongued_mark_is_described() {
-        show(FluteUiState(tune = slurred, marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.TONGUED)))
+        show(FluteUiState(score = score(slurred), marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.TONGUED)))
         compose.onNodeWithContentDescription("D4, 1 beat, joined to the note before, tongued, not joined").assertExists()
     }
 
     @Test
     fun a_joined_note_is_described_in_croatian() {
-        show(FluteUiState(tune = slurred, marks = mapOf(1 to StepMark.TONGUED)), locale = Locale("hr"))
+        show(FluteUiState(score = score(slurred), marks = mapOf(1 to StepMark.TONGUED)), locale = Locale("hr"))
         compose.onNodeWithContentDescription(", spojeno s notom prije, jezikom, nije spojeno", substring = true).assertExists()
     }
 
@@ -1406,7 +1420,7 @@ class FluteScreenTest {
     @Test
     fun slurs_and_the_waiting_arc_are_drawn() {
         needsDevice()
-        show(FluteUiState(tune = slurred))
+        show(FluteUiState(score = score(slurred)))
         val row = compose.onNodeWithContentDescription("Your tune, 3 notes").captureToImage().toPixelMap()
         // The first head stands NOTES_START - NOTES_CLIP + HEAD_X into the row, a beat (29 dp) apart; c¹ at 165, d¹ at 156.
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
@@ -1427,9 +1441,9 @@ class FluteScreenTest {
         needsDevice()
         // Twelve quarters, then e joined to f: the pair starts 383 dp into the row, past a phone's width, so the staff
         // scrolls to show it. The slur's layer is moved by the row's scroll and not drawn again: it must move with it.
-        val tune = List(12) { TuneNote(60, NoteLength.QUARTER) } +
-            TuneNote(64, NoteLength.QUARTER) + TuneNote(65, NoteLength.QUARTER, joined = true)
-        show(FluteUiState(tune = tune))
+        val tune = List(12) { note(60, HoldLength.QUARTER) } +
+            note(64, HoldLength.QUARTER) + note(65, HoldLength.QUARTER, joined = true)
+        show(FluteUiState(score = score(tune)))
         compose.waitForIdle()
         val rowNode = compose.onNodeWithContentDescription("Your tune, 14 notes")
         val rowLeft = rowNode.getBoundsInRoot().left
@@ -1452,19 +1466,19 @@ class FluteScreenTest {
     fun the_join_key_is_faded_with_nothing_to_join_and_selected_while_a_join_waits() {
         show(FluteUiState())
         compose.onNodeWithContentDescription("Join to the next note").assertIsNotEnabled()
-        state.value = state.value.copy(tune = listOf(TuneNote(60, NoteLength.QUARTER)))
+        state.value = state.value.copy(score = score(listOf(note(60, HoldLength.QUARTER))))
         // No "not selected" for a screen reader while no join waits: the key says selected only while one does.
         compose.onNodeWithContentDescription("Join to the next note").assertIsEnabled()
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
         state.value = state.value.copy(joinWaiting = true)
         compose.onNodeWithContentDescription("Join to the next note").assertIsSelected()
-        state.value = state.value.copy(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneRest(NoteLength.QUARTER)), joinWaiting = false)
+        state.value = state.value.copy(score = score(listOf(note(60, HoldLength.QUARTER), rest(HoldLength.QUARTER))), joinWaiting = false)
         compose.onNodeWithContentDescription("Join to the next note").assertIsNotEnabled()
     }
 
     @Test
     fun tapping_the_join_key_reports_it() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
         compose.onNodeWithContentDescription("Join to the next note").performTouchInput { down(center) }
         assertEquals("on the finger going down", 1, joins)
         compose.onNodeWithContentDescription("Join to the next note").performTouchInput { up() }
@@ -1474,7 +1488,7 @@ class FluteScreenTest {
 
     @Test
     fun the_join_key_is_named_for_a_screen_reader_in_croatian() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))), Locale("hr"))
         compose.onNodeWithContentDescription("Spoji sa sljedećom notom").assertExists()
     }
 
@@ -1566,7 +1580,7 @@ class FluteScreenTest {
     @Test
     fun a_held_signed_note_lights_its_white_key() {
         // The final review of 2026-11-17: E's key wrote an E♭ and is held; it is E's key that is down, not none.
-        show(FluteUiState(tune = listOf(TuneNote(63, NoteLength.EIGHTH)), held = Held(63, index = 0, key = 2)))
+        show(FluteUiState(score = score(listOf(note(63, HoldLength.EIGHTH))), held = Held(63, index = 0, key = 2)))
         val e = compose.onNodeWithText("E4", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val d = compose.onNodeWithText("D4", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue("E's key should be down for its E♭: its name sits lower than D's ($e, $d)", (e.top - d.top).value > 2f)
@@ -1576,7 +1590,7 @@ class FluteScreenTest {
     fun a_key_held_while_the_sign_waits_is_not_faded() {
         needsDevice()
         // D is held when ♯♭ is tapped: it still sounds, so it is drawn whole; A, not held, fades.
-        show(FluteUiState(tune = listOf(TuneNote(62, NoteLength.EIGHTH)), held = Held(62, index = 0), signWaiting = true))
+        show(FluteUiState(score = score(listOf(note(62, HoldLength.EIGHTH))), held = Held(62, index = 0), signWaiting = true))
         fun fill(name: String): Color = compose.onNodeWithContentDescription(name).captureToImage().toPixelMap()
             .let { it[(it.width * 0.14f).toInt(), it.height / 2] }
         assertTrue("held D should be whole, is ${fill("D4")}", fill("D4").near(noteColor(62)))
@@ -1603,24 +1617,24 @@ class FluteScreenTest {
 
     // ---- Sharps and flats on the staff (2026-11-16) ----
 
-    private val signed = listOf(TuneNote(66, NoteLength.QUARTER), TuneNote(65, NoteLength.QUARTER), TuneNote(67, NoteLength.QUARTER))
+    private val signed = listOf(note(66, HoldLength.QUARTER), note(65, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
 
     @Test
     fun a_black_note_is_named_with_its_sign() {
-        show(FluteUiState(tune = signed))
+        show(FluteUiState(score = score(signed)))
         compose.onNodeWithContentDescription("F♯4, 1 beat").assertExists()
         compose.onNodeWithContentDescription("F4, 1 beat").assertExists() // a natural adds nothing to the name
     }
 
     @Test
     fun a_black_note_is_named_with_its_sign_in_croatian() {
-        show(FluteUiState(tune = signed), Locale("hr"))
+        show(FluteUiState(score = score(signed)), Locale("hr"))
         compose.onNodeWithContentDescription("fis1, 1 doba").assertExists()
     }
 
     @Test
     fun a_signed_step_is_ten_dp_wider() {
-        show(FluteUiState(tune = signed))
+        show(FluteUiState(score = score(signed)))
         val sharp = compose.onNodeWithContentDescription("F♯4, 1 beat").getBoundsInRoot()
         val natural = compose.onNodeWithContentDescription("F4, 1 beat").getBoundsInRoot()
         val plain = compose.onNodeWithContentDescription("G4, 1 beat").getBoundsInRoot()
@@ -1655,7 +1669,7 @@ class FluteScreenTest {
     @Test
     fun the_signs_are_drawn_before_their_heads() {
         needsDevice()
-        show(FluteUiState(tune = signed))
+        show(FluteUiState(score = score(signed)))
         val f = StaffGeometry.yOf(StaffNotes.positionOf(65))
         assertTrue("the sharp", signInk(compose.onNodeWithContentDescription("F♯4, 1 beat").captureToImage().toPixelMap(), 13f, f) > 0)
         assertTrue("the natural", signInk(compose.onNodeWithContentDescription("F4, 1 beat").captureToImage().toPixelMap(), 13f, f) > 0)
@@ -1679,7 +1693,7 @@ class FluteScreenTest {
     @Test
     fun the_staffs_symbols_are_in_the_night_ink() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneNote(66, NoteLength.EIGHTH), TuneRest(NoteLength.QUARTER), TuneNote(65, NoteLength.HALF))), dark = true)
+        show(FluteUiState(score = score(listOf(note(66, HoldLength.EIGHTH), rest(HoldLength.QUARTER), note(65, HoldLength.HALF)))), dark = true)
         val row = tuneRow()
         val room = roomOf(row)
         val d = compose.density
@@ -1708,7 +1722,7 @@ class FluteScreenTest {
     @Test
     fun a_filled_head_is_its_letters_colour_an_open_heads_hollow_too_and_the_stem_ink() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneNote(67, NoteLength.QUARTER), TuneNote(67, NoteLength.HALF))))
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.QUARTER), note(67, HoldLength.HALF)))))
         val row = tuneRow()
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
         val y = StaffGeometry.yOf(StaffNotes.positionOf(67)) + roomOf(row)
@@ -1722,7 +1736,7 @@ class FluteScreenTest {
     @Test
     fun a_lit_e_keeps_its_ink_edge() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneNote(64, NoteLength.QUARTER)), selected = 0))
+        show(FluteUiState(score = score(listOf(note(64, HoldLength.QUARTER))), selected = 0))
         val row = tuneRow()
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
         val y = StaffGeometry.yOf(StaffNotes.positionOf(64)) + roomOf(row)
@@ -1746,7 +1760,7 @@ class FluteScreenTest {
     @Test
     fun at_night_a_chosen_half_e_keeps_dark_ink_on_its_disc() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneNote(64, NoteLength.HALF)), selected = 0), dark = true)
+        show(FluteUiState(score = score(listOf(note(64, HoldLength.HALF))), selected = 0), dark = true)
         val row = tuneRow()
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
         val y = StaffGeometry.yOf(StaffNotes.positionOf(64)) + roomOf(row) - 3f // over the staff line through E
@@ -1757,7 +1771,7 @@ class FluteScreenTest {
     @Test
     fun at_night_a_chosen_rest_keeps_dark_ink_on_its_disc() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneRest(NoteLength.QUARTER)), selected = 0), dark = true)
+        show(FluteUiState(score = score(listOf(rest(HoldLength.QUARTER))), selected = 0), dark = true)
         val row = tuneRow()
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
         val room = roomOf(row)
@@ -1774,7 +1788,7 @@ class FluteScreenTest {
     @Test
     fun the_half_notes_hollow_is_all_colour() {
         needsDevice()
-        show(FluteUiState(tune = listOf(TuneNote(64, NoteLength.HALF))))
+        show(FluteUiState(score = score(listOf(note(64, HoldLength.HALF)))))
         val row = tuneRow()
         val d = compose.density
         val cx = with(d) { (StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X).dp.toPx() }
@@ -1792,15 +1806,15 @@ class FluteScreenTest {
 
     // ---- The staff's room for a tune above c³ (2026-11-18) ----
 
-    private val upToC7 = listOf(TuneNote(72, NoteLength.QUARTER), TuneNote(96, NoteLength.QUARTER))
+    private val upToC7 = listOf(note(72, HoldLength.QUARTER), note(96, HoldLength.QUARTER))
 
     @Test
     fun a_tune_up_to_c4_leaves_the_keys_where_they_stand() {
-        show(FluteUiState(tune = twoNotes))
+        show(FluteUiState(score = score(twoNotes)))
         val staff = compose.onNodeWithContentDescription("Your tune, 2 notes").getBoundsInRoot()
         val keys = compose.onNodeWithContentDescription("Flute keys").getBoundsInRoot()
         val play = compose.onNodeWithText("Play").getBoundsInRoot()
-        state.value = FluteUiState(tune = upToC7)
+        state.value = FluteUiState(score = score(upToC7))
         val high = compose.onNodeWithContentDescription("Your tune, 2 notes").getBoundsInRoot()
         assertTrue("the staff's box keeps its height: $staff, $high", abs((high.height - staff.height).value) <= 0.5f && abs((high.top - staff.top).value) <= 0.5f)
         assertEquals(keys, compose.onNodeWithContentDescription("Flute keys").getBoundsInRoot())
@@ -1820,12 +1834,12 @@ class FluteScreenTest {
 
     /** On a [tab] that tall the staff's box is [box], whatever the tune, and the keys and Play never move under it. */
     private fun assertTheBoxStands(tab: Dp, box: Dp) {
-        show(FluteUiState(tune = twoNotes), height = tab)
+        show(FluteUiState(score = score(twoNotes)), height = tab)
         val staff = compose.onNodeWithContentDescription("Your tune, 2 notes").getUnclippedBoundsInRoot()
         val keys = compose.onNodeWithContentDescription("Flute keys").getUnclippedBoundsInRoot()
         val play = compose.onNodeWithText("Play").getUnclippedBoundsInRoot()
         assertTrue("the staff's box is ${staff.height}, expected $box", abs((staff.height - box).value) <= 1f)
-        state.value = FluteUiState(tune = upToC7)
+        state.value = FluteUiState(score = score(upToC7))
         val high = compose.onNodeWithContentDescription("Your tune, 2 notes").getUnclippedBoundsInRoot()
         assertTrue("with a tune up to c4 the box is ${high.height}, expected $box", abs((high.height - box).value) <= 1f)
         assertEquals(keys, compose.onNodeWithContentDescription("Flute keys").getUnclippedBoundsInRoot())
@@ -1834,13 +1848,13 @@ class FluteScreenTest {
 
     @Test
     fun a_tune_up_to_c4_keeps_the_listening_room_while_it_runs() {
-        show(FluteUiState(tune = twoNotes, listening = Listening(index = 0)), height = 653.dp)
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)), height = 653.dp)
         val ordinary = compose.onNodeWithContentDescription("Your tune, 2 notes").getUnclippedBoundsInRoot()
         val stop = compose.onNodeWithText("Stop").getBoundsInRoot()
         val animal = compose.onNodeWithTag(WALKING_ANIMAL_TAG).getUnclippedBoundsInRoot()
         val animalY = (animal.top + animal.bottom) / 2 - ordinary.top
         assertTrue("over a tune up to c3 the animal walks at 27 as before, was $animalY", abs((animalY - 27.dp).value) <= 1f)
-        state.value = FluteUiState(tune = upToC7, listening = Listening(index = 0))
+        state.value = FluteUiState(score = score(upToC7), listening = Listening(index = 0))
         val high = compose.onNodeWithContentDescription("Your tune, 2 notes").getUnclippedBoundsInRoot()
         assertTrue("a tune up to c4 runs ${high.height} tall, no taller than ${ordinary.height}", high.height <= ordinary.height + 1.dp)
         assertTrue("Stop stays where it was", abs((compose.onNodeWithText("Stop").getBoundsInRoot().top - stop.top).value) <= 1f)
@@ -1951,14 +1965,14 @@ class FluteScreenTest {
 
     @Test
     fun a_tap_on_a_step_chooses_it() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(64, NoteLength.HALF))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(64, HoldLength.HALF)))))
         compose.onNodeWithContentDescription("E4, 2 beats").performClick()
         assertEquals(listOf(1), stepTaps)
     }
 
     @Test
     fun the_chosen_step_is_selected_and_the_sponge_says_so() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(64, NoteLength.HALF)), selected = 1))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(64, HoldLength.HALF))), selected = 1))
         compose.onNodeWithContentDescription("E4, 2 beats").assertIsSelected()
         // Unchosen steps say nothing about it, or a screen reader says "not selected" on every one.
         compose.onNodeWithContentDescription("C4, 1 beat").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
@@ -1968,7 +1982,7 @@ class FluteScreenTest {
 
     @Test
     fun holding_erase_with_a_chosen_note_erases_once() {
-        show(FluteUiState(tune = List(6) { TuneNote(60 + it, NoteLength.QUARTER) }, selected = 2))
+        show(FluteUiState(score = score(List(6) { note(60 + it, HoldLength.QUARTER) }), selected = 2))
         compose.onNodeWithContentDescription("Erase the chosen note").assertExists()
         // Found by either name: the first erase lets the choice go and the key is renamed under the finger.
         val sponge = compose.onNode(hasContentDescription("Erase the", substring = true))
@@ -1990,7 +2004,7 @@ class FluteScreenTest {
 
     @Test
     fun a_breath_can_be_chosen_and_shows_it() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneBreath, TuneNote(64, NoteLength.HALF))))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), Breath, note(64, HoldLength.HALF)))))
         compose.onNodeWithContentDescription("Breathe here").performClick()
         assertEquals(listOf(1), stepTaps)
         state.value = state.value.copy(selected = 1)
@@ -1999,15 +2013,15 @@ class FluteScreenTest {
 
     @Test
     fun steps_cannot_be_chosen_while_the_tune_runs() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(64, NoteLength.HALF)), playing = Playing(0)))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(64, HoldLength.HALF))), playing = Playing(0)))
         compose.onNodeWithContentDescription("E4, 2 beats").performClick()
         assertTrue(stepTaps.isEmpty())
     }
 
     @Test
     fun choosing_and_changing_a_step_does_not_scroll_the_staff() {
-        val tune = List(24) { TuneNote(if (it == 3) 76 else 60, NoteLength.QUARTER) } // E5 is the fourth step
-        show(FluteUiState(tune = tune))
+        val tune = List(24) { note(if (it == 3) 76 else 60, HoldLength.QUARTER) } // E5 is the fourth step
+        show(FluteUiState(score = score(tune)))
         compose.onNodeWithContentDescription("Your tune, 24 notes").performTouchInput { swipeRight() } // back to the start
         compose.waitForIdle()
         val before = compose.onNodeWithContentDescription("E5, 1 beat").getBoundsInRoot().left
@@ -2020,8 +2034,8 @@ class FluteScreenTest {
 
     @Test
     fun a_step_let_go_leaves_the_staff_where_it_is_until_a_key_writes_at_the_end() {
-        val tune = List(24) { TuneNote(if (it == 3) 76 else 60, NoteLength.QUARTER) } // E5 is the fourth step
-        show(FluteUiState(tune = tune))
+        val tune = List(24) { note(if (it == 3) 76 else 60, HoldLength.QUARTER) } // E5 is the fourth step
+        show(FluteUiState(score = score(tune)))
         compose.onNodeWithContentDescription("Your tune, 24 notes").performTouchInput { swipeRight() } // back to the start
         compose.waitForIdle()
         fun e5() = compose.onNodeWithContentDescription("E5, 1 beat").getBoundsInRoot().left
@@ -2033,18 +2047,18 @@ class FluteScreenTest {
         assertEquals("let go", before, e5())
         state.value = state.value.copy(selected = 5)
         compose.waitForIdle()
-        state.value = state.value.copy(tune = tune.filterIndexed { index, _ -> index != 5 }, selected = null) // 🧽 on it
+        state.value = state.value.copy(score = score(tune.filterIndexed { index, _ -> index != 5 }), selected = null) // 🧽 on it
         compose.waitForIdle()
         assertEquals("erased", before, e5())
         // The next key writes at the end, and the staff follows it there again.
-        state.value = state.value.copy(tune = state.value.tune + TuneNote(67, NoteLength.EIGHTH), held = Held(67, index = 23))
+        state.value = state.value.copy(score = score(state.value.tune + note(67, HoldLength.EIGHTH)), held = Held(67, index = 23))
         compose.waitForIdle()
         compose.onNodeWithContentDescription("G4, half a beat").assertIsDisplayed()
     }
 
     @Test
     fun a_tap_beside_the_notes_lets_the_chosen_step_go() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(64, NoteLength.HALF)), selected = 1))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(64, HoldLength.HALF))), selected = 1))
         compose.onNodeWithContentDescription("Your tune, 2 notes").performTouchInput { click(Offset(width - 4f, height / 2f)) }
         assertEquals(1, stageTaps)
         compose.onNodeWithContentDescription("E4, 2 beats").performClick()
@@ -2054,7 +2068,7 @@ class FluteScreenTest {
 
     @Test
     fun the_stage_takes_no_tap_while_the_tune_runs() {
-        show(FluteUiState(tune = listOf(TuneNote(60, NoteLength.QUARTER), TuneNote(64, NoteLength.HALF)), playing = Playing(0)))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(64, HoldLength.HALF))), playing = Playing(0)))
         compose.onNodeWithContentDescription("Your tune, 2 notes").performTouchInput { click(Offset(width - 4f, height / 2f)) }
         assertEquals(0, stageTaps)
     }
@@ -2070,7 +2084,7 @@ class FluteScreenTest {
             LocaleProvider(Locale.ENGLISH) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = fontScale.value)) {
                     FluteContent(
-                        state = FluteUiState(tune = listOf(TuneRest(NoteLength.QUARTER))),
+                        state = FluteUiState(score = score(listOf(rest(HoldLength.QUARTER)))),
                         metronome = MetronomeUiState(),
                         actions = FluteActions(),
                     )

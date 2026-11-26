@@ -3,9 +3,12 @@
 
 package hr.bertlab.fluteassistant.domain.flute
 
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.TestTunes.j
 import hr.bertlab.fluteassistant.domain.flute.TestTunes.q
 import hr.bertlab.fluteassistant.domain.listen.TestFrames
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.rest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -19,8 +22,8 @@ class TuneCheckTest {
 
     @Test
     fun `waits on the first note, skipping rests and breaths, and on nothing in a tune without notes`() {
-        assertEquals(2, TuneCheck(listOf(TuneRest(NoteLength.QUARTER), TuneBreath, q(60), q(62))).index)
-        val nothing = TuneCheck(listOf(TuneRest(NoteLength.QUARTER), TuneBreath))
+        assertEquals(2, TuneCheck(listOf(rest(HoldLength.QUARTER), Breath, q(60), q(62))).index)
+        val nothing = TuneCheck(listOf(rest(HoldLength.QUARTER), Breath))
         assertNull(nothing.index)
         assertTrue(nothing.isDone)
     }
@@ -123,7 +126,7 @@ class TuneCheckTest {
 
     @Test
     fun `the last note judged right finishes the check and skips trailing rests`() {
-        val check = TuneCheck(listOf(q(60), TuneRest(NoteLength.QUARTER), q(62), TuneBreath))
+        val check = TuneCheck(listOf(q(60), rest(HoldLength.QUARTER), q(62), Breath))
         check.judge(60, fresh = true)
         check.earn()
         assertEquals(2, check.index)

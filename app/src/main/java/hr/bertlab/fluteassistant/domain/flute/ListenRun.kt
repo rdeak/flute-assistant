@@ -13,6 +13,15 @@ import hr.bertlab.fluteassistant.domain.listen.countRule
 import hr.bertlab.fluteassistant.domain.listen.flagRule
 import hr.bertlab.fluteassistant.domain.listen.numberRule
 import hr.bertlab.fluteassistant.domain.metronome.tempoBand
+import hr.bertlab.fluteassistant.domain.perform.PlayStep
+import hr.bertlab.fluteassistant.domain.perform.Playback
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Silence
+import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.sum
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -69,7 +78,7 @@ class ListenRun(private val setup: Setup) {
      * one and gives the same value to the run and to the session's recorder, so a session writes down what ran.
      */
     data class Setup(
-        val tune: List<TuneItem>,
+        val tune: List<LineItem>,
         val pulse: Pulse,
         val rules: NoteOnsetTracker.Rules = NoteOnsetTracker.Rules(),
         val floor: Float? = null,
@@ -303,10 +312,10 @@ class ListenRun(private val setup: Setup) {
     /** Frames since the last note was counted while its sound goes on. */
     private var framesFinishing = 0
     /**
-     * Each step's clicks after its start, in half beats, where Play puts them; for notes heard as one (a tie, an octave
+     * Each step's clicks after its start, where Play puts them; for notes heard as one (a tie, an octave
      * slur), the head has every click of them all, each counted from the head's start, a later note's own first click too.
      */
-    private val clicks: Map<Int, List<Int>> = Tune.playSteps(tune, pulse).associateBy { it.index }.let { steps ->
+    private val clicks: Map<Int, List<Duration>> = Playback.steps(tune, pulse).associateBy { it.index }.let { steps ->
         steps.mapValues { (head, _) -> clicksFrom(head, steps) }
     }
     /** The run's own clock: the frames' lengths added up, in ms. */
@@ -327,11 +336,11 @@ class ListenRun(private val setup: Setup) {
     private var pace: Pace? = null
 
     // A rest that opens the tune is walked from the start, as Play plays it.
-    var listening = Listening(index = check.index, walk = restFrom(0)?.let { Walk(it, 0, Walk.Phase.REST) })
+    var listening = Listening(index = check.index, walk = restFrom(0)?.let { Walk(it, Duration.ZERO, Walk.Phase.REST) })
         private set
 
-    /** Where the animal stands: its step and the sixteenth into it. */
-    private val place get() = listening.animalIndex to listening.animalSixteenth
+    /** Where the animal stands: its step and how far into it. */
+    private val place get() = listening.animalIndex to listening.animalAt
 
     /** What each judged step earned so far, by its index in the tune. */
     val marks: Map<Int, StepMark> get() = check.marks
@@ -446,7 +455,7 @@ class ListenRun(private val setup: Setup) {
     }
 
     /** The step of the next note written after the step at [head] and the notes heard as one with it; null when none. */
-    private fun noteAfter(head: Int): Int? = (lastOf(head) + 1 until tune.size).firstOrNull { tune[it] is TuneNote }
+    private fun noteAfter(head: Int): Int? = (lastOf(head) + 1 until tune.size).firstOrNull { tune[it] is Sounding }
 
     /**
      * A new note began ([onset]) on [frame], as the tracker's [result] has it (where it locked, how many frames ago it
@@ -468,7 +477,7 @@ class ListenRun(private val setup: Setup) {
         }
         // A note written joined to another letter, found at once, that began after a gap or a stop as deep as a tongue
         // (since 2026-11-16): never after a wrong note, which already broke the join.
-        val tongued = run.slurCheck && verdict == Verdict.RIGHT && Joins.joinsOtherLetter(tune, waitedOn) &&
+        val tongued = run.slurCheck && verdict == Verdict.RIGHT && HeardAsOne.fromOtherLetter(tune, waitedOn) &&
             onset.fresh && (stopDrop == null || stopDrop >= run.slurStopDrop)
         when (verdict) {
             Verdict.RIGHT, Verdict.RETRY -> startWalk(frame, result, clean = verdict == Verdict.RIGHT, tongued, moves)
@@ -498,7 +507,7 @@ class ListenRun(private val setup: Setup) {
         starts[index] = Start(time.startMs, clean)
         time.lockCents = result.lockHz?.let { TuneCheck.centsFrom(it, noteAt(index)) }
         listening = listening.copy(
-            index = index, walk = Walk(index, 0, Walk.Phase.SOUNDING), wrong = null, heardNow = null, repeatHeld = false, faded = false,
+            index = index, walk = Walk(index, Duration.ZERO, Walk.Phase.SOUNDING), wrong = null, heardNow = null, repeatHeld = false, faded = false,
             tongued = tongued,
             pitch = time.lockCents?.let(::side), // the arrow starts where the note locked
         )
@@ -690,15 +699,15 @@ class ListenRun(private val setup: Setup) {
     /** The animal walks the rest at [index], which began at [startMs] on the run's clock: the beat the step before it ended on. */
     private fun walkRest(index: Int, startMs: Double) {
         time = WalkTime(startMs)
-        listening = listening.copy(walk = Walk(index, 0, Walk.Phase.REST))
+        listening = listening.copy(walk = Walk(index, Duration.ZERO, Walk.Phase.REST))
         stepTo(nowMs - startMs)
     }
 
     /** The rest the animal walks from step [index] on, breaths passed over; null when a note (or nothing) comes first, or rests are not walked. */
     private fun restFrom(index: Int): Int? {
         if (!run.walkRests) return null
-        val next = (index until tune.size).firstOrNull { tune[it] !is TuneBreath } ?: return null
-        return next.takeIf { tune[it] is TuneRest }
+        val next = (index until tune.size).firstOrNull { tune[it] != Breath } ?: return null
+        return next.takeIf { tune[it] is Silence }
     }
 
     /** The rest the animal walks after the step at [head] and the notes heard as one with it ([restFrom]); null when none. */
@@ -713,8 +722,8 @@ class ListenRun(private val setup: Setup) {
     /** The animal steps to the last click inside the note or rest walked that [since] has reached. */
     private fun stepTo(since: Double) {
         val walk = walked
-        val place = clicks[walk.index].orEmpty().lastOrNull { it * pulse.sixteenthMs <= since + EPSILON_MS } ?: 0
-        if (place > walk.sixteenth) listening = listening.copy(walk = walk.copy(sixteenth = place))
+        val place = clicks[walk.index].orEmpty().lastOrNull { pulse.ms(it) <= since + EPSILON_MS } ?: Duration.ZERO
+        if (place > walk.at) listening = listening.copy(walk = walk.copy(at = place))
     }
 
     /**
@@ -763,9 +772,9 @@ class ListenRun(private val setup: Setup) {
      */
     private fun measurePace(): Pace? {
         val beats = starts.entries.zipWithNext().filter { (_, second) -> second.value.clean }.mapNotNull { (first, second) ->
-            val sixteenths = (first.key until second.key).sumOf(::ownSixteenths)
+            val length = (first.key until second.key).map(::ownLength).sum()
             // Per click of the knob, the beat its bpm counts: a quarter in x/4, an eighth in x/8, a half in x/2.
-            if (sixteenths == 0) null else (second.value.ms - first.value.ms) / (sixteenths.toDouble() / pulse.sixteenthsPerClick)
+            if (length == Duration.ZERO) null else (second.value.ms - first.value.ms) / (length.quarters / pulse.click.quarters)
         }
         if (beats.isEmpty()) return null
         val bpm = (60_000.0 / median(beats)).roundToInt()
@@ -774,40 +783,40 @@ class ListenRun(private val setup: Setup) {
         return Pace(bpm, beats.size, knob, speaks)
     }
 
-    /** The clicks of the notes heard as one from [head], in sixteenths from the head's start ([clicks]). */
-    private fun clicksFrom(head: Int, steps: Map<Int, PlayStep>): List<Int> = buildList {
-        var offset = 0
+    /** The clicks of the notes heard as one from [head], from the head's start ([clicks]). */
+    private fun clicksFrom(head: Int, steps: Map<Int, PlayStep>): List<Duration> = buildList {
+        var offset = Duration.ZERO
         for (index in head..lastOf(head)) {
             val own = steps.getValue(index)
             if (index > head && own.clickAtStart) add(offset)
-            for (moment in own.inside) moment.sixteenth?.let { add(it + offset) }
-            offset += ownSixteenths(index)
+            for (moment in own.inside) moment.at?.let { add(it + offset) }
+            offset += ownLength(index)
         }
     }
 
-    /** The written sixteenths of the step at [index]: with the notes heard as one with it, all of theirs. */
-    private fun sixteenthsAt(index: Int): Int = (index..lastOf(index)).sumOf(::ownSixteenths)
+    /** The written length of the step at [index]: with the notes heard as one with it, all of theirs. */
+    private fun lengthAt(index: Int): Duration = (index..lastOf(index)).map(::ownLength).sum()
 
-    /** The written sixteenths of the step at [index] alone. */
-    private fun ownSixteenths(index: Int): Int = tune[index].sixteenths
+    /** The written length of the step at [index] alone. */
+    private fun ownLength(index: Int): Duration = tune[index].duration
 
-    /** The last step heard as one with the step at [index] ([Joins.lastHeardWith]): itself unless a tie or an octave slur goes on. */
-    private fun lastOf(index: Int): Int = Joins.lastHeardWith(tune, index)
+    /** The last step heard as one with the step at [index] ([HeardAsOne.last]): itself unless a tie or an octave slur goes on. */
+    private fun lastOf(index: Int): Int = HeardAsOne.last(tune, index)
 
     /** How long the note at [index] must sound to be earned ([needFor]), with the notes heard as one with it. */
-    private fun needMs(index: Int): Double = needFor(sixteenthsAt(index))
+    private fun needMs(index: Int): Double = needFor(lengthAt(index))
 
     /** How long the note at [index] alone must sound, not the notes heard as one with it. */
-    private fun ownNeedMs(index: Int): Double = needFor(ownSixteenths(index))
+    private fun ownNeedMs(index: Int): Double = needFor(ownLength(index))
 
     /**
-     * How long a note written [sixteenths] long must sound: its length less the slack, never under nothing nor over the
+     * How long a note written [length] long must sound: its length less the slack, never under nothing nor over the
      * longest hold. The slack counts in half beats, as the rules always have (`lengthSlack`, recorded in every session).
      */
-    private fun needFor(sixteenths: Int): Double = minOf(maxOf(0.0, sixteenths / 2.0 - run.lengthSlack) * pulse.halfBeatMs, run.maxNeedMs)
+    private fun needFor(length: Duration): Double = minOf(maxOf(0.0, length.halfBeats - run.lengthSlack) * pulse.halfBeatMs, run.maxNeedMs)
 
     /** The note's written length at [pulse]. */
-    private fun fullMs(index: Int): Double = sixteenthsAt(index) * pulse.sixteenthMs
+    private fun fullMs(index: Int): Double = pulse.ms(lengthAt(index))
 
     companion object {
         /**

@@ -4,49 +4,59 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.audio.TONE_VOLUME
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.DOTTED_HALF
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.EIGHTH
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.HALF
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.QUARTER
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.SIXTEENTH
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.WHOLE
+import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.flute.Book
+import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.DOTTED_HALF
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.EIGHTH
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.HALF
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.QUARTER
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.SIXTEENTH
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.WHOLE
 import hr.bertlab.fluteassistant.domain.flute.Pace
-import hr.bertlab.fluteassistant.domain.flute.Pulse
+import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.TestTunes.q
-import hr.bertlab.fluteassistant.domain.flute.Tune
-import hr.bertlab.fluteassistant.domain.flute.TuneBreath
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
-import hr.bertlab.fluteassistant.domain.flute.TuneRest
-import hr.bertlab.fluteassistant.domain.flute.TuneWriter
 import hr.bertlab.fluteassistant.domain.flute.Verdict
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.FrameDecision
-import hr.bertlab.fluteassistant.domain.listen.TestFrames.framesFor
-import hr.bertlab.fluteassistant.domain.listen.TestFrames.pitched
-import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.HearingTracker
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.framesFor
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.pitched
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Playback
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.rest
+import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.domain.score.sixteenths
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
+import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
+import hr.bertlab.fluteassistant.fakes.FakeBookStore
 import hr.bertlab.fluteassistant.fakes.FakeClock
 import hr.bertlab.fluteassistant.fakes.FakeFluteTonePlayer
 import hr.bertlab.fluteassistant.fakes.FakeListenRecorder
 import hr.bertlab.fluteassistant.fakes.FakeLogger
 import hr.bertlab.fluteassistant.fakes.FakeSettingsStore
 import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
-import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
@@ -70,6 +80,7 @@ class FluteViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val settings = FakeSettingsStore()
+    private val store = FakeBookStore()
     private val tonePlayer = FakeFluteTonePlayer()
     private val clock = FakeClock(now = 10_000L)
     private val logger = FakeLogger()
@@ -85,7 +96,15 @@ class FluteViewModelTest {
     /** The one owner of the metronome's tempo and beat, as the app has it: made over the store when first asked for. */
     private val metronome by lazy { MetronomeSettings(settings) }
 
-    private fun viewModel() = FluteViewModel(settings, metronome, tonePlayer, engine, clock, logger, recorder)
+    private fun viewModel() = FluteViewModel(settings, store, metronome, tonePlayer, engine, clock, logger, recorder)
+
+    /** Stores [items] as the open book's tune, in the metronome's beat at its speed, as the app saves a book. */
+    private fun storeTune(items: List<LineItem>) {
+        store.scores[settings.openBook ?: 0] = score(items, time = settings.config.timeSignature, tempo = settings.config.bpm)
+    }
+
+    /** The open book's tune as stored. */
+    private fun storedTune(): List<LineItem> = store.scores[settings.openBook ?: 0].line.items
 
     private fun freq(midi: Int) = NoteMath.midiToFrequency(midi)
 
@@ -93,8 +112,8 @@ class FluteViewModelTest {
 
     private val FluteViewModel.current: FluteUiState get() = state.value
 
-    /** The length of a step the test knows is a note. */
-    private val TuneItem.length get() = (this as TuneNote).length
+    /** The hold's length a step has, when it is one of the six. */
+    private val LineItem.length: HoldLength? get() = HoldLength.entries.firstOrNull { it.duration == duration }
 
     /**
      * The letter key of the white note [midi] (0 = C to 6 = B), after tapping its octave's pill: since 2026-11-18 the
@@ -107,16 +126,16 @@ class FluteViewModelTest {
 
     /**
      * How long a key is held to write [length] at the writing pace: the length's own time, halfway between the points
-     * where it grows, so these tests follow [TuneWriter.WRITING_PULSE] (`TuneWriterTest` pins its numbers).
+     * where it grows, so these tests follow [ScoreWriter.WRITING_PULSE] (`ScoreWriterTest` pins its numbers).
      */
-    private fun hold(length: NoteLength): Long = Tune.durationMs(length, TuneWriter.WRITING_PULSE)
+    private fun hold(length: HoldLength): Long = Playback.durationMs(length.duration, ScoreWriter.WRITING_PULSE)
 
     private val eighth = hold(EIGHTH)
     private val quarter = hold(QUARTER)
     private val half = hold(HALF)
 
     /** When a key held grows at the writing pace, counted from its press: to an eighth, a quarter, a half, a dotted half, a whole. */
-    private val growAt = Tune.growAtMs(TuneWriter.WRITING_PULSE)
+    private val growAt = HoldLength.growAtMs(ScoreWriter.WRITING_PULSE)
 
     /** Presses the key of [midi], holds it for [heldMs] of fake time and lets go. */
     private fun FluteViewModel.tap(midi: Int, heldMs: Long) {
@@ -141,10 +160,11 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `a stored tune is restored and sanitized`() {
-        settings.tune = listOf(TuneNote(60, HALF), TuneNote(97, QUARTER), TuneNote(84, WHOLE))
+    fun `a stored tune is restored`() {
+        // Notes off the flute are dropped where old press lists are read, by the one-time conversion (LegacyBooksTest).
+        storeTune(listOf(note(60, HALF), note(84, WHOLE)))
         val vm = viewModel()
-        assertEquals(listOf(TuneNote(60, HALF), TuneNote(84, WHOLE)), vm.current.tune)
+        assertEquals(listOf(note(60, HALF), note(84, WHOLE)), vm.current.tune)
     }
 
     @Test
@@ -153,15 +173,15 @@ class FluteViewModelTest {
         settings.config = MetronomeConfig(bpm = 100, timeSignature = TimeSignature.THREE_FOUR)
         val vm = viewModel()
         vm.tap(60, quarter)
-        assertEquals(Book(listOf(TuneNote(60, QUARTER)), 100, TimeSignature.THREE_FOUR), settings.books[2])
-        assertTrue(settings.books[0].isEmpty)
+        assertEquals(score(listOf(note(60, QUARTER)), time = TimeSignature.THREE_FOUR, tempo = 100), store.scores[2])
+        assertTrue(store.scores[0].isEmpty)
     }
 
     @Test
     fun `creation opens the stored open book`() {
-        settings.books[4] = Book(listOf(TuneNote(67, HALF)))
+        store.scores[4] = score(listOf(note(67, HALF)), tempo = 120)
         settings.openBook = 4
-        assertEquals(listOf(TuneNote(67, HALF)), viewModel().current.tune)
+        assertEquals(listOf(note(67, HALF)), viewModel().current.tune)
     }
 
     @Test
@@ -180,21 +200,21 @@ class FluteViewModelTest {
         assertEquals(on(67), tonePlayer.sounding)
         assertEquals(67, vm.current.held?.midi)
         assertEquals(0, vm.current.heldIndex)
-        assertEquals(listOf(TuneNote(67, SIXTEENTH)), vm.current.tune)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(listOf(note(67, SIXTEENTH)), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
     }
 
     @Test
     fun `a release stops the sound and records the length the hold made`() {
         val vm = viewModel()
-        val heldMs = (0.9 * TuneWriter.WRITING_PULSE.quarterMs).toLong() // 0.9 of a beat at the writing pace
+        val heldMs = (0.9 * ScoreWriter.WRITING_PULSE.quarterMs).toLong() // 0.9 of a beat at the writing pace
         vm.tap(67, heldMs)
         assertEquals(1, tonePlayer.offCount)
         assertNull(tonePlayer.sounding)
         assertNull(vm.current.held?.midi)
         assertNull(vm.current.heldIndex)
-        assertEquals(listOf(TuneNote(67, QUARTER)), vm.current.tune)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(listOf(note(67, QUARTER)), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
         val event = logger.events("flute.note").single()
         assertEquals(67, event["midi"])
         assertEquals(heldMs, event["heldMs"])
@@ -207,7 +227,7 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.tap(67, 30)
         vm.tap(69, 4200)
-        assertEquals(listOf(TuneNote(67, SIXTEENTH), TuneNote(69, WHOLE)), vm.current.tune)
+        assertEquals(listOf(note(67, SIXTEENTH), note(69, WHOLE)), vm.current.tune)
     }
 
     @Test
@@ -234,10 +254,10 @@ class FluteViewModelTest {
         assertEquals(WHOLE, vm.current.tune[0].length)
         clock.now += growAt[4] + 50
         vm.onKeyReleased(4)
-        assertEquals(listOf(TuneNote(67, WHOLE)), vm.current.tune)
+        assertEquals(listOf(note(67, WHOLE)), vm.current.tune)
         assertNull(vm.current.held)
         advanceTimeBy(5000)
-        assertEquals(listOf(TuneNote(67, WHOLE)), vm.current.tune)
+        assertEquals(listOf(note(67, WHOLE)), vm.current.tune)
     }
 
     @Test
@@ -247,7 +267,7 @@ class FluteViewModelTest {
         vm.setBpm(60)
         vm.setTimeSignature(TimeSignature.SIX_EIGHT)
         vm.tap(60, half) // a half note at the writing pace; at 60 in six eight it would be an eighth
-        assertEquals(listOf(TuneNote(60, HALF)), vm.current.tune)
+        assertEquals(listOf(note(60, HALF)), vm.current.tune)
         assertEquals(MetronomeConfig(bpm = 60, timeSignature = TimeSignature.SIX_EIGHT), metronome.config.value)
     }
 
@@ -267,7 +287,7 @@ class FluteViewModelTest {
         clock.now += quarter
         vm.onKeyPressed(vm.key(69))
         assertEquals(on(69), tonePlayer.sounding)
-        assertEquals(listOf(TuneNote(67, QUARTER), TuneNote(69, SIXTEENTH)), vm.current.tune)
+        assertEquals(listOf(note(67, QUARTER), note(69, SIXTEENTH)), vm.current.tune)
         assertEquals(1, vm.current.heldIndex)
         clock.now += quarter
         vm.onKeyReleased(4)
@@ -289,7 +309,7 @@ class FluteViewModelTest {
 
     @Test
     fun `at the cap a press still sounds but is not added`() {
-        settings.tune = List(200) { TuneNote(60, QUARTER) }
+        storeTune(List(200) { note(60, QUARTER) })
         val vm = viewModel()
         vm.onKeyPressed(vm.key(67))
         assertEquals(on(67), tonePlayer.sounding)
@@ -301,7 +321,7 @@ class FluteViewModelTest {
         vm.onKeyReleased(4)
         assertEquals(1, tonePlayer.offCount)
         assertEquals(200, vm.current.tune.size)
-        assertEquals(TuneNote(60, QUARTER), vm.current.tune.last())
+        assertEquals(note(60, QUARTER), vm.current.tune.last())
         assertEquals(false, logger.events("flute.note").single()["added"])
     }
 
@@ -313,8 +333,8 @@ class FluteViewModelTest {
         vm.tap(67, 180)
         vm.tap(69, 180)
         vm.eraseLast()
-        assertEquals(listOf(TuneNote(67, EIGHTH)), vm.current.tune)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(listOf(note(67, EIGHTH)), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
         assertEquals(1, logger.events("flute.erase").size)
         vm.onKeyPressed(vm.key(72))
         vm.eraseLast()
@@ -418,9 +438,9 @@ class FluteViewModelTest {
         vm.leaveTab()
         assertEquals(1, tonePlayer.offCount)
         assertNull(vm.current.held?.midi)
-        assertEquals(listOf(TuneNote(60, EIGHTH)), vm.current.tune)
+        assertEquals(listOf(note(60, EIGHTH)), vm.current.tune)
         assertEquals(1, tonePlayer.closeCount)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(vm.current.tune, storedTune())
         vm.enterTab()
         vm.togglePlayback()
         advanceTimeBy(100)
@@ -465,7 +485,7 @@ class FluteViewModelTest {
         vm.leaveTab()
         vm.onKeyReleased(0)
         assertEquals(1, tonePlayer.offCount)
-        assertEquals(listOf(TuneNote(60, EIGHTH)), vm.current.tune)
+        assertEquals(listOf(note(60, EIGHTH)), vm.current.tune)
         assertEquals(1, logger.events("flute.note").size)
     }
 
@@ -486,11 +506,11 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.onKeyActivated(vm.key(67))
         assertEquals(on(67), tonePlayer.sounding)
-        advanceTimeBy(TuneWriter.TAP_MS - 1) // one beat of the writing pace
+        advanceTimeBy(ScoreWriter.TAP_MS - 1) // one beat of the writing pace
         assertEquals(0, tonePlayer.offCount)
         advanceTimeBy(2)
         assertEquals(1, tonePlayer.offCount)
-        assertEquals(listOf(TuneNote(67, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(67, QUARTER)), vm.current.tune)
     }
 
     /** Holds the rest key for [heldMs] of fake time and lets go. */
@@ -504,19 +524,19 @@ class FluteViewModelTest {
     fun `the rest key adds a silent rest that grows like a note`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onRestPressed()
-        assertEquals(listOf(TuneRest(SIXTEENTH)), vm.current.tune)
+        assertEquals(listOf(rest(SIXTEENTH)), vm.current.tune)
         assertTrue(vm.current.held?.isRest == true)
         assertTrue(vm.current.restLit)
         assertEquals(0, vm.current.heldIndex)
         assertTrue(tonePlayer.notesOn.isEmpty())
         advanceTimeBy(growAt[2] + 1)
         runCurrent()
-        assertEquals(listOf(TuneRest(HALF)), vm.current.tune)
+        assertEquals(listOf(rest(HALF)), vm.current.tune)
         clock.now += half
         vm.onRestReleased()
-        assertEquals(listOf(TuneRest(HALF)), vm.current.tune)
+        assertEquals(listOf(rest(HALF)), vm.current.tune)
         assertFalse(vm.current.held?.isRest == true)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(vm.current.tune, storedTune())
         assertEquals(0, tonePlayer.offCount)
         val event = logger.events("flute.rest").single()
         assertEquals(half, event["heldMs"])
@@ -533,7 +553,7 @@ class FluteViewModelTest {
         vm.onRestPressed()
         assertNull(tonePlayer.sounding)
         assertNull(vm.current.held?.midi)
-        assertEquals(listOf(TuneNote(67, QUARTER), TuneRest(SIXTEENTH)), vm.current.tune)
+        assertEquals(listOf(note(67, QUARTER), rest(SIXTEENTH)), vm.current.tune)
         vm.onKeyReleased(4) // the finger on the note lifts after the rest took over
         assertTrue(vm.current.held?.isRest == true)
         assertEquals(1, tonePlayer.offCount)
@@ -547,7 +567,7 @@ class FluteViewModelTest {
         vm.onKeyPressed(vm.key(60))
         assertEquals(on(60), tonePlayer.sounding)
         assertFalse(vm.current.held?.isRest == true)
-        assertEquals(listOf(TuneRest(QUARTER), TuneNote(60, SIXTEENTH)), vm.current.tune)
+        assertEquals(listOf(rest(QUARTER), note(60, SIXTEENTH)), vm.current.tune)
         vm.onRestReleased()
         assertEquals(60, vm.current.held?.midi)
         assertEquals(1, logger.events("flute.rest").size)
@@ -558,8 +578,8 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.tap(60, quarter)
         vm.onBreath()
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneBreath), vm.current.tune)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(listOf(note(60, QUARTER), Breath), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
         vm.onBreath()
         assertEquals(2, vm.current.tune.size)
         assertEquals(listOf(true, false), logger.events("flute.breath").map { it["added"] })
@@ -574,7 +594,7 @@ class FluteViewModelTest {
         vm.onBreath()
         assertNull(tonePlayer.sounding)
         assertNull(vm.current.held?.midi)
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneBreath), vm.current.tune)
+        assertEquals(listOf(note(60, QUARTER), Breath), vm.current.tune)
     }
 
     @Test
@@ -613,15 +633,14 @@ class FluteViewModelTest {
         vm.rest(quarter)
         vm.onBreath()
         vm.eraseLast()
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneRest(QUARTER)), vm.current.tune)
-        vm.onRestPressed()
+        assertEquals(listOf(note(60, QUARTER), rest(QUARTER)), vm.current.tune)
+        vm.onRestPressed() // after an erase: the silence is made longer, one silence (2026-11-26)
         vm.eraseLast()
-        assertEquals(3, vm.current.tune.size)
+        assertEquals("refused while the rest key is held", 2, vm.current.tune.size)
         clock.now += 60
         vm.onRestReleased()
-        vm.eraseLast()
-        vm.eraseLast()
-        assertEquals(listOf(TuneNote(60, QUARTER)), vm.current.tune)
+        vm.eraseLast() // the silence goes whole
+        assertEquals(listOf(note(60, QUARTER)), vm.current.tune)
     }
 
     @Test
@@ -629,15 +648,15 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.onRestActivated()
         assertTrue(vm.current.held?.isRest == true)
-        advanceTimeBy(TuneWriter.TAP_MS + 1)
+        advanceTimeBy(ScoreWriter.TAP_MS + 1)
         assertFalse(vm.current.held?.isRest == true)
-        assertEquals(listOf(TuneRest(QUARTER)), vm.current.tune)
+        assertEquals(listOf(rest(QUARTER)), vm.current.tune)
         assertTrue(tonePlayer.notesOn.isEmpty())
     }
 
     @Test
     fun `at the cap a rest or a breath is not added`() {
-        settings.tune = List(200) { TuneNote(60, QUARTER) }
+        storeTune(List(200) { note(60, QUARTER) })
         val vm = viewModel()
         vm.onRestPressed()
         assertTrue(vm.current.held?.isRest == true)
@@ -645,7 +664,7 @@ class FluteViewModelTest {
         vm.onRestReleased()
         vm.onBreath()
         assertEquals(200, vm.current.tune.size)
-        assertEquals(TuneNote(60, QUARTER), vm.current.tune.last())
+        assertEquals(note(60, QUARTER), vm.current.tune.last())
         assertEquals(false, logger.events("flute.rest").single()["added"])
         assertEquals(false, logger.events("flute.breath").single()["added"])
     }
@@ -657,14 +676,14 @@ class FluteViewModelTest {
         clock.now += quarter
         vm.leaveTab()
         assertFalse(vm.current.held?.isRest == true)
-        assertEquals(listOf(TuneRest(QUARTER)), vm.current.tune)
+        assertEquals(listOf(rest(QUARTER)), vm.current.tune)
         assertEquals(0, tonePlayer.offCount)
         vm.enterTab()
         vm.onRestPressed()
         clock.now += quarter
         vm.togglePlayback()
         assertFalse(vm.current.held?.isRest == true)
-        assertEquals(listOf(TuneRest(QUARTER), TuneRest(QUARTER)), vm.current.tune)
+        assertEquals("the rest key after leaving the tab makes the silence longer (2026-11-26)", listOf(rest(HALF)), vm.current.tune)
         assertTrue(vm.current.isPlaying)
     }
 
@@ -674,7 +693,7 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.tap(60, eighth) // an eighth at the writing pace
         vm.tap(62, quarter) // a quarter
-        assertEquals(listOf(TuneNote(60, EIGHTH), TuneNote(62, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(60, EIGHTH), note(62, QUARTER)), vm.current.tune)
         vm.togglePlayback()
         advanceTimeBy(501)
         assertEquals(1, vm.current.playing?.index) // the eighth lasted one click
@@ -690,10 +709,10 @@ class FluteViewModelTest {
         settings.config = MetronomeConfig(bpm = 120, timeSignature = TimeSignature.SIX_EIGHT)
         val vm = viewModel()
         vm.onKeyActivated(vm.key(67))
-        advanceTimeBy(TuneWriter.TAP_MS - 1)
+        advanceTimeBy(ScoreWriter.TAP_MS - 1)
         assertEquals(67, vm.current.held?.midi)
         advanceTimeBy(2)
-        assertEquals(listOf(TuneNote(67, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(67, QUARTER)), vm.current.tune)
     }
 
     @Test
@@ -744,16 +763,16 @@ class FluteViewModelTest {
     fun `on a long note the animal goes on a beat with each click, from the note's head`() = runTest(dispatcher) {
         val vm = playingViewModel() // c1 a quarter, g1 a half note, 500 ms a click
         assertEquals(0, vm.current.playing?.index)
-        assertEquals(0, vm.current.playing?.sixteenth)
+        assertEquals(0, vm.current.playing?.at?.sixteenths)
         advanceTimeBy(500)
         runCurrent()
         assertEquals(1, vm.current.playing?.index) // the half note begins on a click, over its head
-        assertEquals(0, vm.current.playing?.sixteenth)
+        assertEquals(0, vm.current.playing?.at?.sixteenths)
         assertEquals(2L, vm.current.beatPulse)
         advanceTimeBy(500)
         runCurrent()
         assertEquals(1, vm.current.playing?.index) // its second beat: a hop to the next place, not the same one
-        assertEquals(4, vm.current.playing?.sixteenth)
+        assertEquals(4, vm.current.playing?.at?.sixteenths)
         assertEquals(3L, vm.current.beatPulse)
         // The note still sounds past its last click and ends a short gap (80 ms) before the step does.
         assertEquals(on(67), tonePlayer.sounding)
@@ -771,11 +790,11 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.tap(60, half) // a half note: four clicks of an eighth
         vm.togglePlayback()
-        val places = mutableListOf(vm.current.playing?.sixteenth)
+        val places = mutableListOf(vm.current.playing?.at?.sixteenths)
         repeat(3) {
             advanceTimeBy(500)
             runCurrent()
-            places += vm.current.playing?.sixteenth
+            places += vm.current.playing?.at?.sixteenths
         }
         assertEquals(listOf(0, 2, 4, 6), places)
     }
@@ -791,7 +810,7 @@ class FluteViewModelTest {
         advanceTimeBy(250)
         runCurrent()
         assertEquals(1, vm.current.playing?.index)
-        assertEquals(0, vm.current.playing?.sixteenth)
+        assertEquals(0, vm.current.playing?.at?.sixteenths)
         assertEquals(1L, vm.current.beatPulse) // half way through the beat: no click
         advanceTimeBy(250)
         runCurrent()
@@ -852,22 +871,22 @@ class FluteViewModelTest {
         clock.now += 180
         advanceTimeBy(180)
         vm.onKeyReleased(4) // the touch screen reported the hold as over: a cancel or a bounce
-        assertEquals(listOf(TuneNote(67, EIGHTH)), vm.current.tune)
+        assertEquals(listOf(note(67, EIGHTH)), vm.current.tune)
         clock.now += 20
         advanceTimeBy(20)
         vm.onKeyPressed(vm.key(67)) // and the same finger as down again
         assertEquals(on(67), tonePlayer.sounding)
         assertEquals(67, vm.current.held?.midi)
         assertEquals(0, vm.current.heldIndex)
-        assertEquals(listOf(TuneNote(67, EIGHTH)), vm.current.tune) // still the one note
+        assertEquals(listOf(note(67, EIGHTH)), vm.current.tune) // still the one note
         advanceTimeBy(growAt[1] - 200) // ¾ of a beat after the first press: the hold grows from where it was
         runCurrent()
         assertEquals(QUARTER, vm.current.tune[0].length)
         clock.now += half - 200 // a half note's hold all told
         advanceTimeBy(half - growAt[1])
         vm.onKeyReleased(4)
-        assertEquals(listOf(TuneNote(67, HALF)), vm.current.tune)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(listOf(note(67, HALF)), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
         assertEquals(2, tonePlayer.offCount)
         val rejoin = logger.events("flute.rejoin").single()
         assertEquals(67, rejoin["midi"])
@@ -881,16 +900,16 @@ class FluteViewModelTest {
         vm.tap(67, growAt[1] - 3) // a hair short of ¾ of a beat: an eighth
         clock.now += 10 // it passed ¾ of a beat during the gap
         vm.onKeyPressed(vm.key(67))
-        assertEquals(listOf(TuneNote(67, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(67, QUARTER)), vm.current.tune)
     }
 
     @Test
     fun `pressed again after a pause, the same key is a new note`() {
         val vm = viewModel()
         vm.tap(67, 180)
-        clock.now += TuneWriter.HOLD_REJOIN_MS + 1
+        clock.now += ScoreWriter.HOLD_REJOIN_MS + 1
         vm.tap(67, 180)
-        assertEquals(listOf(TuneNote(67, EIGHTH), TuneNote(67, EIGHTH)), vm.current.tune)
+        assertEquals(listOf(note(67, EIGHTH), note(67, EIGHTH)), vm.current.tune)
         assertTrue(logger.events("flute.rejoin").isEmpty())
     }
 
@@ -902,11 +921,11 @@ class FluteViewModelTest {
         vm.tap(69, 6)
         clock.now += 10
         vm.tap(67, 180) // a new g1 (an eighth), not the first one gone on with (a quarter by now)
-        assertEquals(listOf(TuneNote(67, EIGHTH), TuneNote(69, SIXTEENTH), TuneNote(67, EIGHTH)), vm.current.tune)
+        assertEquals(listOf(note(67, EIGHTH), note(69, SIXTEENTH), note(67, EIGHTH)), vm.current.tune)
         vm.eraseLast()
         clock.now += 10
         vm.tap(67, 180)
-        assertEquals(listOf(TuneNote(67, EIGHTH), TuneNote(69, SIXTEENTH), TuneNote(67, EIGHTH)), vm.current.tune)
+        assertEquals(listOf(note(67, EIGHTH), note(69, SIXTEENTH), note(67, EIGHTH)), vm.current.tune)
         clock.now += 10
         vm.onRestPressed() // the rest is not the note let go of
         assertEquals(4, vm.current.tune.size)
@@ -921,10 +940,10 @@ class FluteViewModelTest {
         vm.onRestPressed()
         assertTrue(vm.current.held?.isRest == true)
         assertEquals(0, vm.current.heldIndex)
-        assertEquals(listOf(TuneRest(EIGHTH)), vm.current.tune)
+        assertEquals(listOf(rest(EIGHTH)), vm.current.tune)
         clock.now += half - 190 // a half rest's hold all told
         vm.onRestReleased()
-        assertEquals(listOf(TuneRest(HALF)), vm.current.tune)
+        assertEquals(listOf(rest(HALF)), vm.current.tune)
         assertNull(logger.events("flute.rejoin").single()["midi"])
         assertTrue(tonePlayer.notesOn.isEmpty())
     }
@@ -938,15 +957,15 @@ class FluteViewModelTest {
         vm.onRestPressed()
         assertTrue(vm.current.held?.isRest == true)
         assertEquals(0, vm.current.heldIndex)
-        assertEquals(listOf(TuneRest(EIGHTH)), vm.current.tune) // still the one rest
+        assertEquals(listOf(rest(EIGHTH)), vm.current.tune) // still the one rest
         advanceTimeBy(growAt[1] - eighth + 1) // half a beat into the rest, it grows at ¾ of a beat
         runCurrent()
-        assertEquals(listOf(TuneRest(QUARTER)), vm.current.tune)
+        assertEquals(listOf(rest(QUARTER)), vm.current.tune)
         clock.now += quarter - eighth // a quarter of rest all told
         advanceTimeBy(quarter - growAt[1] - 1)
         vm.onRestReleased()
-        assertEquals(listOf(TuneRest(QUARTER)), vm.current.tune)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(listOf(rest(QUARTER)), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
         val rejoin = logger.events("flute.rejoin").single()
         assertNull(rejoin["midi"])
         assertEquals(500L, rejoin["gapMs"])
@@ -959,12 +978,12 @@ class FluteViewModelTest {
         vm.rest(hold(WHOLE)) // four beats: as long as a rest gets
         clock.now += quarter
         vm.rest(quarter)
-        assertEquals(listOf(TuneRest(WHOLE)), vm.current.tune) // a second rest takes a note or a breath before it
+        assertEquals(listOf(rest(WHOLE)), vm.current.tune) // a second rest takes a note or a breath before it
         assertEquals(1, logger.events("flute.rejoin").size)
         vm.onBreath()
         clock.now += 60
         vm.rest(180)
-        assertEquals(listOf(TuneRest(WHOLE), TuneBreath, TuneRest(EIGHTH)), vm.current.tune)
+        assertEquals(listOf(rest(WHOLE), Breath, rest(EIGHTH)), vm.current.tune)
     }
 
     @Test
@@ -975,12 +994,12 @@ class FluteViewModelTest {
         vm.tap(60, 180)
         clock.now += 60
         vm.rest(180)
-        assertEquals(listOf(TuneRest(EIGHTH), TuneNote(60, EIGHTH), TuneRest(EIGHTH)), vm.current.tune)
+        assertEquals(listOf(rest(EIGHTH), note(60, EIGHTH), rest(EIGHTH)), vm.current.tune)
         clock.now += 60
         vm.onBreath()
         clock.now += 60
         vm.rest(180)
-        val withBreath = listOf(TuneRest(EIGHTH), TuneNote(60, EIGHTH), TuneRest(EIGHTH), TuneBreath, TuneRest(EIGHTH))
+        val withBreath = listOf(rest(EIGHTH), note(60, EIGHTH), rest(EIGHTH), Breath, rest(EIGHTH))
         assertEquals(withBreath, vm.current.tune)
         vm.eraseLast()
         clock.now += 60
@@ -991,7 +1010,7 @@ class FluteViewModelTest {
 
     @Test
     fun `at the cap a note gone on with is still not added`() {
-        settings.tune = List(200) { TuneNote(60, QUARTER) }
+        storeTune(List(200) { note(60, QUARTER) })
         val vm = viewModel()
         vm.tap(67, 180)
         clock.now += 10
@@ -1033,8 +1052,8 @@ class FluteViewModelTest {
     }
 
     /** A view model with [items] as its tune (c1 d1 e1 by default), listening. */
-    private fun TestScope.listeningViewModel(vararg items: TuneItem = arrayOf(q(60), q(62), q(64))): FluteViewModel {
-        settings.tune = items.toList()
+    private fun TestScope.listeningViewModel(vararg items: LineItem = arrayOf(q(60), q(62), q(64))): FluteViewModel {
+        storeTune(items.toList())
         return viewModel().apply {
             startListening()
             runCurrent()
@@ -1043,7 +1062,7 @@ class FluteViewModelTest {
 
     @Test
     fun `your turn waits on the first note, walking a leading rest, and opens the microphone`() = runTest(dispatcher) {
-        val vm = listeningViewModel(TuneRest(QUARTER), q(60), q(62))
+        val vm = listeningViewModel(rest(QUARTER), q(60), q(62))
         assertTrue(vm.current.isListening)
         assertTrue(vm.current.isRunning)
         assertEquals(1, vm.current.listening?.index)
@@ -1207,7 +1226,7 @@ class FluteViewModelTest {
     @Test
     fun `a rest that ends the tune keeps listening until it is walked, then the run ends`() = runTest(dispatcher) {
         // At 120 a minute the last quarter's written time ends at 500 ms and the quarter rest at 1000.
-        val vm = listeningViewModel(q(60), TuneRest(QUARTER))
+        val vm = listeningViewModel(q(60), rest(QUARTER))
         play(60) // earned at once, then its sound ends: without the rest the run would end here
         assertTrue(vm.current.isListening)
         repeat(framesFor(900.0) - quarterFrames - NoteOnsetTracker.ONSET_GAP_FRAMES) { emit(silent) }
@@ -1301,7 +1320,7 @@ class FluteViewModelTest {
         runCurrent()
         assertFalse(playing.current.isListening)
         playing.togglePlayback()
-        settings.tune = listOf(TuneRest(QUARTER))
+        storeTune(listOf(rest(QUARTER)))
         val subscriptions = engine.subscriptions
         val rests = viewModel()
         rests.startListening()
@@ -1325,7 +1344,7 @@ class FluteViewModelTest {
     @Test
     fun `a microphone failure ends listening cleanly`() = runTest(dispatcher) {
         engine.flowOverride = flow { throw IllegalStateException("Microphone is busy") }
-        settings.tune = listOf(q(60))
+        storeTune(listOf(q(60)))
         val vm = viewModel()
         vm.startListening()
         runCurrent()
@@ -1346,7 +1365,7 @@ class FluteViewModelTest {
 
     @Test
     fun `the microphone result starts listening or marks the denial`() = runTest(dispatcher) {
-        settings.tune = listOf(q(60))
+        storeTune(listOf(q(60)))
         val vm = viewModel()
         vm.onMicResult(false)
         assertTrue(vm.current.micDenied)
@@ -1361,7 +1380,7 @@ class FluteViewModelTest {
 
     @Test
     fun `settings are offered only when the phone will not ask again`() = runTest(dispatcher) {
-        settings.tune = listOf(q(60))
+        storeTune(listOf(q(60)))
         val vm = viewModel()
         vm.onMicResult(granted = false, canAskAgain = true)
         assertTrue(vm.current.micDenied)
@@ -1377,21 +1396,22 @@ class FluteViewModelTest {
 
     @Test
     fun `creation fills the open book and the books of the state from the shelf`() {
-        settings.books[2] = Book(listOf(TuneNote(64, HALF)), bpm = 90, timeSignature = TimeSignature.TWO_FOUR)
+        store.scores[2] = score(listOf(note(64, HALF)), time = TimeSignature.TWO_FOUR, tempo = 90)
         settings.openBook = 2
         val vm = viewModel()
         assertEquals(2, vm.current.openBook)
-        assertEquals(settings.books.toList(), vm.current.books)
+        // The open book was written again in the metronome's 4/4 and saved: the shelf shows it so.
+        assertEquals(store.scores.map { it.time to it.line.items }, vm.current.shelf.map { it.score.time to it.score.line.items })
     }
 
     @Test
     fun `opening another book shows its tune and gives the metronome its speed and beat`() {
-        settings.books[1] = Book(listOf(TuneNote(62, HALF)), bpm = 70, timeSignature = TimeSignature.THREE_FOUR)
+        store.scores[1] = score(listOf(note(62, HALF)), time = TimeSignature.THREE_FOUR, tempo = 70)
         val vm = viewModel()
         vm.openBook(1)
         assertEquals(MetronomeConfig(bpm = 70, timeSignature = TimeSignature.THREE_FOUR), metronome.config.value)
         assertEquals("stored too, for the next start", metronome.config.value, settings.config)
-        assertEquals(listOf(TuneNote(62, HALF)), vm.current.tune)
+        assertEquals(listOf(note(62, HALF)), vm.current.tune)
         assertEquals(1, vm.current.openBook)
         assertEquals(1, settings.openBook)
     }
@@ -1402,8 +1422,8 @@ class FluteViewModelTest {
         vm.tap(60, quarter)
         metronome.update { MetronomeConfig(bpm = 150, timeSignature = TimeSignature.TWO_FOUR) } // changed on the metronome tab
         vm.openBook(3)
-        assertEquals(Book(listOf(TuneNote(60, QUARTER)), 150, TimeSignature.TWO_FOUR), settings.books[0])
-        assertEquals(settings.books[0], vm.current.books[0])
+        assertEquals(score(listOf(note(60, QUARTER)), time = TimeSignature.TWO_FOUR, tempo = 150), store.scores[0])
+        assertEquals(Book(store.scores[0]), vm.current.books[0])
     }
 
     @Test
@@ -1421,10 +1441,10 @@ class FluteViewModelTest {
 
     @Test
     fun `opening a book brings its bpm onto the ring`() {
-        settings.books[1] = Book(listOf(TuneNote(60, QUARTER)), bpm = 30)
+        store.scores[1] = score(listOf(note(60, QUARTER)), tempo = 30)
         viewModel().openBook(1)
         assertEquals(40, metronome.config.value.bpm)
-        settings.books[2] = Book(listOf(TuneNote(60, QUARTER)), bpm = 260)
+        store.scores[2] = score(listOf(note(60, QUARTER)), tempo = 260)
         viewModel().openBook(2)
         assertEquals(200, metronome.config.value.bpm)
     }
@@ -1437,7 +1457,7 @@ class FluteViewModelTest {
         vm.openBook(0)
         assertEquals(before, vm.current)
         assertEquals(MetronomeConfig(), metronome.config.value)
-        assertEquals(listOf(TuneNote(60, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(60, QUARTER)), vm.current.tune)
         assertEquals(0, logger.events("flute.shelf_close").single()["book"])
         assertTrue(logger.events("flute.book_open").isEmpty())
     }
@@ -1457,20 +1477,16 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `a book opened is sanitized like the one opened at creation`() {
-        settings.books[1] = Book(listOf(TuneNote(60, HALF), TuneNote(97, QUARTER), TuneNote(84, WHOLE)))
+    fun `a book opened shows its tune`() {
+        store.scores[1] = score(listOf(note(60, HALF), note(84, WHOLE)), tempo = 120)
         val vm = viewModel()
         vm.openBook(1)
-        assertEquals(listOf(TuneNote(60, HALF), TuneNote(84, WHOLE)), vm.current.tune)
+        assertEquals(listOf(note(60, HALF), note(84, WHOLE)), vm.current.tune)
     }
 
     @Test
     fun `a switch logs where from, where to and what the metronome was set to`() {
-        settings.books[1] = Book(
-            listOf(TuneNote(62, HALF), TuneRest(QUARTER), TuneNote(64, QUARTER)),
-            bpm = 70,
-            timeSignature = TimeSignature.THREE_FOUR,
-        )
+        store.scores[1] = score(listOf(note(62, HALF), rest(QUARTER), note(64, QUARTER)), time = TimeSignature.THREE_FOUR, tempo = 70)
         val vm = viewModel()
         vm.openBook(1)
         val opened = logger.events("flute.book_open").single()
@@ -1495,10 +1511,10 @@ class FluteViewModelTest {
         vm.openBook(1)
         vm.tap(67, half)
         vm.openBook(0)
-        assertEquals(listOf(TuneNote(60, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(60, QUARTER)), vm.current.tune)
         assertEquals(0, vm.current.openBook)
-        assertEquals(listOf(TuneNote(67, HALF)), settings.books[1].tune)
-        assertEquals(listOf(TuneNote(67, HALF)), vm.current.books[1].tune)
+        assertEquals(listOf(note(67, HALF)), store.scores[1].line.items)
+        assertEquals(listOf(note(67, HALF)), vm.current.books[1].score.line.items)
     }
 
     @Test
@@ -1529,7 +1545,7 @@ class FluteViewModelTest {
         assertNull(vm.current.held)
         assertNull(tonePlayer.sounding)
         vm.openBook(1)
-        assertEquals(listOf(TuneNote(60, QUARTER)), settings.books[0].tune)
+        assertEquals(listOf(note(60, QUARTER)), store.scores[0].line.items)
         assertTrue(vm.current.isEmpty)
     }
 
@@ -1560,7 +1576,7 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.tap(60, quarter)
         vm.eraseLast()
-        assertTrue(settings.books[0].isEmpty)
+        assertTrue(store.scores[0].isEmpty)
         assertEquals(0, vm.current.openBook)
         assertTrue(vm.current.isEmpty)
     }
@@ -1575,9 +1591,9 @@ class FluteViewModelTest {
             subscriptionsAtStart = engine.subscriptions
             listenLinesAtStart = logger.events("flute.listen").size
         }
-        val vm = listeningViewModel(q(60), TuneRest(QUARTER), q(62))
+        val vm = listeningViewModel(q(60), rest(QUARTER), q(62))
         val start = recorder.started.single()
-        assertEquals(listOf(q(60), TuneRest(QUARTER), q(62)), start.tune)
+        assertEquals(listOf(q(60), rest(QUARTER), q(62)), start.tune)
         val config = settings.loadMetronomeConfig()
         assertEquals(Pulse(config.bpm, config.timeSignature), start.pulse)
         assertNull("the room has not been heard yet", start.floor)
@@ -1594,7 +1610,7 @@ class FluteViewModelTest {
     @Test
     fun `every processed frame reaches the recorder with what the phone did`() = runTest(dispatcher) {
         metronome.update { MetronomeConfig(bpm = 60) } // a quarter is long enough at 250 ms, after its onset
-        listeningViewModel(q(71), TuneRest(QUARTER), q(72))
+        listeningViewModel(q(71), rest(QUARTER), q(72))
         repeat(ListenRules.LOCK_FRAMES) { emit(pitched(71)) }
         assertEquals(listOf(FrameDecision.UNSTEADY, FrameDecision.UNSTEADY, FrameDecision.SHOWN), recorder.frames.map { it.decision })
         val locked = recorder.frames.last()
@@ -1607,9 +1623,9 @@ class FluteViewModelTest {
         assertFalse(locked.finishing)
         assertEquals(Hearing.CLEAR, locked.hearing)
         assertNull(locked.floor)
-        assertEquals("heard, and walking: not yet long enough", Walk(0, 0, Walk.Phase.SOUNDING), locked.walk)
+        assertEquals("heard, and walking: not yet long enough", Walk(0, Duration(0), Walk.Phase.SOUNDING), locked.walk)
         repeat(framesFor(250.0) - ListenRules.LOCK_FRAMES) { emit(pitched(71)) } // long enough: earned
-        assertEquals(Walk(0, 0, Walk.Phase.DONE), recorder.frames.last().walk)
+        assertEquals(Walk(0, Duration(0), Walk.Phase.DONE), recorder.frames.last().walk)
         emit(pitched(71))
         val tail = recorder.frames.last()
         assertEquals("the rest is skipped", 2, tail.waited)
@@ -1654,16 +1670,16 @@ class FluteViewModelTest {
     @Test
     fun `your turn walks a note on the clicks and earns it when long enough`() = runTest(dispatcher) {
         // At the default 120 a minute a half note lasts 1000 ms, its second beat clicks at 500 and it is earned at 625.
-        val vm = listeningViewModel(TuneNote(60, HALF), q(62))
+        val vm = listeningViewModel(note(60, HALF), q(62))
         val start = vm.current.beatPulse
         repeat(ListenRules.LOCK_FRAMES) { emit(pitched(60)) } // three frames, 128 ms: the phone is sure on the third
         assertEquals("no hop on the spot as the note began", start, vm.current.beatPulse)
-        assertEquals(0, vm.current.animalSixteenth)
+        assertEquals(0, vm.current.animalAt.sixteenths)
         repeat(framesFor(500.0) - 1 - ListenRules.LOCK_FRAMES) { emit(pitched(60)) } // just under 500 ms
         assertEquals(start, vm.current.beatPulse)
         emit(pitched(60)) // past 500 ms: the click of its second beat
         assertEquals(start + 1, vm.current.beatPulse)
-        assertEquals(4, vm.current.animalSixteenth)
+        assertEquals(4, vm.current.animalAt.sixteenths)
         assertTrue(vm.current.marks.isEmpty())
         repeat(framesFor(625.0) - 1 - framesFor(500.0)) { emit(pitched(60)) } // just under 625 ms
         assertTrue(vm.current.marks.isEmpty())
@@ -1678,7 +1694,7 @@ class FluteViewModelTest {
 
     @Test
     fun `a note let go too early logs flute short, shows its hourglass and the run goes on`() = runTest(dispatcher) {
-        val vm = listeningViewModel(TuneNote(60, HALF), q(62))
+        val vm = listeningViewModel(note(60, HALF), q(62))
         play(60)
         val short = logger.events("flute.short").single()
         assertEquals(0, short["index"])
@@ -1695,7 +1711,7 @@ class FluteViewModelTest {
     @Test
     fun `the run hears the tempo the knob had when it started`() = runTest(dispatcher) {
         metronome.update { MetronomeConfig(bpm = 60) } // a half note lasts 2000 ms and is long enough at 1250
-        val vm = listeningViewModel(TuneNote(60, HALF), q(62))
+        val vm = listeningViewModel(note(60, HALF), q(62))
         repeat(framesFor(625.0)) { emit(pitched(60)) } // enough at 120 a minute, not at 60
         assertTrue(vm.current.marks.isEmpty())
         repeat(framesFor(1250.0) - framesFor(625.0)) { emit(pitched(60)) } // enough at 60
@@ -1716,14 +1732,14 @@ class FluteViewModelTest {
 
     @Test
     fun `a note let go too early logs its hourglass`() = runTest(dispatcher) {
-        listeningViewModel(TuneNote(60, HALF), q(62))
+        listeningViewModel(note(60, HALF), q(62))
         play(60)
         assertEquals("short", logger.events("flute.short").single()["mark"])
     }
 
     @Test
     fun `a finished run at another animal's speed keeps its screen until the pill`() = runTest(dispatcher) {
-        val vm = listeningViewModel(*Array<TuneItem>(8) { q(if (it % 2 == 0) 60 else 62) })
+        val vm = listeningViewModel(*Array<LineItem>(8) { q(if (it % 2 == 0) 60 else 62) })
         repeat(8) { n ->
             play(if (n % 2 == 0) 60 else 62)
             repeat(22 - quarterFrames - NoteOnsetTracker.ONSET_GAP_FRAMES) { emit(silent) } // a note every 22 frames: 64 a minute
@@ -1757,7 +1773,7 @@ class FluteViewModelTest {
 
     @Test
     fun `a finished run at the knob's own speed closes by itself as before`() = runTest(dispatcher) {
-        val vm = listeningViewModel(*Array<TuneItem>(8) { q(if (it % 2 == 0) 60 else 62) })
+        val vm = listeningViewModel(*Array<LineItem>(8) { q(if (it % 2 == 0) 60 else 62) })
         repeat(8) { n ->
             play(if (n % 2 == 0) 60 else 62)
             repeat(12 - quarterFrames - NoteOnsetTracker.ONSET_GAP_FRAMES) { emit(silent) } // 12 frames a note: 117 a minute, the rabbit
@@ -1768,7 +1784,7 @@ class FluteViewModelTest {
 
     @Test
     fun `leaving the tab closes an ended run's screen`() = runTest(dispatcher) {
-        val vm = listeningViewModel(*Array<TuneItem>(8) { q(if (it % 2 == 0) 60 else 62) })
+        val vm = listeningViewModel(*Array<LineItem>(8) { q(if (it % 2 == 0) 60 else 62) })
         repeat(8) { n ->
             play(if (n % 2 == 0) 60 else 62)
             repeat(22 - quarterFrames - NoteOnsetTracker.ONSET_GAP_FRAMES) { emit(silent) }
@@ -1807,8 +1823,8 @@ class FluteViewModelTest {
         assertTrue(vm.current.joinWaiting)
         assertEquals(true, logger.events("flute.join").single()["waiting"])
         vm.tap(62, quarter)
-        assertTrue((vm.current.tune[1] as TuneNote).joined)
-        assertTrue("saved joined", (settings.tune[1] as TuneNote).joined)
+        assertTrue((vm.current.tune[1] as Sounding).slurred)
+        assertTrue("saved joined", (storedTune()[1] as Sounding).slurred)
         assertFalse(vm.current.joinWaiting)
         assertEquals(listOf(false, true), logger.events("flute.note").map { it["joined"] })
     }
@@ -1877,7 +1893,7 @@ class FluteViewModelTest {
             vm.closeSpeed()
             vm.enterTab()
         }
-        assertTrue("no join was ever saved", settings.tune.none { it is TuneNote && it.joined })
+        assertTrue("no join was ever saved", storedTune().none { it is Sounding && it.slurred })
     }
 
     @Test
@@ -1891,7 +1907,7 @@ class FluteViewModelTest {
         assertEquals(HALF, vm.current.tune[0].length)
         vm.onKeyPressed(vm.key(62))
         assertEquals(HALF, vm.current.tune[0].length)
-        assertTrue((vm.current.tune[1] as TuneNote).joined)
+        assertTrue((vm.current.tune[1] as Sounding).slurred)
     }
 
     @Test
@@ -1933,8 +1949,8 @@ class FluteViewModelTest {
         assertEquals(true, logger.events("flute.sign").single()["waiting"])
         vm.tap(64, quarter)
         assertEquals(on(63), tonePlayer.notesOn.single())
-        assertEquals(listOf(TuneNote(63, QUARTER)), vm.current.tune)
-        assertEquals(listOf(TuneNote(63, QUARTER)), settings.tune)
+        assertEquals(listOf(note(63, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(63, QUARTER)), storedTune())
         assertFalse("spent by the note", vm.current.signWaiting)
         assertEquals(63, logger.events("flute.note").single()["midi"])
     }
@@ -1947,7 +1963,7 @@ class FluteViewModelTest {
         assertFalse(vm.current.signWaiting)
         assertEquals(listOf(true, false), logger.events("flute.sign").map { it["waiting"] })
         vm.tap(64, quarter)
-        assertEquals(listOf(TuneNote(64, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(64, QUARTER)), vm.current.tune)
     }
 
     @Test
@@ -1971,10 +1987,10 @@ class FluteViewModelTest {
         clock.now += hold(DOTTED_HALF)
         advanceTimeBy(hold(DOTTED_HALF))
         runCurrent()
-        assertEquals(listOf(TuneNote(63, DOTTED_HALF)), vm.current.tune)
+        assertEquals(listOf(note(63, DOTTED_HALF)), vm.current.tune)
         assertEquals(0, tonePlayer.offCount)
         vm.onKeyReleased(2)
-        assertEquals(listOf(TuneNote(63, DOTTED_HALF)), vm.current.tune)
+        assertEquals(listOf(note(63, DOTTED_HALF)), vm.current.tune)
         assertEquals(1, tonePlayer.offCount)
         assertNull(vm.current.held)
     }
@@ -1990,7 +2006,7 @@ class FluteViewModelTest {
         assertEquals(0, tonePlayer.offCount)
         assertEquals(on(62), tonePlayer.sounding)
         vm.onKeyReleased(1)
-        assertEquals(listOf(TuneNote(62, HALF)), vm.current.tune)
+        assertEquals(listOf(note(62, HALF)), vm.current.tune)
         assertEquals(1, tonePlayer.offCount)
         assertTrue("the sign waits for the next press", vm.current.signWaiting)
     }
@@ -2003,7 +2019,7 @@ class FluteViewModelTest {
         clock.now += 20
         vm.onKeyPressed(vm.key(64)) // the same hold going on, the key white again
         assertEquals(on(63), tonePlayer.sounding)
-        assertEquals(listOf(TuneNote(63, EIGHTH)), vm.current.tune)
+        assertEquals(listOf(note(63, EIGHTH)), vm.current.tune)
         assertEquals(63, logger.events("flute.rejoin").single()["midi"])
     }
 
@@ -2013,9 +2029,9 @@ class FluteViewModelTest {
         vm.onSign()
         vm.onKeyActivated(vm.key(71))
         assertEquals(on(70), tonePlayer.sounding)
-        advanceTimeBy(TuneWriter.TAP_MS + 1)
+        advanceTimeBy(ScoreWriter.TAP_MS + 1)
         assertEquals(1, tonePlayer.offCount)
-        assertEquals(listOf(TuneNote(70, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(70, QUARTER)), vm.current.tune)
     }
 
     @Test
@@ -2025,7 +2041,7 @@ class FluteViewModelTest {
         vm.onJoin()
         vm.onSign()
         vm.eraseLast()
-        assertEquals(listOf(TuneNote(60, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(60, QUARTER)), vm.current.tune)
         assertFalse(vm.current.joinWaiting)
         assertFalse(vm.current.signWaiting)
         assertEquals("erase", logger.events("flute.join_cancel").single()["reason"])
@@ -2079,7 +2095,7 @@ class FluteViewModelTest {
         assertTrue(vm.current.signWaiting)
         assertTrue(logger.events("flute.sign_cancel").isEmpty())
         vm.tap(65, quarter)
-        assertEquals(TuneNote(66, QUARTER), vm.current.tune.last())
+        assertEquals(note(66, QUARTER), vm.current.tune.last())
     }
 
     @Test
@@ -2098,7 +2114,7 @@ class FluteViewModelTest {
         assertEquals(62, logger.events("flute.rejoin").single()["midi"])
         clock.now += quarter
         vm.onKeyReleased(1)
-        assertEquals(listOf(TuneNote(62, HALF)), vm.current.tune)
+        assertEquals(listOf(note(62, HALF)), vm.current.tune)
         assertTrue(vm.current.signWaiting)
     }
 
@@ -2112,7 +2128,7 @@ class FluteViewModelTest {
         vm.onKeyPressed(1)
         clock.now += quarter
         vm.onKeyReleased(1)
-        assertEquals(listOf(TuneNote(86, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(86, QUARTER)), vm.current.tune)
         assertEquals(on(86), tonePlayer.notesOn.single())
         assertEquals(listOf<Any?>(3), logger.events("flute.octave").map { it["octave"] })
     }
@@ -2136,7 +2152,7 @@ class FluteViewModelTest {
         clock.now += quarter
         vm.onKeyReleased(0)
         assertEquals(1, tonePlayer.offCount)
-        assertEquals(listOf(TuneNote(60, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(60, QUARTER)), vm.current.tune)
         assertEquals(2, vm.current.octave)
     }
 
@@ -2148,9 +2164,9 @@ class FluteViewModelTest {
         clock.now += quarter
         vm.onKeyReleased(0)
         vm.onKeyPressed(1)
-        assertEquals(listOf(TuneNote(96, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(96, QUARTER)), vm.current.tune)
         assertEquals(on(96), tonePlayer.notesOn.single())
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(vm.current.tune, storedTune())
     }
 
     // A step chosen on the staff for the keys to change (since 2026-11-24, spec 2026-11-24-flute-edit-a-note-design.md).
@@ -2165,8 +2181,8 @@ class FluteViewModelTest {
         assertEquals(1, vm.current.selected)
         assertEquals(mapOf("index" to 1, "reason" to "tap"), logger.events("flute.select").single().fields)
         vm.tap(67, half)
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneNote(67, HALF), TuneNote(64, QUARTER)), vm.current.tune)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(listOf(note(60, QUARTER), note(67, HALF), note(64, QUARTER)), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
         assertEquals(true, logger.events("flute.note").last()["replaced"])
         assertNull(vm.current.selected)
         assertEquals(mapOf("index" to null, "reason" to "key"), logger.events("flute.select").last().fields)
@@ -2184,8 +2200,8 @@ class FluteViewModelTest {
         vm.tap(64, quarter)
         vm.onStepTapped(0)
         vm.eraseLast()
-        assertEquals(listOf(TuneNote(62, QUARTER), TuneNote(64, QUARTER)), vm.current.tune)
-        assertEquals(vm.current.tune, settings.tune)
+        assertEquals(listOf(note(62, QUARTER), note(64, QUARTER)), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
         assertNull(vm.current.selected)
         assertEquals(true, logger.events("flute.erase").single()["selected"])
     }
@@ -2218,7 +2234,7 @@ class FluteViewModelTest {
         vm.onMicResult(granted = true)
         assertNull(vm.current.selected)
         assertEquals("listen", logger.events("flute.select").last()["reason"])
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneNote(62, QUARTER)), vm.current.tune)
+        assertEquals(listOf(note(60, QUARTER), note(62, QUARTER)), vm.current.tune)
         vm.stopRun()
     }
 
@@ -2257,7 +2273,7 @@ class FluteViewModelTest {
         vm.onStepTapped(0)
         assertEquals(notes + 1, tonePlayer.notesOn.size)
         assertEquals(on(60), tonePlayer.sounding)
-        val length = Tune.durationMs(QUARTER, Pulse(120))
+        val length = Playback.durationMs(QUARTER.duration, Pulse(120))
         advanceTimeBy(length - 1)
         runCurrent()
         assertEquals(on(60), tonePlayer.sounding)
@@ -2273,18 +2289,18 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `a tapped tie sounds for its whole length and is chosen from its first note`() = runTest(dispatcher) {
+    fun `a tapped tie sounds for its whole length and is chosen whole`() = runTest(dispatcher) {
         settings.config = MetronomeConfig(bpm = 120)
         val vm = viewModel()
         vm.tap(60, quarter)
         vm.onJoin()
         vm.tap(60, eighth)
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneNote(60, EIGHTH, joined = true)), vm.current.tune)
-        vm.onStepTapped(1)
+        assertEquals("one note since 2026-11-26", listOf(n(60, 6)), vm.current.tune)
+        vm.onStepTapped(0)
         assertEquals(0, vm.current.selected)
         assertEquals(mapOf("index" to 0, "reason" to "tap"), logger.events("flute.select").last().fields)
         assertEquals(on(60), tonePlayer.sounding)
-        val length = Tune.durationMs(6, Pulse(120)) // a dotted quarter: the quarter and the eighth, one sound
+        val length = Playback.durationMs(Duration(6), Pulse(120)) // a dotted quarter: the quarter and the eighth, one sound
         advanceTimeBy(length - 1)
         runCurrent()
         assertEquals(on(60), tonePlayer.sounding)
@@ -2376,7 +2392,7 @@ class FluteViewModelTest {
         clock.now += quarter
         vm.onKeyReleased(letter)
         vm.tap(65, quarter)
-        assertEquals("not joined over the rest", TuneNote(65, QUARTER), vm.current.tune.last())
+        assertEquals("not joined over the rest", note(65, QUARTER), vm.current.tune.last())
     }
 
     @Test
@@ -2399,7 +2415,7 @@ class FluteViewModelTest {
             listOf<Pair<Any?, Any?>>("tap" to 1, "key" to null, "key" to 1, "key" to null),
             logger.events("flute.select").map { it["reason"] to it["index"] },
         )
-        assertEquals(listOf(TuneNote(60, QUARTER), TuneNote(67, HALF)), vm.current.tune)
+        assertEquals(listOf(note(60, QUARTER), note(67, HALF)), vm.current.tune)
     }
 
     @Test
@@ -2411,7 +2427,7 @@ class FluteViewModelTest {
         assertEquals(on(60), tonePlayer.sounding)
         vm.eraseLast()
         assertNull("a note taken out of the tune does not sound on", tonePlayer.sounding)
-        assertEquals(listOf(TuneNote(62, WHOLE)), vm.current.tune)
+        assertEquals(listOf(note(62, WHOLE)), vm.current.tune)
         vm.onStepTapped(0)
         assertEquals(on(62), tonePlayer.sounding)
         vm.onBreath()
@@ -2421,5 +2437,107 @@ class FluteViewModelTest {
         advanceTimeBy(10_000)
         runCurrent()
         assertEquals(on(67), tonePlayer.sounding)
+    }
+
+    // ---- The score (2026-11-26, the MusicXML stage): the books load off the main thread; the beat is the metronome's ----
+
+    /** A shelf whose load waits on [gate], and that keeps every save asked. */
+    private class GatedBooks(private val gate: CompletableDeferred<Unit>, private val loaded: List<Score>) : BookStore {
+        val saved = mutableListOf<Pair<Int, Score>>()
+        override suspend fun loadScores(): List<Score> {
+            gate.await()
+            return loaded
+        }
+        override fun save(index: Int, score: Score) {
+            saved += index to score
+        }
+    }
+
+    @Test
+    fun `nothing is written or saved before the shelf has loaded`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val gated = GatedBooks(gate, List(Songbook.SIZE) { if (it == 0) score(n(67, 4)) else Score() })
+        val vm = FluteViewModel(settings, gated, metronome, tonePlayer, engine, clock, logger, recorder)
+        vm.onKeyPressed(0)
+        vm.onKeyReleased(0)
+        vm.onRestPressed()
+        vm.onRestReleased()
+        vm.onBreath()
+        vm.eraseLast()
+        vm.onStepTapped(0)
+        vm.openBook(2)
+        vm.togglePlayback()
+        assertEquals(emptyList<Pair<Int, Score>>(), gated.saved)
+        assertEquals(Score(), vm.current.score)
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(n(67, 4)), vm.current.tune)
+        assertEquals(0, vm.current.openBook)
+        assertEquals("loading saves nothing", emptyList<Pair<Int, Score>>(), gated.saved)
+    }
+
+    @Test
+    fun `before the shelf has loaded the empty staff shows the metronome's beat`() = runTest(dispatcher) {
+        settings.config = MetronomeConfig(timeSignature = TimeSignature.THREE_FOUR)
+        val vm = FluteViewModel(settings, GatedBooks(CompletableDeferred(), emptyList()), metronome, tonePlayer, engine, clock, logger, recorder)
+        assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
+    }
+
+    @Test
+    fun `the metronome's new beat rewrites the open book and keeps the marks and the choice`() = runTest(dispatcher) {
+        store.scores[0] = score(n(67, 4), n(69, 4), n(71, 4))
+        val vm = viewModel()
+        vm.startListening()
+        runCurrent()
+        play(67) // a finished note of a Your turn: a mark on step 0
+        vm.stopRun()
+        vm.onStepTapped(1)
+        vm.setTimeSignature(TimeSignature.TWO_FOUR)
+        runCurrent()
+        assertEquals(TimeSignature.TWO_FOUR, vm.current.score.time)
+        assertEquals(listOf(8, 4), vm.current.score.measures.map { it.duration.sixteenths })
+        assertEquals(listOf(n(67, 4), n(69, 4), n(71, 4)), vm.current.tune)
+        assertEquals(1, vm.current.selected)
+        assertEquals(setOf(0), vm.current.marks.keys)
+        assertEquals(TimeSignature.TWO_FOUR, store.scores[0].time)
+    }
+
+    @Test
+    fun `a stored book in another beat than the metronome's is rewritten on load`() = runTest(dispatcher) {
+        store.scores[0] = score(n(67, 4), n(69, 4), n(71, 4), time = TimeSignature.THREE_FOUR)
+        val vm = viewModel() // the metronome is in 4/4
+        assertEquals(TimeSignature.FOUR_FOUR, vm.current.score.time)
+        assertEquals(listOf(n(67, 4), n(69, 4), n(71, 4)), vm.current.tune)
+        assertEquals(TimeSignature.FOUR_FOUR, store.scores[0].time)
+    }
+
+    @Test
+    fun `a book is saved with the metronome's speed`() = runTest(dispatcher) {
+        settings.config = MetronomeConfig(bpm = 88)
+        val vm = viewModel()
+        vm.tap(67, quarter)
+        assertEquals(88, store.scores[0].tempo)
+    }
+
+    @Test
+    fun `a new beat while a key is held ends the hold and rewrites the book`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onKeyPressed(vm.key(67))
+        vm.setTimeSignature(TimeSignature.THREE_FOUR)
+        runCurrent()
+        assertNull(vm.current.held)
+        assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
+        assertEquals(TimeSignature.THREE_FOUR, store.scores[0].time)
+    }
+
+    @Test
+    fun `an empty book opened takes the metronome's beat`() = runTest(dispatcher) {
+        settings.config = MetronomeConfig(timeSignature = TimeSignature.THREE_FOUR)
+        store.scores[0] = score(n(67, 4), time = TimeSignature.THREE_FOUR)
+        val vm = viewModel()
+        vm.openBook(1)
+        assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
+        vm.tap(69, half)
+        assertEquals("written and saved in 3/4", TimeSignature.THREE_FOUR, store.scores[1].time)
     }
 }

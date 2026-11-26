@@ -3,6 +3,8 @@
 
 package hr.bertlab.fluteassistant.domain.flute
 
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import kotlin.math.floor
@@ -22,10 +24,10 @@ enum class StepMark { FIRST_TRY, RETRY, HIGH, LOW, SHORT, LONG, TONGUED }
 enum class Verdict { RIGHT, RETRY, IGNORED, WRONG }
 
 /**
- * Checks the child's tune note by note as the flute hears them. It waits on one [TuneNote] of
+ * Checks the child's tune note by note as the flute hears them. It waits on one [Sounding] of
  * [tune] at a time ([index]; rests and breaths are passed over, and a note joined to its own letter
  * before it, a tie or an octave slur, is heard with that one: one step, both notes given its mark,
- * [Joins.lastHeardWith], since 2026-11-16) and judges each note heard
+ * [HeardAsOne.last], since 2026-11-16) and judges each note heard
  * against it, pitch only and in any octave (the same letter: a beginner overblows into the
  * octave above, and the detector itself speaks the lower octave at an onset). A right pitch
  * does not earn the step by itself: [ListenRun] times how long it sounds and calls [earn] once
@@ -61,7 +63,7 @@ enum class Verdict { RIGHT, RETRY, IGNORED, WRONG }
  * extra note cannot shift the ones after it. Nothing here is timed: [ListenRun] is.
  * Pure Kotlin; [ListenRun] feeds it heard notes and reads [marks].
  */
-class TuneCheck(private val tune: List<TuneItem>, private val highCents: Double = HIGH_CENTS) {
+class TuneCheck(private val tune: List<LineItem>, private val highCents: Double = HIGH_CENTS) {
 
     /** The index in [tune] of the note waited on; null when there is nothing (left) to check. */
     var index: Int? = nextNoteFrom(0)
@@ -144,19 +146,19 @@ class TuneCheck(private val tune: List<TuneItem>, private val highCents: Double 
     fun earn(remark: StepMark? = null): StepMark = (remark ?: star).also { earnAs(it, later = it) }
 
     /**
-     * The step waited on, an octave slur heard as one note ([Joins.lastHeardWith]), was broken by a gap after its first
+     * The step waited on, an octave slur heard as one note ([HeardAsOne.last]), was broken by a gap after its first
      * note sounded its own length (since 2026-11-16, the final review): its first note earns [remark] or its star, every
      * later note of it [StepMark.TONGUED] (a gap is a tongue), and the check moves past them all. Returns the first's.
      */
     fun earnBroken(remark: StepMark? = null): StepMark = (remark ?: star).also { earnAs(it, later = StepMark.TONGUED) }
 
     /**
-     * The step waited on gets [mark] and the notes heard as one with it ([Joins.lastHeardWith]) get [later]; the check
+     * The step waited on gets [mark] and the notes heard as one with it ([HeardAsOne.last]) get [later]; the check
      * moves to the next note after them all.
      */
     private fun earnAs(mark: StepMark, later: StepMark) {
         val current = checkNotNull(index) { "no step is waited on" }
-        val last = Joins.lastHeardWith(tune, current)
+        val last = HeardAsOne.last(tune, current)
         earned[current] = mark
         for (step in current + 1..last) earned[step] = later
         previous = noteAt(last)
@@ -176,9 +178,9 @@ class TuneCheck(private val tune: List<TuneItem>, private val highCents: Double 
         mark(index, mark)
     }
 
-    /** Gives the step at [head] [mark], and every note heard as one with it (a tie, an octave slur: [Joins.lastHeardWith]). */
+    /** Gives the step at [head] [mark], and every note heard as one with it (a tie, an octave slur: [HeardAsOne.last]). */
     private fun mark(head: Int, mark: StepMark) {
-        for (step in head..Joins.lastHeardWith(tune, head)) earned[step] = mark
+        for (step in head..HeardAsOne.last(tune, head)) earned[step] = mark
     }
 
     /** The step waited on was cut short: once it is played long enough it earns [StepMark.RETRY]. */
@@ -190,7 +192,7 @@ class TuneCheck(private val tune: List<TuneItem>, private val highCents: Double 
 
     /** The next note from [start] that is waited on: a note joined to its own letter before it is heard with that one. */
     private fun nextNoteFrom(start: Int): Int? =
-        (start until tune.size).firstOrNull { tune[it] is TuneNote && !Joins.heardWithBefore(tune, it) }
+        (start until tune.size).firstOrNull { tune[it] is Sounding && !HeardAsOne.withBefore(tune, it) }
 
     /**
      * Whether a note heard as [heard] (the tracker's nearest semitone), locked at [lockHz], is the written note

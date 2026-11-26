@@ -378,13 +378,13 @@ private fun TuneAndKeys(
     val staffPlace = rememberLazyListState()
     // The room a tune that goes above c³ needs over the staff (since 2026-11-18), worked out once per tune: while
     // listening the state changes on every microphone frame.
-    val needed = remember(state.tune) { StaffGeometry.roomOver(state.tune) }
+    val needed = remember(state.score) { StaffGeometry.roomOver(state.tune) }
     val staff = StaffGeometry.fit(running, sideways, zoom, tabHeight.value, needed, uprightStaffBox)
     // The walking animal's hop: it hops only on the staff, so only while the tune runs.
     val flash = rememberBeatFlash(state.beatPulse, running)
     val animal = if (running) {
         state.animalIndex?.let {
-            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, waiting = state.waiting, sixteenth = state.animalSixteenth)
+            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, waiting = state.waiting, at = state.animalAt)
         }
     } else {
         null
@@ -393,10 +393,9 @@ private fun TuneAndKeys(
     val tune: @Composable (Modifier) -> Unit = { tuneModifier ->
         Box(tuneModifier.fillMaxWidth()) {
             TuneStaff(
-                tune = state.tune,
+                score = state.score,
                 litIndex = state.litIndex,
                 heldIndex = state.heldIndex,
-                timeSignature = metronome.config.timeSignature,
                 marks = state.marks,
                 animal = animal,
                 listening = state.listening,

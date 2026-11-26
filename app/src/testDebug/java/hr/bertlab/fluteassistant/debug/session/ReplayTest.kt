@@ -4,23 +4,26 @@
 package hr.bertlab.fluteassistant.debug.session
 
 import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.HALF
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.QUARTER
 import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.MarkChange
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.HALF
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.QUARTER
 import hr.bertlab.fluteassistant.domain.flute.Pitch
-import hr.bertlab.fluteassistant.domain.flute.Pulse
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
 import hr.bertlab.fluteassistant.domain.flute.Verdict
-import hr.bertlab.fluteassistant.domain.listen.PitchFrame
-import hr.bertlab.fluteassistant.domain.listen.FrameDecision
 import hr.bertlab.fluteassistant.domain.flute.Walk
+import hr.bertlab.fluteassistant.domain.listen.FrameDecision
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
+import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.fakes.FakeLogger
 import hr.bertlab.fluteassistant.ui.flute.FluteSound
 import hr.bertlab.fluteassistant.ui.flute.ListenPath
@@ -46,7 +49,7 @@ class ReplayTest {
 
     private val rate = FluteSound.RATE
     private val hop = AudioRecordTunerEngine.HOP_SIZE
-    private val tune: List<TuneItem> = listOf(TuneNote(71, QUARTER), TuneNote(71, QUARTER), TuneNote(71, HALF))
+    private val tune: List<LineItem> = listOf(note(71, QUARTER), note(71, QUARTER), note(71, HALF))
     private val samples = FluteSound.render(FluteSound.sound(gapsMs = 50, roomDb = -10.0, floorDb = -50.0))
 
     /**
@@ -59,7 +62,7 @@ class ReplayTest {
         rules: NoteOnsetTracker.Rules = NoteOnsetTracker.Rules(),
         pulse: Pulse = Pulse(90),
         run: ListenRun.Rules = ListenRun.Rules(),
-        tune: List<TuneItem> = this.tune,
+        tune: List<LineItem> = this.tune,
     ): File {
         val run = ListenPath.run(samples, rate, tune, pulse, rules, run = run)
         val r = FileSessionRecorder(folder.root, FileSessionRecorder.Facts("1.0.2", 1, "JVM", 0), FakeLogger()) { 0L }
@@ -88,6 +91,17 @@ class ReplayTest {
         assertEquals(report, 3, Regex("verdict=right").findAll(report.substringBefore("diff:")).count())
         assertTrue(report, report.contains("marks=0:FIRST_TRY,1:FIRST_TRY,2:FIRST_TRY"))
         assertFalse("recorded under today's rules, so there is nothing more to say: $report", report.contains("today's rules"))
+    }
+
+    @Test
+    fun `a header written before 2026-11-26 names lengths by the hold and reads into the same line`() {
+        val dir = recorded(tune = listOf(note(71, QUARTER), rest(HALF), Breath, note(72, QUARTER, joined = true)))
+        val log = File(dir, "session.log")
+        val written = log.readText()
+        assertTrue(written, written.contains("note=71 sixteenths=4") && written.contains("rest=8"))
+        // As the builds before the score model wrote it: a hold's name for a length.
+        log.writeText(written.replace("sixteenths=4", "length=QUARTER").replace("rest=8", "rest=HALF"))
+        assertEquals(listOf(note(71, QUARTER), rest(HALF), Breath, note(72, QUARTER, joined = true)), Session.load(dir).tune)
     }
 
     /**
@@ -121,7 +135,7 @@ class ReplayTest {
     fun `a table recorded before sixteenths reads its walk in half beats`() {
         val dir = recorded()
         val now = Session.load(dir).rows.mapNotNull { it.walk }
-        assertTrue("the run walks: $now", now.any { it.sixteenth > 0 })
+        assertTrue("the run walks: $now", now.any { it.at > Duration.ZERO })
         // As a build before 2026-11-25 wrote it: the column named halfBeat, each place half the sixteenths.
         val csv = File(dir, "frames.csv")
         val lines = csv.readLines()
@@ -292,7 +306,7 @@ class ReplayTest {
      */
     @Test
     fun `a wrong note logged while a note cut short waited is the ignored one of today`() {
-        val short = Walk(0, 4, Walk.Phase.SHORT)
+        val short = Walk(0, Duration(4), Walk.Phase.SHORT)
         fun step(verdict: Verdict, walk: Walk?) = ListenPath.Step(
             9,
             ListenFrame(
@@ -369,7 +383,7 @@ class ReplayTest {
     // ---- A note held too long (2026-11-16): a mark that changes, the room to run over ----
 
     /** Four quarters at 120: the third of the sound's notes, 1500 ms, runs two beats past its 500 ms. */
-    private val quarters: List<TuneItem> = List(4) { TuneNote(71, QUARTER) }
+    private val quarters: List<LineItem> = List(4) { note(71, QUARTER) }
 
     @Test
     fun `a session from before the levels loads and replays to its marks`() {
@@ -427,7 +441,7 @@ class ReplayTest {
 
     @Test
     fun `a joined note is recorded and read back joined`() {
-        val joined = listOf(TuneNote(71, QUARTER), TuneNote(72, QUARTER, joined = true))
+        val joined = listOf(note(71, QUARTER), note(72, QUARTER, joined = true))
         val session = Session.load(recorded(tune = joined))
         assertEquals(joined, session.tune)
         val report = Replay.report(session)

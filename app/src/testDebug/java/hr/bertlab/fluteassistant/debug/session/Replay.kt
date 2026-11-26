@@ -3,14 +3,18 @@
 
 package hr.bertlab.fluteassistant.debug.session
 
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
-import hr.bertlab.fluteassistant.domain.flute.TuneBreath
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
-import hr.bertlab.fluteassistant.domain.flute.TuneRest
 import hr.bertlab.fluteassistant.domain.flute.Verdict
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Silence
+import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.sixteenths
 import hr.bertlab.fluteassistant.ui.flute.ListenPath
 import java.util.Locale
 
@@ -193,15 +197,18 @@ object Replay {
 
     private fun cells(step: ListenPath.Step, columns: Columns) =
         "${step.decision} ${step.sounding ?: "-"} ${step.onset?.let { if (it.fresh) "fresh" else "step" } ?: "-"} ${step.verdict?.name?.lowercase(Locale.ROOT) ?: "-"}" +
-            (if (columns.walk) " ${step.walk?.let { "${it.index}+${it.sixteenth} ${it.phase}" } ?: "-"}" else "") +
+            (if (columns.walk) " ${step.walk?.let { "${it.index}+${it.at.sixteenths} ${it.phase}" } ?: "-"}" else "") +
             (if (columns.pitch) " ${step.row.pitch ?: "-"}" else "") +
             if (columns.changed) " ${step.row.changed?.let { "${it.index}:${it.mark}" } ?: "-"}" else ""
 
-    private fun spell(item: hr.bertlab.fluteassistant.domain.flute.TuneItem) = when (item) {
-        is TuneNote -> "${if (item.joined) "⌒" else ""}${item.midi}/${item.length}"
-        is TuneRest -> "rest/${item.length}"
-        TuneBreath -> "breath"
+    private fun spell(item: LineItem) = when (item) {
+        is Sounding -> "${if (item.slurred) "⌒" else ""}${item.midi}/${lengthName(item.duration)}"
+        is Silence -> "rest/${lengthName(item.duration)}"
+        Breath -> "breath"
     }
+
+    /** A length by its hold's name when it is one of the six (as the replays before 2026-11-26 print it), else its sixteenths. */
+    private fun lengthName(length: Duration): String = HoldLength.entries.firstOrNull { it.duration == length }?.name ?: "${length.sixteenths}"
 
     private fun number(value: Double) = value.toString().removeSuffix(".0")
 }

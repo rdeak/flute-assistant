@@ -4,17 +4,13 @@
 package hr.bertlab.fluteassistant.debug.session
 
 import hr.bertlab.fluteassistant.core.log.LogTags
-import hr.bertlab.fluteassistant.domain.flute.ListenRun
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.HALF
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.QUARTER
 import hr.bertlab.fluteassistant.domain.flute.ListenFrame
+import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.MarkChange
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.HALF
-import hr.bertlab.fluteassistant.domain.flute.NoteLength.QUARTER
 import hr.bertlab.fluteassistant.domain.flute.Pitch
-import hr.bertlab.fluteassistant.domain.flute.Pulse
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneBreath
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
-import hr.bertlab.fluteassistant.domain.flute.TuneRest
 import hr.bertlab.fluteassistant.domain.flute.Verdict
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.listen.FrameDecision
@@ -22,10 +18,15 @@ import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.fakes.FakeLogger
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,7 +41,7 @@ class FileSessionRecorderTest {
     private val logger = FakeLogger()
     private val facts = FileSessionRecorder.Facts(app = "1.0.2", code = 1, device = "Google Pixel 7", sdk = 34)
     private var now = 1_762_366_330_000L // 2025-11-05 18:32:10 UTC, give or take the zone
-    private val tune = listOf(TuneNote(71, QUARTER), TuneRest(HALF), TuneBreath, TuneNote(72, QUARTER))
+    private val tune = listOf(note(71, QUARTER), rest(HALF), Breath, note(72, QUARTER))
     private val pulse = Pulse(90)
 
     private fun recorder(root: File = folder.root) = FileSessionRecorder(root, facts, logger) { now }
@@ -125,10 +126,10 @@ class FileSessionRecorderTest {
         assertEquals("25", rules["repeatAdviceFrames"])
         assertEquals("35", rules["finishFrames"])
         assertEquals("session.pulse bpm=90 time=4/4", lines[2])
-        assertEquals("session.tune index=0 note=71 length=QUARTER", lines[3])
-        assertEquals("session.tune index=1 rest=HALF", lines[4])
+        assertEquals("session.tune index=0 note=71 sixteenths=4", lines[3])
+        assertEquals("session.tune index=1 rest=8", lines[4])
         assertEquals("session.tune index=2 breath=true", lines[5])
-        assertEquals("session.tune index=3 note=72 length=QUARTER", lines[6])
+        assertEquals("session.tune index=3 note=72 sixteenths=4", lines[6])
         assertEquals("session.audio rate=48000 source=UNPROCESSED window=4096 hop=2048", lines[7])
     }
 
@@ -152,7 +153,7 @@ class FileSessionRecorderTest {
         val r = recorder()
         r.start(ListenRun.Setup(tune, pulse))
         r.opened(48_000, "MIC")
-        r.frame(frame(walk = Walk(3, 4, Walk.Phase.SHORT), advice = TunerAdvice.HOLD_LONGER))
+        r.frame(frame(walk = Walk(3, Duration(4), Walk.Phase.SHORT), advice = TunerAdvice.HOLD_LONGER))
         r.end(emptyMap())
         val row = File(sessions().single(), "frames.csv").readLines()[1].split(',')
         assertEquals(listOf("HOLD_LONGER"), row.filter { it == "HOLD_LONGER" })
@@ -164,7 +165,7 @@ class FileSessionRecorderTest {
         val r = recorder()
         r.start(ListenRun.Setup(tune, pulse))
         r.opened(48_000, "MIC")
-        r.frame(frame(walk = Walk(0, 0, Walk.Phase.SOUNDING), advice = TunerAdvice.TOO_HIGH, pitch = Pitch.HIGH))
+        r.frame(frame(walk = Walk(0, Duration(0), Walk.Phase.SOUNDING), advice = TunerAdvice.TOO_HIGH, pitch = Pitch.HIGH))
         r.end(emptyMap())
         val row = File(sessions().single(), "frames.csv").readLines()[1].split(',')
         assertEquals(listOf("0", "0", "SOUNDING", "HIGH"), row.dropLast(1).takeLast(4)) // the last cell is `changed`

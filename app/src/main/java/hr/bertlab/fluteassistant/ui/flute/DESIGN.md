@@ -5,7 +5,30 @@ until 2026-11-10 (and part of the root one until 2026-11-02); `CLAUDE.md` beside
 the rules that must not be broken and says which part of this file to read before changing what.
 It is not loaded by itself: open it when you change the flute.
 
-Read with these names in mind (the refactor of 2026-11-10 moved the rules into `domain/flute` and
+Since 2026-11-26 the tune is a score (spec `docs/superpowers/specs/2026-11-26-musicxml-score-model-design.md`, the
+MusicXML stage; the user's "full refactor"), and what this file says of the press list reads this way. The behaviour
+below did not change, but for the spec's list "What the child sees change": the book's three rules (R1a, R1b, R2); a
+tie is one step (🧽 erases it whole, Play ends it with one note's gap, Your turn judges it as one note before an
+octave slur, a book's cover shows it once); rests side by side are one silence with one 💤; 😮‍💨 on an empty staff,
+or with the first step chosen, does nothing; the cap counts line items.
+
+- `Tune` and its `TuneItem`s (`TuneNote`, `TuneRest`, `TuneBreath`) are a `Score` (`domain/score`) and the line it
+  sounds, `Score.line`: `Sounding(pitch, duration, slurred)`, `Silence(duration)` and `Breath`, always in order
+  (`Line.order`), so a tie run is one `Sounding` and rests side by side one `Silence`. A step is one line item: where
+  this text says the tune keeps a step per press, a tie is one step. `MAX_NOTES` is `ScoreWriter.MAX_ITEMS`.
+- `TuneWriter` is `ScoreWriter` (`domain/edit`), the same rules writing the score; a tie press, or the rest key
+  beside a silence, makes that item longer (`Held.base`).
+- `Bars` is `Engraver` (writing the bars, `domain/engrave`) and `StaffLine` (reading them back for the staff, with
+  `LineMark`, `StepPart`, `Beam`, `SlurArc` and `anchor`); `LineMark.Step.last` and `covers` are gone, a mark is one
+  step. `Joins` is `HeardAsOne` (`domain/flute`), and its arcs are `StaffLine.slurs`.
+- `Tune.playSteps` is `Playback.steps` (`domain/perform`, with `Pulse`); `PlayStep.tied` is gone.
+- A length in half beats, then in sixteenths (`HoldLength.sixteenths`), is a `Duration` (MusicXML's duration, four
+  divisions to the quarter): `.duration` on a `NoteValue`, a `HoldLength`, a line item and a measure;
+  `playingHalfBeat`, `Playing.sixteenth` and `Walk.sixteenth` are `Playing.at` and `Walk.at`.
+- The stored string (`Tune.encode`, `Songbook.encode`, the keys `book_0` to `book_5` and `tune`) is read once, by
+  `LegacyBooks` (`data/books`); a book is a MusicXML file (`SONGBOOK.md`).
+
+Read with these names in mind too (the refactor of 2026-11-10 moved the rules into `domain/flute` and
 grouped the state; the behaviour described below did not change):
 
 - The writing rules (a key held makes a note, the rejoin window `HOLD_REJOIN_MS`, the cap, breath and
@@ -30,10 +53,10 @@ grouped the state; the behaviour described below did not change):
 `Tune` (`domain/flute/`) is the child's tune, a list of `TuneItem`s: `TuneNote(midi, length)`,
 `TuneRest(length)` and `TuneBreath` (both since 2026-11-02: a rest is a silence the child holds
 the rest key for, a breath only a sign for the player, no sound and no time), at most `MAX_NOTES`
-(200, rests and breaths included). Since the canvas of 2026-10-24 a note's `NoteLength` (and a rest's) is how long its key was held,
+(200, rests and breaths included). Since the canvas of 2026-10-24 a note's `HoldLength` (and a rest's) is how long its key was held,
 snapped to the writing pace (below; the metronome tab's tempo until 2026-11-17): the nearest of a sixteenth (since
 2026-11-25, "Sixteenths and ties drawn as one note" below), an eighth, a quarter, a half, a dotted half and a whole
-note (`NoteLength.ofBeats`, split halfway: ⅜, ¾, 1½, 2½, 3½ beats; longer stays a whole note).
+note (`HoldLength.ofBeats`, split halfway: ⅜, ¾, 1½, 2½, 3½ beats; longer stays a whole note).
 Lengths are kept in beats, so the tempo applies only at playback and changing it later keeps
 the rhythm. A hold is counted at the writing pace, `TuneWriter.WRITING_PULSE` (`WRITING_BPM`): 130 quarter notes a
 minute whatever the speed knob and the time signature say, so a quarter is about 460 ms of holding and a whole note
@@ -75,8 +98,8 @@ as every method book writes it, but that what the child did, one key held once, 
 renders the user picked "3": one name per step, the book's split and beams. The rules:
 - A bar's beat groups (`Bars.beatStarts`): every click in x/4 and 2/2; in x/8 every strong or medium click
   (`TimeSignature.accents`): 6/8 3 + 3, 7/8 2 + 2 + 3, 3/8 one group.
-- The drawn values are `DrawnLength`: the five a hold makes and the dotted quarter, which only a split draws. A hold
-  never writes one, the stored string never holds one, and `NoteLength` keeps its five entries (`ofBeats` indexes them).
+- The drawn values are `NoteValue`: the five a hold makes and the dotted quarter, which only a split draws. A hold
+  never writes one, the stored string never holds one, and `HoldLength` keeps its five entries (`ofBeats` indexes them).
 - A part off a group's start fills up to the next start with the longest values. A part on a group's start is the
   longest value that fits, and in x/8 only one that ends inside its group or on a later start, the bar's end counting
   as one. So the user's h¹ is eighth ⌒ half | eighth (beat 3 shows), a half on beat 2 of 4/4 stays a half, and a half
@@ -968,6 +991,11 @@ shelf), `flute.book_open` (from, to, notes, bpm, time: `to` is the book opened a
 rests and breaths counted, `bpm` and `time` what the metronome was set to, `none` when an empty
 book left it alone) and `flute.shelf_close` (book, when the open book was picked again and nothing
 changed), so every `flute.shelf_open` has a closing line but for a tab left with the shelf open;
+for the book files (since 2026-11-26, `data/books`), `flute.books_converted` (books: how many books an older build
+kept in the settings were written as files, failed: how many could not be; logged when there were old books to
+convert, which is once unless a write failed), `flute.book_unreadable` (book, with the exception: a file that cannot be
+read, taken as an empty book and left in place) and `flute.book_save_failed` (book, with the exception: a write that
+did not land, the old file kept);
 for Your turn, `flute.listen` (notes: how many there are to check; from 2026-11-16 to 17 also listenLevel, and a
 `flute.level` line), `flute.changed` (index, mark: long; soundedMs,
 writtenMs, cents: a note's mark changed after it was given; since 2026-11-16), `flute.heard` (index, expected,

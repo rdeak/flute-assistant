@@ -7,6 +7,12 @@ owner for the book being left and then updates the owner with the opened book's 
 `FluteScreen` no longer holds the metronome's ViewModel, `openBook` returns nothing, and there is no
 order for the screen to keep. Read "`FluteScreen` ... calls `MetronomeViewModel.setBpm`" below that way.
 
+Since 2026-11-26 a book is a score (spec `docs/superpowers/specs/2026-11-26-musicxml-score-model-design.md`): `Book`
+holds a `Score`, which carries the tune with its own tempo and time signature, the `Shelf` type is gone (the view model
+keeps the books and the open index), and the books are MusicXML files ("Storage" below, as it is now). Read
+`List<TuneItem>` as the score's line and `MAX_NOTES` as `ScoreWriter.MAX_ITEMS`. A cover's notes are the line's first
+five notes, so a tied note shows once (the user at the gate of 2026-11-26: "Once").
+
 Moved out of this folder's CLAUDE.md on 2026-11-05 to keep that file short; read it before changing
 books, the shelf, the book button or their storage.
 
@@ -52,7 +58,16 @@ open, the staff blank and the button showing its sweet; there is no other way to
 all six full the child wipes one to reuse it. After a restart the stored open book is opened and its
 speed and beat are already the metronome's, so nothing needs applying.
 
-Storage is `SettingsStore.loadShelf`, `saveBook(index, book)` and `saveOpenBook(index)`
+Storage since 2026-11-26 (spec, "Storage and the one-time conversion"; `data/books/CLAUDE.md`): `BookStore`, made
+by `FileBookStore`, keeps each book as `files/books/book_<index>.musicxml` (`data/musicxml`'s text), an empty book as
+no file, and `SettingsStore.saveOpenBook` keeps `open_book`. A save starts at once, outlives the screen and lands whole
+or not at all; a file that cannot be read is an empty book left in place. The first start of a build with files
+converts what the settings held (`LegacyBooks`, the decoders below, frozen): each book that is not empty and has no
+file is written, and each book's key (`book_0` to `book_5`; `tune` with book 0) goes once its file is there, book by
+book; a book whose write failed keeps its key and shows its tune all the same; a file already there is never written
+over. The migration from the single tune keeps its rule: decided by `open_book` alone.
+
+Until 2026-11-26 storage was `SettingsStore.loadShelf`, `saveBook(index, book)` and `saveOpenBook(index)`
 (`SharedPreferencesSettingsStore`): each book is one string `"<bpm>;<time signature name>;<tune>"`
 (`Songbook.encode` / `decode`, the tune in `Tune.encode`'s format, which has no `;`) under `book_0` to
 `book_5`, and `open_book` is the open index. Reading is lenient, so a damaged book never loses the

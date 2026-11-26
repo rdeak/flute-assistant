@@ -11,20 +11,20 @@ import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
 import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.core.log.Logger
-import hr.bertlab.fluteassistant.domain.flute.Book
+import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
-import hr.bertlab.fluteassistant.domain.flute.Shelf
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
+import hr.bertlab.fluteassistant.domain.settings.StoredTunes
 import hr.bertlab.fluteassistant.domain.settings.ThemeChoice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
@@ -155,17 +155,13 @@ class FakeSettingsStore(
     var tunerMode: TunerMode = TunerMode.IDENTIFY,
     var practiceNotes: Set<Int> = StaffNotes.DEFAULT_PRACTICE,
     var noteSound: Boolean = true,
-    val books: MutableList<Book> = MutableList(Songbook.SIZE) { Book() },
-    var openBook: Int = 0,
+    /** Which book is open; null: no shelf was ever stored. */
+    var openBook: Int? = 0,
     var theme: ThemeChoice = ThemeChoice.SYSTEM,
     var notesGame: NotesGame = NotesGame.FIND,
     var noteProgress: NoteProgress = NoteProgress.EMPTY,
+    var storedTunes: StoredTunes = StoredTunes(List(Songbook.SIZE) { null }, null),
 ) : SettingsStore {
-    /** The tune of the open book, so a test can set or read it without going through the shelf. */
-    var tune: List<TuneItem>
-        get() = books[openBook].tune
-        set(value) { books[openBook] = books[openBook].copy(tune = value) }
-
     override fun loadMetronomeConfig() = config
     override fun saveMetronomeConfig(config: MetronomeConfig) { this.config = config }
     override fun loadTargetNote() = targetNote
@@ -180,11 +176,21 @@ class FakeSettingsStore(
     override fun saveNotesGame(game: NotesGame) { notesGame = game }
     override fun loadNoteProgress() = noteProgress
     override fun saveNoteProgress(progress: NoteProgress) { noteProgress = progress }
-    override fun loadShelf() = Shelf(openBook, books.toList())
-    override fun saveBook(index: Int, book: Book) { books[index] = book }
     override fun saveOpenBook(index: Int) { openBook = index }
+    override fun loadOpenBook() = openBook
+    override fun loadStoredTunes() = storedTunes
+    override fun clearStoredTunes(books: Set<Int>, tune: Boolean, openBook: Int?) {
+        storedTunes = StoredTunes(storedTunes.books.mapIndexed { i, book -> book.takeUnless { i in books } }, storedTunes.tune.takeUnless { tune })
+        if (openBook != null) this.openBook = openBook
+    }
     override fun loadTheme() = theme
     override fun saveTheme(choice: ThemeChoice) { theme = choice }
+}
+
+/** The shelf's books in memory: [loadScores] returns without suspending, [save] stores at once. */
+class FakeBookStore(val scores: MutableList<Score> = MutableList(Songbook.SIZE) { Score() }) : BookStore {
+    override suspend fun loadScores(): List<Score> = scores.toList()
+    override fun save(index: Int, score: Score) { scores[index] = score }
 }
 
 class FakeClock(var now: Long = 0L) : MonotonicClock {

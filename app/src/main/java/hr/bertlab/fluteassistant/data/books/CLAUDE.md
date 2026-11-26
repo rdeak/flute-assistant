@@ -1,0 +1,23 @@
+# The books on the phone
+
+`FileBookStore` keeps the shelf's six books as `files/books/book_0.musicxml` to `book_5.musicxml`, and `LegacyBooks`
+reads, once, what the builds before kept in the settings (spec `2026-11-26-musicxml-score-model-design.md`, "Storage
+and the one-time conversion"; the shelf itself is `../../ui/flute/SONGBOOK.md`).
+
+What must not be broken:
+
+- **The conversion never writes over a file**: a book that already has one keeps it. Each book's old key (`book_0` to
+  `book_5`; `tune` with book 0 when no shelf was stored) goes once its file is there, book by book (since the final
+  review of 2026-11-26), so a conversion cut short runs again for the rest and a book wiped after its conversion stays
+  wiped. A book whose write failed keeps its key and shows its converted tune all the same, so what the child writes
+  into it starts from that tune: a tune never stored the new way is never lost.
+- A write lands whole or not at all (`AtomicFile`), and counts only when the file on disk is the bytes written; a failure
+  is logged (`flute.book_save_failed`) and the old file stays. An empty book has no file.
+- A file that cannot be read is an empty book (`flute.book_unreadable`), left in place until that book is written to:
+  an empty save (a new beat, the book left) is no write. The other five are not affected. Whatever the reader trips on
+  is a `MusicXmlException` (`../musicxml/CLAUDE.md`), so no book's content can stop the shelf loading.
+- All disk work runs on one thread in the order asked, so a load follows every save asked before it; a save outlives
+  the screen (`@ApplicationScope`).
+- `LegacyBooks` is a frozen copy of the old decoders (8dcec48): change it only to read old strings better, never to
+  follow the app. Off-flute notes in an old string are dropped there, and only there.
+- Never commit a phone's books or settings: they are a child's tunes (root `CLAUDE.md`, "Git rules").

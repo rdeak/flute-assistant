@@ -3,16 +3,17 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
-import hr.bertlab.fluteassistant.domain.flute.Pulse
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
-import hr.bertlab.fluteassistant.domain.flute.TuneRest
 import hr.bertlab.fluteassistant.domain.flute.Verdict
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.rest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,7 +31,7 @@ class ListenPathTest {
     private val rate = FluteSound.RATE
 
     /** The tune written: three b1 / B4, the last one long. */
-    private val tune = listOf(TuneNote(71, NoteLength.QUARTER), TuneNote(71, NoteLength.QUARTER), TuneNote(71, NoteLength.HALF))
+    private val tune = listOf(note(71, HoldLength.QUARTER), note(71, HoldLength.QUARTER), note(71, HoldLength.HALF))
 
     @Test
     fun `three repeated notes with tongued gaps of 50 ms are all counted`() {
@@ -43,7 +44,7 @@ class ListenPathTest {
     @Test
     fun `three h3 notes two octaves up are heard and marked as the same notes below`() {
         // Since 2026-11-18 the flute writes up to c4 (C7): the detector listens to C7 and above (FluteRange, plus one).
-        val high = listOf(TuneNote(95, NoteLength.QUARTER), TuneNote(95, NoteLength.QUARTER), TuneNote(95, NoteLength.HALF))
+        val high = listOf(note(95, HoldLength.QUARTER), note(95, HoldLength.QUARTER), note(95, HoldLength.HALF))
         val samples = FluteSound.sound(gapsMs = 50, cents = 2400.0) // B4 two octaves up, B6
         val run = ListenPath.run(FluteSound.render(samples), rate, high, Pulse(60), run = ListenRun.Rules.PITCH_ONLY)
         assertEquals(run.heard.toString(), mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY, 2 to StepMark.FIRST_TRY), run.marks)
@@ -143,7 +144,7 @@ class ListenPathTest {
     @Test
     fun `a rest in the tune is walked on sound, and the note after it counts`() {
         // At 120 a minute the quarter rest lasts 500 ms; the 400 ms gap ends inside it, and that note counts at once.
-        val withRest = listOf(TuneNote(71, NoteLength.QUARTER), TuneRest(NoteLength.QUARTER), TuneNote(71, NoteLength.QUARTER), TuneNote(71, NoteLength.HALF))
+        val withRest = listOf(note(71, HoldLength.QUARTER), rest(HoldLength.QUARTER), note(71, HoldLength.QUARTER), note(71, HoldLength.HALF))
         val run = ListenPath.run(FluteSound.render(FluteSound.sound(gapsMs = 400)), rate, withRest, Pulse(120))
         assertTrue("the rest was walked", run.steps.any { it.walk?.phase == Walk.Phase.REST })
         assertEquals(run.heard.toString(), mapOf(0 to StepMark.FIRST_TRY, 2 to StepMark.FIRST_TRY, 3 to StepMark.FIRST_TRY), run.marks)
@@ -181,7 +182,7 @@ class ListenPathTest {
 
     @Test
     fun `a note 60 cents under the written one is a wrong note`() {
-        val cs = listOf(TuneNote(72, NoteLength.QUARTER), TuneNote(72, NoteLength.QUARTER), TuneNote(72, NoteLength.HALF))
+        val cs = listOf(note(72, HoldLength.QUARTER), note(72, HoldLength.QUARTER), note(72, HoldLength.HALF))
         val run = ListenPath.run(FluteSound.render(FluteSound.sound(gapsMs = 50, cents = 40.0)), rate, cs, Pulse(120))
         assertTrue(run.heard.toString(), run.marks.isEmpty())
         assertTrue(run.steps.any { it.row.verdict == Verdict.WRONG })
@@ -196,7 +197,7 @@ class ListenPathTest {
     @Test
     fun `a note held two beats over its length earns the hand`() {
         // At 120 a minute a quarter lasts 500 ms; the room past it is 375 ms, and the third note sounds 1500.
-        val quarters = List(4) { TuneNote(71, NoteLength.QUARTER) }
+        val quarters = List(4) { note(71, HoldLength.QUARTER) }
         val run = ListenPath.run(FluteSound.render(FluteSound.sound(gapsMs = 50)), rate, quarters, Pulse(120))
         assertEquals(run.heard.toString(), mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY, 2 to StepMark.LONG), run.marks)
     }
@@ -205,7 +206,7 @@ class ListenPathTest {
     fun `a note that drifts thirty cents after its mark keeps its star`() {
         // The last note rises from the B to 60 cents over it: in tune when it is long enough (250 ms in), 30 high on the
         // whole. A mark is final once the note is long enough (Exam's whole-note mark went on 2026-11-17).
-        val quarters = List(3) { TuneNote(71, NoteLength.QUARTER) }
+        val quarters = List(3) { note(71, HoldLength.QUARTER) }
         val sound = FluteSound.render(FluteSound.sound(gapsMs = 50, sagCents = 60.0))
         val run = ListenPath.run(sound, rate, quarters, Pulse(120))
         assertEquals(run.heard.toString(), mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY, 2 to StepMark.FIRST_TRY), run.marks)
@@ -213,10 +214,10 @@ class ListenPathTest {
 
     // ---- Legato on sound (2026-11-16): b ⌒ c ⌒ d at 120 a minute, a quarter lasting 500 ms ----
 
-    private val slurred = listOf(TuneNote(71, NoteLength.QUARTER), TuneNote(72, NoteLength.QUARTER, joined = true), TuneNote(74, NoteLength.HALF, joined = true))
+    private val slurred = listOf(note(71, HoldLength.QUARTER), note(72, HoldLength.QUARTER, joined = true), note(74, HoldLength.HALF, joined = true))
     private val bcd = listOf(71 to 600, 72 to 600, 74 to 1200)
 
-    private fun slur(samples: DoubleArray, tune: List<TuneItem> = slurred) = ListenPath.run(FluteSound.render(samples), rate, tune, Pulse(120))
+    private fun slur(samples: DoubleArray, tune: List<LineItem> = slurred) = ListenPath.run(FluteSound.render(samples), rate, tune, Pulse(120))
 
     @Test
     fun `a slur played joined earns its stars`() {
@@ -238,14 +239,14 @@ class ListenPathTest {
 
     @Test
     fun `a tie with a breath dip in it is one note with its star`() {
-        val tie = listOf(TuneNote(71, NoteLength.QUARTER), TuneNote(71, NoteLength.QUARTER, joined = true), TuneNote(72, NoteLength.HALF))
+        val tie = listOf(note(71, HoldLength.QUARTER), note(71, HoldLength.QUARTER, joined = true), note(72, HoldLength.HALF))
         val run = slur(FluteSound.line(listOf(71 to 550, 71 to 550, 72 to 1200), changeDipDb = 10.0), tie)
         assertEquals(run.heard.toString(), mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY, 2 to StepMark.FIRST_TRY), run.marks)
     }
 
     @Test
     fun `an octave slur played joined earns its star on both and no hand`() {
-        val octave = listOf(TuneNote(71, NoteLength.QUARTER), TuneNote(83, NoteLength.QUARTER, joined = true), TuneNote(72, NoteLength.HALF))
+        val octave = listOf(note(71, HoldLength.QUARTER), note(83, HoldLength.QUARTER, joined = true), note(72, HoldLength.HALF))
         val run = slur(FluteSound.line(listOf(71 to 500, 83 to 500, 72 to 1200)), octave)
         assertEquals(run.heard.toString(), mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY, 2 to StepMark.FIRST_TRY), run.marks)
     }
@@ -260,7 +261,7 @@ class ListenPathTest {
 
     @Test
     fun `a slurred semitone forty cents sharp is heard on sound`() {
-        val tune = listOf(TuneNote(67, NoteLength.QUARTER), TuneNote(66, NoteLength.QUARTER, joined = true))
+        val tune = listOf(note(67, HoldLength.QUARTER), note(66, HoldLength.QUARTER, joined = true))
         val run = ListenPath.run(FluteSound.render(FluteSound.line(listOf(67 to 600, 66 to 600), cents = 40.0)), rate, tune, Pulse(120))
         assertEquals(run.heard.toString(), mapOf(0 to StepMark.HIGH, 1 to StepMark.HIGH), run.marks)
     }

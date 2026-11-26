@@ -8,14 +8,14 @@ import hr.bertlab.fluteassistant.audio.tuner.FrameLevels
 import hr.bertlab.fluteassistant.audio.tuner.YinPitchDetector
 import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
-import hr.bertlab.fluteassistant.domain.flute.Pulse
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
 import hr.bertlab.fluteassistant.domain.flute.Verdict
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.listen.FrameDecision
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.LineItem
 
 /**
  * "Your turn" on the JVM: frames audio as [AudioRecordTunerEngine] frames the microphone (a
@@ -74,7 +74,7 @@ object ListenPath {
     /** Hears [frames] as one "Your turn" over [tune]. */
     fun run(
         frames: Frames,
-        tune: List<TuneItem>,
+        tune: List<LineItem>,
         pulse: Pulse,
         rules: NoteOnsetTracker.Rules = NoteOnsetTracker.Rules(),
         floor: Float? = null,
@@ -97,7 +97,7 @@ object ListenPath {
     fun run(
         samples: FloatArray,
         rate: Int,
-        tune: List<TuneItem>,
+        tune: List<LineItem>,
         pulse: Pulse,
         rules: NoteOnsetTracker.Rules = NoteOnsetTracker.Rules(),
         floor: Float? = null,

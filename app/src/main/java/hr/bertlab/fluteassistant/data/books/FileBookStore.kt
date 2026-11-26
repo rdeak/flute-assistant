@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.data.books
+
+import androidx.core.util.AtomicFile
+import hr.bertlab.fluteassistant.core.log.LogTags
+import hr.bertlab.fluteassistant.core.log.Logger
+import hr.bertlab.fluteassistant.data.musicxml.MusicXmlException
+import hr.bertlab.fluteassistant.data.musicxml.MusicXmlReader
+import hr.bertlab.fluteassistant.data.musicxml.MusicXmlWriter
+import hr.bertlab.fluteassistant.di.ApplicationScope
+import hr.bertlab.fluteassistant.di.BooksDir
+import hr.bertlab.fluteassistant.di.IoDispatcher
+import hr.bertlab.fluteassistant.domain.flute.BookStore
+import hr.bertlab.fluteassistant.domain.flute.Songbook
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.settings.SettingsStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * The shelf's books as MusicXML files, `book_0.musicxml` to `book_5.musicxml` in [dir] (`files/books`); an empty book
+ * has no file (spec 2026-11-26, "Storage and the one-time conversion"). Every disk access runs on one thread taken from
+ * [io], loads too, in the order asked, so a load follows every save asked before it. A save is started at once on
+ * [scope], which outlives the screen, and written to a temporary file that then takes the old one's place
+ * ([AtomicFile]): the process dying in the middle leaves the whole old book or the whole new one. [AtomicFile] only logs a
+ * rename that failed, so a write counts once the file on disk is what was written.
+ *
+ * The first load converts what older builds kept in the settings ([LegacyBooks]): each book that is not empty and has no
+ * file yet is written, and each book's old key goes once its file is there (since the final review of 2026-11-26: book
+ * by book, so a book wiped after its conversion stays wiped); a book whose write failed keeps its key, so the next load
+ * tries again, and shows its tune all the same, so what the child writes into it starts from it. A conversion never
+ * writes an old tune over a file already there. A file that cannot be read is an empty book, left where it is until
+ * that book is written to, an empty save being no write; the other five are not affected.
+ */
+@Singleton
+class FileBookStore @Inject constructor(
+    @param:BooksDir private val dir: File,
+    private val settings: SettingsStore,
+    private val logger: Logger,
+    @IoDispatcher io: CoroutineDispatcher,
+    @param:ApplicationScope private val scope: CoroutineScope,
+) : BookStore {
+
+    private val disk = io.limitedParallelism(1)
+
+    /** The books whose file could not be read: an empty save leaves the file (touched on [disk] only). */
+    private val unreadable = mutableSetOf<Int>()
+
+    override suspend fun loadScores(): List<Score> = withContext(disk) {
+        val failed = convert()
+        List(Songbook.SIZE) { failed[it] ?: read(it) }
+    }
+
+    override fun save(index: Int, score: Score) {
+        scope.launch(disk) { write(index, score) }
+    }
+
+    private fun file(index: Int) = File(dir, "book_$index.musicxml")
+
+    /** Converts the old strings that are left; gives the scores of the books whose write failed, by index. */
+    private fun convert(): Map<Int, Score> {
+        val stored = settings.loadStoredTunes()
+        if (stored.isEmpty) return emptyMap()
+        val open = settings.loadOpenBook()
+        val scores = LegacyBooks.scores(open, stored, settings.loadMetronomeConfig())
+        var books = 0
+        val failed = mutableMapOf<Int, Score>()
+        val done = mutableSetOf<Int>()
+        scores.forEachIndexed { index, score ->
+            when {
+                score.isEmpty || file(index).isFile -> done += index
+                write(index, score) -> {
+                    books++
+                    done += index
+                }
+                else -> failed[index] = score
+            }
+        }
+        // With no shelf stored the old single tune is book 0: it goes with book 0, and book 0 is opened in that edit.
+        val tune = open != null || 0 in done
+        settings.clearStoredTunes(done, tune, openBook = if (open == null && 0 in done) 0 else null)
+        logger.i(LogTags.FLUTE, "flute.books_converted", "books" to books, "failed" to failed.size)
+        return failed
+    }
+
+    /** Book [index]'s score; an empty one when it has no file or one that cannot be read (logged, and left in place). */
+    private fun read(index: Int): Score = try {
+        MusicXmlReader.read(String(AtomicFile(file(index)).readFully(), Charsets.UTF_8)).also { unreadable -= index }
+    } catch (_: FileNotFoundException) {
+        Score()
+    } catch (e: IOException) {
+        unreadable(index, e)
+    } catch (e: MusicXmlException) {
+        unreadable(index, e)
+    }
+
+    private fun unreadable(index: Int, error: Exception): Score {
+        unreadable += index
+        logger.w(LogTags.FLUTE, "flute.book_unreadable", "book" to index, error = error)
+        return Score()
+    }
+
+    /** Writes [score] as book [index] (an empty score removes its file); says whether the disk now holds it. */
+    private fun write(index: Int, score: Score): Boolean {
+        val file = file(index)
+        val atomic = AtomicFile(file)
+        if (score.isEmpty) {
+            if (index in unreadable) return true // not the child's: left in place until the book is written to
+            atomic.delete()
+            if (!file.exists()) return true
+            logger.w(LogTags.FLUTE, "flute.book_save_failed", "book" to index, error = IOException("$file was not removed"))
+            return false
+        }
+        unreadable -= index
+        val bytes = MusicXmlWriter.write(score).toByteArray(Charsets.UTF_8)
+        var out: FileOutputStream? = null
+        return try {
+            out = atomic.startWrite()
+            out.write(bytes)
+            atomic.finishWrite(out)
+            out = null
+            if (!file.isFile || file.length() != bytes.size.toLong()) throw IOException("$file was not written")
+            true
+        } catch (e: IOException) {
+            out?.let(atomic::failWrite)
+            logger.w(LogTags.FLUTE, "flute.book_save_failed", "book" to index, error = e)
+            false
+        }
+    }
+}

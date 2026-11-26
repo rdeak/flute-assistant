@@ -3,15 +3,16 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import hr.bertlab.fluteassistant.domain.flute.DrawnLength
+import hr.bertlab.fluteassistant.domain.engrave.LineMark
+import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
-import hr.bertlab.fluteassistant.domain.flute.LineMark
-import hr.bertlab.fluteassistant.domain.flute.StepPart
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
-import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -96,8 +97,8 @@ internal object StaffGeometry {
      * c³ (a black note counts by its letter's place), [HIGH_ROOM] at c⁴; none with no note above c³. With its room the
      * highest note stands where c³ stands with none.
      */
-    fun roomOver(tune: List<TuneItem>): Float {
-        val top = tune.filterIsInstance<TuneNote>().maxOfOrNull { FluteNotes.positionOf(it.midi) } ?: return 0f
+    fun roomOver(tune: List<LineItem>): Float {
+        val top = tune.filterIsInstance<Sounding>().maxOfOrNull { it.pitch.place } ?: return 0f
         return ((top - C3_PLACE) * STEP).coerceIn(0f, HIGH_ROOM)
     }
 
@@ -324,8 +325,8 @@ internal object StaffGeometry {
      * [DOTTED_ROOM], so its dot keeps clear of what follows (the final review of 2026-11-25: a dotted eighth's dot ran
      * into a bar line after it and into the next note's sharp).
      */
-    fun slotWidth(length: DrawnLength): Float =
-        maxOf(BEAT_WIDTH * length.sixteenths / 4f, BEAT_WIDTH, if (length.dotted) DOTTED_ROOM else 0f)
+    fun slotWidth(length: NoteValue): Float =
+        maxOf(BEAT_WIDTH * (length.duration / Duration.SIXTEENTH) / 4f, BEAT_WIDTH, if (length.dotted) DOTTED_ROOM else 0f)
 
 
     /** A bar line's room, the line in its middle. */
@@ -416,25 +417,25 @@ internal object StaffGeometry {
     }
 
     /**
-     * Where the running animal stands, from the left of a step written as [parts], [sixteenth]
-     * sixteenths into it: over the head at 0, then a quarter of a beat's room ([BEAT_WIDTH] / 4) further for each
+     * Where the running animal stands, from the left of a step written as [parts], [at]
+     * into it: over the head at its start, then a quarter of a beat's room ([BEAT_WIDTH] / 4) further for each
      * sixteenth, as each beat of a piece has its own room, so on every click it lands on a new place
      * (a half note's second beat 29 dp on, a quarter's second click in 6/8 at the edge of its room),
      * passing over a bar line inside a tied note. An eighth's room is a quarter's but it lasts half a beat: a click
      * lands only on its head, and a sixteenth into it (2026-11-25) is a quarter of the room on. Past the step's end it
      * stays on its last piece's head.
      */
-    fun beatX(parts: List<StepPart>, sixteenth: Int): Float {
+    fun beatX(parts: List<StepPart>, at: Duration): Float {
         var x = 0f
-        var left = sixteenth
+        var left = at
         var lastHead = HEAD_X
         for (part in parts) {
             when (part) {
                 LineMark.BarLine -> x += BAR_SLOT
                 is StepPart.Length -> {
-                    if (left < part.length.sixteenths) return x + HEAD_X + left * BEAT_WIDTH / 4
+                    if (left < part.length.duration) return x + HEAD_X + (left / Duration.SIXTEENTH) * BEAT_WIDTH / 4
                     lastHead = x + HEAD_X
-                    left -= part.length.sixteenths
+                    left -= part.length.duration
                     x += slotWidth(part.length)
                 }
             }
@@ -548,8 +549,8 @@ internal object StaffGeometry {
      * Where a lit or chosen rest's disc ([REST_LIT_RADIUS]) is centred: on the middle line, but a sixteenth rest's on the
      * rest itself, which hangs lower (the final review of 2026-11-25: at night its foot fell off the disc into the dark).
      */
-    fun restLitY(length: DrawnLength): Float =
-        if (length == DrawnLength.SIXTEENTH) {
+    fun restLitY(length: NoteValue): Float =
+        if (length == NoteValue.SIXTEENTH) {
             MIDDLE_LINE_Y + (MusicSymbols.REST_SIXTEENTH_DROP - MusicSymbols.REST_SIXTEENTH_RISE) / 2 * LINE_GAP * REST_SHARE
         } else {
             MIDDLE_LINE_Y

@@ -6,8 +6,6 @@ package hr.bertlab.fluteassistant.data.settings
 import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
-import hr.bertlab.fluteassistant.domain.flute.Book
-import hr.bertlab.fluteassistant.domain.flute.Shelf
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
@@ -15,6 +13,7 @@ import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
+import hr.bertlab.fluteassistant.domain.settings.StoredTunes
 import hr.bertlab.fluteassistant.domain.settings.ThemeChoice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
@@ -73,32 +72,18 @@ class SharedPreferencesSettingsStore @Inject constructor(
     override fun saveNoteProgress(progress: NoteProgress) =
         prefs.edit { putStringSet(KEY_NOTE_PROGRESS, progress.encode()) }
 
-    // The shelf is six strings and the open index. No open index yet means the shelf was never
-    // stored: Songbook.restore moves the old single tune (key "tune") into book 0 at the
-    // metronome's stored speed and beat, and that result is written at once, with the old key
-    // removed, so the migration runs once and a later empty book is not mistaken for no shelf.
-    override fun loadShelf(): Shelf {
-        val open = if (prefs.contains(KEY_OPEN_BOOK)) prefs.getInt(KEY_OPEN_BOOK, 0) else null
-        val shelf = Songbook.restore(
-            open = open,
-            stored = List(Songbook.SIZE) { prefs.getString(bookKey(it), null) },
-            legacyTune = prefs.getString(KEY_TUNE, null),
-            config = loadMetronomeConfig(),
-        )
-        if (open == null) {
-            prefs.edit {
-                putInt(KEY_OPEN_BOOK, shelf.open)
-                putString(bookKey(0), Songbook.encode(shelf.books[0]))
-                remove(KEY_TUNE)
-            }
-        }
-        return shelf
-    }
-
-    override fun saveBook(index: Int, book: Book) =
-        prefs.edit { putString(bookKey(index), Songbook.encode(book)) }
-
     override fun saveOpenBook(index: Int) = prefs.edit { putInt(KEY_OPEN_BOOK, index) }
+
+    override fun loadOpenBook(): Int? = if (prefs.contains(KEY_OPEN_BOOK)) prefs.getInt(KEY_OPEN_BOOK, 0) else null
+
+    override fun loadStoredTunes(): StoredTunes =
+        StoredTunes(List(Songbook.SIZE) { prefs.getString(bookKey(it), null) }, prefs.getString(KEY_TUNE, null))
+
+    override fun clearStoredTunes(books: Set<Int>, tune: Boolean, openBook: Int?) = prefs.edit {
+        books.forEach { remove(bookKey(it)) }
+        if (tune) remove(KEY_TUNE)
+        if (openBook != null) putInt(KEY_OPEN_BOOK, openBook)
+    }
 
     override fun loadTheme(): ThemeChoice = enumOrDefault(prefs.getString(KEY_THEME, null), ThemeChoice.SYSTEM)
 

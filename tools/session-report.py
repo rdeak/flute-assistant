@@ -109,14 +109,27 @@ def marks_of(text):
     return marks
 
 
+# The six lengths a hold makes, by their sixteenths: how the report names a length a header gives as a count.
+HOLD_NAMES = {1: "SIXTEENTH", 2: "EIGHTH", 4: "QUARTER", 8: "HALF", 12: "DOTTED_HALF", 16: "WHOLE"}
+
+
+def length_name(value):
+    """A step's length as the report shows it: a hold's name, as headers before 2026-11-26 write it (`length=QUARTER`),
+    or for a count of sixteenths (`sixteenths=4`, `rest=4` since then) the hold of that many, else the count."""
+    if value.isdigit():
+        n = int(value)
+        return HOLD_NAMES.get(n, "%d sixteenths" % n)
+    return value
+
+
 def tune_items(session):
     items = []
     for i in sorted(session["tune"]):
         f = session["tune"][i]
         if "note" in f:
-            items.append((i, "note", int(f["note"]), f.get("length", "")))
+            items.append((i, "note", int(f["note"]), length_name(f.get("sixteenths", f.get("length", "")))))
         elif "rest" in f:
-            items.append((i, "rest", None, f.get("rest", "")))
+            items.append((i, "rest", None, length_name(f.get("rest", ""))))
         else:
             items.append((i, "breath", None, ""))
     return items

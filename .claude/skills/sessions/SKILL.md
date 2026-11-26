@@ -23,7 +23,9 @@ phone actually did) and `session.log` (the app's log format:
 2026-11-16 also name the child's level, `listenLevel=practice|exam`, read and ignored since the levels went on
 2026-11-17), `session.rules` with every threshold in force (the tracker's constants and the run's, `ListenRun.Rules`;
 a `wholeNote` on a line of 2026-11-16 is read and ignored), `session.pulse`, one
-`session.tune` per item, `session.audio` when the microphone opened, then every log line the app
+`session.tune` per item (a line item since 2026-11-26: `note=` with `sixteenths=` and `joined=true` for a slur, `rest=`
+in sixteenths, or `breath=true`, a tie one item; one per press before, the length by its hold's name, `length=QUARTER`
+and `rest=QUARTER`, which `Session` still reads), `session.audio` when the microphone opened, then every log line the app
 wrote while the run was open stamped `frame=<rows written before it> tag=<its tag> level=<d|i|w|e>`,
 so a line logged while frame 25 is processed says `frame=24`, and `session.end` with the marks; `flute.listen_stop` is
 logged before the run ends so it is in, `mic.close` comes after and is not). The audio may run a

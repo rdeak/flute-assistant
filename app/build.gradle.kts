@@ -147,6 +147,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     // The screen tests on the JVM (the sourceSets block above): Robolectric and what the tests use.
     testImplementation(libs.robolectric)
+    testImplementation(libs.kxml2)
     testImplementation(libs.androidx.junit)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
@@ -156,6 +157,8 @@ dependencies {
     // Instrumented tests
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    // FileBookStoreTest (androidTest, run on the emulator too) drives the store's dispatcher with runTest.
+    androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
