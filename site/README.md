@@ -1,7 +1,7 @@
 # Flute Assistant website
 
-The app's website, **https://flute-assistant.bertlab.hr**: a landing page and the privacy policy, in
-English (`/`, `/privacy/`) and Croatian (`/hr/`, `/hr/privacy/`). Its one job is to get a family who
+The app's website, **https://flute-assistant.bertlab.hr**: a landing page, the tune library and the
+privacy policy, in English (`/`, `/tunes/`, `/privacy/`) and Croatian (`/hr/`, `/hr/tunes/`, `/hr/privacy/`). Its one job is to get a family who
 searched for a metronome, a tuner or the flute for beginners to install the app from Google Play.
 
 Static [Astro](https://astro.build) site, built by `.github/workflows/site.yml` and served by GitHub
@@ -14,7 +14,9 @@ the site).
 cd site
 npm ci              # once
 npm run dev         # http://localhost:4321, reloads on save
-npm run build       # astro check (types) + the site in dist/
+npm test            # the tune library's rules (Node's own test runner, test/*.test.ts)
+npm run build       # astro check (types) + the site in dist/; refuses a tune with no source line
+TUNES_DRAFT=1 npm run build   # the same, letting unsourced tunes through to look at locally
 npm run preview     # serve dist/ as Pages will
 ```
 
@@ -32,8 +34,32 @@ Node 22.12 or newer (the workflow uses 24). The dev server shows the old privacy
 | Screenshots, icon, feature graphic | `../docs/release/play-listing/`, read as they are: a release that renews the store screenshots renews the site |
 | Google Play badges | `src/assets/badges/` (Google's official artwork, unchanged) |
 | The font's licence, published beside it | `public/Nunito-OFL.txt` (a copy of `../docs/licenses/Nunito-OFL.txt`) |
-| Pages | `src/pages/[...lang]/index.astro`, `src/pages/[...lang]/privacy/index.astro` |
+| Pages | `src/pages/[...lang]/index.astro`, `src/pages/[...lang]/tunes/index.astro`, `src/pages/[...lang]/privacy/index.astro` |
+| The tunes and their entries | `public/musicxml/*.musicxml`, `src/data/tunes.ts` (see "The tune library") |
 | The look | `src/styles/global.css` (the app's colours from `ui/theme/Color.kt`, day and night) |
+
+## The tune library
+
+`/tunes/` lists every `.musicxml` file in `public/musicxml/`, A to Z under its letter (Croatian
+letters in Croatian order on `/hr/tunes/`), with a level (♪ to ♪♪♪) and a length worked out from the
+file when the site builds. A tap downloads the file, which a phone opens with Flute Assistant. The
+filters and letters need no script: radio inputs read by CSS `:has()`.
+
+To add a tune:
+
+1. Put the file in `public/musicxml/`. Its `<work-title>` is the name shown (else `<movement-title>`,
+   else the file name).
+2. Add an entry to `src/data/tunes.ts` with its `source`: where the melody comes from and why it may
+   be published. Only melodies free to publish, set by us; never a method book's own piece or its
+   setting of a tune. Give `title: { hr: '…' }` for a Croatian name, `level` where the worked-out one
+   is wrong.
+3. `npm test` and `npm run build`. The build fails while a file has no entry, an entry has no file or
+   a `source` is empty, so nothing unsourced is published, the rest of the site included.
+
+The level (`src/data/tune-facts.ts`): one point each for eighth notes, dotted notes, ties, a key
+signature, a pickup, a repeat or an ending, a range wider than a fifth, wider than an octave, and 6/8,
+9/8, 12/8 or 2/2 time; two for sixteenths. 0–1 points is ♪, 2–4 ♪♪, 5 or more ♪♪♪. The length counts
+the notes of the first part as written: up to 30 short, up to 55 medium, more long.
 
 ## Adding a language
 

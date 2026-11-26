@@ -20,6 +20,7 @@ const year = new Date().getFullYear();
     <div class="notes-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <nav class="site-footer__links" aria-label={t.footer.privacy}>
       <a href={pagePath(lang, 'home')}>{t.footer.home}</a>
+      <a href={pagePath(lang, 'tunes')}>{t.tunes.title}</a>
       <a href={pagePath(lang, 'privacy')}>{t.footer.privacy}</a>
       <a href={`mailto:${CONTACT_EMAIL}`}>{t.footer.contact}: {CONTACT_EMAIL}</a>
     </nav>

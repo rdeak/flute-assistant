@@ -32,6 +32,7 @@ export const GET: APIRoute = ({ site }) => {
     '',
     `- [${APP_NAME} on Google Play](${playUrl(defaultLang, 'llms')})`,
     ...languages.map((l) => `- [${APP_NAME} (${l.name})](${abs(pagePath(l.code, 'home'))})`),
+    `- [${t.tunes.title}](${abs(pagePath(defaultLang, 'tunes'))}): ${t.tunes.description}`,
     `- [Privacy policy](${abs(pagePath(defaultLang, 'privacy'))})`,
     `- Contact: ${CONTACT_EMAIL}`,
     '',

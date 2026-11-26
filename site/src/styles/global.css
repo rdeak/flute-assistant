@@ -1021,6 +1021,268 @@ section {
   color: var(--note-a);
 }
 
+/* The tune library. The filters' :has() rules are written with the page (src/data/library.ts);
+   what is here holds for every tune list. The alphabet's columns and rows come from the page
+   (--abc-cols, --abc-rows; -wide from 700 px), so a jumped-to letter lands under the sticky band. */
+.tunes {
+  padding-block: clamp(32px, 6vw, 72px);
+  --abc-top: 70px;
+}
+
+.tunes h1 {
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 2.8rem);
+}
+
+.tunes__how {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.filters {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 10px;
+}
+
+.filter {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.filter__label {
+  float: left;
+  width: 4.6em;
+  padding: 0;
+  margin-top: 8px;
+  font-weight: 800;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.filter__picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 440px) {
+  .filter__label {
+    float: none;
+    margin: 0 0 4px;
+  }
+  .filter__picks {
+    gap: 6px;
+  }
+  .pick {
+    padding-inline: 11px;
+  }
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.pick:hover {
+  border-color: var(--outline);
+}
+
+.pick-input:checked + .pick {
+  background: var(--sun);
+  border-color: var(--outline);
+  color: #1f2440;
+}
+
+.pick-input:focus-visible + .pick {
+  outline: 3px solid var(--listen);
+  outline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pick-input:focus-visible + .pick {
+    outline-color: var(--sun);
+  }
+}
+
+.tunes__count {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.count {
+  display: none;
+}
+
+/* A browser without :has() shows every tune: the filters would do nothing there. */
+@supports not selector(:has(*)) {
+  .filters,
+  .tunes__count {
+    display: none;
+  }
+}
+
+.abc {
+  position: sticky;
+  top: var(--abc-top);
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(var(--abc-cols, 13), 1fr);
+  gap: 4px;
+  margin: 10px calc(-1 * var(--gutter)) 0;
+  padding: 10px var(--gutter);
+  background: color-mix(in srgb, var(--page) 97%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 2px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.abc a,
+.abc span {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 10px;
+  font-weight: 900;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+
+.abc a {
+  background: var(--card);
+  border: 2px solid var(--border);
+  color: var(--text);
+}
+
+.abc a:hover {
+  border-color: var(--outline);
+}
+
+.abc span {
+  color: color-mix(in srgb, var(--muted) 40%, transparent);
+}
+
+.letter {
+  padding-block: 22px 4px;
+  /* The header, the band's rows of 36 px with 4 px between, its padding and border, and air. */
+  scroll-margin-top: calc(var(--abc-top) + var(--abc-rows, 2) * 40px + 26px);
+}
+
+@media (min-width: 700px) {
+  .abc {
+    grid-template-columns: repeat(var(--abc-cols-wide, 26), 1fr);
+  }
+  .letter {
+    scroll-margin-top: calc(var(--abc-top) + var(--abc-rows-wide, 1) * 40px + 26px);
+  }
+}
+
+.letter__head {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 0 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #1f2440;
+  font-size: 1.6rem;
+}
+
+.tune-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.tune {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 20px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 2px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.tune:hover {
+  border-color: var(--outline);
+}
+
+.tune__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.tune__lv {
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  color: color-mix(in srgb, var(--muted) 35%, transparent);
+  white-space: nowrap;
+}
+
+.tune__lv .on {
+  color: var(--text);
+}
+
+.tune__ln {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.tune__ln i {
+  width: 10px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--track);
+  border: 1.5px solid var(--border);
+}
+
+.tune__ln i.on {
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.tune__get {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sun);
+  color: #1f2440;
+  font-weight: 900;
+  border: 2px solid var(--outline);
+}
+
+.tunes__empty {
+  display: none;
+  margin-top: 24px;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+
 /* Footer */
 .site-footer {
   padding-block: 40px 48px;

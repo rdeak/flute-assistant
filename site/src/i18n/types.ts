@@ -50,6 +50,32 @@ export interface Strings {
     robot: string;
   };
   privacy: { title: string; description: string; back: string };
+  /** The tune library page: the tunes in site/public/musicxml, A to Z, filtered by level and length. */
+  tunes: {
+    title: string;
+    description: string;
+    lead: string;
+    /** How a parent comes back from the app. */
+    how: string;
+    levelLabel: string;
+    lengthLabel: string;
+    all: string;
+    /** The Length filter's three pills, short to long. */
+    lengths: [string, string, string];
+    /** For screen readers, {n} the level. */
+    levelSpoken: string;
+    /** For screen readers, short to long. */
+    lengthSpoken: [string, string, string];
+    /** The word for tunes in the count, by Intl.PluralRules of the total. */
+    noun: { one: string; few?: string; other: string };
+    /** {total} and {noun}; {n} the tunes the filters leave. */
+    countAll: string;
+    countSome: string;
+    /** The alphabet's label for screen readers. */
+    jump: string;
+    /** When no tune fits both filters. */
+    empty: string;
+  };
   /** The banner a visitor whose browser asks for this language sees on another language's page. */
   suggest: { text: string; open: string; dismiss: string };
   notFound: { title: string; text: string; home: string };

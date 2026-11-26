@@ -43,12 +43,12 @@ export function language(code: Lang): Language {
 }
 
 /** The pages each language has. */
-export type Page = 'home' | 'privacy';
+export type Page = 'home' | 'privacy' | 'tunes';
 
-/** Site-relative path of a page in a language: '/', '/hr/', '/privacy/', '/hr/privacy/'. */
+/** Site-relative path of a page in a language: '/', '/hr/', '/privacy/', '/hr/privacy/', '/tunes/', '/hr/tunes/'. */
 export function pagePath(lang: Lang, page: Page): string {
   const prefix = lang === defaultLang ? '/' : `/${lang}/`;
-  return page === 'home' ? prefix : `${prefix}privacy/`;
+  return page === 'home' ? prefix : `${prefix}${page}/`;
 }
 
 /** getStaticPaths for a page that exists in every language: the default language at the root. */
