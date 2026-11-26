@@ -72,5 +72,5 @@ What must not be broken:
     emulator).
 - **The website's library must open here**: `LibraryTunesTest` (with `LibraryGate`, test code) reads
   `site/src/data/tunes.ts` and checks that every tune with a source line opens as a tune; the site's workflow runs it
-  before it builds (job `tunes`), and `release.yml` with the app's unit tests. A change here that refuses a library
+  beside its build (job `tunes`) and deploys only when both pass, and `release.yml` with the app's unit tests. A change here that refuses a library
   tune fails it, and the app's release with it.

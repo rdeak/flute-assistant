@@ -164,8 +164,8 @@ tune has notes the flute doesn't have", "🙈 This tune is too long"; `Refusal.l
 the air over the row on one line (`SidewaysLineAir`), and the books keep their height. With a tune waiting, a tap on
 a book places it there (`placeIncoming`): the book being left is saved first, the chosen book's tune is written over
 with no question (the user's call: a child can type it again, and asking is another screen), the metronome takes the
-tune's speed (on the knob's ring) and beat, and the book opens. With a refusal, a tap on a book only opens it and the
-refusal goes. Back, leaving the tab or switching the language lets it go (`dropIncoming`, `flute.file_dropped` for a
+tune's speed (on the knob's ring) and beat, and the book opens. With a refusal, a tap on a book (`placeIncoming`
+again: the screen hands every tap on) only opens it and the refusal goes. Back, leaving the tab or switching the language lets it go (`dropIncoming`, `flute.file_dropped` for a
 tune). The speed panel and the shelf the button opened close when a tune comes in. Nothing from the file is shown as
 words: no title, no name. Logged: `flute.file_placed` (book, replaced, notes, key, pickup) and `flute.file_dropped`.
 

@@ -244,7 +244,7 @@ object Engraver {
      * of the same pitch, with no breath between them. (A rest has no tie, slur, beam or sign by its type, and a breath,
      * being a mark on a note, can neither open a tune nor stand beside another.)
      */
-    private fun isRegular(score: Score): Boolean {
+    internal fun isRegular(score: Score): Boolean {
         val bar = bar(score.time)
         if (score.pickup < Duration.ZERO || score.pickup >= bar) return false
         if (score.pickup > Duration.ZERO && score.measures.firstOrNull()?.duration != score.pickup) return false

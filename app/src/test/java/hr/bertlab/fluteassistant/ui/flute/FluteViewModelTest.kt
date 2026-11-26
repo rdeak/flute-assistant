@@ -2689,10 +2689,23 @@ class FluteViewModelTest {
         val before = store.scores.toList()
         val vm = waiting(Opened.Refused(Refusal.OFF_THE_FLUTE))
         assertEquals(Opened.Refused(Refusal.OFF_THE_FLUTE), vm.current.incoming)
-        vm.placeIncoming(0)
-        assertEquals(before, store.scores)
         vm.dropIncoming()
         assertNull(vm.current.incoming)
+        assertEquals(before, store.scores)
+        assertTrue(logger.events("flute.file_dropped").isEmpty())
+    }
+
+    /** With a refusal on the shelf a tap on a book only opens it, as a tap on the shelf always does, and the refusal goes. */
+    @Test
+    fun `after a refusal a tap on a book opens it and the refusal goes`() = runTest(dispatcher) {
+        val before = store.scores.toList()
+        val vm = waiting(Opened.Refused(Refusal.OFF_THE_FLUTE))
+        vm.placeIncoming(2)
+        assertEquals(2, vm.current.openBook)
+        assertNull(vm.current.incoming)
+        assertEquals("nothing is put in the book", before[2], store.scores[2])
+        assertEquals(listOf(0 to 2), logger.events("flute.book_open").map { it["from"] to it["to"] })
+        assertTrue(logger.events("flute.file_placed").isEmpty())
         assertTrue(logger.events("flute.file_dropped").isEmpty())
     }
 

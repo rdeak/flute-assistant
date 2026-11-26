@@ -9,7 +9,6 @@ import android.content.SharedPreferences
 import androidx.core.util.AtomicFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.data.musicxml.MusicXmlWriter
 import hr.bertlab.fluteassistant.data.settings.SharedPreferencesSettingsStore
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
@@ -20,6 +19,7 @@ import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.fakes.FakeLogger
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -50,19 +50,8 @@ class FileBookStoreTest {
     private lateinit var prefsName: String
     private lateinit var raw: SharedPreferences
     private lateinit var dir: File
-    private val logged = mutableListOf<String>()
-
-    private val logger = object : Logger {
-        override fun isVerbose(tag: String) = false
-        override fun v(tag: String, event: String, vararg fields: Pair<String, Any?>) = Unit
-        override fun d(tag: String, event: String, vararg fields: Pair<String, Any?>) = Unit
-        override fun i(tag: String, event: String, vararg fields: Pair<String, Any?>) = record(event, fields)
-        override fun w(tag: String, event: String, vararg fields: Pair<String, Any?>, error: Throwable?) = record(event, fields)
-        override fun e(tag: String, event: String, vararg fields: Pair<String, Any?>, error: Throwable?) = record(event, fields)
-        private fun record(event: String, fields: Array<out Pair<String, Any?>>) {
-            logged += (listOf(event) + fields.map { "${it.first}=${it.second}" }).joinToString(" ")
-        }
-    }
+    private val logger = FakeLogger()
+    private val logged: List<String> get() = logger.lines
 
     @Before
     fun setUp() {
@@ -121,6 +110,35 @@ class FileBookStoreTest {
         assertFalse(file(1).exists())
     }
 
+    /**
+     * A quick tap saves at the press and at the release, and a book is saved when it is left: the tune the file already
+     * holds is not written a second time. Seen by a mark put in the file, which only a write would take away.
+     */
+    @Test
+    fun a_save_of_the_tune_the_file_holds_writes_nothing() = runTest {
+        val store = store()
+        store.save(1, a)
+        advanceUntilIdle()
+        file(1).writeText("mark")
+        store.save(1, a.copy())
+        advanceUntilIdle()
+        assertEquals("the same tune again: no write", "mark", file(1).readText())
+        store.save(1, b)
+        advanceUntilIdle()
+        assertEquals("another tune is written", b, store().loadScores()[1])
+    }
+
+    /** A wiped book has no file, so the tune it held is written again when it comes back. */
+    @Test
+    fun a_wiped_book_takes_the_tune_it_held_again() = runTest {
+        val store = store()
+        store.save(1, a)
+        store.save(1, Score())
+        store.save(1, a)
+        advanceUntilIdle()
+        assertEquals(a, store().loadScores()[1])
+    }
+
     @Test
     fun the_last_of_several_saves_is_what_is_stored() = runTest {
         val store = store()
@@ -141,7 +159,7 @@ class FileBookStoreTest {
         assertTrue(settings.value.loadStoredTunes().isEmpty)
         assertTrue(logged.toString(), "flute.books_converted books=2 failed=0" in logged)
         val written = listOf(file(0).lastModified(), file(3).lastModified())
-        logged.clear()
+        logger.events.clear()
         assertEquals(scores, store.loadScores())
         assertEquals(written, listOf(file(0).lastModified(), file(3).lastModified()))
         assertTrue("nothing to convert the second time: $logged", logged.none { it.startsWith("flute.books_converted") })

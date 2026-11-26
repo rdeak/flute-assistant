@@ -7,13 +7,13 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.engrave.StepPart
-import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
@@ -360,7 +360,7 @@ class StaffGeometryTest {
         val places = stepPlaces(lineMarks, starts)
         val curve = slurFor(StaffLine.of(score(tune)).slurs.single(), tune, places)
         val sign = places.getValue(signed).heads.first() - StaffGeometry.SIGN_X
-        val foot = StaffGeometry.yOf(FluteNotes.positionOf(midis[signed])) + StaffGeometry.SIGN_BELOW
+        val foot = StaffGeometry.yOf(Pitch.of(midis[signed]).place) + StaffGeometry.SIGN_BELOW
         for (x in listOf(sign - 3f, sign, sign + 3f)) {
             assertTrue("under the sign at $x: ${lowestAt(curve, x)} against its foot $foot", lowestAt(curve, x) >= foot + 1f)
         }
@@ -602,7 +602,7 @@ class StaffGeometryTest {
     /** Today's stem top of a note at staff [position]. */
     private fun topAt(position: Int) = StaffGeometry.yOf(position) - StaffGeometry.STEM_REACH
 
-    private fun top(midi: Int) = topAt(FluteNotes.positionOf(midi))
+    private fun top(midi: Int) = topAt(Pitch.of(midi).place)
 
     @Test
     fun `two eighths a step apart are beamed along their stems`() {

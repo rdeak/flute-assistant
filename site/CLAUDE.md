@@ -16,5 +16,6 @@ vouch for: only melodies free to publish, never a method book's own piece or a s
 dropped: its own pieces, the songs in copyright, those whose origin could not be vouched for, and three the app cannot
 open yet). A sourced
 tune must also open in the app: the workflow's `tunes` job runs `LibraryTunesTest`
-(`app/src/test/.../data/musicxml/`, which reads `src/data/tunes.ts`) before the build; the app's own release workflow
-runs it too, with the app's unit tests, so a change to the app's reader is checked against the library there. Keep `tunes.ts`'s entries as plain object literals: the test reads them.
+(`app/src/test/.../data/musicxml/`, which reads `src/data/tunes.ts`) beside the build, and nothing is deployed unless
+both pass; the app's own release workflow runs it too, with the app's unit tests, so a change to the app's reader is
+checked against the library there. Keep `tunes.ts`'s entries as plain object literals: the test reads them.

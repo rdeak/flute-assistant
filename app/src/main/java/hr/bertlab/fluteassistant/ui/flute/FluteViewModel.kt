@@ -192,13 +192,22 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * The waiting tune goes into book [index], which opens (since stage 2, the user: "in case full is choosen override
-     * whatever it is inside"): the book left is saved as when another book is opened, the chosen book's old tune is gone,
-     * the staff shows the new one and the metronome takes its speed and beat. Nothing with no tune waiting (a refusal
-     * included) or [index] off the shelf.
+     * A book of the shelf was tapped while something from a file waits. A tune goes into book [index], which opens (since
+     * stage 2, the user: "in case full is choosen override whatever it is inside"): the book left is saved as when another
+     * book is opened, the chosen book's old tune is gone, the staff shows the new one and the metronome takes its speed
+     * and beat. After a refusal the tap only opens the book, as a tap on the shelf always does ([openBook]), and the
+     * refusal goes. Nothing with nothing waiting, and no tune is placed with [index] off the shelf.
      */
     fun placeIncoming(index: Int) {
-        val tune = (_state.value.incoming as? Opened.Tune)?.score ?: return
+        val tune = when (val incoming = _state.value.incoming) {
+            is Opened.Tune -> incoming.score
+            is Opened.Refused -> {
+                openBook(index)
+                dropIncoming()
+                return
+            }
+            null -> return
+        }
         if (!loaded || index !in 0 until Songbook.SIZE) return
         clearStage(reason = "file")
         val open = _state.value.openBook

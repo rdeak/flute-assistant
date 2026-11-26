@@ -51,37 +51,21 @@ object OpenedFile {
         val read = reading as? FileReading.Read ?: return Opened.Refused(Refusal.NOT_A_TUNE)
         val score = read.score
         val pitches = score.measures.flatMap { it.notes }.filterIsInstance<Pitched>().map { it.pitch }
+        // The app's writing over the file's bars: asked for only once the file's key and spelling are the app's.
+        val adopted by lazy { Engraver.adopt(score) }
         return when {
             // No note at all: not a tune, unless every note was one the app cannot write yet (a jig all in triplets).
             score.line.items.none { it is Sounding } ->
                 Opened.Refused(if ((read.gaps - Gap.LONG).isEmpty()) Refusal.NOT_A_TUNE else Refusal.NOT_WRITTEN_YET)
-            (read.gaps - Gap.LONG).isNotEmpty() || score.key.fifths !in KeySignature.WRITTEN || !pitches.all(::spelled) || !barred(score) ->
+            // The bars are the engraver's to judge: full but the first, which may be the pickup, and the last, which may be short.
+            (read.gaps - Gap.LONG).isNotEmpty() || score.key.fifths !in KeySignature.WRITTEN || !pitches.all(::spelled) || !Engraver.isRegular(adopted) ->
                 Opened.Refused(Refusal.NOT_WRITTEN_YET)
             pitches.any { it.midi !in FluteRange.midiRange } -> Opened.Refused(Refusal.OFF_THE_FLUTE)
-            else -> {
-                val adopted = Engraver.adopt(score)
-                if (Gap.LONG in read.gaps || adopted.line.items.size > ScoreWriter.MAX_ITEMS) {
-                    Opened.Refused(Refusal.TOO_LONG)
-                } else {
-                    Opened.Tune(adopted.copy(tempo = TempoBand.clamp(adopted.tempo)))
-                }
-            }
+            Gap.LONG in read.gaps || adopted.line.items.size > ScoreWriter.MAX_ITEMS -> Opened.Refused(Refusal.TOO_LONG)
+            else -> Opened.Tune(adopted.copy(tempo = TempoBand.clamp(adopted.tempo)))
         }
     }
 
     /** Spelled the app's one way: a white note, or one of its five black notes (C♯ E♭ F♯ G♯ B♭), as [Pitch.of] spells them. */
     private fun spelled(pitch: Pitch): Boolean = Pitch.of(pitch.midi) == pitch
-
-    /** Every bar exactly full, but the first, which may be the pickup, and the last, which may be short. */
-    private fun barred(score: Score): Boolean {
-        val bar = Engraver.bar(score.time)
-        val last = score.measures.lastIndex
-        return score.measures.withIndex().all { (m, measure) ->
-            when {
-                m == last -> measure.duration <= bar
-                m == 0 && measure.duration < bar -> measure.duration == score.pickup
-                else -> measure.duration == bar
-            }
-        }
-    }
 }

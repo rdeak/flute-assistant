@@ -3,12 +3,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alphabet, initialOf, lettersFor, sortTitles } from '../src/data/alphabet.ts';
+import { initialOf, lettersFor, sortTitles } from '../src/data/alphabet.ts';
 
-test('alphabet', () => {
-  assert.equal(alphabet('en').length, 26);
-  assert.equal(alphabet('en').join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
-  const hr = alphabet('hr');
+const CROATIAN = ['A', 'B', 'C', 'Č', 'Ć', 'D', 'Dž', 'Đ', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'Lj', 'M', 'N', 'Nj', 'O', 'P', 'R', 'S', 'Š', 'T', 'U', 'V', 'Z', 'Ž'];
+
+test('each language has its own alphabet', () => {
+  assert.equal(lettersFor('en', []).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  const hr = lettersFor('hr', []);
   assert.equal(hr.length, 30);
   for (const letter of ['Č', 'Ć', 'Dž', 'Đ', 'Lj', 'Nj', 'Š', 'Ž']) assert.ok(hr.includes(letter), letter);
   for (const letter of ['Q', 'W', 'X', 'Y']) assert.ok(!hr.includes(letter), letter);
@@ -33,7 +34,7 @@ test('lettersFor', () => {
   const hr = lettersFor('hr', ['W', 'A']);
   assert.equal(hr.length, 31);
   assert.equal(hr.indexOf('W'), hr.indexOf('V') + 1);
-  assert.deepEqual(lettersFor('en', ['A']), alphabet('en'));
+  assert.deepEqual(lettersFor('en', ['A']), [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']);
 });
 
 test('sortTitles', () => {
@@ -50,5 +51,5 @@ test('Đ files under D on the English page', () => {
 });
 
 test('the Croatian letters keep their order with no extra letter', () => {
-  assert.deepEqual(lettersFor('hr', []), alphabet('hr'));
+  assert.deepEqual(lettersFor('hr', []), CROATIAN);
 });

@@ -7,12 +7,12 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.fakes.FakeLogger
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -37,20 +37,10 @@ import kotlin.coroutines.CoroutineContext
 class FileOpenerTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val inbox = TuneInbox()
-    private val logged = mutableListOf<String>()
     private lateinit var dir: File
 
-    private val logger = object : Logger {
-        override fun isVerbose(tag: String) = false
-        override fun v(tag: String, event: String, vararg fields: Pair<String, Any?>) = Unit
-        override fun d(tag: String, event: String, vararg fields: Pair<String, Any?>) = record(event, fields)
-        override fun i(tag: String, event: String, vararg fields: Pair<String, Any?>) = record(event, fields)
-        override fun w(tag: String, event: String, vararg fields: Pair<String, Any?>, error: Throwable?) = record(event, fields)
-        override fun e(tag: String, event: String, vararg fields: Pair<String, Any?>, error: Throwable?) = record(event, fields)
-        private fun record(event: String, fields: Array<out Pair<String, Any?>>) {
-            logged += (listOf(event) + fields.map { "${it.first}=${it.second}" }).joinToString(" ")
-        }
-    }
+    private val logger = FakeLogger()
+    private val logged: List<String> get() = logger.lines
 
     @Before
     fun setUp() {

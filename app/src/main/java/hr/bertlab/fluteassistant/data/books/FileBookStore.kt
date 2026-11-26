@@ -33,7 +33,8 @@ import javax.inject.Singleton
  * [io], loads too, in the order asked, so a load follows every save asked before it. A save is started at once on
  * [scope], which outlives the screen, and written to a temporary file that then takes the old one's place
  * ([AtomicFile]): the process dying in the middle leaves the whole old book or the whole new one. [AtomicFile] only logs a
- * rename that failed, so a write counts once the file on disk is what was written.
+ * rename that failed, so a write counts once the file on disk is what was written. A save of the tune the store last
+ * wrote to that book is no write.
  *
  * The first load converts what older builds kept in the settings ([LegacyBooks]): each book that is not empty and has no
  * file yet is written, and each book's old key goes once its file is there (since the final review of 2026-11-26: book
@@ -55,6 +56,13 @@ class FileBookStore @Inject constructor(
 
     /** The books whose file could not be read: an empty save leaves the file (touched on [disk] only). */
     private val unreadable = mutableSetOf<Int>()
+
+    /**
+     * The tune this store last wrote to each book's file, none when it wrote none or the file is gone (touched on [disk]
+     * only): a save of that tune again is no write. A quick tap saves at the press and at the release, and a book left
+     * after a new beat is saved twice.
+     */
+    private val written = arrayOfNulls<Score>(Songbook.SIZE)
 
     override suspend fun loadScores(): List<Score> = withContext(disk) {
         val failed = convert()
@@ -106,6 +114,7 @@ class FileBookStore @Inject constructor(
 
     private fun unreadable(index: Int, error: Exception): Score {
         unreadable += index
+        written[index] = null
         logger.w(LogTags.FLUTE, "flute.book_unreadable", "book" to index, error = error)
         return Score()
     }
@@ -116,12 +125,15 @@ class FileBookStore @Inject constructor(
         val atomic = AtomicFile(file)
         if (score.isEmpty) {
             if (index in unreadable) return true // not the child's: left in place until the book is written to
+            written[index] = null
             atomic.delete()
             if (!file.exists()) return true
             logger.w(LogTags.FLUTE, "flute.book_save_failed", "book" to index, error = IOException("$file was not removed"))
             return false
         }
+        if (written[index] == score) return true // the file holds it already
         unreadable -= index
+        written[index] = null
         val bytes = MusicXmlWriter.write(score).toByteArray(Charsets.UTF_8)
         var out: FileOutputStream? = null
         return try {
@@ -130,6 +142,7 @@ class FileBookStore @Inject constructor(
             atomic.finishWrite(out)
             out = null
             if (!file.isFile || file.length() != bytes.size.toLong()) throw IOException("$file was not written")
+            written[index] = score
             true
         } catch (e: IOException) {
             out?.let(atomic::failWrite)

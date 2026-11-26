@@ -829,7 +829,7 @@ and a 60 ms bounce goes on with the E♭ it wrote; the key's gesture is keyed on
 D fading under a finger when ♯♭ is tapped restarts it (its `finally` would let the key go: two screen tests caught that
 when the gesture was keyed on the face). A signed name is drawn at 18 sp (22 for a white one), whole at 1.3 times the
 text in Croatian on a 360 dp phone. On the staff (Claude's calls, from `staff.html`): a black note sits on its letter's
-place (`FluteNotes.positionOf`) with its own ♯ or ♭, and a white note whose place carried a ♯ or ♭ earlier in the bar
+place (`Pitch.place`) with its own ♯ or ♭, and a white note whose place carried a ♯ or ♭ earlier in the bar
 gets a ♮ (`Bars`, the bar is the one the note's first piece starts in; a rest or a breath changes nothing; the next bar
 starts clean); a signed step is `ACCIDENTAL_ROOM` (10 dp) wider, the sign centred `SIGN_X` (17 dp) left of the head
 (the music font's since 2026-11-24, `StaffSigns.kt`'s drawn signs before), and the pill under it as much wider, so the name with its sign fits. After the final review: the slur

@@ -12,7 +12,9 @@ What must not be broken:
   wiped. A book whose write failed keeps its key and shows its converted tune all the same, so what the child writes
   into it starts from that tune: a tune never stored the new way is never lost.
 - A write lands whole or not at all (`AtomicFile`), and counts only when the file on disk is the bytes written; a failure
-  is logged (`flute.book_save_failed`) and the old file stays. An empty book has no file.
+  is logged (`flute.book_save_failed`) and the old file stays. An empty book has no file. A save of the tune the store
+  last wrote to that book writes nothing (a quick tap saves at the press and at the release); a wipe, a failed write
+  and a file found unreadable make it forget, so the next save is written.
 - A file that cannot be read is an empty book (`flute.book_unreadable`), left in place until that book is written to:
   an empty save (a new beat, the book left) is no write. The other five are not affected. Whatever the reader trips on
   is a `MusicXmlException` (`../musicxml/CLAUDE.md`), so no book's content can stop the shelf loading.

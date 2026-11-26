@@ -15,10 +15,6 @@ const ALPHABETS: Record<Lang, string[]> = {
 /** The two-letter letters a Croatian title can start with. */
 const DIGRAPHS: Partial<Record<Lang, string[]>> = { hr: ['Dž', 'Lj', 'Nj'] };
 
-export function alphabet(lang: Lang): string[] {
-  return [...ALPHABETS[lang]];
-}
-
 /** Letters with no decomposition into a base letter and a mark. */
 const FOLDS: Record<string, string> = { Đ: 'D', Ø: 'O', Ł: 'L' };
 

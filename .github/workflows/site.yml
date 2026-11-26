@@ -1,10 +1,10 @@
 # The website, flute-assistant.bertlab.hr: builds site/ with Astro and publishes it on GitHub Pages.
 # It runs on a push to main that changes the site, the privacy policy or the Play listing's pictures
-# (the site shows the store's screenshots), and by hand from the Actions tab. Before it builds, job `tunes` checks that
-# the library's files open in the app; a change to the app's reader is checked the other way round by release.yml's
-# unit tests, which hold the same test, so this workflow does not run (or deploy) for it. Pages must be set to
-# "GitHub Actions" as its source (Settings > Pages); how to switch without the privacy address going
-# dark: site/README.md.
+# (the site shows the store's screenshots), and by hand from the Actions tab. Beside the build, job `tunes` checks that
+# the library's files open in the app, and nothing is deployed unless both pass; a change to the app's reader is
+# checked the other way round by release.yml's unit tests, which hold the same test, so this workflow does not run (or
+# deploy) for it. Pages must be set to "GitHub Actions" as its source (Settings > Pages); how to switch without the
+# privacy address going dark: site/README.md.
 name: Site
 
 on:
@@ -27,7 +27,8 @@ concurrency:
 
 jobs:
   # Every tune the site may publish (an entry with a source line in site/src/data/tunes.ts) opens in the app as a tune:
-  # the app's own reader and check run over site/public/musicxml (LibraryTunesTest), before anything is built.
+  # the app's own reader and check run over site/public/musicxml (LibraryTunesTest). It runs beside the build, which
+  # does not need it; the deploy waits for both.
   tunes:
     name: The tunes open in the app
     runs-on: ubuntu-latest
@@ -52,7 +53,6 @@ jobs:
 
   build:
     name: Build
-    needs: tunes
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -84,7 +84,7 @@ jobs:
 
   deploy:
     name: Deploy
-    needs: build
+    needs: [tunes, build]
     runs-on: ubuntu-latest
     permissions:
       pages: write

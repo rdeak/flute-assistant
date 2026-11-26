@@ -171,7 +171,10 @@ class FluteActions(
     /** The book button was tapped, and a book of the shelf picked (its index). */
     val onShelfOpen: () -> Unit = {},
     val onBookChosen: (Int) -> Unit = {},
-    /** A tune from a file waits on the shelf (since stage 2): a tap on a book puts it there (its index), and Back gives it up. */
+    /**
+     * Something from a file waits on the shelf (since stage 2): a tap on a book (its index), which takes a waiting tune
+     * and after a refusal only opens, and Back, which gives it up.
+     */
     val onPlace: (Int) -> Unit = {},
     val onDropIncoming: () -> Unit = {},
     /** The microphone card, while [FluteUiState.micDenied]: Yes, Settings and Not now. */
@@ -239,9 +242,9 @@ private val FitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaffHeight)
  * below [ShelfMinHeight]; on its side the six books stand in one row, which never scrolls.
  *
  * What came in from a file opened with the app ([FluteUiState.incoming], since stage 2) takes the tab before all of
- * that: the [TuneShelf] with a line over the books. With a tune waiting, every book takes it ([FluteActions.onPlace]) and
- * Back gives it up ([FluteActions.onDropIncoming]); after a refusal a tap opens that book as always and Back closes the
- * shelf, both letting the refusal go. The panels open under it close.
+ * that: the [TuneShelf] with a line over the books. A tap on a book is [FluteActions.onPlace] and Back
+ * [FluteActions.onDropIncoming], whatever waits: with a tune, every book takes it and Back gives it up; after a refusal
+ * a tap opens that book as always and Back closes the shelf, both letting the refusal go. The panels open under it close.
  *
  * On a phone on its side ([LocalSideways]) the same pieces stand side by side: [FluteWritingSideways],
  * [FluteRunningSideways] and [FluteSpeedSideways]. Both choices are kept above the branch, so a panel
@@ -272,26 +275,16 @@ fun FluteContent(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         when {
-            incoming != null -> {
-                val waiting = incoming is Opened.Tune
-                ShelfPanel(
-                    state = state,
-                    tabHeight = maxHeight,
-                    line = when (incoming) {
-                        is Opened.Tune -> stringResource(R.string.flute_file_waiting)
-                        is Opened.Refused -> stringResource(incoming.reason.labelRes())
-                    },
-                    onBack = actions.onDropIncoming,
-                    onChoose = { index ->
-                        if (waiting) {
-                            actions.onPlace(index)
-                        } else {
-                            actions.onBookChosen(index)
-                            actions.onDropIncoming()
-                        }
-                    },
-                )
-            }
+            incoming != null -> ShelfPanel(
+                state = state,
+                tabHeight = maxHeight,
+                line = when (incoming) {
+                    is Opened.Tune -> stringResource(R.string.flute_file_waiting)
+                    is Opened.Refused -> stringResource(incoming.reason.labelRes())
+                },
+                onBack = actions.onDropIncoming,
+                onChoose = actions.onPlace,
+            )
             state.micDenied -> MicrophoneCard(state.micBlocked, actions)
             choosingSpeed -> SpeedPanel(
                 metronome = metronome,

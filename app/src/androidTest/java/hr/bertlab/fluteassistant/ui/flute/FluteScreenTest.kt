@@ -2221,13 +2221,14 @@ class FluteScreenTest {
         }
     }
 
+    /** What a tap on a book does after a refusal is the view model's to say (`placeIncoming`), as with a tune waiting. */
     @Test
-    fun after_a_refusal_a_tap_opens_that_book() {
+    fun after_a_refusal_a_tap_on_a_book_is_handed_on_like_any_other() {
         show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, incoming = Opened.Refused(Refusal.TOO_LONG)))
         compose.onNodeWithContentDescription("Cookie, 3 notes").performClick()
-        assertEquals(listOf(1), chosenBooks)
-        assertEquals(1, incomingDrops)
-        assertEquals(emptyList<Int>(), placed)
+        assertEquals(listOf(1), placed)
+        assertEquals(emptyList<Int>(), chosenBooks)
+        assertEquals(0, incomingDrops)
     }
 
     @Test

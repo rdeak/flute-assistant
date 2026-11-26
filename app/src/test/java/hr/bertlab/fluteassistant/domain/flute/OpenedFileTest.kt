@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.domain.flute
 
 import hr.bertlab.fluteassistant.data.musicxml.MusicXmlReader
 import hr.bertlab.fluteassistant.data.musicxml.MusicXmlWriter
+import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.flute.Refusal.NOT_A_TUNE
 import hr.bertlab.fluteassistant.domain.flute.Refusal.NOT_WRITTEN_YET
 import hr.bertlab.fluteassistant.domain.flute.Refusal.OFF_THE_FLUTE
@@ -27,6 +28,8 @@ import hr.bertlab.fluteassistant.domain.score.randomScore
 import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
@@ -78,6 +81,41 @@ class OpenedFileTest {
     @Test
     fun `a file whose every note is a gap cannot be written yet`() =
         assertEquals(Refusal.NOT_WRITTEN_YET, reason(read(Score(TimeSignature.FOUR_FOUR, 100, listOf(Measure(emptyList()))), Gap.VALUE)))
+
+    /** A reader never hands one over ([hr.bertlab.fluteassistant.data.musicxml.MusicXmlFile] drops them); the check does not lean on that. */
+    @Test
+    fun `a bar with nothing in it at either end cannot be written yet`() {
+        val full = Measure(listOf(Pitched(Pitch.of(67), NoteValue.WHOLE)))
+        val empty = Measure(emptyList())
+        assertEquals(NOT_WRITTEN_YET, reason(read(Score(TimeSignature.FOUR_FOUR, 100, listOf(empty, full)))))
+        assertEquals(NOT_WRITTEN_YET, reason(read(Score(TimeSignature.FOUR_FOUR, 100, listOf(full, empty)))))
+    }
+
+    /** One rule says which bars the app writes, the engraver's: whatever the check takes is a score it leaves as it is. */
+    @Test
+    fun `whatever is taken is a score the app writes, however the file's bars were`() {
+        val random = Random(43)
+        var taken = 0
+        repeat(600) {
+            val time = TimeSignature.entries[random.nextInt(TimeSignature.entries.size)]
+            val s = randomScore(random, time, randomKey(random), randomPickup(random, time))
+            if (s.measures.isEmpty()) return@repeat
+            val at = random.nextInt(s.measures.size)
+            val bars = s.measures.toMutableList()
+            when (random.nextInt(4)) {
+                0 -> bars[at] = Measure(bars[at].notes.dropLast(1)) // a short bar, or an empty one
+                1 -> bars[at] = Measure(bars[at].notes + bars[at].notes.first()) // a bar over full
+                2 -> bars.add(at, Measure(emptyList())) // an empty bar, the first one too
+                else -> Unit // as the app wrote it
+            }
+            val opened = OpenedFile.check(read(s.copy(measures = bars)))
+            if (opened is Opened.Tune) {
+                taken++
+                assertSame("$bars", opened.score, Engraver.regular(opened.score))
+            }
+        }
+        assertTrue("some are taken: $taken", taken > 100)
+    }
 
     @Test
     fun `two hundred steps are taken`() = assertEquals(steps(200), taken(read(score(steps(200)))).line.items)

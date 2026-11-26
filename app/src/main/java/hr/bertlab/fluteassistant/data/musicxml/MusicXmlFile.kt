@@ -9,8 +9,6 @@ import hr.bertlab.fluteassistant.domain.flute.Gap
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.KeySignature
-import hr.bertlab.fluteassistant.domain.score.Measure
-import hr.bertlab.fluteassistant.domain.score.Pitched
 import hr.bertlab.fluteassistant.domain.score.Repeats
 import hr.bertlab.fluteassistant.domain.score.Score
 import org.xmlpull.v1.XmlPullParser
@@ -27,10 +25,11 @@ import java.util.zip.ZipInputStream
  * the check"), for the check (`OpenedFile.check`) to judge: plain XML or an `.mxl` (a zip, its first bytes say), within
  * the size limits, with no entity but XML's own; the bytes as they come, so the parser reads a byte-order mark and the
  * declared encoding itself; [MusicXmlParser]'s line, kept as the file wrote its bars (not made regular), with
- * what it could not hold as gaps. A file's own signs and beams are left out (the app writes them, `Engraver.adopt`), and
- * so is an empty bar at its end; its key signature is kept whatever it is, and its speed as the file says it. Its repeats,
- * endings and D.C. al Fine are written out in full ([Repeats]). Nothing of a file but its notes, bars, signs that send the
- * player elsewhere, beat, key, pickup and speed is read.
+ * what it could not hold as gaps. A file's own signs and beams come along as read and are not kept in a tune: the app
+ * writes its own over them (`Engraver.adopt`). An empty bar at either end is left out; the file's key signature is kept
+ * whatever it is, and its speed as the file says it. Its repeats, endings and D.C. al Fine are written out in full
+ * ([Repeats]). Nothing of a file but its notes, bars, signs that send the player elsewhere, beat, key, pickup and speed
+ * is read.
  */
 object MusicXmlFile {
     /** The most bytes read of a file, and of the score inflated from an `.mxl`: a real flute tune is far under it. */
@@ -161,14 +160,11 @@ object MusicXmlFile {
         }
         // Empty bars at either end hold nothing of the tune (a first measure of only its attributes, say): not kept.
         val laid = Repeats.laidOut(played, Engraver.bar(time)).dropLastWhile { it.notes.isEmpty() }
-        val measures = laid.dropWhile { it.notes.isEmpty() }.map(::unsigned)
+        val measures = laid.dropWhile { it.notes.isEmpty() }
         val pickup = MusicXmlParser.pickupOf(measures, read.firstImplicit && measures.size == laid.size, Engraver.bar(time))
         val score = Score(time, read.tempo ?: MetronomeConfig.DEFAULT_BPM, measures, KeySignature(read.fifths ?: 0), pickup)
         return FileReading.Read(score, gaps)
     }
-
-    /** [measure] with no sign and no beam: what the file printed of them is not kept. */
-    private fun unsigned(measure: Measure) = Measure(measure.notes.map { if (it is Pitched) it.copy(accidental = null, beams = emptyList()) else it })
 
     /** [input], counting the bytes taken from it ([count]) and refusing to give more than [max]: past them a read throws. */
     internal class Counted(input: InputStream, private val max: Long = Long.MAX_VALUE) : FilterInputStream(input) {
