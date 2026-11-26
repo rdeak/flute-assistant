@@ -116,4 +116,18 @@ class PlaybackTest {
         assertEquals(750L, step.durationMs)
         assertEquals(Moment(670, null), step.inside.last()) // 80 ms before its end; the last press alone gave 62
     }
+
+    // A pickup (stage 2): the clicks fall on the bar's beats, counted from the bar the tune starts in.
+
+    @Test
+    fun `a pickup of an eighth - the first click comes an eighth in`() {
+        val steps = Playback.steps(listOf(n(60, 2), n(62, 4), n(64, 4)), Pulse(60), startAt = Duration(14))
+        assertEquals(listOf(false, true, true), steps.map { it.clickAtStart })
+    }
+
+    @Test
+    fun `a pickup of a quarter - the clicks are those of no pickup`() {
+        val tune = listOf(n(62, 4), n(67, 8), n(71, 4))
+        assertEquals(Playback.steps(tune, Pulse(60)), Playback.steps(tune, Pulse(60), startAt = Duration(12)))
+    }
 }

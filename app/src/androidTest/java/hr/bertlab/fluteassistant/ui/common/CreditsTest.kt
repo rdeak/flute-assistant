@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,14 +33,24 @@ class CreditsTest {
     @get:Rule
     val compose = createComposeRule()
 
+    /** The addresses the credits' Tune library asked to open. */
+    private val asked = mutableListOf<String>()
+
+    /** How often the credits asked for a tune file to be picked. */
+    private var filesAsked = 0
+
     private fun show(locale: Locale = Locale.ENGLISH) {
         compose.setContent {
             LocaleProvider(locale) {
                 var open by remember { mutableStateOf(false) }
-                CreditsLogo(isOpen = open, onOpenChange = { open = it })
+                CreditsLogo(isOpen = open, onOpenChange = { open = it }, onLibrary = { asked += it }, onOpenFile = { filesAsked++ })
             }
         }
     }
+
+    private fun library() = compose.onNodeWithText("Tune library", substring = true)
+
+    private fun openFile() = compose.onNodeWithText("Open a tune file", substring = true)
 
     private fun logo() = compose.onNodeWithContentDescription("Flute Assistant")
 
@@ -150,5 +161,59 @@ class CreditsTest {
         logo().performTouchInput { longClick() }
         compose.onNodeWithText("Autorska prava", substring = true).assertIsDisplayed()
         compose.onNodeWithText("U redu").assertIsDisplayed()
+    }
+
+    // ---- The Tune library (stage 2, spec "The credits"): one button, the one way out of the app ----
+
+    @Test
+    fun the_library_button_stands_under_the_address() {
+        show()
+        logo().performTouchInput { longClick() }
+        val button = library().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(button.top >= website().fetchSemanticsNode().boundsInRoot.bottom)
+        assertTrue(button.bottom <= holder().fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test
+    fun a_tap_asks_for_the_library_s_address_in_the_app_s_language() {
+        show()
+        logo().performTouchInput { longClick() }
+        library().performClick()
+        assertEquals(listOf("https://flute-assistant.bertlab.hr/tunes/"), asked)
+    }
+
+    @Test
+    fun in_croatian_the_library_is_its_croatian_page() {
+        show(Locale("hr"))
+        logo().performTouchInput { longClick() }
+        compose.onNodeWithText("Knjižnica pjesama", substring = true).performClick()
+        assertEquals(listOf("https://flute-assistant.bertlab.hr/hr/tunes/"), asked)
+    }
+
+    // ---- Open a tune file (after stage 2's last gate, the user: "add button for loading musicxml files from device") ----
+
+    @Test
+    fun the_file_button_stands_under_the_library_button() {
+        show()
+        logo().performTouchInput { longClick() }
+        val button = openFile().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(button.top >= library().fetchSemanticsNode().boundsInRoot.bottom)
+        assertTrue(button.bottom <= holder().fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    @Test
+    fun a_tap_on_the_file_button_asks_for_a_file_once() {
+        show()
+        logo().performTouchInput { longClick() }
+        openFile().performClick()
+        assertEquals(1, filesAsked)
+        assertTrue("no address is asked for", asked.isEmpty())
+    }
+
+    @Test
+    fun in_croatian_the_file_button_says_so() {
+        show(Locale("hr"))
+        logo().performTouchInput { longClick() }
+        compose.onNodeWithText("Otvori datoteku s pjesmom", substring = true).assertIsDisplayed()
     }
 }

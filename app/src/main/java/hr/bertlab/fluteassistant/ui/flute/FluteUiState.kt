@@ -8,6 +8,7 @@ import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
@@ -64,6 +65,11 @@ data class FluteUiState(
     val octave: Int = 1,
     /** The step chosen on the staff for the keys to change (since 2026-11-24); null when none. Never saved. */
     val selected: Int? = null,
+    /**
+     * What came in from a file and waits on the shelf (since stage 2): its tune, for the book a tap gives it, or its
+     * refusal, said in a line; null for nothing. Never saved.
+     */
+    val incoming: Opened? = null,
 ) {
     /** What sounds, in order: the score's line, read once per score. A step is an index into it. */
     val tune: List<LineItem> get() = score.line.items

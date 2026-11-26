@@ -18,6 +18,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
@@ -52,6 +53,15 @@ fun TempoBand.labelRes(): Int = when (this) {
     TempoBand.DUCK -> R.string.band_duck
     TempoBand.RABBIT -> R.string.band_rabbit
     TempoBand.CHEETAH -> R.string.band_cheetah
+}
+
+/** The shelf's line for an opened file that is not taken (since stage 2, spec "The shelf"). */
+@StringRes
+fun Refusal.labelRes(): Int = when (this) {
+    Refusal.NOT_A_TUNE -> R.string.flute_file_not_a_tune
+    Refusal.NOT_WRITTEN_YET -> R.string.flute_file_not_written
+    Refusal.OFF_THE_FLUTE -> R.string.flute_file_off_the_flute
+    Refusal.TOO_LONG -> R.string.flute_file_too_long
 }
 
 /** The advice line's words, or null when there is nothing to say. */

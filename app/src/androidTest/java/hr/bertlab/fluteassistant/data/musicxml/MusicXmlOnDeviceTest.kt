@@ -5,6 +5,8 @@ package hr.bertlab.fluteassistant.data.musicxml
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.randomScore
 import hr.bertlab.fluteassistant.domain.score.score
@@ -46,6 +48,12 @@ class MusicXmlOnDeviceTest {
             </score-partwise>
         """.trimIndent()
         assertEquals(listOf(n(67, 4)), MusicXmlReader.read(text).line.items)
+    }
+
+    @Test
+    fun a_key_signature_and_a_pickup_come_back_as_they_were() {
+        val score = score(n(62, 4), n(67, 16), key = KeySignature(-2), pickup = Duration.QUARTER)
+        assertEquals(score, MusicXmlReader.read(MusicXmlWriter.write(score)))
     }
 
     @Test

@@ -12,15 +12,21 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,11 +38,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Songbook
@@ -47,6 +58,8 @@ import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
+import hr.bertlab.fluteassistant.ui.common.WordFloor
+import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
 import hr.bertlab.fluteassistant.ui.common.fadedUnless
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -114,6 +127,31 @@ private val ShelfGap = 16.dp
  */
 val ShelfMinHeight: Dp = BookMinHeight * 3 + ShelfGap * 2 + TabPaddingHeight
 
+/**
+ * The line over the shelf after a file was opened with the app (since stage 2, spec "The shelf"): one line, or two for
+ * the longest refusal, in [ShelfLineHeight], [ShelfLineGap] over the books ([ShelfLineGapTight] in a tab shorter than
+ * [ShelfLineTightTab]). While it shows a row of books may be as low as [BookMinHeightWithLine], so the six and the line
+ * fit a 360 by 640 dp phone.
+ */
+internal val ShelfLineHeight = 48.dp
+internal val ShelfLineGap = 16.dp
+internal val ShelfLineGapTight = 12.dp
+internal val ShelfLineTightTab = 500.dp
+private val BookMinHeightWithLine = 110.dp
+
+/** Below this height the shelf with its line (and [gap] under it) cannot hold its three rows, so it scrolls. */
+internal fun shelfWithLineMinHeight(gap: Dp): Dp = ShelfLineHeight + gap + BookMinHeightWithLine * 3 + ShelfGap * 2 + TabPaddingHeight
+
+/** The air the sideways line keeps over the row of books. */
+private val SidewaysLineAir = 4.dp
+
+/**
+ * The least height of the sideways line: one line of words at the floor size ([WordFloor] at 1.15 lines and a little).
+ * Where the air over the row is less (a window about 316 dp tall or less: a zoomed display, a split screen), the books
+ * give it the room (the final review, M8); a taller window keeps the books at their full height.
+ */
+private val SidewaysLineMinHeight = 18.dp
+
 /** Between the books of the sideways shelf, the margin the other sideways screens leave around their cards. */
 private val SidewaysShelfGap = SidewaysGeometry.MARGIN.dp
 
@@ -132,6 +170,11 @@ private val SidewaysBookMaxHeight = 300.dp
  * and equally wide, as tall as the room allows up to [SidewaysBookMaxHeight] and centred in it. The
  * caller gives the shelf the whole room and no more than the margins around it: nothing scrolls and
  * no column stands beside it, since choosing a book is the only thing to do.
+ *
+ * A [line] (since stage 2: a tune from a file waits, or why the file is not taken) stands over the books, in the look of
+ * the tabs' line of words, shrunk to fit, and a screen reader hears it as it appears: upright [lineGap] over the rows,
+ * which may then be lower ([shelfWithLineMinHeight]); on its side on one line in the air over the row, the books keeping
+ * their height. With no line the shelf is as it always was.
  */
 @Composable
 fun TuneShelf(
@@ -139,6 +182,8 @@ fun TuneShelf(
     openBook: Int,
     onChoose: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    line: String? = null,
+    lineGap: Dp = ShelfLineGap,
 ) {
     val cover: @Composable (Sweet, Modifier) -> Unit = { sweet, coverModifier ->
         val index = sweet.ordinal
@@ -151,13 +196,24 @@ fun TuneShelf(
         )
     }
     if (LocalSideways.current) {
-        Box(modifier.selectableGroup(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(modifier.selectableGroup(), contentAlignment = Alignment.Center) {
+            // The line stands in the air over the centred row: the half of the room the books leave, less a little air
+            // over them, and never less than a line; the books give way where the air is less.
+            val lineHeight = if (line == null) 0.dp else maxOf((maxHeight - minOf(maxHeight, SidewaysBookMaxHeight)) / 2 - SidewaysLineAir, SidewaysLineMinHeight)
+            val booksMaxHeight = if (line == null) SidewaysBookMaxHeight else minOf(SidewaysBookMaxHeight, maxHeight - (lineHeight + SidewaysLineAir) * 2)
+            if (line != null) {
+                ShelfLine(
+                    line,
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(lineHeight),
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(SidewaysShelfGap),
                 // The cap goes first, so the row is as tall as the room up to the cap, not past it.
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = SidewaysBookMaxHeight)
+                    .heightIn(max = booksMaxHeight.coerceAtLeast(0.dp))
                     .fillMaxHeight(),
             ) {
                 Sweet.entries.forEach { sweet ->
@@ -167,24 +223,46 @@ fun TuneShelf(
         }
         return
     }
-    Column(
-        verticalArrangement = Arrangement.spacedBy(ShelfGap),
-        modifier = modifier.selectableGroup(),
-    ) {
-        Sweet.entries.chunked(BOOKS_IN_A_ROW).forEach { row ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(ShelfGap),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .heightIn(min = BookMinHeight),
-            ) {
-                row.forEach { sweet ->
-                    cover(sweet, Modifier.weight(1f).fillMaxHeight())
+    Column(modifier = modifier.selectableGroup()) {
+        if (line != null) {
+            ShelfLine(line, maxLines = 2, modifier = Modifier.fillMaxWidth().height(ShelfLineHeight))
+            Spacer(Modifier.height(lineGap))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(ShelfGap), modifier = Modifier.weight(1f)) {
+            Sweet.entries.chunked(BOOKS_IN_A_ROW).forEach { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(ShelfGap),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .heightIn(min = if (line == null) BookMinHeight else BookMinHeightWithLine),
+                ) {
+                    row.forEach { sweet ->
+                        cover(sweet, Modifier.weight(1f).fillMaxHeight())
+                    }
                 }
             }
         }
     }
+}
+
+/**
+ * The shelf's line ([TuneShelf]): the tabs' line of words (`AdviceLine`'s type), centred, shrunk to fit its box on at
+ * most [maxLines] lines, never under the words' floor in dp; announced politely to a screen reader as it appears.
+ */
+@Composable
+private fun ShelfLine(text: String, maxLines: Int, modifier: Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.15.em),
+        color = FluteTheme.colors.mutedText,
+        textAlign = TextAlign.Center,
+        maxLines = maxLines,
+        autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = 22.sp),
+        modifier = modifier
+            .wrapContentHeight()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 private const val BOOKS_IN_A_ROW = 2

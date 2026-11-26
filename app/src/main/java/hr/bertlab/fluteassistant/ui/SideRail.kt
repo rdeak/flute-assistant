@@ -40,7 +40,8 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
  * hears the open tab's word as a selected tab. The background runs under a camera cutout on the
  * rail's side, and the width below is what is left clear of it. The credits and the language list
  * are open or shut as [panels] says: the caller that also shows the title bar hands both the same
- * one, so a turn from the title bar leaves them as they were.
+ * one, so a turn from the title bar leaves them as they were. The credits' Tune library button hands its address to
+ * [onLibrary] (since stage 2).
  */
 @Composable
 internal fun SideRail(
@@ -50,6 +51,8 @@ internal fun SideRail(
     beatPulse: Long,
     modifier: Modifier = Modifier,
     panels: BarPanels = rememberBarPanels(),
+    onLibrary: (url: String) -> Unit = {},
+    onOpenFile: () -> Unit = {},
 ) {
     val colors = FluteTheme.colors
     val drumFlash = rememberBeatFlash(beatPulse, drumBeating)
@@ -78,7 +81,7 @@ internal fun SideRail(
                 .width(railWidth)
                 .padding(start = RailPadding, end = RailPadding + OutlineWidth, top = 10.dp, bottom = 12.dp),
         ) {
-            CreditsLogo(isOpen = panels.creditsOpen, onOpenChange = { panels.creditsOpen = it }, modifier = Modifier.size(iconSize))
+            CreditsLogo(isOpen = panels.creditsOpen, onOpenChange = { panels.creditsOpen = it }, onLibrary = onLibrary, onOpenFile = onOpenFile, modifier = Modifier.size(iconSize))
             Column(
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier

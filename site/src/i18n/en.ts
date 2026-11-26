@@ -100,7 +100,7 @@ export const en: Strings = {
     lead: 'Flute Assistant is made for children, so we left out the things parents worry about.',
     items: [
       { icon: '🎁', title: 'Free', text: 'No in-app purchases and no subscription.' },
-      { icon: '🚫', title: 'No ads', text: 'Nothing to tap by mistake and no links out of the app.' },
+      { icon: '🚫', title: 'No ads', text: 'Nothing to tap by mistake, and no way out of the app on a child’s screens.' },
       { icon: '🙂', title: 'No account', text: 'No sign-up and no password. Open it and play.' },
       {
         icon: '🔒',

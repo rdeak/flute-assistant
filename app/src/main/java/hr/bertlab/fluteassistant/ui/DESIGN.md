@@ -132,7 +132,20 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   nothing, so the main screens stay as sparse as ever; a screen reader is offered the long press as
   an action. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the robot's CC BY line
   must be shown, and it is the only place the app names the website. The address stays plain text,
-  never a link, so a child cannot leave the app. It is not a main screen, so its numbers are fine.
+  never a link. Under it, since stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
+  credits"), one button: 🌍 Tune library ↗ (a `ChunkyButton` pill 56 dp tall, the column's width, smaller than
+  OK; the user's pick of the mockups' board 1), which opens the website's tunes page, `/tunes/` or `/hr/tunes/` as
+  the app's language is, in the phone's browser in a task of its own (`ui/common/Browser.kt`); the credits stay open
+  under it and Back comes back to them. It is the one way to the web, behind a long press no child's screen shows,
+  to the user's own page only; `MainScreen` logs `flute.library_open` through the flute's view model (the frame has
+  no tag). If a Teacher Approved review ever objects to it, it is one string and this one button to take out. Under
+  it, after the stage's last gate (the user's ask and pick, 2026-11-26), a second pill of the same look, 📂 Open a tune
+  file, with no ↗ as it does not leave the app: it opens Android's own file picker (`ActivityResultContracts
+  .OpenDocument` with every type, as a phone may label a MusicXML file anything; the check refuses what is not a
+  tune), registered in `MainActivity` and handed down as `onOpenFile`; the chosen file is read by `FileOpener` and
+  waits on the shelf like any file opened with the app. Picking puts the app away for a moment: `FileOpener.forget`
+  runs, and the file read after it is the newest, so it is offered. It is
+  not a main screen, so its numbers are fine.
   Its strings are read before the `Dialog`, whose own window `LocaleProvider` does not reach. It stays
   open across a turn (the open state lives in `MainScreen`, see below), and it scrolls on a short window.
 - `ui/common/ValueWheel` is the snapping three-row drum behind the metronome's `TempoWheel`. Its
@@ -158,7 +171,9 @@ under the tab bar). Each panel that takes a tab's place takes Back as its own wa
   user: "go back from tuner to fingering when user land on tuner from fingering"). `MainScreen` keeps the way back
   (`TabRoute.back`) and takes Back with `BackToTab`, composed before the tab, so an open guide closes first; a tab
   chosen on the bar or the rail forgets it (`TabRouteTest`, `BackToTabTest`);
-- the language list and the credits are a popup and a dialog and always closed on Back.
+- the language list and the credits are a popup and a dialog and always closed on Back. A tune opened from a file
+  closes both too and shows the flute tab, through `TabRoute.select`, so a way back to the Fingers tab is forgotten
+  (since stage 2; `MainScreen`'s `LaunchedEffect` on the inbox).
 
 With nothing open Back is the phone's: it leaves the app, as before, and a running metronome plays on. The tuner
 takes none but for its guide and the way back to the Fingers tab (its microphone card has no way back: the tab is the microphone). The handlers stand above each

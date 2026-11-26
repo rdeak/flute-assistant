@@ -113,7 +113,7 @@ object Replay {
         run: ListenRun.Rules = recordedRunRules(session),
     ): String {
         val rate = session.audio.sampleRate
-        val replay = ListenPath.run(session.frames, session.tune, session.pulse, rules, session.floor, run)
+        val replay = ListenPath.run(session.frames, session.tune, session.pulse, rules, session.floor, run, session.startAt)
         val out = StringBuilder()
         out.appendLine(
             "session ${session.dir.name}: ${session.rows.size} rows on the phone, ${replay.steps.size} hops in the audio at $rate Hz, " +
@@ -122,7 +122,8 @@ object Replay {
         out.appendLine("facts: " + session.facts.entries.joinToString(" ") { "${it.key}=${it.value}" })
         out.appendLine("tune: " + session.tune.withIndex().joinToString(" ") { (i, item) -> "$i:${spell(item)}" })
         out.appendLine("rules: " + fields(rules, run).joinToString(" ") { "${it.first}=${it.second}" })
-        out.appendLine("pulse: bpm=${session.pulse.bpm} time=${session.pulse.timeSignature.label}")
+        val start = if (session.startAt > Duration.ZERO) " start=${session.startAt / Duration.SIXTEENTH}" else ""
+        out.appendLine("pulse: bpm=${session.pulse.bpm} time=${session.pulse.timeSignature.label}$start")
         out.appendLine("replay:")
         for (step in replay.steps) if (step.onset != null) out.appendLine("  " + onset(step, rate))
         out.appendLine("  marks=" + Session.spell(replay.marks))
@@ -149,7 +150,7 @@ object Replay {
             val changed = fields(today, todayRun).filter { (name, value) -> then[name] != value }
             // A rule the session never wrote down was not there to record: "none", not the value that stands in for it.
             out.appendLine("today's rules differ: " + changed.joinToString(" ") { (name, value) -> "$name=$value (recorded ${session.rules[name] ?: "none"})" })
-            val now = ListenPath.run(session.frames, session.tune, session.pulse, today, session.floor, todayRun)
+            val now = ListenPath.run(session.frames, session.tune, session.pulse, today, session.floor, todayRun, session.startAt)
             for (step in now.steps) if (step.onset != null) out.appendLine("  " + onset(step, rate))
             out.appendLine("  marks=" + Session.spell(now.marks))
         }
@@ -179,6 +180,7 @@ object Replay {
                 rules = if (ofRun) NoteOnsetTracker.Rules() else NoteOnsetTracker.Rules().with(name, value),
                 floor = session.floor,
                 run = if (ofRun) ListenRun.Rules().with(name, value) else ListenRun.Rules(),
+                startAt = session.startAt,
             )
             out.appendLine("$name=${number(value)} heard=${run.heard.joinToString(",") { it.onset.midi.toString() }} marks=${Session.spell(run.marks)}")
         }

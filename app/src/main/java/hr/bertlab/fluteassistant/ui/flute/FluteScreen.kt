@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.metronome.tempoBand
@@ -59,6 +61,7 @@ import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
+import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
@@ -119,6 +122,8 @@ fun FluteScreen(
             onSpeedDone = viewModel::closeSpeed,
             onShelfOpen = viewModel::openShelf,
             onBookChosen = viewModel::openBook,
+            onPlace = viewModel::placeIncoming,
+            onDropIncoming = viewModel::dropIncoming,
             onRequestMic = mic.request,
             onOpenSettings = mic.openSettings,
             onMicDismiss = viewModel::dismissMic,
@@ -166,6 +171,9 @@ class FluteActions(
     /** The book button was tapped, and a book of the shelf picked (its index). */
     val onShelfOpen: () -> Unit = {},
     val onBookChosen: (Int) -> Unit = {},
+    /** A tune from a file waits on the shelf (since stage 2): a tap on a book puts it there (its index), and Back gives it up. */
+    val onPlace: (Int) -> Unit = {},
+    val onDropIncoming: () -> Unit = {},
     /** The microphone card, while [FluteUiState.micDenied]: Yes, Settings and Not now. */
     val onRequestMic: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
@@ -230,6 +238,11 @@ private val FitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaffHeight)
  * changes nothing). Unlike the speed panel there is no OK. An open shelf survives rotation as the panel does. Its three rows share the height and scroll only
  * below [ShelfMinHeight]; on its side the six books stand in one row, which never scrolls.
  *
+ * What came in from a file opened with the app ([FluteUiState.incoming], since stage 2) takes the tab before all of
+ * that: the [TuneShelf] with a line over the books. With a tune waiting, every book takes it ([FluteActions.onPlace]) and
+ * Back gives it up ([FluteActions.onDropIncoming]); after a refusal a tap opens that book as always and Back closes the
+ * shelf, both letting the refusal go. The panels open under it close.
+ *
  * On a phone on its side ([LocalSideways]) the same pieces stand side by side: [FluteWritingSideways],
  * [FluteRunningSideways] and [FluteSpeedSideways]. Both choices are kept above the branch, so a panel
  * stays open while the phone turns.
@@ -248,9 +261,37 @@ fun FluteContent(
     // Kept here, above the four screens and the turn, so a panel stays open when the phone turns.
     var choosingSpeed by rememberSaveable { mutableStateOf(false) }
     var choosingBook by rememberSaveable { mutableStateOf(false) }
+    val incoming = state.incoming
+    // What came in takes the shelf's place over any panel; once it is dealt with, the tune and the keys come back.
+    LaunchedEffect(incoming != null) {
+        if (incoming != null) {
+            choosingSpeed = false
+            choosingBook = false
+        }
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         when {
+            incoming != null -> {
+                val waiting = incoming is Opened.Tune
+                ShelfPanel(
+                    state = state,
+                    tabHeight = maxHeight,
+                    line = when (incoming) {
+                        is Opened.Tune -> stringResource(R.string.flute_file_waiting)
+                        is Opened.Refused -> stringResource(incoming.reason.labelRes())
+                    },
+                    onBack = actions.onDropIncoming,
+                    onChoose = { index ->
+                        if (waiting) {
+                            actions.onPlace(index)
+                        } else {
+                            actions.onBookChosen(index)
+                            actions.onDropIncoming()
+                        }
+                    },
+                )
+            }
             state.micDenied -> MicrophoneCard(state.micBlocked, actions)
             choosingSpeed -> SpeedPanel(
                 metronome = metronome,
@@ -329,20 +370,33 @@ private fun SpeedPanel(metronome: MetronomeUiState, actions: FluteActions, tabHe
     }
 }
 
-/** The six books in the tab's place; a tap on one ([onChoose]) is the way back, the open one changing nothing. */
+/**
+ * The six books in the tab's place; a tap on one ([onChoose]) is the way back, the open one changing nothing. With a
+ * [line] (a file opened with the app, since stage 2) it stands over the books, and Back is [onBack].
+ */
 @Composable
-private fun ShelfPanel(state: FluteUiState, tabHeight: Dp, onChoose: (Int) -> Unit) {
+private fun ShelfPanel(
+    state: FluteUiState,
+    tabHeight: Dp,
+    onChoose: (Int) -> Unit,
+    line: String? = null,
     // Back is a tap on the open book: the shelf closes and nothing changes.
-    BackHandler { onChoose(state.openBook) }
+    onBack: () -> Unit = { onChoose(state.openBook) },
+) {
+    BackHandler(onBack = onBack)
+    val lineGap = if (tabHeight < ShelfLineTightTab) ShelfLineGapTight else ShelfLineGap
+    val minHeight = if (line == null) ShelfMinHeight else shelfWithLineMinHeight(lineGap)
     TuneShelf(
         books = state.shelf,
         openBook = state.openBook,
         onChoose = onChoose,
+        line = line,
+        lineGap = lineGap,
         modifier = if (LocalSideways.current) {
             // One row of six in the whole window less the margins: nothing scrolls, and there is no column.
             Modifier.fillMaxSize().padding(SidewaysGeometry.MARGIN.dp)
         } else {
-            Modifier.fitOrScroll(fits = tabHeight >= ShelfMinHeight, minHeight = ShelfMinHeight).padding(TabPadding)
+            Modifier.fitOrScroll(fits = tabHeight >= minHeight, minHeight = minHeight).padding(TabPadding)
         },
     )
 }

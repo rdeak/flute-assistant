@@ -15,6 +15,7 @@ import hr.bertlab.fluteassistant.domain.listen.FrameDecision
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
 
 /**
@@ -71,7 +72,7 @@ object ListenPath {
         return Frames(rate, frames)
     }
 
-    /** Hears [frames] as one "Your turn" over [tune]. */
+    /** Hears [frames] as one "Your turn" over [tune], which starts [startAt] into its bar (a pickup's place; none by default). */
     fun run(
         frames: Frames,
         tune: List<LineItem>,
@@ -79,9 +80,10 @@ object ListenPath {
         rules: NoteOnsetTracker.Rules = NoteOnsetTracker.Rules(),
         floor: Float? = null,
         run: ListenRun.Rules = ListenRun.Rules(),
+        startAt: Duration = Duration.ZERO,
     ): Run {
         val hop = AudioRecordTunerEngine.HOP_SIZE
-        val listen = ListenRun(ListenRun.Setup(tune, pulse, rules, floor, run))
+        val listen = ListenRun(ListenRun.Setup(tune, pulse, rules, floor, run, startAt))
         val steps = mutableListOf<Step>()
         val heard = mutableListOf<Heard>()
         for ((i, pitch) in frames.frames.withIndex()) {
@@ -102,5 +104,6 @@ object ListenPath {
         rules: NoteOnsetTracker.Rules = NoteOnsetTracker.Rules(),
         floor: Float? = null,
         run: ListenRun.Rules = ListenRun.Rules(),
-    ): Run = run(frames(samples, rate), tune, pulse, rules, floor, run)
+        startAt: Duration = Duration.ZERO,
+    ): Run = run(frames(samples, rate), tune, pulse, rules, floor, run, startAt)
 }

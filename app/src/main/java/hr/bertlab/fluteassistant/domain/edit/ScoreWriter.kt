@@ -406,17 +406,23 @@ class ScoreWriter(score: Score = Score()) {
 
     /**
      * The score written again in [time] (the metronome's beat changed while the book is open): the line, the chosen
-     * step and what waits stay. Refused while a key is held, and for the time it already has; says whether it wrote.
+     * step and what waits stay, and the key signature and the pickup (since stage 2; [Engraver.write] drops a pickup
+     * that is not shorter than the new bar). Refused while a key is held, and for the time it already has; says whether
+     * it wrote.
      */
     fun retime(time: TimeSignature): Boolean {
         if (held != null || time == score.time) return false
-        score = Engraver.write(tune, time, score.tempo)
+        score = Engraver.write(tune, time, score.tempo, score.key, score.pickup)
         return true
     }
 
-    /** The line, in order, is now [items]: the score is written again from the bar the change reaches back to. */
+    /**
+     * The line, in order, is now [items]: the score is written again from the bar the change reaches back to. A line now
+     * empty is a plain tune again (since stage 2): the key signature and the pickup go with the last step, so the next
+     * key starts a tune of its own.
+     */
     private fun write(items: List<LineItem>) {
-        score = Engraver.replace(score, items)
+        score = if (items.isEmpty()) Score(score.time, score.tempo) else Engraver.replace(score, items)
     }
 
     /** The hold a press of the key [key] at [now] goes on with: see the class comment; null for a new note or silence. */

@@ -2,19 +2,75 @@
 
 A score as MusicXML 4.0 text and back (spec `2026-11-26-musicxml-score-model-design.md`, "The file"): `MusicXmlWriter`,
 `MusicXmlReader` (Android's own pull parser; on the JVM tests kxml2, the same parser), `MusicXmlNames` for the words of
-both. A book on the phone is one of these files (`../books/CLAUDE.md`), and the next stages open files from elsewhere.
+both. A book on the phone is one of these files (`../books/CLAUDE.md`). Since stage 2 (spec
+`2026-11-26-musicxml-tunes-in-design.md`) a file from elsewhere comes in too: `MusicXmlFile` reads it, `FileOpener`
+takes it from Android, and both readers walk the file with one `MusicXmlParser`.
 
 What must not be broken:
 
 - **The writer's bytes are the same everywhere**: written by hand, two-space indents, `\n`, a last newline, no date, no
   DOCTYPE (a reader may try to fetch it). The same score gives the same file on the JVM and on a phone
-  (`MusicXmlOnDeviceTest`; `MusicXmlTest` pins a golden file), so a book's file changes only when the tune does.
+  (`MusicXmlOnDeviceTest`; `MusicXmlTest` pins a golden file), so a book's file changes only when the tune does. A key
+  signature is `<key><fifths>`, a pickup the first measure, numbered 0 and `implicit="yes"`; a score with neither is
+  written byte for byte as before.
 - Every file the writer makes is valid against the MusicXML 4.0 schema: `MusicXmlTest` checks it with the schema
   files in `app/src/test/resources/musicxml/schema/` (test resources only, never in the app; their licence: the
   `README.md` there).
-- Every score the writer makes reads back as it was (`MusicXmlTest`, random scores). The reader is lenient: it skips
-  what the app has no use for (chords, grace notes, values it has no `NoteValue` for), never fetches anything, and
-  sends what it read through `Engraver.regular`, so a file from elsewhere is always a score the app could have
-  written; text that is not XML or holds no part, and whatever else the parser trips on, is a `MusicXmlException`. A
-  number that is not finite (`NaN`) is read as none, and a speed is brought onto the knob's ring (40 to 200).
+- Every score the writer makes reads back as it was (`MusicXmlTest`, random scores, keys and pickups). The books'
+  reader is lenient: it skips what the app has no use for (a chord's lower notes, grace notes, values it has no
+  `NoteValue` for), never fetches anything, and sends what it read through `Engraver.regular`, so a book is always a
+  score the app could have written; text that is not XML or holds no part, and whatever else the parser trips on, is a
+  `MusicXmlException`. A number that is not finite (`NaN`) is read as none, and a speed is brought onto the knob's ring
+  (40 to 200).
 - `<duration>` is the only place a `Duration`'s divisions are written; `<divisions>` is always 4.
+
+## A file from elsewhere (since stage 2)
+
+- **`MusicXmlFile.read` never throws** and never fetches: it gives a `FileReading` (`Unreadable`, or `Read` with the
+  score and its `Gap`s), and `OpenedFile.check` (`domain/flute`) decides: a tune (`Engraver.adopt`, the speed on the
+  knob's ring) or a refusal, in this order: not a tune (no note, and no gap to say why), not written yet (a value, a beat, a key or a jump the app
+  cannot write, a black note spelled another way, a bar that is not full but the first and the last), off the flute,
+  too long (over 200 steps once its repeats are written out). The spec's table is `MusicXmlFileTest`'s, fixture by
+  fixture (`app/src/test/resources/musicxml/files`).
+- **Its limits hold before anything is built**: 4 MB of file, 2,000 notes, 1,001 measures (reading stops past them,
+  `Gap.LONG`), 64 levels of nesting, a length of at most sixteen whole notes (a longer or negative duration, or one a
+  sum would wrap, is a gap: a 400-byte file once asked for 112 million rests), ending numbers 1 to 99; an `.mxl` (a zip) at
+  most 64 entries, 64 KB for its container file, 4 MB for its score and 16 MB inflated from all entries, counted as
+  it inflates. A DOCTYPE is read past and
+  its DTD never fetched; a file that declares an entity, or uses one but XML's own five and character references, is
+  unreadable (Android's parser would read it as nothing). `score-timewise` is not a tune.
+- **What is read**: the first part's first staff and the first voice met there (a note with no `voice` is voice 1), a
+  chord's highest note, a cue's time but not its note, a whole-bar rest (as long as its bar, or as its own duration in
+  a shorter one) and a `forward` as the app writes rests; empty bars at the start and the end are not kept. Repeats, endings and D.C. al Fine are written out
+  (`domain/score/Repeats`); D.S., segno and coda are not written yet. Nothing from a file is ever shown as words or
+  logged: no title, no name, no lyric.
+- **The way in** (`FileOpener`, `MainActivity`, `ViewIntent`, the manifest): a file picked with the credits' 📂 Open a
+  tune file (Android's own picker, every type), or a "view" of a MusicXML file (both of its types, the `content` and
+  `file` schemes), or of `application/octet-stream`, `application/xml`, `text/xml`, `application/zip` or
+  `application/x-zip-compressed` only when the address ends in `.musicxml` or `.mxl` (`pathPattern` for one to four
+  dots in a name, `pathSuffix` from Android 12; `OpenWithTest`). The file is read at once, off the main thread, while
+  the app may still read the address, and nothing is copied to storage; what it is waits in the `TuneInbox` for the
+  shelf. `MainActivity` is `singleTask`: a second file goes to the running app (`onNewIntent`), and only the file
+  opened last is offered, whichever read ends last. A file is read once: never again for an activity brought back
+  with its state, nor for a task picked from Recents (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`: after a reboot, an
+  update, or Back on Android 7 to 11), `ViewIntentTest`. Put away (`onStop`), the app forgets: a read in flight offers
+  nothing and a waiting tune goes (`FileOpener.forget`). Logged: `flute.file_open type=… bytes=…` (the type one of
+  the seven the app is offered for, `none` or `other`: a sender's text is never logged) and `flute.file_refused
+  reason=…`, never the name or the address.
+- **Which senders work** (checked on the emulator, Android 17 image, 2026-11-26; the user's phone check is not done):
+  - the credits' 📂 Open a tune file: Android's picker → Downloads → the file: read (the provider labels a
+    `.musicxml` `application/octet-stream`, which is why the picker offers every type);
+  - Chrome, a tune downloaded from the site served as `application/vnd.recordare.musicxml+xml` (GitHub Pages types by
+    extension from mime-db, as `.musicxml` is there): "Open" on the download goes straight to the app, no chooser;
+    served with no type (Astro's local preview), Chrome renames it `….xml` and shows it in its own viewer: so after
+    the site's publish, `curl -I` a tune and write its type here; if it is not MusicXML's, serve `.mxl` (spec,
+    section 7);
+  - the Files app (Downloads): not offered: it hands over `application/octet-stream` and an address with no name
+    (`content://…downloads.documents/document/…`), which the filters cannot tell from any other file; the credits'
+    button is the way there;
+  - a `file://` view with the MusicXML type (adb): read; mail, Drive and messengers: not checked (no account on the
+    emulator).
+- **The website's library must open here**: `LibraryTunesTest` (with `LibraryGate`, test code) reads
+  `site/src/data/tunes.ts` and checks that every tune with a source line opens as a tune; the site's workflow runs it
+  before it builds (job `tunes`), and `release.yml` with the app's unit tests. A change here that refuses a library
+  tune fails it, and the app's release with it.

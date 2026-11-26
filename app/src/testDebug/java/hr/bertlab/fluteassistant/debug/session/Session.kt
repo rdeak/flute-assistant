@@ -57,6 +57,8 @@ class Session(
     val pulse: Pulse = Pulse(60),
     /** Which of the younger columns `frames.csv` has: only those do the [rows] say anything about. */
     val columns: Columns = Columns(),
+    /** Where the tune started in its bar (`session.pulse start=`, since stage 2: a pickup's place); none when the line has none. */
+    val startAt: Duration = Duration.ZERO,
 ) {
     /** The [audio] as the engine frames it, detected once however many rules it is then replayed under. */
     val frames: ListenPath.Frames by lazy { ListenPath.frames(audio.samples, audio.sampleRate) }
@@ -75,6 +77,7 @@ class Session(
             var facts = emptyMap<String, String>()
             var pin: Map<Int, StepMark>? = null
             var pulse = Pulse(60)
+            var startAt = Duration.ZERO
             val events = mutableListOf<String>()
             for (line in lines) {
                 val (event, f) = LogLine.parse(line)
@@ -84,10 +87,10 @@ class Session(
                         floor = f["floor"]?.takeUnless { it == "none" }?.toFloat()
                     }
                     "session.rules" -> rules = f
-                    "session.pulse" -> pulse = Pulse(
-                        f.getValue("bpm").toInt(),
-                        TimeSignature.entries.first { it.label == f.getValue("time") },
-                    )
+                    "session.pulse" -> {
+                        pulse = Pulse(f.getValue("bpm").toInt(), TimeSignature.entries.first { it.label == f.getValue("time") })
+                        startAt = f["start"]?.toInt()?.let(::Duration) ?: Duration.ZERO
+                    }
                     // A length in sixteenths since 2026-11-26 (`sixteenths=4`, `rest=4`); a hold's name before (`length=QUARTER`).
                     "session.tune" -> tune[f.getValue("index").toInt()] = when {
                         f["note"] != null -> Sounding(
@@ -106,7 +109,7 @@ class Session(
             val table = rows(File(dir, FileSessionRecorder.FRAMES), audio.sampleRate)
             return Session(
                 dir, tune.values.toList(), audio, floor,
-                table.rows, events, rules, facts, pin, pulse, table.columns,
+                table.rows, events, rules, facts, pin, pulse, table.columns, startAt,
             )
         }
 

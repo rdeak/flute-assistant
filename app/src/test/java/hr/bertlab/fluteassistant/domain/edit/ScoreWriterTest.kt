@@ -13,6 +13,7 @@ import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Playback
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Measure
 import hr.bertlab.fluteassistant.domain.score.NoteValue
@@ -28,6 +29,7 @@ import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.score.sixteenths
+import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -196,6 +198,47 @@ class ScoreWriterTest {
         writer.release(1_100)
         assertTrue(writer.erase().erased)
         assertEquals(listOf(note(60, SIXTEENTH)), writer.tune)
+    }
+
+    // ---- A book with a key signature and a pickup (stage 2): the keys write as in any book ----
+
+    /** The last written note of [writer]'s score. */
+    private fun lastNote(writer: ScoreWriter): Pitched = writer.score.measures.last().notes.last() as Pitched
+
+    @Test
+    fun `in a tune with one sharp the F key writes F with a natural`() {
+        val w = ScoreWriter(score(n(67, 4), key = KeySignature(1))) // the keys start in octave 1: F4
+        w.press(3, 0)
+        w.release(500)
+        assertEquals(Pitch.of(65), lastNote(w).pitch)
+        assertEquals(Accidental.NATURAL, lastNote(w).accidental)
+        assertEquals(KeySignature(1), w.score.key)
+    }
+
+    @Test
+    fun `with the sign key it writes F sharp and no sign`() {
+        val w = ScoreWriter(score(n(67, 4), key = KeySignature(1)))
+        w.sign()
+        w.press(3, 0)
+        w.release(500)
+        assertEquals(Pitch.of(66), lastNote(w).pitch)
+        assertNull(lastNote(w).accidental)
+    }
+
+    @Test
+    fun `a tune wiped empty loses its key signature and its pickup`() {
+        val w = ScoreWriter(score(n(67, 4), key = KeySignature(1), pickup = Duration.QUARTER))
+        w.erase()
+        assertEquals(Score(w.score.time, w.score.tempo), w.score)
+    }
+
+    @Test
+    fun `a new beat keeps the key signature, and the pickup while it is shorter than the bar`() {
+        val w = ScoreWriter(score(n(62, 8), n(67, 16), key = KeySignature(-1), pickup = Duration.HALF))
+        w.retime(TimeSignature.THREE_FOUR)
+        assertEquals(KeySignature(-1) to Duration.HALF, w.score.key to w.score.pickup)
+        w.retime(TimeSignature.TWO_FOUR)
+        assertEquals(KeySignature(-1) to Duration.ZERO, w.score.key to w.score.pickup)
     }
 
     // ---- The join key (2026-11-16): ⌒ joins the next note to the last one, one tap per pair ----

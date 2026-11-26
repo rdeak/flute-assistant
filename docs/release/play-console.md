@@ -49,13 +49,16 @@ No login or restricted parts. **All functionality is available without special a
 ### Content rating (IARC questionnaire)
 Category: **Utility, Productivity, Communication, or Other**. Answer No to every content
 question (violence, sexuality, language, controlled substances, gambling, user interaction,
-location sharing, purchases). Expected rating: Everyone / PEGI 3.
+location sharing, purchases). Expected rating: Everyone / PEGI 3. The answers stand since stage 2 (2026-11-26):
+the credits' one button opens the app's own website, a tune opened from a file is only notes the flute plays, and
+nothing passes from one user to another, so there is still no user interaction to declare.
 
 ### Target audience and content
 Target age groups: **6-8 and 9-12** (add 13-15 and 16-17 if you also want to reach older
 students; adding 18+ makes it a "mixed audience" app). The app is designed for children, so
 the **Families policy applies**: it already has no ads, no data collection, no social features
-and no links out of the app, which is what the policy checks. Complete the Families
+and one way out of the app, which is what the policy checks: one button, in the credits behind the long press on
+the logo (no child's screen shows it), to the app's own website (its tunes page, since stage 2, 2026-11-26). Complete the Families
 self-certification in the Target audience section and keep the privacy policy linked.
 
 The Kids tab on Google Play shows only **Teacher Approved** apps. There is no form and no category
@@ -81,6 +84,12 @@ app not declared for under-13s are a rejection reason, so keep the audience and 
   Uninstalling removes everything.
 
 Resulting public label: "No data collected" and "No data shared with third parties".
+
+These answers stand since stage 2 (2026-11-26): a MusicXML file opened with the app is read on the device and only its
+tune is kept in a book, nothing is sent, and the app still has no internet permission; the credits' button hands the
+website's address to the browser. The reasons, with Google's own words on Teacher Approved: the stage 2 spec
+(`docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`, "Teacher Approved and the policies"). If a review
+objects to the button, it is one string and one line of the credits to take out.
 
 ### Government apps
 **No.**

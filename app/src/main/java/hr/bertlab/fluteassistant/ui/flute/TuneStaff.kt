@@ -87,6 +87,7 @@ import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
@@ -279,11 +280,13 @@ fun TuneStaff(
                         ink.symbols, MusicSymbols.G_CLEF, StaffGeometry.CLEF_X, StaffGeometry.G_LINE_Y,
                         StaffGeometry.EM * StaffGeometry.CLEF_SHARE, ink.line,
                     )
+                    drawKeySignature(ink, score.key)
                 }
             },
     ) {
         CompositionLocalProvider(LocalStaffScale provides scale, LocalStaffRoom provides room) {
-            TimeSignatureMark(score.time, ink, measurer)
+            KeySignatureMark(score.key)
+            TimeSignatureMark(score.time, score.key, ink, measurer)
             if (score.line.items.isEmpty()) {
                 EmptyHint()
             } else {
@@ -323,9 +326,28 @@ private fun DrawScope.drawEmoji(layout: TextLayoutResult, x: Float, y: Float) {
     drawText(layout, topLeft = Offset(x - layout.size.width / 2f, y - layout.size.height / 2f))
 }
 
-/** The time signature as written after the clef, its two figures each across two spaces. */
+/**
+ * What a screen reader hears of [key] (since stage 2): "Key signature: 1 sharp", over the signs, which the staff's own
+ * drawing draws with the clef. Nothing with no key signature.
+ */
 @Composable
-private fun TimeSignatureMark(signature: TimeSignature, ink: StaffInk, measurer: TextMeasurer) {
+private fun KeySignatureMark(key: KeySignature) {
+    val signs = key.letters.size
+    if (signs == 0) return
+    val s = LocalStaffScale.current
+    val room = LocalStaffRoom.current
+    val description = pluralStringResource(if (key.fifths > 0) R.plurals.flute_key_sharps else R.plurals.flute_key_flats, signs, signs)
+    Spacer(
+        modifier = Modifier
+            .offset(x = (StaffGeometry.CLEF_RIGHT * s).dp, y = ((TOP_LINE_Y + room) * s).dp)
+            .size((StaffGeometry.keyRoom(key) * s).dp, ((BOTTOM_LINE_Y - TOP_LINE_Y) * s).dp)
+            .clearAndSetSemantics { contentDescription = description },
+    )
+}
+
+/** The time signature as written after the clef and the [key] signature, its two figures each across two spaces. */
+@Composable
+private fun TimeSignatureMark(signature: TimeSignature, key: KeySignature, ink: StaffInk, measurer: TextMeasurer) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
     val description = stringResource(R.string.flute_time_signature, signature.beatsPerBar, signature.noteValue)
@@ -334,7 +356,7 @@ private fun TimeSignatureMark(signature: TimeSignature, ink: StaffInk, measurer:
     val half = StaffGeometry.SIGNATURE_SIZE / 2
     Spacer(
         modifier = Modifier
-            .offset(x = ((StaffGeometry.SIGNATURE_X - half) * s).dp, y = ((TOP_LINE_Y + room) * s).dp)
+            .offset(x = ((StaffGeometry.signatureX(key) - half) * s).dp, y = ((TOP_LINE_Y + room) * s).dp)
             .size((StaffGeometry.SIGNATURE_SIZE * s).dp, ((BOTTOM_LINE_Y - TOP_LINE_Y) * s).dp)
             .clearAndSetSemantics { contentDescription = description }
             .drawBehind {
@@ -465,10 +487,10 @@ private fun TuneMarks(
         letGo.tune = null
         listState.animateScrollToItem(target, with(density) { follow.dp.roundToPx() })
     }
-    // The row starts a little before the first step, so a ring round it is never cut off.
+    // The row starts a little before the first step, so a ring round it is never cut off; after the key signature's room.
     Box(
         Modifier
-            .padding(start = (StaffGeometry.NOTES_CLIP * s).dp)
+            .padding(start = (StaffGeometry.notesClip(score.key) * s).dp)
             .fillMaxSize()
             .onSizeChanged { rowWidth = with(density) { it.width.toDp().value } },
     ) {
@@ -478,7 +500,7 @@ private fun TuneMarks(
                 .fillMaxSize()
                 .semantics { contentDescription = description },
             contentPadding = PaddingValues(
-                start = ((StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP) * s).dp,
+                start = ((StaffGeometry.notesStart(score.key) - StaffGeometry.notesClip(score.key)) * s).dp,
                 end = (StaffGeometry.endPadding(running = animal != null) * s).dp,
             ),
         ) {

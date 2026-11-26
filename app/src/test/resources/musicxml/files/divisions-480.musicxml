@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+  <work>
+    <work-title>A test tune</work-title>
+  </work>
+  <identification>
+    <creator type="composer">Somebody</creator>
+    <encoding>
+      <software>MuseScore 4.4.3</software>
+      <encoding-date>2026-11-26</encoding-date>
+      <supports element="accidental" type="yes"/>
+      <supports element="beam" type="yes"/>
+    </encoding>
+  </identification>
+  <defaults>
+    <scaling>
+      <millimeters>6.99911</millimeters>
+      <tenths>40</tenths>
+    </scaling>
+    <page-layout>
+      <page-height>1696.94</page-height>
+      <page-width>1200.48</page-width>
+    </page-layout>
+  </defaults>
+  <part-list>
+    <score-part id="P1">
+      <part-name>Flute</part-name>
+      <score-instrument id="P1-I1">
+        <instrument-name>Flute</instrument-name>
+      </score-instrument>
+      <midi-instrument id="P1-I1">
+        <midi-channel>1</midi-channel>
+        <midi-program>74</midi-program>
+      </midi-instrument>
+    </score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1" width="220">
+      <print>
+        <system-layout>
+          <system-margins><left-margin>50</left-margin><right-margin>0</right-margin></system-margins>
+          <top-system-distance>170</top-system-distance>
+        </system-layout>
+      </print>
+      <attributes>
+        <divisions>480</divisions>
+        <key><fifths>1</fifths></key>
+        <time><beats>2</beats><beat-type>4</beat-type></time>
+        <clef><sign>G</sign><line>2</line></clef>
+      </attributes>
+      <note default-x="80" default-y="-30"><pitch><step>G</step><octave>4</octave></pitch><duration>480</duration><voice>1</voice><stem>up</stem></note>
+      <note default-x="80" default-y="-30"><pitch><step>A</step><octave>4</octave></pitch><duration>480</duration><voice>1</voice><stem>up</stem></note>
+      <backup><duration>960</duration></backup>
+      <note default-x="80" default-y="-30"><pitch><step>D</step><octave>4</octave></pitch><duration>480</duration><voice>2</voice><stem>down</stem></note>
+      <note default-x="80" default-y="-30"><pitch><step>D</step><octave>4</octave></pitch><duration>480</duration><voice>2</voice><stem>down</stem></note>
+    </measure>
+    <measure number="2" width="180">
+      <note default-x="80" default-y="-30"><pitch><step>B</step><octave>4</octave></pitch><duration>960</duration><voice>1</voice><stem>down</stem></note>
+      <barline location="right"><bar-style>light-heavy</bar-style></barline>
+    </measure>
+  </part>
+</score-partwise>

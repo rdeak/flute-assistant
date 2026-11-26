@@ -23,6 +23,7 @@ import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.data.books.FileBookStore
 import hr.bertlab.fluteassistant.data.settings.SharedPreferencesSettingsStore
 import hr.bertlab.fluteassistant.domain.flute.BookStore
+import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.playback.BackgroundPlayback
@@ -88,5 +89,10 @@ abstract class AppModule {
         @Provides
         @Singleton
         fun provideMetronomeSettings(store: SettingsStore): MetronomeSettings = MetronomeSettings(store)
+
+        /** What came in from outside and waits for the shelf: one for the whole app (since stage 2). */
+        @Provides
+        @Singleton
+        fun provideTuneInbox(): TuneInbox = TuneInbox()
     }
 }

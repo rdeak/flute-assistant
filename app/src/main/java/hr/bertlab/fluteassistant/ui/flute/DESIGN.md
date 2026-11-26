@@ -983,7 +983,8 @@ ended), `flute.rejoin` (midi: the note gone on with, E♭ for E's key when the �
 `HOLD_REJOIN_MS`, or the rest key at any time, went on with its note or rest, so the `flute.note`
 or `flute.rest` before it was not the end of that step), `flute.breath` (added: false at the cap or right after a breath; replaced: it took the chosen step's place), `flute.play` (notes,
 rests, bpm, time), `flute.play_done`, `flute.stop`
-(reason: pill, key, erase, leave, speed or book, so every `flute.play` has a closing line), `flute.erase`
+(reason: pill, key, erase, leave, speed, book or file, the last since stage 2: a tune from a file came in or was
+placed; so every `flute.play` has a closing line), `flute.erase`
 (left; selected: the step chosen on the staff was the one erased, since 2026-11-24), `flute.speed_open` (bpm, time: the metronome's, when the knob opens the panel) and
 `flute.speed_done` (bpm, time, when OK closes it; leaving the tab with the panel open logs none);
 for the songbook, `flute.shelf_open` (book: the index of the open one, when the button opens the
@@ -996,6 +997,12 @@ kept in the settings were written as files, failed: how many could not be; logge
 convert, which is once unless a write failed), `flute.book_unreadable` (book, with the exception: a file that cannot be
 read, taken as an empty book and left in place) and `flute.book_save_failed` (book, with the exception: a write that
 did not land, the old file kept);
+for a file opened with the app (since stage 2, 2026-11-26), `flute.file_open` (type: how the sender labelled it, `none`
+for no type; bytes: how many were read; from `data/musicxml/FileOpener`, never the file's name or address),
+`flute.file_refused` (reason: not_a_tune, not_written_yet, off_the_flute or too_long), `flute.file_placed` (book,
+replaced: whether a tune was written over, notes: its steps, key: the key signature's fifths, pickup: in sixteenths)
+and `flute.file_dropped` (a waiting tune let go: Back, the tab left, a language switch; none for a refusal); and for
+the credits' Tune library button, `flute.library_open` (logged here as the frame has no tag of its own);
 for Your turn, `flute.listen` (notes: how many there are to check; from 2026-11-16 to 17 also listenLevel, and a
 `flute.level` line), `flute.changed` (index, mark: long; soundedMs,
 writtenMs, cents: a note's mark changed after it was given; since 2026-11-16), `flute.heard` (index, expected,
@@ -1016,7 +1023,7 @@ level of a flute at the phone), `flute.hearing` (hearing, levelMean, when it cha
 (stars, retries, when the last note is earned; since 2026-11-14 also high, low and short, the marks of each kind (and
 long and tongued, since 2026-11-16), and
 bpm, pairs, knob and speed: the child's speed, the note pairs it rests on, the knob's, and whether the line about it
-shows), `flute.listen_stop` (reason: pill, key, erase, leave, speed or book, so every `flute.listen` has a closing line;
+shows), `flute.listen_stop` (reason: pill, key, erase, leave, speed, book or file, so every `flute.listen` has a closing line;
 over: the run had ended and only its screen with the speed line stood, since 2026-11-14), `flute.listen_error` (message, when
 the microphone fails: listening ends cleanly) and `flute.mic` (granted, the phone's answer about the
 microphone on this tab). The engine's `mic.open` / `mic.close` stay under `FA.Tuner`. A debug
@@ -1025,6 +1032,26 @@ build adds `session.open` (path: where this run's session folder is) and `sessio
 and inside the session log alone `session.reopened` (frame, rate, source: the microphone opened
 again inside one run, which nothing in the app does today; the audio keeps the first opening's
 rate so the rows still line up with it).
+
+## Key signatures and pickups
+
+Since stage 2 (2026-11-26, spec `docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`, sections 3 and 4) a
+tune can have a key signature and a pickup, as a file from elsewhere may; the keys never write either, so a child's
+own tune has neither and looks and sounds exactly as before (Task 0's renders, pixel for pixel, and the recorded
+sessions, step for step).
+
+The signature is drawn with the music font's ♯ and ♭ after the clef (`drawKeySignature`, `StaffDrawing.kt`), each sign
+centred in its own `KEY_SIGN_ROOM` (10 dp, a note's sign's room), in the order and on the lines and spaces a book
+prints them (`keySigns`: sharps F C G D A E B, flats B E A D G C F, `SHARP_PLACES` and `FLAT_PLACES`), so three sharps
+take 30 dp; `keyRoom`, `notesStart` and `notesClip` move the time figures and the notes right by that room, and nothing
+else on the card moves (the user's word at Gate 1: "go on" on the size and the room). A screen reader hears the key as
+its own node before the time figures (`KeySignatureMark`, "Key signature: 2 sharps").
+Under a key the notes carry their signs by the app's rule counted from the key (`domain/engrave/CLAUDE.md`).
+
+A pickup is a short first bar: its bar line stands where it ends, and the bars after it are full. Play's clicks and
+Your turn's are counted from the bar's start (`Score.startAt`), so the first click after a pickup falls on the next
+bar's one, as a band counts in. A file's repeats are written out before the staff sees them (`domain/score/Repeats`):
+the staff never draws a repeat sign, an ending or a D.C.; stage 3 may.
 
 ## Sideways
 

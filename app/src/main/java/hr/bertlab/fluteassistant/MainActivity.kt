@@ -3,14 +3,19 @@
 
 package hr.bertlab.fluteassistant
 
+import android.content.Intent
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.mutableIntStateOf
 import dagger.hilt.android.AndroidEntryPoint
+import hr.bertlab.fluteassistant.data.musicxml.FileOpener
 import hr.bertlab.fluteassistant.ui.MainScreen
+import javax.inject.Inject
 
 /**
  * Single-activity host. All navigation and state live in Compose and the ViewModels.
@@ -26,8 +31,25 @@ class MainActivity : AppCompatActivity() {
     /** Goes up on every touch, key and return to the front: the screen stays on for five minutes after the last (`KeepScreenAwake`). */
     private val interactions = mutableIntStateOf(0)
 
+    /** Reads a file Android hands the app and offers it to the shelf (since stage 2). */
+    @Inject
+    lateinit var fileOpener: FileOpener
+
+    /**
+     * Android's own file picker, for the credits' Open a tune file (after stage 2's last gate): every type is offered, as
+     * a phone may label a MusicXML file anything, and the check says what is not a tune. The chosen file goes the way a
+     * file opened with the app goes.
+     */
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let { fileOpener.open(it, contentResolver.getType(it)) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A file opened with the app starts it with a "view" (`singleTask`: or reaches it in onNewIntent). Read once: an
+        // activity re-created (the language switch, a process brought back) or a task picked from Recents opens nothing
+        // again (`ViewIntent`).
+        open(ViewIntent.fileOf(intent, restored = savedInstanceState != null))
         // Everything the app plays (clicks, the reference note, the game's note) is media, so
         // the volume keys must adjust the media stream even while nothing is sounding; without
         // this they adjust the ringer and seem to do nothing to the app.
@@ -35,8 +57,28 @@ class MainActivity : AppCompatActivity() {
         // The bars' icons are set again from the app's own theme once it is known (`SystemBarsFollowTheme`).
         enableEdgeToEdge()
         setContent {
-            MainScreen(interactions = interactions)
+            MainScreen(interactions = interactions, onOpenFile = { picker.launch(arrayOf("*/*")) })
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        open(ViewIntent.fileOf(intent, restored = false))
+    }
+
+    /** Hands a "view"'s address over to be read; the activity itself reads nothing. */
+    private fun open(file: ViewIntent.File?) {
+        file?.let { fileOpener.open(it.uri, it.type) }
+    }
+
+    /**
+     * Put away (Home, another app, a re-creation): a file still being read offers nothing and a tune waiting is let go,
+     * so the next person to open the app finds no tune on the shelf (the final review, M1).
+     */
+    override fun onStop() {
+        super.onStop()
+        fileOpener.forget()
     }
 
     override fun onUserInteraction() {

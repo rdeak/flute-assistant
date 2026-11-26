@@ -19,8 +19,9 @@ import java.math.BigDecimal
  * always gives the same bytes, on the JVM and on a phone: two-space indents, an element a line but for the leaves kept
  * on one (a note, the key, the time, the clef, the metronome), `\n` line ends and a last newline. No DOCTYPE: the schema
  * is what a file is checked against, and a reader that meets a DOCTYPE may try to fetch it. The first measure opens
- * with the attributes (divisions 4 to the quarter, no key, the time, the treble clef) and the speed; an empty score is a
- * part with that one empty measure, so its time and speed are kept. A note's children are in the schema's order.
+ * with the attributes (divisions 4 to the quarter, the key signature, the time, the treble clef) and the speed; an empty
+ * score is a part with that one empty measure, so its time and speed are kept. A pickup is measure 0, `implicit`, and
+ * the full bars count from 1 (since stage 2). A note's children are in the schema's order.
  */
 object MusicXmlWriter {
     fun write(score: Score): String = buildString {
@@ -37,8 +38,10 @@ object MusicXmlWriter {
         line(2, "</score-part>")
         line(1, "</part-list>")
         line(1, """<part id="P1">""")
+        // A pickup is measure 0, marked implicit as MusicXML marks an upbeat; the full bars are numbered from 1 (stage 2).
+        val pickup = score.pickup > Duration.ZERO && !score.isEmpty
         score.measures.ifEmpty { listOf(Measure(emptyList())) }.forEachIndexed { index, measure ->
-            line(2, """<measure number="${index + 1}">""")
+            line(2, if (pickup && index == 0) """<measure number="0" implicit="yes">""" else """<measure number="${if (pickup) index else index + 1}">""")
             if (index == 0) opening(score)
             measure.notes.forEach { line(3, note(it)) }
             line(2, "</measure>")
@@ -55,7 +58,7 @@ object MusicXmlWriter {
         val time = score.time
         line(3, "<attributes>")
         line(4, "<divisions>${Duration.PER_QUARTER}</divisions>") // a sixteenth one, as [Duration] counts
-        line(4, "<key><fifths>0</fifths></key>")
+        line(4, "<key><fifths>${score.key.fifths}</fifths></key>")
         line(4, "<time><beats>${time.beatsPerBar}</beats><beat-type>${time.noteValue}</beat-type></time>")
         line(4, "<clef><sign>G</sign><line>2</line></clef>")
         line(3, "</attributes>")

@@ -41,11 +41,20 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   them out of their room. The smallest a shrinking word gets is a size in dp too (`Dp.asTextSize()` and `WordFloor`,
   `ui/common/TextFloor.kt`): a floor in sp doubles at the largest text and pushes the word out.
 - The credits stay behind a long press on the logo, with the website's address as plain text (never
-  a link, so a child cannot leave the app), and since 2026-11-11 no privacy or licence lines (the
-  user's call; Play asks for the policy in the app, so a review that flags it starts here, see
-  `DESIGN.md`). Keep them: `NOTICE` section 7(b) needs the author credit and CC BY the robot's line.
-  The one button that does leave the app, the microphone card's Settings, shows only once the phone
-  will not ask again (`tuner/CLAUDE.md`, "Asking for the microphone").
+  a link), and since 2026-11-11 no privacy or licence lines (the user's call; Play asks for the policy
+  in the app, so a review that flags it starts here, see `DESIGN.md`). Keep them: `NOTICE` section 7(b)
+  needs the author credit and CC BY the robot's line. Since stage 2 (2026-11-26) they hold one button,
+  🌍 Tune library ↗, under the address: the one way out of the app to the web, to the website's own tunes
+  page in the app's language (`credits_library_url`), opened in the browser (`openInBrowser`) and logged
+  as `flute.library_open`. Under it, after stage 2's last gate (the user: "add button for loading musicxml files from
+  device", placed in the credits), 📂 Open a tune file opens Android's own file picker (`MainActivity`'s
+  `OpenDocument`, every type) and the file goes the way a file opened with the app goes. Nothing else in the app links out, and no child's screen leads to it: the
+  long press is a grown-up's (the stage 2 spec, "Teacher Approved and the policies"). The one other button that leaves the app,
+  the microphone card's Settings, shows only once the phone will not ask again (`tuner/CLAUDE.md`,
+  "Asking for the microphone").
+- **A tune opened from a file** (a MusicXML file "opened with" the app, since stage 2) is read by
+  `data/musicxml/FileOpener` and waits in the `TuneInbox`; `MainScreen` then closes the credits and the
+  language list and shows the flute tab (`TabRoute.select`), whose shelf takes it (`flute/CLAUDE.md`).
 - **The phone's Back** is the way back the screen itself shows, wherever one is open: OK on the
   notes picker and the flute's speed panel, a tap on the open book on the shelf, Not now on the
   flute's microphone card, Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open

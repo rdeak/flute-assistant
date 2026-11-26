@@ -11,6 +11,7 @@ import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.score.note
@@ -520,6 +521,37 @@ class StaffGeometryTest {
         assertTrue("air before the notes' row: $notesAir", notesAir >= 2f)
         assertTrue("air after the clef: $clefAir", clefAir >= 2f)
         assertEquals("in the middle", clefAir, notesAir, 0.01f)
+    }
+
+    // The key signature (stage 2): between the clef and the time figures, as a book prints it.
+
+    @Test
+    fun `no key signature moves nothing`() {
+        assertEquals(0f, StaffGeometry.keyRoom(KeySignature.NONE))
+        assertEquals(StaffGeometry.NOTES_START, StaffGeometry.notesStart(KeySignature.NONE))
+        assertEquals(StaffGeometry.NOTES_CLIP, StaffGeometry.notesClip(KeySignature.NONE))
+        assertEquals(StaffGeometry.SIGNATURE_X, StaffGeometry.signatureX(KeySignature.NONE))
+        assertTrue(StaffGeometry.keySigns(KeySignature.NONE).isEmpty())
+    }
+
+    @Test
+    fun `three sharps take thirty dp`() = assertEquals(StaffGeometry.NOTES_START + 30f, StaffGeometry.notesStart(KeySignature(3)))
+
+    @Test
+    fun `sharps stand on F, C and G, flats on B and E`() {
+        assertEquals(listOf(10, 7, 11), StaffGeometry.keySigns(KeySignature(3)).map { it.place })
+        assertEquals(listOf(Accidental.SHARP), StaffGeometry.keySigns(KeySignature(3)).map { it.sign }.distinct())
+        assertEquals(listOf(6, 9), StaffGeometry.keySigns(KeySignature(-2)).map { it.place })
+        assertEquals(listOf(Accidental.FLAT), StaffGeometry.keySigns(KeySignature(-2)).map { it.sign }.distinct())
+    }
+
+    @Test
+    fun `the last sign ends before the time figures begin`() {
+        for (fifths in KeySignature.WRITTEN) {
+            val key = KeySignature(fifths)
+            val last = StaffGeometry.keySigns(key).lastOrNull() ?: continue
+            assertTrue("key $fifths", last.x + StaffGeometry.KEY_SIGN_ROOM / 2 <= StaffGeometry.signatureX(key) - StaffGeometry.SIGNATURE_FIGURE_HALF)
+        }
     }
 
     private fun signHalfWidths() = listOf(MusicSymbols.SHARP_WIDTH, MusicSymbols.FLAT_WIDTH, MusicSymbols.NATURAL_WIDTH)

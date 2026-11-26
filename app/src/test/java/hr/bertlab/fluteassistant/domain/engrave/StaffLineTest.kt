@@ -23,6 +23,7 @@ import hr.bertlab.fluteassistant.domain.score.BeamValue.CONTINUE
 import hr.bertlab.fluteassistant.domain.score.BeamValue.END
 import hr.bertlab.fluteassistant.domain.score.BeamValue.FORWARD_HOOK
 import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Line
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Measure
@@ -34,6 +35,7 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
+import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.score.sixteenths
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import org.junit.Assert.assertEquals
@@ -167,6 +169,13 @@ class StaffLineTest {
     fun `nothing to write for an empty tune`() {
         assertTrue(write(emptyList(), TimeSignature.FOUR_FOUR).isEmpty())
     }
+
+    @Test
+    fun `a full pickup bar has its bar line`() =
+        assertEquals(
+            listOf(LineMark.Step::class, LineMark.BarLine::class),
+            StaffLine.of(score(n(62, 4), pickup = Duration.QUARTER)).marks.map { it::class },
+        )
 
     @Test
     fun `the staff keeps the note before the lit step in view, so the lit step comes second`() {

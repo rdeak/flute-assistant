@@ -214,9 +214,19 @@ change that part). The songbook is in `SONGBOOK.md`.
 - A finished run played at another animal's speed than the knob's says so in one line, "🐢 Slower
   than the 🐇", the child's animal first (`Pace`, rules `paceMinPairs` 6 and `paceOff` 15%); its
   screen stays as the run ended, the microphone closed, until Stop. No other summary.
+- **A key signature and a pickup** (since stage 2, the user's word at its first gate, 2026-11-26): the signs stand
+  after the clef, each a note's sign's size and room (`StaffGeometry.KEY_SIGN_ROOM`, 10 dp; `keySigns` places them as a
+  book does), and the time figures and the notes move right by that room; the speed knob, the book, the names row
+  and the marks row stay where they were. A tune with no key signature is drawn to the pixel as before. A pickup is a
+  short first bar, its bar line where it ends; Play and Your turn count their clicks from the bar (`Score.startAt`).
+  A screen reader hears the key first, "Key signature: 2 sharps" (`flute_key_sharps` / `flute_key_flats`).
+- **A tune from a file waits on the shelf** (since stage 2; `SONGBOOK.md`, "A tune that waits"): one line over the
+  books, a tap on a book places it over what the book held, and Back, the tab left or a language switch let it go.
+  Nothing from a file is ever shown as words or logged.
 - Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment (the book files' three,
-  `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`), and with what
-  each means in `DESIGN.md` ("Log events").
+  `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`; a file's
+  `flute.file_open` and `flute.file_refused` in `data/musicxml/FileOpener`), and with what each means in `DESIGN.md`
+  ("Log events").
 
 ## Read first (`DESIGN.md`)
 
@@ -233,7 +243,8 @@ change that part). The songbook is in `SONGBOOK.md`.
 | The running staff, the walking animal, the marks row | "While the tune runs" |
 | A phone on its side; a tablet | "Sideways", "Tablets" |
 | Choosing a step on the staff, changing or removing it | "Changing a note" |
-| Books and the shelf | `SONGBOOK.md` |
+| Books and the shelf; a tune from a file waiting on it | `SONGBOOK.md` |
+| The key signature and the pickup on the staff | "Key signatures and pickups" |
 
 ## Sessions (debug builds only)
 
@@ -248,10 +259,13 @@ the cable and never goes into git (the repository is public).
   `BookRulesTest`, `EngraverReplaceTest` and `StaffLineTest` (`domain/engrave`), `LineTest`, `PitchTest` and
   `DurationTest` (`domain/score`), `PlaybackTest` (`domain/perform`), `ListenRunTest`, `HeardAsOneTest`,
   `TuneCheckTest`, `SongbookTest`, `FluteNotesTest`, `StaffGeometryTest`, and `NoteSpellingTest` in `domain/tuner`;
-  the file and the books: `MusicXmlTest` (the schema, a golden file, random scores read back) and `LegacyBooksTest`.
+  the file and the books: `MusicXmlTest` (the schema, a golden file, random scores read back) and `LegacyBooksTest`;
+  since stage 2 `KeySignatureTest`, `RepeatsTest`, `MusicXmlFileTest` (the spec's table, fixture by fixture, and the
+  limits), `OpenedFileTest`, `TuneInboxTest` and `LibraryTunesTest` (the website's tunes open here).
 - `ListenPathTest`: synthetic flute sound through the real detector and `ListenRun` (the emulator
   has no microphone). `SixteenthsHearingTest` (since 2026-11-25): how well sixteenths are heard at each animal's speed,
   a table in `build/reports/sixteenths-hearing.txt` and the cases heard in full pinned.
 - `FluteViewModelTest`: the wiring, the saving and the log lines.
 - On the emulator: `FluteScreenTest`, `FluteSidewaysTest`, `FluteTabletTest`, and for the files
-  `MusicXmlOnDeviceTest` (the same bytes on a phone) and `FileBookStoreTest` (the books and the conversion).
+  `MusicXmlOnDeviceTest` (the same bytes on a phone), `FileBookStoreTest` (the books and the conversion),
+  `MusicXmlFileOnDeviceTest`, `FileOpenerTest` and `OpenWithTest` (which files Android offers the app).

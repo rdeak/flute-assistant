@@ -27,15 +27,29 @@ fun note(midi: Int, length: HoldLength, joined: Boolean = false): Sounding = Sou
 /** A silence as long as a hold of [length] makes. */
 fun rest(length: HoldLength): Silence = Silence(length.duration)
 
-/** [items] put in order and written in [time]'s bars at [tempo], as the keys write them (`Engraver.write`). */
-fun score(vararg items: LineItem, time: TimeSignature = TimeSignature.FOUR_FOUR, tempo: Int = 100): Score =
-    Engraver.write(items.toList(), time, tempo)
+/**
+ * [items] put in order and written in [time]'s bars at [tempo], as the keys write them (`Engraver.write`), under [key]
+ * and after a [pickup] (none: a full first bar).
+ */
+fun score(
+    vararg items: LineItem,
+    time: TimeSignature = TimeSignature.FOUR_FOUR,
+    tempo: Int = 100,
+    key: KeySignature = KeySignature.NONE,
+    pickup: Duration = Duration.ZERO,
+): Score = Engraver.write(items.toList(), time, tempo, key, pickup)
 
 /**
  * A random score as the keys could write it, in [time] at a tempo of 40 to 200: up to 30 items, notes of the flute's
- * range (its black ones too, so signs) from a sixteenth to tied notes of 40 sixteenths, slurs, silences, breaths.
+ * range (its black ones too, so signs) from a sixteenth to tied notes of 40 sixteenths, slurs, silences, breaths; under
+ * [key] and after a [pickup] (none by default).
  */
-fun randomScore(random: Random, time: TimeSignature): Score {
+fun randomScore(
+    random: Random,
+    time: TimeSignature,
+    key: KeySignature = KeySignature.NONE,
+    pickup: Duration = Duration.ZERO,
+): Score {
     val items = List(random.nextInt(31)) {
         when (random.nextInt(8)) {
             0 -> Breath
@@ -43,9 +57,21 @@ fun randomScore(random: Random, time: TimeSignature): Score {
             else -> n(FluteRange.midiRange.random(random), 1 + random.nextInt(40), slurred = random.nextBoolean())
         }
     }
-    return Engraver.write(items, time, 40 + random.nextInt(161))
+    return Engraver.write(items, time, 40 + random.nextInt(161), key, pickup)
 }
 
-/** [items] put in order and written in [time]'s bars at [tempo]: [score] for a list. */
-fun score(items: List<LineItem>, time: TimeSignature = TimeSignature.FOUR_FOUR, tempo: Int = 100): Score =
-    Engraver.write(items, time, tempo)
+/** A key signature the app writes (two flats to three sharps), drawn from [random]. */
+fun randomKey(random: Random): KeySignature = KeySignature(KeySignature.WRITTEN.random(random))
+
+/** None, or a pickup of an eighth to a half that is shorter than a bar of [time], drawn from [random]. */
+fun randomPickup(random: Random, time: TimeSignature): Duration =
+    listOf(0, 2, 4, 6, 8).map { Duration(it) }.filter { it < Engraver.bar(time) }.random(random)
+
+/** [items] put in order and written in [time]'s bars at [tempo], under [key] and after a [pickup]: [score] for a list. */
+fun score(
+    items: List<LineItem>,
+    time: TimeSignature = TimeSignature.FOUR_FOUR,
+    tempo: Int = 100,
+    key: KeySignature = KeySignature.NONE,
+    pickup: Duration = Duration.ZERO,
+): Score = Engraver.write(items, time, tempo, key, pickup)

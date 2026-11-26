@@ -8,9 +8,12 @@ import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
@@ -309,6 +312,46 @@ internal object StaffGeometry {
      * row and cannot move left without meeting the clef: a known case.
      */
     const val SIGNATURE_FIGURE_HALF = 0.285f * SIGNATURE_SIZE
+
+    /**
+     * The key signature (since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`, "The staff"): between the clef and
+     * the time figures, as a book prints it, each sign [KEY_SIGN_ROOM] wide, a note's sign's room ([ACCIDENTAL_ROOM]).
+     * The time figures and the notes' row stand right of it by its room ([keyRoom]); nothing else moves, and with no key
+     * signature every number here stands.
+     */
+    const val KEY_SIGN_ROOM = 10f // ACCIDENTAL_ROOM's, declared below
+
+    /** How much wider the staff's left part is for [key]'s signs: a sign's room each, 30 dp for three. */
+    fun keyRoom(key: KeySignature): Float = key.letters.size * KEY_SIGN_ROOM
+
+    /** Where the first step starts under [key]: [NOTES_START] and the signature's room. */
+    fun notesStart(key: KeySignature): Float = NOTES_START + keyRoom(key)
+
+    /** Where the notes' row is clipped under [key]: [NOTES_CLIP] and the signature's room. */
+    fun notesClip(key: KeySignature): Float = NOTES_CLIP + keyRoom(key)
+
+    /** Where the time figures stand under [key]: [SIGNATURE_X] and the signature's room. */
+    fun signatureX(key: KeySignature): Float = SIGNATURE_X + keyRoom(key)
+
+    /** One sign of a key signature: centred at [x], on the staff's [place] (0 = c¹, as a pitch's), a [sign]. */
+    data class KeySign(val x: Float, val place: Int, val sign: Accidental)
+
+    /**
+     * [key]'s signs in the order they are written, each in its room after the clef: sharps on F, C, G, D, A, E, B
+     * (the top line, the third space, the space over the staff, ...), flats on B, E, A, D, G, C, F (the middle line, the
+     * top space, ...), as treble clef books place them.
+     */
+    fun keySigns(key: KeySignature): List<KeySign> {
+        val sharp = key.fifths > 0
+        val places = if (sharp) SHARP_PLACES else FLAT_PLACES
+        return key.letters.mapIndexed { index, letter ->
+            KeySign(CLEF_RIGHT + KEY_SIGN_ROOM * (index + 0.5f), places.getValue(letter), if (sharp) Accidental.SHARP else Accidental.FLAT)
+        }
+    }
+
+    /** Where a treble clef book writes each letter's sharp and flat of a key signature (0 = c¹). */
+    private val SHARP_PLACES = mapOf(Letter.F to 10, Letter.C to 7, Letter.G to 11, Letter.D to 8, Letter.A to 5, Letter.E to 9, Letter.B to 6)
+    private val FLAT_PLACES = mapOf(Letter.B to 6, Letter.E to 9, Letter.A to 5, Letter.D to 8, Letter.G to 4, Letter.C to 7, Letter.F to 3)
 
     /**
      * The room after the last step: [NOTES_END_PADDING], and while the tune runs also what the arrow beside a live bubble

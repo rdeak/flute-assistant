@@ -71,11 +71,12 @@ object Playback {
 
     /**
      * [items] as Play plays them at [pulse], a [PlayStep] per note and silence; a breath takes no time and gives none. A
-     * click falls every [Pulse.click] counted from the start of the tune, on the sixteenths (the first with the
+     * click falls every [Pulse.click] counted from the start of the bar the tune starts in, on the sixteenths: the tune
+     * starts [startAt] into it (`Score.startAt`, since stage 2: a pickup's place; none, and the first click comes with the
      * first step). [items] are a line in order (`Line.order`): a tie is one sounding note, one step.
      */
-    fun steps(items: List<LineItem>, pulse: Pulse): List<PlayStep> {
-        var startsAt = Duration.ZERO // from the start of the tune to this step
+    fun steps(items: List<LineItem>, pulse: Pulse, startAt: Duration = Duration.ZERO): List<PlayStep> {
+        var startsAt = startAt // from the start of the tune's first bar to this step
         return items.mapIndexedNotNull { index, item ->
             val sound = when (item) {
                 is Sounding -> item

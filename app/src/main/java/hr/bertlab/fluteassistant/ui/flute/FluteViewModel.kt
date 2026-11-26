@@ -18,9 +18,11 @@ import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
+import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
+import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.listen.FrameSummary
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
@@ -29,6 +31,7 @@ import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Playback
 import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
@@ -115,7 +118,10 @@ import javax.inject.Inject
  * low, short, long, tongued: the marks of each kind; bpm, pairs, knob: the child's speed, the note pairs it rests
  * on and the knob's; speed: whether the line about it shows), `flute.listen_stop` (reason: pill,
  * key, erase, leave, speed or book; over: the run had ended and its screen stood), `flute.listen_error`
- * (message) and `flute.mic` (granted).
+ * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book, replaced:
+ * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths), `flute.file_dropped` (a waiting
+ * tune given up) and `flute.library_open` (the credits' button), and from the file opener `flute.file_open` (type, bytes)
+ * and `flute.file_refused` (reason); never a word of the file. `flute.stop` and `flute.listen_stop` take reason file too.
  */
 @HiltViewModel
 class FluteViewModel @Inject constructor(
@@ -127,6 +133,7 @@ class FluteViewModel @Inject constructor(
     private val clock: MonotonicClock,
     private val logger: Logger,
     private val recorder: ListenRecorder,
+    private val inbox: TuneInbox,
 ) : ViewModel() {
 
     /** Empty in the metronome's beat until the shelf has loaded ([load]). */
@@ -170,7 +177,71 @@ class FluteViewModel @Inject constructor(
         writer.open(scores[open])
         loaded = true
         _state.update { it.copy(score = writer.score, openBook = open, books = scores.map(::Book)) }
+        // What came in from a file waits for the books (a file can be what starts the app), then shows on the shelf.
+        viewModelScope.launch { inbox.opened.collect(::onIncoming) }
         metronome.config.map { it.timeSignature }.distinctUntilChanged().collect(::onBeat)
+    }
+
+    /**
+     * A file opened with the app was read and checked ([opened]: its tune or its refusal, since stage 2): what runs stops
+     * and a held key ends, as the book button does, and the shelf shows it ([FluteUiState.incoming]). Null: nothing waits.
+     */
+    private fun onIncoming(opened: Opened?) {
+        if (opened != null) clearStage(reason = "file")
+        _state.update { it.copy(incoming = opened) }
+    }
+
+    /**
+     * The waiting tune goes into book [index], which opens (since stage 2, the user: "in case full is choosen override
+     * whatever it is inside"): the book left is saved as when another book is opened, the chosen book's old tune is gone,
+     * the staff shows the new one and the metronome takes its speed and beat. Nothing with no tune waiting (a refusal
+     * included) or [index] off the shelf.
+     */
+    fun placeIncoming(index: Int) {
+        val tune = (_state.value.incoming as? Opened.Tune)?.score ?: return
+        if (!loaded || index !in 0 until Songbook.SIZE) return
+        clearStage(reason = "file")
+        val open = _state.value.openBook
+        // The open book as the child sees it now, not as it was last stored (the final review, M7).
+        val replaced = !(if (index == open) scoreNow() else _state.value.books[index].score).isEmpty
+        val shelf = _state.value.books.toMutableList()
+        if (index != open) {
+            // The book left keeps the metronome's beat as it is now, as [openBook] saves it.
+            onBeat(metronome.config.value.timeSignature)
+            val leaving = scoreNow()
+            books.save(open, leaving)
+            shelf[open] = Book(leaving)
+            settings.saveOpenBook(index)
+        }
+        writer.open(tune)
+        metronome.update { it.withBpm(TempoBand.clamp(tune.tempo)).copy(timeSignature = tune.time) }
+        books.save(index, tune)
+        shelf[index] = Book(tune)
+        inbox.clear()
+        _state.update { it.copy(score = writer.score, openBook = index, books = shelf, marks = emptyMap(), incoming = null) }
+        logger.i(
+            LogTags.FLUTE,
+            "flute.file_placed",
+            "book" to index,
+            "replaced" to replaced,
+            "notes" to tune.line.items.size,
+            "key" to tune.key.fifths,
+            "pickup" to tune.pickup / Duration.SIXTEENTH,
+        )
+    }
+
+    /** Gives up the tune that waits (`flute.file_dropped`), or lets a refusal go: the shelf's line goes. */
+    fun dropIncoming() {
+        val incoming = _state.value.incoming
+        inbox.clear()
+        if (incoming == null) return
+        _state.update { it.copy(incoming = null) }
+        if (incoming is Opened.Tune) logger.i(LogTags.FLUTE, "flute.file_dropped")
+    }
+
+    /** The credits' button opened the website's tunes page in the browser (`flute.library_open`; the frame has no tag of its own). */
+    fun logLibraryOpen() {
+        logger.i(LogTags.FLUTE, "flute.library_open")
     }
 
     /**
@@ -193,9 +264,14 @@ class FluteViewModel @Inject constructor(
         tonePlayer.open()
     }
 
-    /** The tab left the screen: silence everything, close the microphone, keep the tune and its marks, give the output back. */
+    /**
+     * The tab left the screen: silence everything, close the microphone, keep the tune and its marks, give the output back.
+     * A tune from a file that waits is given up (another tab, the app left, the activity re-created): it waits only while
+     * its shelf is on the screen.
+     */
     fun leaveTab() {
         clearStage(reason = "leave")
+        dropIncoming()
         tonePlayer.close()
     }
 
@@ -289,7 +365,7 @@ class FluteViewModel @Inject constructor(
         )
         // Undispatched, so the first note sounds and lights before this call returns.
         playbackJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            for (step in Playback.steps(items, pulse)) {
+            for (step in Playback.steps(items, pulse, writer.score.startAt)) {
                 _state.update {
                     it.copy(playing = Playing(step.index), beatPulse = if (step.clickAtStart) it.beatPulse + 1 else it.beatPulse)
                 }
@@ -340,7 +416,7 @@ class FluteViewModel @Inject constructor(
      * lands on the first note, or on a rest that opens the tune, with a hop.
      */
     private fun beginRun() {
-        val setup = ListenRun.Setup(writer.tune, pulse(), floor = roomFloor)
+        val setup = ListenRun.Setup(writer.tune, pulse(), floor = roomFloor, startAt = writer.score.startAt)
         val run = ListenRun(setup).also { this.run = it }
         listenSummary.reset()
         _state.update { it.copy(listening = run.listening, marks = emptyMap(), beatPulse = it.beatPulse + 1) }

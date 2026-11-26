@@ -15,10 +15,13 @@ import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
+import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
+import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.TestTunes.q
+import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.flute.Verdict
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
@@ -38,6 +41,7 @@ import hr.bertlab.fluteassistant.domain.perform.Playback
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Sounding
@@ -56,6 +60,13 @@ import hr.bertlab.fluteassistant.fakes.FakeListenRecorder
 import hr.bertlab.fluteassistant.fakes.FakeLogger
 import hr.bertlab.fluteassistant.fakes.FakeSettingsStore
 import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -67,13 +78,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FluteViewModelTest {
@@ -86,6 +90,7 @@ class FluteViewModelTest {
     private val logger = FakeLogger()
     private val engine = FakeTunerEngine()
     private val recorder = FakeListenRecorder()
+    private val inbox = TuneInbox()
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -96,7 +101,7 @@ class FluteViewModelTest {
     /** The one owner of the metronome's tempo and beat, as the app has it: made over the store when first asked for. */
     private val metronome by lazy { MetronomeSettings(settings) }
 
-    private fun viewModel() = FluteViewModel(settings, store, metronome, tonePlayer, engine, clock, logger, recorder)
+    private fun viewModel() = FluteViewModel(settings, store, metronome, tonePlayer, engine, clock, logger, recorder, inbox)
 
     /** Stores [items] as the open book's tune, in the metronome's beat at its speed, as the app saves a book. */
     private fun storeTune(items: List<LineItem>) {
@@ -816,6 +821,20 @@ class FluteViewModelTest {
         runCurrent()
         assertEquals(2, vm.current.playing?.index)
         assertEquals(2L, vm.current.beatPulse)
+    }
+
+    @Test
+    fun `Play's first hop waits for the first beat`() = runTest(dispatcher) {
+        store.scores[0] = score(n(60, 2), n(62, 4), n(64, 4), pickup = Duration.EIGHTH) // at 100: an eighth is 300 ms
+        val vm = viewModel()
+        runCurrent()
+        vm.togglePlayback()
+        assertEquals(0, vm.current.playing?.index)
+        assertEquals("the pickup's eighth stands off the beat: no hop", 0L, vm.current.beatPulse)
+        advanceTimeBy(300)
+        runCurrent()
+        assertEquals(1, vm.current.playing?.index)
+        assertEquals("the bar's first beat", 1L, vm.current.beatPulse)
     }
 
     @Test
@@ -1605,6 +1624,15 @@ class FluteViewModelTest {
         vm.startListening()
         runCurrent()
         assertEquals("the next run starts with the floor the last one left", 0f, recorder.started[1].floor)
+    }
+
+    @Test
+    fun `Your turn runs under the tune's place in its bar`() = runTest(dispatcher) {
+        store.scores[0] = score(n(60, 2), n(62, 4), n(64, 4), pickup = Duration.EIGHTH)
+        val vm = viewModel()
+        vm.startListening()
+        runCurrent()
+        assertEquals(Duration(14), recorder.started.single().startAt)
     }
 
     @Test
@@ -2457,7 +2485,7 @@ class FluteViewModelTest {
     fun `nothing is written or saved before the shelf has loaded`() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         val gated = GatedBooks(gate, List(Songbook.SIZE) { if (it == 0) score(n(67, 4)) else Score() })
-        val vm = FluteViewModel(settings, gated, metronome, tonePlayer, engine, clock, logger, recorder)
+        val vm = FluteViewModel(settings, gated, metronome, tonePlayer, engine, clock, logger, recorder, inbox)
         vm.onKeyPressed(0)
         vm.onKeyReleased(0)
         vm.onRestPressed()
@@ -2479,7 +2507,7 @@ class FluteViewModelTest {
     @Test
     fun `before the shelf has loaded the empty staff shows the metronome's beat`() = runTest(dispatcher) {
         settings.config = MetronomeConfig(timeSignature = TimeSignature.THREE_FOUR)
-        val vm = FluteViewModel(settings, GatedBooks(CompletableDeferred(), emptyList()), metronome, tonePlayer, engine, clock, logger, recorder)
+        val vm = FluteViewModel(settings, GatedBooks(CompletableDeferred(), emptyList()), metronome, tonePlayer, engine, clock, logger, recorder, inbox)
         assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
     }
 
@@ -2539,5 +2567,167 @@ class FluteViewModelTest {
         assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
         vm.tap(69, half)
         assertEquals("written and saved in 3/4", TimeSignature.THREE_FOUR, store.scores[1].time)
+    }
+
+    // ---- A tune from a file (stage 2, spec "The shelf"): it waits on the shelf for the book a tap gives it ----
+
+    /** A file's tune: 3/4 at 88, one sharp, a quarter's pickup. */
+    private val fileTune = score(n(67, 4), n(69, 4), n(71, 8), time = TimeSignature.THREE_FOUR, tempo = 88, key = KeySignature(1), pickup = Duration.QUARTER)
+
+    /** A view model with the shelf loaded and [opened] waiting. */
+    private fun TestScope.waiting(opened: Opened = Opened.Tune(fileTune)): FluteViewModel = viewModel().also {
+        runCurrent()
+        inbox.offer(opened)
+        runCurrent()
+    }
+
+    @Test
+    fun `a tune that came in shows on the shelf and stops what runs`() = runTest(dispatcher) {
+        val vm = playingViewModel()
+        inbox.offer(Opened.Tune(fileTune))
+        runCurrent()
+        assertNull(vm.current.playing)
+        assertEquals(Opened.Tune(fileTune), vm.current.incoming)
+        assertEquals("file", logger.events("flute.stop").single()["reason"])
+    }
+
+    @Test
+    fun `a tap puts it in an empty book and opens it`() = runTest(dispatcher) {
+        val vm = waiting()
+        vm.placeIncoming(3)
+        assertEquals(fileTune, store.scores[3])
+        assertEquals(3, vm.current.openBook)
+        assertEquals(3, settings.openBook)
+        assertNull(vm.current.incoming)
+        assertNull(inbox.opened.value)
+        val placed = logger.events("flute.file_placed").single()
+        assertEquals(listOf(3, false, 3, 1, 4), listOf(placed["book"], placed["replaced"], placed["notes"], placed["key"], placed["pickup"]))
+    }
+
+    @Test
+    fun `a full book is overwritten`() = runTest(dispatcher) {
+        store.scores[1] = score(n(60, 4))
+        val vm = waiting()
+        vm.placeIncoming(1)
+        assertEquals(fileTune, store.scores[1])
+        assertEquals(true, logger.events("flute.file_placed").single()["replaced"])
+    }
+
+    @Test
+    fun `the open book is overwritten in place`() = runTest(dispatcher) {
+        val books = GatedBooks(CompletableDeferred(Unit), List(Songbook.SIZE) { if (it == 0) score(n(60, 4)) else Score() })
+        val vm = FluteViewModel(settings, books, metronome, tonePlayer, engine, clock, logger, recorder, inbox)
+        runCurrent()
+        inbox.offer(Opened.Tune(fileTune))
+        runCurrent()
+        vm.placeIncoming(0)
+        assertEquals(fileTune, vm.current.score)
+        assertEquals(listOf(0 to fileTune), books.saved)
+    }
+
+    /** What the child typed into the open book counts as a tune replaced (M7: the stored shelf lagged behind it). */
+    @Test
+    fun `a tune just typed in the open book is a tune replaced`() = runTest(dispatcher) {
+        val vm = viewModel()
+        runCurrent()
+        vm.tap(60, quarter)
+        inbox.offer(Opened.Tune(fileTune))
+        runCurrent()
+        vm.placeIncoming(0)
+        assertEquals(true, logger.events("flute.file_placed").single()["replaced"])
+    }
+
+    @Test
+    fun `the book left is saved as it stood`() = runTest(dispatcher) {
+        val vm = viewModel()
+        runCurrent()
+        vm.tap(60, quarter)
+        inbox.offer(Opened.Tune(fileTune))
+        runCurrent()
+        vm.placeIncoming(2)
+        assertEquals(listOf(note(60, QUARTER)), store.scores[0].line.items)
+        assertEquals(fileTune, store.scores[2])
+    }
+
+    @Test
+    fun `the metronome takes the tune's speed and beat`() = runTest(dispatcher) {
+        waiting().placeIncoming(2)
+        assertEquals(MetronomeConfig(88, TimeSignature.THREE_FOUR), metronome.config.value)
+    }
+
+    @Test
+    fun `its key signature and pickup are on the staff`() = runTest(dispatcher) {
+        val vm = waiting()
+        vm.placeIncoming(2)
+        assertEquals(KeySignature(1) to Duration.QUARTER, vm.current.score.key to vm.current.score.pickup)
+    }
+
+    @Test
+    fun `given up, nothing changed`() = runTest(dispatcher) {
+        store.scores[1] = score(n(60, 4))
+        val before = store.scores.toList()
+        val vm = waiting()
+        vm.dropIncoming()
+        assertEquals(before, store.scores)
+        assertNull(vm.current.incoming)
+        assertNull(inbox.opened.value)
+        assertEquals(1, logger.events("flute.file_dropped").size)
+    }
+
+    @Test
+    fun `leaving the tab gives it up`() = runTest(dispatcher) {
+        val before = store.scores.toList()
+        val vm = waiting()
+        vm.leaveTab()
+        assertEquals(before, store.scores)
+        assertNull(vm.current.incoming)
+        assertEquals(1, logger.events("flute.file_dropped").size)
+    }
+
+    @Test
+    fun `a refusal changes nothing and is let go`() = runTest(dispatcher) {
+        val before = store.scores.toList()
+        val vm = waiting(Opened.Refused(Refusal.OFF_THE_FLUTE))
+        assertEquals(Opened.Refused(Refusal.OFF_THE_FLUTE), vm.current.incoming)
+        vm.placeIncoming(0)
+        assertEquals(before, store.scores)
+        vm.dropIncoming()
+        assertNull(vm.current.incoming)
+        assertTrue(logger.events("flute.file_dropped").isEmpty())
+    }
+
+    @Test
+    fun `a second file takes the first one's place`() = runTest(dispatcher) {
+        val other = score(n(72, 16))
+        val vm = waiting()
+        inbox.offer(Opened.Tune(other))
+        runCurrent()
+        assertEquals(Opened.Tune(other), vm.current.incoming)
+        vm.placeIncoming(4)
+        assertEquals(other, store.scores[4])
+    }
+
+    @Test
+    fun `a file that starts the app waits for the books`() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val books = GatedBooks(gate, List(Songbook.SIZE) { Score() })
+        inbox.offer(Opened.Tune(fileTune))
+        val vm = FluteViewModel(settings, books, metronome, tonePlayer, engine, clock, logger, recorder, inbox)
+        runCurrent()
+        assertNull(vm.current.incoming)
+        assertTrue(books.saved.isEmpty())
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(Opened.Tune(fileTune), vm.current.incoming)
+        vm.placeIncoming(0)
+        assertEquals(listOf(0 to fileTune), books.saved)
+    }
+
+    @Test
+    fun `nothing reappears once it was placed or given up`() = runTest(dispatcher) {
+        waiting().placeIncoming(1)
+        assertNull(viewModel().also { runCurrent() }.current.incoming)
+        waiting().dropIncoming()
+        assertNull(viewModel().also { runCurrent() }.current.incoming)
     }
 }

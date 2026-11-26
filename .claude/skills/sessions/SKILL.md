@@ -22,7 +22,9 @@ phone actually did) and `session.log` (the app's log format:
 `session.start` with the app, device and the floor the tracker still held from the run before (sessions of
 2026-11-16 also name the child's level, `listenLevel=practice|exam`, read and ignored since the levels went on
 2026-11-17), `session.rules` with every threshold in force (the tracker's constants and the run's, `ListenRun.Rules`;
-a `wholeNote` on a line of 2026-11-16 is read and ignored), `session.pulse`, one
+a `wholeNote` on a line of 2026-11-16 is read and ignored), `session.pulse` (with `start=` since stage 2 of
+2026-11-26 when the tune has a pickup: how far into a bar it starts, in sixteenths, so a replay counts its clicks from
+the bar as the run did; a session with no `start=` starts at the bar's one, as every one recorded before), one
 `session.tune` per item (a line item since 2026-11-26: `note=` with `sixteenths=` and `joined=true` for a slur, `rest=`
 in sixteenths, or `breath=true`, a tie one item; one per press before, the length by its hold's name, `length=QUARTER`
 and `rest=QUARTER`, which `Session` still reads), `session.audio` when the microphone opened, then every log line the app

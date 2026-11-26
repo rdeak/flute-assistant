@@ -28,6 +28,9 @@
     <string name="credits_copyright">Autorska prava © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">Android robot preuzet je ili izmijenjen iz djela koje je stvorio i podijelio Google te se koristi u skladu s uvjetima licencije Creative Commons 3.0 Attribution.</string>
     <string name="credits_done">U redu</string>
+    <string name="credits_library">Knjižnica pjesama</string>
+    <string name="credits_library_url">https://flute-assistant.bertlab.hr/hr/tunes/</string>
+    <string name="credits_open_file">Otvori datoteku s pjesmom</string>
 
     <string name="band_snail">Puž</string>
     <string name="band_turtle">Kornjača</string>
@@ -179,6 +182,21 @@
     <string name="flute_breath">Udahni</string>
     <string name="flute_breath_here">Ovdje udahni</string>
     <string name="flute_time_signature">Mjera %1$d/%2$d</string>
+    <string name="flute_file_waiting">🎵 Dodirni knjigu za novu pjesmu</string>
+    <string name="flute_file_not_a_tune">🙈 Aplikacija ne može pročitati ovu datoteku</string>
+    <string name="flute_file_not_written">🙈 Aplikacija još ne zna zapisati ovu pjesmu</string>
+    <string name="flute_file_off_the_flute">🙈 Ova pjesma ima note koje flauta nema</string>
+    <string name="flute_file_too_long">🙈 Ova je pjesma preduga</string>
+    <plurals name="flute_key_sharps">
+        <item quantity="one">Predznaci: %1$d povisilica</item>
+        <item quantity="few">Predznaci: %1$d povisilice</item>
+        <item quantity="other">Predznaci: %1$d povisilica</item>
+    </plurals>
+    <plurals name="flute_key_flats">
+        <item quantity="one">Predznaci: %1$d snizilica</item>
+        <item quantity="few">Predznaci: %1$d snizilice</item>
+        <item quantity="other">Predznaci: %1$d snizilica</item>
+    </plurals>
     <plurals name="flute_tune_line">
         <item quantity="one">Tvoja pjesmica, %1$d nota</item>
         <item quantity="few">Tvoja pjesmica, %1$d note</item>

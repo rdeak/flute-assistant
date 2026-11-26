@@ -33,6 +33,11 @@
     <string name="credits_copyright">Copyright © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
     <string name="credits_done">OK</string>
+    <!-- The credits' one button (since stage 2): it opens the website's tune library in the phone's browser -->
+    <string name="credits_library">Tune library</string>
+    <string name="credits_library_url">https://flute-assistant.bertlab.hr/tunes/</string>
+    <!-- The credits' second button (after stage 2's last gate): Android's own file picker, for a MusicXML file on the phone -->
+    <string name="credits_open_file">Open a tune file</string>
 
     <!-- The tempo ring's five speeds, slowest first, each with an animal emoji (ui/metronome/MetronomeUiState.kt) -->
     <string name="band_snail">Snail</string>
@@ -222,6 +227,21 @@
     <string name="flute_breath_here">Breathe here</string>
     <!-- Accessibility name of the time signature after the clef on the staff, e.g. "Time signature 4/4" -->
     <string name="flute_time_signature">Time signature %1$d/%2$d</string>
+    <!-- The line over the shelf after a MusicXML file was opened with the app (since stage 2): a tune waits for a book, or why the file is not taken -->
+    <string name="flute_file_waiting">🎵 Tap a book for the new tune</string>
+    <string name="flute_file_not_a_tune">🙈 The app can\'t read this file</string>
+    <string name="flute_file_not_written">🙈 The app can\'t write this tune yet</string>
+    <string name="flute_file_off_the_flute">🙈 This tune has notes the flute doesn\'t have</string>
+    <string name="flute_file_too_long">🙈 This tune is too long</string>
+    <!-- Accessibility name of the key signature between the clef and the time signature (a tune from a file), e.g. "Key signature: 2 sharps" -->
+    <plurals name="flute_key_sharps">
+        <item quantity="one">Key signature: %1$d sharp</item>
+        <item quantity="other">Key signature: %1$d sharps</item>
+    </plurals>
+    <plurals name="flute_key_flats">
+        <item quantity="one">Key signature: %1$d flat</item>
+        <item quantity="other">Key signature: %1$d flats</item>
+    </plurals>
     <!-- Accessibility name of the tune on the staff; the argument is how many notes it holds -->
     <plurals name="flute_tune_line">
         <item quantity="one">Your tune, %1$d note</item>

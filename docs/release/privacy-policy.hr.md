@@ -1,6 +1,6 @@
 # Pravila privatnosti za Flute Assistant
 
-Posljednja izmjena: 18. studenoga 2026.
+Posljednja izmjena: 26. studenoga 2026.
 
 Flute Assistant („aplikacija“) je metronom, štimer, igra čitanja nota, digitalna flauta i
 tablica hvatova za Android, napravljena za djecu koja uče svirati flautu, a objavljuje je
@@ -11,7 +11,9 @@ Ovo je prijevod. Mjerodavna je [engleska verzija](/privacy/).
 ## Ukratko
 
 Aplikacija ne prikuplja, ne sprema, ne dijeli i ne šalje nikakve osobne podatke. Nema korisničke
-račune, analitiku ni oglase i ne koristi internet.
+račune, analitiku ni oglase i ne koristi internet. U zaslugama, koje se otvaraju dugim pritiskom na
+logotip aplikacije, nalazi se jedna tipka koja u vašem pregledniku otvara stranicu s pjesmama na web
+stranici aplikacije: stranicu učitava preglednik, a ne aplikacija.
 
 ## Mikrofon
 
@@ -37,6 +39,11 @@ sve se briše. Ako koristite sigurnosnu kopiju uređaja na Androidu, ti podaci m
 vašu vlastitu sigurnosnu kopiju kojom upravlja Google ili proizvođač uređaja, prema njihovim
 uvjetima.
 
+Pjesmica u knjižici može doći i iz datoteke MusicXML koju otvorite aplikacijom, na primjer s
+web stranice s pjesmama. Datoteka se čita na uređaju i nikad se nikamo ne šalje. Sprema se samo
+pjesmica (njezine note, broj doba u taktu i tempo), u knjižicu koju odaberete; aplikacija ne
+sprema ni datoteku, ni njezino ime, ni odakle je došla, i ne prikazuje nijednu njezinu riječ.
+
 ## Obavijesti
 
 Dok metronom radi u pozadini, aplikacija prikazuje obavijest s trenutnim tempom i tipkom Stani.
@@ -53,7 +60,9 @@ unutar aplikacije, korisničke račune ni način da se kontaktiraju drugi ljudi.
 
 Web stranica aplikacije, flute-assistant.bertlab.hr, na kojoj su objavljena ova pravila, ne
 koristi kolačiće, analitiku ni oglase i ne učitava ništa od drugih tvrtki: fontovi i slike dolaze
-sa same stranice. Stranica je smještena na GitHub Pages, a GitHub može voditi tehničke zapise o
+sa same stranice. Njezina stranica s pjesmama nudi besplatne pjesme kao datoteke MusicXML za
+preuzimanje; preuzimanje je posjet kao i svaki drugi, a stranica ništa ne sprema na vaš uređaj.
+Stranica je smještena na GitHub Pages, a GitHub može voditi tehničke zapise o
 posjetima, kao što su IP adrese, radi rada i zaštite svoje usluge, prema svojoj
 [izjavi o privatnosti](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 Ako na stranici odaberete jezik ili zatvorite redak koji nudi drugi jezik, vaš preglednik to pamti

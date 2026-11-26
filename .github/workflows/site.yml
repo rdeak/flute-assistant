@@ -1,6 +1,8 @@
 # The website, flute-assistant.bertlab.hr: builds site/ with Astro and publishes it on GitHub Pages.
 # It runs on a push to main that changes the site, the privacy policy or the Play listing's pictures
-# (the site shows the store's screenshots), and by hand from the Actions tab. Pages must be set to
+# (the site shows the store's screenshots), and by hand from the Actions tab. Before it builds, job `tunes` checks that
+# the library's files open in the app; a change to the app's reader is checked the other way round by release.yml's
+# unit tests, which hold the same test, so this workflow does not run (or deploy) for it. Pages must be set to
 # "GitHub Actions" as its source (Settings > Pages); how to switch without the privacy address going
 # dark: site/README.md.
 name: Site
@@ -24,8 +26,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Every tune the site may publish (an entry with a source line in site/src/data/tunes.ts) opens in the app as a tune:
+  # the app's own reader and check run over site/public/musicxml (LibraryTunesTest), before anything is built.
+  tunes:
+    name: The tunes open in the app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+          # As release.yml: gradle.properties (the version name) stays out of the cache key.
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
+            gradle/*.versions.toml
+
+      - name: Open every tune with the app's reader
+        run: ./gradlew :app:testDebugUnitTest --tests '*LibraryTunesTest*'
+
   build:
     name: Build
+    needs: tunes
     runs-on: ubuntu-latest
     defaults:
       run:

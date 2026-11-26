@@ -97,7 +97,7 @@ export const hr: Strings = {
     lead: 'Flute Assistant je napravljen za djecu, pa smo izostavili sve zbog čega bi se roditelji brinuli.',
     items: [
       { icon: '🎁', title: 'Besplatno', text: 'Bez kupnje unutar aplikacije i bez pretplate.' },
-      { icon: '🚫', title: 'Bez oglasa', text: 'Ništa za slučajno dodirnuti i nema poveznica izvan aplikacije.' },
+      { icon: '🚫', title: 'Bez oglasa', text: 'Ništa za slučajno dodirnuti, a na djetetovim ekranima nema izlaza iz aplikacije.' },
       { icon: '🙂', title: 'Bez računa', text: 'Nema registracije ni lozinke. Dijete otvori aplikaciju i odmah svira.' },
       {
         icon: '🔒',

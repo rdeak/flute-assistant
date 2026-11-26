@@ -31,8 +31,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Pitch
+import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
@@ -46,6 +48,7 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
+import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import org.junit.Assert.assertEquals
@@ -813,6 +816,54 @@ class FluteSidewaysTest {
         }
         cover("Cookie, 5 notes").performClick()
         assertEquals(listOf(1), chosenBooks)
+    }
+
+    /**
+     * A tune's refusal on the shelf of a phone on its side (stage 2, spec "The shelf"): the line stands whole in the air
+     * over the row, inside the window, and the six books keep the height they have with no line.
+     */
+    @Test
+    fun the_line_and_the_six_books_fit_on_a_phone_on_its_side() {
+        val line = "🙈 This tune has notes the flute doesn't have"
+        show(FluteUiState(score = score(listOf(note(69, HoldLength.HALF))), books = fiveNoteCookie, incoming = Opened.Refused(Refusal.OFF_THE_FLUTE)))
+        listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360)).forEach { each ->
+            on(each)
+            val covers = shelfNames.map { bounds(cover(it).assertIsDisplayed()) }
+            assertNear("$each: the books' height", 300.dp, covers[0].bottom - covers[0].top)
+            val words = compose.onNodeWithText(line)
+            assertInside("$each: the line", words)
+            assertWhole("$each: the line", words)
+            assertTrue("$each: the line stands over the books", bounds(words).bottom <= covers[0].top)
+        }
+    }
+
+    /**
+     * A short window on its side (a zoomed display, a split screen; M8): the line keeps a line's height and stands whole
+     * over the books, which give way under it.
+     */
+    @Test
+    fun the_line_keeps_its_height_in_a_short_window() = assertLineInShortWindows(Locale.ENGLISH, 1f, "🙈 The app can't write this tune yet", shelfNames)
+
+    @Test
+    fun the_croatian_line_at_large_text_keeps_its_height_in_a_short_window() = assertLineInShortWindows(
+        Locale("hr"),
+        1.5f,
+        "🙈 Aplikacija još ne zna zapisati ovu pjesmu",
+        listOf("Lizalica, otvorena pjesmica", "Keks, 5 nota", "Muffin, prazna pjesmica", "Krafna, prazna pjesmica", "Sladoled, prazna pjesmica", "Bombon, prazna pjesmica"),
+    )
+
+    private fun assertLineInShortWindows(locale: Locale, fontScale: Float, line: String, names: List<String>) {
+        show(FluteUiState(score = score(listOf(note(69, HoldLength.HALF))), books = fiveNoteCookie, incoming = Opened.Refused(Refusal.NOT_WRITTEN_YET)), locale, fontScale)
+        listOf(Phone(640, 300), Phone(700, 280)).forEach { each ->
+            on(each)
+            val words = compose.onNodeWithText(line)
+            val covers = names.map { bounds(cover(it).assertIsDisplayed()) }
+            assertTrue("$locale $each: the line has a line's height", bounds(words).bottom - bounds(words).top >= 16.dp)
+            assertInside("$locale $each: the line", words)
+            assertWhole("$locale $each: the line", words)
+            assertTrue("$locale $each: the line stands over the books", bounds(words).bottom <= covers[0].top)
+            names.forEach { assertInside("$locale $each: $it", cover(it), shadow = 4.dp) }
+        }
     }
 
     @Test

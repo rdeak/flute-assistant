@@ -63,10 +63,11 @@ class ReplayTest {
         pulse: Pulse = Pulse(90),
         run: ListenRun.Rules = ListenRun.Rules(),
         tune: List<LineItem> = this.tune,
+        startAt: Duration = Duration.ZERO,
     ): File {
-        val run = ListenPath.run(samples, rate, tune, pulse, rules, run = run)
+        val run = ListenPath.run(samples, rate, tune, pulse, rules, run = run, startAt = startAt)
         val r = FileSessionRecorder(folder.root, FileSessionRecorder.Facts("1.0.2", 1, "JVM", 0), FakeLogger()) { 0L }
-        r.start(ListenRun.Setup(tune, pulse))
+        r.start(ListenRun.Setup(tune, pulse, startAt = startAt))
         r.opened(rate, "MIC")
         for (step in run.steps) {
             r.samples(samples.copyOfRange((step.frame - 1) * hop, step.frame * hop), hop)
@@ -187,6 +188,17 @@ class ReplayTest {
         assertTrue(lines[2], lines[2].startsWith("stopDrop=0.5 heard=71 marks=0:LONG"))
         assertFalse(lines[2].contains("1:FIRST_TRY"))
     }
+
+    /** A tune with a pickup (stage 2): the header names where it starts in its bar, and the replay runs under it. */
+    @Test
+    fun `a session recorded with a pickup replays under it`() {
+        val session = Session.load(recorded(startAt = Duration(14)))
+        assertEquals(Duration(14), session.startAt)
+        assertTrue(Replay.report(session).contains("diff: none"))
+    }
+
+    @Test
+    fun `a header with no start reads as none`() = assertEquals(Duration.ZERO, Session.load(recorded()).startAt)
 
     /**
      * A session recorded before 2026-11-11 names no `lengthSlack` (nor `restartCuts`): its phone checked pitch only, so

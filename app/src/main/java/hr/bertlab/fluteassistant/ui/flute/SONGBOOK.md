@@ -137,7 +137,8 @@ has its sweet whole, as every book, and a blank label in a dashed, pale outline 
 the app's sign for an empty place: the staff's hint, an unchosen note; since 2026-11-10, from the review of that day:
 its sweet was faded before, and faded is how a button that cannot be pressed looks everywhere else, Play on an empty
 tune, the sponge, while an empty book is the very one to tap for a second tune; `an_empty_book_shows_its_sweet_whole`
-and `an_empty_books_label_is_dashed` pin it on the emulator); there is no number and no word anywhere on the shelf. One tap
+and `an_empty_books_label_is_dashed` pin it on the emulator); there is no number and no word anywhere on the shelf but
+the one line over it while a tune from a file waits ("A tune that waits", below). One tap
 on a book is `onChoose(index)`, which closes the shelf and, in `FluteScreen`, calls `openBook`
 (which gives the metronome the book's speed and beat itself); the open book's tap only closes it, and so does the phone's Back (`ui/DESIGN.md`, "The phone's Back"); there is no OK,
 and a stray tap loses nothing, since
@@ -151,6 +152,22 @@ gaps and the column's 20 dp), so it fits a 360 x 640 dp phone with large text an
 that. A screen reader hears each cover as one node, "Cookie, 3 notes" (`flute_book_notes`, the
 note-count plural), "Cupcake, empty" or "Lollipop, open now", and the bubbles on it stay silent
 (the wording was chosen in the same brainstorm and approved by the user).
+
+A tune that waits (since stage 2, 2026-11-26, spec `docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`,
+"The shelf"): a MusicXML file opened with the app (`data/musicxml/CLAUDE.md`) is checked and put in the `TuneInbox`;
+the frame shows the flute tab (`ui/CLAUDE.md`), and while `FluteUiState.incoming` is set the shelf stands in the
+stage's place with one line over the books (`ShelfPanel(line = …)`, `ShelfLine`): "🎵 Tap a book for the new tune",
+or why the tune cannot come in ("🙈 The app can't read this file", "🙈 The app can't write this tune yet", "🙈 This
+tune has notes the flute doesn't have", "🙈 This tune is too long"; `Refusal.labelRes` in `ui/common/Labels.kt`),
+`bodyLarge` in the muted ink, centred, shrinking to `WordFloor` and a polite live region. Upright it takes 48 dp and
+16 dp of air (12 on a tab under 500 dp, where the books keep 110 dp, `BookMinHeightWithLine`); sideways it stands in
+the air over the row on one line (`SidewaysLineAir`), and the books keep their height. With a tune waiting, a tap on
+a book places it there (`placeIncoming`): the book being left is saved first, the chosen book's tune is written over
+with no question (the user's call: a child can type it again, and asking is another screen), the metronome takes the
+tune's speed (on the knob's ring) and beat, and the book opens. With a refusal, a tap on a book only opens it and the
+refusal goes. Back, leaving the tab or switching the language lets it go (`dropIncoming`, `flute.file_dropped` for a
+tune). The speed panel and the shelf the button opened close when a tune comes in. Nothing from the file is shown as
+words: no title, no name. Logged: `flute.file_placed` (book, replaced, notes, key, pickup) and `flute.file_dropped`.
 
 Sideways (2026-11-05, spec `docs/superpowers/specs/2026-11-05-landscape-design.md`, "The shelf of tunes"):
 the six books stand side by side in one row, like a real shelf, with no right column, as tapping a book is

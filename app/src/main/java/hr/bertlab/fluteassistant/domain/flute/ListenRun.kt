@@ -74,8 +74,9 @@ class ListenRun(private val setup: Setup) {
 
     /**
      * Everything one run runs under: the [tune], the metronome's [pulse], the tracker's [rules] and the room's level it
-     * starts from ([floor], the one the run before ended with), and the run's own rules ([run]). The view model makes
-     * one and gives the same value to the run and to the session's recorder, so a session writes down what ran.
+     * starts from ([floor], the one the run before ended with), the run's own rules ([run]), and where the tune starts in
+     * its bar ([startAt], `Score.startAt`, since stage 2: the clicks fall on the bar's beats, as in Play). The view model
+     * makes one and gives the same value to the run and to the session's recorder, so a session writes down what ran.
      */
     data class Setup(
         val tune: List<LineItem>,
@@ -83,6 +84,7 @@ class ListenRun(private val setup: Setup) {
         val rules: NoteOnsetTracker.Rules = NoteOnsetTracker.Rules(),
         val floor: Float? = null,
         val run: Rules = Rules(),
+        val startAt: Duration = Duration.ZERO,
     )
 
     private val tune = setup.tune
@@ -315,7 +317,7 @@ class ListenRun(private val setup: Setup) {
      * Each step's clicks after its start, where Play puts them; for notes heard as one (a tie, an octave
      * slur), the head has every click of them all, each counted from the head's start, a later note's own first click too.
      */
-    private val clicks: Map<Int, List<Duration>> = Playback.steps(tune, pulse).associateBy { it.index }.let { steps ->
+    private val clicks: Map<Int, List<Duration>> = Playback.steps(tune, pulse, setup.startAt).associateBy { it.index }.let { steps ->
         steps.mapValues { (head, _) -> clicksFrom(head, steps) }
     }
     /** The run's own clock: the frames' lengths added up, in ms. */

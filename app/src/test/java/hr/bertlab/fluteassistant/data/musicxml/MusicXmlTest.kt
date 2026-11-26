@@ -6,11 +6,16 @@ package hr.bertlab.fluteassistant.data.musicxml
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.randomKey
+import hr.bertlab.fluteassistant.domain.score.randomPickup
 import hr.bertlab.fluteassistant.domain.score.randomScore
 import hr.bertlab.fluteassistant.domain.score.score
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,9 +57,10 @@ class MusicXmlTest {
     @Test
     fun `every score comes back as it was`() {
         val random = Random(1)
+        val facts = Random(21) // the key and the pickup (stage 2), drawn apart so the tunes are the ones drawn before
         for (time in TimeSignature.entries) {
             repeat(2_000) {
-                val score = randomScore(random, time)
+                val score = randomScore(random, time, randomKey(facts), randomPickup(facts, time))
                 assertEquals(score, MusicXmlReader.read(MusicXmlWriter.write(score)))
             }
         }
@@ -63,9 +69,38 @@ class MusicXmlTest {
     @Test
     fun `what is written is valid MusicXML 4`() {
         val random = Random(1)
+        val facts = Random(22)
         validate(MusicXmlWriter.write(Score()))
-        for (time in TimeSignature.entries) repeat(20) { validate(MusicXmlWriter.write(randomScore(random, time))) }
+        validate(MusicXmlWriter.write(Score(key = KeySignature(-2), pickup = Duration.QUARTER)))
+        for (time in TimeSignature.entries) {
+            repeat(20) { validate(MusicXmlWriter.write(randomScore(random, time, randomKey(facts), randomPickup(facts, time)))) }
+        }
     }
+
+    @Test
+    fun `a key signature and a pickup are written as MusicXML writes them`() {
+        val text = MusicXmlWriter.write(score(n(62, 4), n(67, 16), key = KeySignature(1), pickup = Duration.QUARTER))
+        assertTrue("<key><fifths>1</fifths></key>" in text)
+        assertTrue("<measure number=\"0\" implicit=\"yes\">" in text)
+        assertTrue("<measure number=\"1\">" in text)
+        assertFalse("number=\"2\"" in text)
+    }
+
+    @Test
+    fun `a key signature the app does not write is read as none`() =
+        assertEquals(KeySignature.NONE, MusicXmlReader.read(MusicXmlWriter.write(score(n(67, 4))).replace("<fifths>0</fifths>", "<fifths>5</fifths>")).key)
+
+    /** A file from elsewhere may not mark its pickup: a short first bar with a bar after it is one all the same. */
+    @Test
+    fun `a short first bar with a bar after it is the pickup`() {
+        val tune = score(n(62, 4), n(67, 16), key = KeySignature(1), pickup = Duration.QUARTER)
+        val unmarked = MusicXmlWriter.write(tune).replace("<measure number=\"0\" implicit=\"yes\">", "<measure number=\"1\">")
+        assertEquals(tune, MusicXmlReader.read(unmarked))
+    }
+
+    @Test
+    fun `a short only bar is no pickup`() =
+        assertEquals(Duration.ZERO, MusicXmlReader.read(MusicXmlWriter.write(score(n(62, 4)))).pickup)
 
     @Test
     fun `speed is the click's in the mark and the quarter's in the sound`() {
@@ -91,7 +126,9 @@ class MusicXmlTest {
                 "<voice>1</voice><type>half</type><lyric><text>la</text></lyric></note>\n" +
                     "<note><chord/><pitch><step>G</step><octave>5</octave></pitch><duration>8</duration><type>half</type></note>",
             )
-        assertEquals(score(n(67, 4), n(69, 4), n(71, 12), n(72, 2), n(74, 2), n(76, 8)), MusicXmlReader.read(text))
+        // Since stage 2 the books' reader shares an opened file's parser: of a chord the highest note is kept (the G5 over
+        // the E5), as an opened file's is; the DOCTYPE and the lyric are read past as before.
+        assertEquals(score(n(67, 4), n(69, 4), n(71, 12), n(72, 2), n(74, 2), n(79, 8)), MusicXmlReader.read(text))
     }
 
     @Test

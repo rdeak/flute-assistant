@@ -9,21 +9,33 @@ import hr.bertlab.fluteassistant.domain.metronome.TimeSignature.THREE_FOUR
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature.TWO_FOUR
 import hr.bertlab.fluteassistant.domain.score.BeamValue
 import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Line
 import hr.bertlab.fluteassistant.domain.score.Measure
+import hr.bertlab.fluteassistant.domain.score.Note
+import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.score.NoteValue.EIGHTH
 import hr.bertlab.fluteassistant.domain.score.NoteValue.HALF
 import hr.bertlab.fluteassistant.domain.score.NoteValue.QUARTER
 import hr.bertlab.fluteassistant.domain.score.NoteValue.WHOLE
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Pitched
+import hr.bertlab.fluteassistant.domain.score.Rest
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.randomKey
+import hr.bertlab.fluteassistant.domain.score.randomPickup
+import hr.bertlab.fluteassistant.domain.score.randomScore
 import hr.bertlab.fluteassistant.domain.score.s
+import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.score.sixteenths
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
+import hr.bertlab.fluteassistant.domain.tuner.Accidental.FLAT
+import hr.bertlab.fluteassistant.domain.tuner.Accidental.NATURAL
+import hr.bertlab.fluteassistant.domain.tuner.Accidental.SHARP
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -104,4 +116,148 @@ class EngraverTest {
     @Test
     fun `an empty line is a score with no measure`() =
         assertEquals(emptyList<Measure>(), Engraver.write(emptyList(), FOUR_FOUR, 100).measures)
+
+    // A key signature (stage 2, spec 2026-11-26-musicxml-tunes-in-design.md, "Signs under a key signature").
+
+    /** The sign of every written pitched note, in order. */
+    private fun signs(score: Score): List<Accidental?> = score.measures.flatMap { it.notes }.filterIsInstance<Pitched>().map { it.accidental }
+
+    @Test
+    fun `one sharp - F sharp has no sign, F a natural every time, and the F sharp after it its sharp`() =
+        assertEquals(listOf(null, NATURAL, NATURAL, SHARP), signs(score(n(66, 4), n(65, 4), n(65, 4), n(66, 4), key = KeySignature(1))))
+
+    @Test
+    fun `two flats - B flat and E flat have no sign, B a natural, and the B flat after it its flat`() =
+        assertEquals(listOf(null, null, NATURAL, FLAT), signs(score(n(70, 4), n(75, 4), n(71, 4), n(70, 4), key = KeySignature(-2))))
+
+    @Test
+    fun `a black note the key does not hold is signed every time`() =
+        assertEquals(listOf(SHARP, SHARP), signs(score(n(61, 4), n(61, 4), key = KeySignature(1))))
+
+    @Test
+    fun `a sign is forgotten at the bar line`() = // F natural in bar 1, F sharp opens bar 2: no sign
+        assertEquals(listOf(NATURAL, null), signs(score(n(65, 16), n(66, 4), key = KeySignature(1))))
+
+    @Test
+    fun `a regular score keeps its key signature and pickup when it is written again`() {
+        val tieToNothing = Score(
+            TWO_FOUR, 100,
+            listOf(Measure(listOf(Pitched(Pitch.of(62), QUARTER, tieStart = true))), Measure(listOf(Pitched(Pitch.of(65), HALF)))),
+            key = KeySignature(1), pickup = Duration.QUARTER,
+        )
+        val written = Engraver.regular(tieToNothing)
+        assertEquals(KeySignature(1) to Duration.QUARTER, written.key to written.pickup)
+        assertEquals(score(n(62, 4), n(65, 8), time = TWO_FOUR, key = KeySignature(1), pickup = Duration.QUARTER), written)
+    }
+
+    @Test
+    fun `a silence is written as the app writes rests`() {
+        assertEquals(listOf(NoteValue.DOTTED_HALF), Engraver.rests(Duration.ZERO, Duration(12), THREE_FOUR))
+        assertEquals(listOf(QUARTER), Engraver.rests(Duration.QUARTER, Duration.QUARTER, FOUR_FOUR))
+        // From the "and" of beat 1, three quarters long: up to the beat, then the longest that fits, as rests are written.
+        assertEquals(listOf(EIGHTH, HALF, EIGHTH), Engraver.rests(Duration.EIGHTH, Duration(12), FOUR_FOUR))
+    }
+
+    // A pickup (stage 2, "The pickup in the engraver").
+
+    @Test
+    fun `a pickup of a quarter is a bar of its own and the bars after it are full`() {
+        val s = score(n(62, 4), n(67, 8), n(71, 4), n(69, 4), n(67, 16), pickup = Duration.QUARTER)
+        assertEquals(listOf(4, 16, 16), s.measures.map { it.duration.sixteenths })
+    }
+
+    @Test
+    fun `a pickup counts its beats from the bar's end`() { // three eighths: the first stands alone, the last two share beat 4
+        val s = score(n(60, 2), n(62, 2), n(64, 2), n(65, 16), pickup = Duration(6))
+        assertEquals(listOf(emptyList(), listOf(BeamValue.BEGIN), listOf(BeamValue.END)), s.measures[0].notes.map { (it as Pitched).beams })
+    }
+
+    @Test
+    fun `a pickup of a bar or more is none`() =
+        assertEquals(Duration.ZERO, score(n(60, 4), pickup = Duration.WHOLE).pickup)
+
+    /**
+     * The pickup is how long the first bar is when it is short (spec, "The key signature and the pickup"), and a file
+     * can say no more than that: a tune that ends inside its pickup's bar has as pickup what it holds, an empty one none.
+     * So a book reads back from its file as the score that was saved.
+     */
+    @Test
+    fun `a tune that ends inside its pickup's bar has as pickup what it holds`() {
+        assertEquals(Duration.EIGHTH, score(n(65, 2), pickup = Duration.QUARTER).pickup)
+        assertEquals(Duration.ZERO, score(pickup = Duration.QUARTER).pickup)
+        val shortened = Engraver.replace(score(n(65, 2), n(67, 2), n(69, 16), pickup = Duration.QUARTER), listOf(n(65, 2)))
+        assertEquals(score(n(65, 2), pickup = Duration.EIGHTH), shortened)
+    }
+
+    @Test
+    fun `a first bar shorter than its pickup is not regular`() {
+        val s = score(n(65, 2), pickup = Duration.EIGHTH)
+        assertEquals(s, Engraver.regular(s.copy(pickup = Duration.QUARTER)))
+        assertEquals(Score(TWO_FOUR, 100), Engraver.regular(Score(TWO_FOUR, 100, pickup = Duration.QUARTER)))
+    }
+
+    @Test
+    fun `a short first bar is regular only as the pickup`() {
+        val s = score(n(62, 4), n(67, 16), pickup = Duration.QUARTER)
+        assertSame(s, Engraver.regular(s))
+        assertEquals(listOf(16, 4), Engraver.regular(s.copy(pickup = Duration.ZERO)).measures.map { it.duration.sixteenths })
+    }
+
+    // A score from a file made one the app writes (stage 2, `Engraver.adopt`): its bars' notes kept, the rest the app's.
+
+    /** One bar of 4/4 holding [notes], as a file wrote it. */
+    private fun bar(vararg notes: Note, key: KeySignature = KeySignature.NONE) = Score(FOUR_FOUR, 100, listOf(Measure(notes.toList())), key = key)
+
+    private fun g(value: NoteValue = QUARTER) = Pitched(Pitch.of(67), value)
+
+    @Test
+    fun `the file's split of a long note is kept`() {
+        val file = bar(g().copy(tieStart = true), g(EIGHTH).copy(tieStop = true), Rest(EIGHTH), Pitched(Pitch.of(69), HALF))
+        val notes = Engraver.adopt(file).measures[0].notes
+        assertEquals(listOf(QUARTER, EIGHTH, EIGHTH, HALF), notes.map { it.value })
+        assertEquals(listOf(true, false), notes.take(2).map { (it as Pitched).tieStart })
+        assertEquals(listOf(false, true), notes.take(2).map { (it as Pitched).tieStop })
+    }
+
+    @Test
+    fun `signs are the app's`() =
+        assertEquals(NATURAL, (Engraver.adopt(bar(Pitched(Pitch.of(65), WHOLE), key = KeySignature(1))).measures[0].notes[0] as Pitched).accidental)
+
+    @Test
+    fun `beams are the app's`() {
+        val eighths = List(4) { Pitched(Pitch.of(67 + it), EIGHTH) }.toTypedArray()
+        val notes = Engraver.adopt(bar(*eighths, Pitched(Pitch.of(72), HALF))).measures[0].notes
+        assertEquals(listOf(BeamValue.BEGIN, BeamValue.END, BeamValue.BEGIN, BeamValue.END), notes.take(4).map { (it as Pitched).beams.single() })
+    }
+
+    @Test
+    fun `a tie to another pitch goes`() {
+        val notes = Engraver.adopt(bar(g().copy(tieStart = true), Pitched(Pitch.of(69), QUARTER, tieStop = true), Pitched(Pitch.of(71), HALF))).measures[0].notes
+        assertEquals(listOf(false, false), notes.take(2).map { (it as Pitched).tieStart || it.tieStop })
+    }
+
+    @Test
+    fun `a slur over a repeated note is split there`() {
+        val file = bar(g().copy(slurStart = true), Pitched(Pitch.of(69), QUARTER), Pitched(Pitch.of(69), QUARTER), Pitched(Pitch.of(71), QUARTER, slurStop = true))
+        val line = Engraver.adopt(file).line.items
+        assertEquals(4, line.size)
+        assertEquals(listOf(false, true, false, true), line.map { (it as Sounding).slurred })
+    }
+
+    @Test
+    fun `a slur left open over a rest ends`() {
+        val adopted = Engraver.adopt(bar(g().copy(slurStart = true), Rest(QUARTER), Pitched(Pitch.of(69), HALF)))
+        assertEquals(listOf(n(67, 4), s(4), n(69, 8)), adopted.line.items)
+        assertEquals(false, (adopted.measures[0].notes[0] as Pitched).slurStart)
+    }
+
+    @Test
+    fun `what the app wrote is adopted as it is`() {
+        val random = Random(51)
+        repeat(200) { round ->
+            val time = TimeSignature.entries[round % TimeSignature.entries.size]
+            val s = randomScore(random, time, randomKey(random), randomPickup(random, time))
+            assertEquals("$s", s, Engraver.adopt(s))
+        }
+    }
 }

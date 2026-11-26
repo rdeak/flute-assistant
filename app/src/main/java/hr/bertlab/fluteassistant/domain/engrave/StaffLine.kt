@@ -104,7 +104,9 @@ class StaffLine(val marks: List<LineMark>, val beams: List<Beam>, val slurs: Lis
                         index++
                         filled = Duration.ZERO
                     }
-                    val barEnds = k == measure.notes.lastIndex && (m < score.measures.lastIndex || measure.duration >= bar)
+                    // A pickup's bar is full at the pickup's length (since stage 2), so it has its bar line too.
+                    val full = if (m == 0 && score.pickup > Duration.ZERO) score.pickup else bar
+                    val barEnds = k == measure.notes.lastIndex && (m < score.measures.lastIndex || measure.duration >= full)
                     if (closes && barEnds) marks += LineMark.BarLine
                     if (note.breath) marks += LineMark.Breath(index++)
                 }

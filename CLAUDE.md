@@ -91,7 +91,9 @@ rules moved out of the ViewModels):
   score, its line of what sounds and `Duration`), `domain/engrave` (the book's rules), `domain/perform` (Play's
   timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook).
 - `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
-  `data/books` the books on the phone); the logger and the session recorder differ by build type (`SessionModule`).
+  a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
+  `domain/flute/OpenedFile` and waiting in the `TuneInbox` for the flute's shelf; spec
+  `docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`; `data/books` the books on the phone); the logger and the session recorder differ by build type (`SessionModule`).
 - `ui/` shows it: one ViewModel per tab, which gives the rules the clock, the sound, the storage
   and the log and holds no rule of its own, and stateless `*Content` composables that take the
   state and the callbacks.
@@ -140,7 +142,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   child or move the notes over rows; both were withdrawn), and the Fingers tab (`ui/fingers/CLAUDE.md`).
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
-  press on the logo), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
+  press on the logo; since stage 2 they hold the app's one way to the web, a button to the website's tunes page,
+  `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
   the speed knob and the metronome stage it opens in place, and note lengths as a control (lengths
   come only from how long a key is held; the user drew this on 2026-10-24). On 2026-11-17, after a parent
   found the tab packed and could not tell the two levels apart, the user took out Listen to me's levels

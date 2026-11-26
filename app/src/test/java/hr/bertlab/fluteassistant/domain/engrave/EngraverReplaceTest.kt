@@ -7,6 +7,7 @@ import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature.FOUR_FOUR
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Line
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Measure
@@ -18,7 +19,10 @@ import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.randomKey
+import hr.bertlab.fluteassistant.domain.score.randomPickup
 import hr.bertlab.fluteassistant.domain.score.s
+import hr.bertlab.fluteassistant.domain.score.sixteenths
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -61,12 +65,39 @@ class EngraverReplaceTest {
     @Test
     fun `any change gives what writing the whole line gives`() {
         val random = Random(1)
+        val facts = Random(11) // the key and the pickup, drawn apart so the lines are the ones drawn before stage 2
         repeat(5_000) { round ->
             val time = TimeSignature.entries[round % TimeSignature.entries.size]
+            val key = randomKey(facts)
+            val pickup = randomPickup(facts, time)
             val before = Line.order(List(random.nextInt(25)) { item(random) }).items
             val after = Line.order(change(before, random)).items
-            assertEquals("${time.label}: $before -> $after", Engraver.write(after, time, 100), Engraver.replace(Engraver.write(before, time, 100), after))
+            val written = Engraver.write(before, time, 100, key, pickup) // its pickup is what its line holds of the one drawn
+            assertEquals(
+                "${time.label} $key $pickup: $before -> $after",
+                Engraver.write(after, time, 100, key, written.pickup),
+                Engraver.replace(written, after),
+            )
         }
+    }
+
+    @Test
+    fun `with a key signature and a pickup a note added at the end leaves the bars before it as they were`() {
+        // Bars of 4, 16, 16 and 12; the last note begins in the third, so the two before it stay.
+        val score = Engraver.write(tune, FOUR_FOUR, 100, KeySignature(-2), Duration.QUARTER)
+        assertEquals(listOf(4, 16, 16, 12), score.measures.map { it.duration / Duration.SIXTEENTH })
+        val longer = Engraver.replace(score, tune + n(62, 4))
+        for (m in 0..1) assertSame(score.measures[m], longer.measures[m])
+        assertEquals(Engraver.write(tune + n(62, 4), FOUR_FOUR, 100, KeySignature(-2), Duration.QUARTER), longer)
+        assertEquals(KeySignature(-2) to Duration.QUARTER, longer.key to longer.pickup)
+    }
+
+    @Test
+    fun `a change in the pickup's bar writes it again from the pickup`() {
+        val score = Engraver.write(tune, FOUR_FOUR, 100, KeySignature(1), Duration.QUARTER)
+        val changed = Engraver.replace(score, listOf(n(66, 4)) + tune.drop(1))
+        assertEquals(Engraver.write(listOf(n(66, 4)) + tune.drop(1), FOUR_FOUR, 100, KeySignature(1), Duration.QUARTER), changed)
+        assertEquals(4, changed.measures[0].duration.sixteenths)
     }
 
     /**
@@ -93,9 +124,10 @@ class EngraverReplaceTest {
     @Test
     fun `a change to a score from elsewhere gives the line it was given`() {
         val random = Random(2)
+        val facts = Random(12)
         repeat(5_000) { round ->
             val time = TimeSignature.entries[round % TimeSignature.entries.size]
-            val written = Engraver.write(List(random.nextInt(25)) { item(random) }, time, 100)
+            val written = Engraver.write(List(random.nextInt(25)) { item(random) }, time, 100, randomKey(facts), randomPickup(facts, time))
             val foreign = written.copy(
                 measures = written.measures.map { bar ->
                     Measure(bar.notes.map { if (it is Pitched) it.copy(slurStart = random.nextInt(4) == 0, slurStop = random.nextInt(4) == 0) else it })

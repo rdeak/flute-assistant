@@ -79,7 +79,9 @@ class FileSessionRecorder(
         // The rules the run runs under, the tracker's and then its own: what is written down is what ran.
         val rules = setup.rules.fields() + setup.run.fields()
         note(s, "session.rules", *rules.toTypedArray())
-        note(s, "session.pulse", "bpm" to setup.pulse.bpm, "time" to setup.pulse.timeSignature.label)
+        // Where the tune starts in its bar, in sixteenths, only with a pickup (since stage 2): every line before reads the same.
+        val start = listOfNotNull(("start" to setup.startAt / Duration.SIXTEENTH).takeIf { setup.startAt > Duration.ZERO })
+        note(s, "session.pulse", "bpm" to setup.pulse.bpm, "time" to setup.pulse.timeSignature.label, *start.toTypedArray())
         // The line the run listens to, a length in sixteenths (since 2026-11-26, MusicXML; a hold's name, `length=QUARTER`,
         // before: the session reader and tools/session-report.py read both).
         setup.tune.forEachIndexed { index, item ->

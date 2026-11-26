@@ -134,6 +134,15 @@ class FileSessionRecorderTest {
     }
 
     @Test
+    fun `the pulse line names the start only when there is a pickup`() {
+        val r = recorder()
+        r.start(ListenRun.Setup(tune, pulse, startAt = Duration(14)))
+        r.opened(48_000, "UNPROCESSED")
+        r.end(emptyMap())
+        assertEquals("session.pulse bpm=90 time=4/4 start=14", lines(sessions().single())[2])
+    }
+
+    @Test
     fun `a frame is one csv row at the stated precision`() {
         val r = recorder()
         r.start(ListenRun.Setup(tune, pulse))

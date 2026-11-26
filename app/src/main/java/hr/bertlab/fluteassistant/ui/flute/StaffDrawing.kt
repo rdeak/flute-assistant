@@ -22,6 +22,7 @@ import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.score.Silence
@@ -151,6 +152,14 @@ private fun DrawScope.drawNote(cx: Float, midi: Int, position: Int, length: Note
 /** An open head's hollow, filled with the letter's colour under the head's symbol: an oval of radii [rx] by [ry]. */
 private fun DrawScope.hollow(cx: Float, y: Float, rx: Float, ry: Float, color: Color) =
     drawOval(color, Offset(cx - rx, y - ry), Size(rx * 2, ry * 2))
+
+/**
+ * [key]'s signs after the clef (since stage 2), each centred in its room ([StaffGeometry.keySigns]) in ink at a note's
+ * sign's size, drawn as a note's sign is. In the staff's own dp, as the clef is drawn.
+ */
+internal fun DrawScope.drawKeySignature(ink: StaffInk, key: KeySignature) {
+    for (sign in StaffGeometry.keySigns(key)) drawStaffSymbol(ink, symbolOf(sign.sign), sign.x, yOf(sign.place), StaffGeometry.SIGN_SHARE)
+}
 
 /** One of the staff's symbols in [color] (its ink unless the step is lit), at [share] of the staff's em, its baseline on [y]. */
 private fun DrawScope.drawStaffSymbol(

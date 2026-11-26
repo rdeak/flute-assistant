@@ -20,4 +20,7 @@ What must not be broken:
   the screen (`@ApplicationScope`).
 - `LegacyBooks` is a frozen copy of the old decoders (8dcec48): change it only to read old strings better, never to
   follow the app. Off-flute notes in an old string are dropped there, and only there.
+- A book's file keeps the tune's key signature (`<key><fifths>`) and pickup (the first measure `implicit="yes"`) since
+  stage 2: a tune placed from a file is saved like any other, over what the book held (the shelf asks no more, the
+  user's call), and reads back the same (`FileBookStoreTest`).
 - Never commit a phone's books or settings: they are a child's tunes (root `CLAUDE.md`, "Git rules").

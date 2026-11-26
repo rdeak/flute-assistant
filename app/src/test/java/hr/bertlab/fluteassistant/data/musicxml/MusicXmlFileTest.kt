@@ -1,0 +1,334 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.data.musicxml
+
+import hr.bertlab.fluteassistant.domain.flute.FileReading
+import hr.bertlab.fluteassistant.domain.flute.Gap
+import hr.bertlab.fluteassistant.domain.flute.Opened
+import hr.bertlab.fluteassistant.domain.flute.OpenedFile
+import hr.bertlab.fluteassistant.domain.flute.Refusal
+import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.Repeats
+import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.randomKey
+import hr.bertlab.fluteassistant.domain.score.randomPickup
+import hr.bertlab.fluteassistant.domain.score.randomScore
+import hr.bertlab.fluteassistant.domain.score.s
+import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.domain.score.sixteenths
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.random.Random
+
+/**
+ * An opened file read into one line of music (stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`, "Reading and the
+ * check"): its first part, first staff and first voice, kept as the file wrote its bars, and what it could not hold
+ * said as gaps. The fixtures are written by hand the way MuseScore 4 exports a file.
+ */
+class MusicXmlFileTest {
+
+    private fun resourceStream(path: String): InputStream = checkNotNull(javaClass.classLoader?.getResourceAsStream(path)) { path }
+
+    private fun fixture(name: String): FileReading = MusicXmlFile.read(resourceStream("musicxml/files/$name.musicxml"))
+
+    private fun read(name: String): FileReading.Read = fixture(name) as FileReading.Read
+
+    private fun stream(text: String): InputStream = ByteArrayInputStream(text.toByteArray(Charsets.UTF_8))
+
+    /**
+     * A plain file of one part in [beats]/[beatType] at four divisions to the quarter, its first measure holding [notes]
+     * and [more] measures after it (put in after the indent is trimmed, so the XML declaration opens the file).
+     */
+    private fun plain(notes: String, beats: Int = 4, beatType: Int = 4, more: String = ""): String = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <score-partwise version="4.0">
+          <part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list>
+          <part id="P1">
+            <measure number="1">
+              <attributes><divisions>4</divisions><time><beats>$beats</beats><beat-type>$beatType</beat-type></time></attributes>
+              NOTES
+            </measure>
+            MORE
+          </part>
+        </score-partwise>
+    """.trimIndent().replace("NOTES", notes).replace("MORE", more)
+
+    private fun quarter(step: String, octave: Int = 4) =
+        "<note><pitch><step>$step</step><octave>$octave</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>"
+
+    @Test
+    fun `a second voice, lyrics and words are left out`() {
+        val read = read("musescore-style")
+        assertEquals(score(n(67, 4), n(69, 4), n(71, 8), time = TimeSignature.TWO_FOUR, key = KeySignature(1)).measures, read.score.measures)
+        assertEquals(TimeSignature.TWO_FOUR to KeySignature(1), read.score.time to read.score.key)
+        assertEquals(emptySet<Gap>(), read.gaps)
+    }
+
+    @Test
+    fun `a value comes from the duration when a note has no type`() {
+        val read = read("divisions-480")
+        assertEquals(score(n(67, 4), n(69, 4), n(71, 8), time = TimeSignature.TWO_FOUR, key = KeySignature(1)).measures, read.score.measures)
+        assertEquals(emptySet<Gap>(), read.gaps)
+    }
+
+    @Test
+    fun `a whole-bar rest is a silence as long as the bar`() =
+        assertEquals(listOf(n(67, 12), s(12), n(69, 12)), read("whole-bar-rest").score.line.items)
+
+    @Test
+    fun `of a chord the highest note is kept`() = assertEquals(listOf(n(67, 16)), read("chord").score.line.items)
+
+    @Test
+    fun `a forward in the line's voice is a silence`() = assertEquals(listOf(n(67, 4), s(4), n(69, 8)), read("forward").score.line.items)
+
+    @Test
+    fun `an implicit first measure is the pickup`() {
+        val read = read("pickup")
+        assertEquals(Duration.QUARTER, read.score.pickup)
+        assertEquals(listOf(n(62, 4), n(67, 16)), read.score.line.items)
+    }
+
+    @Test
+    fun `a triplet is a gap`() = assertTrue(Gap.VALUE in read("triplet").gaps)
+
+    @Test
+    fun `a thirty-second is a gap`() = assertTrue(Gap.VALUE in read("thirty-second").gaps)
+
+    @Test
+    fun `a beat the metronome has not is a gap`() = assertTrue(Gap.BEAT in read("six-four").gaps)
+
+    @Test
+    fun `a change of beat is a gap`() = assertTrue(Gap.BEAT in read("beat-change").gaps)
+
+    @Test
+    fun `a change of key is a gap`() = assertTrue(Gap.KEY in read("key-change").gaps)
+
+    @Test
+    fun `a timewise score is unreadable`() = assertEquals(FileReading.Unreadable, fixture("timewise"))
+
+    // Repeats written out in full (stage 2: drawn in stage 3).
+
+    @Test
+    fun `a repeat is written out`() =
+        assertEquals(listOf(n(60, 4), n(62, 4), n(60, 4), n(62, 4), n(64, 8)), read("repeat").score.line.items)
+
+    @Test
+    fun `endings are written out`() =
+        assertEquals(listOf(n(60, 4), n(62, 4), n(64, 8), n(60, 4), n(62, 4), n(65, 8), n(67, 8)), read("endings").score.line.items)
+
+    @Test
+    fun `an ending of two bars is written out once`() =
+        assertEquals(
+            listOf(n(60, 4), n(62, 4), n(64, 4), n(65, 4), n(67, 8), n(60, 4), n(62, 4), n(69, 4), n(71, 4), n(72, 8)),
+            read("long-ending").score.line.items,
+        )
+
+    /** Three endings, each under its own repeat sign at the default two (the final review, I2): the third is played. */
+    @Test
+    fun `three endings are written out`() =
+        assertEquals(
+            listOf(n(60, 4), n(62, 4), n(64, 8), n(60, 4), n(62, 4), n(65, 8), n(60, 4), n(62, 4), n(67, 8)),
+            read("three-endings").score.line.items,
+        )
+
+    @Test
+    fun `D C al Fine is written out`() =
+        assertEquals(listOf(n(60, 8), n(62, 8), n(64, 8), n(65, 8), n(60, 8), n(62, 8)), read("dc-al-fine").score.line.items)
+
+    @Test
+    fun `the bar before a repeat joins the pickup it goes back to`() {
+        val read = read("pickup-repeat")
+        assertEquals(listOf(4, 12, 12, 12, 8), read.score.measures.map { it.duration.sixteenths })
+        assertEquals(Duration.QUARTER, read.score.pickup)
+    }
+
+    @Test
+    fun `a segno is a gap`() = assertTrue(Gap.JUMP in read("segno").gaps)
+
+    /** A quarter tied to an eighth where the app would write one dotted quarter: the file's split stays. */
+    @Test
+    fun `the bars are kept as the file wrote them`() {
+        val tied = """
+            <note><pitch><step>G</step><octave>4</octave></pitch><duration>4</duration><tie type="start"/><voice>1</voice><type>quarter</type><notations><tied type="start"/></notations></note>
+            <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><tie type="stop"/><voice>1</voice><type>eighth</type><notations><tied type="stop"/></notations></note>
+        """
+        val read = MusicXmlFile.read(stream(plain(tied))) as FileReading.Read
+        assertEquals(listOf(NoteValue.QUARTER, NoteValue.EIGHTH), read.score.measures[0].notes.take(2).map { it.value })
+        assertEquals(listOf(n(67, 6)), read.score.line.items)
+    }
+
+    @Test
+    fun `more notes than the reader keeps is a gap and reading stops`() {
+        val bars = (1..501).joinToString("\n") { """<measure number="${it + 1}">${quarter("G").repeat(4)}</measure>""" }
+        val read = MusicXmlFile.read(stream(plain(quarter("G"), more = bars))) as FileReading.Read
+        assertTrue(Gap.LONG in read.gaps)
+        assertTrue(read.score.measures.sumOf { it.notes.size } <= MusicXmlFile.MAX_NOTES)
+    }
+
+    // The limits (stage 2, "Hostile and huge files"): whatever goes over is refused, never cut.
+
+    @Test(timeout = 10_000)
+    fun `more than four megabytes is unreadable`() {
+        val padded = MusicXmlWriter.write(score(n(67, 4))).replaceFirst("<score-partwise", "<!-- ${"x".repeat(MusicXmlFile.MAX_BYTES)} -->\n<score-partwise")
+        assertEquals(FileReading.Unreadable, MusicXmlFile.read(stream(padded)))
+    }
+
+    @Test(timeout = 10_000)
+    fun `a zip that inflates past the limit is unreadable`() {
+        val bytes = ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { zip ->
+                zip.putNextEntry(ZipEntry("zeros.bin"))
+                val zeros = ByteArray(1024 * 1024)
+                repeat(64) { zip.write(zeros) }
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("score.musicxml"))
+                zip.write(MusicXmlWriter.write(score(n(67, 4))).toByteArray())
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        assertTrue(bytes.size < MusicXmlFile.MAX_BYTES)
+        assertEquals(FileReading.Unreadable, MusicXmlFile.read(ByteArrayInputStream(bytes)))
+    }
+
+    /**
+     * Elements nested as deep as four megabytes allow (half a million) do no harm: the parser grows its stack a few
+     * places at a time, so depth costs it time as its square, and the reader stops at [MusicXmlParser.MAX_DEPTH] first
+     * (200,000 took over ten seconds in a full run before it did).
+     */
+    @Test(timeout = 10_000)
+    fun `half a million nested elements do no harm`() {
+        val deep = "<?xml version=\"1.0\"?><score-partwise>" + "<a>".repeat(500_000) + "</a>".repeat(500_000) + "</score-partwise>"
+        assertTrue(deep.length < MusicXmlFile.MAX_BYTES)
+        assertEquals(FileReading.Unreadable, MusicXmlFile.read(stream(deep)))
+    }
+
+    /**
+     * A duration past what a whole number of sixteenths holds in an Int (the final review, I1: 400 bytes that wrapped to
+     * a negative start and asked for 112 million rests): a gap, read at once.
+     */
+    @Test(timeout = 10_000)
+    fun `a duration too long for any bar is a gap and costs nothing`() {
+        val huge = plain(
+            "<note><pitch><step>G</step><octave>4</octave></pitch><duration>600000000</duration><voice>1</voice><type>quarter</type></note>" +
+                "<forward><duration>450000000</duration><voice>1</voice></forward>",
+        ).replace("<divisions>4</divisions>", "<divisions>1</divisions>")
+        val read = MusicXmlFile.read(stream(huge)) as FileReading.Read
+        assertTrue(Gap.VALUE in read.gaps)
+        assertTrue(read.score.line.items.size <= 2)
+    }
+
+    /**
+     * The entity scan reads every encoding the parser does (M6): UTF-16 either way round with no mark, and UTF-32, so an
+     * entity Android's parser would read as nothing is found in each.
+     */
+    @Test
+    fun `the entity scan reads every encoding the parser reads`() {
+        for (charset in listOf(Charsets.UTF_16LE, Charsets.UTF_16BE, charset("UTF-32BE"), charset("UTF-32LE"), Charsets.UTF_8)) {
+            assertTrue(charset.name(), MusicXmlFile.usesForeignEntities("<?xml version=\"1.0\"?><a>&x;</a>".toByteArray(charset)))
+            assertFalse(charset.name(), MusicXmlFile.usesForeignEntities("<?xml version=\"1.0\"?><a>&amp;&#65;</a>".toByteArray(charset)))
+        }
+    }
+
+    /** Reading stops past the most bars a tune is played through (the final review, I1): the rest is never kept. */
+    @Test
+    fun `reading stops past a thousand bars`() {
+        val bars = (2..1_100).joinToString("") { """<measure number="$it"/>""" }
+        val parsed = MusicXmlParser.parse(MusicXmlParser.newParser().apply { setInput(stream(plain(quarter("G"), more = bars)), null) })
+        assertTrue(Gap.LONG in parsed.gaps)
+        assertTrue(parsed.measures.size <= Repeats.MAX_BARS + 1)
+    }
+
+    /** An ending's numbers are the few a page prints (the final review, I1): a huge one is not one. */
+    @Test
+    fun `an ending's numbers are small ones`() {
+        val ending = """<barline location="left"><ending number="1, 1000000" type="start"/></barline>""" + quarter("G")
+        val parsed = MusicXmlParser.parse(MusicXmlParser.newParser().apply { setInput(stream(plain(ending)), null) })
+        assertEquals(setOf(1), parsed.signs.first().endings)
+    }
+
+    /** A whole-bar rest in a short first bar (the flute resting through another part's pickup, M3) is as long as it says. */
+    @Test
+    fun `a whole-bar rest in the pickup's bar keeps the pickup`() {
+        val xml = plain(quarter("G") + quarter("A") + quarter("B"), beats = 3)
+            .replace("<measure number=\"1\">", "<measure number=\"0\" implicit=\"yes\"><attributes><divisions>4</divisions><time><beats>3</beats><beat-type>4</beat-type></time></attributes><note><rest measure=\"yes\"/><duration>4</duration><voice>1</voice></note></measure><measure number=\"1\">")
+        val read = MusicXmlFile.read(stream(xml)) as FileReading.Read
+        assertEquals(Duration.QUARTER, read.score.pickup)
+        assertEquals(listOf(s(4), n(67, 4), n(69, 4), n(71, 4)), read.score.line.items)
+    }
+
+    /** A first measure with nothing in it (only its attributes, M4) is not kept: the tune starts with its first notes. */
+    @Test
+    fun `an empty first measure is not kept`() {
+        val xml = plain("", more = """<measure number="2">${quarter("G").repeat(4)}</measure>""")
+        val read = MusicXmlFile.read(stream(xml)) as FileReading.Read
+        assertEquals(1, read.score.measures.size)
+        assertTrue(OpenedFile.check(read) is Opened.Tune)
+        assertEquals(4, (OpenedFile.check(read) as Opened.Tune).score.measures.first().notes.size)
+    }
+
+    @Test
+    fun `numbers out of any staff's reach are a gap`() {
+        val octave = plain(quarter("G").replace("<octave>4</octave>", "<octave>99999</octave>"))
+        val alter = plain(quarter("G").replace("<octave>4</octave>", "<alter>1000</alter><octave>4</octave>"))
+        assertTrue(Gap.VALUE in (MusicXmlFile.read(stream(octave)) as FileReading.Read).gaps)
+        assertTrue(Gap.VALUE in (MusicXmlFile.read(stream(alter)) as FileReading.Read).gaps)
+    }
+
+    @Test
+    fun `the app's own file reads with its line, its bars, its key and its pickup`() {
+        val random = Random(31)
+        repeat(200) { round ->
+            val time = TimeSignature.entries[round % TimeSignature.entries.size]
+            val s = randomScore(random, time, randomKey(random), randomPickup(random, time))
+            val read = MusicXmlFile.read(stream(MusicXmlWriter.write(s))) as FileReading.Read
+            assertEquals("$s", s.line.items, read.score.line.items)
+            assertEquals("$s", s.measures.map { m -> m.notes.map { it.value } }, read.score.measures.map { m -> m.notes.map { it.value } })
+            assertEquals("$s", listOf(s.time, s.tempo, s.key, s.pickup), listOf(read.score.time, read.score.tempo, read.score.key, read.score.pickup))
+            assertEquals("$s", emptySet<Gap>(), read.gaps)
+        }
+    }
+
+    // The check over what the reader made (stage 2, Task 9).
+
+    /** Each fixture's outcome: taken (null), or the reason the spec's table gives. */
+    @Test
+    fun `every fixture gets the reason the table gives`() {
+        val expected = mapOf(
+            "musescore-style" to null, "divisions-480" to null, "whole-bar-rest" to null, "chord" to null, "forward" to null,
+            "pickup" to null, "repeat" to null, "endings" to null, "dc-al-fine" to null, "pickup-repeat" to null, "long-ending" to null, "three-endings" to null,
+            "triplet" to Refusal.NOT_WRITTEN_YET, "thirty-second" to Refusal.NOT_WRITTEN_YET, "six-four" to Refusal.NOT_WRITTEN_YET,
+            "beat-change" to Refusal.NOT_WRITTEN_YET, "key-change" to Refusal.NOT_WRITTEN_YET, "segno" to Refusal.NOT_WRITTEN_YET,
+            "timewise" to Refusal.NOT_A_TUNE,
+        )
+        for ((name, reason) in expected) {
+            val opened = OpenedFile.check(fixture(name))
+            assertEquals(name, reason, (opened as? Opened.Refused)?.reason)
+            if (reason == null) assertTrue(name, opened is Opened.Tune)
+        }
+    }
+
+    @Test
+    fun `the app's own file is taken as itself`() {
+        val random = Random(61)
+        var taken = 0
+        while (taken < 200) {
+            val time = TimeSignature.entries[random.nextInt(TimeSignature.entries.size)]
+            val s = randomScore(random, time, randomKey(random), randomPickup(random, time))
+            if (s.line.items.none { it is Sounding }) continue // nothing that sounds: not a tune
+            assertEquals("$s", Opened.Tune(s), OpenedFile.check(MusicXmlFile.read(stream(MusicXmlWriter.write(s)))))
+            taken++
+        }
+    }
+}

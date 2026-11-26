@@ -13,6 +13,8 @@ import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.data.musicxml.MusicXmlWriter
 import hr.bertlab.fluteassistant.data.settings.SharedPreferencesSettingsStore
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.n
@@ -99,6 +101,15 @@ class FileBookStoreTest {
         val scores = store.loadScores()
         assertEquals(a, scores[1])
         assertTrue(scores.filterIndexed { i, _ -> i != 1 }.all { it == Score() })
+    }
+
+    @Test
+    fun a_book_with_a_key_signature_and_a_pickup_loads_as_it_was_saved() = runTest {
+        val tune = score(n(62, 4), n(67, 8), n(66, 4), n(65, 4), time = TimeSignature.THREE_FOUR, key = KeySignature(1), pickup = Duration.QUARTER)
+        val store = store()
+        store.save(2, tune)
+        advanceUntilIdle()
+        assertEquals(tune, store().loadScores()[2]) // a store that reads the file afresh
     }
 
     @Test

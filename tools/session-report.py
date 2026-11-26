@@ -471,6 +471,9 @@ def build(session, folder):
             p("<span>%s <b>%s</b></span>" % (k, html.escape(facts[k])))
     if session["pulse"]:
         p("<span>pulse <b>%s at %s</b></span>" % (html.escape(session["pulse"].get("time", "")), html.escape(session["pulse"].get("bpm", ""))))
+        # Where the tune starts in its bar, in sixteenths: only a tune with a pickup has one (since stage 2); none reads as none.
+        if "start" in session["pulse"]:
+            p("<span>start <b>%s sixteenths into the bar</b></span>" % html.escape(session["pulse"]["start"]))
     if session["pin"] is not None:
         p("<span>pin <b>%s</b></span>" % html.escape(session["pin"]))
     p("</div></div>")

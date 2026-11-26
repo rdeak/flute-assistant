@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -46,6 +47,7 @@ import hr.bertlab.fluteassistant.ui.common.LocalTabZoom
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SystemBarsFollowTheme
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
+import hr.bertlab.fluteassistant.ui.common.openInBrowser
 import hr.bertlab.fluteassistant.ui.common.zoomedBy
 import hr.bertlab.fluteassistant.ui.fingers.FingersScreen
 import hr.bertlab.fluteassistant.ui.fingers.FingersViewModel
@@ -100,6 +102,7 @@ enum class AppTab(@StringRes val labelRes: Int, val emoji: String) {
 @Composable
 fun MainScreen(
     interactions: IntState,
+    onOpenFile: () -> Unit = {},
     metronomeViewModel: MetronomeViewModel = hiltViewModel(),
     tunerViewModel: TunerViewModel = hiltViewModel(),
     notesViewModel: NotesViewModel = hiltViewModel(),
@@ -169,6 +172,22 @@ fun MainScreen(
         tunerViewModel.tune(midi)
         go(route.openFromHere(AppTab.TUNER))
     }
+    // A file opened with the app was read (since stage 2): its tune or its refusal shows on the flute's shelf, so the flute
+    // tab opens the way a tab opens another, and the credits and the language list close over it.
+    val incoming = fluteState.incoming != null
+    LaunchedEffect(incoming) {
+        if (!incoming) return@LaunchedEffect
+        barPanels.creditsOpen = false
+        barPanels.languageOpen = false
+        go(route.select(AppTab.FLUTE))
+    }
+    // The credits' Tune library (since stage 2): the website's tunes page in the phone's browser, logged by the flute,
+    // as the frame has no log tag of its own. The credits stay open under the browser.
+    val context = LocalContext.current
+    val onLibrary: (String) -> Unit = { url ->
+        fluteViewModel.logLibraryOpen()
+        context.openInBrowser(url)
+    }
     // Before the tab, so a panel the tab opens over itself (the tuner's guide) takes Back first.
     BackToTab(tab = route.back, onBack = onSelectTab)
 
@@ -187,6 +206,8 @@ fun MainScreen(
                             dark = dark,
                             onDarkChange = themeViewModel::setDark,
                             panels = barPanels,
+                            onLibrary = onLibrary,
+                            onOpenFile = onOpenFile,
                         )
                     },
                     tabBar = {
@@ -204,6 +225,8 @@ fun MainScreen(
                             drumBeating = metronomeState.isPlaying,
                             beatPulse = metronomeState.beatPulse,
                             panels = barPanels,
+                            onLibrary = onLibrary,
+                            onOpenFile = onOpenFile,
                         )
                     },
                     tablet = tablet,

@@ -50,12 +50,19 @@ To add a tune:
 1. Put the file in `public/musicxml/`. Its `<work-title>` is the name shown (else `<movement-title>`,
    else the file name).
 2. Add an entry to `src/data/tunes.ts` with its `source`: where the melody comes from and why it may
-   be published. Only melodies free to publish, set by us; never a method book's own piece or its
-   setting of a tune. Give `title: { hr: '…' }` for a Croatian name, `level` where the worked-out one
+   be published. Only melodies free to publish: never a method book's own piece, nor a song still
+   in copyright. Give `title: { hr: '…' }` for a Croatian name, `level` where the worked-out one
    is wrong.
 3. `npm test` and `npm run build`. The build fails while a file has no entry, an entry has no file,
    a `source` is empty, or no note can be read from a file (timewise MusicXML, another encoding than
    UTF-8), so nothing unsourced is published, the rest of the site included.
+4. A tune with a `source` must open in the app: the workflow's first job (`tunes`) runs the app's own
+   reader and check over it, `./gradlew :app:testDebugUnitTest --tests '*LibraryTunesTest*'` from the
+   repository's root (Java 25), and the site is not built while one is refused (the test names it and
+   why: not written yet, off the flute, too long). A tune with no source is not checked: it is not
+   published. The job builds the app's unit tests, so while they do not compile nothing of the site
+   publishes, the privacy policy included; the other way round, `release.yml` runs the same test with
+   the app's, so an app change that refuses a sourced tune stops the app's release.
 
 The level (`src/data/tune-facts.ts`): one point each for eighth notes, dotted notes, ties, a key
 signature, a pickup, a repeat or an ending, a range wider than a fifth, wider than an octave, and 6/8,

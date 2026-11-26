@@ -1,6 +1,6 @@
 # Privacy Policy for Flute Assistant
 
-Last updated: 18 November 2026
+Last updated: 26 November 2026
 
 Flute Assistant (the "app") is a metronome, tuner, note reading game, digital flute and
 fingering chart for Android made for children learning the flute, published by bertlab. This
@@ -9,7 +9,9 @@ policy explains what the app does with information on your device.
 ## Summary
 
 The app does not collect, store, share or transmit any personal data. It has no account
-system, no analytics, no advertising and does not use the internet.
+system, no analytics, no advertising and does not use the internet. Its credits, which open with
+a long press on the app's logo, hold one button that opens the tunes page of the app's website in
+your browser: the browser loads the page, not the app.
 
 ## Microphone
 
@@ -35,6 +37,11 @@ and it never leaves the device. Uninstalling the app deletes it. If you use Andr
 this data may be included in your own backup managed by Google or your device maker, under their
 terms.
 
+A tune in a book can also come from a MusicXML file you open with the app, for example one from
+the website's tunes page. The file is read on the device and never sent anywhere. Only the tune
+itself (its notes, beats in a bar and tempo) is kept, in the book you choose; the app keeps
+neither the file nor its name nor where it came from, and shows none of its words.
+
 ## Notifications
 
 While the metronome is running in the background the app shows a notification with the
@@ -51,7 +58,8 @@ in-app purchases, no accounts and no way to contact other people.
 
 The app's website, flute-assistant.bertlab.hr, where this policy is published, uses no cookies, no
 analytics and no advertising, and loads nothing from other companies: its fonts and pictures come
-from the site itself. It is hosted on GitHub Pages, and GitHub may keep technical records of visits,
+from the site itself. Its tunes page offers free tunes as MusicXML files to download; a download
+is a visit like any other, and the page keeps nothing on your device. It is hosted on GitHub Pages, and GitHub may keep technical records of visits,
 such as IP addresses, to run and protect its service, under the
 [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 If you pick a language on the site, or close the line that offers another language, your browser

@@ -19,5 +19,14 @@ What must not be broken:
   a pulse (`Pulse.ms`).
 - A `Score` is a value: a change makes a new one (`Engraver.replace`, `../engrave/CLAUDE.md`), and the measures before
   the change are the same objects.
+- **A key signature and a pickup** (since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`, section 3): a
+  `Score` has a `key` (`KeySignature`, fifths: the app writes −2 to 3, `KeySignature.WRITTEN`) and a `pickup`, the
+  length of a short first bar (`Duration.ZERO` for none, else more than nothing and less than a bar). `Score.startAt` is
+  how far into a bar the tune starts: Play and Your turn count their clicks from there, so the first click after a
+  pickup falls on the next bar's one. A score with neither is the score of before, to the byte and the millisecond.
+- **Repeats are written out, never kept** (`Repeats`, since stage 2): `Repeats.order` walks a file's bars as a player
+  reads them (repeat signs, numbered endings, D.C. al Fine; null for D.S., segno or coda), and `laidOut` joins the bar
+  before a repeat and the pickup it goes back to into one bar. A walk is cut at `MAX_BARS` + 1, so no file loops it;
+  an ending of several bars is one passage until its repeat sign (`RepeatsTest`, the Fife Book's Birdie Song).
 - Tests write tunes with `TestLines.kt` (`androidTest/.../domain/score`, compiled into the JVM tests too): `n(midi,
-  sixteenths)`, `s(sixteenths)`, `score(...)`, `randomScore`, and `Duration.sixteenths` for an expected number.
+  sixteenths)`, `s(sixteenths)`, `score(...)` (with a `key` and a `pickup` since stage 2), `randomScore`, and `Duration.sixteenths` for an expected number.

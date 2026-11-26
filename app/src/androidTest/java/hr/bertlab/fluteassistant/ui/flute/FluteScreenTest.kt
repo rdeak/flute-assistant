@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,8 +61,10 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Pitch
+import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
@@ -71,6 +74,7 @@ import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
@@ -125,6 +129,8 @@ class FluteScreenTest {
     private var speedDones = 0
     private var shelfOpens = 0
     private val chosenBooks = mutableListOf<Int>()
+    private val placed = mutableListOf<Int>()
+    private var incomingDrops = 0
     private var yourTurns = 0
     private var stops = 0
     private var micRequests = 0
@@ -183,6 +189,8 @@ class FluteScreenTest {
                             onSpeedDone = { speedDones++ },
                             onShelfOpen = { shelfOpens++ },
                             onBookChosen = { chosenBooks += it },
+                            onPlace = { placed += it },
+                            onDropIncoming = { incomingDrops++ },
                             onYourTurn = { yourTurns++ },
                             onStop = { stops++ },
                             onRequestMic = { micRequests++ },
@@ -207,7 +215,7 @@ class FluteScreenTest {
 
     /** This state's score in [time]: the staff draws the score's beat, which the view model keeps the metronome's. */
     private fun FluteUiState.inTime(time: TimeSignature): FluteUiState =
-        if (score.time == time) this else copy(score = Engraver.write(tune, time, score.tempo))
+        if (score.time == time) this else copy(score = Engraver.write(tune, time, score.tempo, score.key, score.pickup))
 
     @Test
     fun shows_the_letter_keys_with_a_hint_before_the_first_tap() {
@@ -540,6 +548,51 @@ class FluteScreenTest {
         val y = StaffGeometry.yOf(StaffNotes.positionOf(64)) + roomOf(row)
         // Under the head, inside the disc: the disc's own yellow, not the held band's paler one.
         assertTrue(row.countNear(Sun, first - 2f, first + 2f, y + StaffGeometry.LIT_RADIUS - 2.5f) > 0)
+    }
+
+    /** The key signature (stage 2) is spoken, and the time figures and the notes stand right of it by its room. */
+    @Test
+    fun a_key_signature_is_named_and_moves_the_notes_right() {
+        val step = hasContentDescription("G4, 1 beat") and hasAnyAncestor(hasContentDescription("Your tune, 1 note"))
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.QUARTER)))))
+        val plain = compose.onNode(step).getUnclippedBoundsInRoot().left
+        state.value = state.value.copy(score = score(listOf(note(67, HoldLength.QUARTER)), key = KeySignature(1)))
+        compose.onNodeWithContentDescription("Key signature: 1 sharp").assertExists()
+        val signed = compose.onNode(step).getUnclippedBoundsInRoot().left
+        assertEquals(StaffGeometry.KEY_SIGN_ROOM, (signed - plain).value, 0.5f)
+    }
+
+    /**
+     * Each sign of a key signature stands centred in its room after the clef, as a note's sign stands centred before its
+     * head: the first one's ink starts at the room's left, and air is left before the time figures (Task 5's pictures:
+     * drawn from their left edge, the last flat ran into the 4).
+     */
+    @Test
+    fun each_key_sign_stands_in_its_room_clear_of_the_time_figures() {
+        needsDevice()
+        val key = KeySignature(-2)
+        show(FluteUiState(score = score(listOf(note(70, HoldLength.QUARTER)), key = key)))
+        val signs = compose.onNodeWithContentDescription("Key signature: 2 flats").getBoundsInRoot()
+        val screen = compose.onRoot().captureToImage().toPixelMap()
+        val d = compose.density
+        // The staff's own dp, from the signs' box: its left stands at the clef's right edge, its top on the top line.
+        val left = signs.left.value - StaffGeometry.CLEF_RIGHT
+        val topLine = signs.top.value
+        val lines = (0..4).map { topLine + it * StaffGeometry.LINE_GAP }
+        val rows = (with(d) { (topLine - 30f).dp.roundToPx() } until with(d) { (topLine + 4 * StaffGeometry.LINE_GAP).dp.roundToPx() })
+            .filter { py -> lines.none { abs(it - py / d.density) < 1.6f } }
+        fun inkBetween(x0: Float, x1: Float) = (with(d) { (left + x0).dp.roundToPx() }..with(d) { (left + x1).dp.roundToPx() })
+            .any { x -> rows.any { py -> screen[x, py].isNear(LightFluteColors.text) } }
+        assertTrue("the first flat's ink starts at its room's left", inkBetween(StaffGeometry.CLEF_RIGHT + 0.5f, StaffGeometry.CLEF_RIGHT + 2f))
+        val signsEnd = StaffGeometry.CLEF_RIGHT + StaffGeometry.keyRoom(key)
+        val figures = StaffGeometry.signatureX(key) - StaffGeometry.SIGNATURE_FIGURE_HALF
+        assertFalse("air between the last flat and the time figures", inkBetween(signsEnd + 0.7f, figures - 0.3f))
+    }
+
+    @Test
+    fun a_tune_with_no_key_signature_has_none() {
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.QUARTER)))))
+        compose.onAllNodesWithContentDescription("Key signature", substring = true).assertCountEquals(0)
     }
 
     @Test
@@ -2098,5 +2151,121 @@ class FluteScreenTest {
         val large = sleep()
         assertEquals("its width", normal.width.value, large.width.value, 0.5f)
         assertEquals("its height", normal.height.value, large.height.value, 0.5f)
+    }
+
+    // ---- A tune from a file on the shelf (stage 2, spec "The shelf") ----
+
+    private val waitingTune = Opened.Tune(score(listOf(note(72, HoldLength.WHOLE))))
+
+    private val refusalLines = mapOf(
+        Refusal.NOT_A_TUNE to "🙈 The app can't read this file",
+        Refusal.NOT_WRITTEN_YET to "🙈 The app can't write this tune yet",
+        Refusal.OFF_THE_FLUTE to "🙈 This tune has notes the flute doesn't have",
+        Refusal.TOO_LONG to "🙈 This tune is too long",
+    )
+
+    private val refusalLinesHr = mapOf(
+        Refusal.NOT_A_TUNE to "🙈 Aplikacija ne može pročitati ovu datoteku",
+        Refusal.NOT_WRITTEN_YET to "🙈 Aplikacija još ne zna zapisati ovu pjesmu",
+        Refusal.OFF_THE_FLUTE to "🙈 Ova pjesma ima note koje flauta nema",
+        Refusal.TOO_LONG to "🙈 Ova je pjesma preduga",
+    )
+
+    @Test
+    fun a_waiting_tune_shows_the_shelf_with_its_line() {
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, incoming = waitingTune))
+        compose.onNodeWithText("🎵 Tap a book for the new tune").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
+        compose.onNodeWithText("Play").assertDoesNotExist()
+    }
+
+    @Test
+    fun a_waiting_tune_s_line_is_in_croatian() {
+        show(FluteUiState(incoming = waitingTune), locale = Locale("hr"))
+        compose.onNodeWithText("🎵 Dodirni knjigu za novu pjesmu").assertIsDisplayed()
+    }
+
+    @Test
+    fun every_book_takes_the_tap_while_a_tune_waits() {
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, incoming = waitingTune))
+        compose.onNodeWithContentDescription("Cookie, 3 notes").performClick()
+        compose.onNodeWithContentDescription("Cupcake, empty").performClick()
+        compose.onNodeWithContentDescription("Lollipop, open now").performClick()
+        assertEquals(listOf(1, 2, 0), placed)
+        assertEquals(emptyList<Int>(), chosenBooks)
+    }
+
+    @Test
+    fun back_gives_the_tune_up() {
+        show(FluteUiState(incoming = waitingTune))
+        back.press(compose)
+        assertEquals(1, incomingDrops)
+        assertEquals(emptyList<Int>(), placed)
+    }
+
+    @Test
+    fun each_refusal_has_its_line() {
+        show(FluteUiState(incoming = Opened.Refused(Refusal.NOT_A_TUNE)))
+        for ((reason, line) in refusalLines) {
+            state.value = state.value.copy(incoming = Opened.Refused(reason))
+            compose.onNodeWithText(line).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun each_refusal_has_its_line_in_croatian() {
+        show(FluteUiState(incoming = Opened.Refused(Refusal.NOT_A_TUNE)), locale = Locale("hr"))
+        for ((reason, line) in refusalLinesHr) {
+            state.value = state.value.copy(incoming = Opened.Refused(reason))
+            compose.onNodeWithText(line).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun after_a_refusal_a_tap_opens_that_book() {
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, incoming = Opened.Refused(Refusal.TOO_LONG)))
+        compose.onNodeWithContentDescription("Cookie, 3 notes").performClick()
+        assertEquals(listOf(1), chosenBooks)
+        assertEquals(1, incomingDrops)
+        assertEquals(emptyList<Int>(), placed)
+    }
+
+    @Test
+    fun the_shelf_at_rest_has_no_line() {
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie))
+        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
+        compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
+        (refusalLines.values + "🎵 Tap a book for the new tune").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+    }
+
+    /**
+     * A 360 x 640 dp phone leaves the tab about 470 dp (`the_shelf_fits_a_short_phone_without_scrolling`): in Croatian,
+     * at twice the text, each refusal stays whole on at most two lines, and the six books are in the tab with no scroll.
+     */
+    @Test
+    fun the_longest_line_is_whole_and_the_six_books_fit_the_smallest_phone() {
+        state = mutableStateOf(FluteUiState(books = threeNoteCookie, incoming = Opened.Refused(Refusal.NOT_A_TUNE)))
+        compose.setContent {
+            LocaleProvider(Locale("hr")) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                    Box(Modifier.size(360.dp, 470.dp)) {
+                        FluteContent(state = state.value, metronome = MetronomeUiState(), actions = FluteActions())
+                    }
+                }
+            }
+        }
+        val books = listOf("Lizalica, otvorena pjesmica", "Keks, 3 note", "Muffin, prazna pjesmica", "Krafna, prazna pjesmica", "Sladoled, prazna pjesmica", "Bombon, prazna pjesmica")
+        for ((reason, line) in refusalLinesHr) {
+            state.value = state.value.copy(incoming = Opened.Refused(reason))
+            val node = compose.onNodeWithText(line)
+            assertWhole("360 dp, hr, text 2, $reason", node, textScale = 2f)
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            assertTrue("$reason: ${layouts.single().lineCount} lines", layouts.single().lineCount <= 2)
+            for (book in books) {
+                val bounds = compose.onNodeWithContentDescription(book).getUnclippedBoundsInRoot()
+                assertTrue("$reason: $book at $bounds", bounds.top >= 0.dp && bounds.bottom <= 470.dp && bounds.left >= 0.dp && bounds.right <= 360.dp)
+            }
+        }
     }
 }
