@@ -23,9 +23,6 @@ enum class HoldLength(val duration: Duration) {
     WHOLE(Duration.WHOLE),
     ;
 
-    /** Whole quarter-note beats: none for a sixteenth or an eighth. */
-    val wholeBeats: Int get() = duration / Duration.QUARTER
-
     companion object {
         /**
          * The beats after the press at which a held key's note grows into the next length:

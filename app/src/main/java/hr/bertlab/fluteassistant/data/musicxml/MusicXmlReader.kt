@@ -35,8 +35,6 @@ object MusicXmlReader {
         throw MusicXmlException("not XML: ${e.message}", e)
     } catch (e: IOException) {
         throw MusicXmlException("not readable: ${e.message}", e)
-    } catch (e: MusicXmlException) {
-        throw e
     } catch (e: RuntimeException) {
         throw MusicXmlException("not readable: ${e.message}", e)
     }

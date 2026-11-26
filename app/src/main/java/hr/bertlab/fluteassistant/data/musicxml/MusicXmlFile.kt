@@ -62,7 +62,7 @@ object MusicXmlFile {
      * `.mxl` (a zip) or plain XML, never a name or a type. Nothing is written to storage.
      */
     fun read(stream: InputStream): FileReading = try {
-        val bytes = Limited(stream, MAX_BYTES.toLong()).readBytes()
+        val bytes = Counted(stream, MAX_BYTES.toLong()).readBytes()
         val xml = if (bytes.size >= ZIP.size && bytes.copyOf(ZIP.size).contentEquals(ZIP)) scoreOf(bytes) else bytes
         if (xml == null || usesForeignEntities(xml)) FileReading.Unreadable else readXml(xml)
     } catch (e: Exception) {
@@ -170,9 +170,10 @@ object MusicXmlFile {
     /** [measure] with no sign and no beam: what the file printed of them is not kept. */
     private fun unsigned(measure: Measure) = Measure(measure.notes.map { if (it is Pitched) it.copy(accidental = null, beams = emptyList()) else it })
 
-    /** [input], refusing to give more than [max] bytes: past them a read throws. */
-    private class Limited(input: InputStream, private val max: Long) : FilterInputStream(input) {
-        private var count = 0L
+    /** [input], counting the bytes taken from it ([count]) and refusing to give more than [max]: past them a read throws. */
+    internal class Counted(input: InputStream, private val max: Long = Long.MAX_VALUE) : FilterInputStream(input) {
+        var count = 0L
+            private set
 
         override fun read(): Int = super.read().also { if (it >= 0) counted(1) }
 

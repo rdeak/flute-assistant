@@ -12,6 +12,9 @@ import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
+/** Where the mark that draws step [index] stands among these; -1 when none does (a breath's index, one off the line, null). */
+fun List<LineMark>.indexOfStep(index: Int?): Int = indexOfFirst { it is LineMark.Step && it.index == index }
+
 /** What the tune line draws, left to right ([StaffLine.of]). */
 sealed interface LineMark {
     /**
@@ -58,7 +61,6 @@ class StaffLine(val marks: List<LineMark>, val beams: List<Beam>, val slurs: Lis
     companion object {
         fun of(score: Score): StaffLine {
             val items = score.line.items
-            val bar = Engraver.bar(score.time)
             val marks = mutableListOf<LineMark>()
             val beams = mutableListOf<Beam>()
             var beam: MutableList<BeamedPiece>? = null
@@ -105,8 +107,7 @@ class StaffLine(val marks: List<LineMark>, val beams: List<Beam>, val slurs: Lis
                         filled = Duration.ZERO
                     }
                     // A pickup's bar is full at the pickup's length (since stage 2), so it has its bar line too.
-                    val full = if (m == 0 && score.pickup > Duration.ZERO) score.pickup else bar
-                    val barEnds = k == measure.notes.lastIndex && (m < score.measures.lastIndex || measure.duration >= full)
+                    val barEnds = k == measure.notes.lastIndex && (m < score.measures.lastIndex || measure.duration >= score.fullAt(m))
                     if (closes && barEnds) marks += LineMark.BarLine
                     if (note.breath) marks += LineMark.Breath(index++)
                 }
@@ -136,7 +137,7 @@ class StaffLine(val marks: List<LineMark>, val beams: List<Beam>, val slurs: Lis
          * the note before it.
          */
         fun anchor(marks: List<LineMark>, items: List<LineItem>, litIndex: Int?): Int {
-            val lit = marks.indexOfFirst { it is LineMark.Step && it.index == litIndex }
+            val lit = marks.indexOfStep(litIndex)
             if (lit < 0) return marks.lastIndex
             for (i in lit - 1 downTo 0) {
                 val mark = marks[i]

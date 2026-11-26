@@ -58,7 +58,7 @@ class Line(val items: List<LineItem>, val startMeasure: List<Int>, val cuts: Lis
                         is Pitched -> {
                             val goesOn = before is Sounding && before.midi == note.pitch.midi && (note.tieStop || slurOpen)
                             if (goesOn) {
-                                items[items.lastIndex] = (before as Sounding).copy(duration = before.duration + note.value.duration)
+                                items[items.lastIndex] = before.copy(duration = before.duration + note.value.duration)
                             } else {
                                 items += Sounding(note.pitch, note.value.duration, slurred = slurOpen && before is Sounding)
                                 starts += measure
@@ -71,7 +71,7 @@ class Line(val items: List<LineItem>, val startMeasure: List<Int>, val cuts: Lis
                             slurOpen = false
                             val goesOn = before is Silence
                             if (goesOn) {
-                                items[items.lastIndex] = Silence((before as Silence).duration + note.value.duration)
+                                items[items.lastIndex] = Silence(before.duration + note.value.duration)
                             } else {
                                 items += Silence(note.value.duration)
                                 starts += measure

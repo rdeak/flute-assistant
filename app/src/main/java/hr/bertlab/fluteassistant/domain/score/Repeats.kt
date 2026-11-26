@@ -78,7 +78,7 @@ object Repeats {
             }
             at++
         }
-        return order.take(MAX_BARS + 1)
+        return order
     }
 
     /**

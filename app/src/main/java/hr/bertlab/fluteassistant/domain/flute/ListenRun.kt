@@ -797,7 +797,11 @@ class ListenRun(private val setup: Setup) {
     }
 
     /** The written length of the step at [index]: with the notes heard as one with it, all of theirs. */
-    private fun lengthAt(index: Int): Duration = (index..lastOf(index)).map(::ownLength).sum()
+    private fun lengthAt(index: Int): Duration {
+        var length = Duration.ZERO
+        for (step in index..lastOf(index)) length += ownLength(step)
+        return length
+    }
 
     /** The written length of the step at [index] alone. */
     private fun ownLength(index: Int): Duration = tune[index].duration

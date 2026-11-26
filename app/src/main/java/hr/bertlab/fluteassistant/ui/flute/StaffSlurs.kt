@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.SlurArc
-import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.HEAD_RY
@@ -65,25 +64,21 @@ internal fun stepPlaces(lineMarks: List<LineMark>, starts: List<Float>): Map<Int
 internal fun SlurLayer(
     tune: List<LineItem>,
     slurs: List<SlurArc>,
-    lineMarks: List<LineMark>,
+    places: Map<Int, StepPlace>,
     starts: List<Float>,
     listState: LazyListState,
     joinWaiting: Boolean,
     ink: StaffInk,
     selectedIndex: Int? = null,
 ) {
-    // A tie is one note (since 2026-11-26; drawn inside the one note its run is written as since 2026-11-25): only the
-    // slurs are arcs over the row.
-    val arcs = slurs
     // From the last note, or, with a step chosen (since 2026-11-24), from the note before it.
     val waitingFrom = ScoreWriter.joinFrom(tune, selectedIndex)?.takeIf { joinWaiting }
     val waitingOn = waitingFrom?.let { tune[it] as Sounding }
-    if (arcs.isEmpty() && waitingOn == null) return
+    if (slurs.isEmpty() && waitingOn == null) return
     val muted = FluteTheme.colors.mutedText
     // Built once per tune and look, not on every frame the row scrolls or the animal hops.
-    val drawings = remember(tune, slurs, lineMarks, starts, waitingFrom, ink.line, muted) {
-        val places = stepPlaces(lineMarks, starts)
-        arcs.flatMap { joinArc(it, tune, places, ink.line, muted) } +
+    val drawings = remember(tune, slurs, places, waitingFrom, ink.line, muted) {
+        slurs.flatMap { joinArc(it, tune, places, ink.line, muted) } +
             (waitingOn?.let { note -> places[waitingFrom]?.let { waitingArc(it, note, ink.line, muted) } } ?: emptyList())
     }
     RowLayer(starts, listState) {
@@ -161,15 +156,12 @@ internal fun slurFor(arc: SlurArc, tune: List<LineItem>, places: Map<Int, StepPl
     // Everything between the slur's two end heads it must pass under: the other heads, and the ties under them.
     val tieLow = StaffGeometry.TIE_LOW
     val clear = mutableListOf<Pair<Float, Float>>()
-    // Each mark between once: a tie run's steps share one place (since 2026-11-25), and its ties are inside it.
-    val seen = mutableSetOf<StepPlace>()
     for (index in arc.from..arc.to) {
         val note = tune[index] as Sounding
         val place = places[index] ?: continue
-        if (!seen.add(place)) continue
         val y = headY(note)
         place.heads.forEachIndexed { k, x ->
-            val end = (place == from && k == 0) || (place == to && k == place.heads.lastIndex)
+            val end = (index == arc.from && k == 0) || (index == arc.to && k == place.heads.lastIndex)
             if (!end) clear += x to y + StaffGeometry.HEAD_RY
         }
         place.heads.zipWithNext().forEach { (a, b) -> clear += (a + b) / 2 to y + tieLow }

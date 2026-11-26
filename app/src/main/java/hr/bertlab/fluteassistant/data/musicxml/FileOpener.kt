@@ -18,8 +18,6 @@ import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import java.io.FilterInputStream
-import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -53,7 +51,7 @@ class FileOpener @Inject constructor(
             var bytes = 0L
             val reading = try {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val counted = Counted(stream)
+                    val counted = MusicXmlFile.Counted(stream)
                     MusicXmlFile.read(counted).also { bytes = counted.count }
                 }
             } catch (e: Exception) {
@@ -90,15 +88,5 @@ class FileOpener @Inject constructor(
             "application/vnd.recordare.musicxml+xml", "application/vnd.recordare.musicxml", "application/octet-stream",
             "application/xml", "text/xml", "application/zip", "application/x-zip-compressed",
         )
-    }
-
-    /** [input], counting the bytes read from it. */
-    private class Counted(input: InputStream) : FilterInputStream(input) {
-        var count = 0L
-            private set
-
-        override fun read(): Int = super.read().also { if (it >= 0) count++ }
-
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int = super.read(buffer, offset, length).also { if (it > 0) count += it }
     }
 }

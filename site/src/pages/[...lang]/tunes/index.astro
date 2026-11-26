@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import Base from '../../../layouts/Base.astro';
 import { language, langPaths, APP_NAME, type Lang } from '../../../i18n';
 import { lettersFor } from '../../../data/alphabet';
-import { CHOICES, alphabetLayout, comboTokens, countText, filterCss, fits, listTunes } from '../../../data/library';
+import { CHOICES, alphabetLayout, comboTokens, countText, filterCss, fits, isTuneFile, listTunes } from '../../../data/library';
 import { entries } from '../../../data/tunes';
 
 export function getStaticPaths() {
@@ -27,7 +27,7 @@ const t = language(lang).strings.tunes;
 const folder = join(process.cwd(), 'public', 'musicxml');
 const files = readdirSync(folder).map((name) => ({
   name,
-  xml: name.startsWith('.') ? '' : readFileSync(join(folder, name), 'utf8'),
+  xml: isTuneFile(name) ? readFileSync(join(folder, name), 'utf8') : '',
 }));
 const { tunes, problems } = listTunes(files, entries, lang);
 if (problems.length > 0) {

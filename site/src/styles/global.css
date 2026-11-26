@@ -124,14 +124,20 @@ a {
   text-decoration-thickness: 2px;
 }
 
-:focus-visible {
+/* The focus ring; a filter pill's radio is hidden, so its label wears the ring for it. */
+:focus-visible,
+.pick-input:focus-visible + .pick {
   outline: 3px solid var(--listen);
   outline-offset: 3px;
+}
+
+:focus-visible {
   border-radius: 8px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :focus-visible {
+  :focus-visible,
+  .pick-input:focus-visible + .pick {
     outline-color: var(--sun);
   }
 }
@@ -1092,17 +1098,6 @@ section {
   background: var(--sun);
   border-color: var(--outline);
   color: #1f2440;
-}
-
-.pick-input:focus-visible + .pick {
-  outline: 3px solid var(--listen);
-  outline-offset: 3px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .pick-input:focus-visible + .pick {
-    outline-color: var(--sun);
-  }
 }
 
 /* After .pick, so it wins: Croatian's four length pills fit one row at 360 px. */

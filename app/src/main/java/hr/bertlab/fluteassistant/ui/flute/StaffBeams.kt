@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Path
 import hr.bertlab.fluteassistant.domain.engrave.Beam
 import hr.bertlab.fluteassistant.domain.engrave.BeamedPiece
-import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.score.BeamValue
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Sounding

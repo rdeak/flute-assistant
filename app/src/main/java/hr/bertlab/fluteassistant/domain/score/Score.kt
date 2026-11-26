@@ -33,7 +33,10 @@ data class Score(
      * Where the tune's first note stands in its bar: the bar less the [pickup], zero with none. The engraver writes the
      * first bar from here, and Play and Your turn count the clicks from here.
      */
-    val startAt: Duration get() = if (pickup > Duration.ZERO) time.click * time.beatsPerBar - pickup else Duration.ZERO
+    val startAt: Duration get() = if (pickup > Duration.ZERO) time.bar - pickup else Duration.ZERO
+
+    /** How long measure [index] is when full: the [pickup] for the first one under a pickup, else a bar. */
+    fun fullAt(index: Int): Duration = if (index == 0 && pickup > Duration.ZERO) pickup else time.bar
 
     /** What sounds, in order ([Line.of]): read once per score, and not part of its equality. */
     val line: Line by lazy { Line.of(this) }

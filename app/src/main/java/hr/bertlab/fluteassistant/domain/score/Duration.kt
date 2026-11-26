@@ -53,3 +53,6 @@ fun Iterable<Duration>.sum(): Duration = Duration(sumOf { it.divisions })
 
 /** How long one click of this bar lasts: a quarter in x/4, an eighth in x/8, a half in 2/2. */
 val TimeSignature.click: Duration get() = Duration(Duration.WHOLE.divisions / noteValue)
+
+/** How long a bar of this time signature is: a whole note for 4/4, a dotted half for 6/8. */
+val TimeSignature.bar: Duration get() = click * beatsPerBar

@@ -5,7 +5,6 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.StepPart
-import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
@@ -314,12 +313,21 @@ internal object StaffGeometry {
     const val SIGNATURE_FIGURE_HALF = 0.285f * SIGNATURE_SIZE
 
     /**
+     * The room a sign takes before a note's head (since 2026-11-16, sharps and flats): a step with a sign
+     * ([LineMark.Step.sign], ♯ ♭ or ♮) is this much wider, everything in it after the sign moved right by it, so the sign
+     * never touches the note before. The sign's centre stands [SIGN_X] left of its head's centre, [SIGN_HALF_WIDTH] either side.
+     */
+    const val ACCIDENTAL_ROOM = 10f
+    const val SIGN_X = 17f
+    const val SIGN_HALF_WIDTH = 5.5f
+
+    /**
      * The key signature (since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`, "The staff"): between the clef and
      * the time figures, as a book prints it, each sign [KEY_SIGN_ROOM] wide, a note's sign's room ([ACCIDENTAL_ROOM]).
      * The time figures and the notes' row stand right of it by its room ([keyRoom]); nothing else moves, and with no key
      * signature every number here stands.
      */
-    const val KEY_SIGN_ROOM = 10f // ACCIDENTAL_ROOM's, declared below
+    const val KEY_SIGN_ROOM = ACCIDENTAL_ROOM
 
     /** How much wider the staff's left part is for [key]'s signs: a sign's room each, 30 dp for three. */
     fun keyRoom(key: KeySignature): Float = key.letters.size * KEY_SIGN_ROOM
@@ -384,15 +392,6 @@ internal object StaffGeometry {
         is StepPart.Length -> slotWidth(part.length)
         LineMark.BarLine -> BAR_SLOT
     }
-
-    /**
-     * The room a sign takes before a note's head (since 2026-11-16, sharps and flats): a step with a sign
-     * ([LineMark.Step.sign], ♯ ♭ or ♮) is this much wider, everything in it after the sign moved right by it, so the sign
-     * never touches the note before. The sign's centre stands [SIGN_X] left of its head's centre, [SIGN_HALF_WIDTH] either side.
-     */
-    const val ACCIDENTAL_ROOM = 10f
-    const val SIGN_X = 17f
-    const val SIGN_HALF_WIDTH = 5.5f
 
     /**
      * How far under its head's centre a sign's ink reaches: the font's sharp at [SIGN_SHARE] hangs 15.03 under its line,

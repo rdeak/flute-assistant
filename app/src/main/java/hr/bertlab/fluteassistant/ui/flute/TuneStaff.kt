@@ -80,6 +80,7 @@ import androidx.compose.ui.zIndex
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.StaffLine
+import hr.bertlab.fluteassistant.domain.engrave.indexOfStep
 import hr.bertlab.fluteassistant.domain.flute.HeardAsOne
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Pitch
@@ -92,7 +93,6 @@ import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
-import hr.bertlab.fluteassistant.domain.score.sum
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.FLASH_DURATION_MS
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -442,7 +442,7 @@ private fun TuneMarks(
     val staffLine = remember(score) { StaffLine.of(score) }
     val lineMarks = staffLine.marks
     // The notes as the staff draws them: a tie is one (since 2026-11-25; one line item since 2026-11-26).
-    val notes = lineMarks.count { it is LineMark.Step && tune[it.index] is Sounding }
+    val notes = remember(tune) { tune.count { it is Sounding } }
     val description = pluralStringResource(R.plurals.flute_tune_line, notes, notes)
     val beams = staffLine.beams
     // Where each mark starts along the row, in dp at rest, from the end of the row's start padding.
@@ -452,7 +452,9 @@ private fun TuneMarks(
     // at any scale (the final review of 2026-11-25). The beams are laid out once per layout, and each step is handed its
     // stems' tops from one remembered map, so it still skips on the walking animal's hops.
     val itemStarts = remember(lineMarks, s, density.density) { StaffGeometry.itemStarts(lineMarks, s, density.density) }
-    val beamPlaces = remember(tune, lineMarks, itemStarts, beams) { beamPlaces(beams, tune, stepPlaces(lineMarks, itemStarts)) }
+    // Each step's heads and pills along the row: built once, for the beams and the slurs both.
+    val places = remember(lineMarks, itemStarts) { stepPlaces(lineMarks, itemStarts) }
+    val beamPlaces = remember(tune, places, beams) { beamPlaces(beams, tune, places) }
     val stemTops = remember(beamPlaces) { stemTops(beamPlaces) }
     // The last note before the lit step (so the note just played stays in view with its mark and
     // the lit step comes second), else the lit step, else the staff's end (a bar line, once a bar is full).
@@ -524,7 +526,6 @@ private fun TuneMarks(
                             chosen = mark.index == selectedIndex,
                             onTap = onStepTap?.let { tap -> { tap(mark.index) } },
                             stemTops = stemTops[mark.index] ?: emptyMap(),
-                            length = tune[mark.index].duration,
                         )
                     }
                     is LineMark.Breath -> BreathMark(
@@ -537,7 +538,7 @@ private fun TuneMarks(
                 }
             }
         }
-        SlurLayer(tune, staffLine.slurs, lineMarks, itemStarts, listState, joinWaiting, ink, selectedIndex)
+        SlurLayer(tune, staffLine.slurs, places, itemStarts, listState, joinWaiting, ink, selectedIndex)
         BeamLayer(beamPlaces, itemStarts, listState, ink)
         if (animal != null && animalX != null) WalkingAnimal(animal, animalX, starts, listState)
     }
@@ -559,7 +560,7 @@ private class LetGoPlace {
  */
 internal fun heldX(heldIndex: Int?, tune: List<LineItem>, lineMarks: List<LineMark>, starts: List<Float>): Float? {
     if (heldIndex == null || tune.getOrNull(heldIndex) == null) return null
-    val at = lineMarks.indexOfFirst { it is LineMark.Step && it.index == heldIndex }
+    val at = lineMarks.indexOfStep(heldIndex)
     if (at < 0) return null
     return starts[at] + StaffGeometry.layout(lineMarks[at] as LineMark.Step).heads.last()
 }
@@ -569,12 +570,10 @@ internal fun animalX(animal: StaffAnimal, tune: List<LineItem>, lineMarks: List<
     if (tune.getOrNull(animal.index) == null) return null
     // Listen to me walks a tie (or an octave slur) as one note: past its first note the animal goes on onto the next.
     val (index, at) = HeardAsOne.placeOf(tune, animal.index, animal.at)
-    val step = lineMarks.indexOfFirst { it is LineMark.Step && it.index == index }
+    val step = lineMarks.indexOfStep(index)
     if (step < 0) return null
     val mark = lineMarks[step] as LineMark.Step
-    // A tie run is one mark (since 2026-11-25): the steps before [index] in it come first.
-    val before = (mark.index until index).map { tune[it].duration }.sum()
-    return starts[step] + StaffGeometry.signRoom(mark) + StaffGeometry.beatX(mark.parts, before + at)
+    return starts[step] + StaffGeometry.signRoom(mark) + StaffGeometry.beatX(mark.parts, at)
 }
 
 /**
@@ -669,17 +668,16 @@ private fun StaffStep(
     chosen: Boolean = false,
     onTap: (() -> Unit)? = null,
     stemTops: Map<Int, Float> = emptyMap(),
-    length: Duration = item.duration,
 ) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
     val currentOnTap by rememberUpdatedState(onTap)
     val changeLabel = stringResource(R.string.flute_step_change)
     val name = when (item) {
-        is Sounding -> lengthWords(noteLabel(item.midi), length).let {
+        is Sounding -> lengthWords(noteLabel(item.midi), item.duration).let {
             if (item.slurred) stringResource(R.string.flute_note_joined, it) else it
         }
-        is Silence -> lengthWords(stringResource(R.string.flute_rest), length)
+        is Silence -> lengthWords(stringResource(R.string.flute_rest), item.duration)
         Breath -> stringResource(R.string.flute_breath_here)
     }
     val earned = when {

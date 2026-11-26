@@ -174,7 +174,7 @@ fun MainScreen(
     }
     // A file opened with the app was read (since stage 2): its tune or its refusal shows on the flute's shelf, so the flute
     // tab opens the way a tab opens another, and the credits and the language list close over it.
-    val incoming = fluteState.incoming != null
+    val incoming by remember { derivedStateOf { fluteState.incoming != null } }
     LaunchedEffect(incoming) {
         if (!incoming) return@LaunchedEffect
         barPanels.creditsOpen = false

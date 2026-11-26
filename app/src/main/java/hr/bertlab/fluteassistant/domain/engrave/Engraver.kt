@@ -20,6 +20,7 @@ import hr.bertlab.fluteassistant.domain.score.Rest
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.bar
 import hr.bertlab.fluteassistant.domain.score.click
 import hr.bertlab.fluteassistant.domain.score.sum
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
@@ -39,7 +40,7 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental
  */
 object Engraver {
     /** How long a bar of [time] is: a whole note for 4/4, a dotted half for 6/8. */
-    fun bar(time: TimeSignature): Duration = time.click * time.beatsPerBar
+    fun bar(time: TimeSignature): Duration = time.bar
 
     /**
      * Where each beat group of a bar of [time] starts, into the bar: every click in x/4 and 2/2 (a quarter, a half), and in
@@ -106,6 +107,7 @@ object Engraver {
     fun adopt(score: Score): Score {
         val bar = bar(score.time)
         val pickup = score.pickup.takeIf { it > Duration.ZERO && it < bar && score.measures.firstOrNull()?.duration == it } ?: Duration.ZERO
+        val adopted = Score(score.time, score.tempo, key = score.key, pickup = pickup)
         val notes = score.measures.flatMap { it.notes }
         val tieStart = notes.indices.map { i ->
             val note = notes[i]
@@ -153,17 +155,16 @@ object Engraver {
                 if (note is Pitched && begins[i]) note.copy(accidental = signFor(note.pitch, score.key, placeSigns)) else note
             }
             at += measure.notes.size
-            Measure(beamed(inBar, score.time, if (m == 0 && pickup > Duration.ZERO) bar - pickup else Duration.ZERO))
+            Measure(beamed(inBar, score.time, if (m == 0) adopted.startAt else Duration.ZERO))
         }
-        return Score(score.time, score.tempo, measures, score.key, pickup)
+        return adopted.copy(measures = measures)
     }
 
     /**
      * A silence [length] long that starts [from] into a bar of [time], written as the app writes rests (since stage 2: a
      * file's whole-bar rest and its `forward` in the line's voice); within one bar.
      */
-    fun rests(from: Duration, length: Duration, time: TimeSignature): List<NoteValue> =
-        piecesOf(from, length, beatStarts(time), bar(time), time.noteValue == 8)
+    fun rests(from: Duration, length: Duration, time: TimeSignature): List<NoteValue> = piecesOf(from, length, time)
 
     /**
      * [score] when it is regular, else the score its line writes ([write]) under its key signature and after its pickup:
@@ -177,15 +178,8 @@ object Engraver {
      * order over bar lines too, its sign on its first piece ([signFor], under [key]), a slur's start and stop on the first
      * piece of its first and last note, a breath on the last piece of the item before it, and the beams of each bar.
      */
-    fun measures(
-        items: List<LineItem>,
-        time: TimeSignature,
-        key: KeySignature = KeySignature.NONE,
-        startAt: Duration = Duration.ZERO,
-    ): List<Measure> {
-        val bar = Engraver.bar(time)
-        val starts = beatStarts(time)
-        val compound = time.noteValue == 8
+    private fun measures(items: List<LineItem>, time: TimeSignature, key: KeySignature, startAt: Duration): List<Measure> {
+        val bar = bar(time)
         val measures = mutableListOf<Measure>()
         var notes = mutableListOf<Note>()
         var position = startAt // into the current bar
@@ -206,7 +200,7 @@ object Engraver {
             var left = item.duration
             while (left > Duration.ZERO) {
                 val taken = minOf(left, bar - position)
-                val part = if (sound != null) notePieces(position, taken, time) else piecesOf(position, taken, starts, bar, compound)
+                val part = if (sound != null) notePieces(position, taken, time) else piecesOf(position, taken, time)
                 pieces += part
                 part.forEach { _ -> endsBar += false }
                 left -= taken
@@ -254,10 +248,9 @@ object Engraver {
         val bar = bar(score.time)
         if (score.pickup < Duration.ZERO || score.pickup >= bar) return false
         if (score.pickup > Duration.ZERO && score.measures.firstOrNull()?.duration != score.pickup) return false
-        fun full(measure: Int): Duration = if (measure == 0 && score.pickup > Duration.ZERO) score.pickup else bar
-        if (score.measures.dropLast(1).withIndex().any { (m, it) -> it.duration != full(m) }) return false
+        if (score.measures.dropLast(1).withIndex().any { (m, it) -> it.duration != score.fullAt(m) }) return false
         val last = score.measures.lastOrNull()
-        if (last != null && (last.notes.isEmpty() || last.duration > full(score.measures.lastIndex))) return false
+        if (last != null && (last.notes.isEmpty() || last.duration > score.fullAt(score.measures.lastIndex))) return false
         val notes = score.measures.flatMap { it.notes }
         for ((i, note) in notes.withIndex()) {
             if (note !is Pitched) continue
@@ -377,12 +370,9 @@ object Engraver {
      * on an "and". Rests are written as before: a book does not print a quarter rest on the "and".
      */
     private fun notePieces(from: Duration, length: Duration, time: TimeSignature): List<NoteValue> {
-        val bar = bar(time)
-        val starts = beatStarts(time)
-        val compound = time.noteValue == 8
         if (time.click == Duration.QUARTER) { // x/4
             val beat = Duration.QUARTER
-            val middle = Duration.SIXTEENTH * (bar / Duration.SIXTEENTH / 2)
+            val middle = Duration.SIXTEENTH * (bar(time) / Duration.SIXTEENTH / 2)
             val onTheAnd = from % beat == Duration.EIGHTH
             val runsPastMiddle = from < middle && from + length > middle
             if (onTheAnd && length == beat && !(time == TimeSignature.FOUR_FOUR && runsPastMiddle)) return listOf(NoteValue.QUARTER)
@@ -390,21 +380,24 @@ object Engraver {
             val standsOnBeatTwo = from > Duration.ZERO && from <= beat
             val wholeFromBeatTwo = from == beat && (length == NoteValue.HALF.duration || length == NoteValue.DOTTED_HALF.duration)
             if (time == TimeSignature.FOUR_FOUR && standsOnBeatTwo && runsPastMiddle && !wholeFromBeatTwo) {
-                return piecesOf(from, middle - from, starts, bar, compound) + piecesOf(middle, from + length - middle, starts, bar, compound)
+                return piecesOf(from, middle - from, time) + piecesOf(middle, from + length - middle, time)
             }
         }
-        return piecesOf(from, length, starts, bar, compound)
+        return piecesOf(from, length, time)
     }
 
     /**
-     * The pieces of a part [length] long starting [from] into a bar [bar] long whose beat groups start at [starts]. Off
-     * the eighths (on an odd sixteenth, since 2026-11-25): the longest values that fill up to the next
-     * quarter beat in x/4 and 2/2, or the next eighth in a [compound] (x/8) bar, so the book's inner pulse shows; then as
+     * The pieces of a part [length] long starting [from] into a bar of [time], whose beat groups start at
+     * [beatStarts]. Off the eighths (on an odd sixteenth, since 2026-11-25): the longest values that fill up to the next
+     * quarter beat in x/4 and 2/2, or the next eighth in a compound (x/8) bar, so the book's inner pulse shows; then as
      * below. Off a group's start: the longest values that fill up to the next one, or to the part's end if that comes
-     * first. On one: the longest value that fits, and in a [compound] bar only one that ends inside its group or on a
+     * first. On one: the longest value that fits, and in a compound bar only one that ends inside its group or on a
      * later group's start, the bar's end counting as one.
      */
-    private fun piecesOf(from: Duration, length: Duration, starts: List<Duration>, bar: Duration, compound: Boolean): List<NoteValue> {
+    private fun piecesOf(from: Duration, length: Duration, time: TimeSignature): List<NoteValue> {
+        val starts = beatStarts(time)
+        val bar = bar(time)
+        val compound = time.noteValue == 8
         val pieces = mutableListOf<NoteValue>()
         val end = from + length
         var position = from

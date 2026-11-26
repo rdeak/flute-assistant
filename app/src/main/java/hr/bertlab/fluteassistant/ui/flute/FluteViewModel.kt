@@ -203,18 +203,11 @@ class FluteViewModel @Inject constructor(
         clearStage(reason = "file")
         val open = _state.value.openBook
         // The open book as the child sees it now, not as it was last stored (the final review, M7).
-        val replaced = !(if (index == open) scoreNow() else _state.value.books[index].score).isEmpty
+        val replaced = !_state.value.shelf[index].isEmpty
         val shelf = _state.value.books.toMutableList()
-        if (index != open) {
-            // The book left keeps the metronome's beat as it is now, as [openBook] saves it.
-            onBeat(metronome.config.value.timeSignature)
-            val leaving = scoreNow()
-            books.save(open, leaving)
-            shelf[open] = Book(leaving)
-            settings.saveOpenBook(index)
-        }
+        if (index != open) shelf[open] = Book(leaveOpenBook(next = index))
         writer.open(tune)
-        metronome.update { it.withBpm(TempoBand.clamp(tune.tempo)).copy(timeSignature = tune.time) }
+        takePulseOf(tune)
         books.save(index, tune)
         shelf[index] = Book(tune)
         inbox.clear()
@@ -502,17 +495,10 @@ class FluteViewModel @Inject constructor(
             return
         }
         clearStage(reason = "book") // before the tune is read: a held note is part of the book left
-        // The book left keeps the metronome's beat as it is now, even before its change has reached [onBeat].
-        onBeat(metronome.config.value.timeSignature)
-        val leaving = scoreNow()
-        books.save(open, leaving)
-        settings.saveOpenBook(index)
+        val leaving = leaveOpenBook(next = index)
         val target = _state.value.books[index].score
         writer.open(target)
-        val pulse = if (target.isEmpty) null else {
-            Pulse(TempoBand.clamp(target.tempo), target.time)
-        }
-        if (pulse != null) metronome.update { it.withBpm(pulse.bpm).copy(timeSignature = pulse.timeSignature) }
+        val pulse = if (target.isEmpty) null else takePulseOf(target)
         // An empty book has no beat of its own: it takes the metronome's, as the child writes in it.
         writer.retime(metronome.config.value.timeSignature)
         _state.update { s ->
@@ -531,6 +517,26 @@ class FluteViewModel @Inject constructor(
             "notes" to target.line.items.size,
             *pulse.fields(),
         )
+    }
+
+    /**
+     * The open book is left for book [next] ([openBook], and a file's tune placed in another book): it is saved as the
+     * child sees it now, with the metronome's speed and its beat as it is now, even before the beat's change has reached
+     * [onBeat], and [next] is the book that opens with the app. Gives the tune it was saved with.
+     */
+    private fun leaveOpenBook(next: Int): Score {
+        onBeat(metronome.config.value.timeSignature)
+        val leaving = scoreNow()
+        books.save(_state.value.openBook, leaving)
+        settings.saveOpenBook(next)
+        return leaving
+    }
+
+    /** The metronome takes [score]'s speed, brought onto the ring's range, and its beat: the pulse it gives. */
+    private fun takePulseOf(score: Score): Pulse {
+        val pulse = Pulse(TempoBand.clamp(score.tempo), score.time)
+        metronome.update { it.withBpm(pulse.bpm).copy(timeSignature = pulse.timeSignature) }
+        return pulse
     }
 
     /**
