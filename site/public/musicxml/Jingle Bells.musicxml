@@ -23,8 +23,10 @@
   </defaults>
   <part-list>
     <score-part id="P03d3d79a1c0e0d4575064ffa483ee71e">
-      <part-name>Fife</part-name>
-      <part-abbreviation>Fi.</part-abbreviation>
+      <part-name>Flute</part-name>
+      <part-abbreviation>Fl.</part-abbreviation>
+      <score-instrument id="P03d3d79a1c0e0d4575064ffa483ee71e-I1"><instrument-name>Flute</instrument-name><instrument-sound>wind.flutes.flute</instrument-sound></score-instrument>
+      <midi-instrument id="P03d3d79a1c0e0d4575064ffa483ee71e-I1"><midi-channel>1</midi-channel><midi-program>74</midi-program></midi-instrument>
     </score-part>
   </part-list>
   <!--=========================== Part 1 ===========================-->
