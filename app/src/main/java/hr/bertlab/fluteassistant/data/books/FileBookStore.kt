@@ -39,7 +39,9 @@ import javax.inject.Singleton
  * The first load converts what older builds kept in the settings ([LegacyBooks]): each book that is not empty and has no
  * file yet is written, and each book's old key goes once its file is there (since the final review of 2026-11-26: book
  * by book, so a book wiped after its conversion stays wiped); a book whose write failed keeps its key, so the next load
- * tries again, and shows its tune all the same, so what the child writes into it starts from it. A conversion never
+ * tries again, and shows its tune all the same, so what the child writes into it starts from it. That key goes with the
+ * first save of the book the disk takes, its file written or, for a wipe, gone (since the review of 2026-11-27: an
+ * empty save left the key, and the next start wrote the wiped tune back). A conversion never
  * writes an old tune over a file already there. A file that cannot be read is an empty book, left where it is until
  * that book is written to, an empty save being no write; the other five are not affected.
  */
@@ -64,6 +66,12 @@ class FileBookStore @Inject constructor(
      */
     private val written = arrayOfNulls<Score>(Songbook.SIZE)
 
+    /**
+     * The books whose conversion failed at the last load, their old keys still stored (touched on [disk] only): the
+     * first save of one that the disk takes removes its key ([settled]).
+     */
+    private val unconverted = mutableSetOf<Int>()
+
     override suspend fun loadScores(): List<Score> = withContext(disk) {
         val failed = convert()
         List(Songbook.SIZE) { failed[it] ?: read(it) }
@@ -84,6 +92,7 @@ class FileBookStore @Inject constructor(
         var books = 0
         val failed = mutableMapOf<Int, Score>()
         val done = mutableSetOf<Int>()
+        unconverted.clear() // this load's own writes are counted here
         scores.forEachIndexed { index, score ->
             when {
                 score.isEmpty || file(index).isFile -> done += index
@@ -94,11 +103,24 @@ class FileBookStore @Inject constructor(
                 else -> failed[index] = score
             }
         }
-        // With no shelf stored the old single tune is book 0: it goes with book 0, and book 0 is opened in that edit.
-        val tune = open != null || 0 in done
-        settings.clearStoredTunes(done, tune, openBook = if (open == null && 0 in done) 0 else null)
+        clearOldKeys(done, open)
+        unconverted += failed.keys
         logger.i(LogTags.FLUTE, "flute.books_converted", "books" to books, "failed" to failed.size)
         return failed
+    }
+
+    /**
+     * Removes the old keys of [books], each on the disk the new way or with nothing to write, [open] being the open
+     * book as stored. With no shelf stored the old single tune is book 0: it goes with book 0, and book 0 is opened in
+     * that edit; once a shelf is stored it is ignored, and goes.
+     */
+    private fun clearOldKeys(books: Set<Int>, open: Int?) {
+        settings.clearStoredTunes(books, tune = open != null || 0 in books, openBook = if (open == null && 0 in books) 0 else null)
+    }
+
+    /** The disk holds book [index] as it was last saved, its file written or gone: an old key it still had goes. */
+    private fun settled(index: Int) {
+        if (unconverted.remove(index)) clearOldKeys(setOf(index), settings.loadOpenBook())
     }
 
     /** Book [index]'s score; an empty one when it has no file or one that cannot be read (logged, and left in place). */
@@ -127,7 +149,10 @@ class FileBookStore @Inject constructor(
             if (index in unreadable) return true // not the child's: left in place until the book is written to
             written[index] = null
             atomic.delete()
-            if (!file.exists()) return true
+            if (!file.exists()) {
+                settled(index)
+                return true
+            }
             logger.w(LogTags.FLUTE, "flute.book_save_failed", "book" to index, error = IOException("$file was not removed"))
             return false
         }
@@ -143,6 +168,7 @@ class FileBookStore @Inject constructor(
             out = null
             if (!file.isFile || file.length() != bytes.size.toLong()) throw IOException("$file was not written")
             written[index] = score
+            settled(index)
             true
         } catch (e: IOException) {
             out?.let(atomic::failWrite)

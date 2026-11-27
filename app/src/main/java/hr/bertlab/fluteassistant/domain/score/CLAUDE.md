@@ -26,7 +26,8 @@ What must not be broken:
   pickup falls on the next bar's one. A score with neither is the score of before, to the byte and the millisecond.
 - **Repeats are written out, never kept** (`Repeats`, since stage 2): `Repeats.order` walks a file's bars as a player
   reads them (repeat signs, numbered endings, D.C. al Fine; null for D.S., segno or coda), and `laidOut` joins the bar
-  before a repeat and the pickup it goes back to into one bar. A walk is cut at `MAX_BARS` + 1, so no file loops it;
+  before a repeat and the pickup it goes back to into one bar (its `joined` hands the second of the two over with
+  where it now begins in the bar, so the file reader can split its own rests from there). A walk is cut at `MAX_BARS` + 1, so no file loops it;
   an ending of several bars is one passage until its repeat sign (`RepeatsTest`, the Fife Book's Birdie Song).
 - Tests write tunes with `TestLines.kt` (`androidTest/.../domain/score`, compiled into the JVM tests too): `n(midi,
   sixteenths)`, `s(sixteenths)`, `score(...)` (with a `key` and a `pickup` since stage 2), `randomScore`, and `Duration.sixteenths` for an expected number.

@@ -290,11 +290,14 @@ as the height leaves little choice. The numbers come from `SidewaysGeometry`, wh
   it; Yes low on the right, Settings at the top of the column, and the flute's Your turn adds its quiet Not
   now under Settings (it has no emoji). **Settings shows only once the phone will not ask again** (2026-11-10):
   it is the one button in the app that leaves it, and until then a child met it on the tuner's very first
-  opening. The card takes `onOpenSettings` as null until then; the screens' `rememberMicrophonePermission` (`ui/common`, shared by both since 2026-11-23) asks
-  `shouldShowRequestPermissionRationale` after a no and tells the view model (`TunerViewModel.onPermissionAnswer`,
+  opening. The card takes `onOpenSettings` as null until then; the screens' `rememberMicrophonePermission` (`ui/common`, shared by both since 2026-11-23) works
+  out after a no whether the phone will ask again (`phoneAsksAgain`) and tells the view model (`TunerViewModel.onPermissionAnswer`,
   `FluteViewModel.onMicResult`), which keeps `micBlocked` in its state, so it survives a tab switch; a grant ends it.
-  After the app restarts the pill is back at the first "Yes" the phone refuses to ask for. A question dismissed
-  without an answer counts as blocked too (the phone gives the same answers), which only shows the pill early.
+  After the app restarts the pill is back at the first "Yes" the phone refuses to ask for. A question put away
+  without an answer (a tap beside it, Back) is not a block since the review of 2026-11-27: the phone gives the same
+  answers for it as for a block (`shouldShowRequestPermissionRationale` false before and after), so the time
+  decides, a no within `UNSEEN_MS` (400 ms, a guess not yet measured on a phone) being the phone's own
+  (`MicrophonePermissionTest`).
 
 ## The microphone in split screen
 

@@ -41,7 +41,11 @@ What must not be broken:
   unreadable (Android's parser would read it as nothing). `score-timewise` is not a tune.
 - **What is read**: the first part's first staff and the first voice met there (a note with no `voice` is voice 1), a
   chord's highest note, a cue's time but not its note, a whole-bar rest (as long as its bar, or as its own duration in
-  a shorter one) and a `forward` as the app writes rests; empty bars at the start and the end are not kept. Repeats, endings and D.C. al Fine are written out
+  a shorter one) and a `forward` as the app writes rests, split from where the measure stands in its bar: the parser
+  writes them as if the measure began its bar and notes them down (`MadeSilence`), and `MusicXmlFile`, which alone
+  knows the laid-out tune, writes them again in a pickup (it stands at its bar's end) and in a measure joined to the one
+  before it (`MusicXmlParser.placed`, the review of 2026-11-27: a pickup's three eighths of rest were one dotted
+  quarter). A rest the file itself wrote keeps its value. Empty bars at the start and the end are not kept. Repeats, endings and D.C. al Fine are written out
   (`domain/score/Repeats`); D.S., segno and coda are not written yet. Nothing from a file is ever shown as words or
   logged: no title, no name, no lyric.
 - **The way in** (`FileOpener`, `MainActivity`, `ViewIntent`, the manifest): a file picked with the credits' 📂 Open a

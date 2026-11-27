@@ -224,6 +224,54 @@ class FileBookStoreTest {
         assertEquals(listOf(n(64, 8)), scores[3].line.items)
     }
 
+    /**
+     * A book whose conversion failed keeps its old key, so the next start can try again; once the child wipes that book
+     * the key goes with it (the review of 2026-11-27: an empty save left it, and the next start wrote the old tune back).
+     */
+    @Test
+    fun a_book_whose_conversion_failed_stays_wiped_once_it_is_wiped() = runTest {
+        assertTrue(raw.edit().putInt("open_book", 3).putString("book_3", "80;THREE_FOUR;64:4").commit())
+        assertTrue(File(file(3), "in-the-way").let { it.parentFile!!.mkdirs() && it.createNewFile() })
+        val store = store()
+        assertEquals(listOf(n(64, 8)), store.loadScores()[3].line.items)
+        assertTrue(file(3).deleteRecursively()) // the disk has room again
+        store.save(3, Score()) // the child erases every note
+        advanceUntilIdle()
+        assertEquals(Score(), store().loadScores()[3]) // the next start
+        assertTrue(settings.value.loadStoredTunes().isEmpty)
+    }
+
+    /** The same book written to and then wiped before the next start: its file is there, so its old key goes at once. */
+    @Test
+    fun a_book_whose_conversion_failed_loses_its_old_key_once_it_is_written() = runTest {
+        assertTrue(raw.edit().putInt("open_book", 3).putString("book_3", "80;THREE_FOUR;64:4").commit())
+        assertTrue(File(file(3), "in-the-way").let { it.parentFile!!.mkdirs() && it.createNewFile() })
+        val store = store()
+        store.loadScores()
+        assertTrue(file(3).deleteRecursively())
+        store.save(3, score(n(64, 8), n(65, 4), time = TimeSignature.THREE_FOUR, tempo = 80))
+        advanceUntilIdle()
+        assertTrue("its file is there: the old key goes", settings.value.loadStoredTunes().isEmpty)
+        store.save(3, Score())
+        advanceUntilIdle()
+        assertEquals(Score(), store().loadScores()[3])
+    }
+
+    /** The oldest builds' single tune, book 0 with no shelf stored, goes the same way, and the shelf counts as stored. */
+    @Test
+    fun the_oldest_builds_single_tune_stays_wiped_once_its_book_is_wiped() = runTest {
+        assertTrue(raw.edit().putString("tune", "60:2,62:2").commit())
+        assertTrue(File(file(0), "in-the-way").let { it.parentFile!!.mkdirs() && it.createNewFile() })
+        val store = store()
+        assertEquals(listOf(n(60, 4), n(62, 4)), store.loadScores()[0].line.items)
+        assertTrue(file(0).deleteRecursively())
+        store.save(0, Score())
+        advanceUntilIdle()
+        assertEquals(Score(), store().loadScores()[0])
+        assertTrue(settings.value.loadStoredTunes().isEmpty)
+        assertEquals(0, settings.value.loadOpenBook())
+    }
+
     /** A file whose numbers are not numbers (the final review: `NaN` crashed every start) loads, and so do the others. */
     @Test
     fun a_book_with_a_number_that_is_not_one_loads_and_so_do_the_others() = runTest {

@@ -28,4 +28,5 @@ What must not be broken:
   their values; a tie stays only onto the next note at its pitch with no breath; a note is slurred when a slur was open
   and the note before is another pitch with no breath (a rest ends a slur); the slur marks, signs and beams are then
   the app's; breath marks stay; a pickup stays only when it is the first bar's length and shorter than a bar.
-  `rests` writes a silence as the app writes rests (a file's whole-bar rest, a `forward`).
+  `rests` writes a silence as the app writes rests (a file's whole-bar rest, a `forward`), from where it stands in its
+  bar, which the caller must know: a pickup's measure begins `Score.startAt` into the bar (`data/musicxml/CLAUDE.md`).

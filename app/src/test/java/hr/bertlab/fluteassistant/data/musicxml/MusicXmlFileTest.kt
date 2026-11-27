@@ -268,6 +268,45 @@ class MusicXmlFileTest {
         assertEquals(listOf(s(4), n(67, 4), n(69, 4), n(71, 4)), read.score.line.items)
     }
 
+    /** A 4/4 file's first measure [content], marked as the pickup, before a bar of four quarter Gs and [more] measures. */
+    private fun withPickup(content: String, more: String = ""): String = plain(quarter("G").repeat(4), more = more).replace(
+        "<measure number=\"1\">",
+        "<measure number=\"0\" implicit=\"yes\"><attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>$content</measure><measure number=\"1\">",
+    )
+
+    private fun tune(xml: String) = (OpenedFile.check(MusicXmlFile.read(stream(xml))) as Opened.Tune).score
+
+    private val fourGs = arrayOf(n(67, 4), n(67, 4), n(67, 4), n(67, 4))
+
+    /**
+     * A pickup stands at its bar's end, and a silence the reader writes into it is split from there, as the app writes
+     * rests (the review of 2026-11-27): three eighths before a 4/4 bar are an eighth and a quarter, so beat 4 shows;
+     * split from the bar's start they were one dotted quarter, until the bar was next written again.
+     */
+    @Test
+    fun `a whole-bar rest in the pickup's bar is written from the pickup's place`() {
+        val tune = tune(withPickup("<note><rest measure=\"yes\"/><duration>6</duration><voice>1</voice></note>"))
+        assertEquals(Duration(6), tune.pickup)
+        assertEquals(score(s(6), *fourGs, pickup = Duration(6)).measures, tune.measures)
+    }
+
+    @Test
+    fun `a forward in the pickup's bar is written from the pickup's place`() {
+        val eighth = "<note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>eighth</type></note>"
+        val tune = tune(withPickup("<forward><duration>4</duration><voice>1</voice></forward>$eighth"))
+        assertEquals(score(s(4), n(67, 2), *fourGs, pickup = Duration(6)).measures, tune.measures)
+    }
+
+    /** The pickup played again after the short bar before a repeat sign stands where that bar ends: the same place. */
+    @Test
+    fun `the pickup's silence is written from its place when a repeat plays it again`() {
+        val eighth = "<note><pitch><step>A</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>eighth</type></note>"
+        val last = """<measure number="2">${quarter("A")}${quarter("A")}$eighth<barline location="right"><repeat direction="backward"/></barline></measure>"""
+        val tune = tune(withPickup("<note><rest measure=\"yes\"/><duration>6</duration><voice>1</voice></note>", more = last))
+        val once = arrayOf(s(6), *fourGs, n(69, 4), n(69, 4), n(69, 2))
+        assertEquals(score(*once, *once, pickup = Duration(6)).measures, tune.measures)
+    }
+
     /** A first measure with nothing in it (only its attributes, M4) is not kept: the tune starts with its first notes. */
     @Test
     fun `an empty first measure is not kept`() {

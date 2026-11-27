@@ -117,3 +117,52 @@ test('skips cue notes', () => {
   assert.equal(f.notes, 1);
   assert.equal(f.span, 0);
 });
+
+test('a character reference no character has stays as written', () => {
+  const xml = oneG().replace('<part-list>', '<work><work-title>A &#x110000; B &#1114112; C &#x41;</work-title></work><part-list>');
+  assert.equal(readTuneFacts(xml).title, 'A &#x110000; B &#1114112; C A');
+});
+
+// The Length filter rates a tune by the notes a child plays, which is what the app writes into a book: repeats in full
+// and a tied note once (the review of 2026-11-27: London's Burning, 28 written notes all repeated, was listed as short).
+
+const repeatStart = '<barline location="left"><repeat direction="forward"/></barline>';
+const repeatEnd = (times = '') => `<barline location="right"><repeat direction="backward"${times}/></barline>`;
+const words = (text: string) => `<direction><direction-type><words>${text}</words></direction-type></direction>`;
+const bars = (...contents: string[]) => score([contents.map((c, i) => measure((i === 0 ? attributes() : '') + c, `number="${i + 1}"`)).join('')]);
+
+test('a repeated passage is counted as often as it is played', () => {
+  assert.equal(readTuneFacts(bars(note('G', 4).repeat(4), note('A', 4).repeat(3) + repeatEnd())).notes, 14);
+  assert.equal(readTuneFacts(bars(note('G', 4).repeat(4), repeatStart + note('A', 4).repeat(3) + repeatEnd())).notes, 4 + 6);
+  assert.equal(readTuneFacts(bars(note('G', 4).repeat(4), repeatStart + note('A', 4).repeat(3) + repeatEnd(' times="3"'))).notes, 4 + 9);
+});
+
+test('an ending is counted on the passes it is played', () => {
+  const first = '<barline location="left"><ending number="1" type="start"/></barline>' + note('B', 4).repeat(2) +
+    '<barline location="right"><ending number="1" type="stop"/><repeat direction="backward"/></barline>';
+  const second = '<barline location="left"><ending number="2" type="start"/></barline>' + note('C', 5) +
+    '<barline location="right"><ending number="2" type="discontinue"/></barline>';
+  assert.equal(readTuneFacts(bars(note('G', 4).repeat(4), first, second, note('D', 5))).notes, 4 + 2 + 4 + 1 + 1);
+});
+
+test('D.C. al Fine goes back to the start and stops at Fine', () => {
+  const xml = bars(note('G', 4).repeat(4) + words('fine'), note('A', 4).repeat(3) + words('Da Capo al fine'));
+  assert.equal(readTuneFacts(xml).notes, 4 + 3 + 4);
+  const sound = bars(note('G', 4).repeat(4) + '<sound fine="yes"/>', note('A', 4).repeat(3) + '<sound dacapo="yes"/>');
+  assert.equal(readTuneFacts(sound).notes, 4 + 3 + 4);
+});
+
+test('a jump the app does not take is read straight through', () => {
+  assert.equal(readTuneFacts(bars(note('G', 4).repeat(4) + repeatEnd(), note('A', 4) + words('D.S. al Coda'))).notes, 5);
+  assert.equal(readTuneFacts(bars(note('G', 4).repeat(4) + repeatEnd() + '<direction><direction-type><segno/></direction-type></direction>')).notes, 4);
+});
+
+test('a tied-on note is the same note going on', () => {
+  const tied = note('G', 4, 'quarter', '<tie type="start"/>') + note('G', 4, 'quarter', '<tie type="stop"/><tie type="start"/>') + note('G', 4, 'quarter', '<tie type="stop"/>');
+  assert.equal(readTuneFacts(bars(tied + note('A', 4))).notes, 2);
+});
+
+test('a bar with nothing in it holds no note', () => {
+  const xml = score([measure(attributes() + note('G', 4)) + '<measure number="2"/>' + measure(note('A', 4), 'number="3"')]);
+  assert.equal(readTuneFacts(xml).notes, 2);
+});

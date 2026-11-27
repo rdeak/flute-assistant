@@ -222,7 +222,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   A screen reader hears the key first, "Key signature: 2 sharps" (`flute_key_sharps` / `flute_key_flats`).
 - **A tune from a file waits on the shelf** (since stage 2; `SONGBOOK.md`, "A tune that waits"): one line over the
   books, a tap on a book places it over what the book held, and Back, the tab left or a language switch let it go.
-  Nothing from a file is ever shown as words or logged.
+  Nothing from a file is ever shown as words or logged. Nothing starts under the shelf: the phone's yes to the
+  microphone can come after a slow file was read, and `startListening` does nothing while one waits (2026-11-27).
 - Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment (the book files' three,
   `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`; a file's
   `flute.file_open` and `flute.file_refused` in `data/musicxml/FileOpener`), and with what each means in `DESIGN.md`

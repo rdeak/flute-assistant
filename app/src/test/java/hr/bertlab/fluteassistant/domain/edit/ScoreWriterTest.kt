@@ -241,6 +241,75 @@ class ScoreWriterTest {
         assertEquals(KeySignature(-1) to Duration.ZERO, w.score.key to w.score.pickup)
     }
 
+    // ---- A key held on a chosen step of a tune hardly longer than its pickup (the review of 2026-11-27): a key goes
+    // down as a sixteenth, and that moment's short line must not shorten the pickup for good ----
+
+    @Test
+    fun `a key held in place of the pickup's one note keeps the pickup`() {
+        val w = ScoreWriter(score(n(64, 4), pickup = Duration.QUARTER)) // E, the quarter before the first bar line
+        w.select(0)
+        w.press(3, 0) // F, a sixteenth as it goes down
+        w.release(quarter)
+        assertEquals(score(n(65, 4), pickup = Duration.QUARTER), w.score)
+    }
+
+    @Test
+    fun `while that key is held the pickup is as long as the line, up to what it was`() {
+        val w = ScoreWriter(score(n(64, 4), pickup = Duration.QUARTER))
+        w.select(0)
+        w.press(3, 0)
+        assertEquals(score(n(65, 1), pickup = Duration.QUARTER), w.score)
+        w.grow(EIGHTH)
+        assertEquals(score(n(65, 2), pickup = Duration.QUARTER), w.score)
+        w.grow(HALF)
+        assertEquals("past the pickup it runs over the bar line", score(n(65, 8), pickup = Duration.QUARTER), w.score)
+    }
+
+    @Test
+    fun `with a short note after it the pickup comes back too`() {
+        val w = ScoreWriter(score(n(64, 4), n(67, 2), pickup = Duration.QUARTER))
+        w.select(0)
+        w.press(3, 0) // a sixteenth and an eighth: for a moment the line ends inside the pickup
+        w.release(quarter)
+        assertEquals(score(n(65, 4), n(67, 2), pickup = Duration.QUARTER), w.score)
+    }
+
+    /** What the hold made is what counts: a tune that ends inside its pickup has as pickup what it holds (`Engraver.write`). */
+    @Test
+    fun `a quick tap in the pickup's place leaves the pickup as short as the tune`() {
+        val w = ScoreWriter(score(n(64, 4), pickup = Duration.QUARTER))
+        w.select(0)
+        w.press(3, 0)
+        w.release(hold(SIXTEENTH))
+        assertEquals(Duration.SIXTEENTH, w.score.pickup)
+        assertEquals(listOf(note(65, SIXTEENTH)), w.tune)
+    }
+
+    @Test
+    fun `a bounce of that key goes on under the pickup the hold began with`() {
+        val w = ScoreWriter(score(n(64, 4), pickup = Duration.QUARTER))
+        w.select(0)
+        w.press(3, 0)
+        w.release(20) // the touch screen split the hold: a sixteenth for a moment
+        w.press(3, 40)
+        w.release(quarter)
+        assertEquals(score(n(65, 4), pickup = Duration.QUARTER), w.score)
+    }
+
+    @Test
+    fun `the rest key going on after a new beat does not bring a dropped pickup back`() {
+        val w = ScoreWriter(score(n(62, 8), pickup = Duration.HALF))
+        w.press(null, 0)
+        w.release(quarter)
+        w.retime(TimeSignature.TWO_FOUR) // a half is a whole bar now: no pickup
+        w.retime(TimeSignature.FOUR_FOUR)
+        assertEquals(Duration.ZERO, w.score.pickup)
+        w.press(null, 5_000) // goes on with its rest, however long the pause
+        w.release(5_000 + quarter)
+        assertEquals(Duration.ZERO, w.score.pickup)
+        assertEquals("it went on: one rest, longer", 2, w.tune.size)
+    }
+
     // ---- The join key (2026-11-16): ⌒ joins the next note to the last one, one tap per pair ----
 
     @Test

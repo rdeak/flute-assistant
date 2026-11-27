@@ -10,7 +10,9 @@ What must not be broken:
   `book_5`; `tune` with book 0 when no shelf was stored) goes once its file is there, book by book (since the final
   review of 2026-11-26), so a conversion cut short runs again for the rest and a book wiped after its conversion stays
   wiped. A book whose write failed keeps its key and shows its converted tune all the same, so what the child writes
-  into it starts from that tune: a tune never stored the new way is never lost.
+  into it starts from that tune: a tune never stored the new way is never lost. Its key goes with the first save of that
+  book the disk takes, a file written or, for a wipe, the file gone (`settled`, the review of 2026-11-27): a wipe used to
+  leave the key, and the next start converted the wiped tune back.
 - A write lands whole or not at all (`AtomicFile`), and counts only when the file on disk is the bytes written; a failure
   is logged (`flute.book_save_failed`) and the old file stays. An empty book has no file. A save of the tune the store
   last wrote to that book writes nothing (a quick tap saves at the press and at the release); a wipe, a failed write

@@ -14,5 +14,10 @@ What must not be broken:
   lengths, the sixteenth/eighth line at 174 ms. A tie press or the rest key beside a silence makes that item longer
   (`Held.base` plus the hold); it never adds a second step.
 - The cap counts line items (`MAX_ITEMS`, 200): a tie is one.
+- **A hold is written under the pickup the tune had when its key went down** (`pickupAtPress`, the review of
+  2026-11-27): a key pressed on a chosen step begins as a sixteenth, and in a tune hardly longer than its pickup that
+  moment's line ends inside the pickup's bar. The pickup is as long as the line only while it is that short and is back
+  as the hold grows; what the hold has made at the release decides (a quick tap does leave a shorter pickup,
+  `../engrave/CLAUDE.md`). A bounce of the key is the same hold; a new beat (`retime`) sets it afresh.
 - Which key drops a waiting ⌒ or ♯♭ is the writer's rule, and it says what it dropped (`Dropped`); the view model only
   shows and logs it.

@@ -67,7 +67,10 @@ To add a tune:
 The level (`src/data/tune-facts.ts`): one point each for eighth notes, dotted notes, ties, a key
 signature, a pickup, a repeat or an ending, a range wider than a fifth, wider than an octave, and 6/8,
 9/8, 12/8 or 2/2 time; two for sixteenths. 0–1 points is ♪, 2–4 ♪♪, 5 or more ♪♪♪. The length counts
-the notes of the first part as written: up to 30 short, up to 55 medium, more long.
+the notes of the first part as a child plays them, which is what the app writes into a book: repeats, endings and
+D.C. al Fine written out and a tied note once (since 2026-11-27; as written before, which listed London's Burning,
+28 notes all repeated, as short): up to 30 short, up to 55 medium, more long. `tune-facts.ts` walks the repeats as
+the app's `Repeats.order` does; a change to one is a change to the other.
 
 ## Adding a language
 

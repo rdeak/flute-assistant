@@ -91,6 +91,10 @@ data class Held(
  *    place.
  * 5. The cap counts line items: a rest press that only makes the last silence longer adds none and is taken at the cap.
  *
+ * A pickup (since stage 2) is the first bar's length, and never longer than the line ([Engraver.write]). A key held in
+ * place of a chosen step is written under the pickup the tune had when it went down ([pickupAtPress]): the sixteenth it
+ * begins as does not shorten the pickup for good, only the length the hold has made when the key is let go can.
+ *
  * After every change the line is put in order ([Line.order]: slurred neighbours of one pitch are one note, silences side
  * by side one silence, a breath beside a breath is dropped, a note after a silence or a breath is not slurred), and the
  * score is written again only from the bar the change reaches back to ([Engraver.replace]). Pure Kotlin and clock-free:
@@ -174,6 +178,15 @@ class ScoreWriter(score: Score = Score()) {
     /** Whether the held key's press spent a waiting join ([Ended.joined]). */
     private var heldJoined = false
 
+    /**
+     * The pickup the tune had when the held key went down: the pickup its hold is written under ([write]). A key goes
+     * down as a sixteenth, so a key changing a chosen step can leave the line shorter than the pickup for a moment; the
+     * pickup is then as long as the line, and comes back as the hold grows (the review of 2026-11-27: it stayed a
+     * sixteenth, and the note held was drawn tied over a bar line that was never there). What the hold has made when
+     * the key is let go is what counts, a bounce of the key ([goOn]) being the same hold.
+     */
+    private var pickupAtPress = Duration.ZERO
+
     /** The note a press of the letter key [key] writes now: its own in the chosen octave, or its black note while the sign waits (null: none). */
     fun writes(key: Int): Int? = FluteNotes.inOctave(key, signWaiting, octave)
 
@@ -194,6 +207,7 @@ class ScoreWriter(score: Score = Score()) {
         val midi = if (key == null) null else writes(key) ?: return null
         val ended = release(now)
         letGo = null
+        pickupAtPress = score.pickup
         // The rest key cancels a waiting join (a slur does not run over a rest); a note key spends it, and a waiting
         // sign, on the note it adds.
         val joined = joinWaiting && midi != null
@@ -408,21 +422,27 @@ class ScoreWriter(score: Score = Score()) {
      * The score written again in [time] (the metronome's beat changed while the book is open): the line, the chosen
      * step and what waits stay, and the key signature and the pickup (since stage 2; [Engraver.write] drops a pickup
      * that is not shorter than the new bar). Refused while a key is held, and for the time it already has; says whether
-     * it wrote.
+     * it wrote. The rest key may still go on with its silence after it ([goOn]), under the pickup the new beat left.
      */
     fun retime(time: TimeSignature): Boolean {
         if (held != null || time == score.time) return false
         score = Engraver.write(tune, time, score.tempo, score.key, score.pickup)
+        pickupAtPress = score.pickup
         return true
     }
 
     /**
      * The line, in order, is now [items]: the score is written again from the bar the change reaches back to. A line now
      * empty is a plain tune again (since stage 2): the key signature and the pickup go with the last step, so the next
-     * key starts a tune of its own.
+     * key starts a tune of its own. While a key is held the pickup is the one it went down under ([pickupAtPress]), as
+     * far as the line reaches: where the line was shorter than it a moment ago, the whole tune is written under it again.
      */
     private fun write(items: List<LineItem>) {
-        score = if (items.isEmpty()) Score(score.time, score.tempo) else Engraver.replace(score, items)
+        score = when {
+            items.isEmpty() -> Score(score.time, score.tempo)
+            held != null && score.pickup != pickupAtPress -> Engraver.write(items, score.time, score.tempo, score.key, pickupAtPress)
+            else -> Engraver.replace(score, items)
+        }
     }
 
     /** The hold a press of the key [key] at [now] goes on with: see the class comment; null for a new note or silence. */

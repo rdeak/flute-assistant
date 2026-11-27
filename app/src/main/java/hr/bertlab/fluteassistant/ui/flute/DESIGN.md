@@ -1002,7 +1002,8 @@ for no type; bytes: how many were read; from `data/musicxml/FileOpener`, never t
 `flute.file_refused` (reason: not_a_tune, not_written_yet, off_the_flute or too_long), `flute.file_placed` (book,
 replaced: whether a tune was written over, notes: its steps, key: the key signature's fifths, pickup: in sixteenths)
 and `flute.file_dropped` (a waiting tune let go: Back, the tab left, a language switch; none for a refusal); and for
-the credits' Tune library button, `flute.library_open` (logged here as the frame has no tag of its own);
+the credits' Tune library button, `flute.library_open` (opened: whether a browser took the page, false on a phone
+with none, since 2026-11-27; logged here as the frame has no tag of its own);
 for Your turn, `flute.listen` (notes: how many there are to check; from 2026-11-16 to 17 also listenLevel, and a
 `flute.level` line), `flute.changed` (index, mark: long; soundedMs,
 writtenMs, cents: a note's mark changed after it was given; since 2026-11-16), `flute.heard` (index, expected,

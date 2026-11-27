@@ -120,7 +120,7 @@ import javax.inject.Inject
  * key, erase, leave, speed or book; over: the run had ended and its screen stood), `flute.listen_error`
  * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book, replaced:
  * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths), `flute.file_dropped` (a waiting
- * tune given up) and `flute.library_open` (the credits' button), and from the file opener `flute.file_open` (type, bytes)
+ * tune given up) and `flute.library_open` (the credits' button; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
  * and `flute.file_refused` (reason); never a word of the file. `flute.stop` and `flute.listen_stop` take reason file too.
  */
 @HiltViewModel
@@ -241,9 +241,12 @@ class FluteViewModel @Inject constructor(
         if (incoming is Opened.Tune) logger.i(LogTags.FLUTE, "flute.file_dropped")
     }
 
-    /** The credits' button opened the website's tunes page in the browser (`flute.library_open`; the frame has no tag of its own). */
-    fun logLibraryOpen() {
-        logger.i(LogTags.FLUTE, "flute.library_open")
+    /**
+     * The credits' Tune library was tapped (`flute.library_open`; the frame has no tag of its own); [opened] says whether
+     * a browser took the website's tunes page, false on a phone with none, where the button does nothing.
+     */
+    fun logLibraryOpen(opened: Boolean) {
+        logger.i(LogTags.FLUTE, "flute.library_open", "opened" to opened)
     }
 
     /**
@@ -399,13 +402,14 @@ class FluteViewModel @Inject constructor(
      * "Your turn": opens the microphone and waits for the child to play the tune, from its first
      * note (a rest before it is walked on its clicks as in Play, a breath passed over), marking each
      * note once it is long enough; the last note earned ends it, after any rest behind it is walked.
-     * Nothing is played. Nothing happens while the tune plays back, while it is listening already, or
-     * when the tune holds no note.
+     * Nothing is played. Nothing happens while the tune plays back, while it is listening already,
+     * when the tune holds no note, or while something from a file waits on the shelf, which stands over
+     * the tab: the phone's yes to the microphone can come after a slow file was read ([onMicResult]).
      */
     fun startListening() {
         if (!loaded) return
         val current = _state.value
-        if (current.isPlaying || current.isListening || !current.canListen) return
+        if (current.isPlaying || current.isListening || !current.canListen || current.incoming != null) return
         hushTap(silence = true) // the microphone must not hear a tapped note
         endHeld()
         dropWaiting(reason = "listen")
@@ -447,7 +451,10 @@ class FluteViewModel @Inject constructor(
         if (_state.value.isPlaying) stopPlayback(reason = "pill") else stopListening(reason = "pill")
     }
 
-    /** The phone's answer about the microphone, asked for by "Your turn": a yes goes on to listen, a no shows the microphone card. */
+    /**
+     * The phone's answer about the microphone, asked for by "Your turn": a yes goes on to listen (unless a file's tune
+     * reached the shelf while the question was up, [startListening]), a no shows the microphone card.
+     */
     fun onMicResult(granted: Boolean, canAskAgain: Boolean = true) {
         logger.i(LogTags.FLUTE, "flute.mic", "granted" to granted)
         _state.update { it.copy(micDenied = !granted, micBlocked = !granted && !canAskAgain) }

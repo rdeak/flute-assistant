@@ -8,7 +8,9 @@ import hr.bertlab.fluteassistant.domain.flute.FileReading
 import hr.bertlab.fluteassistant.domain.flute.Gap
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.Measure
 import hr.bertlab.fluteassistant.domain.score.Repeats
 import hr.bertlab.fluteassistant.domain.score.Score
 import org.xmlpull.v1.XmlPullParser
@@ -18,6 +20,7 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.Charset
+import java.util.IdentityHashMap
 import java.util.zip.ZipInputStream
 
 /**
@@ -158,10 +161,18 @@ object MusicXmlFile {
             order.size > Repeats.MAX_BARS -> order.take(Repeats.MAX_BARS).map { read.measures[it] }.also { gaps += Gap.LONG }
             else -> order.map { read.measures[it] }
         }
+        // Where a measure stands in its bar is known only once the tune is laid out, a pickup at its bar's end and a
+        // measure joined to the one before it where that one ends: the silences the parser itself wrote into one (a
+        // whole-bar rest, a `forward`) are written again from there. By the measure itself, not by what it holds.
+        val bar = Engraver.bar(time)
+        val silences = IdentityHashMap<Measure, List<MadeSilence>>()
+        read.measures.forEachIndexed { at, measure -> if (read.silences[at].isNotEmpty()) silences[measure] = read.silences[at] }
+        fun placed(measure: Measure, startAt: Duration) = silences[measure]?.let { MusicXmlParser.placed(measure, it, startAt, time) } ?: measure
         // Empty bars at either end hold nothing of the tune (a first measure of only its attributes, say): not kept.
-        val laid = Repeats.laidOut(played, Engraver.bar(time)).dropLastWhile { it.notes.isEmpty() }
-        val measures = laid.dropWhile { it.notes.isEmpty() }
-        val pickup = MusicXmlParser.pickupOf(measures, read.firstImplicit && measures.size == laid.size, Engraver.bar(time))
+        val laid = Repeats.laidOut(played, bar, ::placed).dropLastWhile { it.notes.isEmpty() }
+        val trimmed = laid.dropWhile { it.notes.isEmpty() }
+        val pickup = MusicXmlParser.pickupOf(trimmed, read.firstImplicit && trimmed.size == laid.size, bar)
+        val measures = if (pickup > Duration.ZERO && pickup < bar) listOf(placed(trimmed[0], bar - pickup)) + trimmed.drop(1) else trimmed
         val score = Score(time, read.tempo ?: MetronomeConfig.DEFAULT_BPM, measures, KeySignature(read.fifths ?: 0), pickup)
         return FileReading.Read(score, gaps)
     }

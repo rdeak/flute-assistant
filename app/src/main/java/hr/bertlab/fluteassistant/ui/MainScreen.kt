@@ -184,10 +184,7 @@ fun MainScreen(
     // The credits' Tune library (since stage 2): the website's tunes page in the phone's browser, logged by the flute,
     // as the frame has no log tag of its own. The credits stay open under the browser.
     val context = LocalContext.current
-    val onLibrary: (String) -> Unit = { url ->
-        fluteViewModel.logLibraryOpen()
-        context.openInBrowser(url)
-    }
+    val onLibrary: (String) -> Unit = { url -> fluteViewModel.logLibraryOpen(opened = context.openInBrowser(url)) }
     // Before the tab, so a panel the tab opens over itself (the tuner's guide) takes Back first.
     BackToTab(tab = route.back, onBack = onSelectTab)
 

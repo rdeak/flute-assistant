@@ -104,14 +104,16 @@ object Repeats {
     /**
      * [measures] laid end to end in the order they are played, as one tune: where two side by side are both shorter than
      * a [bar] and together make exactly one (the bar before a repeat sign and the pickup it goes back to) they become one
-     * measure. The first is never joined to the one after it: the pickup the first time through stays the pickup.
+     * measure. The first is never joined to the one after it: the pickup the first time through stays the pickup. A
+     * measure joined to the one before it begins where that one ends, and [joined] gives it as it is written from there
+     * (a reader's own rests are split by where they stand in the bar); by default it is as it was.
      */
-    fun laidOut(measures: List<Measure>, bar: Duration): List<Measure> {
+    fun laidOut(measures: List<Measure>, bar: Duration, joined: (Measure, Duration) -> Measure = { measure, _ -> measure }): List<Measure> {
         val laid = mutableListOf<Measure>()
         for (measure in measures) {
             val last = laid.lastOrNull()
             if (laid.size > 1 && last != null && last.duration < bar && measure.duration < bar && last.duration + measure.duration == bar) {
-                laid[laid.lastIndex] = Measure(last.notes + measure.notes)
+                laid[laid.lastIndex] = Measure(last.notes + joined(measure, last.duration).notes)
             } else {
                 laid += measure
             }

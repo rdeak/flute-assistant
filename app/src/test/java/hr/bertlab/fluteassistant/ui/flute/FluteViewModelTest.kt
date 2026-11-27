@@ -2736,6 +2736,35 @@ class FluteViewModelTest {
         assertEquals(listOf(0 to fileTune), books.saved)
     }
 
+    /**
+     * The phone's yes to the microphone can come after a file's tune reached the shelf (a slow file read while the
+     * question was up, the review of 2026-11-27): nothing listens under the shelf.
+     */
+    @Test
+    fun `listen to me does not start under a tune that waits on the shelf`() = runTest(dispatcher) {
+        store.scores[0] = score(n(60, 4), n(62, 4))
+        val vm = waiting()
+        vm.onMicResult(granted = true)
+        runCurrent()
+        assertFalse(vm.current.isListening)
+        assertEquals("the microphone stays closed", 0, engine.subscriptions)
+        assertTrue(logger.events("flute.listen").isEmpty())
+        vm.dropIncoming()
+        vm.startListening()
+        runCurrent()
+        assertTrue("with the shelf's line gone it listens as ever", vm.current.isListening)
+        vm.stopRun()
+    }
+
+    /** The credits' Tune library: the line says whether a browser took the page, so it never claims an opening that was none. */
+    @Test
+    fun `the tune library button is logged with whether a browser opened`() {
+        val vm = viewModel()
+        vm.logLibraryOpen(opened = true)
+        vm.logLibraryOpen(opened = false)
+        assertEquals(listOf(true, false), logger.events("flute.library_open").map { it["opened"] })
+    }
+
     @Test
     fun `nothing reappears once it was placed or given up`() = runTest(dispatcher) {
         waiting().placeIncoming(1)

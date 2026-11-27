@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import dagger.hilt.android.AndroidEntryPoint
 import hr.bertlab.fluteassistant.data.musicxml.FileOpener
 import hr.bertlab.fluteassistant.ui.MainScreen
+import hr.bertlab.fluteassistant.ui.common.pickAnyFile
 import javax.inject.Inject
 
 /**
@@ -38,7 +39,7 @@ class MainActivity : AppCompatActivity() {
     /**
      * Android's own file picker, for the credits' Open a tune file (after stage 2's last gate): every type is offered, as
      * a phone may label a MusicXML file anything, and the check says what is not a tune. The chosen file goes the way a
-     * file opened with the app goes.
+     * file opened with the app goes. Opened through [pickAnyFile]: on a phone with no picker the button does nothing.
      */
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let { fileOpener.open(it, contentResolver.getType(it)) }
@@ -57,7 +58,7 @@ class MainActivity : AppCompatActivity() {
         // The bars' icons are set again from the app's own theme once it is known (`SystemBarsFollowTheme`).
         enableEdgeToEdge()
         setContent {
-            MainScreen(interactions = interactions, onOpenFile = { picker.launch(arrayOf("*/*")) })
+            MainScreen(interactions = interactions, onOpenFile = { picker.pickAnyFile() })
         }
     }
 

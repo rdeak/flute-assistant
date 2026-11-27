@@ -138,7 +138,8 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   the app's language is, in the phone's browser in a task of its own (`ui/common/Browser.kt`); the credits stay open
   under it and Back comes back to them. It is the one way to the web, behind a long press no child's screen shows,
   to the user's own page only; `MainScreen` logs `flute.library_open` through the flute's view model (the frame has
-  no tag). If a Teacher Approved review ever objects to it, it is one string and this one button to take out. Under
+  no tag), with `opened`, whether a browser took the page: on a phone with none the button does nothing and the line
+  says so (the review of 2026-11-27; it claimed an opening before). If a Teacher Approved review ever objects to it, it is one string and this one button to take out. Under
   it, after the stage's last gate (the user's ask and pick, 2026-11-26), a second pill of the same look, 📂 Open a tune
   file, with no ↗ as it does not leave the app: it opens Android's own file picker (`ActivityResultContracts
   .OpenDocument` with every type, as a phone may label a MusicXML file anything; the check refuses what is not a

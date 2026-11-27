@@ -46,9 +46,10 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   needs the author credit and CC BY the robot's line. Since stage 2 (2026-11-26) they hold one button,
   🌍 Tune library ↗, under the address: the one way out of the app to the web, to the website's own tunes
   page in the app's language (`credits_library_url`), opened in the browser (`openInBrowser`) and logged
-  as `flute.library_open`. Under it, after stage 2's last gate (the user: "add button for loading musicxml files from
+  as `flute.library_open` with `opened`, whether a browser took it. Under it, after stage 2's last gate (the user: "add button for loading musicxml files from
   device", placed in the credits), 📂 Open a tune file opens Android's own file picker (`MainActivity`'s
-  `OpenDocument`, every type) and the file goes the way a file opened with the app goes. Nothing else in the app links out, and no child's screen leads to it: the
+  `OpenDocument`, every type, through `pickAnyFile`: on a phone with no picker it does nothing, where the uncaught launch
+  closed the app until 2026-11-27) and the file goes the way a file opened with the app goes. Nothing else in the app links out, and no child's screen leads to it: the
   long press is a grown-up's (the stage 2 spec, "Teacher Approved and the policies"). The one other button that leaves the app,
   the microphone card's Settings, shows only once the phone will not ask again (`tuner/CLAUDE.md`,
   "Asking for the microphone").
