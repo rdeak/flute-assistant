@@ -31,6 +31,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.StepMark
+import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Pitch
@@ -463,6 +465,40 @@ class FluteSidewaysTest {
             assertNearBySize("$each: the ring", SidewaysGeometry.ringSize(each.cardWidth, each.height.toFloat()).dp, width(ring()))
             assertInside("the minus", key("Fewer beats"), shadow = 4.dp)
             assertInside("the plus", key("More beats"), shadow = 4.dp)
+        }
+    }
+
+    @Test
+    fun on_its_side_the_bell_stands_above_ok() {
+        show(FluteUiState(score = score(twoNotes)))
+        knob().performClick()
+        PHONES.forEach { each ->
+            on(each)
+            val bell = bounds(key("Tick while you play").assertIsDisplayed())
+            val ok = bounds(word("OK"))
+            assertTrue("$each: the bell (${bell}) above OK ($ok)", bell.bottom <= ok.top)
+            assertNear("$each: the bell's size", 84.dp, bell.bottom - bell.top)
+            assertNear("$each: the bell round", bell.bottom - bell.top, bell.right - bell.left)
+            assertNear("$each: the bell over OK's middle", (ok.left + ok.right) / 2, (bell.left + bell.right) / 2)
+            assertInside("the bell", key("Tick while you play"), shadow = 8.dp)
+            assertTrue("$each: the ring clear of the bell", bounds(ring()).right <= bell.left)
+            assertNear("$each: OK's bottom stays", phone.height.dp - 16.dp, ok.bottom)
+        }
+    }
+
+    @Test
+    fun sideways_the_ended_runs_line_and_the_arrows_fit() {
+        val ended = Listening(index = 1, onBeat = true, finishing = true, often = Often.LATE, walk = Walk(1, Duration.ZERO, Walk.Phase.DONE))
+        show(FluteUiState(score = score(twoNotes), listening = ended, marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)), Locale("hr"), fontScale = 2f)
+        val line = "➡️ Često kasniš. Probaj sporije"
+        PHONES.forEach { each ->
+            on(each)
+            assertInside("the line", word(line).assertIsDisplayed())
+            assertWholeWords(line)
+            assertTrue("$each: the line runs into Stop", bounds(word(line)).bottom <= bounds(word("Stani")).top)
+            assertInside("Stop", word("Stani"), shadow = 8.dp)
+            key("c1, 1 doba, prerano").assertExists()
+            key("g1, 1 doba, prekasno").assertExists()
         }
     }
 

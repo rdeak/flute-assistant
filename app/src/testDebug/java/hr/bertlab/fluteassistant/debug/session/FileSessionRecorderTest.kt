@@ -7,6 +7,10 @@ import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.HALF
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.QUARTER
 import hr.bertlab.fluteassistant.domain.flute.ListenFrame
+import hr.bertlab.fluteassistant.core.log.LogLine
+import hr.bertlab.fluteassistant.domain.perform.Timetable
+import hr.bertlab.fluteassistant.domain.flute.BeatFrame
+import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.MarkChange
 import hr.bertlab.fluteassistant.domain.flute.Pitch
@@ -392,5 +396,70 @@ class FileSessionRecorderTest {
         assertTrue(rows[0], rows[0].endsWith(",changed"))
         assertTrue(rows[1], rows[1].endsWith(","))
         assertTrue(rows[2], rows[2].endsWith(",0:LONG"))
+    }
+
+    // ---- A beat run (Listen to me on the beat, since 2026-11-27) ----
+
+    private val beatSetup = BeatRun.Setup(
+        tune, Timetable.of(tune, pulse), floor = 0.0123f, run = BeatRun.Rules(onTimeMinMs = 100.0), tickHeard = false,
+    )
+
+    private fun beatFrame(given: List<MarkChange> = emptyList()) = BeatFrame(
+        PitchFrame(493.883, 0.9123, 0.41234f, 0.3f, clickAtMs = 12.5), FrameDecision.SHOWN, 71, NoteOnsetTracker.Onset(71, fresh = true),
+        floor = null, slot = 0, heardNow = 71, advice = TunerAdvice.SOONER, hearing = Hearing.CLEAR, given = given,
+    )
+
+    @Test
+    fun `a beat run's header says run beat, its rules, its count-in`() {
+        val r = recorder()
+        r.start(beatSetup)
+        r.end(emptyMap())
+        val log = lines(sessions().single())
+        val (_, start) = LogLine.parse(log.first { it.startsWith("session.start") })
+        assertEquals("beat", start["run"])
+        assertEquals("false", start["tick"])
+        val (_, rules) = LogLine.parse(log.first { it.startsWith("session.rules") })
+        assertEquals("100.0", rules["onTimeMinMs"])
+        assertEquals(NoteOnsetTracker.Rules().fields().toMap() + BeatRun.Rules(onTimeMinMs = 100.0).fields().toMap(), rules)
+        val (_, pulseLine) = LogLine.parse(log.first { it.startsWith("session.pulse") })
+        assertEquals(mapOf("bpm" to "90", "time" to "4/4", "countIn" to "4"), pulseLine)
+        assertEquals(4, log.count { it.startsWith("session.tune") })
+        assertEquals(FileSessionRecorder.BEAT_HEADER, File(sessions().single(), "frames.csv").readLines().first())
+    }
+
+    @Test
+    fun `a click is written with the rows before it`() {
+        val r = recorder()
+        r.start(beatSetup)
+        repeat(97) { r.frame(beatFrame()) }
+        r.click(4, 4180.5)
+        r.end(emptyMap())
+        assertTrue(lines(sessions().single()).contains("session.click click=4 clock=4180.50 frame=97"))
+    }
+
+    @Test
+    fun `a click the clocks could not time says none`() {
+        val r = recorder()
+        r.start(beatSetup)
+        r.click(0, null)
+        r.timing(BeatRun.Timing.NONE)
+        r.end(emptyMap())
+        val log = lines(sessions().single())
+        assertTrue(log.contains("session.click click=0 clock=none frame=0"))
+        assertTrue(log.contains("session.timing source=none"))
+    }
+
+    @Test
+    fun `a row keeps what was given on it`() {
+        val r = recorder()
+        r.start(beatSetup)
+        r.frame(beatFrame(given = listOf(MarkChange(1, StepMark.LATE), MarkChange(0, StepMark.LONG))))
+        r.end(emptyMap())
+        val csv = File(sessions().single(), "frames.csv").readLines()
+        val columns = csv.first().split(',')
+        val row = csv[1].split(',')
+        assertEquals("1:LATE;0:LONG", row[columns.indexOf("given")])
+        assertEquals("12.50", row[columns.indexOf("click")])
+        assertEquals("SOONER", row[columns.indexOf("advice")])
     }
 }

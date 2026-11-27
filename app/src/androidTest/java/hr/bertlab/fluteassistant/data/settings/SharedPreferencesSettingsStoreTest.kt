@@ -134,4 +134,14 @@ class SharedPreferencesSettingsStoreTest {
         assertTrue(raw.edit().putStringSet("note_progress", setOf("abc", "62:2")).commit())
         assertEquals(NoteProgress(mapOf(62 to 2)), store().loadNoteProgress())
     }
+
+    /** Listen to me's tick (since 2026-11-27): on until it is switched off, and kept across starts. */
+    @Test
+    fun the_tick_is_on_until_it_is_switched_off_and_stays_off() {
+        assertTrue(store().loadListenTick())
+        store().saveListenTick(false)
+        assertFalse(store().loadListenTick())
+        store().saveListenTick(true)
+        assertTrue(store().loadListenTick())
+    }
 }

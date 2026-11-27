@@ -48,7 +48,8 @@ class MetronomeViewModel @Inject constructor(
     private fun initialState(): MetronomeUiState {
         // A player already running (the service kept it going after the screen closed) knows what
         // it plays, so the settings take that, which they hold anyway unless the app was restarted.
-        val running = player.playback.value
+        // A run of the flute's Listen to me ticking is not the tab's: it is not adopted (since 2026-11-27).
+        val running = player.playback.value?.takeIf { it.owner == MetronomePlayer.Owner.METRONOME }
         if (running != null) {
             activeSession = running.sessionId
             metronome.update { running.config }

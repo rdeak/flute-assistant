@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
+import android.media.AudioTimestamp
 import android.media.MediaRecorder
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -39,6 +40,8 @@ import kotlin.math.max
  *   cancels.
  * - Logs `mic.open` (source, rate, buffer) and `mic.close` under [LogTags.TUNER]; failures
  *   propagate to the collector, which logs them.
+ * - Since 2026-11-27 (Listen to me on the beat) each frame also says where the metronome's click begins in its hop
+ *   ([ClickFinder]) and when its last sample was taken on `System.nanoTime`'s clock, from the recorder's own timestamp.
  */
 @Singleton
 class AudioRecordTunerEngine @Inject constructor(
@@ -73,6 +76,9 @@ class AudioRecordTunerEngine @Inject constructor(
             tap.opened(record.sampleRate, source)
             record.startRecording()
             check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Microphone is busy" }
+            val finder = ClickFinder(record.sampleRate)
+            val stamp = AudioTimestamp()
+            var framesRead = 0L
             while (currentCoroutineContext().isActive) {
                 val read = record.read(chunk, 0, HOP_SIZE, AudioRecord.READ_BLOCKING)
                 // The collector may have cancelled during the read: that hop is nobody's, least of
@@ -80,6 +86,7 @@ class AudioRecordTunerEngine @Inject constructor(
                 // within 43 ms) with a hop of this one.
                 if (!currentCoroutineContext().isActive) break
                 if (read <= 0) throw IllegalStateException("Microphone read failed (code $read)")
+                framesRead += read
                 tap.samples(chunk, read)
 
                 // Slide the analysis window left and append the new samples.
@@ -95,6 +102,8 @@ class AudioRecordTunerEngine @Inject constructor(
                         level = FrameLevels.level(window),
                         minLevel = FrameLevels.minLevel(window, HOP_SIZE),
                         hopMs = PitchFrame.hopMsAt(record.sampleRate, read), // the window advanced by what was read
+                        clickAtMs = finder.find(window, read),
+                        capturedAtNanos = capturedAt(record, stamp, framesRead),
                     ),
                 )
             }
@@ -105,6 +114,15 @@ class AudioRecordTunerEngine @Inject constructor(
             logger.i(LogTags.TUNER, "mic.close", "frames" to frames)
         }
     }.flowOn(Dispatchers.IO) // blocking reads belong on IO, which buffers the frames for the collector
+
+    /**
+     * `System.nanoTime`'s clock at the last of the [framesRead] samples read so far: the recorder's own timestamp stamps a
+     * frame of its own, so the sample is reached from it at the recorder's rate. Null when the recorder cannot say.
+     */
+    private fun capturedAt(record: AudioRecord, stamp: AudioTimestamp, framesRead: Long): Long? {
+        if (record.getTimestamp(stamp, AudioTimestamp.TIMEBASE_MONOTONIC) != AudioRecord.SUCCESS) return null
+        return stamp.nanoTime + (framesRead - 1 - stamp.framePosition) * 1_000_000_000L / record.sampleRate
+    }
 
     private fun pickSampleRate(): Int =
         PREFERRED_SAMPLE_RATES.firstOrNull { rate ->

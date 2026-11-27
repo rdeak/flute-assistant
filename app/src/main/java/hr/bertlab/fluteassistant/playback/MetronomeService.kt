@@ -11,11 +11,13 @@ import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import dagger.hilt.android.AndroidEntryPoint
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
+import hr.bertlab.fluteassistant.audio.metronome.PlaybackState
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -58,8 +60,7 @@ class MetronomeService : Service() {
     /** Mirrors the engine: refresh the notification on settings changes, stop when it goes idle. */
     private suspend fun followPlayback() {
         player.playback
-            .map { it?.config }
-            .distinctUntilChanged()
+            .shownConfig()
             .conflate() // a dial drag changes the tempo many times a second: only the latest matters
             .collect { config ->
                 if (config == null) {
@@ -106,3 +107,10 @@ class MetronomeService : Service() {
             Intent(context, MetronomeService::class.java).setAction(action)
     }
 }
+
+/**
+ * What the notification shows of the engine's [PlaybackState]: its settings while it plays for the metronome tab; a run
+ * of Listen to me ticks with no notification (since 2026-11-27), and one taking the tab's session over ends it.
+ */
+internal fun Flow<PlaybackState?>.shownConfig(): Flow<MetronomeConfig?> =
+    map { state -> state?.takeIf { it.owner == MetronomePlayer.Owner.METRONOME }?.config }.distinctUntilChanged()

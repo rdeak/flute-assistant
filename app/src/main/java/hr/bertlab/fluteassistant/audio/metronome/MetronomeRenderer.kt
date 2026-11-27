@@ -18,7 +18,7 @@ import kotlin.math.abs
  * Pure Kotlin: the Android-specific [AudioTrackMetronomePlayer] only moves blocks into an
  * AudioTrack and turns the returned [ClickEvent]s into UI events.
  */
-class MetronomeRenderer(sampleRate: Int) {
+class MetronomeRenderer(sampleRate: Int, private val audible: Boolean = true) {
 
     private class Voice(val samples: FloatArray, val gain: Float, val startFrame: Long) {
         var cursor = 0
@@ -73,7 +73,8 @@ class MetronomeRenderer(sampleRate: Int) {
             if (voice.finished) voices.removeAt(v) else v++
         }
 
-        for (i in out.indices) out[i] = SoftLimiter.limit(out[i] * OUTPUT_GAIN)
+        // A silent session (Listen to me's tick switched off) keeps its clicks' times and sounds none of them.
+        if (audible) for (i in out.indices) out[i] = SoftLimiter.limit(out[i] * OUTPUT_GAIN) else out.fill(0f)
 
         framePosition = blockEnd
         return started ?: emptyList()

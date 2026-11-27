@@ -28,6 +28,9 @@ interface SettingsStore {
     /** Whether the reading game sounds the note when it is found; true by default. */
     fun loadNoteSound(): Boolean
     fun saveNoteSound(enabled: Boolean)
+    /** Whether Listen to me ticks (since 2026-11-27, the bell in the flute's speed panel): true until it is switched off. */
+    fun loadListenTick(): Boolean
+    fun saveListenTick(on: Boolean)
     /** Which game the notes tab shows; [NotesGame.FIND] until the other one is chosen. */
     fun loadNotesGame(): NotesGame
     fun saveNotesGame(game: NotesGame)

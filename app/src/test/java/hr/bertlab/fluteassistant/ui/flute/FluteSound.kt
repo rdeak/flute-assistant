@@ -146,6 +146,43 @@ object FluteSound {
         }
     }
 
+    /** One note of [timed]: [midi] from [startMs] for [ms]; [joined]: slurred on from the note before, no stop and no swell between. */
+    data class Played(val midi: Int, val startMs: Int, val ms: Int, val joined: Boolean = false)
+
+    /**
+     * Notes laid at their own times (2026-11-27, Listen to me on the beat), [totalMs] in all: each a tone of [line]'s
+     * timbre swelling in over 30 ms and stopping over 10 ms, a joined note going on from the one before with its phase;
+     * the room and the breath noise as in [sound].
+     */
+    fun timed(notes: List<Played>, totalMs: Int, toneDb: Double = -22.0, roomDb: Double = -10.0, rt60: Double = 0.4, floorDb: Double = -50.0): DoubleArray {
+        val total = totalMs * rate / 1000
+        val dry = DoubleArray(total)
+        val amp = 10.0.pow(toneDb / 20.0)
+        var phase = 0.0
+        for ((i, note) in notes.withIndex()) {
+            val f = NoteMath.midiToFrequency(note.midi)
+            val start = note.startMs * rate / 1000
+            val n = note.ms * rate / 1000
+            val goesOn = notes.getOrNull(i + 1)?.joined == true
+            if (!note.joined) phase = 0.0
+            for (j in 0 until n) {
+                phase += 2 * PI * f / rate
+                val swell = if (note.joined) 1.0 else min(1.0, j / (0.030 * rate))
+                val stop = if (goesOn) 1.0 else min(1.0, (n - j) / (0.010 * rate))
+                val v = sin(phase) + 0.32 * sin(2 * phase) + 0.13 * sin(3 * phase) + 0.05 * sin(4 * phase)
+                if (start + j < total) dry[start + j] += amp * swell * stop * v / 1.5
+            }
+        }
+        val wet = reverb(dry, roomDb, rt60)
+        val noise = Random(7)
+        var lp = 0.0
+        val floor = 10.0.pow(floorDb / 20.0) / 0.229
+        return DoubleArray(total) { i ->
+            lp = 0.9 * lp + 0.1 * noise.nextGaussian()
+            wet[i] + floor * lp
+        }
+    }
+
     /**
      * A flute-ish tone: the fundamental with weaker harmonics, a 30 ms swell, a 10 ms stop,
      * wobbling [wobbleDb] either way at 5 Hz, drifting by [sagCents] and fading by [fadeDb] over

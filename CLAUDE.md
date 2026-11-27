@@ -128,8 +128,10 @@ tab's CLAUDE.md; these rules hold on all of them:
 - Two numbers are meant to be there, keep them: the metronome's tempo figure (also in the flute's
   speed panel) and the time signature's figures on the flute's staff, the one number the user asked
   for on a main screen. The notes game's summary and Your turn show no number, and Your turn has no
-  summary, but for one line about speed when a finished run was played at another animal's speed than
-  the knob's ("🐢 Slower than the 🐇", 2026-11-14, `ui/flute/CLAUDE.md`).
+  summary, but for the ended run's one line when a third of its notes were missed, late or early ("🐢 Try a
+  slower speed", "➡️ Often late. Try a slower speed", "⬅️ Often early. Wait for the tick"; since 2026-11-27,
+  when the beat began to lead Your turn, `ui/flute/CLAUDE.md`; it took the place of the line about speed,
+  "🐢 Slower than the 🐇", of 2026-11-14).
 - The user rejected a wider layout (−/+ beside the ring, a ten-button signature scroller, flags in
   the content area) as too packed: keep the screens this sparse. The one agreed exception is the
   sideways layout (a phone on its side, 2026-11-05; spec
@@ -139,7 +141,9 @@ tab's CLAUDE.md; these rules hold on all of them:
 - Added at the user's request, each told in full, with what must not change, in its file: the day/night switch
   (`ui/DESIGN.md`), the tuner's picture cards (`ui/tuner/CLAUDE.md`), the flute's ⌒ and ♯♭ keys, its octave pills
   and choosing a step to change (`ui/flute/CLAUDE.md`: never hide the octave figure, work the octave out for the
-  child or move the notes over rows; both were withdrawn), and the Fingers tab (`ui/fingers/CLAUDE.md`).
+  child or move the notes over rows; both were withdrawn), the bell in the flute's speed panel that turns Listen to me's
+  tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), and the
+  Fingers tab (`ui/fingers/CLAUDE.md`).
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
   press on the logo; since stage 2 they hold the app's one way to the web, a button to the website's tunes page,

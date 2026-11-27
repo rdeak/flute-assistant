@@ -77,4 +77,19 @@ class MetronomeRendererTest {
         assertEquals(0.72f, audio.take(24_000).maxOf { abs(it) }, 0.001f)
         assertEquals(0.504f, audio.drop(24_000).maxOf { abs(it) }, 0.001f)
     }
+
+    @Test
+    fun `a silent session renders silence and counts its clicks`() {
+        // Listen to me's tick switched off (since 2026-11-27): the session runs and says its clicks, and nothing is heard.
+        val config = MetronomeConfig(bpm = 120)
+        val (heard, _) = renderSeconds(config, sampleRate)
+        val renderer = MetronomeRenderer(sampleRate, audible = false)
+        val buffer = FloatArray(block)
+        val events = mutableListOf<ClickEvent>()
+        repeat(sampleRate / block) {
+            events += renderer.render(buffer, config)
+            assertTrue("every sample is silence", buffer.all { it == 0f })
+        }
+        assertEquals(heard.map { it.frame }, events.map { it.frame })
+    }
 }

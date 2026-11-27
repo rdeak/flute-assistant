@@ -129,6 +129,8 @@
     <string name="advice_hold_longer">⏳ Too short, hold longer</string>
     <string name="advice_too_long">✋ Too long, let go sooner</string>
     <string name="advice_join">✂️ Join them, no tongue</string>
+    <string name="advice_wait_for_tick">⬅️ Wait for the tick</string>
+    <string name="advice_sooner">➡️ A little sooner</string>
     <string name="advice_out_of_air">😮‍💨 Maybe out of air? Big breath first</string>
     <string name="mic_permission_title">Can I listen?</string>
     <string name="mic_permission_body">I only listen. Nothing is saved.</string>
@@ -276,6 +278,10 @@
     <string name="flute_mark_short">let go too early</string>
     <string name="flute_mark_long">held too long</string>
     <string name="flute_mark_tongued">tongued, not joined</string>
+    <string name="flute_mark_early">too early</string>
+    <string name="flute_mark_late">too late</string>
+    <string name="flute_mark_other">another note</string>
+    <string name="flute_mark_nothing">not heard</string>
     <string name="flute_note_joined">%1$s, joined to the note before</string>
     <!-- The wrong note heard for the step; the argument is its name, e.g. "A4" -->
     <string name="flute_mark_heard">heard %1$s</string>
@@ -286,6 +292,12 @@
          animal of the child's speed, the second the knob's, e.g. "🐢 Slower than the 🐇". No past tense: in Croatian it would need the child's gender. -->
     <string name="flute_speed_slower">%1$s Slower than the %2$s</string>
     <string name="flute_speed_faster">%1$s Faster than the %2$s</string>
+    <!-- The ended run on the beat's one line (since 2026-11-27): what went wrong often. -->
+    <string name="flute_often_late">➡️ Often late. Try a slower speed</string>
+    <string name="flute_often_early">⬅️ Often early. Wait for the tick</string>
+    <string name="flute_often_missed">🐢 Try a slower speed</string>
+    <!-- The speed panel's bell, for a screen reader: Listen to me's tick on or off. -->
+    <string name="flute_tick">Tick while you play</string>
     <!-- Octave naming for noteLabel(): false = scientific pitch notation (C4 is middle C), true = the
          Helmholtz-style names Croatian music schools use (c1 is middle C, c2 above it). -->
     <bool name="note_octaves_helmholtz">false</bool>

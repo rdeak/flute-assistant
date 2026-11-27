@@ -17,11 +17,14 @@ import kotlinx.coroutines.flow.StateFlow
  */
 data class BeatEvent(val click: ClickEvent, val audibleAtNanos: Long, val sessionId: Long)
 
-/** What the engine is playing right now. */
-data class PlaybackState(val sessionId: Long, val config: MetronomeConfig)
+/** What the engine is playing right now, and for whom ([owner]). */
+data class PlaybackState(val sessionId: Long, val config: MetronomeConfig, val owner: MetronomePlayer.Owner = MetronomePlayer.Owner.METRONOME)
 
 /** The metronome audio engine. All methods are safe to call from the main thread and never block. */
 interface MetronomePlayer {
+    /** Who a session ticks for: the metronome tab, or a run of the flute's Listen to me (since 2026-11-27). */
+    enum class Owner { METRONOME, RUN }
+
     /** Hot stream of clicks as they are scheduled; the UI uses it for the visual indicator. */
     val beatEvents: Flow<BeatEvent>
 
@@ -40,11 +43,15 @@ interface MetronomePlayer {
     val sessionEnded: Flow<Long>
 
     /**
-     * Starts playback from beat 1 with the given settings (just applies them if already playing).
+     * Starts playback from beat 1 with the given settings for [owner] (just applies them if already playing for the
+     * metronome tab and [owner] is the tab). For another owner, or for [Owner.RUN] always, a running session is ended
+     * first ([sessionEnded] says so) and the new one starts from beat 1: a run's tick is its own, from its count-in.
+     * [audible] false: the session is scheduled and reports its clicks as any other, and nothing is heard (Listen to me's
+     * tick switched off, since 2026-11-27).
      * @return the session id tagged on every [BeatEvent] of this run, or [NO_SESSION] if the
      * engine could not start (for example, audio focus was refused during a phone call).
      */
-    fun start(config: MetronomeConfig): Long
+    fun start(config: MetronomeConfig, owner: Owner = Owner.METRONOME, audible: Boolean = true): Long
 
     /** Applies new settings without interrupting playback; the next click is re-timed if needed. */
     fun update(config: MetronomeConfig)

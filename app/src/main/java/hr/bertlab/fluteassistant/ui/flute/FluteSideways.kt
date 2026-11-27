@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -25,6 +26,7 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysActionButton
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
 import hr.bertlab.fluteassistant.ui.common.Stage
+import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeStageSideways
@@ -148,18 +150,24 @@ internal fun FluteSpeedSideways(
     wheel: TempoWheelState,
     onBpmChange: (Int) -> Unit,
     onTimeSignatureChange: (TimeSignature) -> Unit,
+    tick: Boolean,
+    onTick: (Boolean) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SidewaysPage(
         modifier = modifier,
         column = {
-            SidewaysActionButton(
-                icon = AppIcons.Done,
-                text = stringResource(R.string.speed_done),
-                color = ActionGo,
-                onClick = onDone,
-            )
+            // One child, so the column keeps it at its foot: the bell over OK (since 2026-11-27, the user's pick A).
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(TabGap)) {
+                TickBell(on = tick, onChange = onTick)
+                SidewaysActionButton(
+                    icon = AppIcons.Done,
+                    text = stringResource(R.string.speed_done),
+                    color = ActionGo,
+                    onClick = onDone,
+                )
+            }
         },
     ) { card ->
         MetronomeStageSideways(metronome, wheel, onBpmChange, onTimeSignatureChange, card)

@@ -211,7 +211,9 @@ internal data class StaffInk(
  * each note earned in "Your turn" ([MarkRow]: a star in [marks] under the head, faint after a
  * retry; under the step waited on the note the phone hears right now ([Listening.heardNow] of [listening]) as a bubble in
  * its own colour, so the child sees it listening, else the wrong note last heard for it
- * ([Listening.wrong]) until the next note is judged, else grey listening dots). While the tune runs the knob's [animal] walks the
+ * ([Listening.wrong]) until the next note is judged, else grey listening dots; on the beat, since 2026-11-27, the note heard
+ * now stands under the note whose time it is, a step marked "another note" keeps that note's bubble ([heardInstead]) and
+ * one marked "not heard" the dots). While the tune runs the knob's [animal] walks the
  * staff at the knob's height ([WalkingAnimal]), hopping on to each beat's place. The treble clef
  * and the [score]'s time signature (the metronome's, which the view model keeps it in) stand at the left while the
  * steps scroll past after them, as the score writes them ([StaffLine.of], since 2026-11-26). Every symbol is the music font's
@@ -250,6 +252,7 @@ fun TuneStaff(
     heldIndex: Int?,
     modifier: Modifier = Modifier,
     marks: Map<Int, StepMark> = emptyMap(),
+    heardInstead: Map<Int, Int> = emptyMap(),
     animal: StaffAnimal? = null,
     listening: Listening? = null,
     scale: Float = 1f,
@@ -291,7 +294,7 @@ fun TuneStaff(
                 EmptyHint()
             } else {
                 TuneMarks(
-                    score = score, litIndex = litIndex, heldIndex = heldIndex, marks = marks, animal = animal,
+                    score = score, litIndex = litIndex, heldIndex = heldIndex, marks = marks, heardInstead = heardInstead, animal = animal,
                     listening = listening, ink = ink, measurer = measurer, listState = listState, joinWaiting = joinWaiting,
                     selectedIndex = selectedIndex, onStepTap = onStepTap,
                 )
@@ -427,6 +430,7 @@ private fun TuneMarks(
     litIndex: Int?,
     heldIndex: Int?,
     marks: Map<Int, StepMark>,
+    heardInstead: Map<Int, Int>,
     animal: StaffAnimal?,
     listening: Listening?,
     ink: StaffInk,
@@ -512,6 +516,8 @@ private fun TuneMarks(
                         // A mark draws a tie run as one note (since 2026-11-25): it is lit, chosen, held, waited on and
                         // marked for any step it covers, and a tap on it chooses its first.
                         val waiting = animal?.waiting == true && mark.index == animal.index
+                        // On the beat the animal never waits: the note heard now stands under the note whose time it is.
+                        val live = waiting || (listening?.onBeat == true && mark.index == listening.index)
                         StaffStep(
                             item = tune[mark.index],
                             step = mark,
@@ -520,8 +526,9 @@ private fun TuneMarks(
                             mark = marks[mark.index],
                             waiting = waiting,
                             heard = listening?.wrong?.takeIf { mark.index == it.index }?.midi,
-                            heardNow = listening?.heardNow.takeIf { waiting },
-                            pitch = listening?.pitch.takeIf { waiting },
+                            instead = heardInstead[mark.index].takeIf { marks[mark.index] == StepMark.OTHER },
+                            heardNow = listening?.heardNow.takeIf { live },
+                            pitch = listening?.pitch.takeIf { live },
                             ink = ink,
                             chosen = mark.index == selectedIndex,
                             onTap = onStepTap?.let { tap -> { tap(mark.index) } },
@@ -665,6 +672,7 @@ private fun StaffStep(
     heardNow: Int?,
     pitch: Pitch?,
     ink: StaffInk,
+    instead: Int? = null,
     chosen: Boolean = false,
     onTap: (() -> Unit)? = null,
     stemTops: Map<Int, Float> = emptyMap(),
@@ -710,7 +718,7 @@ private fun StaffStep(
             },
     ) {
         NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room) * s).dp))
-        MarkRow(mark, heard, heardNow, pitch, waiting, Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room) * s).dp))
+        MarkRow(mark, heard, heardNow, pitch, waiting, instead = instead, modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room) * s).dp))
     }
 }
 

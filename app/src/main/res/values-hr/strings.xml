@@ -105,6 +105,8 @@
     <string name="advice_hold_longer">⏳ Prekratko, drži dulje</string>
     <string name="advice_too_long">✋ Predugo, pusti ranije</string>
     <string name="advice_join">✂️ Poveži ih, bez jezika</string>
+    <string name="advice_wait_for_tick">⬅️ Pričekaj otkucaj</string>
+    <string name="advice_sooner">➡️ Malo ranije</string>
     <string name="advice_out_of_air">😮‍💨 Možda nema zraka? Udahni</string>
     <string name="mic_permission_title">Smijem li slušati?</string>
     <string name="mic_permission_body">Samo slušam. Ništa se ne sprema.</string>
@@ -233,12 +235,20 @@
     <string name="flute_mark_short">prekratko</string>
     <string name="flute_mark_long">predugo</string>
     <string name="flute_mark_tongued">jezikom, nije spojeno</string>
+    <string name="flute_mark_early">prerano</string>
+    <string name="flute_mark_late">prekasno</string>
+    <string name="flute_mark_other">druga nota</string>
+    <string name="flute_mark_nothing">nije se čulo</string>
     <string name="flute_note_joined">%1$s, spojeno s notom prije</string>
     <string name="flute_mark_heard">čujem %1$s</string>
     <string name="flute_listen_here">sviraj ovu</string>
     <string name="flute_play_prompt">🪈 Odsviraj %1$s</string>
     <string name="flute_speed_slower">%1$s Sporije od %2$s</string>
     <string name="flute_speed_faster">%1$s Brže od %2$s</string>
+    <string name="flute_often_late">➡️ Često kasniš. Probaj sporije</string>
+    <string name="flute_often_early">⬅️ Često žuriš. Pričekaj otkucaj</string>
+    <string name="flute_often_missed">🐢 Probaj sporije</string>
+    <string name="flute_tick">Otkucaji dok sviraš</string>
     <!-- Croatian music schools name octaves c1, c2, c3 (jednocrtna, dvocrtna, trocrtna), with
          the one-lined octave starting at middle C -->
     <bool name="note_octaves_helmholtz">true</bool>

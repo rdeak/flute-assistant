@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -28,7 +31,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsToggleable
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
@@ -61,6 +67,7 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Pitch
@@ -133,6 +140,7 @@ class FluteScreenTest {
     private var incomingDrops = 0
     private var yourTurns = 0
     private var stops = 0
+    private val ticks = mutableListOf<Boolean>()
     private var micRequests = 0
     private var settingsOpens = 0
     private var micDismissals = 0
@@ -193,6 +201,7 @@ class FluteScreenTest {
                             onDropIncoming = { incomingDrops++ },
                             onYourTurn = { yourTurns++ },
                             onStop = { stops++ },
+                            onTick = { ticks += it },
                             onRequestMic = { micRequests++ },
                             onOpenSettings = { settingsOpens++ },
                             onMicDismiss = { micDismissals++ },
@@ -1157,16 +1166,15 @@ class FluteScreenTest {
 
     /**
      * The pixels of the marks row under the first beat of a captured step: where its star, the
-     * note heard or the listening dots are drawn, [StaffGeometry.MARKS_TOP] down and
-     * [StaffGeometry.BEAT_WIDTH] wide, at the running scale.
+     * note heard or the listening dots are drawn, the step's last [StaffGeometry.MARKS_HEIGHT] (the row is its foot, under
+     * any room over the staff, which at rest moves everything down) and [StaffGeometry.BEAT_WIDTH] wide, at the running
+     * scale (or [s], 1 at rest).
      */
-    private fun marksRow(step: PixelMap): List<Color> {
-        val s = RunningStaffScale
+    private fun marksRow(step: PixelMap, s: Float = RunningStaffScale): List<Color> {
         val density = compose.density
-        val top = with(density) { (StaffGeometry.MARKS_TOP * s).dp.roundToPx() }
-        val bottom = minOf(step.height, with(density) { ((StaffGeometry.MARKS_TOP + StaffGeometry.MARKS_HEIGHT) * s).dp.roundToPx() })
+        val top = maxOf(0, step.height - with(density) { (StaffGeometry.MARKS_HEIGHT * s).dp.roundToPx() })
         val right = minOf(step.width, with(density) { (StaffGeometry.BEAT_WIDTH * s).dp.roundToPx() })
-        return (0 until right).flatMap { x -> (top until bottom).map { y -> step[x, y] } }
+        return (0 until right).flatMap { x -> (top until step.height).map { y -> step[x, y] } }
     }
 
     private fun Color.near(other: Color) = abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue) < 0.15f
@@ -1186,7 +1194,7 @@ class FluteScreenTest {
         assertTrue("the A heard now should fill a bubble under the waited step", hearing.count { it.near(a) } > hearing.size / 3)
         compose.onNodeWithContentDescription("G4, 1 beat, play this one").assertExists() // a screen reader is not told of the passing note
         state.value = state.value.copy(listening = null)
-        val rest = marksRow(compose.onNodeWithContentDescription("G4, 1 beat").captureToImage().toPixelMap())
+        val rest = marksRow(compose.onNodeWithContentDescription("G4, 1 beat").captureToImage().toPixelMap(), s = 1f)
         assertTrue("at rest the row under a step with no mark is empty", rest.all { it.near(rest.first()) })
     }
 
@@ -1417,6 +1425,189 @@ class FluteScreenTest {
         compose.onNodeWithContentDescription("play this one", substring = true).assertDoesNotExist()
         state.value = state.value.copy(listening = slower.copy(pace = Pace(bpm = 104, pairs = 7, knobBpm = 60, speaks = true)))
         compose.onNodeWithText("🐇 Faster than the 🐢").assertIsDisplayed()
+    }
+
+    // ---- Your turn on the beat (2026-11-27): ⬅️ ➡️, the heard note and the dots, the lines, the bell ----
+
+    private val threeNotes = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER), note(64, HoldLength.QUARTER))
+
+    /** A run on the beat whose time is at step [index], the animal never waiting there. */
+    private fun onBeat(index: Int, heardNow: Int? = null, countIn: Boolean = false) =
+        Listening(index = index, onBeat = true, countIn = countIn, heardNow = heardNow, walk = Walk(index, Duration.ZERO, Walk.Phase.DONE))
+
+    @Test
+    fun early_and_late_show_their_arrows_under_the_note() {
+        show(FluteUiState(score = score(twoNotes), marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)))
+        compose.onNodeWithContentDescription("C4, 1 beat, too early").assertExists()
+        compose.onNodeWithContentDescription("G4, 1 beat, too late").assertExists()
+    }
+
+    @Test
+    fun early_and_late_draw_their_arrows_in_the_marks_row() {
+        needsDevice()
+        show(FluteUiState(score = score(twoNotes), marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)))
+        for (description in listOf("C4, 1 beat, too early", "G4, 1 beat, too late")) {
+            val row = marksRow(compose.onNodeWithContentDescription(description).captureToImage().toPixelMap(), s = 1f)
+            assertTrue("$description: an arrow should be drawn in the marks row", row.count { !it.near(row.first()) } > row.size / 20)
+        }
+    }
+
+    @Test
+    fun another_note_is_said_after_the_run() {
+        show(FluteUiState(score = score(twoNotes), marks = mapOf(1 to StepMark.OTHER), heardInstead = mapOf(1 to 65)))
+        compose.onNodeWithContentDescription("G4, 1 beat, another note").assertExists()
+    }
+
+    @Test
+    fun another_note_shows_the_note_that_was_heard_after_the_run_too() {
+        needsDevice()
+        show(FluteUiState(score = score(twoNotes), marks = mapOf(1 to StepMark.OTHER), heardInstead = mapOf(1 to 65)))
+        val row = marksRow(compose.onNodeWithContentDescription("G4, 1 beat, another note").captureToImage().toPixelMap(), s = 1f)
+        val f = noteColor(65)
+        assertTrue("F4 heard instead should fill a bubble under G4", row.count { it.near(f) } > row.size / 3)
+    }
+
+    @Test
+    fun nothing_is_said_as_not_heard() {
+        show(FluteUiState(score = score(twoNotes), marks = mapOf(1 to StepMark.NOTHING)))
+        compose.onNodeWithContentDescription("G4, 1 beat, not heard").assertExists()
+    }
+
+    @Test
+    fun nothing_shows_the_dots() {
+        needsDevice()
+        show(FluteUiState(score = score(twoNotes), marks = mapOf(1 to StepMark.NOTHING)))
+        val row = marksRow(compose.onNodeWithContentDescription("G4, 1 beat, not heard").captureToImage().toPixelMap(), s = 1f)
+        val card = row.first()
+        assertTrue("the listening dots' ring should be drawn, not nothing", row.count { !it.near(card) } > row.size / 20)
+        assertTrue("grey dots, not a note's bubble", row.none { it.near(noteColor(67)) })
+    }
+
+    @Test
+    fun the_note_heard_now_stands_under_the_note_whose_time_it_is() {
+        needsDevice()
+        show(FluteUiState(score = score(threeNotes), marks = mapOf(0 to StepMark.FIRST_TRY), listening = onBeat(2, heardNow = 64)))
+        val step = compose.onNodeWithContentDescription("E4, 1 beat").captureToImage().toPixelMap()
+        val e = noteColor(64)
+        val row = marksRow(step)
+        assertTrue("the E heard now should fill a bubble under the note whose time it is", row.count { it.near(e) } > row.size / 3)
+        val other = marksRow(compose.onNodeWithContentDescription("G4, 1 beat").captureToImage().toPixelMap())
+        assertTrue("no bubble under the step before", other.none { it.near(e) })
+    }
+
+    @Test
+    fun the_line_says_wait_for_the_tick_and_a_little_sooner() {
+        show(FluteUiState(score = score(twoNotes), listening = onBeat(1).copy(remark = StepMark.EARLY), marks = mapOf(0 to StepMark.EARLY)))
+        compose.onNodeWithText("⬅️ Wait for the tick").assertIsDisplayed()
+        state.value = state.value.copy(listening = onBeat(1).copy(remark = StepMark.LATE), marks = mapOf(0 to StepMark.LATE))
+        compose.onNodeWithText("➡️ A little sooner").assertIsDisplayed()
+    }
+
+    @Test
+    fun the_ended_runs_line() {
+        val ended = onBeat(1).copy(finishing = true, often = Often.LATE)
+        show(FluteUiState(score = score(twoNotes), listening = ended, marks = mapOf(0 to StepMark.LATE, 1 to StepMark.LATE)))
+        compose.onNodeWithText("➡️ Often late. Try a slower speed").assertIsDisplayed()
+        compose.onNodeWithText("Stop").assertIsDisplayed()
+        state.value = state.value.copy(listening = ended.copy(often = Often.EARLY))
+        compose.onNodeWithText("⬅️ Often early. Wait for the tick").assertIsDisplayed()
+        state.value = state.value.copy(listening = ended.copy(often = Often.MISSED))
+        compose.onNodeWithText("🐢 Try a slower speed").assertIsDisplayed()
+    }
+
+    @Test
+    fun the_ended_runs_line_speaks_croatian() {
+        val ended = onBeat(1).copy(finishing = true, often = Often.LATE)
+        show(FluteUiState(score = score(twoNotes), listening = ended), Locale("hr"))
+        compose.onNodeWithText("➡️ Često kasniš. Probaj sporije").assertIsDisplayed()
+        state.value = state.value.copy(listening = ended.copy(often = Often.EARLY))
+        compose.onNodeWithText("⬅️ Često žuriš. Pričekaj otkucaj").assertIsDisplayed()
+        state.value = state.value.copy(listening = ended.copy(often = Often.MISSED))
+        compose.onNodeWithText("🐢 Probaj sporije").assertIsDisplayed()
+    }
+
+    @Test
+    fun the_longest_line_stays_whole_in_croatian_at_the_largest_text_on_a_narrow_phone() {
+        state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = onBeat(1).copy(finishing = true, often = Often.LATE)))
+        compose.setContent {
+            LocaleProvider(Locale("hr")) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                    Box(Modifier.width(360.dp)) {
+                        FluteContent(state = state.value, metronome = MetronomeUiState(), actions = FluteActions())
+                    }
+                }
+            }
+        }
+        assertWhole("360 dp, hr, text 2", compose.onNodeWithText("➡️ Često kasniš. Probaj sporije", useUnmergedTree = true), textScale = 2f)
+    }
+
+    @Test
+    fun through_the_count_in_the_prompt_names_the_first_note() {
+        show(FluteUiState(score = score(twoNotes), listening = onBeat(0, countIn = true)))
+        compose.onNodeWithText("🪈 Play C4").assertIsDisplayed()
+        state.value = state.value.copy(listening = onBeat(0))
+        compose.onNodeWithText("🪈 Play C4").assertDoesNotExist()
+    }
+
+    private fun bell() = compose.onNodeWithContentDescription("Tick while you play")
+
+    @Test
+    fun the_bell_switches_the_tick() {
+        show(FluteUiState(score = score(twoNotes)))
+        bell().assertDoesNotExist()
+        compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick()
+        bell().assertIsDisplayed().assertIsToggleable().assertIsOn()
+        bell().performClick()
+        assertEquals(listOf(false), ticks)
+        state.value = state.value.copy(tick = false)
+        bell().assertIsOff()
+        bell().performClick()
+        assertEquals(listOf(false, true), ticks)
+        compose.onNodeWithText("OK").performClick()
+        bell().assertDoesNotExist()
+    }
+
+    @Test
+    fun the_bell_and_the_panels_own_controls_all_fit() {
+        // A small phone's tab and the A55's (653 dp tall upright): one content, the size changed under the open panel.
+        val sizes = listOf(360.dp to 430.dp, 411.dp to 653.dp)
+        var size by mutableStateOf(sizes.first())
+        state = mutableStateOf(FluteUiState(score = score(twoNotes)))
+        compose.setContent {
+            LocaleProvider(Locale.ENGLISH) {
+                Box(Modifier.size(size.first, size.second).testTag("tab")) {
+                    FluteContent(state = state.value, metronome = MetronomeUiState(), actions = FluteActions())
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick()
+        for ((width, height) in sizes) {
+            compose.runOnIdle { size = width to height }
+            compose.waitForIdle()
+            val tab = compose.onNodeWithTag("tab").getUnclippedBoundsInRoot()
+            val parts = mapOf(
+                "the bell" to bell(),
+                "OK" to compose.onNodeWithText("OK"),
+                "the ring" to compose.onNodeWithContentDescription("Tempo ring, drag around it to change the speed"),
+                "the minus" to compose.onNodeWithContentDescription("Fewer beats"),
+                "the plus" to compose.onNodeWithContentDescription("More beats"),
+            ).mapValues { (_, node) -> node.getUnclippedBoundsInRoot() }
+            for ((name, box) in parts) {
+                assertTrue("$width x $height: $name ($box) should be in the tab ($tab)", box.left >= tab.left && box.right <= tab.right && box.top >= tab.top && box.bottom <= tab.bottom)
+            }
+            val names = parts.keys.toList()
+            for (i in names.indices) for (j in i + 1 until names.size) {
+                val a = parts.getValue(names[i])
+                val b = parts.getValue(names[j])
+                val overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+                assertFalse("$width x $height: ${names[i]} ($a) and ${names[j]} ($b) overlap", overlap)
+            }
+            val bell = parts.getValue("the bell")
+            val ok = parts.getValue("OK")
+            assertEquals("$width x $height: the bell as tall as OK", (ok.bottom - ok.top).value, (bell.bottom - bell.top).value, 1f)
+            assertEquals("$width x $height: the bell round", (bell.bottom - bell.top).value, (bell.right - bell.left).value, 1f)
+            assertTrue("$width x $height: the bell left of OK", bell.right <= ok.left)
+        }
     }
 
     // ---- A note held too long (2026-11-16): the hand under it ----

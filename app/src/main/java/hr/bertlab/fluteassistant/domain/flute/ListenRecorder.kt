@@ -48,16 +48,29 @@ data class MarkChange(val index: Int, val mark: StepMark)
  * order, [end] with the marks when the run is over. The debug build records every run into a
  * folder on the phone (`ui/flute/CLAUDE.md`, "Sessions"); the release build binds [None] and
  * keeps nothing.
+ *
+ * A beat run (since 2026-11-27, [BeatRun]) is kept the same way: [start] with its [BeatRun.Setup], [click] for every
+ * click told to the run, in order with the frames, [frame] for every [BeatFrame], [timing] once, when the count-in is
+ * over, and [end].
  */
 interface ListenRecorder {
     fun start(setup: ListenRun.Setup)
     fun frame(frame: ListenFrame)
     fun end(marks: Map<Int, StepMark>)
 
+    fun start(setup: BeatRun.Setup)
+    fun click(click: Int, clockMs: Double?)
+    fun frame(frame: BeatFrame)
+    fun timing(timing: BeatRun.Timing)
+
     /** Keeps nothing: the release build's recorder. */
     object None : ListenRecorder {
         override fun start(setup: ListenRun.Setup) = Unit
         override fun frame(frame: ListenFrame) = Unit
         override fun end(marks: Map<Int, StepMark>) = Unit
+        override fun start(setup: BeatRun.Setup) = Unit
+        override fun click(click: Int, clockMs: Double?) = Unit
+        override fun frame(frame: BeatFrame) = Unit
+        override fun timing(timing: BeatRun.Timing) = Unit
     }
 }

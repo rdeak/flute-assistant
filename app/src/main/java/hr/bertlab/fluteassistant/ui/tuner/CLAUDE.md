@@ -304,7 +304,8 @@ as the height leaves little choice. The numbers come from `SidewaysGeometry`, wh
 Since 2026-11-06 (spec `2026-11-06-tablet-design.md`, "Google's basics"), accepted as it is. On Android 10 and
 later, when two apps record, the one on top gets the audio and the other silence, with no error: the tuner goes
 quiet and hears again when its pane is back on top. `AudioRecordTunerEngine` does not look at `isClientSilenced`, so
-`micFailed` stays false and the flute's Your turn just waits. Showing the failure line would need plumbing through
+`micFailed` stays false and the flute's Your turn hears nothing (since 2026-11-27 it runs on the beat: its notes are
+marked "not heard" and it ends by itself after two silent bars). Showing the failure line would need plumbing through
 both ViewModels and new words on the flute; giving the microphone up on losing focus would stop Your turn when the
 child touches the other pane. Android 7 to 9 stays first come, first served. None of this has been run on a device:
 the emulator needs `-no-audio`, and there is no tablet.

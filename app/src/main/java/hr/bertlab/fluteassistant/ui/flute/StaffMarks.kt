@@ -39,8 +39,11 @@ import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 // The marks' row under the names: what a step earned in "Your turn", the note heard instead, and the bubble while the
 // phone listens.
 
-/** The picture a mark is drawn with; a retry's star is the first try's, drawn faint ([RETRY_STAR_ALPHA]). */
-private val StepMark.emoji: String
+/**
+ * The picture a mark is drawn with; a retry's star is the first try's, drawn faint ([RETRY_STAR_ALPHA]). Another note and
+ * nothing have none of their own: the heard note's bubble and the listening dots stand for them.
+ */
+private val StepMark.emoji: String?
     get() = when (this) {
         StepMark.FIRST_TRY, StepMark.RETRY -> STAR_EMOJI
         StepMark.HIGH -> HIGH_EMOJI
@@ -48,6 +51,9 @@ private val StepMark.emoji: String
         StepMark.SHORT -> SHORT_EMOJI
         StepMark.LONG -> LONG_EMOJI
         StepMark.TONGUED -> TONGUED_EMOJI
+        StepMark.EARLY -> EARLY_EMOJI
+        StepMark.LATE -> LATE_EMOJI
+        StepMark.OTHER, StepMark.NOTHING -> null
     }
 
 /** What a screen reader says a step earned. */
@@ -61,6 +67,10 @@ internal val StepMark.spoken: Int
         StepMark.SHORT -> R.string.flute_mark_short
         StepMark.LONG -> R.string.flute_mark_long
         StepMark.TONGUED -> R.string.flute_mark_tongued
+        StepMark.EARLY -> R.string.flute_mark_early
+        StepMark.LATE -> R.string.flute_mark_late
+        StepMark.OTHER -> R.string.flute_mark_other
+        StepMark.NOTHING -> R.string.flute_mark_nothing
     }
 
 /**
@@ -69,12 +79,21 @@ internal val StepMark.spoken: Int
  * bubble, else the wrong note [heard] for it as a bubble, else, while [waiting] in silence, the
  * grey listening dots; otherwise the star the step earned ([mark], faint after a retry) or, since
  * 2026-11-14, the sign in its place for the right note played off (too high, too low, let go too
- * early), else nothing. A note sounding off its pitch ([pitch]) has its arrow just right of its
+ * early), since 2026-11-27 ⬅️ or ➡️ for one begun before or after its time, the bubble of the note
+ * heard [instead] for one marked "another note", and the dots for one "not heard", else nothing. A note sounding off its pitch ([pitch]) has its arrow just right of its
  * bubble, over the next step's marks room, which is empty then; the bubble does not move. Sized in
  * dp like the staff's other text, so large text never pushes it out of the row.
  */
 @Composable
-internal fun MarkRow(mark: StepMark?, heard: Int?, heardNow: Int?, pitch: Pitch?, waiting: Boolean, modifier: Modifier = Modifier) {
+internal fun MarkRow(
+    mark: StepMark?,
+    heard: Int?,
+    heardNow: Int?,
+    pitch: Pitch?,
+    waiting: Boolean,
+    modifier: Modifier = Modifier,
+    instead: Int? = null,
+) {
     val s = LocalStaffScale.current
     Box(
         contentAlignment = Alignment.Center,
@@ -87,11 +106,15 @@ internal fun MarkRow(mark: StepMark?, heard: Int?, heardNow: Int?, pitch: Pitch?
             }
             heard != null -> HeardBubble(heard)
             waiting -> ListeningBubble()
-            mark != null -> Emoji(
-                mark.emoji,
-                size = (StaffGeometry.MARK_SIZE * s).dp,
-                modifier = if (mark == StepMark.RETRY) Modifier.alpha(RETRY_STAR_ALPHA) else Modifier,
-            )
+            mark == StepMark.OTHER && instead != null -> HeardBubble(instead)
+            mark == StepMark.NOTHING -> ListeningBubble()
+            mark != null -> mark.emoji?.let { emoji ->
+                Emoji(
+                    emoji,
+                    size = (StaffGeometry.MARK_SIZE * s).dp,
+                    modifier = if (mark == StepMark.RETRY) Modifier.alpha(RETRY_STAR_ALPHA) else Modifier,
+                )
+            }
         }
     }
 }
@@ -145,7 +168,11 @@ private fun PitchArrow(pitch: Pitch) {
     val s = LocalStaffScale.current
     val x = StaffGeometry.PITCH_ARROW_X
     Emoji(
-        pitch.mark.emoji, // the arrow the note will earn if it stays there
+        // The arrow the note will earn if it stays there.
+        when (pitch) {
+            Pitch.HIGH -> HIGH_EMOJI
+            Pitch.LOW -> LOW_EMOJI
+        },
         size = (StaffGeometry.PITCH_ARROW_SIZE * s).dp,
         modifier = Modifier.offset(x = (x * s).dp),
     )
@@ -175,3 +202,7 @@ private const val SHORT_EMOJI = "⏳" // hourglass: hold it longer
 /** The sign of a note held past its written length (since 2026-11-16, the user's pick "3A"), drawn as the others. */
 private const val LONG_EMOJI = "✋" // raised hand: let go sooner
 private const val TONGUED_EMOJI = "✂️" // scissors: a joined note started with the tongue (since 2026-11-16)
+
+/** The signs of the right note begun before or after its time (since 2026-11-27, the beat run): left and right, the way the staff runs. */
+private const val EARLY_EMOJI = "⬅️" // left arrow: wait for the tick
+private const val LATE_EMOJI = "➡️" // right arrow: a little sooner

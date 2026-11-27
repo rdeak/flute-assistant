@@ -29,6 +29,10 @@ enum class TunerAdvice {
     TOO_LONG,
     /** The flute's only: a note written joined to the one before, started with the tongue (since 2026-11-16). */
     JOIN,
+    /** The flute's only: the right note begun before its time on the beat (since 2026-11-27): wait for the tick. */
+    WAIT_FOR_TICK,
+    /** The flute's only: the right note begun after its time on the beat (since 2026-11-27): a little sooner. */
+    SOONER,
     /** The tuner's only: the tuning note chosen and played flat, so the head joint goes in a little. */
     HEAD_JOINT_IN,
     /** The tuner's only: the tuning note chosen and played sharp, so the head joint comes out a little. */

@@ -8,11 +8,13 @@ import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Score
@@ -41,14 +43,27 @@ data class FluteUiState(
     /** What "Your turn" shows while the microphone is open and the child plays the tune; null otherwise. */
     val listening: Listening? = null,
     /**
-     * Goes up by one on every click while the tune plays back, and on every hop the run reports
-     * while the flute listens (`ListenRun.Step.hop`: a click inside the note the child plays, the
-     * move to the next note, back to the head of a note played again; never two in one place);
-     * never reset, only its changes key the animal's hop (like `MetronomeUiState.beatPulse`).
+     * Goes up by one on every click while the tune plays back, and on every click of the run's tick as it is heard while
+     * the flute listens on the beat (since 2026-11-27: the hop and the tick are one moment, as in Play); never reset,
+     * only its changes key the animal's hop (like `MetronomeUiState.beatPulse`).
      */
     val beatPulse: Long = 0L,
     /** What each step earned in the last "Your turn", by its index in [tune]; cleared by a new run and by any change to the tune. */
     val marks: Map<Int, StepMark> = emptyMap(),
+    /** The note heard in place of each step marked [StepMark.OTHER] in the last "Your turn" (`BeatRun.heardInstead`), kept with the [marks]. */
+    val heardInstead: Map<Int, Int> = emptyMap(),
+    /**
+     * Where the animal stands in a run on the beat: the place of the last click of its tick heard (`Timetable.placeAt`),
+     * not where the microphone's frames have got to; null until the first click is heard.
+     */
+    val beatPlace: Place? = null,
+    /** Whether Listen to me's tick sounds: the switch beside OK in the speed panel (`SettingsStore.loadListenTick`). */
+    val tick: Boolean = true,
+    /**
+     * The phone would not give Listen to me its tick (a call, another app holding the sound): the screen says so once, in
+     * the metronome tab's own words (`MainScreen`'s snackbar, Gate 4 of 2026-11-27), then [FluteViewModel.dismissSoundBusy].
+     */
+    val soundBusy: Boolean = false,
     /** True after the phone said no to the microphone on this tab, while the microphone card is shown. */
     val micDenied: Boolean = false,
     /** True when that no was one the phone will not ask about again: only then does the card offer Settings. */
@@ -88,11 +103,13 @@ data class FluteUiState(
     /**
      * The note the room under the stage asks for by name, "Play B4": the one waited on, from the start of a
      * "Your turn" until its first note is judged, right or wrong, and while nothing else has the line. A waiting
-     * screen says what it waits for; once a note was judged the child has the idea, and the ring and the dots do.
+     * screen says what it waits for; once a note was judged the child has the idea, and the ring and the dots do. On the
+     * beat (since 2026-11-27) it asks for the first note through the count-in, while nothing else has the line.
      */
     val promptMidi: Int?
         get() {
             val run = listening ?: return null
+            if (run.onBeat) return run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::noteAt)
             if (marks.isNotEmpty() || run.wrong != null || run.walk != null || run.finishing || run.advice != TunerAdvice.NONE) return null
             return run.index?.let(::noteAt)
         }
@@ -132,17 +149,18 @@ data class FluteUiState(
 
     /**
      * The step of the staff ringed in yellow: the playing step, else the one the animal is on while listening (the
-     * one waited for, an earned note finishing its time, or a rest walked; none while the last note's sound ends),
-     * else the held key's.
+     * one waited for, an earned note finishing its time, or a rest walked; on the beat, since Gate 2 of 2026-11-27, where
+     * the tick put the animal, as in Play; none while the last note's sound ends), else the held key's.
      */
-    val litIndex: Int? get() = playing?.index ?: listening?.takeUnless { it.finishing || it.ended }?.animalIndex ?: heldIndex
+    val litIndex: Int? get() =
+        playing?.index ?: listening?.takeUnless { it.finishing || it.ended }?.let { tickPlace?.index ?: it.animalIndex } ?: heldIndex
 
     /**
-     * The step the knob's animal stands over while the tune runs: the playing step, else, listening, the note it
-     * walks, stopped on or finishes ([Listening.walk]) or the one waited for, or the last counted while its sound
-     * ends; null at rest.
+     * The step the knob's animal stands over while the tune runs: the playing step, else, in a run on the beat, where its
+     * tick last put it ([beatPlace]), else, listening, the note it walks, stopped on or finishes ([Listening.walk]) or the
+     * one waited for, or the last counted while its sound ends; null at rest.
      */
-    val animalIndex: Int? get() = playing?.index ?: listening?.animalIndex
+    val animalIndex: Int? get() = playing?.index ?: tickPlace?.index ?: listening?.animalIndex
 
     /** Whether the animal waits for the child to play the step it stands over ([Listening.waiting]); never outside a "Your turn". */
     val waiting: Boolean get() = listening?.waiting == true
@@ -151,10 +169,16 @@ data class FluteUiState(
     val isBusy: Boolean get() = isPlaying || listening?.heardNow != null
 
     /** How far into [animalIndex]'s step the animal stands: the last click's, in Play and in Your turn's walk; else the step's start. */
-    val animalAt: Duration get() = playing?.at ?: listening?.animalAt ?: Duration.ZERO
+    val animalAt: Duration get() = playing?.at ?: tickPlace?.at ?: listening?.animalAt ?: Duration.ZERO
+
+    /** In a run on the beat, the tick's place once a click of it is heard ([beatPlace]); null otherwise. */
+    private val tickPlace: Place? get() = beatPlace?.takeIf { listening?.onBeat == true }
 
     /** The child's speed when the run ended at another animal's than the knob's: the ended run's one line ([Listening.pace]). */
     val pace: Pace? get() = listening?.pace
+
+    /** What went wrong often in the run on the beat that ended, its screen's one line ([Listening.often]); null otherwise. */
+    val often: Often? get() = listening?.often
 
     /** The one line under the staff while listening ([Listening.advice]); nothing otherwise. */
     val advice: TunerAdvice get() = listening?.advice ?: TunerAdvice.NONE

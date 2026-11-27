@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,12 +33,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
@@ -47,6 +52,8 @@ import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
 import hr.bertlab.fluteassistant.ui.common.BigActionButton
 import hr.bertlab.fluteassistant.ui.common.BigActionHeight
+import hr.bertlab.fluteassistant.ui.common.ChunkyButton
+import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.KeyGap
 import hr.bertlab.fluteassistant.ui.common.KeyHeight
@@ -120,6 +127,7 @@ fun FluteScreen(
             onTimeSignatureChange = viewModel::setTimeSignature,
             onSpeedOpen = viewModel::openSpeed,
             onSpeedDone = viewModel::closeSpeed,
+            onTick = viewModel::setTick,
             onShelfOpen = viewModel::openShelf,
             onBookChosen = viewModel::openBook,
             onPlace = viewModel::placeIncoming,
@@ -168,6 +176,8 @@ class FluteActions(
     /** The speed knob was tapped, and OK on the panel it opens. */
     val onSpeedOpen: () -> Unit = {},
     val onSpeedDone: () -> Unit = {},
+    /** The speed panel's bell (since 2026-11-27): Listen to me's tick on or off. */
+    val onTick: (Boolean) -> Unit = {},
     /** The book button was tapped, and a book of the shelf picked (its index). */
     val onShelfOpen: () -> Unit = {},
     val onBookChosen: (Int) -> Unit = {},
@@ -288,6 +298,7 @@ fun FluteContent(
             state.micDenied -> MicrophoneCard(state.micBlocked, actions)
             choosingSpeed -> SpeedPanel(
                 metronome = metronome,
+                tick = state.tick,
                 actions = actions,
                 tabHeight = maxHeight,
                 onDone = {
@@ -334,9 +345,13 @@ private fun MicrophoneCard(blocked: Boolean, actions: FluteActions) {
     )
 }
 
-/** The metronome's own stage in the tab's place, with one big OK ([onDone]) as the way back. */
+/**
+ * The metronome's own stage in the tab's place, with one big OK ([onDone]) as the way back, and beside it (on its side,
+ * over it) the bell that turns Listen to me's tick on and off ([tick], [FluteActions.onTick]; since 2026-11-27, the
+ * user's pick A at Gate 1): the button row is the flute panel's own, and the stage the metronome tab shares is as it was.
+ */
 @Composable
-private fun SpeedPanel(metronome: MetronomeUiState, actions: FluteActions, tabHeight: Dp, onDone: () -> Unit) {
+private fun SpeedPanel(metronome: MetronomeUiState, tick: Boolean, actions: FluteActions, tabHeight: Dp, onDone: () -> Unit) {
     val wheel = rememberTempoWheelState()
     // Back is OK; an open wheel closes first (the later handler is asked first).
     BackHandler(onBack = onDone)
@@ -347,18 +362,28 @@ private fun SpeedPanel(metronome: MetronomeUiState, actions: FluteActions, tabHe
             wheel = wheel,
             onBpmChange = actions.onBpmChange,
             onTimeSignatureChange = actions.onTimeSignatureChange,
+            tick = tick,
+            onTick = actions.onTick,
             onDone = onDone,
             modifier = Modifier.closesTempoWheel(wheel),
         )
     } else {
         MetronomeStageColumn(metronome, wheel, tabHeight, actions.onBpmChange, actions.onTimeSignatureChange) {
-            BigActionButton(
-                icon = AppIcons.Done,
-                text = stringResource(R.string.speed_done),
-                color = ActionGo,
-                onClick = onDone,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(TabGap),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+            ) {
+                TickBell(on = tick, onChange = actions.onTick)
+                BigActionButton(
+                    icon = AppIcons.Done,
+                    text = stringResource(R.string.speed_done),
+                    color = ActionGo,
+                    onClick = onDone,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
@@ -444,6 +469,7 @@ private fun TuneAndKeys(
                 litIndex = state.litIndex,
                 heldIndex = state.heldIndex,
                 marks = state.marks,
+                heardInstead = state.heardInstead,
                 animal = animal,
                 listening = state.listening,
                 scale = staff.scale,
@@ -518,10 +544,11 @@ private fun TuneAndKeys(
             )
         }
     }
-    // The one line while the tune runs: "Play B4" until the first note of a "Your turn" is judged (the note carries its
-    // raised octave, as its pill does), or, once a run ended at another animal's speed than the knob's, that one line
-    // until Stop (2026-11-14); else the advice.
-    val prompt = state.promptMidi?.let { playPrompt(it) } ?: state.pace?.let { speedLine(it) }
+    // The one line while the tune runs: "Play B4" until the first note of a "Your turn" is judged, or through the count-in
+    // of one on the beat (the note carries its raised octave, as its pill does), or, once a run ended at another animal's
+    // speed than the knob's, that one line until Stop (2026-11-14), or once a run on the beat ended with something often
+    // wrong, its line (2026-11-27); else the advice.
+    val prompt = state.promptMidi?.let { playPrompt(it) } ?: state.pace?.let { speedLine(it) } ?: state.often?.let { oftenLine(it) }
     val line: @Composable (Boolean) -> Unit = { wrap ->
         if (prompt != null) AdviceLine(prompt, wrap = wrap) else AdviceLine(state.advice, wrap = wrap)
     }
@@ -601,6 +628,44 @@ private fun ListenRoom(fingeringMidi: Int?, line: @Composable () -> Unit) {
 private fun speedLine(pace: Pace): AnnotatedString = AnnotatedString(
     stringResource(if (pace.slower) R.string.flute_speed_slower else R.string.flute_speed_faster, pace.child.emoji, pace.knob.emoji),
 )
+
+/** The ended run on the beat's one line: what went wrong [often], and what to try (2026-11-27). */
+@Composable
+private fun oftenLine(often: Often): AnnotatedString = AnnotatedString(
+    stringResource(
+        when (often) {
+            Often.LATE -> R.string.flute_often_late
+            Often.EARLY -> R.string.flute_often_early
+            Often.MISSED -> R.string.flute_often_missed
+        },
+    ),
+)
+
+/**
+ * The speed panel's bell (since 2026-11-27, the user's pick A at Gate 1): Listen to me's tick on (🔔) or off (🔕), and
+ * no word; a screen reader hears "Tick while you play", a switch, on or off. A round key as tall as OK, with OK's depth.
+ */
+@Composable
+internal fun TickBell(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.flute_tick)
+    ChunkyButton(
+        onClick = { onChange(!on) },
+        checked = on,
+        role = Role.Switch,
+        depth = BIG_ACTION_DEPTH.dp,
+        modifier = modifier
+            .size(BigActionHeight)
+            .semantics { contentDescription = label },
+    ) {
+        Emoji(if (on) BELL else BELL_OFF, size = BellSize)
+    }
+}
+
+private const val BELL = "🔔" // bell: the tick sounds
+private const val BELL_OFF = "🔕" // bell with a slash: the tick is silent, the animal still hops
+
+/** The bell's picture: as big in its key as the drawn icons in Play's. */
+private val BellSize = 40.dp
 
 /** "Play B4" for the note [midi], the words from `flute_play_prompt` and the note with its raised octave ([noteText]). */
 @Composable

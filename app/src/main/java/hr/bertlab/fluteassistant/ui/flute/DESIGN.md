@@ -341,6 +341,13 @@ tab with the panel open drops it (`MainScreen` composes only the open tab, so `c
 with `FluteContent`, as the notes picker's does): the child comes back to the tune, and no
 `flute.speed_done` is logged for it.
 
+History since 2026-11-27: this paragraph and the ones after it, up to "Practice and Exam", tell the run that waited
+for each note (`ListenRun`), which no tap starts since then. How Your turn works now is "Your turn on the beat", the
+section after "Log events" below, and what of these paragraphs still holds is listed under "Your turn until
+2026-11-27 (history)" after it. Among what no longer holds: the wait at the head of each note, "a wrong fingering
+still waits", the walk and its phases, "Stop, then play it again", the forgiven repeat, the speed line, and a metronome
+left ticking on its own tab beside the run (a run now ends it).
+
 "Your turn" (since 2026-11-04, spec `docs/superpowers/specs/2026-11-04-flute-your-turn-design.md`,
 the first right-or-wrong outside the notes game, kept the child's by being opt-in, child-paced and
 score-free; child-paced it still is in when a note starts, but since 2026-11-11 a note must also last its
@@ -511,7 +518,7 @@ a note held too briefly; the three runs through the 80 a minute quarter rest lef
 rule, `walkRests`, is 0 for the sessions recorded before it (`Replay.BEFORE`), which passed rests over. Breaths take
 no time, as in Play; holding a note too long is fine, and the time between notes is not judged. A metronome left running on its own tab keeps clicking, and its
 clicks will not line up with the animal's hops, which are timed from the child's note; the two tabs' view models never
-reference each other, so that stays. The pinned sessions of 2026-11-05 and 2026-11-10 earn other marks under the walk and
+reference each other, so that stays (until 2026-11-27: a run on the beat ends a ticking metronome and ticks its own). The pinned sessions of 2026-11-05 and 2026-11-10 earn other marks under the walk and
 were pinned again at the user's "ok" the same day: `17-01-39` and `17-04-38` steps 0 to 5 (they stop on the first half
 note), `19-02-37` (the laptop's speaker) step 0, `17-03-03` unchanged. Tests: `ListenRunTest` (the walk, from "Each note held for its length"), `TuneCheckTest`
 (`earn`, `stumble`), `NoteOnsetTrackerTest` (the lead), `ListenPathTest` (on sound, at 120 and at 40 a minute),
@@ -711,7 +718,9 @@ head; it slides to each new place in `FLASH_DURATION_MS` with `FastOutSlowInEasi
 so it lands as the hop ends, across bar lines and breaths too. In Your turn it walks the note the child
 plays the same way and then goes on to the next, and `ListenRun` says when it hops (`ListenRun.Step.hop`: a click
 inside the note or rest walked, a rest's head, the move to the next note, back to the head of a note played again, never a note beginning
-where it stands; `beatPulse` goes up on each and at the start; "Each note held for its length" above). It is one layer over the `LazyRow`, the size of the knob (`CORNER_BUTTON`), its middle
+where it stands; `beatPulse` goes up on each and at the start; "Each note held for its length" above); since
+2026-11-27 the run's tick moves it instead, a hop on each click as it is heard, as in Play ("Your turn on the
+beat"). It is one layer over the `LazyRow`, the size of the knob (`CORNER_BUTTON`), its middle
 `StaffGeometry.ANIMAL_Y` (27 dp, unscaled like the knob: the knob's middle until the knob was lifted
 8 dp on 2026-11-10, the animal's line staying where its hop keeps inside the box) from the box's top,
 `ANIMAL_SIZE` (24 dp) times the scale tall, placed in `Modifier.offset {}` from the row's
@@ -1005,7 +1014,20 @@ and `flute.file_dropped` (a waiting tune let go: Back, the tab left, a language 
 the credits' Tune library button, `flute.library_open` (opened: whether a browser took the page, false on a phone
 with none, since 2026-11-27; logged here as the frame has no tag of its own);
 for Your turn, `flute.listen` (notes: how many there are to check; from 2026-11-16 to 17 also listenLevel, and a
-`flute.level` line), `flute.changed` (index, mark: long; soundedMs,
+`flute.level` line; since 2026-11-27 countIn: the count-in's clicks, run: beat, and tick: whether the run's tick
+sounds), and since 2026-11-27, on the beat ("Your turn on the beat" below): `flute.listen_refused` (reason: tick, the
+player would not start the run's tick, so there is no run; at `w`; since the final review of 2026-11-27 the session is
+already open and closes empty with this line in it), `flute.timing` (source: sound, clock or none, where the clicks'
+time came from; anchorMs: where the count-in's first click is heard on the run's timeline, none when nothing measured
+it; on the first frame after the count-in, and since the final review again whenever the source changes, as when the
+clocks first give a time after the count-in), `flute.given` (index; mark:
+what the step earned, first_try, retry, high, low, short, long, tongued, early, late, other or nothing, or long when
+its mark changed; heard: the note heard for it, for another note the one heard instead; offMs: how far its start was
+from its time's start, the detector's lag taken off (`onsetLagMs`, since the final review), none when the clicks' time
+is not measured; soundedMs: how long it sounded; cents: its pitch off
+the written note; each none when not known; one per mark given or changed) and `flute.tick` (on: the bell in the speed
+panel turned). The old run's, which `ListenRun` writes and no run has written since 2026-11-27 (it stays until it
+goes): `flute.changed` (index, mark: long; soundedMs,
 writtenMs, cents: a note's mark changed after it was given; since 2026-11-16), `flute.heard` (index, expected,
 heard, fresh: whether the note began after a gap or a stop rather than by a step, verdict: right,
 retry, ignored or wrong, per new note the tracker reports: the pitch, at the onset), `flute.held` (index, heldMs:
@@ -1016,7 +1038,7 @@ stopped before that, "⏳ Too short, hold longer"; faded: it had faded away firs
 mark: short when the run moved on, none when it waited, since 2026-11-14),
 `flute.heard` also carries cents (where the note locked, from expected; since 2026-11-13), `flute.repeat_forgiven` (index: a
 written repeat of the note just judged passed over with a faint star because the note after it
-was heard, once per such step),
+was heard, once per such step); and for both,
 `flute.listen_summary` every `ListenRules.SUMMARY_FRAMES` frames and once more at the end (the
 tuner's summary fields plus gate, expected and hearing: the line that says whether a child's tone
 passed the gate at all, and since 2026-11-10, in `faint`, how many frames had a clear pitch but were under the
@@ -1024,15 +1046,368 @@ level of a flute at the phone), `flute.hearing` (hearing, levelMean, when it cha
 (stars, retries, when the last note is earned; since 2026-11-14 also high, low and short, the marks of each kind (and
 long and tongued, since 2026-11-16), and
 bpm, pairs, knob and speed: the child's speed, the note pairs it rests on, the knob's, and whether the line about it
-shows), `flute.listen_stop` (reason: pill, key, erase, leave, speed, book or file, so every `flute.listen` has a closing line;
-over: the run had ended and only its screen with the speed line stood, since 2026-11-14), `flute.listen_error` (message, when
+shows; since 2026-11-27, on the beat, when the run ends by itself after its last note, also early, late, other and
+nothing, and often: missed, late or early, the ended screen's line, none for none, while bpm, pairs, knob and speed
+went with the old run), `flute.listen_stop` (reason: pill, key, erase, leave, speed, book or file, and since 2026-11-27
+tick, the run's tick ended by itself, or silent, the run ended by itself after two bars of nothing, with no
+`flute.listen_done` then; so every `flute.listen` has a closing line;
+over: the run had ended and only its screen with its one line stood, since 2026-11-14), `flute.listen_error` (message, when
 the microphone fails: listening ends cleanly) and `flute.mic` (granted, the phone's answer about the
-microphone on this tab). The engine's `mic.open` / `mic.close` stay under `FA.Tuner`. A debug
+microphone on this tab). The engine's `mic.open` / `mic.close` stay under `FA.Tuner`, and the run's tick's
+`metronome.start` (owner=RUN, audible: whether it sounds) under `FA.Metronome` (`audio/metronome/CLAUDE.md`). A debug
 build adds `session.open` (path: where this run's session folder is) and `session.error`
 (message: a write failed, the session was dropped, the run went on), from the recorder (the `sessions` skill),
 and inside the session log alone `session.reopened` (frame, rate, source: the microphone opened
 again inside one run, which nothing in the app does today; the audio keeps the first opening's
 rate so the rows still line up with it).
+
+## Your turn on the beat
+
+Since 2026-11-27 (spec `docs/superpowers/specs/2026-11-27-flute-listen-on-the-beat-design.md`, plan
+`docs/superpowers/plans/2026-11-27-flute-listen-on-the-beat.md`, the build's ledger
+`.superpowers/sdd/2026-11-27-flute-listen-on-the-beat/progress.md`, all local). The child's flute teacher, through the
+user: "tempo shouold be driver on listen to me feature on flute tab, so during each section of bar app shoiuld listen
+for a note is it correct or not". Until then the child decided when each note started and the animal waited at its
+head (the user's rules of 2026-11-04 and 2026-11-11, "Your turn until 2026-11-27" below): a wrong fingering held the
+run, and nothing asked the child to keep time. The user said "yes" to the beat leading, in place of the waiting run and
+not beside it, and "go" to how a run goes, and asked at approval whether it was the right call. The answer in the spec,
+as a teacher would give it, is yes: a steady pulse and not stopping at a mistake are the two habits a beginner lacks
+most, and a run that waits trains the opposite (of the 14 runs stopped early on 2026-11-14, six were stopped within
+about three seconds of a wrong mark, and the child played at about 85 a minute whatever the knob said); the school's
+programme sets scales at a quarter = 60 in all six years. What it gives up, the patient first reading of a new tune,
+is answered by a slower speed (the knob goes down to 40) and the app's other ways to find a note: Play, a tap on a
+note, the Fingers tab.
+
+**A run.** A tap on Listen to me (`FluteViewModel.startListening`, its guards as before) lays the tune on the beat
+(`Timetable.of(tune, pulse, startAt)`, `domain/perform/CLAUDE.md`), opens the session with the run's `BeatRun.Setup`,
+and then starts the run's own tick (`MetronomePlayer.start(config, Owner.RUN, audible = tick)`, at the knob's speed and
+beat). The session first since the final review of 2026-11-27, so the tick's `metronome.start` line is in it: the
+build had the player first, so that a refused tick left no empty session, and then no run's session held its tick's
+start. When the player will not start the tick (it is refused the sound, as during a call) there is no run and no
+microphone, and the session closes empty with its `flute.listen_refused reason=tick` line. Else a `BeatRun` is made
+over the same `Setup`, `flute.listen` is logged and the microphone opens. The tick counts the child in for one bar
+(`Timetable.countIn`), the bar's first beat the higher click as on the metronome
+tab; a tune with a pickup is counted in for a bar and then up to the pickup. Through the count-in the animal hops on
+the spot at the tune's first slot (a rest, when the tune opens with one: Play walks it, so nothing hops back) and the
+room says "🪈 Play B4". Then the tune runs at the knob's speed with the tick going on through it, and the animal walks
+the notes as in Play and never waits. Nothing new is drawn for the metronome (the user: "metronome will behave visual
+same, it will just tick beside existing animation"). Rests are walked and not judged, as before. The run ends when the
+last note's sound has ended after the tune's time (`finishing`, at most `finishFrames`, 35, about 1.5 s on; a child a
+whole note behind begins the last note after the tune's time, so the run waits until that note has been heard), by
+itself after `silentBars` (2) bars with no note shown (`flute.listen_stop reason=silent`, with no `flute.listen_done`
+and no line: a child who played nothing has nothing to count; a written rest is not the child's silence and is not
+counted, since the final review of 2026-11-27, where a rest of two bars ended the run and a tune that opens with two
+bars of rest ended before its first note), or at Stop, Back, the speed panel, a book, a tune from
+a file and leaving the tab; each of them stops its tick. A tick that ends by itself (a call takes the sound, headphones
+are pulled out: the player's `sessionEnded`) ends the run as Stop does, reason `tick`; a silent session asks for the
+sound too, so all of this holds with the bell off (the final review put it to the user that a silent session still
+takes the audio focus; the user: "Keep it"). When it has ended the staff is the writing staff again with the
+marks under its notes, and only when the ended run's line speaks does its screen stand, the microphone closed, until
+Stop.
+
+**One tick, the run's own** (`audio/metronome/CLAUDE.md`). It is the metronome's own sound through the metronome's own
+engine, so the app has one tick. The user, at approval: "yes tick metronome, idea is to cover all player needs for
+practice, no additional tools required rather than app, if user gets anoyed by ticks one can turn phone volume". A
+metronome ticking on its tab when a run starts is ended (the player ends any session before a `RUN` one and starts the
+run's from beat one) and does not come back when the run ends. The run's tick never lights the metronome tab
+(`MetronomeViewModel` does not adopt a `RUN` session, and flashes for no session it did not start) and raises no
+notification (`MetronomeService`'s `shownConfig()` shows a `RUN` session as none, so one taking over the tab's ends the
+notification). Its loudness is the phone's, with no volume of its own. Play has no tick, as before.
+
+**The bell.** After the plan was written the user asked for a switch: "user may want to play first the tune, than
+listen and if one don't want ticks player needs to reduce volume, than when play again player must increase volume, if
+we add toggle in metronome it will be easier". The phone's volume is Play's too, so it cannot be the tick's switch.
+Where: in the flute's speed panel, the metronome the 🥁 knob opens on the flute tab, where a run's speed and beat are
+set (Claude's call; the user: "your call makes sense"); on the metronome tab it would either silence the metronome
+itself or change another tab from afar. Of three places drawn at true size from the emulator's own captures (A beside
+OK; B the card's top-left corner; C in the ring's opening, which did not fit a 360 × 640 phone without shrinking the
+ring) the user took A at Gate 1 ("go with A"): a round chunky key at OK's height, with OK's depth, left of a shorter OK
+upright, the tab's gap between, and over OK in its column on a phone on its side (`TickBell` in `FluteScreen.kt`;
+`FluteSpeedSideways`, where the bell and OK are one child of the column so it keeps them at its foot). It lives in the
+flute panel's own button slot, so `MetronomeStage`, which the metronome tab shares, is as it was. 🔔 on, 🔕 off, no
+word; a screen reader hears "Tick while you play" / "Otkucaji dok sviraš", a switch, on or off (the two pictures are
+judged by eye, at Gate 2: `Emoji` hides itself from a screen reader, so no test reads them). It is on until switched
+off and kept across starts (`SettingsStore.loadListenTick` / `saveListenTick`, as the notes game's sound switch is;
+`flute.tick`), and it switches Listen to me's tick and nothing else. A run takes it as it stands when it starts; the
+panel cannot be open while a run is on, since opening it ends the run. Off, the engine still runs, silent
+(`audible = false`: `MetronomeRenderer` keeps its clicks' times and writes zeros), so the clicks and the animal's hops
+are those of a run that ticks: the count-in is seen and not heard, the animal is the beat, and everything is judged as
+always. Nothing in the microphone is then taken for a click (`Setup.tickHeard` false: no tick is played, so a sharp
+sound is the room's; the final review of 2026-11-27 found two such sounds a click apart setting the beat), and the
+clocks time the clicks even on Bluetooth.
+
+**The animal hops when the click is heard.** For each click of its session the view model waits until the click is
+heard (`BeatEvent.audibleAtNanos`, as the metronome tab holds its flash, and no longer than `MAX_HOP_WAIT_MS`, 1000 ms,
+the flute's own cap: importing `MetronomeViewModel`'s would be a second import across tabs), then sets
+`FluteUiState.beatPlace` to `Timetable.placeAt(click)` and adds one to `beatPulse`. So the hop and the tick are one
+moment, as in Play, whatever the microphone's frames are doing: the frames come a hop at a time, 43 ms, and a moment
+after the sound, so an animal moved by them would hop unevenly and behind its tick (the spec's "Settled by the plan").
+A click is numbered from its own bar and beat (`barIndex × beatsPerBar + beatIndex`), not by counting events, so a
+dropped event shifts nothing; a click of a session that has ended moves nothing; past the tune's end the animal stays
+where it is. `animalIndex` and `animalAt` read `beatPlace` while `listening.onBeat`. At Gate 2 the pictures showed the
+yellow ring (then the run's own place, by its frames) on D while the animal (the tick's place) still stood over C; the
+user took the recommendation ("yes go with yours suggestions"): on the beat the ring follows the animal, as in Play
+(`FluteUiState.litIndex`). The live bubble of the note heard now still stands under the note whose time it is by the
+frames (`Listening.index`), so it can stand a step from the ring for a moment.
+
+**The run's time, and when a click is heard** (the spec's "The clock"). The run's time is its frames' lengths added up
+(`PitchFrame.hopMs`), never a clock, as the old run's was, so the app, the synthetic tests and a replayed session hear a
+run alike. The child plays to the tick they hear and the microphone hears the child a moment later still, so a note is
+judged against when its click was heard on the frames' own timeline, not when it was asked for. The clicks come to the
+run as events beside the frames (`BeatRun.onClick(click, clockMs)`), and a session writes each down with the rows
+before it (`session.click`), so a replay tells it before the same row. Where the count-in's first click is heard (the
+anchor, `BeatRun.anchor`) is measured in this order (`BeatRun.Timing`, logged as `flute.timing` and kept as
+`session.timing` on the first frame after the count-in, and again whenever the source changes):
+
+1. `CLOCK`, from the clocks: the click's `audibleAtNanos` (`AudioTrack.getTimestamp`) against the newest frame's
+   `capturedAtNanos` (`AudioRecord.getTimestamp`), so `clockMs` is that frame's end on the run's timeline plus the
+   difference. Every click told with a clock time is a measure of the anchor, through the whole run and not only the
+   count-in, and the anchor is the median of the newest 8 (`CLOCK_MEASURES`), so one wild measure moves nothing. None
+   when the frame has no time of its own, before the run's first frame, and on a Bluetooth output while the tick sounds
+   (`audio/OutputRoute`: A2DP, SCO, LE audio and, since the final review, hearing aids), whose clocks are not to be
+   trusted for when the child hears it. With the bell off nothing is played and the beat is the hop on the screen,
+   which the clocks time well, Bluetooth or not. When the clocks first give a time after the count-in (hops with no
+   time of their own until then), the run's timing becomes `CLOCK` there and is told again.
+2. `SOUND`, from the click itself in the microphone's own samples (`PitchFrame.clickAtMs`, `audio/tuner/ClickFinder`),
+   only while the clocks give none: in practice a Bluetooth speaker with the tick sounding. It is looked for only with
+   the tick heard (the bell on) and only in the count-in: during the tune the child's own attacks a click apart would
+   pass for clicks. A frame with `clickAtMs` gives a click heard at the frame's start plus that; two finds a whole
+   number of clicks apart (within a frame) set the anchor, the most of them winning, and a lone stray find (a key's
+   clack, a tap on the table) sets nothing. The same click found twice (its burst over two hops, or the attack beside
+   it in the next frame, which the recorded sessions showed: two finds 20 ms apart set the time from one event) is one
+   click, each counted by its find nearest the others' grid. A found click is numbered by the click told last before
+   it (a click is told as it is queued, before it is heard), else by the whole clicks it follows from the run's start
+   (the final review: the microphone may open after click 0 was heard, and counting from the run's start then
+   numbered a click one low).
+3. `NONE`, with neither (no clock time, as on Bluetooth with the tick sounding or from a recorder that stamps no hop,
+   and no click found in the count-in, as with the volume at nothing): the count-in's first click is taken as heard at
+   the run's start, the animal still walks, everything else is judged as always, and no note is marked early or late.
+   A child is not told they are late by a phone that cannot know.
+
+**The clocks outrank the sound** since the final review of 2026-11-27. The spec put the sound first, as "the only
+measure that is true for every phone, every speaker and every room", and the build did so. The four runs of that
+afternoon on the user's phone (the Mac's synthesized flute, the tick at the phone's own volume; "The old run stays
+until the child's test" below) showed the opposite: the clocks put click 0 at -41, -61, -43 and -47 ms, steady,
+while the anchors the sound took were -81, +76, +51 and +202 ms. In each count-in the finder heard 12 to 20 sharp
+sounds, the real clicks among them only to within about 40 ms, so pairs and triples a click apart came by chance. Measured from the clocks, the Mac flute's
+offsets fit the leads that were used (one beat late, then about -30, -30 and +120 ms), so most of the afternoon's
+"misalignment" was the app trusting strays. Replayed under the fixed rules, all four are timed by the clocks: the run a
+beat late is 31 ➡️ as on the phone, and the three where the phone gave 21, 17 and 15 ⬅️ of 37 give none (35 ⭐; 37 ⭐;
+23 ⭐ and 13 ➡️ where the lead was about 150 ms late). A `soundNearClockMs` rule (the sound kept where it agreed with the clocks)
+was tried and dropped for this. What it costs: a phone whose output and microphone timestamps lie would time a child by
+them (none is known; the A55's agree within 20 ms run to run). The sound is still the one way to time a Bluetooth
+speaker, and there it can still be fooled the same way: the finds a click apart may be room sounds. And a Bluetooth
+run whose count-in clicks go unfound has no time marks at all (the review's ruling, its cost if wrong).
+
+**The click under the microphone.** The spike of 2026-11-27 (`.superpowers/brainstorm/2026-11-27-listen-on-the-beat/`:
+the app's own click mixed into 97 recorded sessions at a quarter to sixteen times the flute's level, heard under the old
+rules) found it never read as a note; with a click on each note's start, which is what playing on the beat means, up
+to 3% of starts were lost, about 7% of marks changed, half of them only the pitch arrow, and a note was known one frame,
+43 ms, later. So the spec asked the run to expect the click, and the build gave it two rules, with the tick heard and
+the clicks' time known. A frame that overlapped a click's first `clickSpanMs` (70 ms, `ClickSynth`'s longer click;
+swept on the recorded sessions with `TickTargetTest`: 45 and 70 lost 15 starts alike, 100 lost 25, 130 lost 41) was
+the click's (`BeatFrame.underClick`) and neither ended a note nor began one: while a note sounded the tracker heard the
+last frame it counted as sound again, and after a frame it did not count it heard nothing (copying the frame before,
+the plan's way and tried first, drew a tongue's stop out into a gap: a tongued slur on the beat lost its ✂️, a restart
+of the same note became ⏳, a child a whole note behind lost the last note; skipping the frames, tried next, lost every
+other frame of a short note). And a note first heard just after a click's frames was taken to have begun with the
+click, which hid its start (`BeatPathTest` without it put the first note 80 ms off).
+
+The final review of 2026-11-27 took both rules out, with `clickSpanMs`, `BeatFrame.underClick` and the session's
+`underClick` column; `ClickFinder` stays, for the sound's time on Bluetooth (above). Every frame is now the child's as it
+came. Measured with the rules off against on: `TickTargetTest` over 114 sessions and 1,420 note starts lost 20 with
+them off (1.41%) and 29 with them on (2.04%); off, 1,382 starts were placed a frame later by the click on them, on,
+1,352 were not moved (the snap). On the afternoon's four phone runs with the real tick (below) the rules lost three or
+four real notes a run to "not heard" (steps 21, 24, 31 and 41 of `2026-11-27_15-57-29`) that the run without them
+hears. A written repeat tongued 40 ms after a tick at the flute's level was the faint ⭐ with the rules, its stop hidden
+under the click, and a ⭐ each without (the reviewer's probe, now `BeatPathTest`'s "a repeat tongued just after the tick
+earns a star each"). And the morning's phone test (the old run, which never had the rules) lost nothing at the user's
+volume. What it costs: a click on a note's start places it a frame later; that is in the detector's lag below, measured
+with and without a tick, so a child exactly on the tick reads at worst a frame late, inside the on-time window.
+
+The spec's target for the tick (`TickTargetTest`: clicks mixed on the note starts of the recorded sessions at four times
+the flute's level, no more than one start in a hundred lost and none moved by more than a frame) was not met: over 97
+sessions, of 1,184 note starts the beat run hears, 15 lost (1.27%), 1,137 moved by no frame, 6 by one and 32 by two to
+seven (the spike with no rules for the click lost 24). The misses are short notes: a note's lock needs three steady
+frames, and the click's echo in the detector's 85 ms window takes the frame after the click's own two, which is the
+detector's limit, and the spec keeps the detector out of this work. So the phone's own tick was the judge (2026-11-27,
+the user: "I don't have player near by, can I plug the phone and you test it for me?"): the user's phone, on the old
+run's debug build, beside the Mac's speaker playing a synthesized flute (book 5, 37 notes at 120 in 4/4), six runs. With
+no tick it heard 36 and 37 of the 37 note starts; with the metronome ticking on its tab at the phone's own volume (3 of
+15, the click barely over the flute) 37 and 37; at 10 of 15 (the click about four times the flute, the microphone
+clipping) 36 and 35. No run showed a frame at the click's pitch: the tick is never read as a note. The user: "go on".
+Its limits: a synthesized flute and not the child, the old run, and the tick not on the notes' starts. At the final
+review the target was not met either way (above), and it was nearer without the rules on both counts.
+
+**The detector's lag** (since the final review of 2026-11-27). The detector places a note's start late: somewhere in
+its first frame, half a frame on average, and its attack. The review found that lag read as the child's: a child 100 ms
+behind was "Often late" at 132 to 160 a minute. Measured through the real path (a throwaway probe, its numbers in
+`lag-probe.txt` in the build's ledger folder: notes on the tick at 80 to 200 a minute, with no tick, with one at the
+flute's level and at four times it), a start on the tick was placed 0 to 56 ms late; the mean of eight was 23 to 28 ms
+at 80 to 160 a minute with no tick (35 at 200), 17 to 26 with the tick at the flute's level, 28 to 36 at four times it
+(a loud tick on a start adds a frame now and then). So `onsetLagMs` (25 ms,
+`BeatRun.ONSET_LAG_MS`) is taken off every heard start, and the on-time window (`onTimeBeats`, `onTimeMinMs`) was left
+as it was. It is one number with the tick heard or not: the loud tick's extra frame stays in the measure, whose means
+differ by under half a frame (if wrong, under a very loud tick some starts on time read about 30 ms late, inside the
+window). `BeatPlay`'s ideal frames have no lag, so `BeatRunTest` runs at `onsetLagMs` 0; `BeatPathTest` checks it on the
+real detector at 80, 132 and 160 a minute, with no tick, at 1x and at 4x ("on the tick the detector's own lag is not
+the child's": every offset within a frame, the mean within half), and that 100 ms behind at 132 earns stars and 200 ms
+behind ➡️. It moves only from a measure, or a sweep of `onsetLagMs` over beat sessions (the `sessions` skill).
+
+**Which note was heard** (the spec's "What a note earns"). The timetable gives each note and rest its time, a slot
+(`Timed`, in clicks from the first click of the tune's first bar; a tie, and notes heard as one, `HeardAsOne`, are one
+slot as long as all of them). A heard note is an onset of the tracker, fresh or by a step, begun its `leadFrames`
+before the onset's frame, as in the old run, and since the final review `onsetLagMs` before that ("The detector's
+lag"). Which written note it is goes first by what note it is: among the note in
+whose time it began, the notes before and after that, and every note whose start lies within `neighbourBeats` (1) of
+where it began (so sixteenths played a little late are late, not another note), it is the written note it is
+(`TuneCheck.isNote`: the letter in any octave, or up to `highCents`, 75, above, the written note blown high) not yet
+taken nor marked, the nearest start winning; a written note takes one heard note, the first, unless a later one begun
+nearer its time takes it from a note heard early (since the final review: "When a step is marked"). Only a note that
+is none of them is another note, for the time it began in: the slot whose start lies within the on-time window of where it
+began, else the one it falls in (a frame's 43 ms had put a wrong note played on d's beat 8 ms into c's time; a right
+note there would be on time for d, so a wrong one is d's too), never a rest's and never in the count-in. So a child
+half a beat or a whole note behind gets ➡️ on each note and not "Check your fingers": the fingers were right, the time
+was not (Claude's call in the spec, the call a teacher would make). In the count-in a heard note can only be a written
+note whose start lies within a beat of where it began, as a rule the first note come early; a note held from deep in
+the count-in, or noodling, earns and costs nothing, and since the final review so does a first note tooted there when
+the first note then comes on its time. A note begun with no gap while another sounds is that note going on when it is
+like it (its letter in any octave, or its written note blown high), unless it is the right letter for a written note
+not yet taken whose time has come, no earlier than the on-time window before it: a written repeat tongued on its time,
+or the next note when it did not lock where the note sounded (a note blown high popping). A child's breath dips like a
+tongued stop, so the same note started again with no gap is that note going on, as before.
+
+**When a step is marked.** When its heard note's sound has ended (in silence, at another note's onset, or at a stop the
+tracker reports), or, with none, at its deadline: the sooner of a beat after its time ends and the end of the next
+slot's time, plus the frames the detector takes to name a note (`lockFrames` + 1; at 200 a minute a note begun 200 ms
+late is named after the plain deadline). So a mark can stand under a note the animal has left, by up to a beat. A note
+heard early for its written note (begun before that note's on-time window opened) waits for the note's own time: it
+is marked only once that window has closed, and a note begun nearer the note's time in between takes it over
+(`BeatRun.takesOver`). The early one is then no written note: another note for the step in whose time it began, and
+nothing in the count-in. With no better one in its time it stays ⬅️. This is the user's word at the final review of
+2026-11-27, "Wait for its own time": the review had found the first note tooted in the count-in taken as the first
+note and marked there, and a wrong note that is the next note's pitch flipping between the two with 50 ms. With
+no note heard for it, a step is another note (`StepMark.OTHER`, with the note begun in its time, `BeatRun.heardInstead`)
+or nothing (`NOTHING`); a written repeat of the note before with no onset of its own, that note sounding on through
+`repeatHeldBeats` (a quarter of a beat) of its time, is the faint ⭐: the phone heard one note. A note still sounding
+when it becomes too long is marked there and then, ✋. The run's end marks every note whose time has begun.
+
+**What a note earns**, one mark a step, the strongest (the spec's order, the two new ones after the lengths): ⏳ or ✋,
+then ⬅️ or ➡️, then ✂️, then ⬆️ or ⬇️, then the faint ⭐, then ⭐. A mark says where the child was; its line says what to do.
+
+- ⏳ (`SHORT`): it ended more than `lengthSlack` (1.5 half beats, three quarters of a beat, the old run's number) before
+  its time ends, and sounded less than its need, its written length less that slack and never more than `maxNeedMs`
+  (3 s).
+- ✋ (`LONG`): it sounded `longSlack` (1.5 half beats) past both its time's end and its own written length from where it
+  began; never the tune's last note, nor a note whose next is a written repeat it may stand for. Reading both ends is
+  the build's (the plan's rules read only the time's end, and then a child a whole beat behind got ✋ on every note and a
+  note a beat early held its full length got ⏳); with both, lateness and earliness are never also told as length, so a
+  note that came late and was held to its time's end is ➡️ and not also ⏳. The one mark that changes once given: to ✋,
+  on the frame the note becomes too long (`Step.given` carries it; `flute.given mark=long`).
+- ⬅️ / ➡️ (`EARLY`, `LATE`, "too early" / "too late"): it began before or after its time by more than `onTimeBeats` (a
+  quarter of a beat), and never by less than `onTimeMinMs` (120 ms; a frame is 43 ms). Never for a correction, and
+  never when the clicks' time is not measured. The arrows are a pair of pairs: up and down for the pitch, left and
+  right for the time, the way the staff runs (the user's okay at approval and at Gate 2).
+- ✂️ (`TONGUED`): written joined to another letter and begun fresh, or after a stop at least `slurStopDrop` (0.25)
+  deep, as before; never after another note or nothing, nor for a correction.
+- ⬆️ / ⬇️ (`HIGH`, `LOW`): the median of its shown frames' cents off the written note, once it has `tuneFrames` (3) of
+  them, beyond `tuneCents` (25). While it sounds the live arrow says so (`Listening.pitch`), moving to another side only
+  after three readings in a row, as before.
+- The faint ⭐ (`RETRY`): another note and then the right one in the same time (a correction: the spec's "as today" wins
+  over the order, so a correction that came late is the faint star, not ➡️), or a written repeat held through.
+- Another note (`OTHER`, "another note"): the heard note's own small bubble in its colour (`HeardBubble`,
+  `state.heardInstead`), the one the row already drew for a wrong note, now kept with the mark after the run. Nothing
+  (`NOTHING`, "not heard"): the grey listening dots the row already drew. The user's pick, as the spec recommended, so
+  no new picture is learned.
+
+Notes heard as one (an octave slur) are one slot and one mark, at the first note's index; the old run marked each of
+them. Sixteenths at 200 a minute (75 ms, under two frames) are below what the tracker hears: it locks on three agreeing
+frames, 128 ms, and `SixteenthsHearingTest` hears none of eight at 200. The plan's two tests of them became eighths at
+200 (150 ms), where 80 ms behind earns stars and 200 ms behind ➡️, and none earns another note; real sixteenths that
+fast earn nothing heard, which the ended run's line answers with "🐢 Try a slower speed".
+
+**The lines.** The line under the staff keeps the old run's words and adds two: "⬅️ Wait for the tick" / "⬅️ Pričekaj
+otkucaj" (`advice_wait_for_tick`, `TunerAdvice.WAIT_FOR_TICK`) for ⬅️ and "➡️ A little sooner" / "➡️ Malo ranije"
+(`advice_sooner`, `SOONER`) for ➡️, after the microphone's own lines and ✋'s and before the live pitch line
+(`Listening.advice`; a step has one remark, so the order matters only against the lines that are not a mark's).
+The old run's line stood until the next note was judged; on the beat that is one beat, too soon to read, so a line now
+stays until the next remark or `lineBeats` (4) beats, whichever comes first, and a ⭐ does not clear it
+(`Listening.remark`). The fingering after another note ("👀 Check your fingers" over the wanted note's fingering,
+`Listening.wrong`) goes by the same rule: it stood "until the right one", and the run no longer waits for the right
+one. "Maybe out of air?" stays for a ⏳ note that faded as it stopped (`fadeRatio`, 0.85). Through the count-in "🪈 Play
+B4" names the first note while nothing else has the line, and it goes when the tune begins (`FluteUiState.promptMidi`;
+the old rule, until a note is judged, would never have shown it on the beat). The live bubble of the note heard now
+stands under the note whose time it is whenever `listening.onBeat`, not only where an animal waits.
+
+**The ended run's line.** "🐢 Slower than the 🐇", the old run's line about the child's own speed, cannot be said on a
+beat that leads. When the run is over by itself after its last note (not by silence, not by Stop), `Listening.often` is
+the first of missed (`OTHER` and `NOTHING` together), late and early whose marks are at least `oftenMin` (3) and at
+least `oftenShare` (a third) of the tune's notes, missed first, since a child who lost the tune needs the slower speed
+most: "🐢 Try a slower speed" / "🐢 Probaj sporije", "➡️ Often late. Try a slower speed" / "➡️ Često kasniš. Probaj
+sporije", "⬅️ Often early. Wait for the tick" / "⬅️ Često žuriš. Pričekaj otkucaj" (`flute_often_*`), in the place the
+speed line had. It is the spec's second safeguard: the line speaks when many notes were missed too, and points at the
+knob. The ended screen stands only with it (`Listening.ended`), the microphone closed and the session ended, until Stop
+or anything else that ends a run (`flute.listen_stop over=true`); with no line the run closes by itself and the marks
+stay. The ended screen shows no note heard: an ended run clears the live bubble and its arrow (`heardNow`, `pitch`),
+which until the final review of 2026-11-27 stood there stale and kept the screen awake. At Gate 2 the emulator's run with nothing played (five quarters, over before two bars of silence) ended with the dots under
+every note and "🐢 Try a slower speed", and the user kept that ("yes go with yours suggestions"). The Croatian is the
+user's and the teacher's to correct. The longest line, "➡️ Često kasniš. Probaj sporije", stays whole at twice the text
+on a 360 dp phone (`FluteScreenTest`).
+
+**The old run stays until the child's test.** `ListenRun`, its tests and the recorded sessions of the old run are as
+they were, and those sessions replay as before (the ledger's replay baseline, unchanged through the build). The spec's
+first safeguard: the waiting run is not taken out until the beat run has passed its test with the child on the phone
+(the plan's Task 11: a tune the child knows at a speed they can keep, on the tick, behind it on purpose and with the
+volume at nothing; then Gate 3, the user's word on whether the beat-led run stays). On a no, one function in
+`FluteViewModel` chooses the run. On 2026-11-27 four runs on the new build with the Mac's synthesized flute timed their
+clicks from their sound every time (set by strays, the final review found: "The clocks outrank the sound" above) and judged
+all 37 notes, but the rig could not put the flute on the tick (adb's tap
+lands 100 to 200 ms differently each time), so whether notes played on the tick come out on time waits for the child
+(the user: "if it is hard to reliable test, let's wait for player, move to next task").
+
+Tests: `TimetableTest`; `BeatRunTest` over `BeatPlay`'s frames (frame k covers [k·hop, (k+1)·hop) from the count-in's
+first click, sounding what holds its midpoint, so a measured start is within half a hop of the true one, and every
+test's value sits more than a frame inside its window, at `onsetLagMs` 0); `ListeningTest`; `ClickFinderTest`;
+`BeatPathTest` (the real detector, `FluteSound`'s notes and `ClickSynth`'s clicks at four times their level, the clicks
+found by `ClickFinder`; since the final review the detector's lag and a repeat tongued just after the tick);
+`MetronomeRendererTest`, `MetronomeViewModelTest` and `MetronomeServiceTest` (the run's tick dark on the tab and in the
+notification, a silent session); `FluteViewModelTest` (the tick for the run, no tick no run, the clocks, Bluetooth, the
+bell, the hop on the heard click, every way a run ends stops its tick, the ended screen only with its line);
+`FluteUiStateTest`; `FluteScreenTest` and `FluteSidewaysTest` (the marks, the lines, the ended line, the bell and its
+fit; the arrows, the bubble heard instead, the dots and the live bubble on the beat are drawing checks of their own that
+start with `needsDevice()`, since an emoji and a bubble have no semantics of their own, their words a JVM test beside
+each); `LabelsTest`; `FileSessionRecorderTest` and `BeatReplayTest` (a beat run recorded and replayed: diff none); and
+by hand `TickTargetTest` (the `sessions` skill).
+
+## Your turn until 2026-11-27 (history)
+
+From 2026-11-04 until 2026-11-27 Your turn was `ListenRun`: the child decided when each note started and the metronome
+how long it lasted (the user's rules of 2026-11-04 and 2026-11-11). The run waited at the head of every note for the
+right one, and a wrong fingering held it; a right note was walked on its clicks while the child played it (`Walk` and
+its five phases, `SOUNDING`, `SHORT`, `CUT`, `DONE` and `REST`) and earned once long enough; a written repeat held on
+asked "Stop, then play it again"; a repeat the phone could not hear was forgiven when the note after it came
+(`flute.repeat_forgiven`); and a finished run at another animal's speed than the knob's said so in one line, "🐢 Slower
+than the 🐇" (`Pace`, `paceMinPairs` 6, `paceOff` 15%), its screen standing until Stop. A metronome left ticking on its
+own tab clicked on beside the run, out of step with the animal. All of it is told, with the child tests each rule came
+from, in the paragraphs from "Your turn" to "Practice and Exam" above.
+
+Since 2026-11-27 nothing starts it: a tap on Listen to me starts the run on the beat, and the old run's events
+(`flute.heard`, `flute.held`, `flute.short`, `flute.changed`, `flute.repeat_forgiven`) are no longer written. Its code
+and its tests stay, and its recorded sessions replay as before, until the beat run has passed the child's test on the
+phone and the user says yes (the plan's Task 12); then `ListenRun`, `Pace`, `Listening.pace` and `repeatHeld`,
+`TunerAdvice.PLAY_AGAIN`, the walk's `SOUNDING`, `SHORT` and `CUT`, the strings `flute_speed_slower`,
+`flute_speed_faster` and `advice_play_again`, and the old session reader, replay and pinned sessions go (the old
+recordings stay in `sessions/` as sound, with nothing to replay them).
+
+What of those paragraphs holds on the beat: the onset rules (`NoteOnsetTracker`: the gap, the tongued stop and restart,
+the lead frames), the loudness floor and "Come closer" ("The room is not judged"), the pitch band and the arrows
+(`highCents` 75, `tuneCents` 25, the live arrow's three readings: "Feedback, not stars"), the length numbers
+(`lengthSlack`, `maxNeedMs`, `longSlack`, now read against the note's time as well as its own length), ✂️ and the
+stop's depth ("Legato"), a tie as one note, rests walked and not judged, the fingering and "Check your fingers" after
+another note (now for as long as its line), the room under the stage ("The room under the stage"), the staff that
+follows the animal, Stop and Back, and what cancels on the way in (`dropWaiting`). What went: the wait and with it "a
+wrong fingering waits", the walk and its phases, "Stop, then play it again", the forgiven repeat, the two marks of a
+broken octave slur (`breakSlur`, `earnBroken`), and the line about the child's own speed.
 
 ## Key signatures and pickups
 

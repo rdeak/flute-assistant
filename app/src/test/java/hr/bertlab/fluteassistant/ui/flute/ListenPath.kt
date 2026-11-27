@@ -4,8 +4,10 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
+import hr.bertlab.fluteassistant.audio.tuner.ClickFinder
 import hr.bertlab.fluteassistant.audio.tuner.FrameLevels
 import hr.bertlab.fluteassistant.audio.tuner.YinPitchDetector
+import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.StepMark
@@ -15,6 +17,7 @@ import hr.bertlab.fluteassistant.domain.listen.FrameDecision
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
 
@@ -55,7 +58,12 @@ object ListenPath {
     class Frames(val rate: Int, val frames: List<PitchFrame>)
 
     /** Frames [samples] and runs the detector over them: the costly part, the same under every rule. */
-    fun frames(samples: FloatArray, rate: Int): Frames {
+    fun frames(samples: FloatArray, rate: Int): Frames = frames(samples, rate, finder = null)
+
+    /** As [frames], each frame also saying where the metronome's click begins in its hop, as the engine finds it ([ClickFinder]). */
+    fun framesWithClicks(samples: FloatArray, rate: Int): Frames = frames(samples, rate, ClickFinder(rate))
+
+    private fun frames(samples: FloatArray, rate: Int, finder: ClickFinder?): Frames {
         val window = AudioRecordTunerEngine.WINDOW_SIZE
         val hop = AudioRecordTunerEngine.HOP_SIZE
         val detector = YinPitchDetector.forFlute(rate, bufferSize = window)
@@ -67,9 +75,41 @@ object ListenPath {
             System.arraycopy(samples, pos, w, window - hop, hop)
             pos += hop
             val estimate = detector.detect(w)
-            frames += PitchFrame(estimate?.frequency, estimate?.probability ?: 0.0, FrameLevels.level(w), FrameLevels.minLevel(w, hop), PitchFrame.hopMsAt(rate))
+            frames += PitchFrame(
+                estimate?.frequency, estimate?.probability ?: 0.0, FrameLevels.level(w), FrameLevels.minLevel(w, hop),
+                PitchFrame.hopMsAt(rate), clickAtMs = finder?.find(w, hop),
+            )
         }
         return Frames(rate, frames)
+    }
+
+    /**
+     * Hears [frames] as one beat run over [tune], laid on [timetable]: click k is told to the run, at [clockMs] (what the
+     * clocks say of it; null: nothing), before the frame its due time falls in; [steps] collects every frame's step.
+     */
+    fun runBeat(
+        frames: Frames,
+        tune: List<LineItem>,
+        timetable: Timetable,
+        clockMs: (Int) -> Double? = { null },
+        rules: BeatRun.Rules = BeatRun.Rules(),
+        tickHeard: Boolean = true,
+        steps: MutableList<BeatRun.Step>? = null,
+    ): BeatRun {
+        val run = BeatRun(BeatRun.Setup(tune, timetable, run = rules, tickHeard = tickHeard))
+        var nowMs = 0.0
+        var click = 0
+        for (frame in frames.frames) {
+            nowMs += frame.hopMs
+            while (click * timetable.pulse.clickMs < nowMs) {
+                run.onClick(click, clockMs(click))
+                click++
+            }
+            val step = run.onFrame(frame)
+            steps?.add(step)
+            if (run.isOver) break
+        }
+        return run
     }
 
     /** Hears [frames] as one "Your turn" over [tune], which starts [startAt] into its bar (a pickup's place; none by default). */

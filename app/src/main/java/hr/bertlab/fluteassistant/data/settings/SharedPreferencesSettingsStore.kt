@@ -59,6 +59,10 @@ class SharedPreferencesSettingsStore @Inject constructor(
 
     override fun saveNoteSound(enabled: Boolean) = prefs.edit { putBoolean(KEY_NOTE_SOUND, enabled) }
 
+    override fun loadListenTick(): Boolean = prefs.getBoolean(KEY_LISTEN_TICK, true)
+
+    override fun saveListenTick(on: Boolean) = prefs.edit { putBoolean(KEY_LISTEN_TICK, on) }
+
     override fun loadNotesGame(): NotesGame =
         enumOrDefault(prefs.getString(KEY_NOTES_GAME, null), NotesGame.FIND)
 
@@ -102,6 +106,7 @@ class SharedPreferencesSettingsStore @Inject constructor(
         const val KEY_TUNER_MODE = "tuner_mode"
         const val KEY_PRACTICE_NOTES = "practice_notes"
         const val KEY_NOTE_SOUND = "note_sound"
+        const val KEY_LISTEN_TICK = "listen_tick"
         const val KEY_NOTES_GAME = "notes_game"
         const val KEY_NOTE_PROGRESS = "note_progress"
         const val KEY_OPEN_BOOK = "open_book"

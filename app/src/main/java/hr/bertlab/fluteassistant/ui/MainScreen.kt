@@ -147,6 +147,15 @@ fun MainScreen(
             metronomeViewModel.dismissMessage()
         }
     }
+    // The flute's Listen to me refused its tick for the same reason: the same words (Gate 4 of 2026-11-27).
+    val fluteSoundBusy by remember { derivedStateOf { fluteState.soundBusy } }
+    val soundBusyText = stringResource(R.string.msg_audio_unavailable)
+    LaunchedEffect(fluteSoundBusy) {
+        if (fluteSoundBusy) {
+            snackbarHostState.showSnackbar(soundBusyText)
+            fluteViewModel.dismissSoundBusy()
+        }
+    }
 
     // What a tab drops when another is chosen, one branch a tab, so a new tab cannot be forgotten. Here and not in the
     // tab's own `DisposableEffect`: the language switch re-creates the Activity and would drop it too.

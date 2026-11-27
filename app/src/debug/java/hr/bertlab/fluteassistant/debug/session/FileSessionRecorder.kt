@@ -9,6 +9,8 @@ import hr.bertlab.fluteassistant.core.log.LogLine
 import hr.bertlab.fluteassistant.core.log.LogSink
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
+import hr.bertlab.fluteassistant.domain.flute.BeatFrame
+import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
@@ -18,6 +20,7 @@ import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import java.io.BufferedWriter
@@ -65,15 +68,9 @@ class FileSessionRecorder(
     private var session: Session? = null
 
     override fun start(setup: ListenRun.Setup) = guarded {
-        session?.let { close(it, marks = emptyMap()) }
-        val dir = newFolder()
-        val log = File(dir, LOG).bufferedWriter()
-        val csv = File(dir, FRAMES).bufferedWriter()
-        val s = Session(dir, log, csv)
-        session = s
-        val at = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ROOT).format(Date(now()))
+        val s = open()
         note(
-            s, "session.start", "at" to at, "app" to facts.app, "code" to facts.code, "device" to facts.device,
+            s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
             "sdk" to facts.sdk, "floor" to setup.floor?.let { level(it) },
         )
         // The rules the run runs under, the tracker's and then its own: what is written down is what ran.
@@ -82,9 +79,80 @@ class FileSessionRecorder(
         // Where the tune starts in its bar, in sixteenths, only with a pickup (since stage 2): every line before reads the same.
         val start = listOfNotNull(("start" to setup.startAt / Duration.SIXTEENTH).takeIf { setup.startAt > Duration.ZERO })
         note(s, "session.pulse", "bpm" to setup.pulse.bpm, "time" to setup.pulse.timeSignature.label, *start.toTypedArray())
-        // The line the run listens to, a length in sixteenths (since 2026-11-26, MusicXML; a hold's name, `length=QUARTER`,
-        // before: the session reader and tools/session-report.py read both).
-        setup.tune.forEachIndexed { index, item ->
+        tune(s, setup.tune)
+        s.csv.writeLine(HEADER)
+        logger.i(LogTags.FLUTE, "session.open", "path" to s.dir.path)
+    }
+
+    /**
+     * A beat run (since 2026-11-27): the start line says `run=beat` and whether the tick sounds (`tick`), the rules are the
+     * tracker's and [BeatRun.Rules], the pulse line gives the count-in's clicks (`countIn`), and the frame table is
+     * [BEAT_HEADER]'s.
+     */
+    override fun start(setup: BeatRun.Setup) = guarded {
+        val s = open()
+        note(
+            s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
+            "sdk" to facts.sdk, "floor" to setup.floor?.let { level(it) }, "run" to "beat", "tick" to setup.tickHeard,
+        )
+        note(s, "session.rules", *(setup.rules.fields() + setup.run.fields()).toTypedArray())
+        val pulse = setup.timetable.pulse
+        // Where the tune starts in its bar (a pickup's place), in sixteenths, only when it is not the bar's start.
+        val startAt = setup.timetable.slots.firstOrNull()?.let { Math.round(it.start * (pulse.click / Duration.SIXTEENTH)).toInt() } ?: 0
+        val start = listOfNotNull(("start" to startAt).takeIf { startAt > 0 })
+        note(
+            s, "session.pulse", "bpm" to pulse.bpm, "time" to pulse.timeSignature.label, "countIn" to setup.timetable.countIn,
+            *start.toTypedArray(),
+        )
+        tune(s, setup.tune)
+        s.csv.writeLine(BEAT_HEADER)
+        logger.i(LogTags.FLUTE, "session.open", "path" to s.dir.path)
+    }
+
+    /** A click told to the beat run, with the rows written before it: a replay tells it before the same row. */
+    override fun click(click: Int, clockMs: Double?) = guarded {
+        val s = session ?: return@guarded
+        note(s, "session.click", "click" to click, "clock" to clockMs, "frame" to s.rows)
+    }
+
+    /** Where the beat run's clicks were timed from, once the count-in was over. */
+    override fun timing(timing: BeatRun.Timing) = guarded {
+        val s = session ?: return@guarded
+        note(s, "session.timing", "source" to timing.name.lowercase(Locale.ROOT))
+    }
+
+    override fun frame(frame: BeatFrame) = guarded {
+        val s = session ?: return@guarded
+        s.rows++
+        val ms = s.rows * PitchFrame.hopMsAt(s.rate)
+        val f = frame.frame
+        val cells = listOf(
+            s.rows.toString(), String.format(Locale.ROOT, "%.2f", ms),
+            f.frequency?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty(), String.format(Locale.ROOT, "%.3f", f.probability),
+            level(f.level), level(f.minLevel), f.clickAtMs?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty(),
+            frame.decision.name, frame.sounding?.toString().orEmpty(), frame.onset?.let { if (it.fresh) "fresh" else "step" }.orEmpty(),
+            frame.slot?.toString().orEmpty(), frame.heardNow?.toString().orEmpty(),
+            frame.advice.takeUnless { it == TunerAdvice.NONE }?.name.orEmpty(), frame.hearing.name, frame.floor?.let(::level).orEmpty(),
+            frame.given.joinToString(";") { "${it.index}:${it.mark.name}" },
+        )
+        s.csv.writeLine(cells.joinToString(","))
+    }
+
+    /** A new session's folder and files, ending the one before if it was left open. */
+    private fun open(): Session {
+        session?.let { close(it, marks = emptyMap()) }
+        val dir = newFolder()
+        return Session(dir, File(dir, LOG).bufferedWriter(), File(dir, FRAMES).bufferedWriter()).also { session = it }
+    }
+
+    private fun stamp(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ROOT).format(Date(now()))
+
+    /**
+     * The line the run listens to, a length in sixteenths (since 2026-11-26, MusicXML; a hold's name, `length=QUARTER`,
+     * before: the session reader and tools/session-report.py read both).
+     */
+    private fun tune(s: Session, tune: List<LineItem>) {
+        tune.forEachIndexed { index, item ->
             when (item) {
                 is Sounding -> {
                     // A note slurred to the one before says so (since 2026-11-16); older lines have no such field.
@@ -95,8 +163,6 @@ class FileSessionRecorder(
                 Breath -> note(s, "session.tune", "index" to index, "breath" to true)
             }
         }
-        csv.writeLine(HEADER)
-        logger.i(LogTags.FLUTE, "session.open", "path" to dir.path)
     }
 
     override fun opened(sampleRate: Int, source: String) = guarded {
@@ -235,6 +301,11 @@ class FileSessionRecorder(
          * mark already given that changed on the frame, `<index>:<MARK>`, else empty) since 2026-11-16 (older end at `pitch`).
          */
         const val HEADER = "frame,ms,f,p,level,minLevel,decision,sounding,onset,verdict,waited,expected,heardNow,advice,repeatHeld,finishing,hearing,floor,walk,sixteenth,phase,pitch,changed"
+        /**
+         * A beat run's frame table (since 2026-11-27): `click` is where the metronome's click begins in the hop (ms, empty for
+         * none), `slot` the step whose time the frame ends in, and `given` the marks given or changed on the frame, `<index>:<MARK>` joined by `;`.
+         */
+        const val BEAT_HEADER = "frame,ms,f,p,level,minLevel,click,decision,sounding,onset,slot,heardNow,advice,hearing,floor,given"
         /** The rate of an empty `audio.wav` when the microphone never opened. */
         const val DEFAULT_RATE = 48_000
     }

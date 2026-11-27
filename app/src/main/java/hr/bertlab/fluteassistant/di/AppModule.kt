@@ -13,6 +13,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import hr.bertlab.fluteassistant.audio.flute.AudioTrackFluteTonePlayer
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
+import hr.bertlab.fluteassistant.audio.AndroidOutputRoute
+import hr.bertlab.fluteassistant.audio.OutputRoute
 import hr.bertlab.fluteassistant.audio.metronome.AudioTrackMetronomePlayer
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
@@ -47,6 +49,9 @@ abstract class AppModule {
 
     @Binds
     abstract fun bindMetronomePlayer(impl: AudioTrackMetronomePlayer): MetronomePlayer
+
+    @Binds
+    abstract fun bindOutputRoute(impl: AndroidOutputRoute): OutputRoute
 
     @Binds
     abstract fun bindTunerEngine(impl: AudioRecordTunerEngine): TunerEngine

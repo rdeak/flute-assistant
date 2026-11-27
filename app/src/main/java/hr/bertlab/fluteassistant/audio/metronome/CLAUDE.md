@@ -31,5 +31,22 @@ flash until the click is actually heard and ignores events from stale sessions; 
 StateFlow that a newly created ViewModel or the service adopts; `sessionEnded` is an event flow
 rather than state because a session can start and fail within the same frame.
 
-Log events (tag `FA.Metronome`, `FA.Playback`): Metronome: `metronome.start` / `stop` / `ended` / `focus_lost` / `noisy` / `track_open` / `track_closed`
-(underruns, shortWrites) / `error`; playback: `playback.error`.
+Since 2026-11-27 a session has an owner, `MetronomePlayer.Owner`: `METRONOME`, the metronome tab's, or `RUN`, a run of
+the flute's Listen to me on the beat, whose tick it is (`ui/flute/CLAUDE.md`). What must not be broken:
+
+- `start(config, owner, audible)`: the tab's start while the tab's session ticks applies the settings and keeps that
+  session, as before; any other start ends the running session first (`metronome.stop`, and `sessionEnded` says so)
+  and starts from beat one. So a run's tick is its own from its count-in's first click, and a metronome that was
+  ticking does not come back after it.
+- `PlaybackState.owner` says whose a session is. `MetronomeViewModel` does not adopt a `RUN` session and flashes for no
+  session it did not start; the service shows none for it (`MetronomeService`'s `shownConfig()`, `MetronomeServiceTest`),
+  so one taking over the tab's ends the notification. A run's tick never lights the tab or raises the notification.
+- `audible` false (the flute's bell off): `MetronomeRenderer(sampleRate, audible = false)` schedules and reports its
+  clicks as any other session (the same `ClickEvent`s, so the same `audibleAtNanos`) and writes silence
+  (`MetronomeRendererTest`). The tab's own playback is always heard. A silent session still asks for the audio focus
+  and listens for the output becoming noisy, so a refused focus refuses it (`NO_SESSION`) and a call or headphones
+  pulled out end it, as any other: Listen to me has no run without its tick, with the bell off too.
+
+Log events (tag `FA.Metronome`, `FA.Playback`): Metronome: `metronome.start` (session, bpm, signature, and since
+2026-11-27 owner, METRONOME or RUN, and audible, true or false) / `stop` / `ended` / `focus_lost` / `noisy` /
+`track_open` / `track_closed` (underruns, shortWrites) / `error`; playback: `playback.error`.

@@ -121,6 +121,16 @@ class LabelsTest {
     }
 
     @Test
+    fun the_beat_lines_read_in_both_languages() {
+        val en = resources(Locale.ENGLISH)
+        val hr = resources(Locale("hr"))
+        assertEquals("⬅️ Wait for the tick", en.getString(TunerAdvice.WAIT_FOR_TICK.labelRes()!!))
+        assertEquals("⬅️ Pričekaj otkucaj", hr.getString(TunerAdvice.WAIT_FOR_TICK.labelRes()!!))
+        assertEquals("➡️ A little sooner", en.getString(TunerAdvice.SOONER.labelRes()!!))
+        assertEquals("➡️ Malo ranije", hr.getString(TunerAdvice.SOONER.labelRes()!!))
+    }
+
+    @Test
     fun a_note_name_has_no_octave_and_follows_the_language() {
         val en = resources(Locale.ENGLISH)
         val hr = resources(Locale("hr"))

@@ -14,6 +14,11 @@ package hr.bertlab.fluteassistant.domain.listen
  * @property hopMs how far the window advanced to this frame, in ms ([hopMsAt]): the engine's hop at
  * the rate the microphone opened at (42.7 ms at 48 kHz, 46.4 ms at 44.1 kHz), less after a short read. "Your turn" times a
  * note's length by adding these up, so a replay of the same frames times it the same way.
+ * @property clickAtMs where the metronome's click begins (since 2026-11-27, `audio/tuner/ClickFinder`), in ms from the
+ * hop's first sample: negative, by up to the finder's look-ahead, for a click in the hop before, whose fall only this
+ * frame's window shows; null for none. Listen to me's count-in times the clicks by it.
+ * @property capturedAtNanos `System.nanoTime`'s clock at the hop's last sample (since 2026-11-27); null when the
+ * recorder cannot say.
  */
 data class PitchFrame(
     val frequency: Double?,
@@ -21,6 +26,8 @@ data class PitchFrame(
     val level: Float,
     val minLevel: Float = level,
     val hopMs: Double = DEFAULT_HOP_MS,
+    val clickAtMs: Double? = null,
+    val capturedAtNanos: Long? = null,
 ) {
     companion object {
         /** Samples the engine reads, and advances its window by, per frame (`AudioRecordTunerEngine.HOP_SIZE`). */

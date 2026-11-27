@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.fakes
 
+import hr.bertlab.fluteassistant.audio.OutputRoute
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
 import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
@@ -13,6 +14,8 @@ import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
+import hr.bertlab.fluteassistant.domain.flute.BeatRun
+import hr.bertlab.fluteassistant.domain.flute.BeatFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
@@ -45,17 +48,29 @@ class FakeMetronomePlayer : MetronomePlayer {
     override val playback: StateFlow<PlaybackState?> = _playback
     var playing = false
 
-    var started: MetronomeConfig? = null
+    /** One start the player was asked for: its settings and whom it ticks for. */
+    data class Started(val config: MetronomeConfig, val owner: MetronomePlayer.Owner, val audible: Boolean = true)
+
+    /** Every start, in order. */
+    val started = mutableListOf<Started>()
     val updates = mutableListOf<MetronomeConfig>()
     var stopCount = 0
     var refuseStart = false
     var lastSession = 0L
 
-    override fun start(config: MetronomeConfig): Long {
+    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean): Long {
         if (refuseStart) return MetronomePlayer.NO_SESSION
-        started = config
+        val running = _playback.value
+        // As the engine: the tab's start while the tab ticks keeps its session; anything else ends a running one first.
+        if (running != null && owner == MetronomePlayer.Owner.METRONOME && running.owner == MetronomePlayer.Owner.METRONOME) {
+            started += Started(config, owner, audible)
+            update(config)
+            return running.sessionId
+        }
+        if (running != null) stop()
+        started += Started(config, owner, audible)
         playing = true
-        _playback.value = PlaybackState(++lastSession, config)
+        _playback.value = PlaybackState(++lastSession, config, owner)
         return lastSession
     }
 
@@ -78,6 +93,9 @@ class FakeMetronomePlayer : MetronomePlayer {
         endedSessions.tryEmit(lastSession)
     }
 }
+
+/** Where the sound goes, as a test sets it: the phone's speaker unless [bluetooth]. */
+class FakeOutputRoute(override var bluetooth: Boolean = false) : OutputRoute
 
 class FakeBackgroundPlayback : BackgroundPlayback {
     var startCount = 0
@@ -154,6 +172,8 @@ class FakeSettingsStore(
     var tunerMode: TunerMode = TunerMode.IDENTIFY,
     var practiceNotes: Set<Int> = StaffNotes.DEFAULT_PRACTICE,
     var noteSound: Boolean = true,
+    /** Whether Listen to me ticks: the bell's switch. */
+    var listenTick: Boolean = true,
     /** Which book is open; null: no shelf was ever stored. */
     var openBook: Int? = 0,
     var theme: ThemeChoice = ThemeChoice.SYSTEM,
@@ -169,6 +189,8 @@ class FakeSettingsStore(
     override fun saveTunerMode(mode: TunerMode) { tunerMode = mode }
     override fun loadPracticeNotes() = practiceNotes
     override fun savePracticeNotes(notes: Set<Int>) { practiceNotes = notes }
+    override fun loadListenTick() = listenTick
+    override fun saveListenTick(on: Boolean) { listenTick = on }
     override fun loadNoteSound() = noteSound
     override fun saveNoteSound(enabled: Boolean) { noteSound = enabled }
     override fun loadNotesGame() = notesGame
@@ -216,5 +238,28 @@ class FakeListenRecorder : ListenRecorder {
     override fun end(marks: Map<Int, StepMark>) {
         onEnd()
         ended += marks
+    }
+
+    /** A beat run's (since 2026-11-27): its setups, the clicks told, its rows and its timing, in order. */
+    val beatStarted = mutableListOf<BeatRun.Setup>()
+    val clicks = mutableListOf<Pair<Int, Double?>>()
+    val beatFrames = mutableListOf<BeatFrame>()
+    val timings = mutableListOf<BeatRun.Timing>()
+
+    override fun start(setup: BeatRun.Setup) {
+        onStart()
+        beatStarted += setup
+    }
+
+    override fun click(click: Int, clockMs: Double?) {
+        clicks += click to clockMs
+    }
+
+    override fun frame(frame: BeatFrame) {
+        beatFrames += frame
+    }
+
+    override fun timing(timing: BeatRun.Timing) {
+        timings += timing
     }
 }

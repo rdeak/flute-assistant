@@ -17,8 +17,12 @@ import kotlin.math.floor
  * [TONGUED], ✂️, a note written joined to a note of another letter started with the tongue (legato).
  * A sign says more than the faint star, so a step that stumbled and was then played off keeps the sign; a length sign
  * says more than ✂️, and ✂️ more than an arrow.
+ *
+ * Since 2026-11-27 the beat run ([BeatRun]) gives four more: [EARLY] ⬅️ and [LATE] ➡️, the right note begun before or
+ * after its time (after the length signs, before ✂️); [OTHER], another note heard in its time, and [NOTHING], nothing
+ * heard in it. The old run ([ListenRun]) never gives them.
  */
-enum class StepMark { FIRST_TRY, RETRY, HIGH, LOW, SHORT, LONG, TONGUED }
+enum class StepMark { FIRST_TRY, RETRY, HIGH, LOW, SHORT, LONG, TONGUED, EARLY, LATE, OTHER, NOTHING }
 
 /** What became of one heard note: it was the waited-on note (first try, or after a stumble), a tail of the last one, or wrong. */
 enum class Verdict { RIGHT, RETRY, IGNORED, WRONG }

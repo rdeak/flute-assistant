@@ -38,6 +38,12 @@ data class Pace(val bpm: Int, val pairs: Int, val knobBpm: Int, val speaks: Bool
 }
 
 /**
+ * What the ended beat run's one line says (since 2026-11-27): many notes were [MISSED] (another note, or nothing), or
+ * came [LATE], or [EARLY]; in that order when more than one holds.
+ */
+enum class Often { MISSED, LATE, EARLY }
+
+/**
  * Where the knob's animal is in "Your turn" when it is not simply waiting at the head of the step waited
  * on: on the step at [index], [at] into it (the place of a click inside it, as in Play),
  * and why ([phase]).
@@ -73,15 +79,22 @@ data class Walk(val index: Int, val at: Duration, val phase: Phase) {
 /**
  * What the screen shows of a "Your turn" in progress.
  *
- * @property index the step of the tune waited on, the one a note heard is judged against (a rest is
- * never waited on); once the last note is earned it stays on that note, while its sound ends
+ * @property index on the beat ([onBeat], [BeatRun]): the note whose time it is by the frames, under which the live
+ * bubble stands: through the count-in the first note, in a rest the note before it (the first when none is), after
+ * the tune the last; nothing is judged against it, as a heard note finds its written note by its own time. In the old
+ * run ([ListenRun], this meaning stays until it goes): the step of the tune waited on, the one a note heard is judged
+ * against (a rest is never waited on); once the last note is earned it stays on that note, while its sound ends
  * ([finishing]) or a rest after it is walked.
- * @property wrong the wrong note last heard for the step waited on, kept until the next note is
- * judged (no timer: the child reads it at their own pace).
+ * @property wrong on the beat: the note heard in place of the step just marked [StepMark.OTHER] ("Check your fingers"
+ * over the wanted note's fingering), kept as the line is, until the next remark or [BeatRun.Rules.lineBeats] beats.
+ * In the old run (until it goes): the wrong note last heard for the step waited on, kept until the next note is judged
+ * (no timer: the child reads it at their own pace).
  * @property hearing what the microphone makes of sound that yields no note.
- * @property heardNow the note the phone hears right now; null in silence and while the note just
- * counted goes on (its tail is not what the next step hears), unless that next step is a written
- * repeat of it, which is just when the child must see it.
+ * @property heardNow on the beat: the note the phone hears right now, whichever step it is (the right note blown off
+ * its pitch shows its written letter); null in silence, and once the run has ended (since the final review of
+ * 2026-11-27: the ended screen shows no note heard). In the old run (until it goes): the same, but null also while the
+ * note just counted goes on (its tail is not what the next step hears), unless that next step is a written repeat of
+ * it, which is just when the child must see it.
  * @property repeatHeld the step waited on is a written repeat of the note just counted and that
  * note is still going on, [ListenRun.REPEAT_ADVICE_FRAMES] after its written length ended: the
  * child is holding it instead of starting it again, which the phone can only hear as one note.
@@ -102,6 +115,10 @@ data class Walk(val index: Int, val at: Duration, val phase: Phase) {
  * the one line the ended run's screen shows until it is closed.
  * @property tongued the note judged last was written joined to a note of another letter and started with the tongue
  * (since 2026-11-16, [ListenRun.Rules.slurCheck]): "✂️ Join them, no tongue" until the next note is judged.
+ * @property onBeat a run the beat leads ([BeatRun], since 2026-11-27): the animal never waits; [index] is the note whose
+ * time it is.
+ * @property countIn a beat run's bar before the tune.
+ * @property often the ended beat run's one line, when a third of the notes went one way ([BeatRun.Rules.oftenShare]).
  */
 data class Listening(
     val index: Int?,
@@ -116,6 +133,9 @@ data class Listening(
     val remark: StepMark? = null,
     val pace: Pace? = null,
     val tongued: Boolean = false,
+    val onBeat: Boolean = false,
+    val countIn: Boolean = false,
+    val often: Often? = null,
 ) {
     /** The step the animal stands on: the one it walks, else the one waited on. */
     val animalIndex: Int? get() = walk?.index ?: index
@@ -123,8 +143,11 @@ data class Listening(
     /** How far into [animalIndex] the animal stands: where its walk got to, else the step's head. */
     val animalAt: Duration get() = walk?.at ?: Duration.ZERO
 
-    /** The run is over and its screen stands, with the line about the child's speed ([pace]), until it is stopped. */
-    val ended: Boolean get() = pace != null
+    /**
+     * The run is over and its screen stands, with its one line, until it is stopped: the child's speed ([pace], the old
+     * run's) or, on the beat, what went wrong often ([often]).
+     */
+    val ended: Boolean get() = pace != null || often != null
 
     /**
      * Whether the animal waits for the child to play the step it stands over: not finishing, not on an earned note
@@ -157,6 +180,9 @@ data class Listening(
             hearing == Hearing.QUIET_UNCLEAR -> TunerAdvice.COME_CLOSER
             hearing == Hearing.LOUD_UNCLEAR -> TunerAdvice.CLEAR_NOTE
             remark == StepMark.LONG -> TunerAdvice.TOO_LONG
+            // On the beat (since 2026-11-27): a note begun before or after its time, after the lengths' lines.
+            remark == StepMark.EARLY -> TunerAdvice.WAIT_FOR_TICK
+            remark == StepMark.LATE -> TunerAdvice.SOONER
             // The note walked sounding off its pitch first, so the tuning line is not silenced; then a joined note
             // tongued (since 2026-11-16), whose line outranks the arrow a step earned, as its mark does.
             pitch == Pitch.HIGH -> TunerAdvice.TOO_HIGH

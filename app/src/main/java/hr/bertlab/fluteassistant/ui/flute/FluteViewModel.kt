@@ -6,18 +6,23 @@ package hr.bertlab.fluteassistant.ui.flute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import hr.bertlab.fluteassistant.audio.OutputRoute
 import hr.bertlab.fluteassistant.audio.TONE_VOLUME
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
+import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
+import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
 import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
+import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.ListenRun
+import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Songbook
@@ -27,10 +32,12 @@ import hr.bertlab.fluteassistant.domain.listen.FrameSummary
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
+import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Playback
 import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
@@ -66,13 +73,17 @@ import javax.inject.Inject
  * - **Play.** [Playback.steps] says when each step sounds and where the metronome's clicks fall;
  *   [FluteUiState.beatPulse] counts them for the animal's hop and
  *   [Playing.at] says how far into the playing step the last one fell.
- * - **Your turn.** [startListening] opens the tuner's microphone ([TunerEngine]) and feeds a
- *   [ListenRun], which judges the child's playing note by note, each note's pitch and, at the
- *   metronome's pulse as it was at the start, its length (the knob ends a run, so the pulse
- *   cannot change during one); the run says when the animal hops, and this counts the hops on
- *   [FluteUiState.beatPulse] with no timer of its own. The last note earned ends it by
- *   itself; Stop ([stopRun]), erase, the speed knob, the book button, a key and leaving the tab
- *   end it early and keep the marks so far; any change to the tune clears them. [onMicResult]
+ * - **Your turn**, on the beat since 2026-11-27 ([BeatRun]). [startListening] lays the tune on the beat ([Timetable]),
+ *   opens the session, starts the run's own tick ([MetronomePlayer], owner RUN, at the metronome's pulse as it is then,
+ *   silent with the bell off, [setTick]; no tick, no run) and opens the tuner's microphone ([TunerEngine]). After a bar's
+ *   count-in the tune runs and never waits; the run is fed the frames and the tick's clicks, each with where the clocks
+ *   put it on the frames' timeline (none on Bluetooth while the tick sounds, [OutputRoute]), and gives each note its
+ *   mark. The animal hops when a click is heard, to that click's place ([FluteUiState.beatPlace]), counted on
+ *   [FluteUiState.beatPulse] with no timer of its own. The run ends by itself after its last note's sound or two silent
+ *   bars; Stop ([stopRun]), erase, the speed knob, the book button, a key, a file, the tick ending and leaving the tab
+ *   end it early, each stopping its tick, and keep the marks so far; any change to the tune clears them (the speed
+ *   panel ends a run, so the pulse cannot change during one). The old run, [ListenRun], is never started and goes with
+ *   its code. [onMicResult]
  *   receives the phone's answer about the microphone; a no shows the microphone card
  *   ([FluteUiState.micDenied]) until [dismissMic], with Settings on it once the phone will not ask
  *   again ([FluteUiState.micBlocked]).
@@ -106,7 +117,14 @@ import javax.inject.Inject
  * one's index), `flute.book_open` (from, to, notes: the steps in the book opened, bpm and time:
  * what the metronome must be set to, none for an empty book, which leaves it alone) and
  * `flute.shelf_close` (book, when the open book was picked again and nothing changed); while
- * listening, `flute.listen` (notes), `flute.heard` (index, expected, heard, fresh, verdict:
+ * listening on the beat (since 2026-11-27), `flute.listen` (notes; countIn: the count-in's clicks; run: beat; tick: whether
+ * the run's tick sounds), `flute.listen_refused` (reason: tick, the player would not start the run's tick; at `w`),
+ * `flute.timing` (source: sound, clock or none, where the clicks' time came from; anchorMs: where the count-in's first
+ * click is heard on the run's timeline, none when nothing measured it; after the count-in, and again whenever the source
+ * changes, since the final review of 2026-11-27), `flute.given` (index,
+ * mark: what the step earned, or long when its mark changed; heard: the note heard for it; offMs: how far its start was
+ * from its time's; soundedMs; cents; each none when not known), `flute.tick` (on: the speed panel's switch for the
+ * tick turned); the old run's, no longer written since 2026-11-27 (`ListenRun` stays until it goes): `flute.heard` (index, expected, heard, fresh, verdict:
  * right, retry, ignored or wrong: the pitch, at the note's onset; cents: where it locked, from
  * the expected note), `flute.held` (index, heldMs: the note became long enough and earned its
  * mark; mark: first_try, retry, high or low; cents: the median of its pitch off the written note),
@@ -115,9 +133,10 @@ import javax.inject.Inject
  * cents: the mark of a note already marked changed, since 2026-11-16), `flute.repeat_forgiven` (index), `flute.listen_summary` every
  * [ListenRules.SUMMARY_FRAMES] frames (the tuner's summary fields, gate, expected, hearing),
  * `flute.hearing` (hearing, levelMean) when it changes, `flute.listen_done` (stars, retries, high,
- * low, short, long, tongued: the marks of each kind; bpm, pairs, knob: the child's speed, the note pairs it rests
- * on and the knob's; speed: whether the line about it shows), `flute.listen_stop` (reason: pill,
- * key, erase, leave, speed or book; over: the run had ended and its screen stood), `flute.listen_error`
+ * low, short, long, tongued, early, late, other, nothing: the marks of each kind; often: missed, late or early, the
+ * ended screen's line, none for none; the old run's bpm, pairs, knob and speed went with it), `flute.listen_stop`
+ * (reason: pill, key, erase, leave, speed, book, tick: the run's tick ended by itself, or silent: the run ended by itself
+ * after two bars of nothing; over: the run had ended and its screen stood), `flute.listen_error`
  * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book, replaced:
  * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths), `flute.file_dropped` (a waiting
  * tune given up) and `flute.library_open` (the credits' button; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
@@ -134,11 +153,13 @@ class FluteViewModel @Inject constructor(
     private val logger: Logger,
     private val recorder: ListenRecorder,
     private val inbox: TuneInbox,
+    private val player: MetronomePlayer,
+    private val outputRoute: OutputRoute,
 ) : ViewModel() {
 
     /** Empty in the metronome's beat until the shelf has loaded ([load]). */
     private val writer = ScoreWriter(Score(time = metronome.config.value.timeSignature))
-    private val _state = MutableStateFlow(FluteUiState(score = writer.score))
+    private val _state = MutableStateFlow(FluteUiState(score = writer.score, tick = settings.loadListenTick()))
 
     /** False until the shelf has loaded ([load]): until then nothing writes the tune, saves or opens a book. */
     private var loaded = false
@@ -155,8 +176,23 @@ class FluteViewModel @Inject constructor(
     /** A tapped note sounding until its length is over ([soundStep]); null when none. */
     private var tapSoundJob: Job? = null
 
-    /** The "Your turn" in progress; null when not listening. */
+    /** The old "Your turn", which waited for each note; never started since 2026-11-27, it goes with `ListenRun`. */
     private var run: ListenRun? = null
+
+    /**
+     * A "Your turn" on the beat in progress (since 2026-11-27): the [run], its tick's [session] with the player, its
+     * [timetable], whether its tick sounds ([tickHeard], the switch as the run began), its timeline at the end of the
+     * newest frame ([heardMs], the frames' hops added up) and that frame ([newest]), and the timing last told ([told]).
+     */
+    private class BeatRunning(val run: BeatRun, val session: Long, val timetable: Timetable, val tickHeard: Boolean) {
+        var heardMs = 0.0
+        var newest: PitchFrame? = null
+        /** The timing last told to the session and the log; null before the count-in ended. */
+        var told: BeatRun.Timing? = null
+    }
+
+    /** The run on the beat in progress; null when none, and while an ended run's screen stands. */
+    private var beatRun: BeatRunning? = null
     /** The room's own level as the last run left it, which the next one starts from. */
     private var roomFloor: Float? = null
     private val listenSummary = FrameSummary()
@@ -164,6 +200,10 @@ class FluteViewModel @Inject constructor(
     init {
         // After every property above: a load that does not suspend (a test's store) runs through here at once.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { load() }
+        // The run's tick: its clicks and its end, heard from the start (the player's flows are hot, and a run's first
+        // click comes as soon as it starts).
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { player.beatEvents.collect(::onTick) }
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { player.sessionEnded.collect(::onTickEnded) }
     }
 
     /**
@@ -220,7 +260,7 @@ class FluteViewModel @Inject constructor(
         books.save(index, tune)
         shelf[index] = Book(tune)
         inbox.clear()
-        _state.update { it.copy(score = writer.score, openBook = index, books = shelf, marks = emptyMap(), incoming = null) }
+        _state.update { it.copy(score = writer.score, openBook = index, books = shelf, marks = emptyMap(), heardInstead = emptyMap(), incoming = null) }
         logger.i(
             LogTags.FLUTE,
             "flute.file_placed",
@@ -399,12 +439,11 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * "Your turn": opens the microphone and waits for the child to play the tune, from its first
-     * note (a rest before it is walked on its clicks as in Play, a breath passed over), marking each
-     * note once it is long enough; the last note earned ends it, after any rest behind it is walked.
-     * Nothing is played. Nothing happens while the tune plays back, while it is listening already,
-     * when the tune holds no note, or while something from a file waits on the shelf, which stands over
-     * the tab: the phone's yes to the microphone can come after a slow file was read ([onMicResult]).
+     * "Your turn" on the beat (since 2026-11-27): the run's own tick starts, a bar's count-in and then the tune at the
+     * knob's speed, never waiting, and the microphone opens; each note is asked what sounded in its time ([BeatRun]).
+     * Nothing happens while the tune plays back, while it is listening already, when the tune holds no note, or while
+     * something from a file waits on the shelf, which stands over the tab: the phone's yes to the microphone can come
+     * after a slow file was read ([onMicResult]). With no tick there is no run.
      */
     fun startListening() {
         if (!loaded) return
@@ -413,8 +452,90 @@ class FluteViewModel @Inject constructor(
         hushTap(silence = true) // the microphone must not hear a tapped note
         endHeld()
         dropWaiting(reason = "listen")
-        beginRun()
+        if (!beginBeatRun()) return
         listenJob = viewModelScope.launch { listen() }
+    }
+
+    /**
+     * A new run on the beat. Its session opens first, so the tick's `metronome.start` line, the flute.listen line and
+     * the first hop are in it (the final review of 2026-11-27). Then its tick starts, for the run
+     * ([MetronomePlayer.Owner.RUN]: a metronome ticking is ended, and the run's starts from its count-in's first click),
+     * at the knob's speed and beat, silent with the switch off; when the player will not start it there is no run, and
+     * the session closes empty (`flute.listen_refused`). False when there is no tick.
+     */
+    private fun beginBeatRun(): Boolean {
+        val pulse = pulse()
+        val tick = _state.value.tick
+        val timetable = Timetable.of(writer.tune, pulse, writer.score.startAt)
+        val setup = BeatRun.Setup(writer.tune, timetable, floor = roomFloor, tickHeard = tick)
+        // The session first, so the tick's metronome.start line is in it (the final review); a refused tick closes it empty.
+        recorder.start(setup) // the same value the run has: the session writes down what ran
+        val session = player.start(MetronomeConfig(pulse.bpm, pulse.timeSignature), MetronomePlayer.Owner.RUN, audible = tick)
+        if (session == MetronomePlayer.NO_SESSION) {
+            logger.w(LogTags.FLUTE, "flute.listen_refused", "reason" to "tick")
+            recorder.end(emptyMap())
+            _state.update { it.copy(soundBusy = true) }
+            return false
+        }
+        val run = BeatRun(setup)
+        beatRun = BeatRunning(run, session, timetable, tick)
+        listenSummary.reset()
+        _state.update { it.copy(listening = run.listening, marks = emptyMap(), heardInstead = emptyMap(), beatPlace = null) }
+        logger.d(
+            LogTags.FLUTE, "flute.listen",
+            "notes" to writer.tune.count { it is Sounding }, "countIn" to timetable.countIn, "run" to "beat", "tick" to tick,
+        )
+        return true
+    }
+
+    /** The screen has said the sound is busy ([FluteUiState.soundBusy]). */
+    fun dismissSoundBusy() = _state.update { it.copy(soundBusy = false) }
+
+    /** The tick's switch beside OK in the speed panel: kept, and the next run takes it as it stands (`flute.tick`). */
+    fun setTick(on: Boolean) {
+        settings.saveListenTick(on)
+        _state.update { it.copy(tick = on) }
+        logger.d(LogTags.FLUTE, "flute.tick", "on" to on)
+    }
+
+    /**
+     * A click the player queued. One of the run's tick is told to the run and to the session at once, between the
+     * frames, with where the clocks put it on the run's timeline ([clockMs]); click n is counted from the session's bar
+     * and beat. The animal hops when the click is heard (as the metronome's light flashes, no later than
+     * [MAX_HOP_WAIT_MS]), to the tick's place in the tune, if the run still ticks; past the tune's end it stays.
+     */
+    private fun onTick(event: BeatEvent) {
+        val running = beatRun ?: return
+        if (event.sessionId != running.session) return
+        val click = (event.click.barIndex * running.timetable.pulse.timeSignature.beatsPerBar + event.click.beatIndex).toInt()
+        val clockMs = clockMs(running, event)
+        running.run.onClick(click, clockMs)
+        recorder.click(click, clockMs)
+        val place = running.timetable.placeAt(click) ?: return
+        viewModelScope.launch {
+            val waitMs = ((event.audibleAtNanos - System.nanoTime()) / 1_000_000).coerceIn(0L, MAX_HOP_WAIT_MS)
+            if (waitMs > 0) delay(waitMs)
+            if (beatRun?.session != event.sessionId) return@launch
+            _state.update { it.copy(beatPlace = place, beatPulse = it.beatPulse + 1) }
+        }
+    }
+
+    /**
+     * Where the clocks put [event]'s click on [running]'s timeline: the newest frame's end there, and how long after that
+     * frame was taken the click is heard. Null when the frame has no time of its own, before the first frame, and on
+     * Bluetooth while the tick sounds (its clocks are not to be trusted for when the child hears it); switched off,
+     * nothing sounds and the beat is the hop on the screen, which the clocks time well.
+     */
+    private fun clockMs(running: BeatRunning, event: BeatEvent): Double? {
+        if (running.tickHeard && outputRoute.bluetooth) return null
+        val captured = running.newest?.capturedAtNanos ?: return null
+        return running.heardMs + (event.audibleAtNanos - captured) / NANOS_PER_MS
+    }
+
+    /** The player ended a session by itself (focus lost, headphones out, a failure): the run whose tick it was ends, as by Stop. */
+    private fun onTickEnded(session: Long) {
+        if (beatRun?.session != session) return
+        stopListening(reason = "tick")
     }
 
     /**
@@ -437,7 +558,7 @@ class FluteViewModel @Inject constructor(
             // counts frames, a gap being two in a row, and the main thread is busiest right
             // after a judged note, when the staff scrolls and the animal hops, which is just
             // when the next note's gap frames arrive.
-            engine.pitchFrames().collect(::onListenFrame)
+            engine.pitchFrames().collect(::onBeatFrame)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -523,6 +644,7 @@ class FluteViewModel @Inject constructor(
                 openBook = index,
                 books = s.books.toMutableList().also { it[open] = Book(leaving) },
                 marks = emptyMap(),
+                heardInstead = emptyMap(),
             )
         }
         logger.d(
@@ -595,7 +717,7 @@ class FluteViewModel @Inject constructor(
     private fun stopListening(reason: String) {
         if (!_state.value.isListening) return
         // over: the run had ended and only its screen, with the speed line, still stood.
-        logger.d(LogTags.FLUTE, "flute.listen_stop", "reason" to reason, "over" to (run == null && listenJob == null)) // before the session closes, so it is in it
+        logger.d(LogTags.FLUTE, "flute.listen_stop", "reason" to reason, "over" to (run == null && beatRun == null && listenJob == null)) // before the session closes, so it is in it
         endListening()
     }
 
@@ -614,7 +736,82 @@ class FluteViewModel @Inject constructor(
             roomFloor = it.floor ?: roomFloor
         }
         run = null
+        beatRun?.let { running ->
+            beatRun = null // first: the end of its own tick is then no run's
+            recorder.end(running.run.marks)
+            roomFloor = running.run.floor ?: roomFloor
+            stopTick(running.session)
+        }
         if (!keepScreen) _state.update { it.copy(listening = null) }
+    }
+
+    /** Stops the player when it still ticks for [session], the run's; a session that ended by itself is left as it is. */
+    private fun stopTick(session: Long) {
+        if (player.playback.value?.sessionId == session) player.stop()
+    }
+
+    /** One microphone frame of a run on the beat: the run judges it, and this logs, shows and records what it made of it. */
+    private fun onBeatFrame(frame: PitchFrame) {
+        val running = beatRun ?: return
+        val run = running.run
+        running.heardMs += frame.hopMs
+        running.newest = frame
+        val waited = run.listening.index
+        val step = run.onFrame(frame)
+        val listening = step.listening
+        if (step.hearingMean != null) {
+            logger.d(LogTags.FLUTE, "flute.hearing", "hearing" to listening.hearing, "levelMean" to step.hearingMean)
+        }
+        listenSummary.add(frame, step.row.decision)
+        if (listenSummary.frames >= ListenRules.SUMMARY_FRAMES) logListenSummary(waited, listening.hearing)
+        step.given.forEach(::logGiven)
+        _state.update {
+            if (step.given.isEmpty()) it.copy(listening = listening)
+            else it.copy(listening = listening, marks = run.marks.toMap(), heardInstead = run.heardInstead.toMap())
+        }
+        recorder.frame(step.row)
+        // The timing is told when the count-in is over, and again whenever it changes (the clocks may come later).
+        if (!listening.countIn && running.told != run.timing) {
+            running.told = run.timing
+            recorder.timing(run.timing)
+            logger.d(LogTags.FLUTE, "flute.timing", "source" to run.timing.name.lowercase(), "anchorMs" to run.anchor)
+        }
+        if (step.done) {
+            if (step.silent) logger.d(LogTags.FLUTE, "flute.listen_stop", "reason" to "silent", "over" to false)
+            else logBeatDone(run.marks, listening.often)
+        }
+        // A run that ended with a line about what went wrong often keeps its screen, with that line, until it is stopped.
+        if (run.isOver) endListening(keepScreen = listening.ended)
+    }
+
+    /** `flute.given`: a mark given to a step, or changed, with what the run knew of the note heard for it. */
+    private fun logGiven(given: BeatRun.Given) {
+        logger.d(
+            LogTags.FLUTE, "flute.given",
+            "index" to given.index, "mark" to given.mark.name.lowercase(), "heard" to given.heard,
+            "offMs" to given.offMs, "soundedMs" to given.soundedMs, "cents" to given.cents,
+        )
+    }
+
+    /** `flute.listen_done` of a run on the beat: how many steps earned each of the [marks], and its screen's line ([often]). */
+    private fun logBeatDone(marks: Map<Int, StepMark>, often: Often?) {
+        fun count(mark: StepMark) = marks.count { it.value == mark }
+        logger.d(
+            LogTags.FLUTE,
+            "flute.listen_done",
+            "stars" to count(StepMark.FIRST_TRY),
+            "retries" to count(StepMark.RETRY),
+            "high" to count(StepMark.HIGH),
+            "low" to count(StepMark.LOW),
+            "short" to count(StepMark.SHORT),
+            "long" to count(StepMark.LONG),
+            "tongued" to count(StepMark.TONGUED),
+            "early" to count(StepMark.EARLY),
+            "late" to count(StepMark.LATE),
+            "other" to count(StepMark.OTHER),
+            "nothing" to count(StepMark.NOTHING),
+            "often" to often?.name?.lowercase(),
+        )
     }
 
     /** One microphone frame while listening: the run judges it, and this logs, shows and records what it made of it. */
@@ -952,7 +1149,7 @@ class FluteViewModel @Inject constructor(
      * by step, no longer fit it.
      */
     private fun save() {
-        if (_state.value.marks.isNotEmpty()) _state.update { it.copy(marks = emptyMap()) }
+        if (_state.value.marks.isNotEmpty()) _state.update { it.copy(marks = emptyMap(), heardInstead = emptyMap()) }
         store()
     }
 
@@ -971,6 +1168,13 @@ class FluteViewModel @Inject constructor(
         activationJob?.cancel()
         growJob?.cancel()
         listenJob?.cancel()
+        beatRun?.let { stopTick(it.session) } // a run's tick never outlives its screen
         tonePlayer.close()
+    }
+
+    private companion object {
+        /** The longest the animal waits for a click to be heard, as the metronome's light does (`MetronomeViewModel`). */
+        const val MAX_HOP_WAIT_MS = 1_000L
+        const val NANOS_PER_MS = 1_000_000.0
     }
 }
