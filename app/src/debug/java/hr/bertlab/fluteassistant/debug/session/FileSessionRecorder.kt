@@ -11,11 +11,8 @@ import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.flute.BeatFrame
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
-import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
-import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.Verdict
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.score.Breath
@@ -35,11 +32,13 @@ import java.util.Locale
  * named by the run's local start time (`2026-11-05_18-32-10`, `_2` for a second run in the
  * same second), the newest [KEEP] kept: `audio.wav`, the samples the engine analysed ([WavWriter],
  * mono 32-bit float at the microphone's rate, from the first hop after it opened); `frames.csv`,
- * one row per frame the view model processed, [HEADER] naming the columns; and `session.log`,
+ * one row per frame the view model processed, [BEAT_HEADER] naming the columns; and `session.log`,
  * the run's header (the facts, every rule, the pulse, the tune) followed by every log line the
  * app wrote while the run was open, each stamped `frame=<rows so far> tag=<tag> level=<level>`,
  * and an end line with the marks. The design and the reading of it: `docs/superpowers/specs/2026-11-05-flute-listen-
- * session-recorder-design.md`; the tools that replay it: `ui/flute/CLAUDE.md`, "Sessions".
+ * session-recorder-design.md`; the tools that replay it: `ui/flute/CLAUDE.md`, "Sessions". Since 2026-11-27 every run is
+ * one on the beat; the old run's own start and frame table (`HEADER`, with its verdict, walk and pitch columns) went with
+ * it in Task 12 of 2026-11-27 (the folders it wrote are still read by `TickTargetTest` and `tools/session-report.py`).
  *
  * It is the engine's [AudioTap] (samples on the IO thread), the view model's [ListenRecorder]
  * (rows on the main thread) and the [hr.bertlab.fluteassistant.core.log.RecordingLogger]'s
@@ -66,23 +65,6 @@ class FileSessionRecorder(
 
     private val lock = Any()
     private var session: Session? = null
-
-    override fun start(setup: ListenRun.Setup) = guarded {
-        val s = open()
-        note(
-            s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
-            "sdk" to facts.sdk, "floor" to setup.floor?.let { level(it) },
-        )
-        // The rules the run runs under, the tracker's and then its own: what is written down is what ran.
-        val rules = setup.rules.fields() + setup.run.fields()
-        note(s, "session.rules", *rules.toTypedArray())
-        // Where the tune starts in its bar, in sixteenths, only with a pickup (since stage 2): every line before reads the same.
-        val start = listOfNotNull(("start" to setup.startAt / Duration.SIXTEENTH).takeIf { setup.startAt > Duration.ZERO })
-        note(s, "session.pulse", "bpm" to setup.pulse.bpm, "time" to setup.pulse.timeSignature.label, *start.toTypedArray())
-        tune(s, setup.tune)
-        s.csv.writeLine(HEADER)
-        logger.i(LogTags.FLUTE, "session.open", "path" to s.dir.path)
-    }
 
     /**
      * A beat run (since 2026-11-27): the start line says `run=beat` and whether the tick sounds (`tick`), the rules are the
@@ -187,26 +169,6 @@ class FileSessionRecorder(
 
     override fun closed() = Unit // the session ends with the run, not with the microphone
 
-    override fun frame(frame: ListenFrame) = guarded {
-        val s = session ?: return@guarded
-        s.rows++
-        val ms = s.rows * PitchFrame.hopMsAt(s.rate)
-        val f = frame.frame
-        val cells = listOf(
-            s.rows.toString(), String.format(Locale.ROOT, "%.2f", ms),
-            f.frequency?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty(), String.format(Locale.ROOT, "%.3f", f.probability),
-            level(f.level), level(f.minLevel), frame.decision.name, frame.sounding?.toString().orEmpty(),
-            frame.onset?.let { if (it.fresh) "fresh" else "step" }.orEmpty(), frame.verdict?.let(::verdict).orEmpty(),
-            frame.waited?.toString().orEmpty(), frame.expected?.toString().orEmpty(), frame.heardNow?.toString().orEmpty(),
-            frame.advice.takeUnless { it == TunerAdvice.NONE }?.name.orEmpty(), frame.repeatHeld.toString(), frame.finishing.toString(),
-            frame.hearing.name, frame.floor?.let(::level).orEmpty(),
-            frame.walk?.index?.toString().orEmpty(), frame.walk?.at?.let { it / Duration.SIXTEENTH }?.toString().orEmpty(), frame.walk?.phase?.name.orEmpty(),
-            frame.pitch?.name.orEmpty(),
-            frame.changed?.let { "${it.index}:${it.mark.name}" }.orEmpty(),
-        )
-        s.csv.writeLine(cells.joinToString(","))
-    }
-
     override fun line(tag: String, level: Char, line: String) = guarded {
         val s = session ?: return@guarded
         val event = line.substringBefore(' ')
@@ -285,8 +247,6 @@ class FileSessionRecorder(
 
     private fun level(value: Float) = String.format(Locale.ROOT, "%.4f", value)
 
-    private fun verdict(verdict: Verdict) = verdict.name.lowercase(Locale.ROOT)
-
     companion object {
         /** Sessions kept on the phone; starting one more deletes the oldest. */
         const val KEEP = 20
@@ -294,13 +254,6 @@ class FileSessionRecorder(
         const val AUDIO = "audio.wav"
         const val FRAMES = "frames.csv"
         const val LOG = "session.log"
-        /**
-         * The frame table's columns; `walk,halfBeat,phase` since 2026-11-11 (older tables end at `floor`; the walk's place in
-         * sixteenths, its column `sixteenth`, since 2026-11-25: `Session` reads either), `pitch` (the arrow
-         * of a note walked off its pitch: HIGH, LOW or empty) since 2026-11-14 (older tables end at `phase`), `changed` (a
-         * mark already given that changed on the frame, `<index>:<MARK>`, else empty) since 2026-11-16 (older end at `pitch`).
-         */
-        const val HEADER = "frame,ms,f,p,level,minLevel,decision,sounding,onset,verdict,waited,expected,heardNow,advice,repeatHeld,finishing,hearing,floor,walk,sixteenth,phase,pitch,changed"
         /**
          * A beat run's frame table (since 2026-11-27): `click` is where the metronome's click begins in the hop (ms, empty for
          * none), `slot` the step whose time the frame ends in, and `given` the marks given or changed on the frame, `<index>:<MARK>` joined by `;`.

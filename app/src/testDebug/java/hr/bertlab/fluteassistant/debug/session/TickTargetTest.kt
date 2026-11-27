@@ -20,7 +20,8 @@ import kotlin.math.abs
 /**
  * A tool that happens to be a test, run by hand as [SessionReplayTest] is (skipped with no `-Psession=`): the spec's
  * target for the tick (Listen to me on the beat, "The tick"), on the recorded sessions under the folder `-Psession=`
- * names. In each it hears where the beat run finds notes beginning, mixes `ClickSynth`'s click on each of those starts at
+ * names: the old run's, recorded with no tick until 2026-11-27 ([Session]; a beat run's folder already holds the tick and
+ * is skipped, as [Session.load] refuses it). In each it hears where the beat run finds notes beginning, mixes `ClickSynth`'s click on each of those starts at
  * four times the recording's level (the 99th percentile of |sample|), and hears it again with the clicks heard; it fails
  * when more than one note start in a hundred is lost or any moves by more than a frame. The run's clicks are put where
  * they were mixed: a pulse of one click a minute, each click told to the run, at its own moment, before its frame.

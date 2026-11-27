@@ -130,7 +130,7 @@ class StaffLine(val marks: List<LineMark>, val beams: List<Beam>, val slurs: Lis
 
         /**
          * Which of [marks] (a score's, its line [items]) the staff scrolls to its left edge while step [litIndex] sounds,
-         * is waited on or is held: the last note before it, so the note the child just played stays on the staff with
+         * is the animal's in Your turn or is held: the last note before it, so the note the child just played stays on the staff with
          * what it earned (its star, or the note heard for it) and the lit step is the second thing in view (the user,
          * 2026-11-04); the lit step itself when no note comes before it; the line's end when nothing is lit. Rests, breaths
          * and bar lines between the two stay in view with them, as a rest between them would otherwise hide the star of

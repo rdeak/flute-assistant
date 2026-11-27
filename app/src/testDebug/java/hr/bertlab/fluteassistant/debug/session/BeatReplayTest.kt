@@ -7,14 +7,15 @@ import hr.bertlab.fluteassistant.audio.metronome.ClickSynth
 import hr.bertlab.fluteassistant.audio.metronome.ClickVariant
 import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
-import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
-import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.fakes.FakeLogger
 import hr.bertlab.fluteassistant.ui.flute.FluteSound
 import hr.bertlab.fluteassistant.ui.flute.ListenPath
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -44,7 +45,7 @@ class BeatReplayTest {
     private fun record(latencyMs: Double = 120.0) {
         val timetable = Timetable.of(tune, pulse)
         val notes = tune.mapIndexed { i, item ->
-            FluteSound.Played((item as Sounding).midi, (timetable.msAt(i.toDouble()) + latencyMs).toInt(), (0.85 * pulse.clickMs).toInt())
+            FluteSound.Played(item.midi, (timetable.msAt(i.toDouble()) + latencyMs).toInt(), (0.85 * pulse.clickMs).toInt())
         }
         val flute = FluteSound.render(FluteSound.timed(notes, (timetable.msAt(8.0) + latencyMs).toInt()))
         val level = flute.map { abs(it) }.sorted()[(flute.size * 0.99).toInt()]
@@ -96,11 +97,29 @@ class BeatReplayTest {
         assertTrue(report, report.contains("marks=0:FIRST_TRY,1:FIRST_TRY,2:FIRST_TRY,3:FIRST_TRY"))
     }
 
+    /**
+     * A folder the old run wrote (until 2026-11-27; its recorder went in Task 12): not a beat session, and read by [Session]
+     * for its tune, floor and pickup, as `TickTargetTest` reads it, its lengths as holds' names before 2026-11-26.
+     */
     @Test
-    fun `a session of the old run is not a beat session`() {
-        val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
-        recorder.start(ListenRun.Setup(tune, pulse))
-        recorder.end(emptyMap())
-        assertFalse(BeatSession.isBeat(sessions().single()))
+    fun `a session of the old run is not a beat session, and only the old reader takes it`() {
+        val old = folder.newFolder("2026-11-05_17-01-39")
+        File(old, FileSessionRecorder.LOG).writeText(
+            "session.start at=2026-11-05T17:01:39+01:00 app=1.0.2 code=1 floor=0.2000\n" +
+                "session.pulse bpm=60 time=4/4 start=12\n" +
+                "session.tune index=0 note=71 length=QUARTER\n" +
+                "session.tune index=1 rest=4\n" +
+                "session.end frames=0 marks=0:FIRST_TRY\n",
+        )
+        WavWriter(File(old, FileSessionRecorder.AUDIO), rate).close()
+        assertFalse(BeatSession.isBeat(old))
+        val session = Session.load(old)
+        assertEquals(listOf(n(71, 4), s(4)), session.tune)
+        assertEquals(0.2f, session.floor)
+        assertEquals(Duration(12), session.startAt)
+        record()
+        val beat = sessions().single()
+        assertTrue(BeatSession.isBeat(beat))
+        assertTrue("a beat folder is BeatSession's", runCatching { Session.load(beat) }.isFailure)
     }
 }

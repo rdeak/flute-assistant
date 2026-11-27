@@ -10,7 +10,6 @@ import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
-import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
@@ -101,18 +100,12 @@ data class FluteUiState(
         get() = books.mapIndexed { index, book -> if (index == openBook) Book(score) else book }
 
     /**
-     * The note the room under the stage asks for by name, "Play B4": the one waited on, from the start of a
-     * "Your turn" until its first note is judged, right or wrong, and while nothing else has the line. A waiting
-     * screen says what it waits for; once a note was judged the child has the idea, and the ring and the dots do. On the
-     * beat (since 2026-11-27) it asks for the first note through the count-in, while nothing else has the line.
+     * The note the room under the stage asks for by name, "Play B4": in "Your turn" on the beat (since 2026-11-27) the
+     * first note, through the count-in, while nothing else has the line. (The run that waited for each note asked for it
+     * until its first note was judged; that branch went with it, Task 12 of 2026-11-27.)
      */
     val promptMidi: Int?
-        get() {
-            val run = listening ?: return null
-            if (run.onBeat) return run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::noteAt)
-            if (marks.isNotEmpty() || run.wrong != null || run.walk != null || run.finishing || run.advice != TunerAdvice.NONE) return null
-            return run.index?.let(::noteAt)
-        }
+        get() = listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::noteAt) }
 
     /**
      * The note whose fingering the room under the stage shows: the one that was wanted, while a wrong note
@@ -148,22 +141,19 @@ data class FluteUiState(
     val heldIndex: Int? get() = held?.index
 
     /**
-     * The step of the staff ringed in yellow: the playing step, else the one the animal is on while listening (the
-     * one waited for, an earned note finishing its time, or a rest walked; on the beat, since Gate 2 of 2026-11-27, where
-     * the tick put the animal, as in Play; none while the last note's sound ends), else the held key's.
+     * The step of the staff ringed in yellow: the playing step, else, while listening, the one the animal is on (since
+     * Gate 2 of 2026-11-27 where the tick put it, as in Play, else the run's own walk; none while the last note's sound
+     * ends or on the ended run's screen), else the held key's.
      */
     val litIndex: Int? get() =
         playing?.index ?: listening?.takeUnless { it.finishing || it.ended }?.let { tickPlace?.index ?: it.animalIndex } ?: heldIndex
 
     /**
-     * The step the knob's animal stands over while the tune runs: the playing step, else, in a run on the beat, where its
-     * tick last put it ([beatPlace]), else, listening, the note it walks, stopped on or finishes ([Listening.walk]) or the
-     * one waited for, or the last counted while its sound ends; null at rest.
+     * The step the knob's animal stands over while the tune runs: the playing step, else, listening, where the run's tick
+     * last put it ([beatPlace]), else, before a click is heard, the note or rest the run's walk is on ([Listening.walk]);
+     * null at rest.
      */
     val animalIndex: Int? get() = playing?.index ?: tickPlace?.index ?: listening?.animalIndex
-
-    /** Whether the animal waits for the child to play the step it stands over ([Listening.waiting]); never outside a "Your turn". */
-    val waiting: Boolean get() = listening?.waiting == true
 
     /** Whether the tab sounds or hears a note right now: the phone stays awake while it does (`KeepScreenAwake`). */
     val isBusy: Boolean get() = isPlaying || listening?.heardNow != null
@@ -171,11 +161,8 @@ data class FluteUiState(
     /** How far into [animalIndex]'s step the animal stands: the last click's, in Play and in Your turn's walk; else the step's start. */
     val animalAt: Duration get() = playing?.at ?: tickPlace?.at ?: listening?.animalAt ?: Duration.ZERO
 
-    /** In a run on the beat, the tick's place once a click of it is heard ([beatPlace]); null otherwise. */
-    private val tickPlace: Place? get() = beatPlace?.takeIf { listening?.onBeat == true }
-
-    /** The child's speed when the run ended at another animal's than the knob's: the ended run's one line ([Listening.pace]). */
-    val pace: Pace? get() = listening?.pace
+    /** While listening (a run on the beat), the tick's place once a click of it is heard ([beatPlace]); null otherwise. */
+    private val tickPlace: Place? get() = beatPlace?.takeIf { listening != null }
 
     /** What went wrong often in the run on the beat that ended, its screen's one line ([Listening.often]); null otherwise. */
     val often: Often? get() = listening?.often

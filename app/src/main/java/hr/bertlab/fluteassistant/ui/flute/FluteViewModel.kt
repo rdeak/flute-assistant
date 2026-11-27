@@ -21,10 +21,8 @@ import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
-import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
-import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.TuneInbox
@@ -82,8 +80,8 @@ import javax.inject.Inject
  *   [FluteUiState.beatPulse] with no timer of its own. The run ends by itself after its last note's sound or two silent
  *   bars; Stop ([stopRun]), erase, the speed knob, the book button, a key, a file, the tick ending and leaving the tab
  *   end it early, each stopping its tick, and keep the marks so far; any change to the tune clears them (the speed
- *   panel ends a run, so the pulse cannot change during one). The old run, [ListenRun], is never started and goes with
- *   its code. [onMicResult]
+ *   panel ends a run, so the pulse cannot change during one). The run that waited for each note went in Task 12 of
+ *   2026-11-27. [onMicResult]
  *   receives the phone's answer about the microphone; a no shows the microphone card
  *   ([FluteUiState.micDenied]) until [dismissMic], with Settings on it once the phone will not ask
  *   again ([FluteUiState.micBlocked]).
@@ -124,13 +122,8 @@ import javax.inject.Inject
  * changes, since the final review of 2026-11-27), `flute.given` (index,
  * mark: what the step earned, or long when its mark changed; heard: the note heard for it; offMs: how far its start was
  * from its time's; soundedMs; cents; each none when not known), `flute.tick` (on: the speed panel's switch for the
- * tick turned); the old run's, no longer written since 2026-11-27 (`ListenRun` stays until it goes): `flute.heard` (index, expected, heard, fresh, verdict:
- * right, retry, ignored or wrong: the pitch, at the note's onset; cents: where it locked, from
- * the expected note), `flute.held` (index, heldMs: the note became long enough and earned its
- * mark; mark: first_try, retry, high or low; cents: the median of its pitch off the written note),
- * `flute.short` (index, heldMs, needMs: it stopped before that; faded: it had faded away first;
- * mark: short when the run moved on, none when it waits), `flute.changed` (index, mark: long; soundedMs, writtenMs,
- * cents: the mark of a note already marked changed, since 2026-11-16), `flute.repeat_forgiven` (index), `flute.listen_summary` every
+ * tick turned); the old run's `flute.heard`, `flute.held`, `flute.short`, `flute.changed` and `flute.repeat_forgiven`,
+ * not written since 2026-11-27, went with it in Task 12 (`DESIGN.md`, "Log events"); `flute.listen_summary` every
  * [ListenRules.SUMMARY_FRAMES] frames (the tuner's summary fields, gate, expected, hearing),
  * `flute.hearing` (hearing, levelMean) when it changes, `flute.listen_done` (stars, retries, high,
  * low, short, long, tongued, early, late, other, nothing: the marks of each kind; often: missed, late or early, the
@@ -175,9 +168,6 @@ class FluteViewModel @Inject constructor(
     private var listenJob: Job? = null
     /** A tapped note sounding until its length is over ([soundStep]); null when none. */
     private var tapSoundJob: Job? = null
-
-    /** The old "Your turn", which waited for each note; never started since 2026-11-27, it goes with `ListenRun`. */
-    private var run: ListenRun? = null
 
     /**
      * A "Your turn" on the beat in progress (since 2026-11-27): the [run], its tick's [session] with the player, its
@@ -538,19 +528,6 @@ class FluteViewModel @Inject constructor(
         stopListening(reason = "tick")
     }
 
-    /**
-     * A new run of the tune; its session opens first, so the flute.listen line and the first hop are in it. The animal
-     * lands on the first note, or on a rest that opens the tune, with a hop.
-     */
-    private fun beginRun() {
-        val setup = ListenRun.Setup(writer.tune, pulse(), floor = roomFloor, startAt = writer.score.startAt)
-        val run = ListenRun(setup).also { this.run = it }
-        listenSummary.reset()
-        _state.update { it.copy(listening = run.listening, marks = emptyMap(), beatPulse = it.beatPulse + 1) }
-        recorder.start(setup) // the same value the run has: the session writes down what ran
-        logger.d(LogTags.FLUTE, "flute.listen", "notes" to writer.tune.count { it is Sounding })
-    }
-
     /** Hears the microphone until the job is cancelled; a failure ends the listening. */
     private suspend fun listen() {
         try {
@@ -716,14 +693,14 @@ class FluteViewModel @Inject constructor(
      */
     private fun stopListening(reason: String) {
         if (!_state.value.isListening) return
-        // over: the run had ended and only its screen, with the speed line, still stood.
-        logger.d(LogTags.FLUTE, "flute.listen_stop", "reason" to reason, "over" to (run == null && beatRun == null && listenJob == null)) // before the session closes, so it is in it
+        // over: the run had ended and only its screen, with its one line, still stood.
+        logger.d(LogTags.FLUTE, "flute.listen_stop", "reason" to reason, "over" to (beatRun == null && listenJob == null)) // before the session closes, so it is in it
         endListening()
     }
 
     /**
      * Closes the microphone and clears everything of the listening but the marks; no log line of its own. With
-     * [keepScreen] (a finished run with a speed line, since 2026-11-14) the screen stays as the run ended until it is
+     * [keepScreen] (a finished run with its one line, [Listening.often]) the screen stays as the run ended until it is
      * stopped, which then only clears it: the microphone, the recording and the room's floor are done with here.
      */
     private fun endListening(keepScreen: Boolean = false) {
@@ -731,11 +708,6 @@ class FluteViewModel @Inject constructor(
         listenJob = null
         val shown = _state.value.listening
         if (listenSummary.frames > 0) logListenSummary(shown?.index, shown?.hearing ?: Hearing.CLEAR) // the last partial second
-        run?.let {
-            recorder.end(it.marks)
-            roomFloor = it.floor ?: roomFloor
-        }
-        run = null
         beatRun?.let { running ->
             beatRun = null // first: the end of its own tick is then no run's
             recorder.end(running.run.marks)
@@ -756,14 +728,14 @@ class FluteViewModel @Inject constructor(
         val run = running.run
         running.heardMs += frame.hopMs
         running.newest = frame
-        val waited = run.listening.index
+        val due = run.listening.index
         val step = run.onFrame(frame)
         val listening = step.listening
         if (step.hearingMean != null) {
             logger.d(LogTags.FLUTE, "flute.hearing", "hearing" to listening.hearing, "levelMean" to step.hearingMean)
         }
         listenSummary.add(frame, step.row.decision)
-        if (listenSummary.frames >= ListenRules.SUMMARY_FRAMES) logListenSummary(waited, listening.hearing)
+        if (listenSummary.frames >= ListenRules.SUMMARY_FRAMES) logListenSummary(due, listening.hearing)
         step.given.forEach(::logGiven)
         _state.update {
             if (step.given.isEmpty()) it.copy(listening = listening)
@@ -814,75 +786,7 @@ class FluteViewModel @Inject constructor(
         )
     }
 
-    /** One microphone frame while listening: the run judges it, and this logs, shows and records what it made of it. */
-    private fun onListenFrame(frame: PitchFrame) {
-        val run = run ?: return
-        val waited = run.listening.index
-        val step = run.onFrame(frame)
-        val listening = run.listening
-        if (step.hearingMean != null) {
-            logger.d(LogTags.FLUTE, "flute.hearing", "hearing" to listening.hearing, "levelMean" to step.hearingMean)
-        }
-        listenSummary.add(frame, step.row.decision)
-        if (listenSummary.frames >= ListenRules.SUMMARY_FRAMES) logListenSummary(waited, listening.hearing)
-        logJudged(step)
-        _state.update {
-            // The animal hops when the run says, to another place: a click inside the note it walks, the next note, or
-            // back to the head of a note played again.
-            val marks = if (step.marksChanged) run.marks.toMap() else it.marks
-            it.copy(listening = listening, marks = marks, beatPulse = if (step.hop) it.beatPulse + 1 else it.beatPulse)
-        }
-        if (step.done) logListenDone(run.marks, step.pace)
-        recorder.frame(step.row)
-        // A run that ended at another animal's speed keeps its screen, with that line, until it is stopped.
-        if (run.isOver) endListening(keepScreen = run.listening.ended)
-    }
-
-    /** What the run judged on one frame, a line each: `flute.heard`, `flute.repeat_forgiven`, `flute.short`, `flute.held`, `flute.changed`. */
-    private fun logJudged(step: ListenRun.Step) {
-        step.heard?.let {
-            logger.d(
-                LogTags.FLUTE, "flute.heard",
-                "index" to it.index, "expected" to it.expected, "heard" to it.onset.midi, "fresh" to it.onset.fresh,
-                "verdict" to it.verdict.name.lowercase(), "cents" to step.cents, "stopDrop" to it.stopDrop,
-            )
-        }
-        for (forgiven in step.forgiven) logger.d(LogTags.FLUTE, "flute.repeat_forgiven", "index" to forgiven)
-        step.short?.let {
-            logger.d(
-                LogTags.FLUTE, "flute.short",
-                "index" to it.index, "heldMs" to it.heldMs, "needMs" to it.needMs, "faded" to it.faded, "mark" to it.mark?.name?.lowercase(),
-            )
-        }
-        step.held?.let {
-            logger.d(LogTags.FLUTE, "flute.held", "index" to it.index, "heldMs" to it.heldMs, "mark" to it.mark?.name?.lowercase(), "cents" to it.cents)
-        }
-        step.changed?.let {
-            logger.d(
-                LogTags.FLUTE, "flute.changed",
-                "index" to it.index, "mark" to it.mark.name.lowercase(), "soundedMs" to it.soundedMs, "writtenMs" to it.writtenMs, "cents" to it.cents,
-            )
-        }
-    }
-
-    /** `flute.listen_done`: how many steps earned each of the [marks], and the child's speed ([pace]). */
-    private fun logListenDone(marks: Map<Int, StepMark>, pace: Pace?) {
-        fun count(mark: StepMark) = marks.count { it.value == mark }
-        logger.d(
-            LogTags.FLUTE,
-            "flute.listen_done",
-            "stars" to count(StepMark.FIRST_TRY),
-            "retries" to count(StepMark.RETRY),
-            "high" to count(StepMark.HIGH),
-            "low" to count(StepMark.LOW),
-            "short" to count(StepMark.SHORT),
-            "long" to count(StepMark.LONG),
-            "tongued" to count(StepMark.TONGUED),
-            "bpm" to pace?.bpm, "pairs" to pace?.pairs, "knob" to pace?.knobBpm, "speed" to (pace?.speaks == true),
-        )
-    }
-
-    /** `flute.listen_summary`, with the step waited on ([index]) and what the microphone makes of the sound. */
+    /** `flute.listen_summary`, with the note whose time it was ([index]) and what the microphone makes of the sound. */
     private fun logListenSummary(index: Int?, hearing: Hearing) {
         logger.d(
             LogTags.FLUTE, "flute.listen_summary",

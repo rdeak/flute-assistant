@@ -34,7 +34,6 @@ import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
-import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.Walk
@@ -391,15 +390,14 @@ class FluteSidewaysTest {
         listOf(
             state.value.copy(listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)) to "🎵 Odsviraj jedan dug, čist ton",
             state.value.copy(listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR)) to "📱 Dođi bliže mobitelu",
-            state.value.copy(listening = Listening(index = 0, repeatHeld = true)) to "🔁 Stani, pa odsviraj opet",
-            state.value.copy(listening = Listening(index = 0, walk = Walk(0, Duration(0), Walk.Phase.SHORT))) to "⏳ Prekratko, drži dulje",
-            state.value.copy(listening = Listening(index = 0, walk = Walk(0, Duration(0), Walk.Phase.SHORT), faded = true)) to
-                "😮‍💨 Možda nema zraka? Udahni",
+            state.value.copy(listening = Listening(index = 0, remark = StepMark.SHORT)) to "⏳ Prekratko, drži dulje",
+            state.value.copy(listening = Listening(index = 0, remark = StepMark.SHORT, faded = true)) to "😮‍💨 Možda nema zraka? Udahni",
             state.value.copy(listening = Listening(index = 0, pitch = Pitch.HIGH)) to "⬇️ Malo niže",
             state.value.copy(listening = Listening(index = 0, pitch = Pitch.LOW)) to "⬆️ Malo više",
             state.value.copy(listening = Listening(index = 0, tongued = true)) to "✂️ Poveži ih, bez jezika",
-            state.value.copy(listening = Listening(index = 1, finishing = true, pace = Pace(64, 7, 100, true))) to "🐢 Sporije od 🐇",
-            state.value.copy(listening = Listening(index = 1, finishing = true, pace = Pace(104, 7, 60, true))) to "🐇 Brže od 🐢",
+            // The ended run's line, which took the old run's speed line's place (Task 12, 2026-11-27).
+            state.value.copy(listening = Listening(index = 1, finishing = true, often = Often.LATE)) to "➡️ Često kasniš. Probaj sporije",
+            state.value.copy(listening = Listening(index = 1, finishing = true, often = Often.EARLY)) to "⬅️ Često žuriš. Pričekaj otkucaj",
         ).forEach { (next, advice) ->
             compose.runOnIdle { state.value = next }
             compose.waitForIdle()
@@ -488,7 +486,7 @@ class FluteSidewaysTest {
 
     @Test
     fun sideways_the_ended_runs_line_and_the_arrows_fit() {
-        val ended = Listening(index = 1, onBeat = true, finishing = true, often = Often.LATE, walk = Walk(1, Duration.ZERO, Walk.Phase.DONE))
+        val ended = Listening(index = 1, finishing = true, often = Often.LATE, walk = Walk(1, Duration.ZERO))
         show(FluteUiState(score = score(twoNotes), listening = ended, marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)), Locale("hr"), fontScale = 2f)
         val line = "➡️ Često kasniš. Probaj sporije"
         PHONES.forEach { each ->
@@ -978,7 +976,7 @@ class FluteSidewaysTest {
      */
     @Test
     fun on_its_side_the_room_is_the_line_in_the_column_and_no_fingering() {
-        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, countIn = true)))
         PHONES.forEach { each ->
             on(each)
             val stop = bounds(word("Stop"))

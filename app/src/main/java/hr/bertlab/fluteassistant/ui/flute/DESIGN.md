@@ -35,12 +35,15 @@ grouped the state; the behaviour described below did not change):
   erase) are `TuneWriter`; `FluteViewModel`'s `onKeyPressed` and the rest call it and add the sound,
   the growing over time, the saving and the log.
 - "Your turn" is `ListenRun` (with `REPEAT_ADVICE_FRAMES` and `FINISH_FRAMES`), fed by
-  `FluteViewModel`; the playback's timeline is `Tune.playSteps`.
+  `FluteViewModel`; the playback's timeline is `Tune.playSteps`. (`ListenRun` was removed in Task 12 of 2026-11-27:
+  Your turn is `BeatRun` since that day, "Your turn on the beat".)
 - `FluteUiState` has one part per way the tab can be. Where this text says `heldMidi`, `restHeld` or
   `heldIndex`, that is `held` (a `Held`); `playingIndex` and `playingHalfBeat` are `playing` (a
   `Playing`); `isListening`, `listenIndex`, `wrong`, `hearing`, `heardNow`, `repeatHeld` and
   `finishing` are `listening` (a `Listening`, null when not listening). `litIndex`, `litLetter`,
   `restLit`, `animalIndex`, `waiting`, `advice` and the like are still derived on `FluteUiState`.
+  (`repeatHeld` went with the old run in Task 12 of 2026-11-27, and `waiting`, on `Listening` and on `FluteUiState`,
+  in that task's follow-up the same day: on the beat nothing is waited on.)
 - `FluteContent` takes the state, the metronome's state and one `FluteActions` object.
 - The metronome's tempo and beat have one owner, `MetronomeSettings` (`domain/settings`). Where
   this text says the flute reads them from `SettingsStore.loadMetronomeConfig`, it reads the
@@ -412,11 +415,15 @@ when the child must see it) stands under the step waited on, and in silence the 
 dots (`ListeningBubble`, the tuner's "…") do, so the child always sees the phone listening and
 what it makes of their sound; the sticky wrong note shows only when nothing sounds. The marks row
 of the waited step is live bubble, else wrong note, else dots; a screen reader hears none of the
-live part. When the step waited on is a written repeat and the note just counted goes on for
+live part. (The waited step went with the old run, in the follow-up to Task 12 of 2026-11-27: its dots, its "play
+this one" and `waiting`. On the beat the live bubble stands under the note whose time it is, and the dots only under
+a step marked "not heard".) When the step waited on is a written repeat and the note just counted goes on for
 `REPEAT_ADVICE_FRAMES` (about a second) with nothing new (`FluteUiState.repeatHeld`), the advice
 line says "Stop, then play it again" (`advice_play_again`, `TunerAdvice.PLAY_AGAIN`, the flute's
 only advice of its own, over the hearing ones), the one case the phone cannot hear turned into a
-tonguing lesson; it goes when the sound stops or a note begins. The check waits for the right
+tonguing lesson; it goes when the sound stops or a note begins. (`repeatHeld`, `advice_play_again` and
+`TunerAdvice.PLAY_AGAIN` went with the old run in Task 12 of 2026-11-27; `BeatRun.Rules.repeatHeldBeats` is the beat
+run's own rule, not this.) The check waits for the right
 note, which is what keeps every mark under its own note. All of this is the pitch, judged at a note's
 onset; a right one is then walked and earned once long enough (the next paragraph). The last note
 earned logs `flute.listen_done` at once but does not end the run at once: `FluteUiState.finishing`
@@ -571,7 +578,8 @@ Now, `ListenRoom` in `FluteScreen.kt`: from the start of a run until its first n
 line says "🪈 Play B4" / "🪈 Odsviraj h¹" (`flute_play_prompt`, the note with its raised octave as its pill has it;
 `FluteUiState.promptMidi`; the flute and not the tuner's ear, because the picture shows what the child does), and once
 a note was judged it says nothing, as before: the ring and the dots do, and a line changing under every note would
-pull the eye off the staff. After a wrong note the advice is "👀 Check your fingers" (`Listening.advice` gives
+pull the eye off the staff. (On the beat, since 2026-11-27, it names the first note through the count-in only: "Your
+turn on the beat", "The lines".) After a wrong note the advice is "👀 Check your fingers" (`Listening.advice` gives
 `CHECK_FINGERS` while a wrong note stands, after the microphone's own advices and a held repeat, which keep their
 place), or, from 2026-11-13 until 2026-11-14 (when such a note became the right note blown high, with the tuner's
 "⬇️ A little lower" and no fingering: "Feedback, not stars" below), for a wrong note one semitone above the written one
@@ -709,7 +717,8 @@ their pick "A" of three moving true-size mockups, `.superpowers/brainstorm/*/con
 B glided steadily with the music, C also let the staff stand still and turn a page at the right
 edge; before, it bounced in place in the marks row under the names). `StaffAnimal` carries
 `FluteUiState.animalIndex`, `animalHalfBeat` (the last click's `playingHalfBeat` in Play, the walk's
-`halfBeat` in Your turn, 0 while it waits at a head), the speed's emoji, the one `rememberBeatFlash` of the tab and `waiting` in Your turn. The
+`halfBeat` in Your turn, 0 while it waits at a head), the speed's emoji, the one `rememberBeatFlash` of the tab and `waiting` in Your turn
+(gone with the old run, 2026-11-27: on the beat the animal never waits, and `StaffAnimal` carries no `waiting`). The
 animal stands over its step's head when the step begins and, on each click inside it, over that
 beat's place (`StaffGeometry.beatX`: the head plus half a beat's room, 14.5 dp, per half beat,
 past a bar line inside a tied note), like the metronome's beat bubbles: a half note is two places
@@ -742,7 +751,7 @@ to 14 sp times the scale, the tuner's way of showing another note). Emoji on the
 dp (`Emoji(size = …)`) like the staff's other text. A screen
 reader hears a step's mark after its length ("G4, 1 beat, got it" / "got it after a retry" /
 "play this one" / "heard A4"; `flute_mark_*`, `flute_mark_heard` taking the heard note's
-`noteLabel`, `flute_listen_here`). The staff scrolls (`animateScrollToItem` in `TuneMarks`, keyed
+`noteLabel`, `flute_listen_here`; "play this one" and its string went with the old run's waiting step, 2026-11-27). The staff scrolls (`animateScrollToItem` in `TuneMarks`, keyed
 on the marks so a growing note stays in view) to `Bars.anchor` (`domain/flute/Bars.kt`): since
 2026-11-04 the last note before the lit step, so the note the child just played stays on the
 staff with its star or heard bubble and the lit step is the second thing in view (the user: "last
@@ -1026,8 +1035,8 @@ its mark changed; heard: the note heard for it, for another note the one heard i
 from its time's start, the detector's lag taken off (`onsetLagMs`, since the final review), none when the clicks' time
 is not measured; soundedMs: how long it sounded; cents: its pitch off
 the written note; each none when not known; one per mark given or changed) and `flute.tick` (on: the bell in the speed
-panel turned). The old run's, which `ListenRun` writes and no run has written since 2026-11-27 (it stays until it
-goes): `flute.changed` (index, mark: long; soundedMs,
+panel turned). The old run's, which `ListenRun` wrote until 2026-11-27 (its code was removed in Task 12, 2026-11-27):
+`flute.changed` (index, mark: long; soundedMs,
 writtenMs, cents: a note's mark changed after it was given; since 2026-11-16), `flute.heard` (index, expected,
 heard, fresh: whether the note began after a gap or a stop rather than by a step, verdict: right,
 retry, ignored or wrong, per new note the tracker reports: the pitch, at the onset), `flute.held` (index, heldMs:
@@ -1144,7 +1153,8 @@ moment, as in Play, whatever the microphone's frames are doing: the frames come 
 after the sound, so an animal moved by them would hop unevenly and behind its tick (the spec's "Settled by the plan").
 A click is numbered from its own bar and beat (`barIndex × beatsPerBar + beatIndex`), not by counting events, so a
 dropped event shifts nothing; a click of a session that has ended moves nothing; past the tune's end the animal stays
-where it is. `animalIndex` and `animalAt` read `beatPlace` while `listening.onBeat`. At Gate 2 the pictures showed the
+where it is. `animalIndex` and `animalAt` read `beatPlace` while listening (while `listening.onBeat` until the
+follow-up to Task 12 of 2026-11-27, when the field went: every run is on the beat). At Gate 2 the pictures showed the
 yellow ring (then the run's own place, by its frames) on D while the animal (the tick's place) still stood over C; the
 user took the recommendation ("yes go with yours suggestions"): on the beat the ring follows the animal, as in Play
 (`FluteUiState.litIndex`). The live bubble of the note heard now still stands under the note whose time it is by the
@@ -1336,8 +1346,9 @@ stays until the next remark or `lineBeats` (4) beats, whichever comes first, and
 `Listening.wrong`) goes by the same rule: it stood "until the right one", and the run no longer waits for the right
 one. "Maybe out of air?" stays for a ⏳ note that faded as it stopped (`fadeRatio`, 0.85). Through the count-in "🪈 Play
 B4" names the first note while nothing else has the line, and it goes when the tune begins (`FluteUiState.promptMidi`;
-the old rule, until a note is judged, would never have shown it on the beat). The live bubble of the note heard now
-stands under the note whose time it is whenever `listening.onBeat`, not only where an animal waits.
+the old rule, until a note is judged, would never have shown it on the beat, and went in the follow-up to Task 12 of
+2026-11-27). The live bubble of the note heard now stands under the note whose time it is (`Listening.index`), not
+only where an animal waits; since that follow-up nothing waits, and nothing stands there in silence.
 
 **The ended run's line.** "🐢 Slower than the 🐇", the old run's line about the child's own speed, cannot be said on a
 beat that leads. When the run is over by itself after its last note (not by silence, not by Stop), `Listening.often` is
@@ -1354,12 +1365,14 @@ every note and "🐢 Try a slower speed", and the user kept that ("yes go with y
 user's and the teacher's to correct. The longest line, "➡️ Često kasniš. Probaj sporije", stays whole at twice the text
 on a 360 dp phone (`FluteScreenTest`).
 
-**The old run stays until the child's test.** `ListenRun`, its tests and the recorded sessions of the old run are as
-they were, and those sessions replay as before (the ledger's replay baseline, unchanged through the build). The spec's
-first safeguard: the waiting run is not taken out until the beat run has passed its test with the child on the phone
+**The old run stayed until the user's yes, and went in Task 12 (2026-11-27).** Until then `ListenRun`, its tests and the
+recorded sessions of the old run were as they had been, and those sessions replayed as before (the ledger's replay
+baseline, unchanged through the build). The user said yes at Gate 3 on 2026-11-27, after committing the beat run, ahead of
+the child's runs (Task 11 waits for them), and the old run was removed that day. The spec's first safeguard was that the
+waiting run is not taken out until the beat run has passed its test with the child on the phone
 (the plan's Task 11: a tune the child knows at a speed they can keep, on the tick, behind it on purpose and with the
 volume at nothing; then Gate 3, the user's word on whether the beat-led run stays). On a no, one function in
-`FluteViewModel` chooses the run. On 2026-11-27 four runs on the new build with the Mac's synthesized flute timed their
+`FluteViewModel` would have chosen the run (gone with the old run). On 2026-11-27 four runs on the new build with the Mac's synthesized flute timed their
 clicks from their sound every time (set by strays, the final review found: "The clocks outrank the sound" above) and judged
 all 37 notes, but the rig could not put the flute on the tick (adb's tap
 lands 100 to 200 ms differently each time), so whether notes played on the tick come out on time waits for the child
@@ -1393,11 +1406,15 @@ from, in the paragraphs from "Your turn" to "Practice and Exam" above.
 
 Since 2026-11-27 nothing starts it: a tap on Listen to me starts the run on the beat, and the old run's events
 (`flute.heard`, `flute.held`, `flute.short`, `flute.changed`, `flute.repeat_forgiven`) are no longer written. Its code
-and its tests stay, and its recorded sessions replay as before, until the beat run has passed the child's test on the
-phone and the user says yes (the plan's Task 12); then `ListenRun`, `Pace`, `Listening.pace` and `repeatHeld`,
-`TunerAdvice.PLAY_AGAIN`, the walk's `SOUNDING`, `SHORT` and `CUT`, the strings `flute_speed_slower`,
-`flute_speed_faster` and `advice_play_again`, and the old session reader, replay and pinned sessions go (the old
-recordings stay in `sessions/` as sound, with nothing to replay them).
+and its tests stayed, and its recorded sessions replayed as before, until the user's yes (Gate 3, 2026-11-27); in Task 12
+(2026-11-27) `ListenRun`, `Pace`, `Listening.pace` and `repeatHeld`, `TunerAdvice.PLAY_AGAIN`, the walk's `SOUNDING`,
+`SHORT` and `CUT`, the strings `flute_speed_slower`, `flute_speed_faster` and `advice_play_again`, and the old session
+reader's frame table, its replay and the pinned sessions went. In the follow-up the same day, what the old run alone
+reached went too: `Listening.waiting` and `onBeat`, `FluteUiState.waiting` and `promptMidi`'s branch for a run not on
+the beat, `StaffAnimal.waiting`, and the waiting step's look on the staff ("play this one", `flute_listen_here`, the
+dots under a waited step; the dots under a step marked "not heard" stay). What both runs held is pinned on the beat now
+(`BeatRunTest`, `BeatPathTest`, `TuneCheckTest`, `ListeningTest`). The old recordings stay in `sessions/` as sound:
+nothing replays them; `TickTargetTest` still reads their sound and tune, and `tools/session-report.py` draws them.
 
 What of those paragraphs holds on the beat: the onset rules (`NoteOnsetTracker`: the gap, the tongued stop and restart,
 the lead frames), the loudness floor and "Come closer" ("The room is not judged"), the pitch band and the arrows

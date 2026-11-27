@@ -401,9 +401,9 @@ class NoteOnsetTracker(
          * How far under the note's recent level the quietest stretch of a hop must fall to be a
          * stop: 0.12, about 7 dB; a tongued stop falls 10 dB or more even with the room ringing on.
          * A child's breath can dip about as far for a moment inside a held note, which this hears as
-         * a stop and a restart: the flute's walk does not cut a note on it
-         * (`ListenRun.Rules.restartCuts`), and a higher value would lose the 40 ms tongue in a lively
-         * room (`ListenPathTest`; `ui/flute/DESIGN.md`, "The first runs with the walk").
+         * a stop and a restart: "Your turn" hears its own note started again with no gap as that note
+         * going on (`BeatRun`), and a higher value would lose the 40 ms tongue in a lively room
+         * (`BeatPathTest`; `ui/flute/DESIGN.md`, "The first runs with the walk").
          */
         const val STOP_DROP = 0.12f
 

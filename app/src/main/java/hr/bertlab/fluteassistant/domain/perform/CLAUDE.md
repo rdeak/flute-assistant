@@ -5,7 +5,7 @@ counts it, and `Playback.steps` turns a line into a `PlayStep` per note and sile
 note's end. Since 2026-11-27 `Timetable` lays the same line on the beat for Listen to me (spec
 `2026-11-27-flute-listen-on-the-beat-design.md`; the run is `domain/flute/BeatRun`). Plain Kotlin; the view model plays
 the steps, and the run on the beat and the animal's hop in it go by the timetable (`ListenRun`, the old run, walked
-Play's clicks).
+Play's clicks until it was removed in Task 12 of 2026-11-27).
 
 What must not be broken:
 
@@ -14,9 +14,10 @@ What must not be broken:
 - A bar lasts as long as the metronome's bar in every time signature (`PlaybackTest`); a click falls every
   `Pulse.click` from the start of the tune's first bar: `Playback.steps(items, pulse, startAt)` counts from
   `Score.startAt` (since stage 2), so after a pickup a click falls on the next bar's one, not on the tune's first note.
-  `Timetable.of` takes the same `startAt` (and `ListenRun` its `Setup`'s). With no pickup it is zero and nothing moved.
+  `Timetable.of` takes the same `startAt` (as `ListenRun` took its `Setup`'s until Task 12). With no pickup it is zero and
+  nothing moved.
 - The move to the score changed no millisecond: `Pulse.ms` multiplies the same numbers `sixteenthMs` did, and the
-  recorded sessions replay the same (`sessions` skill). Keep it so: a change to a timing is a change the child hears.
+  recorded sessions replayed the same (`sessions` skill; the old run's replay went in Task 12). Keep it so: a change to a timing is a change the child hears.
 - **The timetable is Play's time.** `Timetable.of(items, pulse, startAt)` gives one slot (`Timed`) per note and rest, its
   `start` and `end` in clicks (`Pulse.click`: a quarter in x/4, an eighth in x/8) from the first click of the tune's
   first bar; a breath has none, and notes heard as one (a tie, a slur to the same letter in another octave,

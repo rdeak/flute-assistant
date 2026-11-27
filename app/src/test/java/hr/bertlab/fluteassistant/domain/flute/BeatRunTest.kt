@@ -3,12 +3,24 @@
 
 package hr.bertlab.fluteassistant.domain.flute
 
+import hr.bertlab.fluteassistant.domain.listen.Hearing
+import hr.bertlab.fluteassistant.domain.listen.HearingTracker
+import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
+import hr.bertlab.fluteassistant.domain.listen.ListenRules
+import hr.bertlab.fluteassistant.domain.listen.PitchFrame
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.framesFor
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.pitched
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.s
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,7 +43,7 @@ class BeatRunTest {
         for (step in play.steps) {
             val listening = step.listening
             assertTrue("countIn at ${play.clicksAt(step)}", listening.countIn)
-            assertEquals(Walk(0, Duration.ZERO, Walk.Phase.DONE), listening.walk)
+            assertEquals(Walk(0, Duration.ZERO), listening.walk)
             assertEquals(0, listening.index)
         }
         assertTrue(run.marks.isEmpty())
@@ -51,25 +63,32 @@ class BeatRunTest {
         val play = BeatPlay(n(60, 16))
         for ((clicks, at) in listOf(0.5 to 0, 1.5 to 1, 2.5 to 2, 3.5 to 3)) {
             val walk = play.play(until = clicks).listening.walk
-            assertEquals("at $clicks", Walk(0, Duration.QUARTER * at, Walk.Phase.DONE), walk)
+            assertEquals("at $clicks", Walk(0, Duration.QUARTER * at), walk)
         }
     }
 
     @Test
     fun `a rest is walked and the note before it is the index`() {
         val run = BeatPlay(n(60, 4), s(4), n(62, 4)).play(until = 1.5)
-        assertEquals(Walk(1, Duration.ZERO, Walk.Phase.REST), run.listening.walk)
+        assertEquals(Walk(1, Duration.ZERO), run.listening.walk)
         assertEquals(0, run.listening.index)
     }
 
+    /**
+     * The animal never waits: every step of the run has a walk, a note's time or a rest walked, from the count-in's first
+     * frame to the end. The screen has no waiting step since the follow-up to Task 12 (2026-11-27); this is why it needs
+     * none.
+     */
     @Test
     fun `the animal never waits`() {
         for (tune in listOf(arrayOf(n(60, 4)), quarters, arrayOf(n(60, 16)), arrayOf(n(60, 4), s(4), n(62, 4)))) {
+            // Played up to before the count-in's start: no frame at all, the run as it begins.
+            assertNotNull("a walk before the first frame", BeatPlay(*tune).play(until = -100.0).listening.walk)
             val play = BeatPlay(*tune).sound(60, 0.0, 1.0)
             play.play()
+            assertTrue(play.steps.isNotEmpty())
             for (step in play.steps) {
-                assertTrue(step.listening.onBeat)
-                assertFalse("waiting at ${play.clicksAt(step)}", step.listening.waiting)
+                assertNotNull("no walk at ${play.clicksAt(step)}", step.listening.walk)
             }
         }
     }
@@ -614,5 +633,250 @@ class BeatRunTest {
         val run = BeatPlay(*quarters, clockMs = { if (it == 5) it * 1000.0 + 400 else it * 1000.0 })
             .sound(60, 0.0, 1.0).sound(62, 1.0, 2.0).sound(64, 2.0, 3.0).play()
         assertEquals(stars, run.marks)
+    }
+
+    // ---- What the old run's tests pinned and the beat run holds too (moved here in Task 12, 2026-11-27) ----
+
+    @Test
+    fun `sound that never becomes a note asks to come closer, reported once with its mean level`() {
+        val tune = listOf(n(60, 4))
+        val run = BeatRun(BeatRun.Setup(tune, Timetable.of(tune, Pulse(60))))
+        val noise = PitchFrame(null, 0.0, level = 0.3f)
+        val steps = List(HearingTracker.UNCLEAR_FRAMES) { run.onFrame(noise) }
+        assertTrue(steps.dropLast(1).all { it.hearingMean == null })
+        assertEquals(0.3, steps.last().hearingMean!!, 1e-6)
+        assertEquals(Hearing.QUIET_UNCLEAR, run.listening.hearing)
+        assertEquals(TunerAdvice.COME_CLOSER, run.listening.advice)
+        assertNull("unchanged: not reported again", run.onFrame(noise).hearingMean)
+    }
+
+    @Test
+    fun `the room's floor carries from one run to the next`() {
+        val tune = listOf(n(60, 4))
+        val timetable = Timetable.of(tune, Pulse(60))
+        val first = BeatRun(BeatRun.Setup(tune, timetable))
+        first.onFrame(PitchFrame(null, 0.0, level = 0.2f))
+        assertEquals(0.2f, first.floor)
+        assertEquals(0.2f, BeatRun(BeatRun.Setup(tune, timetable, floor = first.floor)).floor)
+    }
+
+    /**
+     * A clear note far too faint to be the flute at the phone (the child across the room, or the room itself) is not heard,
+     * so it can be no other note, and the screen does not stay silent about it: no note heard, and after about a second
+     * "Come closer to the phone". The phone of before 2026-11-10, with no floor, judged it.
+     */
+    @Test
+    fun `a clear note too faint for the phone is not judged and asks to come closer`() {
+        val faint = BeatPlay(*quarters).sound(64, 0.0, 2.0, level = 0.36f)
+        val during = faint.play(until = 1.5).listening
+        assertEquals(TunerAdvice.COME_CLOSER, during.advice)
+        assertNull(during.wrong)
+        assertNull(during.heardNow)
+        val run = faint.play(until = 2.5)
+        assertEquals(mapOf(0 to StepMark.NOTHING), run.marks)
+        assertTrue(run.heardInstead.isEmpty())
+        val before = BeatPlay(*quarters).sound(64, 0.0, 2.0, level = 0.36f).play(until = 2.5) { it.copy(rules = NoteOnsetTracker.Rules(minLevel = 0f)) }
+        assertEquals("without the floor it is heard, another note", mapOf(0 to 64), before.heardInstead)
+    }
+
+    @Test
+    fun `a note that fades under the phone's floor is not held on`() {
+        val run = BeatPlay(*halves).sound(60, 0.0, 0.5).sound(60, 0.5, 2.0, level = 0.4f, tongued = false).sound(62, 2.0, 4.0).play()
+        assertEquals(StepMark.SHORT, run.marks[0])
+    }
+
+    @Test
+    fun `a note a semitone above the written one but far from it is another note`() {
+        val run = BeatPlay(*quarters).sound(60, 0.0, 1.0).sound(63, 1.0, 2.0).sound(64, 2.0, 3.0).play()
+        assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.OTHER, 2 to StepMark.FIRST_TRY), run.marks)
+        assertEquals(mapOf(1 to 63), run.heardInstead)
+    }
+
+    @Test
+    fun `a note just under the written one is another note, never too low`() {
+        // d 55 cents flat: the tracker's nearest semitone is c sharp, and a note under the written one has no band.
+        val run = BeatPlay(*quarters).sound(60, 0.0, 1.0).sound(62, 1.0, 2.0, cents = -55.0).sound(64, 2.0, 3.0).play()
+        assertEquals(StepMark.OTHER, run.marks[1])
+        assertEquals(mapOf(1 to 61), run.heardInstead)
+    }
+
+    @Test
+    fun `a note blown high in another octave is the written note, with the down arrow`() {
+        // c³ 45 cents flat is b² 55 cents high: the letter counts in any octave, and so does the band above it.
+        val run = BeatPlay(n(71, 8), n(67, 8)).sound(84, 0.0, 2.0, cents = -45.0).sound(67, 2.0, 4.0).play()
+        assertEquals(StepMark.HIGH, run.marks[0])
+        assertTrue(run.heardInstead.isEmpty())
+    }
+
+    @Test
+    fun `a note blown sixty cents high shows the written note and earns the down arrow`() {
+        // The tracker's nearest semitone is c², a semitone over the b written: the bubble is the b's, the line the tuner's.
+        val play = BeatPlay(n(71, 8), n(69, 8)).sound(71, 0.0, 2.0, cents = 60.0).sound(69, 2.0, 4.0)
+        val during = play.play(until = 1.0).listening
+        assertEquals(71, during.heardNow)
+        assertEquals(Pitch.HIGH, during.pitch)
+        assertEquals(TunerAdvice.TOO_HIGH, during.advice)
+        assertEquals(StepMark.HIGH, play.play().marks[0])
+    }
+
+    @Test
+    fun `a note blown high after a note of the letter it sounds as is its own note`() {
+        // c, then b blown 60 cents high, which the tracker names c: the b's own note, its bubble the b.
+        val play = BeatPlay(n(72, 4), n(71, 8)).sound(72, 0.0, 1.0).sound(71, 1.0, 3.0, cents = 60.0)
+        assertEquals(71, play.play(until = 2.0).listening.heardNow)
+        assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.HIGH), play.play().marks)
+    }
+
+    @Test
+    fun `a note blown high before the note written a semitone up does not swallow it`() {
+        // The band's one exception: c² 27 cents flat is b¹ 73 cents high, and the c written next is what was played.
+        val run = BeatPlay(n(71, 4), n(72, 4)).sound(71, 0.0, 1.0).sound(72, 1.0, 2.0, cents = -27.0, tongued = false).play()
+        assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.LOW), run.marks)
+        assertTrue(run.heardInstead.isEmpty())
+    }
+
+    @Test
+    fun `an octave pop or a restart in a note blown high is that note going on, before the note a semitone up too`() {
+        val pop = BeatPlay(n(71, 8), n(72, 4))
+            .sound(71, 0.0, 1.0, cents = 60.0).sound(83, 1.0, 1.3, cents = 60.0, tongued = false).sound(71, 1.3, 2.0, cents = 60.0, tongued = false)
+            .sound(72, 2.0, 3.0)
+        val popped = pop.play()
+        assertTrue("the pop was heard as a note", pop.steps.any { it.row.onset?.midi == 84 })
+        assertEquals(mapOf(0 to StepMark.HIGH, 1 to StepMark.FIRST_TRY), popped.marks)
+        val restart = BeatPlay(n(71, 8), n(72, 4)).sound(71, 0.0, 1.0, cents = 60.0).sound(71, 1.0, 2.0, cents = 60.0).sound(72, 2.0, 3.0)
+        val restarted = restart.play()
+        assertTrue("the stop started the note again", restart.steps.count { it.row.onset != null } >= 3)
+        assertEquals(mapOf(0 to StepMark.HIGH, 1 to StepMark.FIRST_TRY), restarted.marks)
+    }
+
+    @Test
+    fun `the tail of a note off its pitch, started again, is not the note written a semitone away`() {
+        // b blown high held into the time of the c over it, and c a little flat into the time of the b under it, each with
+        // a stop: the note going on, which never takes the next note; a real c after a gap is the c.
+        val high = BeatPlay(n(71, 4), n(72, 4), n(69, 4))
+            .sound(71, 0.0, 1.2, cents = 60.0).sound(71, 1.2, 1.5, cents = 60.0).sound(72, 1.7, 2.0).sound(69, 2.0, 3.0).play()
+        assertEquals(mapOf(0 to StepMark.HIGH, 1 to StepMark.LATE, 2 to StepMark.FIRST_TRY), high.marks)
+        val flat = BeatPlay(n(72, 4), n(71, 4), n(69, 4))
+            .sound(72, 0.0, 1.2, cents = -35.0).sound(72, 1.2, 1.5, cents = -35.0).sound(69, 2.0, 3.0).play()
+        assertEquals(mapOf(0 to StepMark.LOW, 1 to StepMark.NOTHING, 2 to StepMark.FIRST_TRY), flat.marks)
+    }
+
+    @Test
+    fun `an octave pop inside a note is that note going on`() {
+        val play = BeatPlay(*halves).sound(60, 0.0, 1.0).sound(72, 1.0, 1.3, tongued = false).sound(60, 1.3, 2.0, tongued = false).sound(62, 2.0, 4.0)
+        val run = play.play()
+        assertTrue("the pop was heard as a note", play.steps.any { it.row.onset?.midi == 72 })
+        assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY), run.marks)
+        assertTrue(run.heardInstead.isEmpty())
+    }
+
+    @Test
+    fun `a long note sagging into the next letter is still that note`() {
+        // The tracker's drift: past halfway to c sharp for SWITCH_FRAMES moves the sounding note with no onset.
+        val play = BeatPlay(n(60, 16), n(62, 4)).sound(60, 0.0, 0.3).sound(60, 0.3, 3.9, cents = 60.0, tongued = false).sound(62, 4.0, 5.0)
+        val run = play.play()
+        assertTrue("the drift happened", play.steps.any { it.row.sounding == 61 })
+        assertEquals(mapOf(0 to StepMark.HIGH, 1 to StepMark.FIRST_TRY), run.marks)
+    }
+
+    @Test
+    fun `held too long, the hand says more than the arrow`() {
+        assertEquals(StepMark.LONG, BeatPlay(*halves).sound(60, 0.0, 2.9, cents = 40.0).play().marks[0])
+    }
+
+    // Black notes (2026-11-16): the rules judge by semitone.
+
+    @Test
+    fun `a written f sharp is right when f sharp is heard, and f played for it is another note`() {
+        assertEquals(StepMark.FIRST_TRY, BeatPlay(n(66, 8)).sound(66, 0.0, 2.0).play().marks[0])
+        for (cents in listOf(0.0, 40.0)) {
+            val play = BeatPlay(n(66, 8), n(64, 8)).sound(65, 0.0, 2.0, cents = cents).sound(64, 2.0, 4.0)
+            val during = play.play(until = 3.5).listening
+            assertEquals("F at $cents cents", WrongNote(0, 65), during.wrong)
+            assertEquals("F at $cents cents", TunerAdvice.CHECK_FINGERS, during.advice)
+            val run = play.play()
+            assertEquals("F at $cents cents", StepMark.OTHER, run.marks[0])
+            assertEquals("F at $cents cents", 65, run.heardInstead[0])
+        }
+    }
+
+    @Test
+    fun `a known limit, a forgotten sharp on a flute sixty cents sharp reads as f sharp played low`() {
+        // Spec section 6 of 2026-11-16: pitch alone cannot tell an F blown 60 cents sharp from an F sharp blown 40 flat.
+        assertEquals(StepMark.LOW, BeatPlay(n(66, 8)).sound(65, 0.0, 2.0, cents = 60.0).play().marks[0])
+    }
+
+    @Test
+    fun `an f a little sharp is an f with the down arrow, and a full f sharp for it is another note`() {
+        assertEquals(StepMark.HIGH, BeatPlay(n(65, 8)).sound(65, 0.0, 2.0, cents = 40.0).play().marks[0])
+        val run = BeatPlay(n(65, 8), n(64, 8)).sound(66, 0.0, 2.0).sound(64, 2.0, 4.0).play()
+        assertEquals(StepMark.OTHER, run.marks[0])
+        assertEquals(66, run.heardInstead[0])
+    }
+
+    // A slurred semitone on a flute off its pitch (2026-11-16): heard, and each note marked for how it sounded.
+
+    @Test
+    fun `a slurred semitone on a flute off its pitch earns both marks`() {
+        for ((pair, cents, mark) in listOf(
+            Triple(67 to 66, 40.0, StepMark.HIGH), // g to f sharp, forty cents sharp
+            Triple(65 to 66, -35.0, StepMark.LOW), // f to f sharp, thirty-five cents flat
+            Triple(72 to 71, 40.0, StepMark.HIGH), // c to b, forty cents sharp
+        )) {
+            val (from, to) = pair
+            val run = BeatPlay(n(from, 8), n(to, 8, slurred = true))
+                .sound(from, 0.0, 2.0, cents = cents).sound(to, 2.0, 4.0, cents = cents, tongued = false).play()
+            assertEquals("$from to $to at $cents cents", mapOf(0 to mark, 1 to mark), run.marks)
+        }
+    }
+
+    // Frames BeatPlay cannot make (a pitch the gate lets through only in part, loud sound with no pitch), fed by hand.
+
+    /**
+     * A run over [tune] at 60 a minute fed by hand, with no click told (no early or late): the count-in in silence, then
+     * [frames] from about the tune's first click, then silence until it is over.
+     */
+    private fun byHand(vararg tune: LineItem, frames: List<PitchFrame>): BeatRun {
+        val items = tune.toList()
+        val run = BeatRun(BeatRun.Setup(items, Timetable.of(items, Pulse(60)), run = BeatRun.Rules(onsetLagMs = 0.0)))
+        repeat(framesFor(4000.0)) { run.onFrame(silent) }
+        for (frame in frames) if (!run.isOver) run.onFrame(frame)
+        repeat(framesFor(12_000.0)) { if (!run.isOver) run.onFrame(silent) }
+        return run
+    }
+
+    @Test
+    fun `frames the tracker only holds do not move the arrow`() {
+        val items = listOf(n(71, 8))
+        val run = BeatRun(BeatRun.Setup(items, Timetable.of(items, Pulse(60))))
+        repeat(framesFor(4000.0)) { run.onFrame(silent) }
+        repeat(ListenRules.LOCK_FRAMES) { run.onFrame(pitched(71, cents = 40.0)) }
+        assertEquals(Pitch.HIGH, run.listening.pitch)
+        repeat(6) { run.onFrame(pitched(71, probability = 0.5)) } // under the gate: held, not shown
+        assertEquals(Pitch.HIGH, run.listening.pitch)
+    }
+
+    @Test
+    fun `the gate blinking inside a held note does not cut it`() {
+        val c = List(10) { pitched(60) } + List(2) { pitched(60, probability = 0.5) } + List(framesFor(2000.0) - 12) { pitched(60) }
+        val run = byHand(n(60, 8), n(62, 8), frames = c + List(framesFor(2000.0)) { pitched(62) })
+        assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.FIRST_TRY), run.marks)
+    }
+
+    @Test
+    fun `loud sound with no pitch after a note began is not the note's time`() {
+        // Three frames of c, then air noise as loud as a note: the tracker holds the note through it, but only the frames
+        // it showed are the note's, so the half is let go too early.
+        val noise = PitchFrame(null, 0.0, level = 0.6f)
+        val run = byHand(n(60, 8), n(62, 8), frames = List(ListenRules.LOCK_FRAMES) { pitched(60) } + List(ListenRules.HOLD_FRAMES) { noise })
+        assertEquals(StepMark.SHORT, run.marks[0])
+    }
+
+    @Test
+    fun `a wrong note tongued again for each written note is another note each time`() {
+        // Task 12's finding: c c c written, b played for each with the tongue; every c shows the b, none "not heard".
+        val run = BeatPlay(n(60, 4), n(60, 4), n(60, 4)).sound(59, 0.0, 0.9).sound(59, 1.0, 1.9).sound(59, 2.0, 2.9).play()
+        assertEquals((0..2).associateWith { StepMark.OTHER }, run.marks)
+        assertEquals((0..2).associateWith { 59 }, run.heardInstead)
     }
 }

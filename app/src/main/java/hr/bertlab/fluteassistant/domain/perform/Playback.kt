@@ -24,7 +24,7 @@ data class Pulse(val bpm: Int, val timeSignature: TimeSignature = TimeSignature.
     /** How long a quarter note lasts, the beat `HoldLength` counts in: two clicks in 6/8, one in 4/4, half of one in 2/2. */
     val quarterMs: Double get() = clickMs * timeSignature.noteValue / 4
 
-    /** How long a half beat lasts, an eighth note: the unit Your turn's rules count their slack in (`ListenRun.Rules`). */
+    /** How long a half beat lasts, an eighth note: the unit Your turn's rules count their slack in (`BeatRun.Rules`). */
     val halfBeatMs: Double get() = quarterMs / 2
 
     /** How long one click lasts as written time ([TimeSignature.click]): a quarter in x/4, an eighth in x/8, a half in x/2. */

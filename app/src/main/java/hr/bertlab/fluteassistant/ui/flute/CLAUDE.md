@@ -20,7 +20,8 @@ change that part). The songbook is in `SONGBOOK.md`.
 - `domain/flute/`: the flute's own rules, pure Kotlin with no clock and no coroutine. `FluteNotes` (the flute's 37 notes,
   C4 to C7 since 2026-11-18, and the note a letter key writes in the chosen octave, `inOctave`), `HeardAsOne` (a tie or a
   slur to the same letter in another octave, heard as one note by Listen to me), `TuneCheck`, `BeatRun` ("Your turn"
-  since 2026-11-27; the screen shows it as `Listening`), `ListenRun` (the old run, until it goes), `Songbook`, `BookStore`.
+  since 2026-11-27; the screen shows it as `Listening`), `Songbook`, `BookStore`. The old run, `ListenRun`, was removed in
+  Task 12 (2026-11-27).
 - `domain/listen/`: what the microphone's frames become (`NoteOnsetTracker`, `HearingTracker`,
   `ListenRules`), shared with the tuner (`../tuner/CLAUDE.md`); `audio/tuner/ClickFinder` finds the run's click in them.
 - `FluteViewModel`: gives the rules the clock, the sound, the microphone, the run's tick (`MetronomePlayer`), the
@@ -72,8 +73,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   rest is not the child's silence and never counts: the final review of 2026-11-27, where a rest of two bars ended the
   run), or at Stop, Back, the speed panel, a book, a file or the tab left. One `BeatRun.Setup` goes to the run and to
   the recorder. The run that waited at each note (`ListenRun`, until 2026-11-27) is history (`DESIGN.md`, "Your turn
-  until 2026-11-27"): never started, its code kept until the child's runs on the phone and the user's yes (the plan's
-  Task 12).
+  until 2026-11-27"): never started after that day, and its code removed in Task 12 (2026-11-27, the user's yes).
 - One tick, the run's own (`MetronomePlayer.Owner.RUN`, from beat one): a metronome ticking on its tab is ended and does
   not come back; whatever ends the run stops its tick; the metronome tab and its notification never show a run's
   session. The run's session opens before its tick, so the tick's `metronome.start` is in it (the final review of
@@ -84,7 +84,9 @@ change that part). The songbook is in `SONGBOOK.md`.
 - The animal hops when a click is heard (`audibleAtNanos`, waited for at most `MAX_HOP_WAIT_MS`, the flute's own: never
   import `MetronomeViewModel`'s), to that click's place (`beatPlace`, `Timetable.placeAt`), never by the frames; the
   yellow ring follows it (`litIndex`; Gate 2, the user: "yes go with yours suggestions"). The live bubble stands under
-  the note whose time it is by the frames (`Listening.index`), which need not be the ringed note.
+  the note whose time it is by the frames (`Listening.index`), which need not be the ringed note; in silence nothing
+  stands there. The old run's waiting step (the animal waiting at a head, "play this one", the dots under the step
+  waited on, `Listening.waiting`) went with it (Task 12's follow-up, 2026-11-27): do not bring it back.
 - The run's time is its frames' hops added up, never a clock, so the app, the tests and a replay hear a run alike; the
   clicks come beside the frames (`BeatRun.onClick`, numbered by bar and beat) and a session keeps each. When a click is
   heard is measured (`BeatRun.Timing`), and the clocks outrank the sound (the final review of 2026-11-27, against the
@@ -130,9 +132,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   nothing keeps the screen awake); with no line it closes. None after two silent bars or Stop. No other summary: it
   replaced the old run's "🐢 Slower than the 🐇" (`Pace`).
 - The room is not judged: a clear pitch under `NoteOnsetTracker.MIN_LEVEL` (0.45) is not a note
-  (`FrameDecision.FAINT`) and can earn no mark; the child sees the dots and, after a second of it,
-  "Come closer". Change the number only from recorded sessions (a sweep of `minLevel`), never by
-  feel: `DESIGN.md`, "The room is not judged".
+  (`FrameDecision.FAINT`) and can earn no mark; the child sees no heard bubble, the note's dots ("not heard") once its
+  time is over, and, after a second of it, "Come closer". Change the number only from recorded sessions (a sweep of
+  `minLevel`), never by feel: `DESIGN.md`, "The room is not judged".
 - The engine's frames are buffered, never conflated: `NoteOnsetTracker` counts frames.
 - A turn of the phone stops nothing (`../CLAUDE.md`, "Rules"). `FluteKey` and `RestKey` release in a
   `finally`, so a key held through a turn ends its note. `staffPlace` is created in `TuneAndKeys` (`FluteContent`'s tab itself, beside its three panels), above its writing and
@@ -184,7 +186,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   white note whose place carried a ♯ or ♭ earlier in the bar (`Engraver`); a signed step is `ACCIDENTAL_ROOM` (10 dp)
   wider. Listen to me keeps exact semitones; a semitone slurred on a flute off its pitch is a step, read from the
   note heard sounding (`NoteOnsetTracker.Rules.stepFromSounding`); F fingered for F♯ on a flute 60 cents sharp reads
-  as F♯ played low, ⬆️ (pitch alone cannot tell them apart): a known limit, pinned in `ListenRunTest` and left.
+  as F♯ played low, ⬆️ (pitch alone cannot tell them apart): a known limit, pinned in `BeatRunTest` (in `ListenRunTest`
+  until Task 12 of 2026-11-27) and left.
 - Octaves (the user, 2026-11-18: "support all octave covered by fingers", and after two tests with a child and an
   adult "go with b approach (with numbers 1, 2, 3, 4) and show d1, d2, d3, d4 depending which octave is selected";
   spec `docs/superpowers/specs/2026-11-18-flute-every-octave-design.md`, Revision 3; `DESIGN.md`, "Octaves"): the
@@ -289,8 +292,10 @@ the cable and never goes into git (the repository is public).
   (`audio/tuner`), `BeatPathTest` (synthetic flute with `ClickSynth`'s click at four times its level, through the real
   detector, `ClickFinder` and `BeatRun`), `MetronomeServiceTest` (no notification for a run), `FluteViewModelTest`'s
   beat tests (the tick, the clocks, the bell, the hop, every end stopping the tick); `BeatReplayTest` and, by hand,
-  `TickTargetTest` (`testDebug`, the `sessions` skill). The old run's, until it goes: `ListenRunTest`, `ListenPathTest`,
-  `SixteenthsHearingTest` (since 2026-11-25, a table in `build/reports/sixteenths-hearing.txt`).
+  `TickTargetTest` (`testDebug`, the `sessions` skill); `TuneCheckTest` (the pitch band) and `SixteenthsHearingTest`
+  (since 2026-11-25, a table in `build/reports/sixteenths-hearing.txt`; on the beat since Task 12). The old run's own
+  tests (`ListenRunTest`, `ListenPathTest`, the old replay and pinned sessions) went with it in Task 12 (2026-11-27);
+  what both runs held moved to `BeatRunTest` and `BeatPathTest`.
 - `FluteViewModelTest`: the wiring, the saving and the log lines.
 - On the emulator: `FluteScreenTest`, `FluteSidewaysTest`, `FluteTabletTest`, and for the files
   `MusicXmlOnDeviceTest` (the same bytes on a phone), `FileBookStoreTest` (the books and the conversion),

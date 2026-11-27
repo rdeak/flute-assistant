@@ -44,7 +44,6 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
-import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.metronome.tempoBand
 import hr.bertlab.fluteassistant.ui.common.AdviceLine
@@ -226,12 +225,12 @@ private val FitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaffHeight)
  * and the whole screen scrolls.
  *
  * While the tune runs ([FluteUiState.isRunning]: Play, or Your turn with the microphone open, or a
- * Your turn that ended with its speed line, the microphone closed, until Stop) the
+ * Your turn that ended with its one line, the microphone closed, until Stop) the
  * keys and the sponge go away and the staff is drawn a third bigger ([RunningStaffScale]; a tune above c³ a little
  * less, [StaffGeometry.runningScale], with only the room its highest note needs), so it
  * reads from a music stand at arm's length, with the knob's animal walking the staff at the knob's
- * height ([StaffAnimal]: over the playing step, hopping on to each beat's place on each click, or
- * waiting over the step the child is to play), the knob itself empty and inert, and the book button faded and inert,
+ * height ([StaffAnimal]: over the playing step, or in Your turn where the run's tick put it, hopping on to each beat's
+ * place on each click), the knob itself empty and inert, and the book button faded and inert,
  * still showing its sweet, which does not walk the staff; between the stage and the bottom
  * row the tuner's advice line speaks only while the sound stays unclear, and the bottom row is one
  * wide red Stop ([FluteActions.onStop]) where Play was, so the thumb finds it. The marks stay when the run
@@ -456,7 +455,7 @@ private fun TuneAndKeys(
     val flash = rememberBeatFlash(state.beatPulse, running)
     val animal = if (running) {
         state.animalIndex?.let {
-            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, waiting = state.waiting, at = state.animalAt)
+            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, at = state.animalAt)
         }
     } else {
         null
@@ -544,11 +543,10 @@ private fun TuneAndKeys(
             )
         }
     }
-    // The one line while the tune runs: "Play B4" until the first note of a "Your turn" is judged, or through the count-in
-    // of one on the beat (the note carries its raised octave, as its pill does), or, once a run ended at another animal's
-    // speed than the knob's, that one line until Stop (2026-11-14), or once a run on the beat ended with something often
-    // wrong, its line (2026-11-27); else the advice.
-    val prompt = state.promptMidi?.let { playPrompt(it) } ?: state.pace?.let { speedLine(it) } ?: state.often?.let { oftenLine(it) }
+    // The one line while the tune runs: "Play B4" through the count-in of a "Your turn" (the note carries its raised
+    // octave, as its pill does), or, once the run ended with something often wrong, that one line until Stop
+    // (2026-11-27; the old run's speed line, from 2026-11-14, went with it in Task 12); else the advice.
+    val prompt = state.promptMidi?.let { playPrompt(it) } ?: state.often?.let { oftenLine(it) }
     val line: @Composable (Boolean) -> Unit = { wrap ->
         if (prompt != null) AdviceLine(prompt, wrap = wrap) else AdviceLine(state.advice, wrap = wrap)
     }
@@ -622,12 +620,6 @@ private fun ListenRoom(fingeringMidi: Int?, line: @Composable () -> Unit) {
         line()
     }
 }
-
-/** "🐢 Slower than the 🐇": the child's animal first, the knob's second (2026-11-14). */
-@Composable
-private fun speedLine(pace: Pace): AnnotatedString = AnnotatedString(
-    stringResource(if (pace.slower) R.string.flute_speed_slower else R.string.flute_speed_faster, pace.child.emoji, pace.knob.emoji),
-)
 
 /** The ended run on the beat's one line: what went wrong [often], and what to try (2026-11-27). */
 @Composable

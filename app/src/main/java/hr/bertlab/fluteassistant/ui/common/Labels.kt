@@ -75,7 +75,6 @@ fun TunerAdvice.labelRes(): Int? = when (this) {
     TunerAdvice.FASTER_AIR -> R.string.advice_faster_air
     TunerAdvice.GENTLER_AIR -> R.string.advice_gentler_air
     TunerAdvice.CHECK_FINGERS -> R.string.advice_check_fingers
-    TunerAdvice.PLAY_AGAIN -> R.string.advice_play_again
     TunerAdvice.HOLD_LONGER -> R.string.advice_hold_longer
     TunerAdvice.OUT_OF_AIR -> R.string.advice_out_of_air
     TunerAdvice.TOO_HIGH -> R.string.too_high

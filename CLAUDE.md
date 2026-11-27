@@ -184,7 +184,7 @@ adb logcat -v time -s FA.Tuner | grep tuner.summary     # one line a second: did
 ## Testing conventions
 
 A rule is tested where it lives, in `domain`, as a plain JVM test with no dispatcher and no fake
-(`ScoreWriterTest`, `EngraverTest`, `ListenRunTest`, `NotesRoundTest`). Other unit tests use hand-written fakes from
+(`ScoreWriterTest`, `EngraverTest`, `BeatRunTest`, `NotesRoundTest`). Other unit tests use hand-written fakes from
 `app/src/test/.../fakes/Fakes.kt` (`FakeLogger` from `app/src/androidTest/.../fakes`, where the emulator's tests see it
 too); there is no mocking library. ViewModel tests cover the wiring (the
 sound, the waits, the saving, the log lines): they run under `StandardTestDispatcher` with

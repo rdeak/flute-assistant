@@ -171,7 +171,7 @@ class BeatRun(private val setup: Setup) {
     val heardInstead: Map<Int, Int> get() = others.filterKeys { given[it] == StepMark.OTHER }
 
     /** [TuneCheck.isNote], at the run's [Rules.highCents]: whether a heard note is a written one. */
-    private val check = TuneCheck(tune, run.highCents)
+    private val check = TuneCheck(run.highCents)
 
     /**
      * A note the tracker heard: [midi] as it named it, locked at [lockHz], begun at [startMs] on the run's clock, [fresh]
@@ -250,7 +250,6 @@ class BeatRun(private val setup: Setup) {
 
     var listening: Listening = Listening(
         index = notes.firstOrNull()?.index,
-        onBeat = true,
         countIn = true,
         walk = timetable.placeAt(0)?.let(::walkOf),
     )
@@ -345,7 +344,7 @@ class BeatRun(private val setup: Setup) {
                 tooLong(heard, changes)
             }
         }
-        // The sound stopped: the note heard ended a gap's frames after it was last shown (they still count, as in ListenRun).
+        // The sound stopped: the note heard ended a gap's frames after it was last shown (those frames still count).
         if (tracker.sounding == null) current?.let {
             it.silenced = true
             ended(it, minOf(nowMs, it.sureMs + tracker.rules.onsetGapFrames * frame.hopMs), changes)
@@ -406,7 +405,7 @@ class BeatRun(private val setup: Setup) {
     /**
      * [heard] was shown at [hz]: where it sounds now, and for a written note a reading of its pitch; the arrow follows the
      * median of the last readings over to another side once [Rules.tuneFrames] of them in a row gave that side
-     * (`ListenRun`'s rule, so a wobble does not flicker).
+     * (so a wobble does not flicker).
      */
     private fun shown(heard: Heard, hz: Double) {
         heard.recentHz.addLast(hz)
@@ -553,7 +552,9 @@ class BeatRun(private val setup: Setup) {
         val alike = TuneCheck.samePitchClass(onset.midi, now.midi) || (written != null && check.isNote(onset.midi, lockHz, written))
         if (!alike) return false
         val at = clicksAt(startMs)
-        val next = nearest(onset.midi, lockHz, at) ?: return true
+        // No written note it can be: a note of the tune goes on; a wrong note goes on unless the tongue started it again (each
+        // time is another note for the step it falls in, never "not heard": Task 12's finding, 2026-11-27).
+        val next = nearest(onset.midi, lockHz, at) ?: return now.written != null || !onset.fresh
         if (at < next.start - onTimeMs() / pulse.clickMs) return true
         if (written == null) return false
         val repeat = TuneCheck.samePitchClass(tune.midiAt(next.index), written)
@@ -683,7 +684,7 @@ class BeatRun(private val setup: Setup) {
 
     /**
      * Whether a note that went through [levels] faded away before it stopped: its last [FADE_FRAMES] frames before the
-     * gap fell under [Rules.fadeRatio] of its own level, the median of the frames before them (`ListenRun`'s rule).
+     * gap fell under [Rules.fadeRatio] of its own level, the median of the frames before them.
      */
     private fun faded(levels: List<Float>): Boolean {
         val gap = tracker.rules.onsetGapFrames
@@ -789,7 +790,7 @@ class BeatRun(private val setup: Setup) {
 
     /** The run's place as the screen's walk: a rest is walked, a note stood on; the beat leads, so nothing is waited on. */
     private fun walkOf(place: Place): Walk =
-        Walk(place.index, place.at, if (place.rest) Walk.Phase.REST else Walk.Phase.DONE)
+        Walk(place.index, place.at)
 
     companion object {
         /** On time is within a quarter of a beat either side of a note's time... */
@@ -798,25 +799,25 @@ class BeatRun(private val setup: Setup) {
         /** ...and never tighter than this, in ms (a frame is 43 ms). */
         const val ON_TIME_MIN_MS = 120.0
 
-        /** Half beats before its time ends a note may end and still be long enough: three quarters of a beat (`ListenRun`'s). */
+        /** Half beats before its time ends a note may end and still be long enough: three quarters of a beat (as before the beat). */
         const val LENGTH_SLACK = 1.5
 
-        /** The longest a note need ever sound, in ms (`ListenRun`'s). */
+        /** The longest a note need ever sound, in ms (as before the beat). */
         const val MAX_NEED_MS = 3000.0
 
-        /** Half beats past its time's end a note may sound before it is too long (`ListenRun`'s). */
+        /** Half beats past its time's end a note may sound before it is too long (as before the beat). */
         const val LONG_SLACK = 1.5
 
-        /** Cents off its written pitch a note may sound and still be in tune (`ListenRun`'s). */
+        /** Cents off its written pitch a note may sound and still be in tune (as before the beat). */
         const val TUNE_CENTS = 25.0
 
-        /** Readings in a row on another side that move the pitch arrow there (`ListenRun`'s). */
+        /** Readings in a row on another side that move the pitch arrow there (as before the beat). */
         const val TUNE_FRAMES = 3
 
-        /** How deep the stop before a note written joined must fall to be the tongue (`ListenRun`'s). */
+        /** How deep the stop before a note written joined must fall to be the tongue (as before the beat). */
         const val SLUR_STOP_DROP = 0.25f
 
-        /** The share of its own level a note's last frames fall under when it faded away (`ListenRun`'s). */
+        /** The share of its own level a note's last frames fall under when it faded away (as before the beat). */
         const val FADE_RATIO = 0.85f
 
         /** Beats a line stays when no other remark comes. */
@@ -829,7 +830,7 @@ class BeatRun(private val setup: Setup) {
         const val OFTEN_SHARE = 1.0 / 3
         const val OFTEN_MIN = 3
 
-        /** Frames after the tune's time ends after which the run ends though the last note still sounds (`ListenRun`'s). */
+        /** Frames after the tune's time ends after which the run ends though the last note still sounds (as before the beat). */
         const val FINISH_FRAMES = 35
 
         /** Beats either side of where a note began within which a written note of its pitch may be the one it is (rule 2). */

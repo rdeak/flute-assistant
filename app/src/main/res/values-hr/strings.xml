@@ -101,7 +101,6 @@
     <string name="advice_faster_air">💨 Brži zrak</string>
     <string name="advice_gentler_air">🍃 Nježniji zrak</string>
     <string name="advice_check_fingers">👀 Provjeri prste</string>
-    <string name="advice_play_again">🔁 Stani, pa odsviraj opet</string>
     <string name="advice_hold_longer">⏳ Prekratko, drži dulje</string>
     <string name="advice_too_long">✋ Predugo, pusti ranije</string>
     <string name="advice_join">✂️ Poveži ih, bez jezika</string>
@@ -241,10 +240,7 @@
     <string name="flute_mark_nothing">nije se čulo</string>
     <string name="flute_note_joined">%1$s, spojeno s notom prije</string>
     <string name="flute_mark_heard">čujem %1$s</string>
-    <string name="flute_listen_here">sviraj ovu</string>
     <string name="flute_play_prompt">🪈 Odsviraj %1$s</string>
-    <string name="flute_speed_slower">%1$s Sporije od %2$s</string>
-    <string name="flute_speed_faster">%1$s Brže od %2$s</string>
     <string name="flute_often_late">➡️ Često kasniš. Probaj sporije</string>
     <string name="flute_often_early">⬅️ Često žuriš. Pričekaj otkucaj</string>
     <string name="flute_often_missed">🐢 Probaj sporije</string>

@@ -75,14 +75,14 @@ internal val StepMark.spoken: Int
 
 /**
  * The marks row of one step, in the first beat's room so what stands there stands under the head
- * and the name: under the step waited on, the note the phone hears right now ([heardNow]) as a
- * bubble, else the wrong note [heard] for it as a bubble, else, while [waiting] in silence, the
- * grey listening dots; otherwise the star the step earned ([mark], faint after a retry) or, since
- * 2026-11-14, the sign in its place for the right note played off (too high, too low, let go too
+ * and the name: under the note whose time it is, the note the phone hears right now ([heardNow]) as a
+ * bubble, else the wrong note [heard] for it as a bubble; otherwise the star the step earned ([mark], faint after a
+ * retry) or, since 2026-11-14, the sign in its place for the right note played off (too high, too low, let go too
  * early), since 2026-11-27 ⬅️ or ➡️ for one begun before or after its time, the bubble of the note
- * heard [instead] for one marked "another note", and the dots for one "not heard", else nothing. A note sounding off its pitch ([pitch]) has its arrow just right of its
- * bubble, over the next step's marks room, which is empty then; the bubble does not move. Sized in
- * dp like the staff's other text, so large text never pushes it out of the row.
+ * heard [instead] for one marked "another note", and the grey listening dots for one "not heard", else nothing. (The
+ * dots under a step the animal waited on in silence went with the run that waited, 2026-11-27.) A note sounding off its
+ * pitch ([pitch]) has its arrow just right of its bubble, over the next step's marks room, which is empty then; the
+ * bubble does not move. Sized in dp like the staff's other text, so large text never pushes it out of the row.
  */
 @Composable
 internal fun MarkRow(
@@ -90,7 +90,6 @@ internal fun MarkRow(
     heard: Int?,
     heardNow: Int?,
     pitch: Pitch?,
-    waiting: Boolean,
     modifier: Modifier = Modifier,
     instead: Int? = null,
 ) {
@@ -105,7 +104,6 @@ internal fun MarkRow(
                 if (pitch != null) PitchArrow(pitch)
             }
             heard != null -> HeardBubble(heard)
-            waiting -> ListeningBubble()
             mark == StepMark.OTHER && instead != null -> HeardBubble(instead)
             mark == StepMark.NOTHING -> ListeningBubble()
             mark != null -> mark.emoji?.let { emoji ->
@@ -120,10 +118,10 @@ internal fun MarkRow(
 }
 
 /**
- * A note heard for a step, under it in the marks row: the note the phone hears right now while
- * the animal waits over the step (the child sees the phone listening, and what it makes of their
- * sound, before anything is judged), or the wrong note last heard for it, left until the next
- * note is judged so there is time to read it: a round bubble as tall as the marks row, filled in
+ * A note heard for a step, under it in the marks row: the note the phone hears right now under
+ * the note whose time it is (the child sees the phone listening, and what it makes of their
+ * sound, before anything is judged), or the wrong note last heard for it, left while its line
+ * stands so there is time to read it: a round bubble as tall as the marks row, filled in
  * the heard letter's colour with its name, the way the tuner shows another note under the home
  * ring. The child reads "written G, heard A" from the pill and the bubble. Chosen on 2026-11-04
  * over the ❌ (which said nothing about what came out) and over the names in green (which doubled
@@ -179,9 +177,9 @@ private fun PitchArrow(pitch: Pitch) {
 }
 
 /**
- * The phone listening and hearing nothing yet, under the step the animal waits over: the
- * [HeardBubble]'s shape in grey with "…", the tuner's home ring in silence, so the child sees the
- * phone is listening even before a sound reaches it.
+ * The phone listened and heard nothing, under a step marked [StepMark.NOTHING]: the [HeardBubble]'s shape in grey with
+ * "…", the tuner's home ring in silence. (Until 2026-11-27 it also stood under the step the old run's animal waited
+ * over in silence; that went with that run.)
  */
 @Composable
 private fun ListeningBubble() {

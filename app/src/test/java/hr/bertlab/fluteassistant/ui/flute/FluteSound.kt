@@ -14,8 +14,8 @@ import kotlin.math.sin
 /**
  * A child's flute in a room, synthesised for the JVM: three B4s with tongued or breath-sized
  * gaps, a reverberant room and breath-like noise, at [RATE], as the microphone would deliver it.
- * [ListenPathTest] runs the listening path over it; the session replay tests record it as a
- * session and replay that.
+ * [BeatPathTest] and [SixteenthsHearingTest] run the listening path over it on the beat; the session replay tests record
+ * it as a session and replay that.
  */
 object FluteSound {
 

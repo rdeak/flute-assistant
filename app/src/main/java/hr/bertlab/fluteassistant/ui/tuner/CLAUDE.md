@@ -122,8 +122,8 @@ Since 2026-11-16 the tracker also measures a step from the note it hears soundin
 written pitch (`Rules.stepFromSounding`), so a semitone slurred on a flute off its pitch is a new note
 and not drift (`ui/flute/DESIGN.md`, "Sharps and flats"); that is the flute's rule, and the ring's own
 `identify`, in `ReadingTracker`, has none and needs none.
-All are read against `flute.heard` and `flute.listen_summary` on a phone and pinned by
-`ListenPathTest` on synthetic sound. Since 2026-11-05 the tracker takes every threshold it
+All are read against `flute.given` and `flute.listen_summary` on a phone (`flute.heard` until 2026-11-27) and pinned by
+`BeatPathTest` on synthetic sound (`ListenPathTest` until Task 12 of 2026-11-27). Since 2026-11-05 the tracker takes every threshold it
 applies as a `Rules` value whose defaults are the constants (`NoteOnsetTracker.Rules`, with
 `fields()` for the session log and `with(name, value)` for a sweep) and can be built with a
 seeded room floor (`floor`, readable: the view model's tracker keeps it from one run to the

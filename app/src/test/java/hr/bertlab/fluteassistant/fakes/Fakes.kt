@@ -12,11 +12,9 @@ import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
 import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.domain.flute.BookStore
-import hr.bertlab.fluteassistant.domain.flute.ListenFrame
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.BeatFrame
-import hr.bertlab.fluteassistant.domain.flute.ListenRun
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
@@ -220,27 +218,16 @@ class FakeClock(var now: Long = 0L) : MonotonicClock {
 
 /** Remembers every call of the flute's session recorder; [onStart] and [onEnd] run first, so a test can look around at that moment. */
 class FakeListenRecorder : ListenRecorder {
-    val started = mutableListOf<ListenRun.Setup>()
-    val frames = mutableListOf<ListenFrame>()
     val ended = mutableListOf<Map<Int, StepMark>>()
     var onStart: () -> Unit = {}
     var onEnd: () -> Unit = {}
-
-    override fun start(setup: ListenRun.Setup) {
-        onStart()
-        started += setup
-    }
-
-    override fun frame(frame: ListenFrame) {
-        frames += frame
-    }
 
     override fun end(marks: Map<Int, StepMark>) {
         onEnd()
         ended += marks
     }
 
-    /** A beat run's (since 2026-11-27): its setups, the clicks told, its rows and its timing, in order. */
+    /** The beat run's (since 2026-11-27): its setups, the clicks told, its rows and its timing, in order. */
     val beatStarted = mutableListOf<BeatRun.Setup>()
     val clicks = mutableListOf<Pair<Int, Double?>>()
     val beatFrames = mutableListOf<BeatFrame>()

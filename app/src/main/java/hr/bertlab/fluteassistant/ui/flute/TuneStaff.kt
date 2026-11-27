@@ -137,16 +137,14 @@ fun tuneStaffHeight(scale: Float, room: Float = 0f): Dp = ((StaffGeometry.TOTAL_
 
 /**
  * The knob's animal while the tune runs: over which step it stands and how far into it
- * ([at], the last click's place: in Play the tune's, in Your turn the walk's along the note
- * the child plays, nothing while it waits at a head), which animal, its hop ([flash], 1 just after a beat
- * or a landing), and whether it waits for the child to play that step (Your turn) or runs with the
- * tune (Play).
+ * ([at], the last click's place: in Play the tune's, in Your turn the tick's), which animal, and its hop ([flash], 1 just
+ * after a beat or a landing). It runs with the tune in Play and in Your turn alike: since 2026-11-27 the beat leads, and
+ * the animal that waited for the child at a step went with the old run (Task 12 and its follow-up, 2026-11-27).
  */
 data class StaffAnimal(
     val index: Int,
     val emoji: String,
     val flash: () -> Float,
-    val waiting: Boolean,
     val at: Duration = Duration.ZERO,
 )
 
@@ -209,11 +207,10 @@ internal data class StaffInk(
  * quarters of the drawn size), with each note's name in a pill right under it ([NameRow]: the
  * same room, so notes and names line up and scroll as one) and, under the names, a row for what
  * each note earned in "Your turn" ([MarkRow]: a star in [marks] under the head, faint after a
- * retry; under the step waited on the note the phone hears right now ([Listening.heardNow] of [listening]) as a bubble in
- * its own colour, so the child sees it listening, else the wrong note last heard for it
- * ([Listening.wrong]) until the next note is judged, else grey listening dots; on the beat, since 2026-11-27, the note heard
- * now stands under the note whose time it is, a step marked "another note" keeps that note's bubble ([heardInstead]) and
- * one marked "not heard" the dots). While the tune runs the knob's [animal] walks the
+ * retry; under the note whose time it is ([Listening.index] of [listening], since 2026-11-27) the note the phone hears
+ * right now ([Listening.heardNow]) as a bubble in its own colour, so the child sees it listening; the wrong note last
+ * heard for a step ([Listening.wrong]) while its line stands; a step marked "another note" keeps that note's bubble
+ * ([heardInstead]) and one marked "not heard" the grey dots). While the tune runs the knob's [animal] walks the
  * staff at the knob's height ([WalkingAnimal]), hopping on to each beat's place. The treble clef
  * and the [score]'s time signature (the metronome's, which the view model keeps it in) stand at the left while the
  * steps scroll past after them, as the score writes them ([StaffLine.of], since 2026-11-26). Every symbol is the music font's
@@ -228,7 +225,7 @@ internal data class StaffInk(
  * staff and no pill; a bar line follows every full bar, through the names too, and a note running
  * past one is drawn as heads tied under them over one pill with the bar line through it, a rest just
  * split under its one 💤 (since 2026-11-25; its pieces follow the beat, `Engraver`). The
- * step at [litIndex] (sounding now, waited for, or held) gets a yellow ring on every head and
+ * step at [litIndex] (sounding now, the animal's in Your turn, or held) gets a yellow ring on every head and
  * round its pill, and the one at [heldIndex], still growing under a finger, a soft yellow band across
  * its room, covering its notes and its names together. Everything is drawn [scale] times its
  * resting size (the geometry is one table in dp, so the running staff is one multiplication).
@@ -513,19 +510,17 @@ private fun TuneMarks(
             items(lineMarks) { mark ->
                 when (mark) {
                     is LineMark.Step -> {
-                        // A mark draws a tie run as one note (since 2026-11-25): it is lit, chosen, held, waited on and
-                        // marked for any step it covers, and a tap on it chooses its first.
-                        val waiting = animal?.waiting == true && mark.index == animal.index
-                        // On the beat the animal never waits: the note heard now stands under the note whose time it is.
-                        val live = waiting || (listening?.onBeat == true && mark.index == listening.index)
+                        // A mark draws a tie run as one note (since 2026-11-25): it is lit, chosen, held and marked for
+                        // any step it covers, and a tap on it chooses its first.
+                        // The note heard now stands under the note whose time it is (the animal never waits).
+                        val live = listening?.index == mark.index
                         StaffStep(
                             item = tune[mark.index],
                             step = mark,
                             lit = mark.index == litIndex || mark.index == selectedIndex,
                             growing = mark.index == heldIndex,
                             mark = marks[mark.index],
-                            waiting = waiting,
-                            heard = listening?.wrong?.takeIf { mark.index == it.index }?.midi,
+                            heard =listening?.wrong?.takeIf { mark.index == it.index }?.midi,
                             instead = heardInstead[mark.index].takeIf { marks[mark.index] == StepMark.OTHER },
                             heardNow = listening?.heardNow.takeIf { live },
                             pitch = listening?.pitch.takeIf { live },
@@ -590,11 +585,11 @@ internal fun animalX(animal: StaffAnimal, tune: List<LineItem>, lineMarks: List<
  * step's head when the step begins, then on each click over that beat's place
  * ([StaffGeometry.beatX]), so a half note is two places and a whole note four; it slides to each
  * new place as it hops ([FLASH_DURATION_MS], the hop's own fall, so it lands as the hop ends),
- * across bar lines and breaths too, and in Your turn from the note just played to the next. It is
+ * across bar lines and breaths too, in Play and in Your turn alike. It is
  * one layer over the row, placed from the row's own layout at every frame, so it moves with the
  * staff's scrolling and never recomposes for it; the row's edges clip it, so a staff dragged back
  * hides it rather than sliding it over the knob. Facing right, sized in dp like the staff's other
- * text, and silent: a screen reader hears "play this one" on the step itself.
+ * text, and silent to a screen reader.
  */
 @Composable
 private fun WalkingAnimal(animal: StaffAnimal, target: Float, starts: List<Float>, listState: LazyListState) {
@@ -654,8 +649,7 @@ private fun lengthWords(name: String, length: Duration): String {
  * One note or rest as written: its [parts], a piece per length with a bar line between two of
  * them where it crosses one, a note's heads tied, its names under them ([NameRow]) and, under
  * those, what it earned ([MarkRow]: [mark], or the wrong note [heard] for it). A screen reader
- * hears it once, by its whole length, then what it earned, or that the animal is [waiting] on it
- * in Your turn ("play this one"). The lit step is drawn under its neighbours, so its yellow rings
+ * hears it once, by its whole length, then what it earned. The lit step is drawn under its neighbours, so its yellow rings
  * never cover the edge of the head or the pill beside it. With [onTap] (the writing staff, since 2026-11-24) a tap
  * anywhere in its box, the staff's height and the step's width, chooses it for the keys to change; a screen reader
  * hears it as "selected" when it is the [chosen] one, and can tap it ("Change this note").
@@ -667,7 +661,6 @@ private fun StaffStep(
     lit: Boolean,
     growing: Boolean,
     mark: StepMark?,
-    waiting: Boolean,
     heard: Int?,
     heardNow: Int?,
     pitch: Pitch?,
@@ -690,7 +683,6 @@ private fun StaffStep(
     }
     val earned = when {
         heard != null -> stringResource(R.string.flute_mark_heard, noteLabel(heard))
-        waiting -> stringResource(R.string.flute_listen_here)
         mark != null -> stringResource(mark.spoken)
         else -> null
     }
@@ -718,7 +710,7 @@ private fun StaffStep(
             },
     ) {
         NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room) * s).dp))
-        MarkRow(mark, heard, heardNow, pitch, waiting, instead = instead, modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room) * s).dp))
+        MarkRow(mark, heard, heardNow, pitch, instead = instead, modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room) * s).dp))
     }
 }
 

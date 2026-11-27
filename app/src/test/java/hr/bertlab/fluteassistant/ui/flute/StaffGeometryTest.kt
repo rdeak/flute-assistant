@@ -207,7 +207,7 @@ class StaffGeometryTest {
         // A tie is one line item since 2026-11-26.
         val tie = score(note(60, HoldLength.QUARTER), note(60, HoldLength.QUARTER, joined = true))
         val apart = score(note(60, HoldLength.QUARTER), note(60, HoldLength.QUARTER))
-        val animal = StaffAnimal(index = 0, emoji = "🐇", flash = { 0f }, waiting = false, at = Duration(4))
+        val animal = StaffAnimal(index = 0, emoji = "🐇", flash = { 0f }, at = Duration(4))
         for ((written, expected) in listOf(tie to StaffGeometry.HEAD_X + StaffGeometry.BEAT_WIDTH, apart to StaffGeometry.HEAD_X)) {
             val tune = written.line.items
             val lineMarks = StaffLine.of(written).marks
@@ -224,7 +224,7 @@ class StaffGeometryTest {
         val lineMarks = StaffLine.of(written).marks
         val starts = lineMarks.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) }
         fun at(index: Int, sixteenth: Int) =
-            animalX(StaffAnimal(index = index, emoji = "🐇", flash = { 0f }, waiting = false, at = Duration(sixteenth)), tune, lineMarks, starts)!!
+            animalX(StaffAnimal(index = index, emoji = "🐇", flash = { 0f }, at = Duration(sixteenth)), tune, lineMarks, starts)!!
         // Play and Your turn both name the one tied note now (2026-11-26) and walk it by the beat.
         val walk = listOf(at(0, 0), at(0, 4), at(0, 8))
         assertEquals(listOf(14.5f, 43.5f, 72.5f), walk)
@@ -317,7 +317,7 @@ class StaffGeometryTest {
         val tune = listOf(note(65, HoldLength.QUARTER), note(66, HoldLength.QUARTER))
         val lineMarks = StaffLine.of(score(tune, time = TimeSignature.FOUR_FOUR)).marks
         val starts = lineMarks.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) }
-        val animal = StaffAnimal(index = 1, emoji = "🐇", flash = { 0f }, waiting = false, at = Duration(0))
+        val animal = StaffAnimal(index = 1, emoji = "🐇", flash = { 0f }, at = Duration(0))
         assertEquals(starts[1] + 10f + StaffGeometry.HEAD_X, animalX(animal, tune, lineMarks, starts)!!, 0.001f)
     }
 

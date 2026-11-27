@@ -30,7 +30,7 @@ value class Duration(val divisions: Int) : Comparable<Duration> {
     /** In quarter notes: 1.5 for a dotted quarter. */
     val quarters: Double get() = divisions.toDouble() / PER_QUARTER
 
-    /** In half beats, eighth notes: the unit Your turn's rules count their slack in (`ListenRun.Rules`). */
+    /** In half beats, eighth notes: the unit Your turn's rules count their slack in (`BeatRun.Rules`). */
     val halfBeats: Double get() = divisions / (PER_QUARTER / 2.0)
 
     override fun toString(): String = "Duration($divisions)"

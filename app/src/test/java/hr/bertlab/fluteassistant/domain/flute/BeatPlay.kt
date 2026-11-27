@@ -44,14 +44,18 @@ class BeatPlay(
     /** One frame's step each, in order, after [play]. */
     val steps: List<BeatRun.Step> get() = played
 
-    private class Sound(val midi: Int, val fromMs: Double, val toMs: Double, val cents: Double, val tongued: Boolean, val fade: Boolean)
+    private class Sound(
+        val midi: Int, val fromMs: Double, val toMs: Double, val cents: Double, val tongued: Boolean, val fade: Boolean, val level: Float,
+    )
 
     /**
      * [midi] sounds from [from] to [to], in clicks from the tune's first; [cents] off; [tongued]: a frame of silence before
-     * it; [fade]: its last three frames at [FADED], the air running out.
+     * it; [fade]: its last three frames at [FADED], the air running out; [level]: how loud it is at the phone.
      */
-    fun sound(midi: Int, from: Double, to: Double, cents: Double = 0.0, tongued: Boolean = true, fade: Boolean = false): BeatPlay = apply {
-        sounds += Sound(midi, timetable.msAt(from), timetable.msAt(to), cents, tongued, fade)
+    fun sound(
+        midi: Int, from: Double, to: Double, cents: Double = 0.0, tongued: Boolean = true, fade: Boolean = false, level: Float = LEVEL,
+    ): BeatPlay = apply {
+        sounds += Sound(midi, timetable.msAt(from), timetable.msAt(to), cents, tongued, fade, level)
     }
 
     /**
@@ -95,7 +99,7 @@ class BeatPlay(
             return PitchFrame(frequency = null, probability = 0.0, level = ROOM, minLevel = ROOM, hopMs = HOP, clickAtMs = clickAt)
         }
         val hz = 440.0 * 2.0.pow((sound.midi + sound.cents / 100.0 - 69) / 12.0)
-        val level = if (sound.fade && k > lastFrameOf(sound) - 3) FADED else LEVEL
+        val level = if (sound.fade && k > lastFrameOf(sound) - 3) FADED else sound.level
         return PitchFrame(frequency = hz, probability = 0.95, level = level, minLevel = level, hopMs = HOP, clickAtMs = clickAt)
     }
 

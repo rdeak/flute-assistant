@@ -4,5 +4,5 @@ books' files in `../../data/books`.
 
 "Your turn" is `BeatRun` since 2026-11-27, the run on the beat, fed the microphone's frames and the tick's clicks, its
 time the frames' and its numbers one `BeatRun.Rules` (`../../ui/flute/CLAUDE.md`; `DESIGN.md`, "Your turn on the beat";
-the tune on the beat is `../perform/Timetable`). `ListenRun`, the run that waited for each note, is never started since
-then and stays until the plan's Task 12.
+the tune on the beat is `../perform/Timetable`). `ListenRun`, the run that waited for each note, was never started after
+that day and was removed in Task 12 (2026-11-27); `TuneCheck` keeps of it only `isNote`, the pitch band.

@@ -123,7 +123,6 @@
     <string name="advice_faster_air">💨 Faster air</string>
     <string name="advice_gentler_air">🍃 Gentler air</string>
     <string name="advice_check_fingers">👀 Check your fingers</string>
-    <string name="advice_play_again">🔁 Stop, then play it again</string>
     <!-- The hourglass is the note's own mark when it was let go too early (2026-11-14): the line and the mark are one sign.
          The note is already marked and the run has moved on, so the line is for the next notes: no "until the star". -->
     <string name="advice_hold_longer">⏳ Too short, hold longer</string>
@@ -285,13 +284,8 @@
     <string name="flute_note_joined">%1$s, joined to the note before</string>
     <!-- The wrong note heard for the step; the argument is its name, e.g. "A4" -->
     <string name="flute_mark_heard">heard %1$s</string>
-    <string name="flute_listen_here">play this one</string>
-    <!-- The line under the staff when "Listen to me" starts, until the first note is judged; the argument is the note waited on, e.g. "B4". The flute shows what the child does. -->
+    <!-- The line under the staff through "Listen to me"'s count-in; the argument is the tune's first note, e.g. "B4". The flute shows what the child does. -->
     <string name="flute_play_prompt">🪈 Play %1$s</string>
-    <!-- The line when a finished "Listen to me" was played at another speed than the knob's; the first argument is the
-         animal of the child's speed, the second the knob's, e.g. "🐢 Slower than the 🐇". No past tense: in Croatian it would need the child's gender. -->
-    <string name="flute_speed_slower">%1$s Slower than the %2$s</string>
-    <string name="flute_speed_faster">%1$s Faster than the %2$s</string>
     <!-- The ended run on the beat's one line (since 2026-11-27): what went wrong often. -->
     <string name="flute_often_late">➡️ Often late. Try a slower speed</string>
     <string name="flute_often_early">⬅️ Often early. Wait for the tick</string>

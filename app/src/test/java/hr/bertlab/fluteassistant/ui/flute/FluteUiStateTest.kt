@@ -8,7 +8,6 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
-import hr.bertlab.fluteassistant.domain.flute.Pace
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.Walk
@@ -81,7 +80,7 @@ class FluteUiStateTest {
     fun `the animal stands on the last click's beat only while the tune plays`() {
         val tune = listOf(note(60, HoldLength.HALF), note(67, HoldLength.QUARTER))
         assertEquals(4, FluteUiState(score = score(tune), playing = Playing(0, at = Duration(4))).animalAt.sixteenths)
-        // Your turn waits over the head of the step.
+        // Your turn with no walk and no click heard yet: the animal at the head of the step.
         assertEquals(0, FluteUiState(score = score(tune), listening = Listening(index = 0)).animalAt.sixteenths)
     }
 
@@ -93,23 +92,19 @@ class FluteUiStateTest {
     }
 
     @Test
-    fun `advice follows the hearing, and a repeat held on instead of started again comes first`() {
+    fun `advice follows the hearing`() {
         assertEquals(TunerAdvice.NONE, FluteUiState(listening = Listening(index = null, hearing = Hearing.CLEAR)).advice)
         assertEquals(TunerAdvice.COME_CLOSER, FluteUiState(listening = Listening(index = null, hearing = Hearing.QUIET_UNCLEAR)).advice)
         assertEquals(TunerAdvice.CLEAR_NOTE, FluteUiState(listening = Listening(index = null, hearing = Hearing.LOUD_UNCLEAR)).advice)
-        assertEquals(TunerAdvice.PLAY_AGAIN, FluteUiState(listening = Listening(index = null, repeatHeld = true)).advice)
-        assertEquals(TunerAdvice.PLAY_AGAIN, FluteUiState(listening = Listening(index = null, hearing = Hearing.LOUD_UNCLEAR, repeatHeld = true)).advice)
     }
 
     @Test
-    fun `while the last note sounds the animal stays over it but nothing is lit or waited on`() {
+    fun `while the last note sounds the animal stays over it but nothing is lit`() {
         val tune = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
         val finishing = FluteUiState(score = score(tune), listening = Listening(index = 1, finishing = true))
         assertTrue(finishing.isRunning)
         assertEquals(1, finishing.animalIndex)
         assertNull(finishing.litIndex)
-        assertFalse(finishing.waiting)
-        assertTrue(FluteUiState(score = score(tune), listening = Listening(index = 1)).waiting)
     }
 
     @Test
@@ -141,14 +136,14 @@ class FluteUiStateTest {
 
     private val lamb = listOf(rest(HoldLength.QUARTER), note(71, HoldLength.QUARTER), note(69, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
 
-    /** Until the first note of a run is judged, the room says which note to play: a waiting screen says what it waits for. */
+    /** Through the count-in the room says which note to start with, unless another line has the room. */
     @Test
-    fun `the note to start with is asked for until a note is judged`() {
-        val waiting = FluteUiState(score = score(lamb), listening = Listening(index = 1))
-        assertEquals(71, waiting.promptMidi)
-        assertNull("a star was earned: the child has the idea", waiting.copy(listening = Listening(index = 2), marks = mapOf(1 to hr.bertlab.fluteassistant.domain.flute.StepMark.FIRST_TRY)).promptMidi)
-        assertNull("a wrong note has its own line", waiting.copy(listening = Listening(index = 1, wrong = hr.bertlab.fluteassistant.domain.flute.WrongNote(1, 62))).promptMidi)
-        assertNull("advice has the line", waiting.copy(listening = Listening(index = 1, hearing = Hearing.QUIET_UNCLEAR)).promptMidi)
+    fun `the note to start with is asked for through the count-in`() {
+        val countIn = FluteUiState(score = score(lamb), listening = Listening(index = 1, countIn = true))
+        assertEquals(71, countIn.promptMidi)
+        assertNull("the tune has begun", countIn.copy(listening = Listening(index = 1)).promptMidi)
+        assertNull("a wrong note has its own line", countIn.copy(listening = Listening(index = 1, countIn = true, wrong = WrongNote(1, 62))).promptMidi)
+        assertNull("advice has the line", countIn.copy(listening = Listening(index = 1, countIn = true, hearing = Hearing.QUIET_UNCLEAR)).promptMidi)
         assertNull("playing back asks for nothing", FluteUiState(score = score(lamb), playing = Playing(1)).promptMidi)
         assertNull(FluteUiState(score = score(lamb)).promptMidi)
     }
@@ -169,66 +164,52 @@ class FluteUiStateTest {
     @Test
     fun `the animal stands where the walk is`() {
         val tune = listOf(note(60, HoldLength.HALF), note(67, HoldLength.QUARTER))
-        val walking = FluteUiState(score = score(tune), listening = Listening(index = 0, walk = Walk(0, Duration(4), Walk.Phase.SOUNDING)))
+        val walking = FluteUiState(score = score(tune), listening = Listening(index = 0, walk = Walk(0, Duration(4))))
         assertEquals(0, walking.animalIndex)
         assertEquals(4, walking.animalAt.sixteenths)
         assertEquals(0, walking.litIndex)
-        assertTrue("the note is still waited on while it sounds", walking.waiting)
     }
 
     @Test
-    fun `while an earned note finishes its time its star shows and nothing is waited on`() {
+    fun `while an earned note finishes its time its star shows and the ring stays with the animal`() {
         val tune = listOf(note(60, HoldLength.HALF), note(67, HoldLength.QUARTER))
         val done = FluteUiState(
             score = score(tune), marks = mapOf(0 to StepMark.FIRST_TRY),
-            listening = Listening(index = 1, walk = Walk(0, Duration(4), Walk.Phase.DONE)),
+            listening = Listening(index = 1, walk = Walk(0, Duration(4))),
         )
         assertEquals(0, done.animalIndex)
         assertEquals(4, done.animalAt.sixteenths)
         assertEquals("the ring stays with the animal", 0, done.litIndex)
-        assertFalse(done.waiting)
     }
 
     @Test
-    fun `a rest walked is ringed and not waited on`() {
-        // Rests behave as in Play (2026-11-13): ringed, the animal on its clicks, nothing waited on under it.
+    fun `a rest walked is ringed`() {
+        // Rests behave as in Play (2026-11-13): ringed, the animal on its clicks.
         val tune = listOf(note(60, HoldLength.QUARTER), rest(HoldLength.QUARTER), note(62, HoldLength.QUARTER))
-        val resting = FluteUiState(score = score(tune), listening = Listening(index = 2, walk = Walk(1, Duration(0), Walk.Phase.REST)))
+        val resting = FluteUiState(score = score(tune), listening = Listening(index = 2, walk = Walk(1, Duration(0))))
         assertEquals(1, resting.litIndex)
         assertEquals(1, resting.animalIndex)
-        assertFalse(resting.waiting)
-        val ending = FluteUiState(score = score(tune.take(2)), listening = Listening(index = 0, walk = Walk(1, Duration(0), Walk.Phase.REST)))
+        val ending = FluteUiState(score = score(tune.take(2)), listening = Listening(index = 0, walk = Walk(1, Duration(0))))
         assertEquals("the rest that ends the tune is ringed too", 1, ending.litIndex)
-        assertFalse(ending.waiting)
     }
 
     @Test
-    fun `a note cut short asks to hold it longer with no fingering`() {
-        val short = FluteUiState(score = score(lamb), listening = Listening(index = 1, walk = Walk(1, Duration(0), Walk.Phase.SHORT)))
+    fun `a note let go too early asks to hold it longer with no fingering`() {
+        val listening = Listening(index = 1, remark = StepMark.SHORT, walk = Walk(1, Duration(0)))
+        val short = FluteUiState(score = score(lamb), listening = listening)
         assertEquals(TunerAdvice.HOLD_LONGER, short.advice)
         assertNull(short.fingeringMidi)
         assertNull(short.promptMidi)
         assertEquals(1, short.animalIndex)
-        assertTrue("it waits to be played again", short.waiting)
     }
 
     @Test
-    fun `the prompt goes once the first note sounds`() {
-        val sounding = FluteUiState(score = score(lamb), listening = Listening(index = 1, walk = Walk(1, Duration(0), Walk.Phase.SOUNDING)))
-        assertNull(sounding.promptMidi)
-    }
-
-    @Test
-    fun `a note cut short and marked is not waited on, and an ended run rings nothing`() {
-        val cut = FluteUiState(score = score(lamb), listening = Listening(index = 2, walk = Walk(1, Duration(0), Walk.Phase.CUT)))
-        assertFalse(cut.waiting)
-        assertEquals("the animal stands on the note let go too early", 1, cut.animalIndex)
-        val pace = Pace(bpm = 64, pairs = 7, knobBpm = 100, speaks = true)
-        // A run whose last rest was walked: without the speed line its animal's step would be ringed.
-        val ended = FluteUiState(score = score(lamb), listening = Listening(index = 3, walk = Walk(3, Duration(0), Walk.Phase.REST), pace = pace))
+    fun `an ended run rings nothing`() {
+        // A run whose last rest was walked: without its one line its animal's step would be ringed.
+        val listening = Listening(index = 3, walk = Walk(3, Duration(0)), often = Often.LATE)
+        val ended = FluteUiState(score = score(lamb), listening = listening)
         assertNull(ended.litIndex)
-        assertFalse(ended.waiting)
-        assertEquals(pace, ended.pace)
+        assertEquals(Often.LATE, ended.often)
     }
 
     @Test
@@ -266,26 +247,26 @@ class FluteUiStateTest {
     @Test
     fun `the fingering is the note wanted where another was heard`() {
         val tune = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
-        val state = FluteUiState(score = score(tune), listening = Listening(index = 1, wrong = WrongNote(1, 65), onBeat = true))
+        val state = FluteUiState(score = score(tune), listening = Listening(index = 1, wrong = WrongNote(1, 65)))
         assertEquals(62, state.fingeringMidi)
     }
 
     @Test
     fun `on the beat the animal stands at the tick's place, not the run's`() {
         val tune = listOf(note(60, HoldLength.HALF), note(62, HoldLength.QUARTER))
-        val listening = Listening(index = 1, onBeat = true, walk = Walk(1, Duration.ZERO, Walk.Phase.SOUNDING))
+        val listening = Listening(index = 1, walk = Walk(1, Duration.ZERO))
         val ticked = FluteUiState(score = score(tune), listening = listening, beatPlace = Place(0, Duration(4), rest = false, countIn = false))
         assertEquals(0, ticked.animalIndex)
         assertEquals(Duration(4), ticked.animalAt)
         assertEquals("before the first click is heard: the run's own place", 1, ticked.copy(beatPlace = null).animalIndex)
         assertEquals(Duration.ZERO, ticked.copy(beatPlace = null).animalAt)
-        assertEquals("the old run walks its own", 1, ticked.copy(listening = listening.copy(onBeat = false)).animalIndex)
+        assertNull("not listening: no tick's place", ticked.copy(listening = null).animalIndex)
     }
 
     @Test
     fun `on the beat the prompt names the first note through the count-in only`() {
         val tune = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
-        val countIn = Listening(index = 0, onBeat = true, countIn = true, walk = Walk(0, Duration.ZERO, Walk.Phase.DONE))
+        val countIn = Listening(index = 0, countIn = true, walk = Walk(0, Duration.ZERO))
         assertEquals(60, FluteUiState(score = score(tune), listening = countIn).promptMidi)
         assertNull("the tune has begun", FluteUiState(score = score(tune), listening = countIn.copy(countIn = false)).promptMidi)
         assertNull(
@@ -297,7 +278,7 @@ class FluteUiStateTest {
     @Test
     fun `on the beat the ring is on the animal's step, as in Play`() {
         val tune = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
-        val listening = Listening(index = 1, onBeat = true, walk = Walk(1, Duration.ZERO, Walk.Phase.DONE))
+        val listening = Listening(index = 1, walk = Walk(1, Duration.ZERO))
         val ticked = FluteUiState(score = score(tune), listening = listening, beatPlace = Place(0, Duration.ZERO, rest = false, countIn = false))
         assertEquals("the run's frames are at d, the tick still on c (the Gate 2 decision)", 0, ticked.litIndex)
         assertEquals("before a click is heard: the run's own place", 1, ticked.copy(beatPlace = null).litIndex)
@@ -306,8 +287,8 @@ class FluteUiStateTest {
 
     @Test
     fun `often is the ended run's line`() {
-        assertEquals(Often.LATE, FluteUiState(listening = Listening(index = null, onBeat = true, often = Often.LATE)).often)
-        assertNull(FluteUiState(listening = Listening(index = 0, onBeat = true)).often)
+        assertEquals(Often.LATE, FluteUiState(listening = Listening(index = null, often = Often.LATE)).often)
+        assertNull(FluteUiState(listening = Listening(index = 0)).often)
         assertNull(FluteUiState().often)
     }
 

@@ -1,6 +1,6 @@
 ---
 name: sessions
-description: Use when a child's "Your turn" run on a debug phone did not do what was expected, when pulling, replaying, sweeping or pinning a recorded session (tools/pull-sessions.sh, SessionReplayTest, BeatReplay, RecordedSessionsTest, TickTargetTest, session-report.py), or when changing the debug session recorder.
+description: Use when a child's "Your turn" run on a debug phone did not do what was expected, when pulling, replaying, sweeping or pinning a recorded session (tools/pull-sessions.sh, SessionReplayTest, BeatReplay, TickTargetTest, session-report.py), or when changing the debug session recorder.
 ---
 
 # "Your turn" sessions (debug builds only)
@@ -10,8 +10,10 @@ asked for after the first child test: when a child plays and the phone does not 
 expected, the session must be inspectable afterwards with everything in it), the build installed
 from Android Studio records every Your turn run, automatically and with nothing on the screen,
 into `Android/data/hr.bertlab.fluteassistant/files/sessions/<yyyy-MM-dd_HH-mm-ss>/` on the phone,
-the newest `FileSessionRecorder.KEEP` (20) kept (what follows is the old run's session, `ListenRun`'s; a run on the
-beat, every run since 2026-11-27, writes its own kind into the same three files: "A beat session" below):
+the newest `FileSessionRecorder.KEEP` (20) kept (what follows is the old run's session, `ListenRun`'s, recorded until
+2026-11-27: that run, its recorder's start and frame table and its replay were removed in Task 12 of 2026-11-27, and its
+folders in `sessions/` are sound and history now; a run on the beat, every run since 2026-11-27, writes its own kind
+into the same three files: "A beat session" below):
 `audio.wav` (the samples the engine analysed,
 mono 32-bit float at the microphone's rate, from the first hop after it opened, so hop `k` of the
 file is the newest hop of frame `k`), `frames.csv` (one row per frame the view model processed:
@@ -43,10 +45,10 @@ folder are ignored.
 How it is wired: `AudioRecordTunerEngine` has an `AudioTap` (`opened`, `samples` per hop on its IO
 thread, never for a hop read after the collector cancelled, since a run restarted within one hop
 would otherwise begin with the last hop of the run before, `closed`; `AudioRecordTunerEngineTest`
-checks that on the emulator's microphone) and `FluteViewModel` a `ListenRecorder` (`start` before `flute.listen` and the
-microphone, a `ListenFrame` per frame after the judgement and before the run may end, `end` with
-the marks; for a beat run `start(BeatRun.Setup)`, `click` for every click told to the run, `frame(BeatFrame)` and
-`timing` after the count-in and again whenever it changes; since the final review of 2026-11-27 the session opens
+checks that on the emulator's microphone) and `FluteViewModel` a `ListenRecorder` (`start(BeatRun.Setup)` before
+`flute.listen` and the microphone, `click` for every click told to the run, `frame(BeatFrame)` per frame, `timing` after
+the count-in and again whenever it changes, `end` with the marks; the old run's `start` and `ListenFrame` went in Task
+12; since the final review of 2026-11-27 the session opens
 before the run's tick, so the tick's `metronome.start` is in it, and a refused tick closes it empty, with its
 `flute.listen_refused` line and no marks); `src/debug`
 implements both, plus the `RecordingLogger`'s `LogSink`, in one
@@ -62,63 +64,26 @@ is what runs the app's classes on the JVM):
 ```sh
 tools/pull-sessions.sh                                   # the phone's sessions into ./sessions (gitignored)
 ./gradlew :app:testDebugUnitTest --tests '*SessionReplayTest*' -Psession=sessions/<folder>
-                                                         # writes <folder>/replay.txt: the real detector, tracker and check over audio.wav,
-                                                         # the onsets and marks, and the diff against frames.csv (none: the rules did it,
-                                                         # work on them here; some: timing on the phone, the first frame says where)
-./gradlew :app:testDebugUnitTest --tests '*SessionReplayTest*' -Psession=sessions/<folder> -Psweep=stopDrop:0.08,0.12,0.2
-                                                         # also <folder>/sweep.txt: what each value would have heard
-./gradlew :app:testDebugUnitTest --tests '*SessionReplayTest*' -Psession=sessions/<folder> -Psweep=minLevel:0,0.3,0.4,0.45
-                                                         # the loudness floor: did it leave a child's soft notes out, or let the room in?
-./gradlew :app:testDebugUnitTest --tests '*SessionReplayTest*' -Psession=sessions/<folder> -Psweep=lengthSlack:1,1.5,2
-                                                         # the length rule (half beats a note may stop short of its written
-                                                         # length, 1.5 since 2026-11-13): did it catch long notes and keep the quarters?
-                                                         # also -Psweep=restartCuts:0,1 (1: a restart with no gap cuts the
-                                                         # note walked, the rule until 2026-11-13; a child's breath dips do that)
-                                                         # also -Psweep=maxNeedMs:2000,3000,4000, the longest any note needs
-                                                         # also -Psweep=tuneCents:15,25,40 (cents off the written pitch a note
-                                                         # may sound and still be in tune, 25 since 2026-11-14: who gets an arrow)
-                                                         # and -Psweep=highCents:0,70,75 (how far above the written note its
-                                                         # semitone above is still that note blown high; 0 is the nearest semitone)
-                                                         # also -Psweep=longSlack:1,1.5,2 (half beats past its length a note may
-                                                         # run before ✋, 1.5 since 2026-11-16)
-                                                         # (the run's own rules are ListenRun.Rules; a sweep names one of them
-                                                         # or one of the tracker's, and detects the audio once for all values)
+                                                         # a beat session: writes <folder>/replay.txt ("A beat session" below)
+./gradlew :app:testDebugUnitTest --tests '*SessionReplayTest*' -Psession=sessions/<folder> -Psweep=onTimeBeats=0.2,0.25,0.3
+                                                         # also <folder>/sweep.txt: what each value of a BeatRun rule would have heard
 python3 tools/session-report.py sessions/<folder>        # <folder>/report.html: the run on a timeline, hover for a frame's row
 ```
 
-The replay that is compared with the phone runs under the rules the session was recorded with (its
-`session.rules` line; a rule younger than the recording takes what the builds before it did, from one
-table for the tracker's rules and the run's, `Replay.BEFORE`: no `minLevel` before 2026-11-10, no length
-rule (`lengthSlack`, `maxNeedMs`) before 2026-11-11, `restartCuts` on, `graceFrames` 2 and
-`walkRests` off (rests passed over) before 2026-11-13, and before 2026-11-14 ("feedback, not stars") `highCents` 0
-(the nearest semitone, no band above a written note), `tuneCents` infinite (no arrow) and `shortMovesOn` off (a note
-let go too early was waited on), and before 2026-11-16 `longSlack` infinite (no note too long); a new rule gets a
-line there; a rule the app no longer has, `wholeNote` of 2026-11-16, is read and ignored), so a rule added since does not show up as a difference. A
-"wrong" logged before 2026-11-13 for a note heard while a note cut short waited is today's "ignored"
-(only the word changed: `Replay.sameVerdict`). A session that recorded the walk (`walk,halfBeat,phase` in `frames.csv`, since 2026-11-11; `sixteenth` in place of `halfBeat` since 2026-11-25, read either way)
-has it compared too: the frame a note was earned or cut short on; one that recorded the arrow (`pitch`, since
-2026-11-14) has that compared too, and one that recorded `changed` (since 2026-11-16) the frame a mark changed on.
-`report.html` draws those frames
-(★ or ☆ long enough, ⬇ ⬆ long enough but too high or too low, ✂ cut short and waited on, ⏳ let go too early and moved
-on, ✋ and a mark drawn higher: changed after it was given; ♪ is a right pitch beginning a note). Where
-today's rules are others, `replay.txt` then says so (`today's rules differ: ...`) and lists what they
-hear in the same sound; "today's" run rules are `ListenRun.Rules()` (one set since 2026-11-17, when the levels went),
-and so are a sweep's and a pinned session's. A sweep changes one of today's rules. The detector is not part of the rules:
-sessions from before its change of 2026-11-10 (it reads the newest half of the window) differ by a
-frame or two whatever the rules, and sessions from before its fix of 2026-11-14 (a dip still falling
-where the search ends gives no pitch) differ on the frames where a voice read as the lowest pitch
-searched, 246.15 Hz: 40 of the 72 recorded until then, by 1 to 20 frames and no mark, and
-`2026-11-14_20-24-41` by 73 frames and two marks (the talk that was taken for a B). A frame's decision can be `FAINT` since 2026-11-10: a clear pitch
-under the loudness floor (`ui/flute/DESIGN.md`, "The room is not judged").
+Until Task 12 of 2026-11-27 `SessionReplayTest` also replayed the old run's sessions (`Replay`: the real detector,
+tracker and `ListenRun` over `audio.wav` under the rules the session was recorded with, a table of the rules younger
+than a recording, `Replay.BEFORE`, the diff against `frames.csv` with its walk, arrow and changed mark, and sweeps of the
+tracker's and `ListenRun.Rules`' rules with `:`), and `RecordedSessionsTest` replayed old sessions pinned under
+`app/src/testDebug/resources/sessions/` against their `pin marks=` line; all of it went with the old run. Given an old
+session now, `SessionReplayTest` fails with a message saying so. What still reads the old recordings: `TickTargetTest`
+(their sound and tune, `Session.load`, below) and `tools/session-report.py`, which draws them as before. The tracker's
+own rules (`stopDrop`, `minLevel` and the rest) are no longer swept from a session: `BeatReplay.sweep` takes
+`BeatRun.Rules` only. A frame's decision can be `FAINT` since 2026-11-10: a clear pitch under the loudness floor
+(`ui/flute/DESIGN.md`, "The room is not judged").
 
-`ListenPath` (test source set) frames the audio as the engine does and feeds it to `ListenRun`
-(`domain/flute`), the same class the app's view model feeds the microphone to, so the synthetic
-`ListenPathTest`, the replay and the phone judge a run by one set of rules. A session can be pinned as a regression test: copy it into
-`app/src/testDebug/resources/sessions/<name>/` with a `pin marks=0:FIRST_TRY,...` line added to
-its log; `RecordedSessionsTest` replays every folder there and fails by the folder's name, for
-other marks, a missing pin line, or a folder that cannot be replayed (`frames.csv` may be left
-out of a pinned folder, the audio and the log may not; its README has the rules; the folder is
-gitignored but for the README).
+`ListenPath` (test source set) frames the audio as the engine does (`frames`, and `framesWithClicks` with the click
+found in each hop) and feeds it to `BeatRun` (`runBeat`), the same class the app's view model feeds the microphone to,
+so the synthetic `BeatPathTest` and `SixteenthsHearingTest`, the replay and the phone judge a run by one set of rules.
 
 ## A beat session (since 2026-11-27)
 
@@ -161,11 +126,13 @@ writes `sweep.txt`, a line per value: `<rule>=<v> timing=<source> marks=...`. Th
 since the final review of 2026-11-27, measured through the real path: `ui/flute/DESIGN.md`, "The detector's lag")
 moves only from a measure or such a sweep over a child's beat sessions (`-Psweep=onsetLagMs=0,25,40`).
 A beat session cannot be pinned yet:
-`BeatSession` reads a `pin` line and the report prints it, but `RecordedSessionsTest` replays only the old run's
-folders; the beat twin comes with the child's runs (the plan's Task 11, Step 4).
+`BeatSession` reads a `pin` line and the report prints it, but nothing replays pinned folders since `RecordedSessionsTest`
+went with the old run (Task 12, 2026-11-27); the beat twin comes with the child's runs (the plan's Task 11, Step 4),
+pinned under `app/src/testDebug/resources/sessions/` (gitignored but for its README and `.gitignore`).
 
 `TickTargetTest`, run by hand like `SessionReplayTest` and skipped with no `-Psession=`, is the spec's target for the
-tick, over the old run's recordings (`Session.load`; not beat sessions) under the folder it names:
+tick, over the old run's recordings (`Session.load`, trimmed in Task 12 to their tune, floor, pickup and sound; a beat
+session's folder is refused and counted as skipped, as it already holds the tick) under the folder it names:
 
 ```sh
 ./gradlew :app:testDebugUnitTest --tests '*TickTargetTest*' -Psession=sessions                     # every session there
