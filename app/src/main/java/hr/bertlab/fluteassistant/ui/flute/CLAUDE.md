@@ -38,7 +38,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   Fingers tab since 2026-11-17); the ♯♭ key is that file's `SharpFlatKey`, drawn with `StaffSigns.kt`'s signs
   (`SharpFlatPicture`; the staff's own were these until 2026-11-24), and the ⌒ key its `TapKey`. Which black note a letter writes is `NoteSpelling.blackOf`, in
   the chosen octave (`FluteNotes.inOctave`).
-- `audio/flute/`: the tone (`SustainedToneSynth`, `AudioTrackFluteTonePlayer`).
+- `audio/flute/`: the tone (`FluteSamples`, the recorded flute since 2026-11-28; `SustainedToneSynth`, `AudioTrackFluteTonePlayer`).
 
 ## Rules
 
@@ -298,6 +298,10 @@ the cable and never goes into git (the repository is public).
   (since 2026-11-25, a table in `build/reports/sixteenths-hearing.txt`; on the beat since Task 12). The old run's own
   tests (`ListenRunTest`, `ListenPathTest`, the old replay and pinned sessions) went with it in Task 12 (2026-11-27);
   what both runs held moved to `BeatRunTest` and `BeatPathTest`.
+- The voice (the recorded flute, 2026-11-28): `FluteSamplesTest`, `SustainedToneSynthTest` (every note at its exact
+  pitch as the tuner hears it, speaking at once, held round its loop with no click, the glide) and `ToneRenderLoopTest`
+  (`audio/flute`), `ReferenceToneSynthTest` (`audio/tuner`); `FluteSamplesPackagedTest` (the notes in the app, and on
+  the emulator the tuner's note through a real track).
 - `FluteViewModelTest`: the wiring, the saving and the log lines.
 - On the emulator: `FluteScreenTest`, `FluteSidewaysTest`, `FluteTabletTest`, and for the files
   `MusicXmlOnDeviceTest` (the same bytes on a phone), `FileBookStoreTest` (the books and the conversion),

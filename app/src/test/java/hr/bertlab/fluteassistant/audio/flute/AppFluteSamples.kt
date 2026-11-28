@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.audio.flute
+
+import hr.bertlab.fluteassistant.audio.tuner.YinPitchDetector
+import hr.bertlab.fluteassistant.domain.tuner.NoteMath
+import java.io.File
+
+/** The app's own recorded flute, read from `src/main/assets/flute` (Gradle runs a unit test in the module's folder); read once. */
+val appFluteSamples: FluteSamples by lazy {
+    FluteSamples { name -> File("src/main/assets/${FluteSamples.FOLDER}", name).inputStream() }
+}
+
+/** Renders [ms] of audio in 256-sample blocks, the way a player would: block boundaries are where bugs hide. */
+fun SustainedToneSynth.renderMs(sampleRate: Int, ms: Int): FloatArray {
+    val out = FloatArray(sampleRate * ms / 1000)
+    var offset = 0
+    while (offset < out.size) {
+        val block = FloatArray(minOf(256, out.size - offset))
+        render(block)
+        block.copyInto(out, offset)
+        offset += block.size
+    }
+    return out
+}
+
+/**
+ * How far from [midi] the tuner hears [samples] from [fromMs] to [untilMs]: the cents of each of the tuner's own
+ * windows (85 ms at 48 kHz), half a window apart.
+ */
+fun centsHeard(samples: FloatArray, sampleRate: Int, midi: Int, fromMs: Int, untilMs: Int): List<Double> {
+    val detector = YinPitchDetector.forFlute(sampleRate)
+    val size = YinPitchDetector.DEFAULT_BUFFER_SIZE
+    val cents = mutableListOf<Double>()
+    var start = sampleRate * fromMs / 1000
+    while (start + size <= sampleRate * untilMs / 1000) {
+        val estimate = detector.detect(samples.copyOfRange(start, start + size))
+        cents += estimate?.let { NoteMath.centsBetween(it.frequency, midi) } ?: Double.NaN
+        start += size / 2
+    }
+    return cents
+}
+
+/**
+ * Every note of the flute, c1 to c4, as the tuner hears it ([cents], from [centsHeard]): on average within
+ * [MEAN_CENTS] of its exact pitch, and no window further off than [WINDOW_CENTS], under the tuner's
+ * "Perfect!" ([hr.bertlab.fluteassistant.ui.tuner.TunerUiState.IN_TUNE_CENTS], 10): a flute held steady still wanders a
+ * few cents, and the loop repeats the flutist's wander. Every note is measured before any failure is told, all of them.
+ */
+fun assertEveryNoteInTune(cents: (midi: Int) -> List<Double>) {
+    val wrong = mutableListOf<String>()
+    var worstMean = 0.0
+    var worstWindow = 0.0
+    for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
+        val heard = cents(midi)
+        val mean = heard.average()
+        val furthest = heard.maxOf { kotlin.math.abs(it) }
+        if (heard.any { it.isNaN() } || kotlin.math.abs(mean) > MEAN_CENTS || furthest > WINDOW_CENTS) {
+            wrong += "$midi: mean %.2f, furthest %.2f".format(java.util.Locale.ROOT, mean, furthest)
+        }
+        worstMean = maxOf(worstMean, kotlin.math.abs(mean))
+        worstWindow = maxOf(worstWindow, furthest)
+    }
+    println("worst mean %.2f c, worst window %.2f c".format(java.util.Locale.ROOT, worstMean, worstWindow))
+    org.junit.Assert.assertTrue(wrong.joinToString("; "), wrong.isEmpty())
+}
+
+private const val MEAN_CENTS = 1.5
+private const val WINDOW_CENTS = 8.0
+
+/** The largest step from one sample to the next in [from, until). */
+fun FloatArray.largestStep(from: Int = 0, until: Int = size): Float {
+    var largest = 0f
+    for (i in maxOf(1, from) until until) largest = maxOf(largest, kotlin.math.abs(this[i] - this[i - 1]))
+    return largest
+}
+
+/** The root mean square of [from, until). */
+fun FloatArray.rms(from: Int = 0, until: Int = size): Double {
+    var sum = 0.0
+    for (i in from until until) sum += this[i].toDouble() * this[i]
+    return kotlin.math.sqrt(sum / (until - from))
+}
