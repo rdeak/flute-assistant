@@ -23,18 +23,18 @@ class AudioClockTest {
     }
 
     @Test
-    fun `the timestamp's own frame is at the timestamp's time`() {
+    fun the_timestamps_own_frame_is_at_the_timestamps_time() {
         assertEquals(5_000_000_000, stamp.nanosAt(48_000, sampleRate = 48_000))
     }
 
     @Test
-    fun `a later frame is later by the frames between at the stream's rate`() {
+    fun a_later_frame_is_later_by_the_frames_between_at_the_streams_rate() {
         assertEquals(6_000_000_000, stamp.nanosAt(96_000, sampleRate = 48_000))
         assertEquals(5_500_000_000, stamp.nanosAt(70_050, sampleRate = 44_100))
     }
 
     @Test
-    fun `a frame before the timestamp's is earlier`() {
+    fun a_frame_before_the_timestamps_is_earlier() {
         assertEquals(4_500_000_000, stamp.nanosAt(24_000, sampleRate = 48_000))
     }
 }

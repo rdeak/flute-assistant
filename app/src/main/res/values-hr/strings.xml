@@ -119,6 +119,12 @@
     <string name="notes_placing">👆 Povuci i pusti</string>
     <string name="find_note">🔎 Nađi</string>
     <string name="hear_game">👂 Slušaj</string>
+    <string name="hold_game">🎈 Drži</string>
+    <string name="hold_play">🎈 Sviraj i drži</string>
+    <string name="hold_steady">🍃 Nježno i mirno</string>
+    <string name="hold_breathe">😮‍💨 Udahni</string>
+    <string name="hold_balloon">Balon za %1$s</string>
+    <string name="note_flown">%1$s, balon je poletio</string>
     <string name="notes_game">Igra</string>
     <string name="hear_again">Poslušaj opet</string>
     <string name="notes_listening">👂 Slušaj</string>

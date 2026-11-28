@@ -147,7 +147,15 @@
     <!-- The two games, as the pills on top of the notes tab (the emoji is in the word) -->
     <string name="find_note">🔎 Find</string>
     <string name="hear_game">👂 Hear</string>
-    <!-- Accessibility name of the pair of pills -->
+    <string name="hold_game">🎈 Hold</string>
+    <!-- Hold's line (2026-11-28): waiting, while she holds (never 💨, the sign for faster air), between two balloons. -->
+    <string name="hold_play">🎈 Play and hold</string>
+    <string name="hold_steady">🍃 Soft and steady</string>
+    <string name="hold_breathe">😮‍💨 Breathe in</string>
+    <!-- What a screen reader hears of the balloon, and of a key in Pick whose note flew a balloon for a full bar. -->
+    <string name="hold_balloon">Balloon for %1$s</string>
+    <string name="note_flown">%1$s, balloon flown</string>
+    <!-- Accessibility name of the game pills -->
     <string name="notes_game">Game</string>
     <!-- The speaker bubble that plays the phrase again; accessibility name only -->
     <string name="hear_again">Hear it again</string>

@@ -16,6 +16,11 @@ import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.notes.Flight
+import hr.bertlab.fluteassistant.domain.notes.HoldLine
+import hr.bertlab.fluteassistant.domain.notes.HoldPhase
+import hr.bertlab.fluteassistant.domain.notes.HoldRules
+import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Breath
@@ -234,7 +239,7 @@ class FileSessionRecorderTest {
         assertEquals(48_000, audio.sampleRate)
         val lines = lines(dir)
         assertEquals(1, lines.count { it.startsWith("session.audio ") })
-        assertEquals("session.reopened frame=1 rate=44100 source=UNPROCESSED", lines[lines.size - 2])
+        assertEquals("session.reopened frame=1 samples=1 rate=44100 source=UNPROCESSED", lines[lines.size - 2])
     }
 
     @Test
@@ -433,5 +438,92 @@ class FileSessionRecorderTest {
         assertEquals("1:LATE;0:LONG", row[columns.indexOf("given")])
         assertEquals("12.50", row[columns.indexOf("click")])
         assertEquals("SOONER", row[columns.indexOf("advice")])
+    }
+
+    // ---- Hold's rounds (2026-11-28): a folder of their own kind ----
+
+    private val holdRules = HoldRules()
+    private val trackerRules = NoteOnsetTracker.Rules()
+
+    /** A balloon of G4 asking two beats, in [phase], [heldMs] grown. */
+    private fun balloon(phase: HoldPhase = HoldPhase.WAITING, heldMs: Double = 0.0, line: HoldLine = HoldLine.PLAY, flights: List<Flight> = emptyList()) =
+        HoldState(midi = 67, beats = 2, fullMs = 2000.0, stair = 2, phase = phase, heldMs = heldMs, line = line, flights = flights)
+
+    private fun holdFrame(f: Double? = 392.0) = PitchFrame(f, 0.97, 0.75f)
+
+    private fun startHold(r: FileSessionRecorder) = r.start(setOf(67, 60), 2, holdRules, trackerRules, 0.25f, seed = 7L, previous = 64)
+
+    @Test
+    fun `a hold round is kept in a folder of its own kind`() {
+        val r = recorder()
+        startHold(r)
+        val dir = sessions().single()
+        assertTrue(dir.name, dir.name.endsWith("-hold"))
+        val start = LogLine.parse(lines(dir).first { it.startsWith("session.start") }).second
+        assertEquals("hold", start["kind"])
+        assertEquals("60 67", start["notes"])
+        assertEquals("2", start["stair"])
+        assertEquals("7", start["seed"])
+        assertEquals("64", start["previous"])
+        assertEquals("0.2500", start["floor"])
+        val rules = LogLine.parse(lines(dir).first { it.startsWith("session.rules") }).second
+        assertEquals("0.075", rules["pushLevel"])
+        assertEquals("0.85", rules["gate"])
+        assertEquals(FileSessionRecorder.HOLD_HEADER, File(dir, "frames.csv").readLines().first())
+    }
+
+    @Test
+    fun `a hold round's frames and balloons are written`() {
+        val r = recorder()
+        startHold(r)
+        r.opened(48_000, "MIC")
+        val onset = NoteOnsetTracker.Result(FrameDecision.SHOWN, NoteOnsetTracker.Onset(67, fresh = true), lockHz = 392.0)
+        val shown = NoteOnsetTracker.Result(FrameDecision.SHOWN, null)
+        r.frame(holdFrame(), onset, 67, 0.25f, balloon(HoldPhase.GROWING, line = HoldLine.STEADY))
+        r.frame(holdFrame(), shown, 67, 0.25f, balloon(HoldPhase.GROWING, heldMs = 1990.0, line = HoldLine.STEADY))
+        val flown = balloon(HoldPhase.FLOWN, heldMs = 2000.0, line = HoldLine.DONE, flights = listOf(Flight(67, 2, true)))
+        r.frame(holdFrame(), shown, 67, 0.25f, flown)
+        r.end(flown)
+        val dir = sessions().single()
+        val rows = File(dir, "frames.csv").readLines()
+        assertEquals(4, rows.size)
+        assertEquals("1,42.67,392.00,0.970,0.7500,0.7500,SHOWN,67,fresh,67,2,GROWING,0.00,,STEADY,0,0.2500", rows[1])
+        val balloon = LogLine.parse(lines(dir).single { it.startsWith("session.balloon") }).second
+        assertEquals(
+            mapOf("frame" to "3", "midi" to "67", "beats" to "2", "heldMs" to "2000.00", "end" to "flown", "retry" to "false", "pushedMs" to "0.00"),
+            balloon,
+        )
+        assertEquals("session.end frames=3 flights=67:2:first", lines(dir).last())
+    }
+
+    @Test
+    fun `twenty of each kind are kept`() {
+        val r = recorder()
+        repeat(3) {
+            r.start(setup)
+            r.end(emptyMap())
+            now += 1_000
+        }
+        repeat(FileSessionRecorder.KEEP + 5) {
+            startHold(r)
+            r.end(balloon())
+            now += 1_000
+        }
+        assertEquals(FileSessionRecorder.KEEP, sessions().count { it.name.endsWith("-hold") })
+        assertEquals("the beat runs are untouched", 3, sessions().count { !it.name.endsWith("-hold") })
+        repeat(FileSessionRecorder.KEEP + 5) {
+            r.start(setup)
+            r.end(emptyMap())
+            now += 1_000
+        }
+        assertEquals(FileSessionRecorder.KEEP, sessions().count { !it.name.endsWith("-hold") })
+        assertEquals("and the other way round", FileSessionRecorder.KEEP, sessions().count { it.name.endsWith("-hold") })
+    }
+
+    @Test
+    fun `a hold round's failure is the notes tab's`() {
+        val r = recorder(root = folder.newFile("not-a-folder"))
+        startHold(r)
+        assertEquals(LogTags.NOTES, logger.events("session.error").single().tag)
     }
 }

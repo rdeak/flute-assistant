@@ -11,14 +11,18 @@ import hr.bertlab.fluteassistant.audio.metronome.PlaybackState
 import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
 import hr.bertlab.fluteassistant.core.MonotonicClock
+import hr.bertlab.fluteassistant.domain.flute.BeatFrame
+import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
-import hr.bertlab.fluteassistant.domain.flute.BeatRun
-import hr.bertlab.fluteassistant.domain.flute.BeatFrame
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
+import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.notes.HoldRecorder
+import hr.bertlab.fluteassistant.domain.notes.HoldRules
+import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
@@ -56,7 +60,11 @@ class FakeMetronomePlayer : MetronomePlayer {
     var refuseStart = false
     var lastSession = 0L
 
+    /** Every start asked for, a refused one too. */
+    var attempts = 0
+
     override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean): Long {
+        attempts++
         if (refuseStart) return MetronomePlayer.NO_SESSION
         val running = _playback.value
         // As the engine: the tab's start while the tab ticks keeps its session; anything else ends a running one first.
@@ -177,6 +185,9 @@ class FakeSettingsStore(
     var theme: ThemeChoice = ThemeChoice.SYSTEM,
     var notesGame: NotesGame = NotesGame.FIND,
     var noteProgress: NoteProgress = NoteProgress.EMPTY,
+    /** Hold's length and the notes that keep their balloon (since 2026-11-28). */
+    var holdBeats: Int = 2,
+    var holdFlown: Set<Int> = emptySet(),
     var storedTunes: StoredTunes = StoredTunes(List(Songbook.SIZE) { null }, null),
 ) : SettingsStore {
     override fun loadMetronomeConfig() = config
@@ -195,6 +206,10 @@ class FakeSettingsStore(
     override fun saveNotesGame(game: NotesGame) { notesGame = game }
     override fun loadNoteProgress() = noteProgress
     override fun saveNoteProgress(progress: NoteProgress) { noteProgress = progress }
+    override fun loadHoldBeats() = holdBeats
+    override fun saveHoldBeats(beats: Int) { holdBeats = beats }
+    override fun loadHoldFlown() = holdFlown
+    override fun saveHoldFlown(notes: Set<Int>) { holdFlown = notes }
     override fun saveOpenBook(index: Int) { openBook = index }
     override fun loadOpenBook() = openBook
     override fun loadStoredTunes() = storedTunes
@@ -248,5 +263,26 @@ class FakeListenRecorder : ListenRecorder {
 
     override fun timing(timing: BeatRun.Timing) {
         timings += timing
+    }
+}
+
+/** What a Hold round told the recorder: each start's notes, length, seed and the note before; every frame's state; each end. */
+class FakeHoldRecorder : HoldRecorder {
+    data class Started(val notes: Set<Int>, val stair: Int, val seed: Long, val previous: Int?)
+
+    val started = mutableListOf<Started>()
+    val frames = mutableListOf<HoldState>()
+    val ended = mutableListOf<HoldState>()
+
+    override fun start(notes: Set<Int>, stair: Int, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) {
+        started += Started(notes, stair, seed, previous)
+    }
+
+    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState) {
+        frames += state
+    }
+
+    override fun end(state: HoldState) {
+        ended += state
     }
 }

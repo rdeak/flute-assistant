@@ -135,6 +135,41 @@ class SharedPreferencesSettingsStoreTest {
         assertEquals(NoteProgress(mapOf(62 to 2)), store().loadNoteProgress())
     }
 
+    // ---- Hold (2026-11-28): the game, the length it asks and the notes that keep their balloon ----
+
+    @Test
+    fun hold_beats_are_two_until_saved_and_then_kept() {
+        assertEquals(2, store().loadHoldBeats())
+        store().saveHoldBeats(4)
+        assertEquals(4, store().loadHoldBeats())
+    }
+
+    @Test
+    fun hold_beats_out_of_range_read_as_two() {
+        assertTrue(raw.edit().putInt("hold_beats", 9).commit())
+        assertEquals(2, store().loadHoldBeats())
+        assertTrue(raw.edit().putInt("hold_beats", 1).commit())
+        assertEquals(2, store().loadHoldBeats())
+        assertTrue(raw.edit().putString("hold_beats", "3").commit())
+        assertEquals(2, store().loadHoldBeats())
+    }
+
+    @Test
+    fun hold_flown_keeps_notes_of_the_staff_only() {
+        assertEquals(emptySet<Int>(), store().loadHoldFlown())
+        assertTrue(raw.edit().putStringSet("hold_flown", setOf("60", "61", "x", "84")).commit())
+        assertEquals(setOf(60, 84), store().loadHoldFlown())
+        store().saveHoldFlown(setOf(62, 64))
+        assertEquals(setOf(62, 64), store().loadHoldFlown())
+    }
+
+    @Test
+    fun the_hold_game_is_kept_by_name() {
+        store().saveNotesGame(NotesGame.HOLD)
+        assertEquals(NotesGame.HOLD, store().loadNotesGame())
+        assertEquals("HOLD", raw.getString("notes_game", null))
+    }
+
     /** Listen to me's tick (since 2026-11-27): on until it is switched off, and kept across starts. */
     @Test
     fun the_tick_is_on_until_it_is_switched_off_and_stays_off() {

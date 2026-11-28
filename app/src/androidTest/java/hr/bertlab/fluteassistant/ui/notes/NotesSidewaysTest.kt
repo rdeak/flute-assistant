@@ -38,6 +38,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.test.hasScrollAction
+import hr.bertlab.fluteassistant.domain.notes.Flight
+import hr.bertlab.fluteassistant.domain.notes.HoldLine
+import hr.bertlab.fluteassistant.domain.notes.HoldPhase
+import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
@@ -141,6 +146,7 @@ class NotesSidewaysTest {
     private fun word(text: String) = compose.onNodeWithText(text)
     private fun findPill() = word("🔎 Find")
     private fun hearPill() = word("👂 Hear")
+    private fun holdPill() = word("🎈 Hold")
     private fun yourNotes() = compose.onNode(hasContentDescription("Your notes", substring = true))
 
     /** The dots under Pick's word, which Pick's own node swallows from the merged tree. */
@@ -222,8 +228,8 @@ class NotesSidewaysTest {
     }
 
     /**
-     * The two games head the right column on all three screens, stacked as the tuner's modes are: Find
-     * over Hear at the column's top (the page's 8 and the column's 6), and Hear's 5 dp shadow clear of the
+     * The three games head the right column on all three screens, stacked as the tuner's modes are: Find
+     * over Hear over Hold at the column's top (the page's 8 and the column's 6), and Hold's 5 dp shadow clear of the
      * first thing under them, the places, Sound or Pick.
      */
     @Test
@@ -233,14 +239,16 @@ class NotesSidewaysTest {
             val columnLeft = (8f + each.cardWidth + 8f).dp
             val find = bounds(findPill().assertIsDisplayed())
             val hear = bounds(hearPill().assertIsDisplayed())
-            listOf("Find" to find, "Hear" to hear).forEach { (name, pill) ->
+            val hold = bounds(holdPill().assertIsDisplayed())
+            listOf("Find" to find, "Hear" to hear, "Hold" to hold).forEach { (name, pill) ->
                 assertTrue("$each, $screen: $name starts at ${pill.left}, the column at $columnLeft", pill.left >= columnLeft - SLACK)
                 assertTrue("$each, $screen: $name ends at ${pill.right}", pill.right <= each.contentWidth.dp - 8.dp + SLACK)
             }
             assertNear("$each, $screen: Find's top", 14.dp, find.top)
             assertTrue("$each, $screen: Find is over Hear", find.bottom <= hear.top)
+            assertTrue("$each, $screen: Hear is over Hold", hear.bottom <= hold.top)
             val next = bounds(first)
-            assertTrue("$each, $screen: Hear's shadow ends at ${hear.bottom + 5.dp}, the next thing starts at ${next.top}", hear.bottom + 5.dp <= next.top + SLACK)
+            assertTrue("$each, $screen: Hold's shadow ends at ${hold.bottom + 5.dp}, the next thing starts at ${next.top}", hold.bottom + 5.dp <= next.top + SLACK)
         }
         val phones = listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360))
         phones.forEach { each ->
@@ -268,9 +276,10 @@ class NotesSidewaysTest {
     }
 
     /**
-     * At 360 tall the column holds the pills, the ten places and Pick at their full sizes. A column short of
+     * At 360 tall the column holds the three pills, the ten places and Pick at their full sizes. A column short of
      * room squeezes its last child rather than spill past the window, so the sizes say whether it held: with
-     * pills 38 dp tall it was about 4 dp short and Pick came out about 78 tall. The pills are 30 tall here, 44 at 411.
+     * pills 38 dp tall it was about 4 dp short and Pick came out about 78 tall. Since Hold (2026-11-28) the pills are
+     * 30 tall and 6 apart on every phone, and under 400 dp tall the places are 23 and 4 apart.
      */
     @Test
     fun the_column_holds_the_pills_the_places_and_pick_at_360_tall() {
@@ -279,19 +288,21 @@ class NotesSidewaysTest {
             on(each)
             assertInside(each, "Find", findPill().assertIsDisplayed(), shadow = 5.dp)
             assertInside(each, "Hear", hearPill().assertIsDisplayed(), shadow = 5.dp)
+            assertInside(each, "Hold", holdPill().assertIsDisplayed(), shadow = 5.dp)
             assertInside(each, "the places", places().assertIsDisplayed())
             assertInside(each, "Pick", pick().assertIsDisplayed(), shadow = 5.dp)
-            assertNear("$each: Find's height", PILL_HEIGHT_SHORT, height(findPill()))
-            assertNear("$each: Hear's height", PILL_HEIGHT_SHORT, height(hearPill()))
-            assertNear("$each: the places' height", 168.dp, height(places()))
+            listOf("Find" to findPill(), "Hear" to hearPill(), "Hold" to holdPill()).forEach { (name, pill) ->
+                assertNear("$each: $name's height", PILL_HEIGHT, height(pill))
+            }
+            assertNear("$each: the places' height", 131.dp, height(places()))
             assertNear("$each: Pick's height", 84.dp, height(pick()))
-            assertTrue("$each: Hear's shadow runs into the places", bounds(hearPill()).bottom + 5.dp <= bounds(places()).top + SLACK)
+            assertTrue("$each: Hold's shadow runs into the places", bounds(holdPill()).bottom + 5.dp <= bounds(places()).top + SLACK)
             assertTrue("$each: the places run into Pick", bounds(places()).bottom <= bounds(pick()).top)
             assertTrue("$each: Pick's bottom is above the places'", bounds(pick()).bottom > bounds(places()).bottom)
         }
         on(Phone(915, 411))
         assertNear("915 x 411: Find's height", PILL_HEIGHT, height(findPill()))
-        assertNear("915 x 411: Hear's height", PILL_HEIGHT, height(hearPill()))
+        assertNear("915 x 411: the places' height", 168.dp, height(places()))
     }
 
     /** Hear asks with the speaker bubble in the panel, where Find shows the note: the answer is not on screen. */
@@ -1068,12 +1079,208 @@ class NotesSidewaysTest {
     @Test
     fun the_buttons_fit_in_english_at_large_text() = assertTheButtonsFit(englishButtons, 1.5f)
 
+    // ---- Hold (2026-11-28): three games in the column, and Hold on its side ----
+
+    private lateinit var hold: MutableState<HoldUiState>
+    private var language by mutableStateOf(Locale.ENGLISH)
+    private var textScale by mutableStateOf(1f)
+
+    /** A balloon of G4 asking [beats], waiting. */
+    private fun balloon(beats: Int = 4) = HoldState(midi = 67, beats = beats, fullMs = beats * 1000.0, stair = beats)
+
+    /** The tab on [game] (Hold unless said), Hold's round [round], the microphone allowed; the phone, the language and the text size can change. */
+    private fun showHold(round: HoldState = balloon(), at: Phone = Phone(915, 411), game: NotesRound = asking(67).copy(game = NotesGame.HOLD)) {
+        phone = at
+        state = mutableStateOf(game)
+        hold = mutableStateOf(HoldUiState(round, permissionGranted = true))
+        compose.setContent {
+            LocaleProvider(language) {
+                SidewaysHost(width = phone.width, height = phone.height, fontScale = textScale, sideways = sideways) {
+                    val forced = LocalDensity.current.density
+                    SideEffect { density = forced }
+                    NotesContent(state = state.value, actions = NotesActions(onSetGame = { games += it }), hold = hold.value)
+                }
+            }
+        }
+    }
+
+    private val threePhones = listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360))
+    private fun holdStage() = compose.onNodeWithTag("hold_stage")
+    private fun holdCard() = compose.onNodeWithTag("hold_card")
+    private fun chart() = compose.onNodeWithContentDescription("Fingering for G4")
+    private fun balloons(flown: Int = 0) = compose.onNodeWithContentDescription("Round progress, $flown of 5 notes")
+
+    private fun assertTheGameButtonsAreWhole(locale: Locale, words: List<String>, fontScale: Float) {
+        language = locale
+        textScale = fontScale
+        showHold(game = asking(60))
+        threePhones.forEach { each ->
+            on(each)
+            words.forEach { text ->
+                val layout = layoutOf(text)
+                assertEquals("$each at $fontScale: \"$text\" is ${layout.lineCount} lines", 1, layout.lineCount)
+                assertFalse("$each at $fontScale: \"$text\" is cut short", layout.isLineEllipsized(0))
+                assertTrue("$each at $fontScale: \"$text\" is wider than its room", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
+            }
+        }
+    }
+
+    @Test
+    fun the_three_game_buttons_keep_their_words_whole() = assertTheGameButtonsAreWhole(Locale.ENGLISH, listOf("🔎 Find", "👂 Hear", "🎈 Hold"), 1f)
+
+    @Test
+    fun the_three_game_buttons_keep_their_words_whole_at_large_text() =
+        assertTheGameButtonsAreWhole(Locale.ENGLISH, listOf("🔎 Find", "👂 Hear", "🎈 Hold"), 1.5f)
+
+    @Test
+    fun the_three_game_buttons_keep_their_words_whole_in_croatian() = assertTheGameButtonsAreWhole(Locale("hr"), listOf("🔎 Nađi", "👂 Slušaj", "🎈 Drži"), 1f)
+
+    @Test
+    fun the_three_game_buttons_keep_their_words_whole_in_croatian_at_large_text() =
+        assertTheGameButtonsAreWhole(Locale("hr"), listOf("🔎 Nađi", "👂 Slušaj", "🎈 Drži"), 1.5f)
+
+    /** For Find, Hear and Hold, at 360 and 411 tall: the three buttons, the places and Pick, each clear of the next. */
+    @Test
+    fun the_column_holds_the_buttons_the_places_and_pick_without_overlap() {
+        showHold(game = asking(60))
+        listOf(
+            "Find" to { asking(60) } to { places() },
+            "Hear" to { hearing() } to { compose.onNode(hasContentDescription("Round progress", substring = true)) },
+            "Hold" to { asking(67).copy(game = NotesGame.HOLD) } to { balloons() },
+        ).forEach { (named, placesOf) ->
+            val (name, round) = named
+            compose.runOnIdle { state.value = round() }
+            listOf(Phone(640, 360), Phone(915, 411)).forEach { each ->
+                on(each)
+                val column = listOf(findPill(), hearPill(), holdPill(), placesOf(), pick())
+                column.forEach { node -> assertInside(each, "$name: ${node.fetchSemanticsNode().config}", node, shadow = 5.dp) }
+                column.zipWithNext().forEach { (upper, lower) ->
+                    assertTrue("$each, $name: ${bounds(upper)} runs into ${bounds(lower)}", bounds(upper).bottom <= bounds(lower).top + SLACK)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun the_places_are_23_dp_on_a_short_phone_and_28_on_a_tall_one() {
+        showHold(game = asking(60))
+        listOf(Phone(640, 360) to (131.dp to 23.dp), Phone(915, 411) to (168.dp to 28.dp)).forEach { (each, sizes) ->
+            on(each)
+            compose.runOnIdle { state.value = asking(60) }
+            assertNear("$each: Find's ten places", sizes.first, height(places()))
+            compose.runOnIdle { state.value = asking(67).copy(game = NotesGame.HOLD) }
+            compose.waitForIdle()
+            assertNear("$each: Hold's five", sizes.first, height(balloons()))
+            assertNear("$each: Hold's place", sizes.second, width(balloons()))
+        }
+    }
+
+    @Test
+    fun hold_takes_the_whole_middle() {
+        showHold()
+        threePhones.forEach { each ->
+            on(each)
+            compose.onNodeWithContentDescription("Hear it again").assertDoesNotExist()
+            word("G4").assertDoesNotExist() // no bubble: the balloon names the note
+            assertNear("$each: the card's left edge", 8.dp, bounds(holdCard()).left)
+            assertNear("$each: the card's right edge", (8f + each.cardWidth).dp, bounds(holdCard()).right)
+        }
+    }
+
+    @Test
+    fun holds_fingering_is_never_narrower_than_205_dp() {
+        showHold()
+        on(Phone(640, 360))
+        assertNear("640 x 360: the fingering", 205.dp, width(chart()), tolerance = 1f)
+        on(Phone(915, 411))
+        assertNear("915 x 411: the fingering", 340.dp, width(chart()), tolerance = 1f)
+        threePhones.forEach { each ->
+            on(each)
+            assertTrue("$each: the fingering right of the balloon", bounds(chart()).left >= bounds(holdStage()).right)
+            assertInTheCard(each, "the fingering", chart())
+        }
+    }
+
+    @Test
+    fun the_balloon_and_its_full_ring_stand_inside_the_card() {
+        showHold(balloon(beats = 4))
+        threePhones.forEach { each ->
+            on(each)
+            val stage = bounds(holdStage())
+            val card = bounds(holdCard())
+            val (w, h) = (stage.right - stage.left).value to (stage.bottom - stage.top).value
+            val scale = (w - 16f) / (2 * HoldGeometry.RX_FULL)
+            val ring = HoldGeometry.ring(w, h, scale, 4.0)
+            assertTrue("$each: the full ring $ring in the stage $w x $h", ring.left >= 0f && ring.top >= 0f && ring.right <= w && ring.bottom <= h)
+            assertTrue("$each: the stage $stage in the card $card", stage.left >= card.left && stage.right <= card.right && stage.top >= card.top && stage.bottom <= card.bottom)
+        }
+    }
+
+    @Test
+    fun the_balloon_is_as_large_as_the_mockups_drew_it() {
+        showHold()
+        listOf(Phone(915, 411) to 1.2f, Phone(800, 360) to 1.1f, Phone(640, 360) to 0.84f).forEach { (each, expected) ->
+            on(each)
+            val w = width(holdStage()).value
+            assertEquals("$each: the balloon's scale", expected, (w - 16f) / (2 * HoldGeometry.RX_FULL), 0.04f)
+        }
+    }
+
+    @Test
+    fun holds_longest_line_stays_whole_beside_the_balloon() {
+        language = Locale("hr")
+        showHold(balloon().copy(line = HoldLine.OUT_OF_AIR), at = Phone(640, 360))
+        val words = "😮‍💨 Možda nema zraka? Udahni"
+        assertWholeWords(Phone(640, 360), words)
+        assertInTheCard(Phone(640, 360), "the line", word(words))
+        assertTrue("the line right of the balloon", bounds(word(words)).left >= bounds(holdStage()).right)
+    }
+
+    @Test
+    fun nothing_scrolls_at_360_dp_tall() {
+        showHold()
+        val over = balloon().copy(
+            phase = HoldPhase.FLOWN, roundOver = true, line = HoldLine.DONE,
+            flights = listOf(60, 62, 64, 65, 67).map { Flight(it, 3, true) },
+        )
+        listOf(Phone(640, 360), Phone(800, 360)).forEach { each ->
+            on(each)
+            compose.onAllNodes(hasScrollAction()).assertCountEquals(0)
+            openPicker()
+            compose.onAllNodes(hasScrollAction()).assertCountEquals(0)
+            word("OK").performClick()
+            compose.runOnIdle { hold.value = hold.value.copy(round = over) }
+            compose.waitForIdle()
+            compose.onAllNodes(hasScrollAction()).assertCountEquals(0)
+            compose.runOnIdle { hold.value = hold.value.copy(round = balloon()) }
+        }
+    }
+
+    @Test
+    fun holds_other_long_lines_stay_whole_beside_the_balloon() {
+        showHold(balloon().copy(line = HoldLine.OUT_OF_AIR), at = Phone(640, 360))
+        val english = "😮‍💨 Maybe out of air? Big breath first"
+        assertWholeWords(Phone(640, 360), english)
+        assertInTheCard(Phone(640, 360), "the line", word(english))
+    }
+
+    @Test
+    fun croatians_clear_note_line_stays_whole_beside_the_balloon() {
+        language = Locale("hr")
+        showHold(balloon().copy(line = HoldLine.CLEAR_NOTE), at = Phone(640, 360))
+        val clear = "🎵 Odsviraj jedan dug, čist ton"
+        assertWholeWords(Phone(640, 360), clear)
+        assertInTheCard(Phone(640, 360), "the line", word(clear))
+    }
+
     private companion object {
         const val TOLERANCE = 2f
         val SLACK = 1.dp
 
-        /** The game pills' height in the column: 44 dp, and 30 under 400 dp tall, where 38 left the column 4 dp short. */
-        val PILL_HEIGHT = 44.dp
-        val PILL_HEIGHT_SHORT = 30.dp
+        /**
+         * The game pills' height in the column: 30 dp on every phone since Hold made them three (2026-11-28; it was 44,
+         * and 30 under 400 dp tall, where 38 left the column 4 dp short).
+         */
+        val PILL_HEIGHT = 30.dp
     }
 }

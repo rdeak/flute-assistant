@@ -3,14 +3,20 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,9 +24,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -165,13 +174,75 @@ class CreditsTest {
 
     // ---- The Tune library (stage 2, spec "The credits"): one button, the one way out of the app ----
 
+    /** Version A of 2026-11-28: the two buttons under the name, the small print (the address first) under them. */
     @Test
-    fun the_library_button_stands_under_the_address() {
+    fun the_buttons_stand_above_the_small_print() {
         show()
         logo().performTouchInput { longClick() }
         val button = library().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(button.top >= website().fetchSemanticsNode().boundsInRoot.bottom)
+        assertTrue(button.bottom <= website().fetchSemanticsNode().boundsInRoot.top)
         assertTrue(button.bottom <= holder().fetchSemanticsNode().boundsInRoot.top)
+    }
+
+    /** As wide as a tab's column (the window less 20 dp a side), at most the upright phone's 372 dp. */
+    @Test
+    fun the_card_is_a_tab_s_column_wide() {
+        show()
+        logo().performTouchInput { longClick() }
+        val screen = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.screenWidthDp
+        val card = minOf(screen - 40, 372)
+        val ok = compose.onNode(hasClickAction() and hasText("OK")).fetchSemanticsNode().boundsInRoot.width / compose.density.density
+        // OK fills the card less its 20 dp padding a side.
+        assertEquals((card - 40).toFloat(), ok, 1.5f)
+    }
+
+    /** A 360 dp phone at twice the text: every word whole, and each button's words inside the button. */
+    @Test
+    fun every_word_fits_at_twice_the_text_on_a_small_phone() {
+        var locale by mutableStateOf(Locale.ENGLISH)
+        compose.setContent {
+            LocaleProvider(locale) {
+                UprightHost(DpSize(360.dp, 900.dp), fontScale = 2f) {
+                    CreditsCard(
+                        words = creditsWords("2.0.2"),
+                        onClose = {},
+                        onLibrary = {},
+                        onOpenFile = {},
+                        modifier = Modifier.padding(horizontal = TabSide).fillMaxWidth(),
+                    )
+                }
+            }
+        }
+        val words = mapOf(
+            Locale.ENGLISH to listOf("Tune library", "Open a tune file", "OK"),
+            Locale("hr") to listOf("Knjižnica pjesama", "Otvori datoteku s pjesmom", "U redu"),
+        )
+        for ((language, buttons) in words) {
+            compose.runOnIdle { locale = language }
+            compose.waitForIdle()
+            for (word in buttons) {
+                val text = compose.onNodeWithText(word, useUnmergedTree = true)
+                assertWhole("$word in $language", text, textScale = 2f)
+                val inner = text.fetchSemanticsNode().boundsInRoot
+                val outer = compose.onNode(hasClickAction() and hasText(word)).fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "$word in $language: $inner is outside its button $outer",
+                    inner.left >= outer.left - 1 && inner.right <= outer.right + 1 &&
+                        inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1,
+                )
+            }
+            assertWhole("the robot's line in $language", compose.onNodeWithText("Creative Commons 3.0", substring = true), textScale = 2f)
+        }
+    }
+
+    /** The ↗ is drawn, not spoken: a screen reader hears the library button's words alone. */
+    @Test
+    fun the_library_s_arrow_is_not_read() {
+        show()
+        logo().performTouchInput { longClick() }
+        val node = compose.onNode(hasClickAction() and hasText("Tune library", substring = true)).fetchSemanticsNode()
+        assertEquals(listOf("Tune library"), node.config[SemanticsProperties.Text].map { it.text })
+        assertFalse(SemanticsProperties.ContentDescription in node.config)
     }
 
     @Test

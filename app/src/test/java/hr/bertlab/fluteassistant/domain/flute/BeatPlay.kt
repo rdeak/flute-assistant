@@ -119,7 +119,7 @@ class BeatPlay(
         /** How long a click sounds, in ms: `ClickSynth`'s longer one, over which [clickFrames] blanks the frames. */
         const val CLICK_MS = 70.0
 
-        /** A note fading away: about 0.82 of [LEVEL], under `FADE_RATIO`, over the tracker's least level (0.45) and short of a stop. */
+        /** A note fading away: about 0.82 of [LEVEL], under `Fade.RATIO`, over the tracker's least level (0.45) and short of a stop. */
         const val FADED = 0.49f
     }
 }

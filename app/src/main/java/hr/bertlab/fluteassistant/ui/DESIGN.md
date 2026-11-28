@@ -130,11 +130,11 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   look here first. A visible entry was drawn and turned
   down the same day as more load than it is worth. Nothing on screen shows it can, and a tap does
   nothing, so the main screens stay as sparse as ever; a screen reader is offered the long press as
-  an action. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the robot's CC BY line
+  an action. On 2026-11-28 the user weighed a tap and kept the long press: a tap would put the Tune
+  library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the robot's CC BY line
   must be shown, and it is the only place the app names the website. The address stays plain text,
-  never a link. Under it, since stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
-  credits"), one button: 🌍 Tune library ↗ (a `ChunkyButton` pill 56 dp tall, the column's width, smaller than
-  OK; the user's pick of the mockups' board 1), which opens the website's tunes page, `/tunes/` or `/hr/tunes/` as
+  never a link. Since stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
+  credits") it holds one button: 🌍 Tune library ↗ (one of the two rows described under "The look" below), which opens the website's tunes page, `/tunes/` or `/hr/tunes/` as
   the app's language is, in the phone's browser in a task of its own (`ui/common/Browser.kt`); the credits stay open
   under it and Back comes back to them. It is the one way to the web, behind a long press no child's screen shows,
   to the user's own page only; `MainScreen` logs `flute.library_open` through the flute's view model (the frame has
@@ -149,6 +149,14 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   not a main screen, so its numbers are fine.
   Its strings are read before the `Dialog`, whose own window `LocaleProvider` does not reach. It stays
   open across a turn (the open state lives in `MainScreen`, see below), and it scrolls on a short window.
+  The look since 2026-11-28 (the user said "buttons look off": the Croatian "Otvori datoteku s pjesmom" spilled out of
+  its pill. They picked version A of three true-size mockups; spec `2026-11-28-credits-tidy-design.md`): a
+  `CreditsCard` as wide as a tab's column (the window less 20 dp a side, at most 372 dp, so a tablet or a phone on its
+  side keeps the phone's size). From the top: the logo at 72 dp, the name and the version; the two buttons as
+  `track`-filled rows at least 60 dp tall, their emoji lined up at the start, the words on one line shrinking to
+  `WordFloor`, and a drawn ↗ (`AppIcons.OpenOutside`) on the library's; then the small print in `mutedText` (the
+  address, the copyright, the robot's line) above OK. `CreditsTest` holds the width, and every word whole at 360 dp
+  and twice the text in both languages.
 - `ui/common/ValueWheel` is the snapping three-row drum behind the metronome's `TempoWheel`. Its
   content description stays on the `LazyColumn` node: the UI tests scroll it with
   `performScrollToIndex`.

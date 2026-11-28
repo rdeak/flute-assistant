@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.domain.flute
 
+import hr.bertlab.fluteassistant.domain.listen.Fade
 import hr.bertlab.fluteassistant.domain.listen.FrameDecision
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.HearingTracker
@@ -63,7 +64,7 @@ class BeatRun(val setup: Setup) {
         val tuneFrames: Int = TUNE_FRAMES,
         val highCents: Double = TuneCheck.HIGH_CENTS,
         val slurStopDrop: Float = SLUR_STOP_DROP,
-        val fadeRatio: Float = FADE_RATIO,
+        val fadeRatio: Float = Fade.RATIO,
         val lineBeats: Int = LINE_BEATS,
         val silentBars: Int = SILENT_BARS,
         val oftenShare: Double = OFTEN_SHARE,
@@ -680,24 +681,13 @@ class BeatRun(val setup: Setup) {
             remark = mark,
             wrong = others[index]?.takeIf { mark == StepMark.OTHER }?.let { WrongNote(index, it) },
             tongued = mark == StepMark.TONGUED,
-            faded = mark == StepMark.SHORT && heard != null && heard.silenced && faded(heard.levels),
+            faded = mark == StepMark.SHORT && heard != null && heard.silenced &&
+                Fade.faded(heard.levels, gap = tracker.rules.onsetGapFrames, ratio = run.fadeRatio),
         )
     }
 
     /** The line under the staff taken away: its remark and what went with it. */
     private fun Listening.withoutLine(): Listening = copy(remark = null, wrong = null, tongued = false, faded = false)
-
-    /**
-     * Whether a note that went through [levels] faded away before it stopped: its last [FADE_FRAMES] frames before the
-     * gap fell under [Rules.fadeRatio] of its own level, the median of the frames before them.
-     */
-    private fun faded(levels: List<Float>): Boolean {
-        val gap = tracker.rules.onsetGapFrames
-        val own = levels.dropLast(gap + FADE_FRAMES)
-        if (own.size < FADE_FRAMES) return false
-        val end = levels.dropLast(gap).takeLast(FADE_FRAMES).average()
-        return end < run.fadeRatio * own.sorted()[own.size / 2]
-    }
 
     /**
      * Rule 7: the ended run's one line, the first of missed (another note and nothing together), late and early whose
@@ -817,9 +807,6 @@ class BeatRun(val setup: Setup) {
         /** How deep the stop before a note written joined must fall to be the tongue (as before the beat). */
         const val SLUR_STOP_DROP = 0.25f
 
-        /** The share of its own level a note's last frames fall under when it faded away (as before the beat). */
-        const val FADE_RATIO = 0.85f
-
         /** Beats a line stays when no other remark comes. */
         const val LINE_BEATS = 4
 
@@ -846,9 +833,6 @@ class BeatRun(val setup: Setup) {
          * times it (a frame more now and then); one start 0 to 56. It changes only from recorded sessions.
          */
         const val ONSET_LAG_MS = 25.0
-
-        /** The frames at a note's end the fade is judged on, and the fewest of its own before them to judge against. */
-        private const val FADE_FRAMES = 3
 
         /** Room for the sum of frame lengths to miss an exact click by a rounding error. */
         private const val EPSILON = 1e-6

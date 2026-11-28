@@ -61,7 +61,12 @@ What must not be broken:
   nothing and a waiting tune goes (`FileOpener.forget`). Logged: `flute.file_open type=… bytes=…` (the type one of
   the seven the app is offered for, `none` or `other`: a sender's text is never logged) and `flute.file_refused
   reason=…`, never the name or the address.
-- **Which senders work** (checked on the emulator, Android 17 image, 2026-11-26; the user's phone check is not done):
+- **Which senders work** (checked on the emulator, Android 17 image, 2026-11-26, and on the user's Galaxy A55, 2026-11-28).
+  Android itself has no type for `.musicxml` or `.mxl`: MediaStore stores both as `application/octet-stream`.
+  - Samsung My Files (the user's phone): not offered. Before, it offered a Play Store search for "musicxml". A probe build
+    with a catch-all filter, deleted after, showed why: My Files hands over `content://media/…` (no name) with an
+    empty type (`typ=`, logged `type=other`). Only a `*/*` filter catches that, and it would put the app in every Open
+    with list for every file (photos too), so it is not in the manifest. The credits' 📂 is the way in there.
   - the credits' 📂 Open a tune file: Android's picker → Downloads → the file: read (the provider labels a
     `.musicxml` `application/octet-stream`, which is why the picker offers every type);
   - Chrome, a tune downloaded from the site served as `application/vnd.recordare.musicxml+xml` (GitHub Pages types by

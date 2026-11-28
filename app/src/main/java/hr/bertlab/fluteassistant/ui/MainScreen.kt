@@ -119,6 +119,7 @@ fun MainScreen(
     val metronomeState by metronomeViewModel.state.collectAsStateWithLifecycle()
     val tunerState by tunerViewModel.state.collectAsStateWithLifecycle()
     val notesState by notesViewModel.state.collectAsStateWithLifecycle()
+    val holdState by notesViewModel.hold.collectAsStateWithLifecycle()
     val fluteState by fluteViewModel.state.collectAsStateWithLifecycle()
     val fingersState by fingersViewModel.state.collectAsStateWithLifecycle()
     val themeChoice by themeViewModel.choice.collectAsStateWithLifecycle()
@@ -127,7 +128,7 @@ fun MainScreen(
 
     // The phone stays awake while it sounds or hears a note, and for five minutes after that or after the last touch.
     // Derived, so the frame is drawn again when the answer changes and not on every frame the tuner hears.
-    val busy by remember { derivedStateOf { metronomeState.isPlaying || fluteState.isBusy || tunerState.isBusy } }
+    val busy by remember { derivedStateOf { metronomeState.isPlaying || fluteState.isBusy || tunerState.isBusy || holdState.isBusy } }
     KeepScreenAwake(busy = busy, interactions = interactions)
 
     // One-shot messages (audio unavailable) as a snackbar.
@@ -241,7 +242,7 @@ fun MainScreen(
                     when (selectedTab) {
                         AppTab.METRONOME -> MetronomeScreen(state = metronomeState, viewModel = metronomeViewModel)
                         AppTab.TUNER -> TunerScreen(state = tunerState, viewModel = tunerViewModel)
-                        AppTab.NOTES -> NotesScreen(state = notesState, viewModel = notesViewModel)
+                        AppTab.NOTES -> NotesScreen(state = notesState, hold = holdState, viewModel = notesViewModel)
                         AppTab.FLUTE -> FluteScreen(
                             state = fluteState,
                             viewModel = fluteViewModel,

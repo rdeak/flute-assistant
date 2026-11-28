@@ -37,6 +37,12 @@ interface SettingsStore {
     /** The sticker book: how well each note is known, decoded leniently (see NoteProgress). */
     fun loadNoteProgress(): NoteProgress
     fun saveNoteProgress(progress: NoteProgress)
+    /** The beats Hold's next balloon asks (since 2026-11-28): the length rules allow, 2 until saved, anything else read as 2. */
+    fun loadHoldBeats(): Int
+    fun saveHoldBeats(beats: Int)
+    /** The notes that flew a balloon for a full bar in Hold, kept for good; an entry that is no note of the staff is dropped. */
+    fun loadHoldFlown(): Set<Int>
+    fun saveHoldFlown(notes: Set<Int>)
     /** Stores which book is open, 0 until Songbook.SIZE. */
     fun saveOpenBook(index: Int)
     /** Which book is open, as stored; null when no shelf was ever stored. */

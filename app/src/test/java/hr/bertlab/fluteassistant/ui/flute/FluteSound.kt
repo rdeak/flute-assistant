@@ -173,6 +173,44 @@ object FluteSound {
     }
 
     /**
+     * One long note (2026-11-28, the notes tab's Hold): after 500 ms of the room, [midi] for [ms] at [toneDb], swelling in
+     * over 30 ms and stopping over 10 ms; from [swellAtMs] into it, over [swellMs], it grows [swellDb] louder and
+     * [swellCents] sharper and stays so (a note pushed); over its last [fadeMs] it fades by [fadeDb] (the air running out);
+     * then 600 ms of the room. The room and the breath noise as in [sound], at [roomDb], [rt60] and [floorDb].
+     */
+    fun held(
+        midi: Int,
+        ms: Int,
+        toneDb: Double = -10.0,
+        swellDb: Double = 0.0,
+        swellCents: Double = 0.0,
+        swellAtMs: Int = 0,
+        swellMs: Int = 300,
+        fadeDb: Double = 0.0,
+        fadeMs: Int = 0,
+        roomDb: Double = -10.0,
+        rt60: Double = 0.4,
+        floorDb: Double = -50.0,
+    ): DoubleArray {
+        val start = 500 * rate / 1000
+        val n = ms * rate / 1000
+        val dry = DoubleArray(start + n + 600 * rate / 1000)
+        val amp = 10.0.pow(toneDb / 20.0)
+        var phase = 0.0
+        for (i in 0 until n) {
+            val tMs = i * 1000.0 / rate
+            val swell = ((tMs - swellAtMs) / swellMs).coerceIn(0.0, 1.0)
+            val fade = if (fadeMs > 0) ((tMs - (ms - fadeMs)) / fadeMs).coerceIn(0.0, 1.0) else 0.0
+            val f = NoteMath.midiToFrequency(midi) * 2.0.pow(swell * swellCents / 1200.0)
+            phase += 2 * PI * f / rate
+            val env = min(1.0, i / (0.030 * rate)) * min(1.0, (n - i) / (0.010 * rate))
+            val loudness = 10.0.pow((swell * swellDb - fade * fadeDb) / 20.0)
+            dry[start + i] = amp * env * loudness * timbre(phase) / 1.5
+        }
+        return inRoom(dry, roomDb, rt60, floorDb)
+    }
+
+    /**
      * A flute-ish tone: the fundamental with weaker harmonics, a 30 ms swell, a 10 ms stop,
      * wobbling [wobbleDb] either way at 5 Hz, drifting by [sagCents] and fading by [fadeDb] over
      * its length.

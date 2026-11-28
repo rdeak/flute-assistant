@@ -21,6 +21,7 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
+import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
@@ -38,11 +39,28 @@ fun TunerMode.labelRes(): Int = when (this) {
     TunerMode.TARGET -> R.string.mode_target
 }
 
+/** The words of Hold's one line ([HoldLine]): its own three, the round's cheer, and the advice the tuner and Listen to me use. */
+@StringRes
+fun holdLineRes(line: HoldLine): Int = when (line) {
+    HoldLine.PLAY -> R.string.hold_play
+    HoldLine.BREATHE -> R.string.hold_breathe
+    HoldLine.STEADY -> R.string.hold_steady
+    HoldLine.DONE -> R.string.notes_correct
+    HoldLine.TOO_SHORT -> R.string.advice_hold_longer
+    HoldLine.OUT_OF_AIR -> R.string.advice_out_of_air
+    HoldLine.GENTLER_AIR -> R.string.advice_gentler_air
+    HoldLine.FASTER_AIR -> R.string.advice_faster_air
+    HoldLine.CHECK_FINGERS -> R.string.advice_check_fingers
+    HoldLine.COME_CLOSER -> R.string.advice_come_closer
+    HoldLine.CLEAR_NOTE -> R.string.advice_clear_note
+}
+
 /** The pill's word; the emoji is in the string itself, so the pill draws none of its own. */
 @StringRes
 fun NotesGame.labelRes(): Int = when (this) {
     NotesGame.FIND -> R.string.find_note
     NotesGame.HEAR -> R.string.hear_game
+    NotesGame.HOLD -> R.string.hold_game
 }
 
 /** The animal's name, for a screen reader: the speed is never read as a number. */

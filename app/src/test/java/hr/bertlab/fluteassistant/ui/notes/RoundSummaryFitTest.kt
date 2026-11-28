@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
+import hr.bertlab.fluteassistant.R
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -110,5 +111,19 @@ class RoundSummaryFitTest {
         assertEquals(1, summaryRows((60..64).toSet()))
         assertEquals(2, summaryRows((60..65).toSet()))
         assertEquals(2, summaryRows((60..69).toSet()))
+    }
+
+    /** The headline goes by the share of the round, so Hold's five say as Find's ten do (2026-11-28). */
+    @Test
+    fun `the headline goes by the share of the round`() {
+        assertEquals(R.string.round_amazing, headlineFor(10, 10))
+        assertEquals(R.string.round_amazing, headlineFor(9, 10))
+        assertEquals(R.string.round_amazing, headlineFor(5, 5))
+        assertEquals(R.string.round_great, headlineFor(7, 10))
+        assertEquals(R.string.round_great, headlineFor(4, 5))
+        assertEquals(R.string.round_good, headlineFor(4, 10))
+        assertEquals(R.string.round_good, headlineFor(2, 5))
+        assertEquals(R.string.round_keep_going, headlineFor(3, 10))
+        assertEquals(R.string.round_keep_going, headlineFor(1, 5))
     }
 }

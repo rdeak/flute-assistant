@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
@@ -68,6 +69,21 @@ class SharedPreferencesSettingsStore @Inject constructor(
 
     override fun saveNotesGame(game: NotesGame) = prefs.edit { putString(KEY_NOTES_GAME, game.name) }
 
+    // Read leniently: a number outside the rules' lengths, or a value of another type, is the first length.
+    override fun loadHoldBeats(): Int {
+        val rules = HoldRules()
+        val stored = runCatching { prefs.getInt(KEY_HOLD_BEATS, rules.minBeats) }.getOrDefault(rules.minBeats)
+        return stored.takeIf { it in rules.minBeats..rules.maxBeats } ?: rules.minBeats
+    }
+
+    override fun saveHoldBeats(beats: Int) = prefs.edit { putInt(KEY_HOLD_BEATS, beats) }
+
+    override fun loadHoldFlown(): Set<Int> =
+        prefs.getStringSet(KEY_HOLD_FLOWN, null)?.mapNotNull { it.toIntOrNull() }?.filter { it in StaffNotes.ALL }?.toSet()
+            ?: emptySet()
+
+    override fun saveHoldFlown(notes: Set<Int>) = prefs.edit { putStringSet(KEY_HOLD_FLOWN, notes.map(Int::toString).toSet()) }
+
     // Decoded leniently; decode only reads the set SharedPreferences returns, which must not be
     // touched.
     override fun loadNoteProgress(): NoteProgress =
@@ -109,6 +125,8 @@ class SharedPreferencesSettingsStore @Inject constructor(
         const val KEY_LISTEN_TICK = "listen_tick"
         const val KEY_NOTES_GAME = "notes_game"
         const val KEY_NOTE_PROGRESS = "note_progress"
+        const val KEY_HOLD_BEATS = "hold_beats"
+        const val KEY_HOLD_FLOWN = "hold_flown"
         const val KEY_OPEN_BOOK = "open_book"
         const val KEY_THEME = "theme"
 

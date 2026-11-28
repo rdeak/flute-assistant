@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -24,6 +25,7 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.tuner.FluteFingerings
 import hr.bertlab.fluteassistant.ui.common.FingeringGeometry.Shape
 import hr.bertlab.fluteassistant.ui.common.FingeringGeometry.Spot
+import hr.bertlab.fluteassistant.ui.theme.FluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import kotlin.math.min
 
@@ -108,3 +110,10 @@ private const val OPEN_LINE = 2.5f
 
 /** A tick's corners (the side B flat lever and the trill keys), as a share of its shorter side. */
 private const val CORNER_SHARE = 0.42f
+
+/**
+ * The pressed keys' grey while the right note sounds: halfway from an open key's fill to the muted words, so the fingering
+ * stays readable and quiet by day and at night (`border`, the first grey, was nearly an open key's fill at night: the
+ * final review of 2026-11-18). The tuner's, and Hold's since 2026-11-28.
+ */
+internal fun quietKeys(colors: FluteColors): Color = lerp(colors.raised, colors.mutedText, 0.5f)

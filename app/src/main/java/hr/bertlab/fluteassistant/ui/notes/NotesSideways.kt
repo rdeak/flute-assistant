@@ -67,14 +67,21 @@ import hr.bertlab.fluteassistant.ui.theme.ActionGo
 private val PanelWidth = 124.dp
 
 /**
- * The game pills: 44 dp tall and 8 apart, or 30 and 6 on a short phone. At 360 tall the column is 330 dp
- * inside, and the pills, the ten places (168) and Pick (84) left it 4 dp short at 38: Pick was squeezed and
- * Hear's shadow lay on the places. At 30 there are 6 dp between them, and Hear's 5 dp shadow clears the places.
+ * The game pills: 30 dp tall and 6 apart on every phone since Hold made them three (2026-11-28, the user's "w": three
+ * buttons with their words). Until then two were 44 and 8 apart, or 30 and 6 on a short phone: at 360 tall the column
+ * is 330 dp inside, and two pills, the ten places (168) and Pick (84) left it 4 dp short at 38.
  */
-private val PillHeight = 44.dp
-private val PillHeightShort = 30.dp
-private val PillGap = 8.dp
-private val PillGapShort = 6.dp
+private val PillHeight = 30.dp
+private val PillGap = 6.dp
+
+/**
+ * The round's places in the column: 28 dp and 7 apart, or 23 and 4 under 400 dp tall (since 2026-11-28), where three
+ * pills, the places and Pick must share the 330 dp: Find's and Hear's ten in two columns, Hold's five in one.
+ */
+private val PlaceTall = 28.dp
+private val PlaceShort = 23.dp
+private val PlaceGapTall = 7.dp
+private val PlaceGapShort = 4.dp
 
 /** The streak's slot, as tall as the pill, so the bubble does not move when the first flame comes. */
 private val StreakSlotHeight = 52.dp
@@ -106,25 +113,40 @@ internal fun NotesSideways(
     onChosen: () -> Unit,
     actions: NotesActions,
     modifier: Modifier = Modifier,
+    summary: SummaryOf = state.summary(emptySet()),
+    flown: Set<Int> = emptySet(),
+    hold: HoldUiState? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val short = SidewaysGeometry.isShort(maxHeight.value)
-        val pills: @Composable () -> Unit = { GamePillsSideways(state.game, actions.onSetGame, short) }
+        val place = if (short) PlaceShort else PlaceTall
+        val placeGap = if (short) PlaceGapShort else PlaceGapTall
+        val pills: @Composable () -> Unit = { GamePillsSideways(state.game, actions.onSetGame) }
         when (view) {
-            NotesView.PICKER -> PickerSideways(state, pills, actions.onTogglePracticeNote, actions.onToggleSound, onChosen)
-            NotesView.SUMMARY -> SummarySideways(state, pills, onChoose, actions.onPlayAgain)
-            NotesView.QUESTION -> QuestionSideways(state, pills, onChoose, actions.onNoteTapped, actions.onHearAgain)
+            NotesView.PICKER -> PickerSideways(state, pills, actions.onTogglePracticeNote, actions.onToggleSound, onChosen, flown)
+            NotesView.SUMMARY -> SummarySideways(state, summary, pills, onChoose, actions.onPlayAgain)
+            NotesView.QUESTION -> if (hold != null) {
+                HoldSideways(
+                    hold = hold,
+                    column = {
+                        pills()
+                        BalloonRow(hold.round.flights, hold.round.roundOver, column = true, place = place, gap = placeGap)
+                        SidewaysPickButton(state.practiceNotes, state.progress, onChoose)
+                    },
+                )
+            } else {
+                QuestionSideways(state, pills, onChoose, actions.onNoteTapped, actions.onHearAgain, place, placeGap)
+            }
         }
     }
 }
 
 /**
- * The two games stacked at the top of the column, as the tuner's modes are, the chosen one yellow. The
- * emoji is in each word (`find_note`, `hear_game`), so the button draws the word alone. Lower on a
- * [short] phone, where the column has no more room ([PillHeightShort]).
+ * The three games stacked at the top of the column, as the tuner's modes are, the chosen one yellow. The
+ * emoji is in each word (`find_note`, `hear_game`, `hold_game`), so the button draws the word alone.
  */
 @Composable
-private fun GamePillsSideways(game: NotesGame, onSetGame: (NotesGame) -> Unit, short: Boolean) {
+private fun GamePillsSideways(game: NotesGame, onSetGame: (NotesGame) -> Unit) {
     SidewaysModeChoice(
         entries = NotesGame.entries,
         selected = game,
@@ -132,8 +154,8 @@ private fun GamePillsSideways(game: NotesGame, onSetGame: (NotesGame) -> Unit, s
         groupLabel = stringResource(R.string.notes_game),
         emojiOf = { "" },
         labelResOf = { it.labelRes() },
-        height = if (short) PillHeightShort else PillHeight,
-        gap = if (short) PillGapShort else PillGap,
+        height = PillHeight,
+        gap = PillGap,
     )
 }
 
@@ -149,13 +171,15 @@ private fun QuestionSideways(
     onChoose: () -> Unit,
     onNoteTapped: (Int) -> Unit,
     onHearAgain: () -> Unit,
+    place: Dp,
+    placeGap: Dp,
 ) {
     // The place under the child's finger while they slide, before they let go; the speaker waits for it.
     var placing by remember { mutableStateOf<Int?>(null) }
     SidewaysPage(
         column = {
             pills()
-            RoundProgress(results = state.results, roundOver = state.roundOver, twoColumns = true)
+            RoundProgress(results = state.results, roundOver = state.roundOver, twoColumns = true, place = place, gap = placeGap)
             SidewaysPickButton(state.practiceNotes, state.progress, onChoose)
         },
     ) { page ->
@@ -256,6 +280,7 @@ private fun PickerSideways(
     onTogglePracticeNote: (Int) -> Unit,
     onToggleSound: () -> Unit,
     onChosen: () -> Unit,
+    flown: Set<Int>,
 ) {
     SidewaysPage(
         column = {
@@ -294,6 +319,7 @@ private fun PickerSideways(
                         keyWidth = keyWidth,
                         keyHeight = SidewaysKeyHeight,
                         gap = SidewaysKeyGap,
+                        flown = flown,
                     )
                 }
             }
@@ -315,7 +341,7 @@ private val SidewaysKeyGap = 10.dp
  * close the gaps. Since 2026-11-10 the card holds no row of stars and no tiles, as upright ([RoundSummary]).
  */
 @Composable
-private fun SummarySideways(state: NotesRound, pills: @Composable () -> Unit, onChoose: () -> Unit, onPlayAgain: () -> Unit) {
+private fun SummarySideways(state: NotesRound, summary: SummaryOf, pills: @Composable () -> Unit, onChoose: () -> Unit, onPlayAgain: () -> Unit) {
     SidewaysPage(
         column = {
             pills()
@@ -339,25 +365,25 @@ private fun SummarySideways(state: NotesRound, pills: @Composable () -> Unit, on
                     horizontalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     // A perfect round hops higher, as upright (the sparkles beside it are upright's alone).
-                    Trophy(state, fontSize = fontSizeOf(trophy))
+                    Trophy(summary, fontSize = fontSizeOf(trophy))
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(
-                            if (summaryRows(state.askedThisRound) > 1) SummaryGapTwoRows else SummaryGap,
+                            if (summaryRows(summary.asked) > 1) SummaryGapTwoRows else SummaryGap,
                             Alignment.CenterVertically,
                         ),
                         modifier = Modifier.weight(1f),
                     ) {
                         // Weighted, so it is measured after the keys and its autoSize fits the height they leave.
                         Text(
-                            text = stringResource(headlineFor(state.score)),
+                            text = stringResource(headlineFor(summary.score, summary.of)),
                             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 1.2.em),
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 32.sp),
                             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                         )
-                        SummaryKeys(state, modifier = Modifier.fillMaxWidth())
+                        SummaryKeys(summary, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }

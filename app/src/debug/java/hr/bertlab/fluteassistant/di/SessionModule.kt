@@ -17,6 +17,7 @@ import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.core.log.RecordingLogger
 import hr.bertlab.fluteassistant.debug.session.FileSessionRecorder
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
+import hr.bertlab.fluteassistant.domain.notes.HoldRecorder
 import javax.inject.Singleton
 
 /**
@@ -55,4 +56,8 @@ object SessionModule {
 
     @Provides
     fun provideListenRecorder(recorder: FileSessionRecorder): ListenRecorder = recorder
+
+    /** The notes tab's Hold rounds, kept beside the runs since 2026-11-28. */
+    @Provides
+    fun provideHoldRecorder(recorder: FileSessionRecorder): HoldRecorder = recorder
 }

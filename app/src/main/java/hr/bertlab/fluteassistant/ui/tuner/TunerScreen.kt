@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,7 +54,7 @@ import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.rememberBounce
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
-import hr.bertlab.fluteassistant.ui.theme.FluteColors
+import hr.bertlab.fluteassistant.ui.common.quietKeys
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
@@ -231,12 +230,6 @@ private fun TunerMicrophoneCard(state: TunerUiState, actions: TunerActions, modi
  */
 private val TunerMinHeightLessFingering = 329.dp
 
-/**
- * The pressed keys' grey while the right note sounds: halfway from an open key's fill to the muted words, so the fingering
- * stays readable and quiet by day and at night (`border`, the first grey, was nearly an open key's fill at night: the
- * final review of 2026-11-18).
- */
-private fun quietKeys(colors: FluteColors): Color = lerp(colors.raised, colors.mutedText, 0.5f)
 
 /**
  * The upright card's column: 16 dp between the window and the flute, and the card's free height round the two, not

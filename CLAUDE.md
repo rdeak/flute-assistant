@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Flute Assistant: a single-module Android app (metronome, chromatic tuner, a note reading
-game, a digital flute and a fingering chart) for primary-school children learning the flute. Package and applicationId are `hr.bertlab.fluteassistant`; the
+game with a long-note game, Hold, beside it, a digital flute and a fingering chart) for primary-school children learning the flute. Package and applicationId are `hr.bertlab.fluteassistant`; the
 project folder keeps the old name FluteTempo. Shipped languages: English (default resources) and
 Croatian (`values-hr`).
 
@@ -142,8 +142,10 @@ tab's CLAUDE.md; these rules hold on all of them:
   (`ui/DESIGN.md`), the tuner's picture cards (`ui/tuner/CLAUDE.md`), the flute's ⌒ and ♯♭ keys, its octave pills
   and choosing a step to change (`ui/flute/CLAUDE.md`: never hide the octave figure, work the octave out for the
   child or move the notes over rows; both were withdrawn), the bell in the flute's speed panel that turns Listen to me's
-  tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), and the
-  Fingers tab (`ui/fingers/CLAUDE.md`).
+  tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), the
+  Fingers tab (`ui/fingers/CLAUDE.md`), and Hold, the notes tab's third game (2026-11-28, `ui/notes/CLAUDE.md`: a
+  balloon that grows while the child holds one note on her flute; it listens, only while its balloon is on screen; no
+  balloon ever pops and loudness is never judged).
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
   press on the logo; since stage 2 they hold the app's one way to the web, a button to the website's tunes page,
@@ -173,7 +175,8 @@ Each subsystem's events are listed beside its code: `ui/tuner/CLAUDE.md` (`FA.Tu
 `audio/metronome/CLAUDE.md` (`FA.Metronome`, `FA.Playback`), `ui/flute/DESIGN.md` (`FA.Flute`),
 `ui/notes/DESIGN.md` (`FA.Notes`) and `ui/fingers/CLAUDE.md` (`FA.Fingers`). A debug build also
 keeps every "Your turn" run on the phone (the audio, a per-frame table and the run's log lines
-aligned to it) for replay on the laptop: the `sessions` skill.
+aligned to it), and since 2026-11-28 every Hold round in a `-hold` folder of its own, twenty of each kind, for replay on
+the laptop: the `sessions` skill.
 
 ```sh
 adb logcat -s FA.Tuner FA.Metronome FA.Playback FA.Flute FA.Notes FA.Fingers   # everything structured, debug build

@@ -58,18 +58,19 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   language list and shows the flute tab (`TabRoute.select`), whose shelf takes it (`flute/CLAUDE.md`).
 - **The phone's Back** is the way back the screen itself shows, wherever one is open: OK on the
   notes picker and the flute's speed panel, a tap on the open book on the shelf, Not now on the
-  flute's microphone card, Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
+  flute's microphone card and on the notes tab's Hold card (since 2026-11-28), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
   tempo wheel first. On the tuner the Fingers tab's flute opened, it goes back to the Fingers tab (since 2026-11-18,
   the user's ask; `MainScreen`'s `BackToTab`, composed before the tab so the guide takes Back first) until a tab is
   chosen on the bar or the rail. With
   nothing open it is the phone's and leaves the app. A new panel gets a `BackHandler` and a test
   with `BackKey` (androidTest): `DESIGN.md`, "The phone's Back".
 - `ValueWheel`'s content description stays on the `LazyColumn` node: the tests scroll it by it.
-- `ModeChoice` is shared by the tuner's modes and the notes tab's games: change it for both (the flute's level used
+- `ModeChoice` is shared by the tuner's two modes and the notes tab's three games (Hold since 2026-11-28): change it for both (the flute's level used
   it from 2026-11-16 until the levels went, 2026-11-17).
   `FingeringDiagram` (the fingering chart, its numbers in `FingeringGeometry`: since 2026-11-25 the fifteen touch keys as the
   child's teacher draws them on her sheet, a book's strip on a tube line from 2026-11-24, the whole flute from 2026-11-17) is
-  shared by the tuner, the flute's listening room and the Fingers tab, and `AdviceLine` is the flute's (it also takes
+  shared by the tuner, the flute's listening room, the Fingers tab and the notes tab's Hold (since 2026-11-28, with the
+  tuner's `quietKeys`, now beside it), and `AdviceLine` is the flute's (it also takes
   its "Play B4"; the tuner's one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
   `drawKeyRing`, `SharpFlatPicture`, and the key itself, `ChunkyKey`, with `TapKey`, `SharpFlatKey` and
   `KeyName`) and the staff's signs (`StaffSigns.kt`) are in `ui/common` since 2026-11-17, as the flute's keys and the
@@ -93,7 +94,8 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   elements"). Upright, a tab reads from the top: its choice pills, the line of words saying what to do, the buttons,
   then the card with the content. The tuner: Which?/Tune, its one line, then its card with the window and the flute
   (since the calmer Tune view of 2026-11-18 it has no buttons of its own: the window is Hear and the line opens the
-  guide); the notes tab: Find/Hear, the feedback line, the hero row (flames, the note, Pick), the card with the staff. The one
+  guide); the notes tab: Find/Hear/Hold, the feedback line, the hero row (flames, the note, Pick; Hold's: the fingering and
+  Pick), the card with the staff or Hold's balloon. The one
   exception is the user's own: the flute's listening room keeps its line under the fingering (`flute/CLAUDE.md`). A
   new tab or view follows the order; sideways layouts keep their own.
 - **A tab opens another only through `MainScreen`.** The Fingers tab's flute opens its note in the tuner

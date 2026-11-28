@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.ui.notes
+
+import androidx.compose.ui.geometry.Rect
+
+/**
+ * Where everything of Hold's balloon stands, in dp at scale 1 (spec "The screen, upright" and "A phone on its side"; the
+ * mockups' `gen_balloons.py` drew every number): plain numbers, so the JVM tests pin them. The knot stands [KNOT_RISE]
+ * over the card's foot at any scale, and the picture keeps [TOP_ROOM] over a full balloon. Before a breath the balloon is
+ * [RX0] by [RY0] each way from its middle; every beat adds the same to its scale (one steady speed, however loud), so
+ * after four it is [RX_FULL] each side, 200 x 238.
+ */
+internal object HoldGeometry {
+    const val RX0 = 26f
+    const val RY0 = 31f
+    const val RX_FULL = 100f
+    const val KNOT_RISE = 46f
+    const val TOP_ROOM = 30f
+    const val MAX_SCALE_SIDEWAYS = 1.2f
+
+    /** The fingering's least width beside the balloon on a phone on its side: the tuner's. */
+    const val CHART_LEAST = 205f
+
+    /** Room either side of a full balloon upright, for the heard note's bubble. */
+    const val SIDE_ROOM = 60f
+
+    /** The beats of a full balloon: the longest a balloon asks. */
+    private const val FULL_BEATS = 4
+
+    /** What a beat adds to the balloon's scale. */
+    private const val STEP = (RX_FULL / RX0 - 1f) / FULL_BEATS
+
+    /** On a phone on its side, the card's width right of the balloon: its box's 16, the gap of 16 and the chart at its least. */
+    private const val SIDEWAYS_BESIDE = 16f + 16f + CHART_LEAST
+
+    /** Half the height of a full balloon: 119.2. */
+    val RY_FULL: Float = RY0 * (1f + FULL_BEATS * STEP)
+
+    /** The balloon's scale [beats] full (fractions too): 1 before a breath. */
+    fun scaleAt(beats: Double): Float = 1f + beats.toFloat() * STEP
+
+    /** The half width and half height of a balloon [beats] full (fractions too). */
+    fun radii(beats: Double): Pair<Float, Float> = scaleAt(beats).let { RX0 * it to RY0 * it }
+
+    /** Upright: the picture's scale in a card [width] x [height] inside: 1 at most, less where a full balloon would not fit. */
+    fun uprightScale(width: Float, height: Float): Float =
+        minOf(1f, (height - TOP_ROOM - KNOT_RISE) / (2 * RY_FULL), width / (2 * (RX_FULL + SIDE_ROOM)))
+
+    /** On its side: the least of 1.2, (height - 76) / 238 and (width - 237) / 200, the card's inside [width] x [height]. */
+    fun sidewaysScale(width: Float, height: Float): Float =
+        minOf(MAX_SCALE_SIDEWAYS, (height - TOP_ROOM - KNOT_RISE) / (2 * RY_FULL), (width - SIDEWAYS_BESIDE) / (2 * RX_FULL))
+
+    /** A flown balloon's size in the round's row, as a share of its place: 0.62, 0.8, 1 for two, three, four beats. */
+    fun placeShare(beats: Int): Float = when {
+        beats <= 2 -> 0.62f
+        beats == 3 -> 0.8f
+        else -> 1f
+    }
+
+    /** The ring of a balloon [beats] full in a stage [width] x [height] at [scale], its knot in the middle [KNOT_RISE] over the foot. */
+    fun ring(width: Float, height: Float, scale: Float, beats: Double): Rect {
+        val (rx, ry) = radii(beats)
+        val knot = height - KNOT_RISE
+        return Rect(width / 2 - rx * scale, knot - 2 * ry * scale, width / 2 + rx * scale, knot)
+    }
+}

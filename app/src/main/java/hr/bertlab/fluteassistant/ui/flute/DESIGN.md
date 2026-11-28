@@ -487,7 +487,7 @@ repeat, over "Check your fingers"; no fingering, the fingers were right; "drži 
 is what shows the moment the note is long enough, so the line says how long, since 2026-11-13: it said "Hold it
 longer" before), or, when the note faded away before it stopped, "😮‍💨 Maybe out of air? Big breath first" / "😮‍💨 Možda
 nema zraka? Udahni" (`TunerAdvice.OUT_OF_AIR`, `Listening.faded`: its last frames before the gap had
-fallen under `ListenRun.FADE_RATIO`, 85%, of its own level; fewer than eight frames walked is no guess, nor is a note that went on into another one, still blown; a guess, so
+fallen under `Fade.RATIO` (`domain/listen/Fade`, shared with the notes tab's Hold since 2026-11-28), 85%, of its own level; fewer than eight frames walked is no guess, nor is a note that went on into another one, still blown; a guess, so
 "maybe"; the Croatian is "Udahni" alone, to fit one line upright on a 360 dp phone at 1.3 times the text size: "Your turn: say why", spec `2026-11-13-flute-your-turn-why-lines-design.md`, the user's ask after the child
 "played it right" and was held back; the recordings of 2026-11-12 and 13 had 42 cuts stopped while strong and 3
 faded), and the
@@ -1066,9 +1066,9 @@ microphone on this tab). The engine's `mic.open` / `mic.close` stay under `FA.Tu
 `metronome.start` (owner=RUN, audible: whether it sounds) under `FA.Metronome` (`audio/metronome/CLAUDE.md`). A debug
 build adds `session.open` (path: where this run's session folder is) and `session.error`
 (message: a write failed, the session was dropped, the run went on), from the recorder (the `sessions` skill),
-and inside the session log alone `session.reopened` (frame, rate, source: the microphone opened
-again inside one run, which nothing in the app does today; the audio keeps the first opening's
-rate so the rows still line up with it).
+and inside the session log alone `session.reopened` (frame, samples, rate, source: the microphone opened
+again inside one session, which no run does and a Hold round does when Pick is opened in the middle; the audio keeps
+the first opening's rate so the rows still line up with it, and `samples` says where in it the opening begins).
 
 ## Your turn on the beat
 

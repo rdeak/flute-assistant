@@ -1,6 +1,6 @@
 ---
 name: sessions
-description: Use when a child's "Your turn" run on a debug phone did not do what was expected, when pulling, replaying, sweeping or pinning a recorded session (tools/pull-sessions.sh, SessionReplayTest, BeatReplay, TickTargetTest, session-report.py), or when changing the debug session recorder.
+description: Use when a child's "Your turn" run or Hold round on a debug phone did not do what was expected, when pulling, replaying, sweeping or pinning a recorded session (tools/pull-sessions.sh, SessionReplayTest, BeatReplay, TickTargetTest, HoldReplay, HoldReplayTest, session-report.py), or when changing the debug session recorder.
 ---
 
 # "Your turn" sessions (debug builds only)
@@ -159,3 +159,32 @@ the target is still not met.
 cell: ⬅ ➡ early and late, ? another note, · nothing heard, the other marks as before) and the clicks as ticks over the
 loudness lane, each on the frame it was told before (hover: the click and its clock time). Another note shows as ?,
 not its name (no row carries the note heard; `flute.given` in the log does). An old session's report is unchanged.
+
+## A Hold round (since 2026-11-28)
+
+The notes tab's third game, Hold (`ui/notes/DESIGN.md`, "Hold"), is kept by the same `FileSessionRecorder` (it is the
+view model's `HoldRecorder` as well as Listen to me's `ListenRecorder`): one round a session, from its first listening to
+its end (the round over, a fresh round, the view model cleared), in `sessions/<yyyy-MM-dd_HH-mm-ss>-hold/`
+(`FileSessionRecorder.HOLD_SUFFIX`). The newest `KEEP` (20) are kept of each kind, so rounds never push out runs waiting
+to be pulled. The microphone closed for the picker and opened again goes on in the same session (`session.reopened`, with
+the `frame` and the audio's `samples` where the new opening begins: the replay frames each opening apart from an empty
+window, as the engine does, and only the frames the round heard of it).
+
+- `session.log`: `session.start` with `kind=hold`, the round's `notes` (space-separated), the length it starts at
+  (`stair`), the `seed` of the round's own random and the note on screen before it (`previous`), which draw its notes
+  again, and the room's `floor`; `session.rules` with the tracker's rules and `HoldRules`; then every log line written
+  while it was open (`notes.balloon`, `notes.hold`, ...); one `session.balloon` per balloon let go or dropped (`frame`,
+  `midi`, `beats` asked, `heldMs`, `end`: `BalloonEnd.word`, `retry`, `pushedMs`); `session.end` with `frames` and `flights`
+  (`<midi>:<beats>:first|retry`, comma-joined).
+- `frames.csv`: `frame,ms,f,p,level,minLevel,decision,sounding,onset,midi,beats,phase,heldMs,heard,line,pushed,floor`
+  (`FileSessionRecorder.HOLD_HEADER`): the tracker's answer, then the round after the frame (the balloon's note, the beats
+  it asks, its phase, its clock, another note heard, the line, pushed 1 or 0) and the room's floor.
+- `audio.wav` as for a run.
+
+`tools/pull-sessions.sh` pulls them with the rest. `HoldReplay` (testDebug) reads a round (`HoldSession`), frames its
+audio the engine's way through the real detector, seeds a tracker with the logged floor and runs a `HoldGame` under the
+logged rules and seed, up to the round's last frame (`session.end`'s `frames`: audio after it is not the round's); `report`
+puts the phone's balloons beside the replay's, each with how long it was pushed. `HoldReplayTest` replays every `-hold`
+folder in the repository's `sessions/` against its `session.balloon` lines (it passes with none there). To check the
+pushing numbers on the child's long notes, replay her rounds with `HoldRules().with("pushLevel", ...)` /
+`with("pushCents", ...)` (`HoldReplay.report(session, rules)`) and compare the balloons' `pushedMs`.

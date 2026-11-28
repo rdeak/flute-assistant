@@ -137,7 +137,9 @@ the constants (`MIN_PROBABILITY`, `LOCK_FRAMES`, `LOCK_CENTS`, `SMOOTHING_WINDOW
 `SWITCH_FRAMES`, `NEAR_CENTS`, all in `domain/listen/ListenRules`) are referenced, never copied. The microphone card
 (`ui/common/MicrophonePermissionCard`) and the advice line (`ui/common/AdviceLine`) moved out of
 `TunerScreen` for the same reason; the tuner shows them unchanged. Only the open tab holds the
-microphone, so the tuner and the flute never listen at once.
+microphone, so the tuner, the flute and, since 2026-11-28, the notes tab's Hold (only while its balloon is on screen)
+never listen at once. Hold shows the same card and the same `FingeringDiagram`, and `quietKeys`, the pressed keys' grey,
+moved to `ui/common/FingeringDiagram.kt` for it.
 
 Log events (tag `FA.Tuner`): `mic.open` (source, rate, buffer), `mic.close`, `tuner.permission`,
 `tuner.frame` (verbose: f, p, level, `FrameDecision`), `tuner.summary` every

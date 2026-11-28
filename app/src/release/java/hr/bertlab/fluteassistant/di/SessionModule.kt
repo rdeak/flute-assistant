@@ -13,6 +13,7 @@ import hr.bertlab.fluteassistant.audio.tuner.AudioTap
 import hr.bertlab.fluteassistant.core.log.AndroidLogger
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
+import hr.bertlab.fluteassistant.domain.notes.HoldRecorder
 import javax.inject.Singleton
 
 /**
@@ -33,4 +34,7 @@ object SessionModule {
 
     @Provides
     fun provideListenRecorder(): ListenRecorder = ListenRecorder.None
+
+    @Provides
+    fun provideHoldRecorder(): HoldRecorder = HoldRecorder.None
 }
