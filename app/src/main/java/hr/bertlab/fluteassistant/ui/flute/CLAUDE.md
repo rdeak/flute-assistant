@@ -96,10 +96,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   room each in every time signature, before the row's first mark (`StaffGeometry.stoneX`, `LeadStones` in
   `StaffLeadIn.kt`). The animal steps a stone a click (`Place.stone`, `FluteUiState.animalStone`) and lands on the first
   step on beat one; a stone fades as it leaves it, so the stones ahead are the clicks left. The staff keeps the stone
-  before the animal at its left (`StaffGeometry.leadKept`), so the tune comes a beat closer a click; the stones stand
-  in for a note until a note has been played, so after a rest the tune opens with the animal steps on to the first
-  note and never back. The staff follows a stone though nothing is lit: a step chosen and let go before the run must
-  not hold it (`TuneMarks`' `following`). Nothing says "play"
+  before the animal at its left, so the tune comes a beat closer a click: the running staff's one rule, which the
+  stones had first and the whole tune has since the same evening (`StaffGeometry.runKept`, "the animal keeps the row's
+  second place" below), so after a rest the tune opens with the animal never hops back. The staff follows a stone
+  though nothing is lit: a step chosen and let go before the run must not hold it (`TuneMarks`' `following`). Nothing says "play"
   before beat one: no step is ringed on a stone, and the line says "🪈 Get ready: B4" / "🪈 Pripremi se: h¹"
   (`flute_ready_prompt`). On the last stone 😮‍💨 stands beside the animal (`LeadBreath`; Claude's proposal, in the mockup
   and the design the user approved). The lead-in is the row's start padding, never an item: the slur, beam and animal
@@ -163,9 +163,25 @@ change that part). The songbook is in `SONGBOOK.md`.
   `finally`, so a key held through a turn ends its note. `staffPlace` is created in `TuneAndKeys` (`FluteContent`'s tab itself, beside its three panels), above its writing and
   running branch, so the staff keeps its scroll through a turn, Play and Stop.
 - Text and emoji on the staff are sized in dp, so they stay in the staff at any text size.
-- The running staff keeps the note before the lit one at its left (`StaffLine.anchor`) and scrolls on only
-  as far as the walking animal needs to stay in view (`StaffGeometry.followScroll`). In a run's count-in the stones
-  count as notes for that rule (`StaffGeometry.leadKept`).
+- **While the tune runs the animal keeps the row's second place** (since 2026-11-28; the child: "hard to follow
+  animal, it moves erratic notes in mid tune", and the user's rule: "smooth scroll keeping on screen previous tone and
+  current tone on 2nd place, if previous tone is very long, it should show end with notes number"; `DESIGN.md`, "The
+  animal keeps its place"). In a run and in Play, from the count-in's second stone on, the staff keeps a beat's room
+  before the animal's own place at its left (`StaffGeometry.runKept`) and slides to it on every click, whatever the
+  notes' lengths; the animal and the staff move by one tween in the hop's own time (`walkWithStaff`), so the animal
+  stands still on screen. Where the row cannot scroll the animal walks: the first two stones, and the last notes (a
+  short tune from where its first step stands at its usual place). The beat just played is whole at the first place:
+  past a bar line, a breath or the note's own sign the staff keeps as much more, and the animal stands 5 dp further on
+  for that click (`roomBefore`). A long note sliding out keeps its name, in its pill, and its mark or live bubble in
+  the part of it still in view, up to its last beat's room (`StaffGeometry.stuck`, `RowSlide`; Claude's reading of
+  "show end with notes number"), clear of a bar line through the pill; a note a beat long slides out as it is. A lit
+  head's yellow goes out with its head (`StaffGeometry.litShare`), or a sliver of it stands at the row's edge. A staff
+  the child drags back comes back on the next click. Do not bring back, for the running staff: the note before the lit
+  one as what is kept (`StaffLine.anchor` is the writing staff's alone: it stood the staff still along a long note and
+  then slid a whole note at once while the animal leapt back), a second animation beside the slide (the row's own
+  `animateScrollToItem` spring swayed the animal at every click), or a scroll by the frames between clicks (the beat
+  leads; a steady glide was shown and not picked on 2026-11-04). The writing staff keeps the note before the lit one
+  and scrolls on only for the head a held key grows (`StaffGeometry.followScroll`).
 - Feedback, not stars (the user, 2026-11-14: "it's about giving right feedback how far it's from correct tone and
   cadence"): a note up to `highCents` above the written one is that note blown high (its bubble shows the written
   letter, the arrow beside it); under it a semitone's 50 hold, so an F sharp fingered for G stays wrong.
@@ -290,7 +306,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | The loudness floor, the room under the stage, the advice's words | "The room is not judged", "The room under the stage" |
 | The run that waited (history until 2026-11-27, `ListenRun`): the walk, the length rule, the speed line | "Your turn until 2026-11-27", then the paragraphs it names |
 | The ⌒ key, slurs and ties on the staff and in Play, ✂️ | "Legato" |
-| The running staff, the walking animal, the marks row | "While the tune runs" |
+| The running staff, the walking animal, the marks row | "While the tune runs"; where the animal stands and how the staff slides to it: "The animal keeps its place" (in "Your turn on the beat") |
 | A phone on its side; a tablet | "Sideways", "Tablets" |
 | Choosing a step on the staff, changing or removing it | "Changing a note" |
 | Books and the shelf; a tune from a file waiting on it | `SONGBOOK.md` |
@@ -322,7 +338,11 @@ the cable and never goes into git (the repository is public).
   what both runs held moved to `BeatRunTest` and `BeatPathTest`. The count-in's stones (2026-11-28): `TimetableTest`
   (`leadIn`, a stone a click), `StaffGeometryTest` (where a stone stands, what the staff keeps at its left, the end
   room), `FluteUiStateTest` and `FluteViewModelTest` (no ring on a stone, a click a stone), `FluteScreenTest` and
-  `FluteSidewaysTest` (the stones left, the breath, the tune coming to the animal, the words).
+  `FluteSidewaysTest` (the stones left, the breath, the tune coming to the animal, the words). The animal's place in a
+  run (2026-11-28): `StaffGeometryTest` (the second place on every click of a tune of mixed lengths, what stands
+  between the animal and the beat before, the name that goes along and keeps clear of a bar line) and `FluteScreenTest`
+  (the same on the screen, the last notes walked to the row's end, a whole note's name and star at its end, and frame
+  by frame the animal still while the staff slides).
 - The voice (the recorded flute, 2026-11-28): `FluteSamplesTest`, `SustainedToneSynthTest` (every note at its exact
   pitch as the tuner hears it, speaking at once, in its own colour, on a breath and never like a struck note, held round its loop with no click, the glide) and `ToneRenderLoopTest`
   (`audio/flute`), `ReferenceToneSynthTest` (`audio/tuner`); `FluteSamplesPackagedTest` (the notes in the app, and on

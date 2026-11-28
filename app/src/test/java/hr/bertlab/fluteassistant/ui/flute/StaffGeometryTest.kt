@@ -9,6 +9,9 @@ import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.perform.Timetable
+import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
@@ -20,7 +23,6 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.roundToInt
@@ -105,21 +107,23 @@ class StaffGeometryTest {
     }
 
     /**
-     * The child's report of 2026-11-12: on a whole note after a whole note the animal walked off the staff's right
-     * edge. The staff keeps the note before the lit one at its left ([StaffLine.anchor]); that leaves the lit whole note's
-     * last beat past the row on a phone, so the staff scrolls on by just as much as the animal needs.
+     * The writing staff keeps the note before the lit one at its left ([StaffLine.anchor]); the head a held key grows
+     * can lie past the row then, so the staff scrolls on by just as much as it needs. From 2026-11-13 to 2026-11-28
+     * this kept the walking animal in its row too (the child's report of 2026-11-12: on a whole note after a whole
+     * note the animal walked off the staff's right edge); while the tune runs the animal now keeps the row's second
+     * place ([StaffGeometry.runKept]) and is never past the row.
      */
     @Test
-    fun `the staff scrolls on just enough to keep the walking animal in its row`() {
+    fun `the staff scrolls on just enough to keep a held key's growing head in its row`() {
         val s = RunningStaffScale
         val whole = listOf(StepPart.Length(NoteValue.WHOLE))
         val start = StaffGeometry.slotWidth(NoteValue.WHOLE) + StaffGeometry.BAR_SLOT // the second whole note
         val lastBeat = start + StaffGeometry.beatX(whole, Duration(12))
         val row = 300f
-        val scroll = StaffGeometry.followScroll(anchorStart = 0f, animalX = lastBeat, rowWidth = row, scale = s)
+        val scroll = StaffGeometry.followScroll(anchorStart = 0f, heldX = lastBeat, rowWidth = row, scale = s)
         assertTrue("the last beat is past the row: $scroll", scroll > 0f)
         val middle = (StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP) * s + lastBeat * s - scroll
-        assertEquals("the animal's box ends at the row's end", row, middle + StaffGeometry.CORNER_BUTTON / 2, 0.01f)
+        assertEquals("half the knob's box of room after it, to the row's end", row, middle + StaffGeometry.CORNER_BUTTON / 2, 0.01f)
         assertEquals("its head needs no scroll", 0f, StaffGeometry.followScroll(0f, start + StaffGeometry.beatX(whole, Duration(0)), row, s))
         assertEquals("at rest there is room", 0f, StaffGeometry.followScroll(0f, lastBeat, row, 1f))
     }
@@ -136,16 +140,144 @@ class StaffGeometryTest {
 
     @Test
     fun `through the lead-in the staff keeps the stone before the animal's, so the animal stays at the second place`() {
-        assertEquals(-116f, StaffGeometry.leadKept(0, false, 4)!!, 0.001f)
-        assertEquals(-116f, StaffGeometry.leadKept(1, false, 4)!!, 0.001f)
-        assertEquals(-87f, StaffGeometry.leadKept(2, false, 4)!!, 0.001f)
-        assertEquals(-58f, StaffGeometry.leadKept(3, false, 4)!!, 0.001f)
-        assertEquals("on the first step the last stone's place stays", -29f, StaffGeometry.leadKept(null, true, 4)!!, 0.001f)
-        assertNull("from the second step on, today's rule", StaffGeometry.leadKept(null, false, 4))
-        assertNull("no lead-in, today's rule", StaffGeometry.leadKept(null, true, 0))
-        // From the second stone on, and on the first step, the animal is one beat and a head from what the staff keeps.
-        for (k in 1..3) assertEquals(43.5f, StaffGeometry.stoneX(k, 4) - StaffGeometry.leadKept(k, false, 4)!!, 0.001f)
-        assertEquals(43.5f, StaffGeometry.HEAD_X - StaffGeometry.leadKept(null, true, 4)!!, 0.001f)
+        fun kept(stone: Int) = StaffGeometry.runKept(StaffGeometry.stoneX(stone, 4), 4)
+        assertEquals("the row's start", -116f, kept(0), 0.001f)
+        assertEquals(-116f, kept(1), 0.001f)
+        assertEquals(-87f, kept(2), 0.001f)
+        assertEquals(-58f, kept(3), 0.001f)
+        assertEquals("on the first step the last stone's place stays", -29f, StaffGeometry.runKept(StaffGeometry.HEAD_X, 4), 0.001f)
+        assertEquals("with no lead-in the row starts at its first mark", 0f, StaffGeometry.runKept(StaffGeometry.HEAD_X, 0), 0.001f)
+        // From the second stone on the animal is one beat and a head from what the staff keeps.
+        for (k in 1..3) assertEquals(StaffGeometry.RUN_PLACE, StaffGeometry.stoneX(k, 4) - kept(k), 0.001f)
+        assertEquals(43.5f, StaffGeometry.RUN_PLACE, 0.001f)
+    }
+
+    /**
+     * The child's report of 2026-11-28: mid-tune the animal was hard to follow. The staff kept the note before the lit
+     * one at its left, so it stood still along a long note while the animal walked on and then slid a whole note at
+     * once while the animal leapt back (on this tune 168 dp of a 272 dp row, the animal 129 dp back). Now the staff
+     * keeps a beat's room before the animal's own place, on every click, as it did in the count-in.
+     */
+    @Test
+    fun `while the tune runs the animal keeps the second place whatever the notes' lengths`() {
+        val q = HoldLength.QUARTER
+        val tune = listOf(
+            note(67, q), note(69, q), note(71, HoldLength.HALF), note(72, HoldLength.WHOLE),
+            note(71, q), note(69, q), note(67, HoldLength.EIGHTH), note(69, HoldLength.EIGHTH), note(70, q),
+            note(72, HoldLength.HALF), note(71, HoldLength.HALF), note(69, HoldLength.WHOLE), note(67, HoldLength.WHOLE),
+        )
+        val written = score(tune, time = TimeSignature.FOUR_FOUR)
+        val items = written.line.items
+        val lineMarks = StaffLine.of(written).marks
+        val starts = lineMarks.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) }
+        val timetable = Timetable.of(items, Pulse(80, TimeSignature.FOUR_FOUR))
+        val leadIn = timetable.leadIn
+        var last = -StaffGeometry.leadRoom(leadIn)
+        var clicks = 0
+        val nudged = mutableListOf<Int>()
+        for (click in 1 until 200) {
+            val place = timetable.placeAt(click) ?: break
+            val animal = StaffAnimal(place.index, "🐇", { 0f }, at = place.at, stone = place.stone)
+            val x = animalX(animal, items, lineMarks, starts, leadIn)!!
+            val between = roomBefore(animal, items, lineMarks)
+            val kept = StaffGeometry.runKept(x, leadIn, between)
+            // Past a bar line or a sign it stands 5 dp further on, so the beat before it is whole in the row.
+            if (between > 0f) nudged += click
+            assertEquals("click $click: the animal's place in the row", StaffGeometry.RUN_PLACE + if (between > 0f) 5f else 0f, x - kept, 0.001f)
+            assertEquals("click $click: the beat before starts where the row is cut", kept - 5f, x - StaffGeometry.HEAD_X - between - StaffGeometry.BEAT_WIDTH, if (between > 0f) 0.001f else 5.001f)
+            assertTrue("click $click: the staff never slides back ($last to $kept)", kept >= last)
+            // A click's slide is a beat's room, and what stands between two beats' places: a bar line, a sign, two eighths.
+            assertTrue("click $click: the staff slides ${kept - last}", kept - last <= 2 * StaffGeometry.BEAT_WIDTH + StaffGeometry.BAR_SLOT + 0.001f)
+            last = kept
+            clicks++
+        }
+        assertEquals("the count-in from its second click, and every click of the tune's six bars", 3 + 24, clicks)
+        // The first beat of bars two to six, and the black note on the last beat of bar three (its sign's room).
+        assertEquals(listOf(8, 12, 15, 16, 20, 24), nudged)
+    }
+
+    @Test
+    fun `what stands between the animal and the beat before it`() {
+        // A quarter, a breath, a black quarter, a half, a bar line, a half tied over the next bar line.
+        val written = score(
+            note(60, HoldLength.QUARTER), Breath, note(61, HoldLength.QUARTER), note(62, HoldLength.HALF),
+            note(64, HoldLength.DOTTED_HALF), note(65, HoldLength.HALF),
+            time = TimeSignature.FOUR_FOUR,
+        )
+        val items = written.line.items
+        val lineMarks = StaffLine.of(written).marks
+        fun before(index: Int, sixteenths: Int = 0, stone: Int? = null) =
+            roomBefore(StaffAnimal(index, "🐇", { 0f }, at = Duration(sixteenths), stone = stone), items, lineMarks)
+        assertEquals("the tune's first note", 0f, before(0), 0f)
+        assertEquals("on a stone", 0f, before(0, stone = 2), 0f)
+        assertEquals("a breath and the note's own sign", StaffGeometry.BREATH_SLOT + StaffGeometry.ACCIDENTAL_ROOM, before(2), 0.001f)
+        assertEquals("a note after a note", 0f, before(3), 0f)
+        assertEquals("inside a note the beat before is its own", 0f, before(3, sixteenths = 4), 0f)
+        assertEquals("a bar line", StaffGeometry.BAR_SLOT, before(4), 0.001f)
+        assertEquals("the bar line a tied note crosses", StaffGeometry.BAR_SLOT, before(5, sixteenths = 4), 0.001f)
+    }
+
+    @Test
+    fun `the mark whose room a place lies in`() {
+        val starts = listOf(0f, 29f, 39f, 155f) // a quarter, a bar line, a whole note
+        assertEquals(0, StaffGeometry.markAt(starts, 0f))
+        assertEquals(0, StaffGeometry.markAt(starts, 28.9f))
+        assertEquals(1, StaffGeometry.markAt(starts, 29f))
+        assertEquals(2, StaffGeometry.markAt(starts, 100f))
+        assertEquals("a place in the lead-in is the first mark's", 0, StaffGeometry.markAt(starts, -58f))
+        assertEquals("past the end, the last mark's", 2, StaffGeometry.markAt(starts, 400f))
+    }
+
+    // ---- A long step sliding out at the row's left keeps its name and its mark in view (2026-11-28) ----
+
+    private fun layoutOf(vararg parts: StepPart, sign: Accidental? = null) =
+        StaffGeometry.layout(LineMark.Step(0, parts.toList(), sign = sign))
+
+    @Test
+    fun `a long note's name goes along to its end as the note slides out, and a one-beat note's stays`() {
+        val whole = layoutOf(StepPart.Length(NoteValue.WHOLE))
+        assertEquals("not slid out", 0f, StaffGeometry.stuck(whole, 0f), 0f)
+        assertEquals("still coming", 0f, StaffGeometry.stuck(whole, -40f), 0f)
+        assertEquals("its second beat at the row's first place", 29f, StaffGeometry.stuck(whole, 29f), 0.001f)
+        assertEquals("its last beat there: the name is at its end", 87f, StaffGeometry.stuck(whole, 87f), 0.001f)
+        assertEquals("and goes out with it", 87f, StaffGeometry.stuck(whole, 110f), 0.001f)
+        for (value in listOf(NoteValue.QUARTER, NoteValue.EIGHTH, NoteValue.SIXTEENTH)) {
+            assertEquals("$value", 0f, StaffGeometry.stuck(layoutOf(StepPart.Length(value)), 20f), 0f)
+        }
+        // A signed note: the name's room is a beat's and the sign's, and ends with the note.
+        val signed = layoutOf(StepPart.Length(NoteValue.HALF), sign = Accidental.SHARP)
+        assertEquals(signed.width - StaffGeometry.BEAT_WIDTH - StaffGeometry.ACCIDENTAL_ROOM, StaffGeometry.stuck(signed, 60f), 0.001f)
+    }
+
+    @Test
+    fun `a lit head's yellow goes out with its head, and leaves no sliver at the row's edge`() {
+        val head = StaffGeometry.HEAD_X // a whole note's head, in its first beat's room
+        assertEquals("the note at the second place", 1f, StaffGeometry.litShare(head, -29f), 0f)
+        assertEquals("its second beat: the head at the first place", 1f, StaffGeometry.litShare(head, 0f), 0f)
+        assertEquals("halfway out", 0.5f, StaffGeometry.litShare(head, 21.75f), 0.001f)
+        assertEquals("its third beat: the head has just gone under the row's edge", 0f, StaffGeometry.litShare(head, 29f), 0f)
+        assertEquals(0f, StaffGeometry.litShare(head, 87f), 0f)
+        // There a quarter's or a half's head ends where the row is cut, 5 dp before the first place; the yellow and a
+        // whole note's wider head would not, so neither is drawn then.
+        val cut = StaffGeometry.BEAT_WIDTH - (StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP)
+        assertTrue(head + StaffGeometry.HEAD_RX <= cut + 0.1f)
+        assertTrue(head + StaffGeometry.LIT_RADIUS > cut && head + StaffGeometry.WHOLE_RX > cut)
+    }
+
+    @Test
+    fun `a name that goes along keeps clear of a bar line through its pill`() {
+        // A half tied to a half over a bar line: two beats' room, the bar line's, two beats' room.
+        val tied = layoutOf(StepPart.Length(NoteValue.HALF), LineMark.BarLine, StepPart.Length(NoteValue.HALF))
+        val bar = tied.bars.single()
+        fun middle(slid: Float) = StaffGeometry.stuck(tied, slid) + StaffGeometry.BEAT_WIDTH / 2
+        assertEquals("the second beat, before the bar line", 29f + 14.5f, middle(29f), 0.001f)
+        // The animal on the beat after the bar line: a beat's room before it is 19 dp into the beat before the line.
+        assertEquals("over the bar line the name stands after it, in the next beat's room", bar + StaffGeometry.BAR_SLOT / 2 + 14.5f, middle(39f), 0.001f)
+        assertEquals("the last beat", tied.width - 14.5f, middle(97f), 0.001f)
+        for (slid in 0..120) {
+            val at = middle(slid.toFloat())
+            assertTrue("slid $slid: the name's middle $at, the bar line $bar", kotlin.math.abs(at - bar) >= StaffGeometry.HEAD_X - 0.001f)
+        }
     }
 
     @Test

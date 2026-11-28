@@ -4,8 +4,8 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import android.graphics.Paint
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -32,6 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -80,6 +83,7 @@ import androidx.compose.ui.zIndex
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.StaffLine
+import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.engrave.indexOfStep
 import hr.bertlab.fluteassistant.domain.flute.HeardAsOne
 import hr.bertlab.fluteassistant.domain.flute.Listening
@@ -117,6 +121,10 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.Nunito
 import hr.bertlab.fluteassistant.ui.theme.Sun
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The staff with its names and marks under it ([StaffGeometry.TOTAL_HEIGHT]) at rest: always the same, so nothing below it moves when notes come. */
@@ -175,6 +183,9 @@ internal const val REST_SLEEP_TAG = "staff_rest_sleep"
 /** A step's name pill, for the tests to count and measure. */
 internal const val NAME_PILL_TAG = "staff_name_pill"
 
+/** The name in a step's pill (its room, a beat's), for the tests to see where it stands in a long pill. */
+internal const val NAME_TAG = "staff_name"
+
 /**
  * Draws [block] in the staff's own dp, at rest, with the staff drawn at [scale] and [room] over it: the staff stands
  * that much lower in its box, which is that much taller, so the released numbers hold for everything on it.
@@ -232,11 +243,14 @@ internal data class StaffInk(
  * round its pill, and the one at [heldIndex], still growing under a finger, a soft yellow band across
  * its room, covering its notes and its names together. Everything is drawn [scale] times its
  * resting size (the geometry is one table in dp, so the running staff is one multiplication).
- * The staff follows the newest step and the lit one, keeping the last note before the lit one in
- * view ([StaffLine.anchor]: the note just played stays on the staff with what it earned, and the lit
- * step is the second thing in view), and on from there by as much as the walking [animal] needs to
- * stay in view ([StaffGeometry.followScroll]: a whole note's last beat after a whole note would be
- * past a phone's edge); the child can drag it back to look. The row's place is
+ * While the child writes, the staff follows the newest step and the lit one, keeping the last note before the lit one
+ * in view ([StaffLine.anchor]: that note stays on the staff, and the lit step is the second thing in view), and on from
+ * there by as much as the head a held key grows needs to stay in view ([StaffGeometry.followScroll]). While the tune
+ * runs (since 2026-11-28, the child: "hard to follow animal, it moves erratic notes in mid tune") the [animal] keeps the
+ * row's second place and the staff slides to it on every click, in one motion with its hop ([StaffGeometry.runKept],
+ * [walkWithStaff]): the beat just played stays at the first place with what it earned, and a long note sliding out
+ * keeps its name and its mark in the part of it still in view ([StaffGeometry.stuck]); where the row ends the animal
+ * walks on over the last notes. The child can drag the staff back to look, and the next click brings it back. The row's place is
  * [listState], which a caller that draws the staff in more than one place (a phone on its side
  * lays Play and a run out differently) keeps above them, so the staff does not scroll in again
  * from its start each time it moves.
@@ -246,7 +260,7 @@ internal data class StaffInk(
  * a step passes its index.
  * [leadIn] (since 2026-11-28): the stones of the lead-in a run and Play count in over, a beat's room each before the
  * tune's first mark, which the [animal] steps over through the count-in while the staff keeps the stone before it at
- * its left ([StaffGeometry.leadKept]); none while the child writes.
+ * its left (the running staff's one rule, [StaffGeometry.runKept]); none while the child writes.
  */
 @Composable
 fun TuneStaff(
@@ -465,30 +479,30 @@ private fun TuneMarks(
     val places = remember(lineMarks, itemStarts) { stepPlaces(lineMarks, itemStarts) }
     val beamPlaces = remember(tune, places, beams) { beamPlaces(beams, tune, places) }
     val stemTops = remember(beamPlaces) { stemTops(beamPlaces) }
-    // The last note before the lit step (so the note just played stays in view with its mark and
-    // the lit step comes second), else the lit step, else the staff's end (a bar line, once a bar is full).
+    // The writing staff's place: the last note before the lit step (so the note just written or sounding stays in view
+    // and the lit step comes second), else the lit step, else the staff's end (a bar line, once a bar is full).
     val anchor = StaffLine.anchor(lineMarks, tune, litIndex)
-    // In a run's lead-in (since 2026-11-28) the stones count as notes for that rule: while the animal is on a stone, or
-    // on a step with no note before it (the tune's first, and the note after a rest the tune opens with), the staff
-    // keeps the stone before it at its left, a place before the row's first mark, so nothing is lit and yet the staff
-    // follows, and the animal never hops back as the child begins to play.
-    val lit = lineMarks.indexOfStep(litIndex)
-    val kept = StaffGeometry.leadKept(animal?.stone, noNoteBefore = lit >= 0 && anchor == lit, leadIn)
-    val target = if (kept != null) 0 else anchor
-    // What the staff keeps at its left, in dp at rest from the row's first mark: that mark's start, or the stone's room.
-    val anchorStart = kept ?: starts[target]
     var rowWidth by remember { mutableFloatStateOf(0f) }
-    // Where the walking animal stands along the row, and how far on the staff scrolls for it to stay in the row:
-    // 0 while it is in view, so its hops inside the row scroll nothing (a staff the child dragged back stays until
-    // the next note, as before).
-    val animalX = animal?.let { animalX(it, tune, lineMarks, starts, leadIn) }
-    // With no animal, the head a held key grows: a long tie run's growing end stays in view (the final review of 2026-11-25).
-    val followed = animalX ?: heldX(heldIndex, tune, lineMarks, starts)
-    val follow = followed?.takeIf { rowWidth > 0f }?.let { StaffGeometry.followScroll(anchorStart, it, rowWidth, s) } ?: 0f
+    // Where the walking animal stands along the row, on the pixels the row lays its marks on ([itemStarts]).
+    val animalX = animal?.let { animalX(it, tune, lineMarks, itemStarts, leadIn) }
+    // While the tune runs (since 2026-11-28, the child: "hard to follow animal, it moves erratic notes in mid tune") the
+    // staff keeps a beat's room before the animal's own place, on every click: the animal stands at the row's second
+    // place and the tune comes to it, over the stones of the count-in and on through the tune, whatever the notes'
+    // lengths. Until then it kept the note before the lit one, as the writing staff still does: it stood still along a
+    // long note while the animal walked on, then slid a whole note at once while the animal leapt back.
+    val kept = if (animal != null && animalX != null) StaffGeometry.runKept(animalX, leadIn, roomBefore(animal, tune, lineMarks)) else null
+    val target = if (kept != null) StaffGeometry.markAt(itemStarts, kept) else anchor
+    // What the staff keeps at the start of its first place, in dp at rest from [target]'s start: nothing of the mark
+    // the writing staff keeps, and as much of the mark a running staff's place lies in as comes before that place.
+    val into = if (kept != null) kept - itemStarts[target] else 0f
+    // With no animal, the head a held key grows: a long tie run's growing end stays in view (the final review of
+    // 2026-11-25), the staff scrolling on by as much as it needs; a hop of its inside the row scrolls nothing.
+    val follow = heldX(heldIndex, tune, lineMarks, starts)?.takeIf { animal == null && rowWidth > 0f }
+        ?.let { StaffGeometry.followScroll(starts[target], it, rowWidth, s) } ?: 0f
     // The lead-in is start padding (no item's index moves for it), so the row scrolls it away to stand where it stood:
     // past [target]'s start by the lead-in's room, less what is kept of it, and on by the follow. With no lead-in, the follow.
     val lead = StaffGeometry.leadRoom(leadIn)
-    val scroll = (anchorStart - starts[target] + lead) * s + follow
+    val scroll = (into + lead) * s + follow
     // A running row's end room with a lead-in, which lets the row scroll the lead-in out whole. It depends on the row's
     // measured width, which a staff made anew (a turn of the phone) learns a frame late: the scroll is asked for again
     // when it changes, or a short tune's row would stand where it could not yet scroll to. Nothing without a lead-in.
@@ -502,22 +516,29 @@ private fun TuneMarks(
     // before Listen to me held the staff at the tune's end through the whole count-in).
     val following = litIndex != null || kept != null
     val letGo = remember { LetGoPlace() }
-    LaunchedEffect(target, lineMarks, scroll, selectedIndex, leadEnd) {
-        if (selectedIndex != null) {
-            letGo.chosen = true
-            return@LaunchedEffect
-        }
-        if (letGo.chosen) {
-            letGo.chosen = false
-            if (!following) {
-                letGo.tune = tune
-                return@LaunchedEffect
+    // Where the animal is drawn along the row: on its way to [animalX] while it hops; not a number with no animal.
+    val walk = remember { mutableFloatStateOf(Float.NaN) }
+    val pxPerDp = s * density.density
+    LaunchedEffect(target, lineMarks, scroll, selectedIndex, leadEnd, animalX) {
+        val holds = letGo.holds(selectedIndex, following, tune)
+        val offset = with(density) { scroll.dp.roundToPx() }
+        when {
+            animalX != null -> {
+                // How far the row is from where it is asked to stand, on the pixels it lays its marks on.
+                val now = itemStarts.getOrNull(listState.firstVisibleItemIndex)?.let { (it * pxPerDp).roundToInt() + listState.firstVisibleItemScrollOffset }
+                val slide = now?.let { (itemStarts[target] * pxPerDp).roundToInt() + offset - it }
+                walkWithStaff(listState, walk, to = animalX, follows = !holds, slide = slide, land = { listState.scrollToItem(target, offset) }) {
+                    listState.animateScrollToItem(target, offset)
+                }
+            }
+            else -> {
+                walk.floatValue = Float.NaN
+                if (!holds) listState.animateScrollToItem(target, offset)
             }
         }
-        if (letGo.tune == tune && !following) return@LaunchedEffect
-        letGo.tune = null
-        listState.animateScrollToItem(target, with(density) { scroll.dp.roundToPx() })
     }
+    // While the tune runs a long step sliding out at the row's left keeps its name and its mark in view.
+    val rowSlide = remember(listState, lead, animal != null) { if (animal != null) RowSlide(listState, lead) else null }
     // The row starts a little before the first step, so a ring round it is never cut off; after the key signature's room.
     Box(
         Modifier
@@ -536,7 +557,7 @@ private fun TuneMarks(
                 end = if (leadIn > 0) leadEnd.dp else (StaffGeometry.endPadding(running = animal != null) * s).dp,
             ),
         ) {
-            items(lineMarks) { mark ->
+            itemsIndexed(lineMarks) { at, mark ->
                 when (mark) {
                     is LineMark.Step -> {
                         // A mark draws a tie run as one note (since 2026-11-25): it is lit, chosen, held and marked for
@@ -557,6 +578,8 @@ private fun TuneMarks(
                             chosen = mark.index == selectedIndex,
                             onTap = onStepTap?.let { tap -> { tap(mark.index) } },
                             stemTops = stemTops[mark.index] ?: emptyMap(),
+                            rowSlide = rowSlide,
+                            at = at,
                         )
                     }
                     is LineMark.Breath -> BreathMark(
@@ -572,8 +595,77 @@ private fun TuneMarks(
         SlurLayer(tune, staffLine.slurs, places, itemStarts, listState, joinWaiting, ink, selectedIndex)
         BeamLayer(beamPlaces, itemStarts, listState, ink)
         // The stones of a run's lead-in, under the animal that steps over them; the breath on the last of them.
-        if (leadIn > 0) LeadStones(leadIn, at = animal?.stone ?: leadIn, starts, listState)
-        if (animal != null && animalX != null) WalkingAnimal(animal, animalX, starts, listState, breath = leadIn > 0 && animal.stone == leadIn - 1)
+        if (leadIn > 0) LeadStones(leadIn, at = animal?.stone ?: leadIn, itemStarts, listState)
+        if (animal != null && animalX != null) {
+            WalkingAnimal(animal, { walk.floatValue.takeUnless(Float::isNaN) ?: animalX }, itemStarts, listState, breath = leadIn > 0 && animal.stone == leadIn - 1)
+        }
+    }
+}
+
+/**
+ * One motion for a click of the running tune (since 2026-11-28): the animal goes on along the row to its new place
+ * [to] ([walk] is where it is drawn, in dp at rest from the row's first mark) and the row scrolls on by [slide] px,
+ * both by one tween in the hop's own time ([FLASH_DURATION_MS], so the animal lands as its hop ends). While the row
+ * can scroll, the two are the same distance, and the animal stays where it is on screen while the staff slides under
+ * it: until then the animal slid by a tween and the row by its own spring, and the animal swayed at every click. Where
+ * the row cannot scroll (its start, through the first two stones; its end, over the last notes) the animal walks.
+ * Then the row is put where it was asked to stand ([land]), which moves nothing when the slide was whole.
+ *
+ * With no place to walk from (the animal has just come, [walk] is not a number), no [slide] to count (the row has laid
+ * nothing out that the marks know) or one of more than two rows' widths (a run begun on a staff scrolled far along a
+ * long tune), the animal stands on its place at once and the row goes there its own way ([far]). While the staff does
+ * not follow ([follows] false: it stays where the child has it) only the animal moves. A finger on the row takes it
+ * from the slide: the animal still walks to its place, and the staff comes back on the next click.
+ */
+private suspend fun walkWithStaff(
+    listState: LazyListState,
+    walk: MutableFloatState,
+    to: Float,
+    follows: Boolean,
+    slide: Int?,
+    land: suspend () -> Unit,
+    far: suspend () -> Unit,
+) {
+    val from = walk.floatValue
+    val row = listState.layoutInfo.viewportSize.width
+    if (from.isNaN() || (follows && (slide == null || abs(slide) > 2 * row))) {
+        walk.floatValue = to
+        if (follows) far()
+        return
+    }
+    val hop = tween<Float>(FLASH_DURATION_MS, easing = FastOutSlowInEasing)
+    val by = if (follows && slide != null) slide else 0
+    try {
+        listState.scroll {
+            var slid = 0f
+            animate(0f, 1f, animationSpec = hop) { part, _ ->
+                walk.floatValue = from + (to - from) * part
+                if (by != 0) slid += scrollBy(by * part - slid)
+            }
+        }
+    } catch (taken: CancellationException) {
+        currentCoroutineContext().ensureActive() // replaced by the next click's: that one goes on from where this got to
+        animate(walk.floatValue, to, animationSpec = hop) { place, _ -> walk.floatValue = place }
+        return
+    }
+    if (follows) land()
+}
+
+/**
+ * The running row as one of its steps reads it, to keep its name and its mark in view while it slides out at the row's
+ * left ([StaffGeometry.stuck]): the row's own layout, and its lead-in's room [lead] in dp at rest, which is start
+ * padding the row has scrolled away. Read where the step is drawn, never where it is composed, so a scroll moves the
+ * name and recomposes nothing.
+ */
+@Stable
+internal class RowSlide(private val listState: LazyListState, private val lead: Float) {
+    /**
+     * How far the start of the row's item [at] has slid out past the start of the row's first place, in dp at rest
+     * with [px] pixels to one (negative while it has not); nothing for an item the row has not laid out.
+     */
+    fun slid(at: Int, px: Float): Float {
+        val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == at } ?: return 0f
+        return -item.offset / px - lead
     }
 }
 
@@ -584,6 +676,28 @@ private fun TuneMarks(
 private class LetGoPlace {
     var chosen = false
     var tune: List<LineItem>? = null
+
+    /**
+     * Whether the staff stays where the child has it, asked each time its place is: while a step is chosen
+     * ([selectedIndex]), and once it is let go until [tune] changes or the staff is [following] something (a lit step,
+     * the running animal).
+     */
+    fun holds(selectedIndex: Int?, following: Boolean, tune: List<LineItem>): Boolean {
+        if (selectedIndex != null) {
+            chosen = true
+            return true
+        }
+        if (chosen) {
+            chosen = false
+            if (!following) {
+                this.tune = tune
+                return true
+            }
+        }
+        if (this.tune == tune && !following) return true
+        this.tune = null
+        return false
+    }
 }
 
 /**
@@ -614,13 +728,39 @@ internal fun animalX(animal: StaffAnimal, tune: List<LineItem>, lineMarks: List<
 }
 
 /**
+ * The room of what stands between [animal]'s place and the beat's room before it, in dp at rest, for the staff to keep
+ * the beat before whole in view ([StaffGeometry.runKept]): with the animal on a head, the bar line and the breath
+ * before it and the step's own sign; none inside a note, where the beat before is the note's own, and none on a stone.
+ */
+internal fun roomBefore(animal: StaffAnimal, tune: List<LineItem>, lineMarks: List<LineMark>): Float {
+    if (animal.stone != null || tune.getOrNull(animal.index) == null) return 0f
+    val (index, at) = HeardAsOne.placeOf(tune, animal.index, animal.at)
+    val step = lineMarks.indexOfStep(index)
+    if (step < 0) return 0f
+    val mark = lineMarks[step] as LineMark.Step
+    var left = at
+    for ((piece, part) in mark.parts.withIndex()) {
+        if (part !is StepPart.Length) continue
+        if (left == Duration.ZERO) {
+            if (piece > 0) return if (mark.parts[piece - 1] == LineMark.BarLine) BAR_SLOT else 0f
+            val marksBefore = lineMarks.subList(0, step).takeLastWhile { it !is LineMark.Step }
+            return StaffGeometry.signRoom(mark) + marksBefore.fold(0f) { room, before -> room + StaffGeometry.markWidth(before) }
+        }
+        if (left < part.length.duration) return 0f
+        left -= part.length.duration
+    }
+    return 0f
+}
+
+/**
  * The knob's animal while the tune runs, walking the staff at the knob's height
  * ([StaffGeometry.animalY]: [StaffGeometry.ANIMAL_Y], or higher over a staff drawn smaller) over the step it stands for (the user's pick of the evening of
  * 2026-11-04, "A": like the metronome's beat bubbles, never two hops in one place): over the
  * step's head when the step begins, then on each click over that beat's place
- * ([StaffGeometry.beatX]), so a half note is two places and a whole note four; it slides to each
- * new place as it hops ([FLASH_DURATION_MS], the hop's own fall, so it lands as the hop ends),
- * across bar lines and breaths too, in Play and in Your turn alike. It is
+ * ([StaffGeometry.beatX]), so a half note is two places and a whole note four, across bar lines and breaths too, in
+ * Play and in Your turn alike. [place] is where it is drawn along the row, on its way to each new place as it hops
+ * ([walkWithStaff]: the staff slides with it, so since 2026-11-28 it stands still on screen, at the row's second
+ * place, while the staff can scroll, and walks only where the row begins and ends). It is
  * one layer over the row, placed from the row's own layout at every frame, so it moves with the
  * staff's scrolling and never recomposes for it; the row's edges clip it, so a staff dragged back
  * hides it rather than sliding it over the knob. Facing right, sized in dp like the staff's other
@@ -628,12 +768,8 @@ internal fun animalX(animal: StaffAnimal, tune: List<LineItem>, lineMarks: List<
  * breath's face stands beside it ([LeadBreath]): it moves along with the animal and does not hop.
  */
 @Composable
-private fun WalkingAnimal(animal: StaffAnimal, target: Float, starts: List<Float>, listState: LazyListState, breath: Boolean = false) {
+private fun WalkingAnimal(animal: StaffAnimal, place: () -> Float, starts: List<Float>, listState: LazyListState, breath: Boolean = false) {
     val s = LocalStaffScale.current
-    val x = remember { Animatable(target) }
-    LaunchedEffect(target) {
-        x.animateTo(target, tween(FLASH_DURATION_MS, easing = FastOutSlowInEasing))
-    }
     val box = StaffGeometry.CORNER_BUTTON.dp // the knob's own box, so the animal's middle is the knob's
     Box(
         contentAlignment = Alignment.Center,
@@ -647,7 +783,7 @@ private fun WalkingAnimal(animal: StaffAnimal, target: Float, starts: List<Float
                 .align(Alignment.TopStart)
                 .size(box)
                 .offset {
-                    val middle = rowPx(listState, starts, x.value, s) ?: return@offset IntOffset(-box.roundToPx() * 4, 0)
+                    val middle = rowPx(listState, starts, place(), s) ?: return@offset IntOffset(-box.roundToPx() * 4, 0)
                     IntOffset((middle - box.toPx() / 2).roundToInt(), (StaffGeometry.animalY(s).dp - box / 2).roundToPx())
                 }
                 .testTag(WALKING_ANIMAL_TAG),
@@ -702,6 +838,8 @@ private fun StaffStep(
     chosen: Boolean = false,
     onTap: (() -> Unit)? = null,
     stemTops: Map<Int, Float> = emptyMap(),
+    rowSlide: RowSlide? = null,
+    at: Int = 0,
 ) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
@@ -737,13 +875,23 @@ private fun StaffStep(
                 if (onTap != null) Modifier.pointerInput(Unit) { detectTapGestures(onTap = { currentOnTap?.invoke() }) } else Modifier,
             )
             .drawBehind {
+                // Read where the step is drawn, and only by the lit one: a scroll draws that one step again, no other.
+                val slid = if (lit && rowSlide != null) rowSlide.slid(at, s * density) else 0f
                 atStaff(s, room) {
-                    drawStep(item, step, layout, lit, growing, ink, stemTops)
+                    drawStep(item, step, layout, lit, growing, ink, stemTops, slid)
                 }
             },
     ) {
-        NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room) * s).dp))
-        MarkRow(mark, heard, heardNow, pitch, instead = instead, modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room) * s).dp))
+        // On a running staff the name and the mark go along with the part of a long step still in view; a step a beat
+        // long has nowhere to go, and gets no layer.
+        val along: Modifier = rowSlide?.takeIf { layout.width > StaffGeometry.BEAT_WIDTH + layout.signRoom }?.let { row ->
+            Modifier.graphicsLayer { translationX = StaffGeometry.stuck(layout, row.slid(at, s * density)) * s * density }
+        } ?: Modifier
+        NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room) * s).dp), along)
+        MarkRow(
+            mark, heard, heardNow, pitch, instead = instead,
+            modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room) * s).dp).then(along),
+        )
     }
 }
 
@@ -754,16 +902,20 @@ private fun StaffStep(
  * for a rest; each bar line the step crosses drawn through the pill. Until then a pill per piece, tied under them.
  */
 @Composable
-private fun NameRow(item: LineItem, lit: Boolean, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier) {
+private fun NameRow(item: LineItem, lit: Boolean, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier, along: Modifier = Modifier) {
     val s = LocalStaffScale.current
     Box(modifier = modifier.height((StaffGeometry.PILL_HEIGHT * s).dp)) {
-        NamePill(item, layout, lit, Modifier.padding(start = (StaffGeometry.PILL_GAP / 2 * s).dp))
+        NamePill(item, layout, lit, Modifier.padding(start = (StaffGeometry.PILL_GAP / 2 * s).dp), along)
     }
 }
 
-/** A step's one pill: the note's name in its letter's colour, or 💤 on grey for a rest, and the bar lines it crosses. */
+/**
+ * A step's one pill: the note's name in its letter's colour, or 💤 on grey for a rest, and the bar lines it crosses.
+ * [along] moves the name inside the pill: on a running staff it goes along with the part of a long pill still in view
+ * ([StaffGeometry.stuck], since 2026-11-28).
+ */
 @Composable
-private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, lit: Boolean, modifier: Modifier = Modifier) {
+private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, lit: Boolean, modifier: Modifier = Modifier, along: Modifier = Modifier) {
     val s = LocalStaffScale.current
     val colors = FluteTheme.colors
     val shape = RoundedCornerShape((StaffGeometry.PILL_RADIUS * s).dp)
@@ -786,7 +938,8 @@ private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, lit: Bool
         // The name stands in the first beat's room, under the head; a longer pill runs on after it.
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
+            modifier = along
+                .testTag(NAME_TAG)
                 .width(((StaffGeometry.BEAT_WIDTH + layout.signRoom - StaffGeometry.PILL_GAP) * s).dp)
                 .fillMaxHeight()
                 .padding(horizontal = OutlineWidth), // inside the outline, so the octave figure never meets it

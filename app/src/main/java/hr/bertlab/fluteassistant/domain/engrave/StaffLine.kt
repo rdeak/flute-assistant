@@ -129,12 +129,12 @@ class StaffLine(val marks: List<LineMark>, val beams: List<Beam>, val slurs: Lis
         }
 
         /**
-         * Which of [marks] (a score's, its line [items]) the staff scrolls to its left edge while step [litIndex] sounds,
-         * is the animal's in Your turn or is held: the last note before it, so the note the child just played stays on the staff with
-         * what it earned (its star, or the note heard for it) and the lit step is the second thing in view (the user,
-         * 2026-11-04); the lit step itself when no note comes before it; the line's end when nothing is lit. Rests, breaths
-         * and bar lines between the two stay in view with them, as a rest between them would otherwise hide the star of
-         * the note before it.
+         * Which of [marks] (a score's, its line [items]) the writing staff scrolls to its left edge while step [litIndex]
+         * is held or sounds under a key: the last note before it, so that note stays on the staff and the lit step is
+         * the second thing in view (the user, 2026-11-04, then of a run: the note just played with what it earned); the
+         * lit step itself when no note comes before it; the line's end when nothing is lit. Rests, breaths and bar lines
+         * between the two stay in view with them. Until 2026-11-28 it was the running staff's rule too: since then the
+         * animal keeps the row's second place and the staff comes to it by the beat (`StaffGeometry.runKept`, in `ui/flute`).
          */
         fun anchor(marks: List<LineMark>, items: List<LineItem>, litIndex: Int?): Int {
             val lit = marks.indexOfStep(litIndex)

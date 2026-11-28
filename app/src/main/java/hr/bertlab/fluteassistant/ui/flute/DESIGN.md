@@ -785,7 +785,9 @@ at every new note (`Bars.anchor`, below), so in a long tune the staff moves unde
 each note and the animal steps on along a long note; and since 2026-11-13 on from there by just enough to keep the
 animal's box in the row (`StaffGeometry.followScroll`, keyed on that amount, so hops inside the row scroll nothing):
 on a whole note after a whole note its last beat lay past a phone's edge (the child's report of 2026-11-12), in Play and
-Your turn alike, and the note before then slides partly out. Under the names a marks row
+Your turn alike, and the note before then slides partly out. Since 2026-11-28 none of that is the running staff's:
+the animal keeps the row's second place and the staff slides to it on every click ("The animal keeps its place", under
+"Your turn on the beat"); the note before the lit one and the follow are the writing staff's alone. Under the names a marks row
 (`StaffGeometry.MARKS_TOP`, 26 dp, in the first beat's room so it stands under the head and the
 name; the staff grew 16 dp for it) holds, per step, the ⭐ it earned (`STAR_EMOJI`, faint at
 `RETRY_STAR_ALPHA` after a retry, both the notes game's) or the heard note's bubble (`HeardBubble`:
@@ -802,9 +804,11 @@ played tone (success or fail) should be visible, that makes current tone as 2nd 
 that the lit step itself stood at the left edge and the mark just earned scrolled straight out.
 Rests, breaths and bar lines between the two stay in view with them (a rest between them would
 otherwise hide the star again), the lit step itself is the anchor when no note comes before it,
-and the end of the line when nothing is lit; the same rule holds in Play and under a held key,
+and the end of the line when nothing is lit; the same rule held in Play and holds under a held key,
 where the list's end clamps the scroll as before. In a run's count-in (since 2026-11-28) the stones before the tune
-count as notes for the rule, and a running row has the end room to scroll them out ("The count-in's stones"). `FluteScreenTest` checks a mid-tune lit note
+count as notes, and a running row has the end room to scroll them out ("The count-in's stones"); since that evening
+the running staff keeps a beat's room before the animal instead, which for a quarter note is the note just played
+("The animal keeps its place"). `FluteScreenTest` checks a mid-tune lit note
 with the note before it wholly on screen and the one before that not.
 
 The songbook (since 2026-11-04: six tunes, each with its own speed and beat, and the book button and
@@ -1234,11 +1238,12 @@ box (`stoneTop`), over the staff's lines. `Timetable.placeAt` answers a stone fo
 view model does what it did, and from the run's start the animal stands on the first stone: the first click hops it on
 the spot, each later one a stone on, and beat one onto the first step. A stone fades in the hop's own time as the
 animal leaves it and stays gone (every stone behind the animal, so a dropped click leaves none), so the stones ahead
-are the clicks left. The staff follows by its own rule with the stones standing in for notes
-(`StaffGeometry.leadKept`): nothing scrolls on the first two stones, then the stone before the animal is kept at the
-left, and on a step with no note before it (the tune's first, and the first note after a rest the tune opens with) the
-last stone's room still is, so the row slides one beat a click and the animal stays at the second place while the tune
-comes to it; once a note has come before the animal's step it is `StaffLine.anchor` as before. Nothing is
+are the clicks left. The staff follows with the stones standing in for notes: nothing scrolls on the first two
+stones, then the stone before the animal is kept at the left, and on the tune's first step the last stone's room still
+is, so the row slides one beat a click and the animal stays at the second place while the tune comes to it. (As built
+that morning this was a rule of the lead-in alone, `StaffGeometry.leadKept`, and once a note had come before the
+animal's step the staff went back to `StaffLine.anchor`; the same evening the whole run took the stones' rule,
+`StaffGeometry.runKept`, "The animal keeps its place" below.) Nothing is
 ringed on a stone (`FluteUiState.litIndex`), the line says "🪈 Get ready: B4" / "🪈 Pripremi se: h¹"
 (`flute_ready_prompt`, in `flute_play_prompt`'s place), and on the last stone the breath's face, the breath key's own
 😮‍💨, stands up and to the right of the animal (`LeadBreath`: 16 dp at rest, its middle 20.5 right of and 12 above the
@@ -1288,6 +1293,83 @@ breath whole, the staff dragged back and brought back by the next note, the word
 and `FluteSidewaysTest` (the last stone on every phone on its side, the animal at the row's second place and the
 breath inside the card, through a turn and back). A screen test's count-in state with no place of its own is drawn on
 the first stone (`Ticked.kt`).
+
+**The animal keeps its place.** Since the evening of 2026-11-28. The day the stones went in, the user: "child has
+complained that after latest changes it is hard to follow animal, it moves erratic notes in mid tune and she can't
+follow, it should have smooth scroll keeping on screen previous tone and current tone on 2nd place, if previous tone is
+very long, it should show end with notes number". Through the count-in the animal stood at the row's second place and
+the tune came to it a beat a click; from the tune's second note the staff went back to the rule of 2026-11-04, the note
+before the lit one at its left. That rule was made for a run that waited for the child, where the staff moved when she
+played. On the beat it moves by the clock, and measured on a tune of quarters, a half, a whole, two eighths and halves
+(the running staff, a 272 dp row): along a long note the staff stood and the animal walked on 39 dp a click, then the
+staff slid a whole note at once (0, 39, 52, 77, 91 and 168 dp on one click or another) while the animal leapt back (39
+dp, and 129 dp after a whole note), so its place on screen ran from 65 to 245 dp. Besides, the animal slid to its place
+by a tween while the row scrolled by `animateScrollToItem`'s own spring, so even where both went the same way the
+animal swayed against the staff at every click.
+
+What it is. One rule for the running staff, in a run and in Play, from the first stone to the last note: the staff
+keeps a beat's room before the animal's own place at the start of its first place (`StaffGeometry.runKept`: the
+animal's place less `RUN_PLACE`, 43.5 dp at rest, never before the row's start). The animal therefore stands at the
+second place on every click and the staff slides to it: a beat's room a click, and what lies between two beats' places
+(a bar line's 10 dp, a sign's, two eighths' two rooms). The stones' rule of the morning is this rule before the tune's
+first mark, and `leadKept` went. Where the row cannot scroll the animal walks: from the first stone to the second, and
+over the last notes, where the row stops at its end with the tune's end in view as before (a tune that fits the row
+from where its first step stands at its usual place). The staff never follows by the frames: a click moves it, as it
+moves the animal.
+
+One motion (`walkWithStaff`). On a click the animal's place along the row and the row's scroll go by one tween, in the
+hop's own time (`FLASH_DURATION_MS`, `FastOutSlowInEasing`, the animal's slide of before), driven from one frame
+callback inside the row's own `scroll {}`: while the row can scroll the two are the same distance, and the animal does
+not move on screen. Then the row is put where it was asked to stand (`scrollToItem`), which moves nothing when the
+slide was whole and mends a slide begun from a stale layout (a staff made anew by a turn). The distance is counted on
+the pixels the row lays its marks on (`itemStarts`; the animal and the stones stand on them too since, so nothing
+drifts a pixel a step). A click that comes before the last slide ended (Play's sixteenths) goes on from where that
+got to. A slide of more than two rows' widths (a run begun on a staff scrolled far along a long tune) is left to
+`animateScrollToItem`, and the animal stands on its place at once, as it does when it first comes. A finger on the
+row takes the row from the slide: the animal still walks to its place, and the next click brings the staff back (a
+dragged staff stayed until the next note before).
+
+The beat before, whole. The user's rule of 2026-11-04 stands ("last played tone (success or fail) should be visible"),
+and the first build of this cut it: a bar line between the note just played and the animal's note put that note 10 dp
+further left, 5 of them under the row's edge (`FluteScreenTest`'s test of 2026-11-04 caught it, on the first beat of
+a bar). The row shows 5 dp before its first place (`NOTES_START` less `NOTES_CLIP`); past a bar line, a breath or the
+note's own sign the staff keeps as much more as that does not cover (`roomBefore`, `runKept`'s `between`), and the
+animal stands that little further on for the one click: 5 dp past a bar line. Weighed and left: the animal exactly
+still with the note before cut at every bar line; the animal a whole bar line's room further on (twice the nudge, and
+in 2/4 on every other click); the animal 5 dp further right always, which shows a sliver of the pill and the star of
+the note before the last on every other beat.
+
+A long note's end. Of a note longer than a beat only the last beat's room is left at the first place, and its head,
+its name and its mark are under its first beat, out of the row: on the third beat of a whole note the child would see
+no name and no live bubble for the note she is holding, and after it not what it earned. The name in the pill and the
+marks row's cell go along with the part of the step still in view (`StaffGeometry.stuck`, read from the row's layout
+where the step is drawn, `RowSlide`, so a scroll recomposes nothing): they stand at the row's first place while the
+step slides out under them, reach the step's last beat's room and go out with it. Where the name would stand on a bar
+line through its pill (a tied note, on the click past the line) it stands in the beat's room after it. A step a beat
+long has nowhere to go and slides out as it is. The head does not go along: a head is where the note begins. This is
+Claude's reading of "it should show end with notes number" (the name in the pill, c², with what the note earned); the
+user had not seen it when this was written. Only on a running staff: the writing staff's names stay under their heads.
+The lit head's yellow goes out with its head (`StaffGeometry.litShare`, read by the lit step alone where it is drawn):
+the yellow is wider than a head, and the first pictures showed 5 dp of it standing at the row's edge beside the time
+figures on the third beat of every long note, with a dp of a whole note's wider head in it; from half a beat's room out
+neither is drawn.
+
+Not done, by choice: a steady glide between clicks. It needs a place by the frames or a timer between the clicks, which
+went on 2026-11-28 ("do not bring back a place by the frames"), and a glide was one of the three moving mockups of
+2026-11-04 (B) that the user did not pick; a slide a click is what the count-in already did, and what the child could
+follow there.
+
+Tests: `StaffGeometryTest` (the tune above click by click: the animal's place, the beat before at the row's edge, the
+staff never back and never more than two beats and a bar line a click; `roomBefore`; `markAt`; a name that goes along,
+to the note's end, clear of a bar line) and `FluteScreenTest` (the same tune on the screen, the last notes walked to
+the row's end with the animal whole in the row, a whole note's name and star at the first place and then at its end,
+a tune that opens with a rest; and frame by frame with the test clock held, the animal still on screen while the staff
+slides a beat's room over many frames, and going its 5 dp on past a bar line without a step back). Run on the JVM and
+on the emulator, where the pictures of 25 moments were looked at (a whole note beat by beat, the note after it, a tie
+over a bar line, eighths, a black note, Croatian at night, a phone on its side, the row's end; a throwaway `RunShots`
+class, as the count-in's gate pictures were made). The emulator's first run taught the tests one thing: a row composes
+the next step ahead of time on a phone without placing it, so a test that picks a step's name by where it stands must
+ask for placed nodes. In real motion and with sound it was not judged when this was written: that is the child's phone.
 
 **The run's time, and when a click is heard** (the spec's "The clock"). The run's time is its frames' lengths added up
 (`PitchFrame.hopMs`), never a clock, as the old run's was, so the app, the synthetic tests and a replayed session hear a

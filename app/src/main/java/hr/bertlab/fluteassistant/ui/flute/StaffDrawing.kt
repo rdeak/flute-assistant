@@ -47,7 +47,8 @@ import hr.bertlab.fluteassistant.ui.theme.Sun
 /**
  * Draws one step where [layout] puts its pieces, in dp: the band and the rings first, so no piece's ring covers another
  * piece's head. The pieces in [stemTops] (their ordinals among the step's lengths, since 2026-11-25) are joined to their
- * neighbours by a beam (`BeamLayer`): each draws its stem up to the y given and no flag.
+ * neighbours by a beam (`BeamLayer`): each draws its stem up to the y given and no flag. [slid]: on a running staff, how
+ * far the step's start has slid out at the row's left, for a lit head's yellow to go with it ([StaffGeometry.litShare]).
  */
 internal fun DrawScope.drawStep(
     item: LineItem,
@@ -57,6 +58,7 @@ internal fun DrawScope.drawStep(
     growing: Boolean,
     ink: StaffInk,
     stemTops: Map<Int, Float> = emptyMap(),
+    slid: Float = 0f,
 ) {
     if (growing) {
         drawRoundRect(
@@ -73,16 +75,19 @@ internal fun DrawScope.drawStep(
     when (item) {
         is Sounding -> {
             val position = item.pitch.place // a black note on its letter's place
-            if (lit) pieces.forEach { (cx, _) -> drawCircle(Sun, StaffGeometry.LIT_RADIUS, Offset(cx, yOf(position))) }
+            if (lit) pieces.forEach { (cx, _) -> drawCircle(Sun, StaffGeometry.LIT_RADIUS, Offset(cx, yOf(position)), alpha = StaffGeometry.litShare(cx, slid)) }
             pieces.forEachIndexed { at, (cx, length) ->
+                // A lit head that has slid out with its yellow is not drawn: a whole note's is wider than the others
+                // and stood a dp inside the row's edge, and a dotted half's dot beside it.
+                if (lit && StaffGeometry.litShare(cx, slid) == 0f) return@forEachIndexed
                 drawNote(cx, item.midi, position, length, ink, signed = at == 0 && sign != null, lit = lit, stemTop = stemTops[at])
             }
             drawTies(layout.heads, yOf(position), ink.line)
             if (sign != null) drawStaffSymbol(ink, symbolOf(sign), layout.heads.first() - StaffGeometry.SIGN_X, yOf(position), StaffGeometry.SIGN_SHARE)
         }
         is Silence -> {
-            if (lit) pieces.forEach { (cx, length) -> drawCircle(Sun, StaffGeometry.REST_LIT_RADIUS, Offset(cx, StaffGeometry.restLitY(length))) }
-            pieces.forEach { (cx, length) -> drawRest(cx, length, ink, lit) }
+            if (lit) pieces.forEach { (cx, length) -> drawCircle(Sun, StaffGeometry.REST_LIT_RADIUS, Offset(cx, StaffGeometry.restLitY(length)), alpha = StaffGeometry.litShare(cx, slid)) }
+            pieces.forEach { (cx, length) -> if (!lit || StaffGeometry.litShare(cx, slid) > 0f) drawRest(cx, length, ink, lit) }
         }
         Breath -> Unit
     }

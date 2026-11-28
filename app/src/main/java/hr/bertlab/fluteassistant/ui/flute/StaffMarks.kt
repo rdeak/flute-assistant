@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,9 @@ import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
 // The marks' row under the names: what a step earned in "Your turn", the note heard instead, and the bubble while the
 // phone listens.
+
+/** A step's room in the marks' row, a beat's, for the tests to see where what it earned stands. */
+internal const val MARK_ROW_TAG = "staff_mark_row"
 
 /**
  * The picture a mark is drawn with; a retry's star is the first try's, drawn faint ([RETRY_STAR_ALPHA]). Another note and
@@ -96,7 +100,7 @@ internal fun MarkRow(
     val s = LocalStaffScale.current
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.size((StaffGeometry.BEAT_WIDTH * s).dp, (StaffGeometry.MARKS_HEIGHT * s).dp),
+        modifier = modifier.size((StaffGeometry.BEAT_WIDTH * s).dp, (StaffGeometry.MARKS_HEIGHT * s).dp).testTag(MARK_ROW_TAG),
     ) {
         when {
             heardNow != null -> {

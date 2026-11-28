@@ -60,6 +60,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -81,8 +82,11 @@ import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.perform.Place
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
@@ -1597,11 +1601,14 @@ class FluteScreenTest {
         assertNear("a stone on", first + (StaffGeometry.BEAT_WIDTH * RunningStaffScale).dp, animalMiddle())
     }
 
-    /** Where the animal's middle stands from the row's left edge, [beats] beat's rooms after the first place. */
-    private fun assertTheAnimalIsAtPlace(what: String, tune: String, beats: Int) {
+    /**
+     * Where the animal's middle stands from the row's left edge, [beats] beat's rooms after the first place, and [past]
+     * dp at rest more (the 5 dp it stands further on past a bar line or a sign, so the beat before is whole in the row).
+     */
+    private fun assertTheAnimalIsAtPlace(what: String, tune: String, beats: Int, past: Float = 0f) {
         val row = compose.onNodeWithContentDescription(tune).getUnclippedBoundsInRoot()
         val first = (StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X) * RunningStaffScale
-        assertNear(what, row.left + (first + beats * StaffGeometry.BEAT_WIDTH * RunningStaffScale).dp, animalMiddle())
+        assertNear(what, row.left + (first + (beats * StaffGeometry.BEAT_WIDTH + past) * RunningStaffScale).dp, animalMiddle())
     }
 
     /**
@@ -1646,9 +1653,9 @@ class FluteScreenTest {
     }
 
     /**
-     * A tune that opens with a rest: the stones stand in for a note until a note has been played, so on its first note
-     * the animal steps on from the rest and never back (the final review of 2026-11-28: it hopped back a place just as
-     * the child began to play).
+     * A tune that opens with a rest: on its first note the animal never hops back (the final review of 2026-11-28: it
+     * hopped back a place just as the child began to play). It keeps the second place while the row can still slide
+     * (here until the first step stands at its usual place) and walks on over what is left.
      */
     @Test
     fun a_tune_that_opens_with_a_rest_never_hops_the_animal_back_on_its_first_note() {
@@ -1662,7 +1669,150 @@ class FluteScreenTest {
         state.value = at(null)
         assertTheAnimalIsAtPlace("beat one, on the rest: it stays", "Your tune, 2 notes", beats = 1)
         state.value = at(null, index = 1)
-        assertTheAnimalIsAtPlace("the first note: a step on", "Your tune, 2 notes", beats = 2)
+        assertTheAnimalIsAtPlace("the first note: it stays, the row slid its last beat", "Your tune, 2 notes", beats = 1)
+        state.value = at(null, index = 2)
+        assertTheAnimalIsAtPlace("the last note, where the row ends: a step on", "Your tune, 2 notes", beats = 2)
+    }
+
+    // ---- While the tune runs the animal keeps the second place (2026-11-28, the child: "hard to follow animal") ----
+
+    /** Quarters, a half, a whole, eighths, a black note and halves, then quarters enough that the row never ends under them. */
+    private val mixedTune = listOf(
+        note(67, HoldLength.QUARTER), note(69, HoldLength.QUARTER), note(71, HoldLength.HALF), note(72, HoldLength.WHOLE),
+        note(71, HoldLength.QUARTER), note(69, HoldLength.QUARTER), note(67, HoldLength.EIGHTH), note(69, HoldLength.EIGHTH), note(70, HoldLength.QUARTER),
+        note(72, HoldLength.HALF), note(71, HoldLength.HALF),
+    ) + List(24) { note(if (it % 2 == 0) 60 else 62, HoldLength.QUARTER) }
+
+    /** A run of [tune] in 4/4 as the view model shows it on click [click]: the animal where the tick put it, the ring with it. */
+    private fun onClick(tune: List<LineItem>, click: Int): FluteUiState {
+        val written = score(tune)
+        val timetable = Timetable.of(written.line.items, Pulse(80))
+        val place = timetable.placeAt(click)!!
+        return FluteUiState(
+            score = written, listening = onBeat(place.index, countIn = place.stone != null), beatPlace = place, beatLead = timetable.leadIn,
+        )
+    }
+
+    /**
+     * The child's report of 2026-11-28: mid-tune the animal walked on along a long note while the staff stood, then
+     * leapt back while the staff slid a whole note at once. From the second click of the count-in to the row's end it
+     * now stands at one place, the row's second, and the staff slides to it on every click.
+     */
+    @Test
+    fun mid_tune_the_animal_keeps_the_second_place_whatever_the_notes_lengths() {
+        show(onClick(mixedTune, 0))
+        assertTheAnimalIsAtPlace("the first stone", "Your tune, 35 notes", beats = 0)
+        // The count-in's other three clicks and the five bars of mixed lengths. On a bar's first beat (but the tune's
+        // first) and on the black note, the fourth beat of bar three, it stands 5 dp further on: past the bar line or
+        // the sign, so the beat before is still whole in the row.
+        for (click in 1 until 4 + 20) {
+            state.value = onClick(mixedTune, click)
+            val beat = click - 4
+            val past = if ((beat > 0 && beat % 4 == 0) || beat == 11) 5f else 0f
+            assertTheAnimalIsAtPlace("click $click", "Your tune, 35 notes", beats = 1, past = past)
+        }
+    }
+
+    /**
+     * One motion (`walkWithStaff`): while the staff slides to the animal on a click, frame by frame, the animal does not
+     * move on screen. Until 2026-11-28 it slid by a tween and the row by `animateScrollToItem`'s spring, and it swayed
+     * against the staff at every click. Past a bar line it goes its 5 dp on, and never back on the way.
+     */
+    @Test
+    fun while_the_staff_slides_the_animal_stands_still_on_screen() {
+        fun whole() = compose.onNodeWithContentDescription("C5, 4 beats").getUnclippedBoundsInRoot().left
+        val beat = (StaffGeometry.BEAT_WIDTH * RunningStaffScale).dp
+        show(onClick(mixedTune, 4 + 2)) // the half note's first beat; the whole note after it is in view
+        val still = animalMiddle()
+        var staff = whole()
+        val from = staff
+        compose.mainClock.autoAdvance = false
+        state.value = onClick(mixedTune, 4 + 3)
+        var frames = 0
+        repeat(40) {
+            compose.mainClock.advanceTimeByFrame()
+            assertNear("frame $it: the animal", still, animalMiddle(), slack = 0.6f)
+            val now = whole()
+            assertTrue("frame $it: the staff slides one way ($staff to $now)", now <= staff + 0.2.dp)
+            if (now < staff - 0.2.dp) frames++
+            staff = now
+        }
+        assertNear("the staff slid a beat's room", from - beat, staff)
+        assertTrue("over many frames, not at once: $frames", frames >= 8)
+        // The next click is the whole note's, past the bar line: the animal goes 5 dp on while the staff slides.
+        state.value = onClick(mixedTune, 4 + 4)
+        var animal = animalMiddle()
+        repeat(40) {
+            compose.mainClock.advanceTimeByFrame()
+            val now = animalMiddle()
+            assertTrue("frame $it: the animal goes on, never back ($animal to $now)", now >= animal - 0.2.dp)
+            animal = now
+        }
+        compose.mainClock.autoAdvance = true
+        assertNear("5 dp past the bar line", still + (5 * RunningStaffScale).dp, animal)
+    }
+
+    /** The row stops at its end: the animal walks on over the last notes, and never past the row. */
+    @Test
+    fun over_the_last_notes_the_animal_walks_on_to_the_rows_end() {
+        val tune = List(24) { note(if (it % 2 == 0) 60 else 62, HoldLength.QUARTER) }
+        show(onClick(tune, 4 + 13))
+        assertTheAnimalIsAtPlace("mid-tune", "Your tune, 24 notes", beats = 1)
+        val row = compose.onNodeWithContentDescription("Your tune, 24 notes").getUnclippedBoundsInRoot()
+        var last = animalMiddle()
+        for (click in 4 + 14 until 4 + 24) {
+            state.value = onClick(tune, click)
+            val now = animalMiddle()
+            // Back by no more than the 5 dp it stood further on past a bar line (6.7 dp on the running staff).
+            assertTrue("click $click: the animal does not go back ($last to $now)", now >= last - 7.dp)
+            last = now
+        }
+        assertTrue("on the last note it has walked on from the second place", last > row.left + row.width / 2)
+        val head = (StaffGeometry.ANIMAL_SIZE * RunningStaffScale / 2).dp
+        assertTrue("and stands whole inside the row: $last of ${row.right}", last + head <= row.right)
+    }
+
+    /**
+     * The leftmost node tagged [tag] that the row has placed: by place and not by order, as the row lays out a step in
+     * its start padding after the ones in view, and on a phone it also composes the next step ahead of time without
+     * placing it (the emulator, 2026-11-28: that one has no bounds).
+     */
+    private fun leftmost(tag: String): DpRect {
+        val nodes = compose.onAllNodesWithTag(tag, useUnmergedTree = true)
+        val at = nodes.fetchSemanticsNodes().withIndex().filter { it.value.layoutInfo.isPlaced }.minBy { it.value.positionInRoot.x }.index
+        return nodes[at].getUnclippedBoundsInRoot()
+    }
+
+    private fun nameOf(step: Int) = if (step == 0) leftmost(NAME_TAG) else compose.onAllNodesWithTag(NAME_TAG, useUnmergedTree = true)[step].getUnclippedBoundsInRoot()
+
+    /**
+     * The user, 2026-11-28: "if previous tone is very long, it should show end with notes number". A whole note just
+     * played has only its last beat's room left at the row's first place: its name stands there, in its pill, and what
+     * it earned under it; a note a beat long slides out as it is.
+     */
+    @Test
+    fun a_long_note_just_played_shows_its_end_with_its_name_and_what_it_earned() {
+        val tune = listOf(note(72, HoldLength.WHOLE)) + List(24) { note(if (it % 2 == 0) 60 else 62, HoldLength.QUARTER) }
+        val firstPlace = ((StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X) * RunningStaffScale).dp
+        show(onClick(tune, 4).copy(marks = mapOf(0 to StepMark.FIRST_TRY)))
+        val row = compose.onNodeWithContentDescription("Your tune, 25 notes").getUnclippedBoundsInRoot()
+        fun middle(bounds: DpRect) = (bounds.left + bounds.right) / 2
+        fun star() = leftmost(MARK_ROW_TAG)
+        assertNear("beat one: the name under the head, under the animal", animalMiddle(), middle(nameOf(0)))
+        // Its second, third and fourth beat: the name stays at the row's first place while the note slides out under it.
+        for (click in 5..7) {
+            state.value = onClick(tune, click).copy(marks = mapOf(0 to StepMark.FIRST_TRY))
+            assertNear("click $click: the whole note's name at the row's first place", row.left + firstPlace, middle(nameOf(0)))
+            assertNear("click $click: its star under the name", middle(nameOf(0)), middle(star()))
+        }
+        // The next note's first beat, past the bar line: the whole note's last beat's room is what is left of it.
+        state.value = onClick(tune, 8).copy(marks = mapOf(0 to StepMark.FIRST_TRY))
+        val pill = leftmost(NAME_PILL_TAG)
+        assertTrue("the name is at its pill's end and inside it", nameOf(0).right <= pill.right + 0.5.dp && pill.right - nameOf(0).right < 3.dp)
+        assertNear("its last beat's room is whole at the row's left edge, the bar line after it", row.left + (StaffGeometry.HEAD_X * RunningStaffScale).dp, middle(nameOf(0)))
+        assertNear("its star still under the name", middle(nameOf(0)), middle(star()))
+        assertTrue("and the name's room is all inside the row", nameOf(0).left >= row.left - 0.5.dp)
+        assertTrue("the pill is the whole note's, four beats long", pill.width > (3 * StaffGeometry.BEAT_WIDTH * RunningStaffScale).dp)
     }
 
     @Test

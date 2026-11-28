@@ -487,14 +487,79 @@ internal object StaffGeometry {
 
     /**
      * How far past the mark the staff keeps at its left ([anchorStart], dp at rest from the row's first mark) the
-     * row must scroll, in dp on screen, for the walking animal over [animalX] (the same measure) to stand inside a
-     * row [rowWidth] dp wide drawn at [scale], its whole box ([CORNER_BUTTON]) in view; 0 when it is in view already.
-     * A whole note's last beat after a whole note lies past a phone's edge: the staff follows by just that much, and
-     * the note before stays as far in view as it can.
+     * row must scroll, in dp on screen, for the head a held key grows at [heldX] (the same measure) to stand inside a
+     * row [rowWidth] dp wide drawn at [scale], with half the knob's box ([CORNER_BUTTON]) of room after it; 0 when it
+     * is in view already. The writing staff's alone since 2026-11-28: while the tune runs the animal has its own place
+     * in the row ([runKept]). (From 2026-11-13 it kept the walking animal in the row: a whole note's last beat after a
+     * whole note lay past a phone's edge.)
      */
-    fun followScroll(anchorStart: Float, animalX: Float, rowWidth: Float, scale: Float): Float {
-        val middle = (NOTES_START - NOTES_CLIP) * scale + (animalX - anchorStart) * scale
+    fun followScroll(anchorStart: Float, heldX: Float, rowWidth: Float, scale: Float): Float {
+        val middle = (NOTES_START - NOTES_CLIP) * scale + (heldX - anchorStart) * scale
         return maxOf(0f, middle + CORNER_BUTTON / 2 - rowWidth)
+    }
+
+    // ---- While the tune runs (since 2026-11-28): the animal keeps the row's second place and the staff comes to it ----
+
+    /**
+     * What the staff keeps at the start of its first place while the tune runs, in a run and in Play, in dp at rest
+     * from the row's first mark: a beat's room before the animal's own place ([animalX], the same measure; negative on
+     * a stone of a lead-in of [leadIn]), so the animal stands at the second place ([RUN_PLACE]) on every click and the
+     * staff slides to it: a quarter note just played is whole at the first place with what it earned, and of a longer
+     * one its last beat's room (its name and its mark go along to it, [stuck]). Never before the row's start: on the
+     * first stone, or the first note with no lead-in, the animal is at the first place and steps to the second. The
+     * row stops at its end, and there the animal walks on over the last notes.
+     *
+     * [between]: the room of what stands between the animal's place and the beat's room before it (a bar line, a
+     * breath, the note's own sign). The row shows [NOTES_START] - [NOTES_CLIP] before its first place, which takes the
+     * first 5 dp of it; by what is over the staff keeps that much more, so the beat before is still whole in the row
+     * (the user's rule of 2026-11-04, "last played tone (success or fail) should be visible") and the animal stands
+     * that little further on for the click: 5 dp past a bar line.
+     *
+     * Since 2026-11-28, the child's report ("hard to follow animal, it moves erratic notes in mid tune") and the user's
+     * rule ("smooth scroll keeping on screen previous tone and current tone on 2nd place, if previous tone is very
+     * long, it should show end"). Until then the staff kept the note before the lit one (`StaffLine.anchor`, still the
+     * writing staff's): it stood still along a long note while the animal walked on, then slid a whole note at once
+     * while the animal leapt back. The count-in's stones had this rule from the start (`leadKept`, now this).
+     */
+    fun runKept(animalX: Float, leadIn: Int, between: Float = 0f): Float =
+        maxOf(-leadRoom(leadIn), animalX - RUN_PLACE - maxOf(0f, between - (NOTES_START - NOTES_CLIP)))
+
+    /**
+     * How much of its yellow a lit head keeps on a running staff, 0 to 1, with its middle at [headX] in a step whose
+     * start has [slid] out past the start of the row's first place (both in dp at rest): all of it while the middle is
+     * in the first place or after, less as it slides on, none half a beat's room out, where the head itself has just
+     * gone under the row's edge. The yellow is wider than the head ([LIT_RADIUS]): left whole, 5 dp of it stood at the
+     * row's edge beside the time figures for a beat, on the third beat of every long note (the emulator's pictures of
+     * 2026-11-28). At none the lit head is not drawn either (`drawStep`): a whole note's head is a dp wider than the
+     * row's cut allows.
+     */
+    fun litShare(headX: Float, slid: Float): Float = ((headX - slid) / HEAD_X + 1f).coerceIn(0f, 1f)
+
+    /**
+     * Which mark's room [x] lies in, in dp at rest from the row's first mark ([starts]: where each mark starts, one
+     * more than the marks): the first mark's for a place in the lead-in before it, the last's past the row's end.
+     */
+    fun markAt(starts: List<Float>, x: Float): Int = starts.indexOfLast { it <= x }.coerceIn(0, maxOf(0, starts.size - 2))
+
+    /**
+     * How far right of their own place a step's name and its mark stand, in dp at rest, when the step's start has
+     * [slid] that far out past the start of the row's first place (0 or less: it has not): they go along, so a long
+     * note that is sliding out shows its name, and what it earned, in the part of it still in view, up to its last
+     * beat's room (the user, 2026-11-28: "if previous tone is very long, it should show end with notes number"), and
+     * then go out with it. A step a beat long has nowhere to go, and slides out as it is. The name keeps half a beat's
+     * room ([HEAD_X]) clear of a bar line through its pill: where it would stand on one it stands in the beat's room
+     * after it.
+     */
+    fun stuck(layout: StepLayout, slid: Float): Float {
+        val room = BEAT_WIDTH + layout.signRoom
+        val most = layout.width - room
+        if (slid <= 0f || most <= 0f) return 0f
+        var x = minOf(slid, most)
+        for (bar in layout.bars) {
+            val after = bar + BAR_SLOT / 2 + HEAD_X - room / 2 // the name in the beat's room after the bar line
+            if (x + room / 2 > bar - HEAD_X && x < after) x = after
+        }
+        return minOf(x, most)
     }
 
     // ---- The lead-in of a run on the beat (since 2026-11-28): a stone a click before the tune ----
@@ -526,22 +591,6 @@ internal object StaffGeometry {
     fun stoneTop(scale: Float): Float = animalY(scale) + (ANIMAL_SIZE / 2 + STONE_GAP) * scale
 
     /**
-     * What the staff keeps at its left while the animal is in a lead-in of [leadIn] stones, in dp at rest from the row's
-     * first mark (negative: a stone's room): the stones count as notes for the rule that keeps the thing before the
-     * animal in view (`StaffLine.anchor`). On [stone] it is the room of the stone before it, the first stone's own on
-     * the first two, so the animal steps from the first place to the second and stays there while the row slides a beat
-     * a click; on a step with no note before it ([noNoteBefore]: the tune's first step, and the first note after a rest
-     * the tune opens with) it is the last stone's room, so that slide is a beat too and the animal steps on from an
-     * opening rest, never back. Null when today's rule holds: no lead-in, or a note has come before the animal's step.
-     */
-    fun leadKept(stone: Int?, noNoteBefore: Boolean, leadIn: Int): Float? = when {
-        leadIn == 0 -> null
-        stone != null -> (maxOf(stone - 1, 0) - leadIn) * BEAT_WIDTH
-        noNoteBefore -> -BEAT_WIDTH
-        else -> null
-    }
-
-    /**
      * A running row's end room, in dp on screen: [endPadding]'s, and with a lead-in of [leadIn] stones as much as lets
      * the row scroll the lead-in out whole (a `LazyRow` stops at its end): what a tune [tuneWidth] wide at rest leaves
      * of a row [rowWidth] wide on screen, so a tune that fitted the row ends with its first step at its usual place and
@@ -555,6 +604,12 @@ internal object StaffGeometry {
 
     /** A note head's centre from the start of its slot. */
     const val HEAD_X = 14.5f
+
+    /**
+     * Where the animal stands while the tune runs ([runKept]), from the start of the row's first place, in dp at rest:
+     * over the head a quarter note at the second place has, a beat's room ([BEAT_WIDTH]) after the first.
+     */
+    const val RUN_PLACE = BEAT_WIDTH + HEAD_X
 
     /**
      * A head's half sizes, the music font's at its share (since 2026-11-24): a black or half head 19.1 x 16.2 dp at
