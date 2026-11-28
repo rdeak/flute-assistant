@@ -17,8 +17,10 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -40,6 +42,8 @@ import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Place
+import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
@@ -393,6 +397,8 @@ class FluteSidewaysTest {
             state.value.copy(listening = Listening(index = 0, pitch = Pitch.HIGH)) to "⬇️ Malo niže",
             state.value.copy(listening = Listening(index = 0, pitch = Pitch.LOW)) to "⬆️ Malo više",
             state.value.copy(listening = Listening(index = 0, tongued = true)) to "✂️ Poveži ih, bez jezika",
+            // The count-in's line, since 2026-11-28 "get ready" and longer than "Odsviraj c1" was.
+            state.value.copy(listening = Listening(index = 0, countIn = true)) to "🪈 Pripremi se: c1",
             // The ended run's line, which took the old run's speed line's place (Task 12, 2026-11-27).
             state.value.copy(listening = Listening(index = 1, finishing = true, often = Often.LATE)) to "➡️ Često kasniš. Probaj sporije",
             state.value.copy(listening = Listening(index = 1, finishing = true, often = Often.EARLY)) to "⬅️ Često žuriš. Pričekaj otkucaj",
@@ -968,6 +974,37 @@ class FluteSidewaysTest {
 
     // ---- The listening room on a phone on its side (the user's "3C" of 2026-11-10) ----
 
+    // ---- The count-in's stepping stones (2026-11-28) ----
+
+    private fun stones() = compose.onAllNodesWithTag(LEAD_STONE_TAG, useUnmergedTree = true)
+
+    /** The second stone of four on every phone on its side: three are left, the animal on the first of them; a turn keeps them. */
+    @Test
+    fun on_its_side_the_stones_left_are_the_same_and_a_turn_keeps_them() {
+        show(
+            FluteUiState(
+                score = score(twoNotes), listening = Listening(index = 0, countIn = true),
+                beatPlace = Place(0, Duration.ZERO, stone = 1), beatLead = 4,
+            ),
+        )
+        fun assertTheAnimalIsOnItsStone(where: String) {
+            stones().assertCountEquals(3)
+            val animal = bounds(compose.onNodeWithTag(WALKING_ANIMAL_TAG))
+            val stone = bounds(stones()[0])
+            val off = (stone.left + stone.right) / 2 - (animal.left + animal.right) / 2
+            assertTrue("$where: the first stone left is ${off} off the animal's middle", abs(off.value) <= 1f)
+            assertTrue("$where: the stone $stone is under the animal $animal", stone.top > (animal.top + animal.bottom) / 2)
+        }
+        PHONES.forEach { each ->
+            on(each)
+            assertTheAnimalIsOnItsStone("$each")
+        }
+        turnUpright()
+        assertTheAnimalIsOnItsStone("turned upright")
+        turnSideways()
+        assertTheAnimalIsOnItsStone("turned back")
+    }
+
     /**
      * On its side the line stands at the top of the right column, as the advice does, on every phone; the fingering
      * does not show there: the column is 116 dp wide and the diagram would be about 23 dp tall.
@@ -978,7 +1015,7 @@ class FluteSidewaysTest {
         PHONES.forEach { each ->
             on(each)
             val stop = bounds(word("Stop"))
-            val prompt = bounds(word("🪈 Play C4").assertIsDisplayed())
+            val prompt = bounds(word("🪈 Get ready: C4").assertIsDisplayed())
             assertTrue("$each: the prompt $prompt is in the column of Stop $stop", prompt.left >= stop.left - SLACK && prompt.right <= stop.right + SLACK && prompt.bottom <= stop.top)
         }
         compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, wrong = WrongNote(0, 64))) }

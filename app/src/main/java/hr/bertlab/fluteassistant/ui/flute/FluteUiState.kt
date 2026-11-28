@@ -53,10 +53,16 @@ data class FluteUiState(
     val heardInstead: Map<Int, Int> = emptyMap(),
     /**
      * Where the animal stands in a run on the beat: the place of the last click of its tick heard (`Timetable.placeAt`),
-     * never where the microphone's frames have got to; from the run's start the head of the first step, where it hops
-     * on the spot through the count-in (since 2026-11-28; before, the run's own walk stood in until the first click).
+     * never where the microphone's frames have got to; from the run's start the first stone of the lead-in, and a stone
+     * on with each click of the count-in (since 2026-11-28; it hopped on the spot at the first step's head before, and
+     * until that day's morning the run's own walk stood in until the first click).
      */
     val beatPlace: Place? = null,
+    /**
+     * The clicks before the tune's first note or rest in the run on the beat last begun (`Timetable.leadIn`), set as the
+     * run begins and never cleared: the screens read [stones], which is this only while the run's screen stands.
+     */
+    val beatLead: Int = 0,
     /** Whether Listen to me's tick sounds: the switch beside OK in the speed panel (`SettingsStore.loadListenTick`). */
     val tick: Boolean = true,
     /**
@@ -101,9 +107,10 @@ data class FluteUiState(
         get() = books.mapIndexed { index, book -> if (index == openBook) Book(score) else book }
 
     /**
-     * The note the room under the stage asks for by name, "Play B4": in "Your turn" on the beat (since 2026-11-27) the
-     * first note, through the count-in, while nothing else has the line. (The run that waited for each note asked for it
-     * until its first note was judged; that branch went with it, Task 12 of 2026-11-27.)
+     * The note the room under the stage names, "Get ready: B4" (since 2026-11-28; "Play B4" before, which said play while
+     * a note played then counted for nothing): in "Your turn" on the beat (since 2026-11-27) the first note, through the
+     * count-in, while nothing else has the line. (The run that waited for each note asked for it until its first note
+     * was judged; that branch went with it, Task 12 of 2026-11-27.)
      */
     val promptMidi: Int?
         get() = listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::noteAt) }
@@ -146,11 +153,14 @@ data class FluteUiState(
 
     /**
      * The step of the staff ringed in yellow: the playing step, else, while listening, the one the animal is on (since
-     * Gate 2 of 2026-11-27 where the tick put it, as in Play; none while the last note's sound ends or on the ended run's
+     * Gate 2 of 2026-11-27 where the tick put it, as in Play; none while it is on a stone of the lead-in, since
+     * 2026-11-28: nothing says "play" before beat one; none while the last note's sound ends or on the ended run's
      * screen), else the held key's.
      */
     val litIndex: Int? get() =
-        playing?.index ?: listening?.takeUnless { it.finishing || it.ended }?.let { tickPlace?.index } ?: heldIndex
+        playing?.index
+            ?: listening?.takeUnless { it.finishing || it.ended }?.let { tickPlace?.takeIf { place -> place.stone == null }?.index }
+            ?: heldIndex
 
     /**
      * The step the knob's animal stands over while the tune runs: the playing step, else, listening, where the run's tick
@@ -166,6 +176,15 @@ data class FluteUiState(
 
     /** While listening (a run on the beat), the tick's place ([beatPlace]); null otherwise. */
     private val tickPlace: Place? get() = beatPlace?.takeIf { listening != null }
+
+    /** The stone of the lead-in the animal stands on (the first is 0) while the tick counts the child in; null on the tune and off a run. */
+    val animalStone: Int? get() = tickPlace?.stone
+
+    /**
+     * How many stones the staff's lead-in has: a run's [beatLead] while its screen stands, so the room stays in the row
+     * after the count-in and nothing jumps; none in Play and while the child writes.
+     */
+    val stones: Int get() = if (listening != null) beatLead else 0
 
     /** What went wrong often in the run on the beat that ended, its screen's one line ([Listening.often]); null otherwise. */
     val often: Often? get() = listening?.often

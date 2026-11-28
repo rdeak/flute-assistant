@@ -248,7 +248,7 @@
     <string name="flute_mark_nothing">nije se čulo</string>
     <string name="flute_note_joined">%1$s, spojeno s notom prije</string>
     <string name="flute_mark_heard">čujem %1$s</string>
-    <string name="flute_play_prompt">🪈 Odsviraj %1$s</string>
+    <string name="flute_ready_prompt">🪈 Pripremi se: %1$s</string>
     <string name="flute_often_late">➡️ Često kasniš. Probaj sporije</string>
     <string name="flute_often_early">⬅️ Često žuriš. Pričekaj otkucaj</string>
     <string name="flute_often_missed">🐢 Probaj sporije</string>

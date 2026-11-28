@@ -284,6 +284,31 @@ class FluteUiStateTest {
         assertNull("none while the run finishes", ticked.copy(listening = listening.copy(finishing = true)).litIndex)
     }
 
+    /** Through the lead-in (since 2026-11-28) the animal is on a stone: nothing says "play" before beat one. */
+    @Test
+    fun `on a stone nothing is ringed and the line still names the first note`() {
+        val onStone = FluteUiState(
+            score = score(lamb), listening = Listening(index = 1, countIn = true),
+            beatPlace = Place(0, Duration.ZERO, stone = 2), beatLead = 4,
+        )
+        assertNull(onStone.litIndex)
+        assertEquals("the first slot's, the rest lamb opens with", 0, onStone.animalIndex)
+        assertEquals(2, onStone.animalStone)
+        assertEquals(4, onStone.stones)
+        assertEquals(71, onStone.promptMidi)
+        val landed = onStone.copy(beatPlace = Place(0, Duration.ZERO))
+        assertEquals("beat 1 lights the ring", 0, landed.litIndex)
+        assertNull(landed.animalStone)
+        assertEquals("the lead-in's room stays while the run's screen stands", 4, landed.stones)
+    }
+
+    @Test
+    fun `no stones off a run`() {
+        assertEquals(0, FluteUiState(score = score(lamb), beatLead = 4).stones)
+        assertEquals(0, FluteUiState(score = score(lamb), beatLead = 4, playing = Playing(0)).stones)
+        assertNull(FluteUiState(score = score(lamb), beatPlace = Place(0, Duration.ZERO, stone = 1)).animalStone)
+    }
+
     @Test
     fun `often is the ended run's line`() {
         assertEquals(Often.LATE, FluteUiState(listening = Listening(index = null, often = Often.LATE)).often)

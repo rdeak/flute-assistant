@@ -78,9 +78,10 @@ class TimetableTest {
     }
 
     @Test
-    fun `placeAt - the count-in stands at the first note, then a click a place`() {
+    fun `placeAt - a stone a click through the lead-in, then a click a place`() {
         val table = Timetable.of(listOf(n(60, 4), n(62, 4), n(64, 8)), Pulse(60))
-        for (click in 0..3) assertEquals(Place(0, Duration.ZERO), table.placeAt(click))
+        assertEquals(4, table.leadIn)
+        for (click in 0..3) assertEquals(Place(0, Duration.ZERO, stone = click), table.placeAt(click))
         assertEquals(Place(0, Duration.ZERO), table.placeAt(4))
         assertEquals(1, table.placeAt(5)?.index)
         assertEquals(Place(2, Duration.ZERO), table.placeAt(6))
@@ -89,15 +90,35 @@ class TimetableTest {
     }
 
     @Test
-    fun `placeAt - a rest has its place, a pickup waits at the first note`() {
+    fun `leadIn - a bar's clicks in every time signature`() {
+        assertEquals(3, Timetable.of(listOf(n(60, 4)), Pulse(60, TimeSignature.THREE_FOUR)).leadIn)
+        assertEquals(2, Timetable.of(listOf(n(60, 4)), Pulse(60, TimeSignature.TWO_FOUR)).leadIn)
+        val sixEight = Timetable.of(listOf(n(60, 6), n(62, 6)), Pulse(60, TimeSignature.SIX_EIGHT))
+        assertEquals(6, sixEight.leadIn)
+        assertEquals(Place(0, Duration.ZERO, stone = 5), sixEight.placeAt(5))
+        assertEquals(Place(0, Duration.ZERO), sixEight.placeAt(6))
+    }
+
+    @Test
+    fun `leadIn - a pickup adds the clicks up to it, on the beat and off it`() {
+        // A bar's count-in, then three more clicks up to the pickup: a stone each.
+        val onBeat = Timetable.of(listOf(n(60, 4), n(62, 16)), Pulse(60), startAt = Duration(12))
+        assertEquals(7, onBeat.leadIn)
+        for (click in 0..6) assertEquals(Place(0, Duration.ZERO, stone = click), onBeat.placeAt(click))
+        assertEquals(Place(0, Duration.ZERO), onBeat.placeAt(7))
+        assertEquals(Place(1, Duration.ZERO), onBeat.placeAt(8))
+        // An eighth's pickup begins between two clicks: the last stone, then the note on the next bar's one.
+        val offBeat = Timetable.of(listOf(n(60, 2), n(62, 16)), Pulse(60), startAt = Duration(14))
+        assertEquals(8, offBeat.leadIn)
+        assertEquals(Place(0, Duration.ZERO, stone = 7), offBeat.placeAt(7))
+        assertEquals(Place(1, Duration.ZERO), offBeat.placeAt(8))
+    }
+
+    @Test
+    fun `placeAt - a rest has its place`() {
         val rests = Timetable.of(listOf(n(60, 4), s(8), n(62, 4)), Pulse(60))
         assertEquals(Place(1, Duration.ZERO), rests.placeAt(5))
         assertEquals(Place(1, Duration.QUARTER), rests.placeAt(6))
-        val pickup = Timetable.of(listOf(n(60, 4), n(62, 16)), Pulse(60), startAt = Duration(12))
-        // A bar's count-in, then three more clicks up to the pickup: the animal hops on the spot at the first note.
-        for (click in 0..6) assertEquals(Place(0, Duration.ZERO), pickup.placeAt(click))
-        assertEquals(Place(0, Duration.ZERO), pickup.placeAt(7))
-        assertEquals(Place(1, Duration.ZERO), pickup.placeAt(8))
     }
 
     /**
@@ -119,7 +140,7 @@ class TimetableTest {
     fun `placeAt - a tune that opens with a rest is counted in on the rest`() {
         // Play walks an opening rest from the start: the animal never hops back to it after the count-in.
         val table = Timetable.of(listOf(s(4), n(60, 4)), Pulse(60))
-        for (click in 0..3) assertEquals(Place(0, Duration.ZERO), table.placeAt(click))
+        for (click in 0..3) assertEquals("the stones lead to the rest", Place(0, Duration.ZERO, stone = click), table.placeAt(click))
         assertEquals(Place(0, Duration.ZERO), table.placeAt(4))
         assertEquals(Place(1, Duration.ZERO), table.placeAt(5))
     }

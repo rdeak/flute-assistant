@@ -469,8 +469,8 @@ class FluteViewModel @Inject constructor(
         val run = BeatRun(setup)
         beatRun = BeatRunning(run, session)
         listenSummary.reset()
-        // The animal stands at the head of the first step from the start; only a click heard moves it ([onTick]).
-        _state.update { it.withoutMarks().copy(listening = run.listening, beatPlace = timetable.placeAt(0)) }
+        // The animal stands on the first stone of the lead-in from the start; only a click heard moves it ([onTick]).
+        _state.update { it.withoutMarks().copy(listening = run.listening, beatPlace = timetable.placeAt(0), beatLead = timetable.leadIn) }
         logger.d(
             LogTags.FLUTE, "flute.listen",
             "notes" to writer.tune.count { it is Sounding }, "countIn" to timetable.countIn, "run" to "beat", "tick" to tick,

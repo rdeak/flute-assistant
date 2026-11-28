@@ -497,6 +497,61 @@ internal object StaffGeometry {
         return maxOf(0f, middle + CORNER_BUTTON / 2 - rowWidth)
     }
 
+    // ---- The lead-in of a run on the beat (since 2026-11-28): a stone a click before the tune ----
+
+    /** A stone of the lead-in: a flat oval the animal lands on, [STONE_GAP] under the animal's box. */
+    const val STONE_WIDTH = 17f
+    const val STONE_HEIGHT = 6f
+    const val STONE_GAP = 1.5f
+
+    /**
+     * The breath's face beside the animal on the lead-in's last stone: its size, and its middle from the animal's
+     * ([BREATH_DX] right, [BREATH_DY] up), so its top stays within 3 dp of the box's top at every scale the staff runs at.
+     */
+    const val BREATH_SIZE = 16f
+    const val BREATH_DX = 20.5f
+    const val BREATH_DY = -12f
+
+    /** The lead-in's room before the row's first mark: a beat's ([BEAT_WIDTH]) a stone, in every time signature. */
+    fun leadRoom(leadIn: Int): Float = leadIn * BEAT_WIDTH
+
+    /**
+     * The middle of stone [stone] of [leadIn] (the first is 0) along the row, in dp at rest from the row's first mark:
+     * negative, where a quarter note's head would stand in the stone's room, so the last stone is a beat's room before
+     * the first step and every hop of the lead-in is as long as one between two quarter notes.
+     */
+    fun stoneX(stone: Int, leadIn: Int): Float = (stone - leadIn) * BEAT_WIDTH + HEAD_X
+
+    /** A stone's top from the box's top, in dp on screen, with the staff drawn at [scale]: at the animal's feet ([animalY]). */
+    fun stoneTop(scale: Float): Float = animalY(scale) + (ANIMAL_SIZE / 2 + STONE_GAP) * scale
+
+    /**
+     * What the staff keeps at its left while the animal is in a lead-in of [leadIn] stones, in dp at rest from the row's
+     * first mark (negative: a stone's room): the stones count as notes for the rule that keeps the thing before the
+     * animal in view (`StaffLine.anchor`). On [stone] it is the room of the stone before it, the first stone's own on
+     * the first two, so the animal steps from the first place to the second and stays there while the row slides a beat
+     * a click; on the line's first step ([onFirstStep]) it is the last stone's room, so that slide is a beat too. Null
+     * when today's rule holds: no lead-in, or the animal past the first step.
+     */
+    fun leadKept(stone: Int?, onFirstStep: Boolean, leadIn: Int): Float? = when {
+        leadIn == 0 -> null
+        stone != null -> (maxOf(stone - 1, 0) - leadIn) * BEAT_WIDTH
+        onFirstStep -> -BEAT_WIDTH
+        else -> null
+    }
+
+    /**
+     * A running row's end room, in dp on screen: [endPadding]'s, and with a lead-in of [leadIn] stones as much as lets
+     * the row scroll the lead-in out whole (a `LazyRow` stops at its end): what a tune [tuneWidth] wide at rest leaves
+     * of a row [rowWidth] wide on screen, so a tune that fitted the row ends with its first step at its usual place and
+     * no further, and a longer tune scrolls as before. Before the row is measured ([rowWidth] 0), [endPadding]'s.
+     */
+    fun runEndRoom(leadIn: Int, rowWidth: Float, tuneWidth: Float, scale: Float): Float {
+        val today = endPadding(running = true) * scale
+        if (leadIn == 0 || rowWidth <= 0f) return today
+        return maxOf(today, rowWidth - (NOTES_START - NOTES_CLIP + tuneWidth) * scale)
+    }
+
     /** A note head's centre from the start of its slot. */
     const val HEAD_X = 14.5f
 

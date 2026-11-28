@@ -294,8 +294,8 @@
     <string name="flute_note_joined">%1$s, joined to the note before</string>
     <!-- The wrong note heard for the step; the argument is its name, e.g. "A4" -->
     <string name="flute_mark_heard">heard %1$s</string>
-    <!-- The line under the staff through "Listen to me"'s count-in; the argument is the tune's first note, e.g. "B4". The flute shows what the child does. -->
-    <string name="flute_play_prompt">🪈 Play %1$s</string>
+    <!-- The line under the staff through "Listen to me"'s count-in, before the first note: it says to get ready, never to play (since 2026-11-28). The argument is the tune's first note, e.g. "B4". The flute shows what the child does. -->
+    <string name="flute_ready_prompt">🪈 Get ready: %1$s</string>
     <!-- The ended run on the beat's one line (since 2026-11-27): what went wrong often. -->
     <string name="flute_often_late">➡️ Often late. Try a slower speed</string>
     <string name="flute_often_early">⬅️ Often early. Wait for the tick</string>

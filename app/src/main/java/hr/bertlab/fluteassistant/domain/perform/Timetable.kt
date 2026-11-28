@@ -12,15 +12,19 @@ import kotlin.math.roundToInt
 /** One note or rest on the beat: from [start] to [end], in clicks from the first click of the tune's first bar. */
 data class Timed(val index: Int, val item: LineItem, val start: Double, val end: Double)
 
-/** Where the animal stands: on the step at [index], [at] into it (where Play puts a click inside it). */
-data class Place(val index: Int, val at: Duration)
+/**
+ * Where the animal stands: on the step at [index], [at] into it (where Play puts a click inside it). Before the tune
+ * begins (since 2026-11-28) it stands on a stone of the lead-in, [stone] (the first is 0), and then [index] is the first
+ * slot's and [at] nothing; null once it is on the tune.
+ */
+data class Place(val index: Int, val at: Duration, val stone: Int? = null)
 
 /**
  * A line laid on the beat for Listen to me (since 2026-11-27, spec `2026-11-27-flute-listen-on-the-beat-design.md`), the
  * times Play plays it by. [slots]: its notes and rests in order (a breath has none; notes heard as one, [HeardAsOne], are
  * one slot at the first's index, as long as all of them). [countIn]: the clicks before the tune's first bar begins, one
  * bar's. [pulse]: the knob's. A tune with a pickup starts that far into its first bar, so after the count-in's bar the
- * clicks run on up to the pickup.
+ * clicks run on up to the pickup: all the clicks before the first slot are the [leadIn], a stone each on the staff.
  */
 data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse) {
 
@@ -30,6 +34,12 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse)
     /** Where the tune starts in its first bar: a pickup's place, nothing for a tune that starts on the bar. */
     val startAt: Duration get() = written.firstOrNull()?.first ?: Duration.ZERO
 
+    /**
+     * The clicks before the first slot begins (since 2026-11-28): the [countIn] and, with a pickup, the clicks up to it;
+     * a click at the pickup's own start is the tune's. Counted in written time, as [placeAt] counts.
+     */
+    val leadIn: Int get() = countIn + startAt / pulse.click + if (startAt % pulse.click > Duration.ZERO) 1 else 0
+
     /** When the place [clicks] into the tune's first bar is, in ms after the count-in's first click. */
     fun msAt(clicks: Double): Double = (countIn + clicks) * pulse.clickMs
 
@@ -38,14 +48,15 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse)
 
     /**
      * Where the animal stands on click [click] of a run (the count-in's first is 0): through the count-in and up to a
-     * pickup, at the head of the first slot (a rest, when the tune opens with one: Play walks it, so nothing hops back);
-     * then on the slot the click falls in, where Play puts that click in it (an eighth in, in a note that began off the
-     * beat); null after the last slot.
+     * pickup, on that click's stone of the lead-in ([Place.stone]: a stone a click, [leadIn] of them, before the first
+     * slot, which is a rest when the tune opens with one: Play walks it, so nothing hops back; until 2026-11-28 it hopped
+     * on the spot at the first slot's head); then on the slot the click falls in, where Play puts that click in it (an
+     * eighth in, in a note that began off the beat); null after the last slot.
      */
     fun placeAt(click: Int): Place? {
         val first = slots.firstOrNull() ?: return null
         val atClick = pulse.click * (click - countIn) // from the start of the tune's first bar
-        if (atClick < startAt) return Place(first.index, Duration.ZERO)
+        if (atClick < startAt) return Place(first.index, Duration.ZERO, stone = click)
         val at = written.indexOfFirst { (start, end) -> atClick >= start && atClick < end }
         if (at < 0) return null
         return Place(slots[at].index, atClick - written[at].first)

@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.ui.flute
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import hr.bertlab.fluteassistant.ui.common.Emoji
+import hr.bertlab.fluteassistant.ui.common.FLASH_DURATION_MS
+import hr.bertlab.fluteassistant.ui.theme.FluteTheme
+import kotlin.math.roundToInt
+
+/** A stone of a run's lead-in, for the tests to count and measure. */
+internal const val LEAD_STONE_TAG = "staff_lead_stone"
+
+/** The breath's face beside the animal on the lead-in's last stone, for the tests. */
+internal const val LEAD_BREATH_TAG = "staff_lead_breath"
+
+/**
+ * Where [x], in dp at rest from the row's first mark ([starts]), stands in a layer over the row, in px from the layer's
+ * left: read from the row's own layout, so what is placed by it moves with the staff's scrolling and never recomposes
+ * for it. The first item shown is the reference, so a pixel rounded per item never adds up. Null while the row has laid
+ * nothing out. [x] may be negative: a place in a run's lead-in, which is the row's start padding.
+ */
+internal fun Density.rowPx(listState: LazyListState, starts: List<Float>, x: Float, s: Float): Float? {
+    val info = listState.layoutInfo
+    val first = info.visibleItemsInfo.firstOrNull() ?: return null
+    val firstStart = starts.getOrNull(first.index) ?: return null
+    return info.beforeContentPadding + first.offset + ((x - firstStart) * s).dp.toPx()
+}
+
+/**
+ * The stones of a run's lead-in (since 2026-11-28, the user's pick A of four moving true-size mockups, after the child
+ * could not tell when to start): [leadIn] flat ovals before the tune, one a click of the count-in and a beat's room
+ * apart ([StaffGeometry.stoneX]), at the animal's feet ([StaffGeometry.stoneTop]), which the animal steps over until the
+ * first note reaches it on beat one. [at] is the stone it stands on, or [leadIn] once it is on the tune: a stone is
+ * shown while the animal has not left it and fades as it does, in the hop's own time, so the stones ahead are the
+ * clicks still to come, and after a dropped click none stays behind. One layer over the row, each stone placed from the
+ * row's layout as the walking animal is, cut at the row's sides, and silent to a screen reader.
+ */
+@Composable
+internal fun LeadStones(leadIn: Int, at: Int, starts: List<Float>, listState: LazyListState) {
+    val s = LocalStaffScale.current
+    val color = FluteTheme.colors.border
+    val width = (StaffGeometry.STONE_WIDTH * s).dp
+    val height = (StaffGeometry.STONE_HEIGHT * s).dp
+    Box(Modifier.fillMaxSize().clippedAtRowSides()) {
+        for (stone in 0 until leadIn) {
+            AnimatedVisibility(
+                visible = stone >= at,
+                enter = EnterTransition.None,
+                exit = fadeOut(tween(FLASH_DURATION_MS)),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset {
+                        val middle = rowPx(listState, starts, StaffGeometry.stoneX(stone, leadIn), s)
+                            ?: return@offset IntOffset(-width.roundToPx() * 4, 0)
+                        IntOffset((middle - width.toPx() / 2).roundToInt(), StaffGeometry.stoneTop(s).dp.roundToPx())
+                    },
+            ) {
+                Box(Modifier.size(width, height).testTag(LEAD_STONE_TAG).drawBehind { drawOval(color) })
+            }
+        }
+    }
+}
+
+/**
+ * The breath's face beside the animal on the lead-in's last stone (a wind teacher's "three, four, breathe, play"): the
+ * face of the breath key and the breath mark, [StaffGeometry.BREATH_SIZE] at the staff's scale [s]. It comes as the
+ * animal lands on that stone, in half the hop's time, and is gone at once when the animal lands on the first note.
+ */
+@Composable
+internal fun LeadBreath(shown: Boolean, s: Float, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = shown,
+        enter = fadeIn(tween(FLASH_DURATION_MS / 2)),
+        exit = ExitTransition.None,
+        modifier = modifier,
+    ) {
+        Box(Modifier.size((StaffGeometry.BREATH_SIZE * s).dp).testTag(LEAD_BREATH_TAG), contentAlignment = Alignment.Center) {
+            // Unbounded: an emoji's line is taller than its size, and a text held to a box of that size clips itself.
+            Emoji(BREATH_EMOJI, size = (StaffGeometry.BREATH_SIZE * s).dp, modifier = Modifier.wrapContentSize(unbounded = true))
+        }
+    }
+}

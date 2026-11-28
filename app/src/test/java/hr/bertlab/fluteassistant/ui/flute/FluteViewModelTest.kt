@@ -1277,13 +1277,20 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `through the count-in it hops on the spot at the first note`() = runTest(dispatcher) {
+    fun `through the count-in it steps a stone a click, and beat one lands on the first note`() = runTest(dispatcher) {
         val vm = listeningViewModel()
         val pulse = vm.current.beatPulse
-        repeat(4) { tick(it) }
+        assertEquals(4, vm.current.stones)
+        for (click in 0..3) {
+            tick(click)
+            assertEquals(Place(0, Duration.ZERO, stone = click), vm.current.beatPlace)
+            assertNull("no ring before beat one", vm.current.litIndex)
+        }
         assertEquals(pulse + 4, vm.current.beatPulse)
-        assertEquals(Place(0, Duration.ZERO), vm.current.beatPlace)
         assertEquals(0, vm.current.animalIndex)
+        tick(4)
+        assertEquals(Place(0, Duration.ZERO), vm.current.beatPlace)
+        assertEquals(0, vm.current.litIndex)
     }
 
     @Test
@@ -1310,15 +1317,15 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `before a click is heard the animal waits at the first note, whatever the frames`() = runTest(dispatcher) {
+    fun `before a click is heard the animal waits on the first stone, whatever the frames`() = runTest(dispatcher) {
         // Since 2026-11-28 the animal's place is the tick's alone. A click heard more than a bar after the run began (a
         // Bluetooth speaker at a quick two in a bar) once let the frames walk the animal on, and the click then hopped it back.
         val vm = listeningViewModel()
-        assertEquals("from the run's start", Place(0, Duration.ZERO), vm.current.beatPlace)
+        assertEquals("from the run's start, the first stone", Place(0, Duration.ZERO, stone = 0), vm.current.beatPlace)
         until(at(5.5), null) // frames into the second note's time, and no click told
-        assertEquals(Place(0, Duration.ZERO), vm.current.beatPlace)
+        assertEquals(Place(0, Duration.ZERO, stone = 0), vm.current.beatPlace)
         assertEquals(0, vm.current.animalIndex)
-        assertEquals(0, vm.current.litIndex)
+        assertNull("on a stone nothing is ringed", vm.current.litIndex)
     }
 
     @Test
@@ -1416,6 +1423,7 @@ class FluteViewModelTest {
         vm.by()
         runCurrent()
         assertFalse(vm.current.isListening)
+        assertEquals("the writing staff has no lead-in", 0, vm.current.stones)
         assertEquals(1, player.stopCount)
         assertNull(player.playback.value)
         assertEquals(listOf(reason), logger.events("flute.listen_stop").map { it["reason"] })

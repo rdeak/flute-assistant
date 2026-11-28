@@ -45,9 +45,11 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -78,6 +80,7 @@ import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Score
@@ -358,6 +361,7 @@ class FluteScreenTest {
             Listening(index = 0, pitch = Pitch.HIGH) to "⬇️ Malo niže",
             Listening(index = 0, wrong = WrongNote(0, 64)) to "👀 Provjeri prste",
             Listening(index = 0, tongued = true) to "✂️ Poveži ih, bez jezika",
+            Listening(index = 0, countIn = true) to "🪈 Pripremi se: c1", // through the count-in, since 2026-11-28
         )
         state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = lines.first().first))
         compose.setContent {
@@ -1320,7 +1324,7 @@ class FluteScreenTest {
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, wrong = WrongNote(0, 64))))
         val fingering = compose.onNodeWithContentDescription("Fingering for C4").assertIsDisplayed().getBoundsInRoot()
         compose.onNodeWithText("👀 Check your fingers").assertIsDisplayed()
-        compose.onNodeWithText("🪈 Play C4").assertDoesNotExist()
+        compose.onNodeWithText("🪈 Get ready: C4").assertDoesNotExist()
         val staff = compose.onNodeWithContentDescription("Your tune, 2 notes").getBoundsInRoot()
         val stop = compose.onNodeWithText("Stop").getBoundsInRoot()
         val line = compose.onNodeWithText("👀 Check your fingers").getBoundsInRoot()
@@ -1335,7 +1339,7 @@ class FluteScreenTest {
     @Test
     fun playing_the_tune_back_asks_for_nothing() {
         show(FluteUiState(score = score(twoNotes), playing = Playing(0)))
-        compose.onNodeWithText("🪈 Play C4").assertDoesNotExist()
+        compose.onNodeWithText("🪈 Get ready: C4").assertDoesNotExist()
         compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist()
     }
 
@@ -1346,7 +1350,7 @@ class FluteScreenTest {
         show(FluteUiState(score = score(twoNotes), listening = running.copy(remark = StepMark.SHORT)))
         compose.onNodeWithText("⏳ Too short, hold longer").assertIsDisplayed()
         compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist()
-        compose.onNodeWithText("🪈 Play C4").assertDoesNotExist()
+        compose.onNodeWithText("🪈 Get ready: C4").assertDoesNotExist()
         state.value = FluteUiState(score = score(twoNotes), listening = running)
         compose.onNodeWithText("⏳ Too short, hold longer").assertDoesNotExist()
     }
@@ -1354,7 +1358,7 @@ class FluteScreenTest {
     @Test
     fun the_listening_room_speaks_croatian() {
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, countIn = true)), Locale("hr"))
-        compose.onNodeWithText("🪈 Odsviraj c1").assertIsDisplayed()
+        compose.onNodeWithText("🪈 Pripremi se: c1").assertIsDisplayed()
         state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, wrong = WrongNote(0, 64)))
         compose.onNodeWithContentDescription("Grif za c1").assertIsDisplayed()
         compose.onNodeWithText("👀 Provjeri prste").assertIsDisplayed()
@@ -1516,15 +1520,159 @@ class FluteScreenTest {
         assertWhole("360 dp, hr, text 2", compose.onNodeWithText("➡️ Često kasniš. Probaj sporije", useUnmergedTree = true), textScale = 2f)
     }
 
+    /** The count-in's line (since 2026-11-28, longer than "Odsviraj c1" was) at twice the text on a narrow phone. */
+    @Test
+    fun the_get_ready_line_stays_whole_in_croatian_at_the_largest_text_on_a_narrow_phone() {
+        state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = onBeat(0, countIn = true)))
+        compose.setContent {
+            LocaleProvider(Locale("hr")) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                    Box(Modifier.width(360.dp)) {
+                        FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
+                    }
+                }
+            }
+        }
+        assertWhole("360 dp, hr, text 2", compose.onNodeWithText("🪈 Pripremi se: c1", useUnmergedTree = true), textScale = 2f)
+    }
+
     @Test
     fun through_the_count_in_the_prompt_names_the_first_note() {
         show(FluteUiState(score = score(twoNotes), listening = onBeat(0, countIn = true)))
-        compose.onNodeWithText("🪈 Play C4").assertIsDisplayed()
+        compose.onNodeWithText("🪈 Get ready: C4").assertIsDisplayed()
         compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist()
         state.value = state.value.copy(listening = onBeat(0))
-        compose.onNodeWithText("🪈 Play C4").assertDoesNotExist()
+        compose.onNodeWithText("🪈 Get ready: C4").assertDoesNotExist()
         state.value = state.value.copy(listening = onBeat(1), marks = mapOf(0 to StepMark.FIRST_TRY))
-        compose.onNodeWithText("🪈 Play G4").assertDoesNotExist()
+        compose.onNodeWithText("🪈 Get ready: G4").assertDoesNotExist()
+    }
+
+    // ---- The count-in's stepping stones (2026-11-28): a stone a click before the tune ----
+
+    /** A run of [twoNotes] in 4/4 with the animal on [stone] of its four, or, with none, on step [index] of the tune. */
+    private fun onStone(stone: Int?, index: Int = 0) = FluteUiState(
+        score = score(twoNotes), listening = onBeat(index, countIn = stone != null),
+        beatPlace = Place(index, Duration.ZERO, stone = stone), beatLead = 4,
+    )
+
+    private fun animalMiddle() = compose.onNodeWithTag(WALKING_ANIMAL_TAG).getUnclippedBoundsInRoot().let { (it.left + it.right) / 2 }
+
+    private fun firstPillMiddle() =
+        compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true)[0].getUnclippedBoundsInRoot().let { (it.left + it.right) / 2 }
+
+    private fun assertNear(what: String, expected: Dp, actual: Dp, slack: Float = 1f) =
+        assertTrue("$what: expected $expected, was $actual", abs((actual - expected).value) <= slack)
+
+    @Test
+    fun in_the_lead_in_the_animal_steps_to_the_second_place_and_the_tune_comes_to_it() {
+        val beat = (StaffGeometry.BEAT_WIDTH * RunningStaffScale).dp
+        show(onStone(null))
+        val over = firstPillMiddle() - animalMiddle() // the animal over the first note: its pill's middle is the head's, but for the pill's gap
+        assertNear("the animal stands over the first note's pill", 0.dp, over, slack = 3f)
+        state.value = onStone(0)
+        val first = animalMiddle()
+        assertNear("four stones before the first note", beat * 4, firstPillMiddle() - first - over)
+        for ((stone, left) in listOf(1 to 3, 2 to 2, 3 to 1)) {
+            state.value = onStone(stone)
+            assertNear("stone $stone, the animal at the second place", beat, animalMiddle() - first)
+            assertNear("stone $stone, $left to go", beat * left, firstPillMiddle() - animalMiddle() - over)
+        }
+        state.value = onStone(null)
+        assertNear("beat one, the animal stays at the second place", beat, animalMiddle() - first)
+        assertNear("and the first note is under it", over, firstPillMiddle() - animalMiddle())
+        state.value = onStone(null, index = 1)
+        val ran = firstPillMiddle()
+        state.value = FluteUiState(score = score(twoNotes), playing = Playing(1))
+        assertNear("after the lead-in a short tune stands where Play has it", firstPillMiddle(), ran)
+    }
+
+    /** The lead-in is the row's start padding: with one longer than the row no step is in view, and the animal still has its place. */
+    @Test
+    fun a_lead_in_longer_than_the_row_still_stands_the_animal_on_its_first_stone() {
+        show(onStone(0))
+        val first = animalMiddle()
+        state.value = onStone(0).copy(beatLead = 12) // as a pickup's: the first note is past the row's end
+        assertNear("the first stone is the first place", first, animalMiddle())
+        state.value = onStone(1).copy(beatLead = 12)
+        assertNear("a stone on", first + (StaffGeometry.BEAT_WIDTH * RunningStaffScale).dp, animalMiddle())
+    }
+
+    @Test
+    fun stop_in_the_count_in_leaves_the_writing_staff_where_it_was() {
+        show(FluteUiState(score = score(twoNotes)))
+        val before = firstPillMiddle()
+        state.value = onStone(2)
+        state.value = FluteUiState(score = score(twoNotes))
+        assertNear("the first note", before, firstPillMiddle())
+    }
+
+    private fun stones() = compose.onAllNodesWithTag(LEAD_STONE_TAG, useUnmergedTree = true)
+
+    private fun breath() = compose.onAllNodesWithTag(LEAD_BREATH_TAG, useUnmergedTree = true)
+
+    @Test
+    fun the_stones_ahead_are_the_ticks_left_and_the_breath_comes_on_the_last() {
+        show(onStone(0))
+        stones().assertCountEquals(4)
+        breath().assertCountEquals(0)
+        state.value = onStone(2) // a click was dropped: nothing behind the animal stays
+        stones().assertCountEquals(2)
+        breath().assertCountEquals(0)
+        state.value = onStone(3)
+        stones().assertCountEquals(1)
+        breath().assertCountEquals(1)
+        state.value = onStone(null)
+        stones().assertCountEquals(0)
+        breath().assertCountEquals(0)
+    }
+
+    @Test
+    fun a_stone_lies_under_the_animal_and_the_breath_beside_it() {
+        show(onStone(3))
+        val s = RunningStaffScale
+        val animal = compose.onNodeWithTag(WALKING_ANIMAL_TAG).getUnclippedBoundsInRoot()
+        val stone = stones()[0].getUnclippedBoundsInRoot()
+        assertNear("the stone under the animal", (animal.left + animal.right) / 2, (stone.left + stone.right) / 2)
+        assertNear("at its feet", (animal.top + animal.bottom) / 2 + (13.5f * s).dp, stone.top)
+        assertNear("its width", (17f * s).dp, stone.width)
+        assertNear("its height", (6f * s).dp, stone.height)
+        val face = breath()[0].getUnclippedBoundsInRoot()
+        val staff = compose.onNodeWithContentDescription("Your tune, 2 notes").getUnclippedBoundsInRoot()
+        assertNear("the breath's middle", (animal.left + animal.right) / 2 + (20.5f * s).dp, (face.left + face.right) / 2)
+        assertNear("its height above the animal's middle", (animal.top + animal.bottom) / 2 - (12f * s).dp, (face.top + face.bottom) / 2)
+        assertNear("its size", (16f * s).dp, face.height)
+        assertTrue("inside the card: its top ${face.top} against the staff's ${staff.top}", face.top >= staff.top - 3.dp)
+    }
+
+    /**
+     * The breath's picture is not cut to its box: an emoji's line is taller than its size, and a text laid out in a box
+     * of that size clips itself (seen on the emulator's capture of Gate 1, 2026-11-28: the face cut at its foot).
+     */
+    @Test
+    fun the_breath_is_drawn_whole() {
+        show(onStone(3))
+        val box = breath()[0].getUnclippedBoundsInRoot()
+        val emoji = breath()[0].onChildren()[0].getUnclippedBoundsInRoot()
+        assertTrue("the emoji's line is ${emoji.height} tall, cut to its box's ${box.height}", emoji.height > box.height)
+        assertNear("it stands in the box's middle", (box.top + box.bottom) / 2, (emoji.top + emoji.bottom) / 2)
+        assertNear("across too", (box.left + box.right) / 2, (emoji.left + emoji.right) / 2)
+    }
+
+    @Test
+    fun play_and_the_writing_staff_draw_no_stone() {
+        show(FluteUiState(score = score(twoNotes), beatLead = 4))
+        stones().assertCountEquals(0)
+        state.value = FluteUiState(score = score(twoNotes), beatLead = 4, playing = Playing(0))
+        stones().assertCountEquals(0)
+        breath().assertCountEquals(0)
+    }
+
+    @Test
+    fun dragged_back_after_the_count_in_the_lead_in_is_empty() {
+        show(onStone(null, index = 1))
+        compose.onNodeWithContentDescription("Your tune, 2 notes").performScrollToIndex(0)
+        stones().assertCountEquals(0)
+        compose.onNodeWithTag(WALKING_ANIMAL_TAG).assertExists()
     }
 
     private fun bell() = compose.onNodeWithContentDescription("Tick while you play")

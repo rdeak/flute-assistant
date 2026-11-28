@@ -48,7 +48,7 @@ fun AdviceLine(
 ) = AdviceLine(AnnotatedString(advice.labelRes()?.let { stringResource(it) } ?: ""), modifier, wrap)
 
 /**
- * The same line for words that are not one of the advices: the flute's "Play B4" before the first note of
+ * The same line for words that are not one of the advices: the flute's "Get ready: B4" through the count-in of
  * a "Your turn", whose note carries its raised octave. Same place, same look, same wrapping.
  */
 @Composable

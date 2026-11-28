@@ -20,6 +20,7 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.roundToInt
@@ -121,6 +122,50 @@ class StaffGeometryTest {
         assertEquals("the animal's box ends at the row's end", row, middle + StaffGeometry.CORNER_BUTTON / 2, 0.01f)
         assertEquals("its head needs no scroll", 0f, StaffGeometry.followScroll(0f, start + StaffGeometry.beatX(whole, Duration(0)), row, s))
         assertEquals("at rest there is room", 0f, StaffGeometry.followScroll(0f, lastBeat, row, 1f))
+    }
+
+    // ---- The lead-in of a run on the beat (2026-11-28): a stone a click before the tune ----
+
+    @Test
+    fun `a stone a beat's room, the last one a beat before the first step`() {
+        assertEquals(-101.5f, StaffGeometry.stoneX(0, 4), 0.001f)
+        assertEquals(-14.5f, StaffGeometry.stoneX(3, 4), 0.001f)
+        assertEquals(116f, StaffGeometry.leadRoom(4), 0.001f)
+        for (k in 0..2) assertEquals(StaffGeometry.BEAT_WIDTH, StaffGeometry.stoneX(k + 1, 4) - StaffGeometry.stoneX(k, 4), 0.001f)
+    }
+
+    @Test
+    fun `through the lead-in the staff keeps the stone before the animal's, so the animal stays at the second place`() {
+        assertEquals(-116f, StaffGeometry.leadKept(0, false, 4)!!, 0.001f)
+        assertEquals(-116f, StaffGeometry.leadKept(1, false, 4)!!, 0.001f)
+        assertEquals(-87f, StaffGeometry.leadKept(2, false, 4)!!, 0.001f)
+        assertEquals(-58f, StaffGeometry.leadKept(3, false, 4)!!, 0.001f)
+        assertEquals("on the first step the last stone's place stays", -29f, StaffGeometry.leadKept(null, true, 4)!!, 0.001f)
+        assertNull("from the second step on, today's rule", StaffGeometry.leadKept(null, false, 4))
+        assertNull("no lead-in, today's rule", StaffGeometry.leadKept(null, true, 0))
+        // From the second stone on, and on the first step, the animal is one beat and a head from what the staff keeps.
+        for (k in 1..3) assertEquals(43.5f, StaffGeometry.stoneX(k, 4) - StaffGeometry.leadKept(k, false, 4)!!, 0.001f)
+        assertEquals(43.5f, StaffGeometry.HEAD_X - StaffGeometry.leadKept(null, true, 4)!!, 0.001f)
+    }
+
+    @Test
+    fun `a short tune's row has the end room for its lead-in to scroll out whole, and no more`() {
+        val s = RunningStaffScale
+        val today = StaffGeometry.endPadding(running = true) * s
+        // A row 265 dp wide, a tune 155 dp at rest: the tune alone would end 265 - (5 + 155) * s short of the row's end.
+        assertEquals(265f - 160f * s, StaffGeometry.runEndRoom(leadIn = 4, rowWidth = 265f, tuneWidth = 155f, scale = s), 0.01f)
+        assertEquals("a tune longer than the row", today, StaffGeometry.runEndRoom(4, 265f, 600f, s), 0.001f)
+        assertEquals("no lead-in", today, StaffGeometry.runEndRoom(0, 265f, 155f, s), 0.001f)
+        assertEquals("before the row is measured", today, StaffGeometry.runEndRoom(4, 0f, 155f, s), 0.001f)
+    }
+
+    @Test
+    fun `a stone lies at the animal's feet, over the staff's top line, at every scale the staff runs at`() {
+        for (scale in listOf(0.5f, 0.75f, 1f, RunningStaffScale)) {
+            val top = StaffGeometry.stoneTop(scale)
+            assertEquals(StaffGeometry.animalY(scale) + 13.5f * scale, top, 0.001f)
+            assertTrue("at $scale", top + StaffGeometry.STONE_HEIGHT * scale < StaffGeometry.TOP_LINE_Y * scale)
+        }
     }
 
     @Test

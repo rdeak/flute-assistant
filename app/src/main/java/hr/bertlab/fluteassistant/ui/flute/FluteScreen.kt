@@ -455,7 +455,7 @@ private fun TuneAndKeys(
     val flash = rememberBeatFlash(state.beatPulse, running)
     val animal = if (running) {
         state.animalIndex?.let {
-            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, at = state.animalAt)
+            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, at = state.animalAt, stone = state.animalStone)
         }
     } else {
         null
@@ -477,6 +477,7 @@ private fun TuneAndKeys(
                 room = staff.room,
                 selectedIndex = state.selected,
                 onStepTap = actions.onStepTapped.takeUnless { running },
+                leadIn = state.stones,
             )
             SpeedKnob(
                 bpm = metronome.config.bpm,
@@ -543,10 +544,11 @@ private fun TuneAndKeys(
             )
         }
     }
-    // The one line while the tune runs: "Play B4" through the count-in of a "Your turn" (the note carries its raised
-    // octave, as its pill does), or, once the run ended with something often wrong, that one line until Stop
-    // (2026-11-27; the old run's speed line, from 2026-11-14, went with it in Task 12); else the advice.
-    val prompt = state.promptMidi?.let { playPrompt(it) } ?: state.often?.let { oftenLine(it) }
+    // The one line while the tune runs: "Get ready: B4" through the count-in of a "Your turn" (the note carries its
+    // raised octave, as its pill does; "Play B4" until 2026-11-28, when it stopped saying play before beat one), or,
+    // once the run ended with something often wrong, that one line until Stop (2026-11-27; the old run's speed line,
+    // from 2026-11-14, went with it in Task 12); else the advice.
+    val prompt = state.promptMidi?.let { readyPrompt(it) } ?: state.often?.let { oftenLine(it) }
     val line: @Composable (Boolean) -> Unit = { wrap ->
         if (prompt != null) AdviceLine(prompt, wrap = wrap) else AdviceLine(state.advice, wrap = wrap)
     }
@@ -603,8 +605,8 @@ private fun TuneAndKeys(
 
 /**
  * The room under the stage while the tune runs, where the keys were (the user's "3C" of 2026-11-10, picked from
- * drawn options). While things go right it holds one line and nothing else: "Play B4", from the start
- * of a "Your turn" until its first note is judged, and the advice when there is some ([line], which the caller
+ * drawn options). While things go right it holds one line and nothing else: "Get ready: B4", through the count-in
+ * of a "Your turn", and the advice when there is some ([line], which the caller
  * builds once for both layouts). After a wrong note it shows
  * how the note that was wanted is fingered ([FluteUiState.fingeringMidi], the tuner's own diagram) over "Check
  * your fingers", until the right note is played: the heard note under the step says what came out, this says
@@ -659,10 +661,10 @@ private const val BELL_OFF = "🔕" // bell with a slash: the tick is silent, th
 /** The bell's picture: as big in its key as the drawn icons in Play's. */
 private val BellSize = 40.dp
 
-/** "Play B4" for the note [midi], the words from `flute_play_prompt` and the note with its raised octave ([noteText]). */
+/** "Get ready: B4" for the note [midi], the words from `flute_ready_prompt` and the note with its raised octave ([noteText]). */
 @Composable
-private fun playPrompt(midi: Int): AnnotatedString {
-    val words = LocalResources.current.getString(R.string.flute_play_prompt).split(NOTE_PLACE, limit = 2)
+private fun readyPrompt(midi: Int): AnnotatedString {
+    val words = LocalResources.current.getString(R.string.flute_ready_prompt).split(NOTE_PLACE, limit = 2)
     val note = noteText(midi)
     return buildAnnotatedString {
         append(words[0])
@@ -671,7 +673,7 @@ private fun playPrompt(midi: Int): AnnotatedString {
     }
 }
 
-/** Where the note goes in `flute_play_prompt`, read unformatted. */
+/** Where the note goes in `flute_ready_prompt`, read unformatted. */
 private const val NOTE_PLACE = "%1\$s"
 
 /** The room between the fingering and the line under it. */
