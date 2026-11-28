@@ -36,7 +36,17 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   look now"), and no room, floor and corner kept every word full size (a throwaway probe over the three). The
   options shown were A (tabs closer, corners 18: Metronom full size but under 1 dp from the outline), B and C (every
   word 12.5). Every tab lays its pill out, open or not, so opening one moves nothing; the press shows on the pill, the
-  whole cell is the button. The pill is laid out at the size it is drawn, so its outline is 3 dp on a short window too, no wider than its cell
+  whole cell is the button. The five tabs stand on the same lines (2026-11-28; the user: "position of all tabs labels
+  and images in bottom toolbar are not placed same"): each cell centred its own picture and word, so a word that gave
+  way to its cell made a shorter stack: on the emulator at 412 dp, English "Metronome" stood 1 px higher than its
+  neighbours with its drum 2 px lower, and at 1.3 times the text 2 px higher with the drum 9 px lower; where the cell
+  was short its pill came out larger too (`TabBarTest`'s first run, on the JVM). Now every cell keeps, under its pill,
+  the line a word takes at its full size, measured once for all five (`TAB_WORD_LINE`), and stands its word on that
+  line's baseline; the pill's size comes from that line too (`assertTabsStandAlike`). On the user's phone in Croatian
+  at normal text nothing moved: its five words are one size there. The words' gaps are not equal (the long words leave
+  less room between them) because the cells are: the pictures keep an even step and every tab is as wide a target, and
+  the pill every cell lays out is wider than most words, so cells sized by their words would barely differ. Keeping
+  equal cells is the builder's call of 2026-11-28, put to the user and not yet answered. The pill is laid out at the size it is drawn, so its outline is 3 dp on a short window too, no wider than its cell
   (320 dp phones), and its emoji is drawn to fit it, never squeezed (`drawnToFit`; the JVM's emoji stand taller than
   the pill); a press shows on the pill from its centre (`showPressesOnPill`). The pill stays still while the drum hops, and does not clip it: the 8 dp hop lifts the
   drum over the pill's top, where a clip cut its sticks off in the first renders (`the_drum_hops_whole_out_of_its_pill`). On

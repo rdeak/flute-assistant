@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.ui.AppTab
 import hr.bertlab.fluteassistant.ui.tabPillTag
+import kotlin.math.abs
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
@@ -62,3 +63,36 @@ private fun drawn(node: SemanticsNode): DpRect {
     val box: Rect = node.boundsInRoot
     return with(node.layoutInfo.density) { DpRect(box.left.toDp(), box.top.toDp(), box.right.toDp(), box.bottom.toDp()) }
 }
+
+/**
+ * The five tabs, on the bar or the rail, stand alike in their cells (2026-11-28): each pill as tall and as far from its
+ * cell's top as every other, and each word's baseline as far, whatever size each word is drawn at. A word that gave way
+ * to its cell ("Metronome" on a 412 dp phone) made its tab shorter, and the cell centred it, so its picture stood lower
+ * and its word higher than its neighbours' (the user: "position of all tabs labels and images in bottom toolbar are not
+ * placed same"). In px, from where each node is laid out; a pixel either way is the rounding of a cell's share.
+ */
+fun SemanticsNodeInteractionsProvider.assertTabsStandAlike(words: List<String>, case: String = "") {
+    val places = AppTab.entries.zip(words).map { (tab, word) ->
+        val cell = onNodeWithText(word).fetchSemanticsNode().positionInRoot.y
+        val pill = onNodeWithTag(tabPillTag(tab), useUnmergedTree = true).fetchSemanticsNode()
+        val text = onNodeWithText(word, useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val baseline = text.fetchSemanticsNode().positionInRoot.y + layouts.single().firstBaseline
+        TabPlace(word, pill.positionInRoot.y - cell, pill.size.height.toFloat(), baseline - cell)
+    }
+    val first = places.first()
+    val misses = places.drop(1).mapNotNull { place ->
+        listOfNotNull(
+            "its pill's top ${place.pillTop} px into its cell, ${first.word}'s ${first.pillTop}".takeIf { abs(place.pillTop - first.pillTop) > PIXEL },
+            "its pill ${place.pillHeight} px tall, ${first.word}'s ${first.pillHeight}".takeIf { abs(place.pillHeight - first.pillHeight) > PIXEL },
+            "its baseline ${place.baseline} px into its cell, ${first.word}'s ${first.baseline}".takeIf { abs(place.baseline - first.baseline) > PIXEL },
+        ).takeIf { it.isNotEmpty() }?.joinToString(prefix = "$case${place.word}: ")
+    }
+    assertTrue(misses.joinToString("\n"), misses.isEmpty())
+}
+
+private data class TabPlace(val word: String, val pillTop: Float, val pillHeight: Float, val baseline: Float)
+
+/** A cell's share of a column or a row is rounded to whole pixels, and a word's baseline to one. */
+private const val PIXEL = 1.01f

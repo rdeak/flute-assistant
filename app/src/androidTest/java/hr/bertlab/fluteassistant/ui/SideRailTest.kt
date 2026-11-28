@@ -46,6 +46,7 @@ import hr.bertlab.fluteassistant.ui.common.AppLanguage
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertTabFits
+import hr.bertlab.fluteassistant.ui.common.assertTabsStandAlike
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -65,6 +66,10 @@ class SideRailTest {
     /** The rail's height once it is on the screen, for a test that changes it ([railIs]); until then [show]'s own. */
     private var railHeight by mutableStateOf<Int?>(null)
 
+    /** The words' language and the text size, [show]'s until a test changes them on the screen. */
+    private var railLocale by mutableStateOf(Locale.ENGLISH)
+    private var railFontScale by mutableStateOf(1f)
+
     private fun show(
         height: Int = 411,
         locale: Locale = Locale.ENGLISH,
@@ -72,9 +77,11 @@ class SideRailTest {
         drumBeating: Boolean = false,
         width: Int = 915,
     ) {
+        railLocale = locale
+        railFontScale = fontScale
         compose.setContent {
-            LocaleProvider(locale) {
-                SidewaysHost(width = width, height = railHeight ?: height, fontScale = fontScale) {
+            LocaleProvider(railLocale) {
+                SidewaysHost(width = width, height = railHeight ?: height, fontScale = railFontScale) {
                     // In a Row as in MainScreen: the host alone would stretch it to its own width.
                     Row {
                         SideRail(
@@ -241,6 +248,27 @@ class SideRailTest {
 
     @Test
     fun the_emoji_and_the_word_share_the_cell_on_a_window_300_tall() = assertTheEmojiAndTheWordShareTheCell(height = 300)
+
+    /**
+     * Every tab stands alike in its cell (2026-11-28, as on the bar): its pill as tall and as low as every other's and
+     * its word on the same line, at every height and text size, though the long words are drawn smaller.
+     */
+    @Test
+    fun every_tab_stands_alike_in_its_cell() {
+        show(width = 640)
+        val misses = mutableListOf<String>()
+        for (height in listOf(300, 320, 360, 411)) for (fontScale in listOf(1f, 2f)) for (locale in listOf(Locale.ENGLISH, Locale("hr"))) {
+            compose.runOnIdle {
+                railHeight = height
+                railFontScale = fontScale
+                railLocale = locale
+            }
+            compose.waitForIdle()
+            runCatching { compose.assertTabsStandAlike(tabWords(locale), case = "$height tall, text $fontScale, ${locale.language}: ") }
+                .onFailure { misses += it.message ?: it.toString() }
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
+    }
 
     /** On a window too short for the rail's cells the emoji gives way to the word. */
     @Test

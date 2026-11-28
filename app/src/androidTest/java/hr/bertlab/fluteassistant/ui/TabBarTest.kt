@@ -28,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertTabFits
+import hr.bertlab.fluteassistant.ui.common.assertTabsStandAlike
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -100,6 +101,29 @@ class TabBarTest {
                 runCatching { compose.assertTabFits(tab, word, case = "$w dp, text $s, ${language.language}: ") }
                     .onFailure { misses += it.message ?: it.toString() }
             }
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
+    }
+
+    /**
+     * Every tab stands on the same lines, its picture at one height and its word on one baseline, at every width and
+     * text size (2026-11-28, `assertTabsStandAlike`): a word drawn smaller than its neighbours stands on their baseline
+     * and keeps its picture where theirs are. Until then a cell centred its own picture and word, so English
+     * "Metronome", a tenth smaller on a 412 dp phone, stood higher and its drum lower, and more so at large text.
+     */
+    @Test
+    fun every_tab_stands_on_the_same_lines_at_every_width_and_text_size() {
+        show()
+        val misses = mutableListOf<String>()
+        for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for (language in listOf(Locale.ENGLISH, Locale("hr"))) {
+            compose.runOnIdle {
+                width = w
+                scale = s
+                locale = language
+            }
+            compose.waitForIdle()
+            runCatching { compose.assertTabsStandAlike(tabWords(language), case = "$w dp, text $s, ${language.language}: ") }
+                .onFailure { misses += it.message ?: it.toString() }
         }
         assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }

@@ -38,6 +38,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -47,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -142,6 +145,13 @@ internal val BarLook = TabLook(emoji = 26.dp, word = 14.dp, wordFloor = 9.dp, wo
 /** A tab's word's line height: relative, as one in sp grows past the cell at large text. */
 private val TabWordLineHeight = 1.25.em
 
+/**
+ * What [TabItem] measures the line every tab's word stands on with, at the word's full size: one text for every tab, so
+ * the five cells measure one line, and in the words' own font, which has these letters, so no other font's taller line
+ * comes into it.
+ */
+private const val TAB_WORD_LINE = "Hg"
+
 /** Between a tab's pill and its word. */
 private val TabPillGap = 3.dp
 
@@ -160,9 +170,13 @@ internal fun tabPillTag(tab: AppTab): String = "tabPill:${tab.name}"
  * this turns into the word's sizes: there is no default, as a floor in sp cut "Metronome".
  *
  * The tab measures its own cell (since 2026-11-17; the rail used to work the cell's height out by hand from its
- * paddings and guess the lines' heights). The word is measured first and keeps its size; the pill, at [TabLook.pill],
- * takes what the word and the gap leave, and is laid out smaller, down to [TAB_EMOJI_FLOOR] of its size, where that is
- * less than it needs: a cut word is worse than a small picture. It is laid out at the size it is drawn, so its outline
+ * paddings and guess the lines' heights). The word is measured first and keeps its size. Under the pill stands the line
+ * a word takes at its full size, measured ([TAB_WORD_LINE]) and the same in every cell, and each word stands on that
+ * line's baseline, so a word drawn smaller where its cell is narrow stands on its neighbours' line and its picture where
+ * theirs are (since 2026-11-28: each cell centred its own picture and word, and "Metronome", drawn smaller, stood higher
+ * and its drum lower; `assertTabsStandAlike`). The pill, at [TabLook.pill], takes what that line and the gap leave, and
+ * is laid out smaller, down to [TAB_EMOJI_FLOOR] of its size, where that is less than it needs: a cut word is worse
+ * than a small picture. It is laid out at the size it is drawn, so its outline
  * stays [OutlineWidth] (a layer that scaled it thinned the outline on a short window), and no wider than its cell. The
  * emoji, at [TabLook.emoji], is drawn to fit its pill ([drawnToFit]): smaller with it, and smaller still on a phone
  * whose emoji stand taller than the pill (the JVM's do; a pill that sized its emoji squeezed and cut it). So the word
@@ -182,6 +196,8 @@ internal fun TabItem(
     val drumPlaying = stringResource(R.string.tab_metronome_playing)
     val shape = look.pillShape
     val wordSize = (look.word * minOf(LocalDensity.current.fontScale, look.wordGrowth)).asTextSize()
+    val wordStyle = MaterialTheme.typography.labelMedium.copy(lineHeight = TabWordLineHeight)
+    val lines = rememberTextMeasurer()
     val presses = remember { MutableInteractionSource() }
     val pillPresses = remember { MutableInteractionSource() }
     val pillCentre = remember { mutableStateOf(Offset.Zero) }
@@ -214,7 +230,7 @@ internal fun TabItem(
             }
             Text(
                 text = stringResource(tab.labelRes),
-                style = MaterialTheme.typography.labelMedium.copy(lineHeight = TabWordLineHeight),
+                style = wordStyle,
                 color = colors.text,
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = look.wordFloor.asTextSize(), maxFontSize = wordSize),
@@ -234,15 +250,24 @@ internal fun TabItem(
         val inside = if (constraints.hasBoundedHeight) constraints.maxHeight else Constraints.Infinity
         val wordRoom = if (inside == Constraints.Infinity) inside else (inside - (fullHeight * TAB_EMOJI_FLOOR).roundToInt() - gap).coerceAtLeast(0)
         val word = wordBox.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = wordRoom))
-        val scale = if (inside == Constraints.Infinity) 1f else ((inside - word.height - gap).toFloat() / fullHeight).coerceIn(TAB_EMOJI_FLOOR, 1f)
+        // The line every tab's word stands on, measured at the word's full size and not at the size this word was drawn
+        // at: a word that gave way to its cell is shorter, and the cell laid out round it stood its picture lower and its
+        // word higher than its neighbours' (2026-11-28).
+        val line = lines.measure(TAB_WORD_LINE, wordStyle.copy(fontSize = wordSize), softWrap = false, maxLines = 1, density = this, layoutDirection = layoutDirection)
+        val slot = minOf(line.size.height, wordRoom)
+        val scale = if (inside == Constraints.Infinity) 1f else ((inside - slot - gap).toFloat() / fullHeight).coerceIn(TAB_EMOJI_FLOOR, 1f)
         val cellWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else Constraints.Infinity
         val pill = pillBox.measure(Constraints.fixed(minOf((fullWidth * scale).roundToInt(), cellWidth), (fullHeight * scale).roundToInt()))
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(pill.width, word.width, constraints.minWidth)
-        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else maxOf(pill.height + gap + word.height, constraints.minHeight)
+        val height = if (constraints.hasBoundedHeight) constraints.maxHeight else maxOf(pill.height + gap + maxOf(slot, word.height), constraints.minHeight)
         layout(width, height) {
-            val top = (height - pill.height - gap - word.height) / 2
+            val top = (height - pill.height - gap - slot) / 2
             pill.place((width - pill.width) / 2, top)
-            word.place((width - word.width) / 2, top + pill.height + gap)
+            val slotTop = top + pill.height + gap
+            // The line's baseline stands as far above the slot's foot as it does at full size; never over the pill.
+            val baseline = slotTop + slot - (line.size.height - line.firstBaseline.roundToInt())
+            val wordBaseline = word[FirstBaseline].takeIf { it != AlignmentLine.Unspecified } ?: word.height
+            word.place((width - word.width) / 2, maxOf(slotTop, baseline - wordBaseline))
         }
     }
 }
