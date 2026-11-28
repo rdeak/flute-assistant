@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -48,11 +47,20 @@ class CreditsTest {
     /** How often the credits asked for a tune file to be picked. */
     private var filesAsked = 0
 
+    /** The addresses a tap on the website's address asked to open. */
+    private val websites = mutableListOf<String>()
+
     private fun show(locale: Locale = Locale.ENGLISH) {
         compose.setContent {
             LocaleProvider(locale) {
                 var open by remember { mutableStateOf(false) }
-                CreditsLogo(isOpen = open, onOpenChange = { open = it }, onLibrary = { asked += it }, onOpenFile = { filesAsked++ })
+                CreditsLogo(
+                    isOpen = open,
+                    onOpenChange = { open = it },
+                    onLibrary = { asked += it },
+                    onOpenFile = { filesAsked++ },
+                    onWebsite = { websites += it },
+                )
             }
         }
     }
@@ -104,11 +112,30 @@ class CreditsTest {
         website().assertIsDisplayed()
     }
 
+    /** The user, 2026-11-28: "make web page clickable to open in browser" (it was plain text until then). */
     @Test
-    fun the_website_address_is_plain_text_so_a_child_cannot_leave_the_app() {
+    fun a_tap_on_the_website_address_asks_for_the_home_page() {
         show()
         logo().performTouchInput { longClick() }
-        website().assertHasNoClickAction()
+        website().performClick()
+        assertEquals(listOf("https://flute-assistant.bertlab.hr/"), websites)
+        assertTrue("no library address is asked for", asked.isEmpty())
+    }
+
+    @Test
+    fun in_croatian_the_website_is_its_croatian_home_page() {
+        show(Locale("hr"))
+        logo().performTouchInput { longClick() }
+        website().performClick()
+        assertEquals(listOf("https://flute-assistant.bertlab.hr/hr/"), websites)
+    }
+
+    @Test
+    fun the_website_address_is_big_enough_to_tap() {
+        show()
+        logo().performTouchInput { longClick() }
+        val height = website().fetchSemanticsNode().boundsInRoot.height / compose.density.density
+        assertTrue("the address is $height dp tall", height >= 48f - 0.5f)
     }
 
     @Test
@@ -207,6 +234,7 @@ class CreditsTest {
                         words = creditsWords("2.0.2"),
                         onClose = {},
                         onLibrary = {},
+                        onWebsite = {},
                         onOpenFile = {},
                         modifier = Modifier.padding(horizontal = TabSide).fillMaxWidth(),
                     )

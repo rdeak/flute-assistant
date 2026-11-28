@@ -83,7 +83,8 @@ drop it at once. Unsteady frames count towards
 `HOLD_FRAMES` like silent ones. `noteLabel` follows the locale's octave convention
 (`bool/note_octaves_helmholtz`: scientific C4 in English, music-school c1 in Croatian).
 `TunerViewModel.playTargetNote` sounds the chosen note for two seconds through
-`ReferenceTonePlayer` (`ReferenceToneSynth` renders it, `AudioTrackReferenceTonePlayer` plays
+`ReferenceTonePlayer` (`ReferenceToneSynth` renders it in the flute's voice, the recorded flute of `audio/flute/FluteSamples`
+since 2026-11-28, at its exact pitch, which `ReferenceToneSynthTest` checks with the tuner's own detector; `AudioTrackReferenceTonePlayer` plays
 it) and ignores microphone frames meanwhile; it does nothing unless a tap on the window plays the note
 (`TunerUiState.tapPlaysNote`: Tune mode, in silence). `FluteFingerings.keysFor(midi)` is the C-foot
 Boehm chart (Woodwind Fingering Guide basic fingerings, checked again on 2026-11-17; every note from MIDI 60 to
@@ -146,7 +147,8 @@ Log events (tag `FA.Tuner`): `mic.open` (source, rate, buffer), `mic.close`, `tu
 `ListenRules.SUMMARY_FRAMES` frames (counts per decision, `faint` among them since 2026-11-10 and always 0 here, as only the flute's tracker decides it; pMin/pMax/pMean against `gate`,
 levelMean, reading, target, mode, hearing), `tuner.reading` when the shown note changes,
 `tuner.hearing` (hearing, levelMean) when it changes, `tuner.target`, `tuner.mode`,
-`tuner.reference`, `tuner.error`, `reference.error`, `tuner.guide` (action `open`, `page` or `close`; `page`,
+`tuner.reference`, `tuner.error`, `reference.error` (reason `build_failed`, `track_uninitialised`, `write_failed`, or
+`load_failed` when the flute's recorded note cannot be read, since 2026-11-28), `tuner.guide` (action `open`, `page` or `close`; `page`,
 the card's index; `via` `line` on open, the line being its one way in since 2026-11-18, and `ok`, `close`, `back`
 or `fingers` on close: a flute tapped on the Fingers tab, `TunerViewModel.tune`).
 

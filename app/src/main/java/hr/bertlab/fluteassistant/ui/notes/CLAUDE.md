@@ -41,8 +41,11 @@ change that part).
 - The sticker book: a first-try find adds one, only the first miss for an answered note takes one,
   and a known note (8) loses nothing. Nothing resets the book.
 - Stored by name, never rename: the `NotesGame` entries and the keys `notes_game`, `note_progress`,
-  `practice_notes`, `hold_beats` and `hold_flown`.
-- **Hold** (2026-11-28, `DESIGN.md`, "Hold"): no balloon ever pops; loudness, tuning and time held past full are never
+  `practice_notes` and `hold_flown` (`hold_beats`, Hold's climb until 2026-11-28, is read by nothing now: do not reuse
+  the name).
+- **Hold** (2026-11-28, `DESIGN.md`, "Hold"): every balloon asks a full bar, four beats at 60 (the user after the child's
+  first test); a balloon pops only when full, as the prize (the child's idea), and a dropped one shrinks and never pops;
+  no sound with the pop; loudness, tuning and time held past full are never
   judged (pushed is measured against the note's own start, and is a remark only); 💨 never stands on the line while she
   holds; Hold is remembered as the game only once the microphone is allowed; the microphone is open only while Hold's
   balloon is on screen (not under the picker, on the summary or with the tab left), and the tick is a run's

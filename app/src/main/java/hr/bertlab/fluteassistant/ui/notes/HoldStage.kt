@@ -4,7 +4,6 @@
 package hr.bertlab.fluteassistant.ui.notes
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -21,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -58,15 +59,21 @@ import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.reduceMotion
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * What [HoldStage] draws now, after its motion; a test reads it ([BalloonDrawnKey]). [beats]: the balloon's size, in
- * beats. [rise]: 0 on its peg, 1 gone up out of the card. [turn]: the wobble of a drop, in degrees. [shake]: the tremble
- * of a pushed note, in dp. [sparkles]: the two ✨ of a balloon let go. [lit]: the rings lit in the note's colour.
+ * beats. [pop]: 0 a balloon on its peg, to [POP_AT] swelling, then popped, its confetti falling until 1. [turn]: the
+ * wobble of a drop, in degrees. [shake]: the tremble of a pushed note, in dp. [confetti]: the pop's confetti is drawn.
+ * [lit]: the rings lit in the note's colour.
  */
-internal data class BalloonDrawn(val beats: Float, val rise: Float, val turn: Float, val shake: Float, val sparkles: Boolean, val lit: Int)
+internal data class BalloonDrawn(val beats: Float, val pop: Float, val turn: Float, val shake: Float, val confetti: Boolean, val lit: Int) {
+    /** Whether the balloon itself is drawn: until it pops. */
+    val whole: Boolean get() = pop < POP_AT
+}
 
 internal val BalloonDrawnKey = SemanticsPropertyKey<BalloonDrawn>("BalloonDrawn")
 private var SemanticsPropertyReceiver.balloonDrawn by BalloonDrawnKey
@@ -77,9 +84,11 @@ private var SemanticsPropertyReceiver.balloonDrawn by BalloonDrawnKey
  * outline and its name, growing with it; and the tuner's bubble for another note heard, beside it. The whole picture at
  * [scale] ([HoldGeometry]).
  *
- * Motion: while it grows the size follows the round, eased between frames so it does not step; let go, it rises out of
- * the card over the let-go with two ✨; dropped, it shrinks to small with a wobble; pushed, it trembles. With the
- * phone's "remove animations" ([reduceMotion]) the size still follows the state, and the rest jumps or is left out.
+ * Motion: while it grows the size follows the round, eased between frames so it does not step; full, it swells a
+ * little and pops, and its confetti, in its colour, bursts out and falls over the let-go (the child's idea at her first
+ * test, 2026-11-28: it rose out of the card with two ✨ until then); dropped, it shrinks to small with a wobble and never
+ * pops; pushed, it trembles. With the phone's "remove animations" ([reduceMotion]) the size still follows the state, and
+ * the rest jumps or is left out: a full balloon is gone at once, with no confetti.
  * For a screen reader it is one node, "Balloon for G4", and the bubble another; no count. The motion is read in the
  * picture alone ([BalloonPicture]) and the bubble's place at layout, so an animation frame redraws the picture and does
  * not compose the stage again (the final review of 2026-11-28).
@@ -128,8 +137,8 @@ private fun BalloonPicture(round: HoldState, scale: Float, motion: BalloonMotion
         val look = BalloonLook(noteColor(round.midi), colors.outline, colors.text, colors.border)
         drawPeg(look)
         drawRings(round.beats, drawn.lit, scale, look)
-        if (drawn.rise < 1f) drawBalloon(drawn, scale, name, measurer, look)
-        if (drawn.sparkles) drawSparkles(round.beats, scale, measurer)
+        if (drawn.whole) drawBalloon(drawn, scale, name, measurer, look)
+        if (drawn.confetti) drawConfetti(round.beats, drawn.pop, scale, look)
     }
 }
 
@@ -147,13 +156,13 @@ private class BalloonLook(val fill: Color, val ink: Color, val line: Color, val 
 /** The balloon's motion, each value read where it is used: [drawn] where the picture is composed. */
 private class BalloonMotion(
     val beats: () -> Float,
-    val rise: () -> Float,
+    val pop: () -> Float,
     val turn: () -> Float,
     val shake: () -> Float,
-    val sparkles: () -> Boolean,
+    val confetti: () -> Boolean,
     val lit: Int,
 ) {
-    fun drawn() = BalloonDrawn(beats(), rise(), turn(), shake(), sparkles(), lit)
+    fun drawn() = BalloonDrawn(beats(), pop(), turn(), shake(), confetti(), lit)
 }
 
 /** The motion of [round]'s balloon; [reduce]: the phone's "remove animations". */
@@ -173,15 +182,15 @@ private fun rememberBalloonMotion(round: HoldState, reduce: Boolean): BalloonMot
             else -> size.snapTo(target)
         }
     }
-    val flying = round.phase == HoldPhase.FLOWN
-    val rise = remember { Animatable(0f) }
-    LaunchedEffect(flying, round.flights.size, reduce) {
+    val full = round.phase == HoldPhase.FLOWN
+    val pop = remember { Animatable(0f) }
+    LaunchedEffect(full, round.flights.size, reduce) {
         when {
-            !flying -> rise.snapTo(0f)
-            reduce -> rise.snapTo(1f)
+            !full -> pop.snapTo(0f)
+            reduce -> pop.snapTo(1f)
             else -> {
-                rise.snapTo(0f)
-                rise.animateTo(1f, tween(LET_GO_MS, easing = RiseEasing))
+                pop.snapTo(0f)
+                pop.animateTo(1f, tween(LET_GO_MS, easing = LinearEasing))
             }
         }
     }
@@ -218,10 +227,10 @@ private fun rememberBalloonMotion(round: HoldState, reduce: Boolean): BalloonMot
     }
     return BalloonMotion(
         beats = { size.value },
-        rise = { rise.value },
+        pop = { pop.value },
         turn = { turn.value },
         shake = { tremble?.value ?: 0f },
-        sparkles = { flying && !reduce && rise.value < SPARKLES_UNTIL },
+        confetti = { full && !reduce && pop.value >= POP_AT && pop.value < 1f },
         lit = lit,
     )
 }
@@ -234,10 +243,12 @@ private val DROP_MS = RULES.dropMs.toInt()
 private const val GROW_EASE_MS = 120
 private const val TREMBLE = 1.5f
 private const val TREMBLE_MS = 45
-private const val SPARKLES_UNTIL = 0.9f
 
-/** Slow off the peg, then away: the mockups' cubic-bezier(.5, 0, .9, .6). */
-private val RiseEasing = CubicBezierEasing(0.5f, 0f, 0.9f, 0.6f)
+/** The share of the let-go the full balloon swells for before it pops (about a tenth of a second). */
+internal const val POP_AT = 0.1f
+
+/** How much bigger it swells before it pops. */
+private const val SWELL = 0.08f
 
 /** The knot's place: the card's middle, [HoldGeometry.KNOT_RISE] over its foot. */
 private fun DrawScope.knot(): Offset = Offset(size.width / 2, size.height - HoldGeometry.KNOT_RISE.dp.toPx())
@@ -272,14 +283,14 @@ private fun DrawScope.drawRings(beats: Int, lit: Int, scale: Float, look: Balloo
 private fun DrawScope.dashed(width: Float, on: Float, off: Float) =
     Stroke(width.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(on.dp.toPx(), off.dp.toPx())))
 
-/** The balloon at its size now, risen, turned and trembling as [drawn] says, with its name growing with it. */
+/** The balloon at its size now, swelling, turned and trembling as [drawn] says, with its name growing with it. */
 private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: androidx.compose.ui.text.AnnotatedString, measurer: TextMeasurer, look: BalloonLook) {
     val k = knot()
-    val (rxDp, ryDp) = HoldGeometry.radii(drawn.beats.toDouble()).let { (x, y) -> x * scale to y * scale }
+    val swell = 1f + SWELL * (drawn.pop / POP_AT).coerceIn(0f, 1f)
+    val (rxDp, ryDp) = HoldGeometry.radii(drawn.beats.toDouble()).let { (x, y) -> x * scale * swell to y * scale * swell }
     val rx = rxDp.dp.toPx()
     val ry = ryDp.dp.toPx()
-    val up = drawn.rise * (k.y + 2 * HoldGeometry.RY_FULL.dp.toPx() * scale + 60.dp.toPx())
-    translate(left = drawn.shake.dp.toPx(), top = -up) {
+    translate(left = drawn.shake.dp.toPx()) {
         rotate(drawn.turn, pivot = k) {
             val string = Path().apply {
                 moveTo(k.x, k.y + 10.dp.toPx())
@@ -310,13 +321,74 @@ private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: andro
     }
 }
 
-/** Two ✨ by the full ring's top as the balloon is let go. */
-private fun DrawScope.drawSparkles(beats: Int, scale: Float, measurer: TextMeasurer) {
+/**
+ * The pop of a full balloon of [beats], [pop] of the way through the let-go: a few ink strokes flash out round it, and
+ * its confetti, in its colour, a paler tint and a few in ink, bursts out from its skin, falls a little and fades.
+ */
+private fun DrawScope.drawConfetti(beats: Int, pop: Float, scale: Float, look: BalloonLook) {
     val k = knot()
     val (rx, ry) = HoldGeometry.radii(beats.toDouble()).let { (x, y) -> (x * scale).dp.toPx() to (y * scale).dp.toPx() }
-    val top = k.y - 2 * ry
-    val big = measurer.measure("✨", TextStyle(fontSize = 26.dp.toSp()))
-    val small = measurer.measure("✨", TextStyle(fontSize = 22.dp.toSp()))
-    drawText(big, topLeft = Offset(k.x - rx - big.size.width, top + 4.dp.toPx()))
-    drawText(small, topLeft = Offset(k.x + rx + 4.dp.toPx(), (top - small.size.height / 2f).coerceAtLeast(0f).roundToInt().toFloat()))
+    val middle = Offset(k.x, k.y - ry)
+    val t = ((pop - POP_AT) / (1f - POP_AT)).coerceIn(0f, 1f)
+    if (t < FLASH_UNTIL) {
+        val flash = 1f - t / FLASH_UNTIL
+        for (i in 0 until FLASH_STROKES) {
+            val a = (i * 2 * PI / FLASH_STROKES + PI / FLASH_STROKES).toFloat()
+            val from = 1.08f + 0.25f * t / FLASH_UNTIL
+            val to = from + 0.22f
+            drawLine(
+                look.line.copy(alpha = flash),
+                Offset(middle.x + cos(a) * rx * from, middle.y + sin(a) * ry * from),
+                Offset(middle.x + cos(a) * rx * to, middle.y + sin(a) * ry * to),
+                4.dp.toPx(),
+                StrokeCap.Round,
+            )
+        }
+    }
+    val out = 1f - (1f - t) * (1f - t) // fast out, then slowing
+    val fall = FALL.dp.toPx() * scale * t * t
+    val alpha = ((1f - t) / (1f - FADE_FROM)).coerceIn(0f, 1f)
+    val pale = lerp(look.fill, Color.White, 0.45f)
+    val piece = Size(PIECE_W.dp.toPx() * max(0.8f, scale), PIECE_H.dp.toPx() * max(0.8f, scale))
+    CONFETTI.forEachIndexed { i, (angle, reach) ->
+        val a = Math.toRadians(angle.toDouble()).toFloat()
+        val r = SKIN + (reach - SKIN) * out
+        val centre = Offset(middle.x + cos(a) * rx * r, middle.y + sin(a) * ry * r + fall)
+        val color = when (i % 4) {
+            3 -> look.line
+            1 -> pale
+            else -> look.fill
+        }
+        rotate(angle + SPIN * t * (if (i % 2 == 0) 1 else -1), pivot = centre) {
+            drawRoundRect(
+                color.copy(alpha = alpha),
+                Offset(centre.x - piece.width / 2, centre.y - piece.height / 2),
+                piece,
+                CornerRadius(1.5.dp.toPx()),
+            )
+        }
+    }
 }
+
+/** Each piece's direction from the balloon's middle, in degrees, and how far it flies in its radii. */
+private val CONFETTI = listOf(
+    -90f to 1.7f, -72f to 1.35f, -54f to 1.8f, -36f to 1.45f, -18f to 1.75f, 0f to 1.4f, 18f to 1.7f, 36f to 1.35f,
+    54f to 1.6f, 72f to 1.3f, 90f to 1.15f, 108f to 1.3f, 126f to 1.6f, 144f to 1.35f, 162f to 1.7f, 180f to 1.4f,
+    198f to 1.75f, 216f to 1.45f, 234f to 1.8f, 252f to 1.35f,
+)
+
+/** Where the confetti starts, in the balloon's radii: at its skin, where it bursts. */
+private const val SKIN = 0.85f
+
+/** The confetti's size, in dp at scale 1, how far it falls over the let-go, and how far it spins, in degrees. */
+private const val PIECE_W = 16f
+private const val PIECE_H = 8f
+private const val FALL = 90f
+private const val SPIN = 260f
+
+/** The pop's ink strokes: how many, and the share of the burst they last. */
+private const val FLASH_STROKES = 8
+private const val FLASH_UNTIL = 0.3f
+
+/** The share of the burst after which the confetti fades. */
+private const val FADE_FROM = 0.6f

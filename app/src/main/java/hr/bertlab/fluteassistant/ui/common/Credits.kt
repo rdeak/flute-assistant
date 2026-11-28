@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -25,15 +27,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -51,7 +56,9 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
  * between them would otherwise close the credits. Their Tune library button hands the website's tunes page's address,
  * in the app's language, to [onLibrary] (since stage 2), which opens it in the browser; their Open a tune file button
  * calls [onOpenFile], which opens Android's own file picker (after stage 2's last gate). On 2026-11-28 a tap was
- * weighed and turned down by the user: it would put the browser two taps from a child.
+ * weighed and turned down by the user: it would put the browser two taps from a child. A tap on the website's address
+ * hands its home page, in the app's language, to [onWebsite], or, by default, opens it in the browser (the user's ask,
+ * 2026-11-28; not logged: the library's log line is the flute view model's, in `MainScreen`).
  */
 @Composable
 fun CreditsLogo(
@@ -60,6 +67,7 @@ fun CreditsLogo(
     onLibrary: (url: String) -> Unit,
     onOpenFile: () -> Unit,
     modifier: Modifier = Modifier,
+    onWebsite: ((url: String) -> Unit)? = null,
 ) {
     val setOpen by rememberUpdatedState(onOpenChange) // the gesture below is never restarted
     val openLabel = stringResource(R.string.credits_open)
@@ -74,7 +82,7 @@ fun CreditsLogo(
                 }
             },
     )
-    if (isOpen) Credits(onClose = { setOpen(false) }, onLibrary = onLibrary, onOpenFile = onOpenFile)
+    if (isOpen) Credits(onClose = { setOpen(false) }, onLibrary = onLibrary, onOpenFile = onOpenFile, onWebsite = onWebsite)
 }
 
 /**
@@ -85,18 +93,25 @@ fun CreditsLogo(
  * not reach.
  */
 @Composable
-private fun Credits(onClose: () -> Unit, onLibrary: (url: String) -> Unit, onOpenFile: () -> Unit) {
+private fun Credits(
+    onClose: () -> Unit,
+    onLibrary: (url: String) -> Unit,
+    onOpenFile: () -> Unit,
+    onWebsite: ((url: String) -> Unit)?,
+) {
     val context = LocalContext.current
     val installed = remember(context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
     val words = creditsWords(installed)
+    val openWebsite: (String) -> Unit = onWebsite ?: { url -> context.openInBrowser(url) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
             CreditsCard(
                 words = words,
                 onClose = onClose,
                 onLibrary = onLibrary,
+                onWebsite = openWebsite,
                 onOpenFile = onOpenFile,
                 modifier = Modifier.padding(horizontal = TabSide).widthIn(max = CreditsMaxWidth).fillMaxWidth(),
             )
@@ -109,6 +124,7 @@ internal data class CreditsWords(
     val name: String,
     val version: String,
     val website: String,
+    val websiteUrl: String,
     val copyright: String,
     val robot: String,
     val done: String,
@@ -123,6 +139,7 @@ internal fun creditsWords(installed: String) = CreditsWords(
     name = stringResource(R.string.app_name),
     version = stringResource(R.string.credits_version, installed),
     website = stringResource(R.string.credits_website_url),
+    websiteUrl = stringResource(R.string.credits_website_link),
     copyright = stringResource(R.string.credits_copyright),
     robot = stringResource(R.string.credits_android_robot),
     done = stringResource(R.string.credits_done),
@@ -135,16 +152,18 @@ internal fun creditsWords(installed: String) = CreditsWords(
  * From the top: the logo, the name and the version; the two buttons; the small print, quiet in the muted colour (the
  * website's address, who holds the copyright, and the Android robot's attribution line: the icon modifies Google's
  * robot, which its brand guidelines allow with this line, CC BY 3.0); then OK. No privacy line and no licence (the
- * user's call on 2026-11-11): the website's footer leads to the policy. The address is plain text, never a link.
- * Tune library, since stage 2, opens the website's tunes page ([onLibrary], the page in the app's language): the one
- * way out of the app besides the microphone card's Settings, and no child's screen leads here. The credits stay open
- * under the browser. Open a tune file ([onOpenFile]) opens Android's own file picker.
+ * user's call on 2026-11-11): the website's footer leads to the policy. The address is a link since 2026-11-28 (the
+ * user's ask; plain text before): a tap hands the home page in the app's language to [onWebsite]. Tune library, since
+ * stage 2, opens the website's tunes page ([onLibrary], the page in the app's language). These two and the microphone
+ * card's Settings are the only ways out of the app, and no child's screen leads here. The credits stay open under the
+ * browser. Open a tune file ([onOpenFile]) opens Android's own file picker.
  */
 @Composable
 internal fun CreditsCard(
     words: CreditsWords,
     onClose: () -> Unit,
     onLibrary: (url: String) -> Unit,
+    onWebsite: (url: String) -> Unit,
     onOpenFile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -163,7 +182,7 @@ internal fun CreditsCard(
             CreditsButton("🌍", words.library, leaves = true, onClick = { onLibrary(words.libraryUrl) })
             CreditsButton("📂", words.openFile, leaves = false, onClick = onOpenFile)
         }
-        SmallPrint(words, Modifier.padding(top = 22.dp))
+        SmallPrint(words, onWebsite, Modifier.padding(top = 8.dp))
         BigActionButton(
             icon = AppIcons.Done,
             text = words.done,
@@ -216,15 +235,32 @@ private fun CreditsButton(emoji: String, words: String, leaves: Boolean, onClick
     }
 }
 
-/** The address, the copyright and the robot's line, centred and quiet. */
+/**
+ * The address, the copyright and the robot's line, centred and quiet. The address is a link (since 2026-11-28): in the
+ * text colour and underlined, and 48 dp tall to tap (14 dp over and under its line). A tap hands the home page to
+ * [onWebsite].
+ */
 @Composable
-private fun SmallPrint(words: CreditsWords, modifier: Modifier) {
-    val muted = FluteTheme.colors.mutedText
+private fun SmallPrint(words: CreditsWords, onWebsite: (url: String) -> Unit, modifier: Modifier) {
+    val colors = FluteTheme.colors
     val body = MaterialTheme.typography.bodyMedium
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        Line(words.website, body.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp), muted)
-        Line(words.copyright, body.copy(fontSize = 14.sp, lineHeight = 20.sp), muted, Modifier.padding(top = 2.dp))
-        Line(words.robot, body.copy(fontSize = 13.sp, lineHeight = 18.sp), muted, Modifier.padding(top = 8.dp))
+        Line(
+            words.website,
+            body.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                textDecoration = TextDecoration.Underline,
+            ),
+            colors.text,
+            Modifier
+                .clip(CircleShape)
+                .clickable(role = Role.Button) { onWebsite(words.websiteUrl) }
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+        )
+        Line(words.copyright, body.copy(fontSize = 14.sp, lineHeight = 20.sp), colors.mutedText)
+        Line(words.robot, body.copy(fontSize = 13.sp, lineHeight = 18.sp), colors.mutedText, Modifier.padding(top = 8.dp))
     }
 }
 

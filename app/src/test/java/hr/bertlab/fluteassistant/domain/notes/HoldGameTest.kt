@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class HoldGameTest {
 
@@ -164,50 +165,45 @@ class HoldGameTest {
     }
 
     @Test
-    fun `a clean balloon makes the next one a beat longer`() {
-        val game = game(67, stair = 2)
-        assertEquals(3, game.fly().stair)
+    fun `every balloon asks a full bar, four beats at sixty`() {
+        // The user after the child's first test (2026-11-28): "full bar should be same as 60". The climb from two went.
+        val game = HoldGame(setOf(67), emptySet(), Random(1))
+        assertEquals(4, game.state.beats)
+        assertEquals(4000.0, game.state.fullMs, 0.0)
+        assertEquals("one beat a second", 1000.0, game.rules.beatMs, 0.0)
+    }
+
+    @Test
+    fun `a clean balloon leaves the next one as long`() {
+        val game = game(67, beats = 4)
+        game.fly()
         val next = game.hear(quiet(1400.0))
         assertEquals(HoldPhase.WAITING, next.phase)
-        assertEquals(3, next.beats)
-        assertEquals(3000.0, next.fullMs, 0.0)
+        assertEquals(4, next.beats)
+        assertEquals(4000.0, next.fullMs, 0.0)
     }
 
     @Test
-    fun `the length stops at four`() {
-        assertEquals(4, game(67, stair = 4).fly().stair)
-    }
-
-    @Test
-    fun `a drop makes the same note ask a beat fewer`() {
-        val state = game(67, stair = 3).drop()
-        assertEquals(2, state.stair)
+    fun `a drop asks the same note again, as long`() {
+        val state = game(67, beats = 4).drop()
         assertEquals(67, state.midi)
-        assertEquals(2, state.beats)
-        assertEquals(2000.0, state.fullMs, 0.0)
+        assertEquals(4, state.beats)
+        assertEquals(4000.0, state.fullMs, 0.0)
         assertTrue(state.retry)
     }
 
     @Test
-    fun `the length never falls under two`() {
-        val state = game(67, stair = 2).drop()
-        assertEquals(2, state.beats)
-        assertEquals(2, state.stair)
-    }
-
-    @Test
-    fun `a second try that flies is pale and raises nothing`() {
-        val game = game(67, stair = 2)
+    fun `a second try that flies is pale`() {
+        val game = game(67, beats = 2)
         game.drop()
         game.hear(quiet(600.0))
         val state = game.fly()
         assertFalse(state.flights.last().firstTry)
-        assertEquals(2, state.stair)
     }
 
     @Test
     fun `the rings she filled stay lit until it grows again`() {
-        val game = game(67, stair = 3)
+        val game = game(67, beats = 3)
         val dropped = game.drop().heldMs
         assertTrue("held $dropped", dropped > 1000.0)
         val waiting = game.hear(quiet(1000.0))
@@ -277,15 +273,16 @@ class HoldGameTest {
     }
 
     @Test
-    fun `four beats give the note its balloon, three do not`() {
-        val game = game(67, stair = 3)
-        val three = game.fly()
-        assertFalse(67 in three.flown)
-        game.hear(quiet(1400.0))
-        val four = game.fly()
-        assertEquals(Flight(67, 4, firstTry = true), four.flights.last())
-        assertTrue(67 in four.flown)
-        assertTrue(67 in four.flewThisRound)
+    fun `every balloon filled gives its note its balloon, at a second try too`() {
+        val game = game(67, beats = 4)
+        val first = game.fly()
+        assertEquals(Flight(67, 4, firstTry = true), first.flights.last())
+        assertTrue(67 in first.flown)
+        assertTrue(67 in first.flewThisRound)
+        val again = game(60, beats = 4)
+        again.drop()
+        again.hear(quiet(600.0))
+        assertTrue(60 in again.fly().flown)
     }
 
     @Test
@@ -313,7 +310,7 @@ class HoldGameTest {
         assertEquals("it grows from the frame it appears", HoldPhase.GROWING, states[appeared].phase)
         assertEquals(0.0, states[appeared].heldMs, 0.0)
         val flew = (appeared until states.size).first { states[it].phase == HoldPhase.FLOWN }
-        assertEquals(kotlin.math.ceil(3000.0 / PitchFrame.DEFAULT_HOP_MS).toInt(), flew - appeared)
+        assertEquals(kotlin.math.ceil(states[appeared].fullMs / PitchFrame.DEFAULT_HOP_MS).toInt(), flew - appeared)
     }
 
     @Test
@@ -333,14 +330,14 @@ class HoldGameTest {
     // ---- Pushed, out of air, and sound with no note (Task 4) ----
 
     /** A note held 600 ms as it began, then [ms] of it [louder] and [sharper]: the states of the second part. */
-    private fun pushing(ms: Double, louder: Float, sharper: Double, game: HoldGame = game(67, stair = 4)): List<HoldState> {
+    private fun pushing(ms: Double, louder: Float, sharper: Double, game: HoldGame = game(67, beats = 4)): List<HoldState> {
         game.hear(tone(67, 600.0))
         return game.each(tone(67, ms, level = 0.75f + louder, cents = sharper))
     }
 
     @Test
     fun `louder and sharper than it began is pushed, and it keeps growing`() {
-        val game = game(67, stair = 4)
+        val game = game(67, beats = 4)
         val before = game.hear(tone(67, 600.0)).heldMs
         val state = game.hear(tone(67, 600.0, level = 0.85f, cents = 8.0))
         assertTrue(state.pushed)
@@ -361,14 +358,14 @@ class HoldGameTest {
 
     @Test
     fun `two frames are not enough`() {
-        val game = game(67, stair = 4)
+        val game = game(67, beats = 4)
         val states = game.each(tone(67, 600.0) + tone(67, 2 * PitchFrame.DEFAULT_HOP_MS, level = 0.85f, cents = 8.0) + tone(67, 600.0))
         assertTrue(states.none { it.pushed })
     }
 
     @Test
     fun `it ends when she eases`() {
-        val game = game(67, stair = 4)
+        val game = game(67, beats = 4)
         assertTrue(pushing(600.0, louder = 0.10f, sharper = 8.0, game).last().pushed)
         val eased = game.hear(tone(67, 300.0))
         assertFalse(eased.pushed)
@@ -377,18 +374,17 @@ class HoldGameTest {
 
     @Test
     fun `a pushed balloon still flies and costs nothing`() {
-        val game = game(67, stair = 2)
+        val game = game(67, beats = 2)
         game.hear(tone(67, 600.0))
         val state = game.hear(tone(67, 2000.0, level = 0.85f, cents = 8.0))
         assertEquals(HoldPhase.FLOWN, state.phase)
         assertTrue(state.flights.last().firstTry)
-        assertEquals(3, state.stair)
         assertTrue("pushed ${state.pushedMs}", state.pushedMs > 0.0)
     }
 
     @Test
     fun `nothing is pushed in the attack`() {
-        val states = game(67, stair = 4).each(tone(67, 300.0, level = 0.90f) + tone(67, 1500.0))
+        val states = game(67, beats = 4).each(tone(67, 300.0, level = 0.90f) + tone(67, 1500.0))
         assertTrue(states.none { it.pushed })
     }
 
@@ -432,7 +428,7 @@ class HoldGameTest {
     fun `a rule can be moved`() {
         val rules = HoldRules().with("pushCents", 20.0)
         assertEquals(20.0, rules.pushCents, 0.0)
-        val game = game(67, stair = 4, rules = rules)
+        val game = game(67, beats = 4, rules = rules)
         assertTrue(pushing(600.0, louder = 0.10f, sharper = 8.0, game).none { it.pushed })
     }
 

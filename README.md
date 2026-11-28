@@ -118,11 +118,16 @@ still finds the note, while the second of two stacked confidence gates discards 
 screen shows nothing. The gate stays at 0.85 until a capture from a phone confirms it. The KDoc on
 `MIN_PROBABILITY` names the log line to read and the change the evidence supports.
 
-## Flute synth
+## Flute sound
 
-`FluteTimbre` supplies the harmonics and `SustainedToneSynth` renders them with a phase-continuous
-oscillator and an envelope: 30 ms attack, 120 ms release and a 10 ms fade when a key is retriggered.
-A key press, a release or a takeover by the next key never clicks. `AudioTrackFluteTonePlayer`
+Every note the app plays is a real flute: the University of Iowa Musical Instrument Samples (flute,
+no vibrato, mezzo forte), one recording a note from c1 to c4, cut by `tools/FluteSamples.java` into
+`app/src/main/assets/flute`. Each note keeps its own attack and then goes round a half-second loop,
+crossfaded at the join, for as long as a key is held. The flutist's pitch (14 cents flat to 36 sharp)
+is measured to a hundredth of a cent and corrected as the note plays, so the tuner reads every note at
+0 cents. `FluteSamples` reads the notes and `SustainedToneSynth` plays them: 120 ms release, a 10 ms
+fade when a key is retriggered, and a 30 ms crossfade into a joined note. The tuner's note and the
+notes game's notes use the same voice. A key press, a release or a takeover by the next key never clicks. `AudioTrackFluteTonePlayer`
 streams from an `URGENT_AUDIO` thread like the metronome, writing silence while nothing is held and
 every block in full.
 

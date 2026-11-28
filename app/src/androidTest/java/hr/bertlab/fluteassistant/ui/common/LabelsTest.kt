@@ -108,8 +108,8 @@ class LabelsTest {
         )
         assertEquals("Balloon for G4", en.getString(R.string.hold_balloon, "G4"))
         assertEquals("Balon za g1", hr.getString(R.string.hold_balloon, "g1"))
-        assertEquals("G4, balloon flown", en.getString(R.string.note_flown, "G4"))
-        assertEquals("g1, balon je poletio", hr.getString(R.string.note_flown, "g1"))
+        assertEquals("G4, balloon popped", en.getString(R.string.note_flown, "G4"))
+        assertEquals("g1, balon je puknuo", hr.getString(R.string.note_flown, "g1"))
         // The tuner's and Listen to me's words where they say the same, and 💨 never while she holds.
         assertEquals(R.string.notes_correct, holdLineRes(HoldLine.DONE))
         assertEquals(R.string.advice_out_of_air, holdLineRes(HoldLine.OUT_OF_AIR))

@@ -40,7 +40,7 @@ class HoldPathTest {
     @Test
     fun `a four-beat G with breath noise flies`() {
         val sound = FluteSound.render(FluteSound.held(67, 4400, floorDb = -25.0))
-        val states = hear(game(67, stair = 4), sound)
+        val states = hear(game(67, beats = 4), sound)
         assertTrue(states.any { it.phase == HoldPhase.FLOWN })
     }
 
@@ -50,7 +50,7 @@ class HoldPathTest {
         val click = ClickSynth.render(ClickVariant.BEAT, rate)
         val level = level(sound, 4400)
         for (beat in 0..4) FluteSound.mixClick(sound, click, (500 + beat * 1000) * rate / 1000, level)
-        val states = hear(game(67, stair = 4), sound)
+        val states = hear(game(67, beats = 4), sound)
         val flown = states.first { it.phase == HoldPhase.FLOWN }
         assertEquals(0.0, flown.pushedMs, 0.0)
         assertTrue(states.none { it.phase == HoldPhase.DROPPED })
@@ -59,7 +59,7 @@ class HoldPathTest {
     @Test
     fun `a note that stops after three beats of four drops`() {
         // The clock starts when the phone is sure of the note, a little after she began: three beats and a little more.
-        val states = hear(game(67, stair = 4), FluteSound.render(FluteSound.held(67, 3300)))
+        val states = hear(game(67, beats = 4), FluteSound.render(FluteSound.held(67, 3300)))
         val dropped = states.last()
         assertEquals(HoldPhase.DROPPED, dropped.phase)
         assertEquals(3, dropped.reached)
@@ -68,7 +68,7 @@ class HoldPathTest {
 
     @Test
     fun `a note that fades over its last half second says out of air`() {
-        val states = hear(game(67, stair = 4), FluteSound.render(FluteSound.held(67, 2500, fadeDb = 12.0, fadeMs = 500)))
+        val states = hear(game(67, beats = 4), FluteSound.render(FluteSound.held(67, 2500, fadeDb = 12.0, fadeMs = 500)))
         val dropped = states.last()
         assertEquals(HoldPhase.DROPPED, dropped.phase)
         assertEquals(HoldLine.OUT_OF_AIR, dropped.line)
@@ -77,20 +77,20 @@ class HoldPathTest {
     @Test
     fun `a swell of 6 dB that goes 10 cents sharp is pushed`() {
         val sound = FluteSound.held(67, 4400, swellDb = 6.0, swellCents = 10.0, swellAtMs = 1500)
-        val states = hear(game(67, stair = 4), FluteSound.render(sound))
+        val states = hear(game(67, beats = 4), FluteSound.render(sound))
         assertTrue(states.any { it.pushed && it.line == HoldLine.GENTLER_AIR })
         assertTrue(states.any { it.phase == HoldPhase.FLOWN })
     }
 
     @Test
     fun `a steady note is never pushed`() {
-        val states = hear(game(67, stair = 4), FluteSound.render(FluteSound.held(67, 4400)))
+        val states = hear(game(67, beats = 4), FluteSound.render(FluteSound.held(67, 4400)))
         assertTrue(states.none { it.pushed })
     }
 
     @Test
     fun `a voice talking grows nothing`() {
-        val states = hear(game(67, stair = 4), voice())
+        val states = hear(game(67, beats = 4), voice())
         assertTrue(states.none { it.phase == HoldPhase.GROWING })
         assertEquals(HoldPhase.WAITING, states.last().phase)
         assertEquals(0.0, states.last().heldMs, 0.0)

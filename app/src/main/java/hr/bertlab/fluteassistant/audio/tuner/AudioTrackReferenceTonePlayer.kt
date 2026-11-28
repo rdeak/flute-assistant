@@ -4,23 +4,29 @@
 package hr.bertlab.fluteassistant.audio.tuner
 
 import android.media.AudioTrack
+import hr.bertlab.fluteassistant.audio.flute.FluteSamples
 import hr.bertlab.fluteassistant.audio.mediaPlaybackAttributes
 import hr.bertlab.fluteassistant.audio.monoFloatFormat
 import hr.bertlab.fluteassistant.audio.nativeOutputSampleRate
 import hr.bertlab.fluteassistant.audio.toneAmplitude
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * [ReferenceTonePlayer] on a static-mode [AudioTrack]: the whole tone is rendered up front by
- * [ReferenceToneSynth], handed to the track and played once. One track lives at a time; the
+ * [ReferenceToneSynth] in the flute's voice ([FluteSamples], the note read the first time it is played), handed to
+ * the track and played once. One track lives at a time; the
  * next [play] or a [stop] releases it. Media attributes route it like the metronome (speaker,
  * wired or Bluetooth headphones).
  */
 @Singleton
-class AudioTrackReferenceTonePlayer @Inject constructor(private val logger: Logger) : ReferenceTonePlayer {
+class AudioTrackReferenceTonePlayer @Inject constructor(
+    private val logger: Logger,
+    private val fluteSamples: FluteSamples,
+) : ReferenceTonePlayer {
 
     private var track: AudioTrack? = null
 
@@ -28,7 +34,12 @@ class AudioTrackReferenceTonePlayer @Inject constructor(private val logger: Logg
     override fun play(frequencyHz: Double, durationMs: Int, volume: Float) {
         stop()
         val sampleRate = nativeOutputSampleRate()
-        val samples = ReferenceToneSynth.render(frequencyHz, sampleRate, durationMs, amplitude = toneAmplitude(volume))
+        val samples = try {
+            ReferenceToneSynth.render(fluteSamples, frequencyHz, sampleRate, durationMs, amplitude = toneAmplitude(volume))
+        } catch (e: IOException) {
+            logger.w(LogTags.TUNER, "reference.error", "reason" to "load_failed", "message" to e.message, error = e)
+            return
+        }
         val newTrack = try {
             AudioTrack.Builder()
                 .setAudioAttributes(mediaPlaybackAttributes())

@@ -170,8 +170,8 @@ to be pulled. The microphone closed for the picker and opened again goes on in t
 the `frame` and the audio's `samples` where the new opening begins: the replay frames each opening apart from an empty
 window, as the engine does, and only the frames the round heard of it).
 
-- `session.log`: `session.start` with `kind=hold`, the round's `notes` (space-separated), the length it starts at
-  (`stair`), the `seed` of the round's own random and the note on screen before it (`previous`), which draw its notes
+- `session.log`: `session.start` with `kind=hold`, the round's `notes` (space-separated) (and `stair`, the length it
+  started at, in rounds recorded before the climb went on 2026-11-28), the `seed` of the round's own random and the note on screen before it (`previous`), which draw its notes
   again, and the room's `floor`; `session.rules` with the tracker's rules and `HoldRules`; then every log line written
   while it was open (`notes.balloon`, `notes.hold`, ...); one `session.balloon` per balloon let go or dropped (`frame`,
   `midi`, `beats` asked, `heldMs`, `end`: `BalloonEnd.word`, `retry`, `pushedMs`); `session.end` with `frames` and `flights`
@@ -184,7 +184,16 @@ window, as the engine does, and only the frames the round heard of it).
 `tools/pull-sessions.sh` pulls them with the rest. `HoldReplay` (testDebug) reads a round (`HoldSession`), frames its
 audio the engine's way through the real detector, seeds a tracker with the logged floor and runs a `HoldGame` under the
 logged rules and seed, up to the round's last frame (`session.end`'s `frames`: audio after it is not the round's); `report`
-puts the phone's balloons beside the replay's, each with how long it was pushed. `HoldReplayTest` replays every `-hold`
-folder in the repository's `sessions/` against its `session.balloon` lines (it passes with none there). To check the
+puts the phone's balloons beside the replay's, each with how long it was pushed. By hand, as `SessionReplayTest`:
+
+```sh
+./gradlew :app:testDebugUnitTest --tests '*HoldReplayTest*' -Psession=sessions/<folder>-hold   # one round: <folder>/replay.txt
+./gradlew :app:testDebugUnitTest --tests '*HoldReplayTest*' -Psession=sessions                 # every -hold folder in it
+```
+
+It never fails on a difference (a replay of an older round is today's game, and the report says which rules the round
+had that this build has not: the climb's `minBeats` and `maxBeats` in the child's first rounds of 2026-11-28, which also
+lack `pushedMs` and say no `samples` where the microphone reopened, so their seam is cut where their frames put it).
+Until 2026-11-28 it ran over every pulled round in the default suite, which went red as soon as her rounds were pulled. To check the
 pushing numbers on the child's long notes, replay her rounds with `HoldRules().with("pushLevel", ...)` /
 `with("pushCents", ...)` (`HoldReplay.report(session, rules)`) and compare the balloons' `pushedMs`.

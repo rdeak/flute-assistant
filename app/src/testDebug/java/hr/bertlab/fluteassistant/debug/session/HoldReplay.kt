@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.debug.session
 
+import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.notes.HoldGame
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
@@ -22,12 +23,15 @@ object HoldReplay {
     /** The balloons of [session] replayed, in order, as the phone's `session.balloon` lines give them. */
     fun replay(session: HoldSession, rules: HoldRules = session.rules): List<HoldSession.Balloon> {
         val tracker = NoteOnsetTracker(session.trackerRules, session.floor)
-        val game = HoldGame(session.notes, session.stair, emptySet(), Random(session.seed), rules, tracker, session.previous)
+        val game = HoldGame(session.notes, emptySet(), Random(session.seed), rules, tracker, session.previous)
         val balloons = mutableListOf<HoldSession.Balloon>()
         for (frame in framesOf(session)) {
             val before = game.state
             val after = game.onFrame(frame)
-            after.endedFrom(before)?.let { balloons += HoldSession.Balloon(before.midi, before.beats, it.word, logged(after.pushedMs)) }
+            after.endedFrom(before)?.let {
+                val pushed = logged(after.pushedMs).takeIf { session.balloons.all { b -> b.pushedMs != null } }
+                balloons += HoldSession.Balloon(before.midi, before.beats, it.word, pushed)
+            }
         }
         return balloons
     }
@@ -35,15 +39,19 @@ object HoldReplay {
     /**
      * The frames the round heard: each opening of the microphone framed apart from an empty window (the engine starts
      * each one so), and only as many as the round processed before the next opening and before its end (hops tapped and
-     * never heard are not the round's).
+     * never heard are not the round's). A round recorded before its reopened lines said where in the audio (the final
+     * review of 2026-11-28) is cut where its frames would put it, which is where the engine's hops were unless some were
+     * tapped and never heard.
      */
     private fun framesOf(session: HoldSession): List<hr.bertlab.fluteassistant.domain.listen.PitchFrame> {
         val audio = session.audio
-        val starts = listOf(HoldSession.Reopened(0, 0L)) + session.reopened
+        val hop = AudioRecordTunerEngine.HOP_SIZE.toLong()
+        val starts = listOf(HoldSession.Reopened(0, 0L)) + session.reopened.map { it.copy(sample = it.sample ?: it.frame * hop) }
         val ends = starts.drop(1).map { it.frame } + (session.frames ?: Int.MAX_VALUE)
         return starts.zip(ends).flatMap { (start, endFrame) ->
+            val from = checkNotNull(start.sample).toInt().coerceAtMost(audio.samples.size)
             val next = starts.getOrNull(starts.indexOf(start) + 1)?.sample ?: audio.samples.size.toLong()
-            val samples = audio.samples.copyOfRange(start.sample.toInt(), next.toInt().coerceAtMost(audio.samples.size))
+            val samples = audio.samples.copyOfRange(from, next.toInt().coerceIn(from, audio.samples.size))
             ListenPath.frames(samples, audio.sampleRate).frames.take((endFrame - start.frame).coerceAtLeast(0))
         }
     }
@@ -60,8 +68,11 @@ object HoldReplay {
             val mark = if (phone == again) " " else "*"
             "$mark ${i + 1}: phone ${phone?.let(::spell) ?: "-"}, replay ${again?.let(::spell) ?: "-"}"
         }
-        return (listOf("${session.dir.name}: ${session.balloons.size} balloons, ${lines.count { it.startsWith("*") }} differ") + lines).joinToString("\n")
+        val head = "${session.dir.name}: ${session.balloons.size} balloons, ${lines.count { it.startsWith("*") }} differ"
+        val older = session.older.takeIf { it.isNotEmpty() }
+            ?.let { "recorded under rules this build no longer has (${it.joinToString(", ")}): the replay is today's game, not the phone's" }
+        return (listOfNotNull(head, older) + lines).joinToString("\n")
     }
 
-    private fun spell(b: HoldSession.Balloon) = "${b.midi}/${b.beats} ${b.end} pushed ${b.pushedMs} ms"
+    private fun spell(b: HoldSession.Balloon) = "${b.midi}/${b.beats} ${b.end}" + (b.pushedMs?.let { " pushed $it ms" } ?: "")
 }

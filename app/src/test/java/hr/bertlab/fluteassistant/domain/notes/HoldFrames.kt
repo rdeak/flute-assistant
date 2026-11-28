@@ -30,14 +30,17 @@ object HoldFrames {
     /** How many frames of [hopMs] make [ms]. */
     fun count(ms: Double, hopMs: Double = PitchFrame.DEFAULT_HOP_MS): Int = (ms / hopMs).roundToInt()
 
-    /** A Hold round over [notes] (the one [note] unless more are given), at the length [stair], with [flown] kept. */
+    /**
+     * A Hold round over [notes] (the one [note] unless more are given), its balloons asking [beats] (the app's are a full
+     * bar, four: most rules are shown on two, which is quicker to hear), with [flown] kept.
+     */
     fun game(
         note: Int = 67,
-        stair: Int = 2,
+        beats: Int = 2,
         flown: Set<Int> = emptySet(),
         notes: Set<Int> = setOf(note),
         rules: HoldRules = HoldRules(),
-    ) = HoldGame(notes, stair, flown, Random(1), rules)
+    ) = HoldGame(notes, flown, Random(1), rules.copy(beats = beats))
 }
 
 /** Every frame of [frames] heard in turn; the state after the last. */

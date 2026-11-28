@@ -3,29 +3,30 @@
 
 package hr.bertlab.fluteassistant.audio.tuner
 
-import hr.bertlab.fluteassistant.audio.flute.FluteTimbre
-import kotlin.math.PI
-import kotlin.math.min
+import hr.bertlab.fluteassistant.audio.flute.FluteSamples
+import hr.bertlab.fluteassistant.audio.flute.SustainedToneSynth
 
 /**
- * Renders a flute-like reference tone ([FluteTimbre]) with a short fade in and a longer fade
- * out so it neither clicks nor stops dead. Pure Kotlin.
+ * Renders one note of a known length in the flute's voice: the flute's own [SustainedToneSynth] over [FluteSamples]
+ * (a real flute since 2026-11-28, as the flute tab's keys), held and then faded out over
+ * [SustainedToneSynth.RELEASE_MS] so that it ends in silence at the end of the length. Pure Kotlin.
  */
 object ReferenceToneSynth {
-    /** [durationMs] of mono float PCM at [sampleRate], peaking at [amplitude] (0..1). */
-    fun render(frequencyHz: Double, sampleRate: Int, durationMs: Int, amplitude: Float): FloatArray {
+    /** [durationMs] of mono float PCM at [sampleRate], as loud as a sine peaking at [amplitude] (0..1). */
+    fun render(samples: FluteSamples, frequencyHz: Double, sampleRate: Int, durationMs: Int, amplitude: Float): FloatArray {
         require(frequencyHz > 0.0) { "frequency must be positive" }
         require(sampleRate > 0) { "sample rate must be positive" }
         val count = (sampleRate.toLong() * durationMs / 1000).toInt()
         val out = FloatArray(count)
         if (count == 0 || amplitude <= 0f) return out
-        val attack = (sampleRate * FluteTimbre.ATTACK_MS / 1000).coerceAtLeast(1)
-        val release = (sampleRate * FluteTimbre.RELEASE_MS / 1000).coerceAtLeast(1)
-        val gain = amplitude / FluteTimbre.cyclePeak
-        for (i in 0 until count) {
-            val envelope = min(1.0, min(i.toDouble() / attack, (count - 1 - i).toDouble() / release))
-            out[i] = (gain * envelope * FluteTimbre.waveform(2 * PI * frequencyHz * i / sampleRate)).toFloat()
-        }
+        val synth = SustainedToneSynth(sampleRate, samples)
+        synth.noteOn(frequencyHz, amplitude)
+        val release = minOf(count, (sampleRate.toLong() * SustainedToneSynth.RELEASE_MS / 1000).toInt())
+        val held = FloatArray(count - release).also(synth::render)
+        synth.noteOff()
+        val fade = FloatArray(release).also(synth::render)
+        held.copyInto(out)
+        fade.copyInto(out, destinationOffset = held.size)
         return out
     }
 }

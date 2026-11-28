@@ -259,19 +259,21 @@ given notes do not count.
 Since 2026-11-28; spec `docs/superpowers/specs/2026-11-27-notes-hold-balloon-design.md` (the user's picks, what was turned
 down and why, the findings from the recorded sessions; its last section, "What the build ruled", lists every call made
 while building), plan `docs/superpowers/plans/2026-11-28-notes-hold-balloon.md`. The user asked for a game that makes "playing
-full bar single note" playful; a balloon in the note's colour grows while the child holds one note on her real flute and is
-let go when full. Mockups at true size: `.superpowers/brainstorm/12662-1795816528/content/` (local only).
+full bar single note" playful; a balloon in the note's colour grows while the child holds one note on her real flute and
+pops when full. Mockups at true size: `.superpowers/brainstorm/12662-1795816528/content/` (local only).
 
 - **The rules** are one class, `domain/notes/HoldGame`, frames in and an immutable `HoldState` out, its numbers one
-  `HoldRules` value (`fields()` for a session's log, `with` for a sweep), its time the frames' own. One beat is 1000 ms; a
-  balloon asks 2 to 4 beats (the staircase: one more after a first-try flight, one fewer after a drop, kept as
-  `hold_beats`); a round is five balloons; a balloon flown for four beats gives its note a 🎈 for good (`hold_flown`).
+  `HoldRules` value (`fields()` for a session's log, `with` for a sweep), its time the frames' own. One beat is 1000 ms; every
+  balloon asks a full bar, four beats (`HoldRules.beats`), a retry too; a round is five balloons; every balloon filled
+  gives its note a 🎈 for good (`hold_flown`). Until the child's first test (2026-11-28) a balloon asked 2 to 4 beats, a
+  staircase kept as `hold_beats`; she reached four in her third round and filled all five there, and the user: "full bar
+  should be same as 60". The key `hold_beats` is no longer read or written; a phone keeps its old value, unused.
 - **One unbroken stretch.** A stretch starts on the frame the tracker reports the balloon's note beginning, its own octave
   or the semitone above locked within 75 cents (`TuneCheck.HIGH_CENTS`), and grows while the note sounds; the tracker's
   same-note restart (a tongue, a breath's dip) goes on; a drift to the semitone above or below goes on (tuning is not
   judged; the final review). A note still sounding from before the balloon appeared never grows it, and is no wrong note
-  for it either (no bubble, no hint, until it stops or changes: the final review); one begun while the last floats away
-  grows it from the frame it appears.
+  for it either (no bubble, no hint, until it stops or changes: the final review); one begun while the last pops
+  grows the next from the frame it appears.
   A balloon that grew and lost its note drops; a wrong note before anything grew is no drop.
 - **The line** (`HoldLine`, words through `holdLineRes`): Play and hold, Soft and steady while she holds (never 💨, the
   sign for faster air), Breathe in for two seconds after a flight, That's it!; after a drop the cause for two seconds: too
@@ -296,20 +298,24 @@ let go when full. Mockups at true size: `.superpowers/brainstorm/12662-179581652
 - **Upright**: the three pills; the line in the feedback line's place; the hero row is the fingering of the balloon's note
   (`FingeringDiagram`, lit in the note's colour, grey with `quietKeys` while the right note sounds) left of Pick; the
   card (padded 0: the picture keeps 30 dp over a full balloon and its knot 46 dp over the card's foot) holds `HoldStage`;
-  under it `BalloonRow`, five places, a flown balloon at 0.62, 0.8 or 1 of its place for two, three, four beats, pale
-  (0.4) after a second try. Without the permission the shared microphone card takes the whole tab, no pills, its Not
+  under it `BalloonRow`, five places, a filled balloon at the whole of its place (0.62 or 0.8 for two or three beats, a
+  length the game no longer asks, kept for a sweep of `beats`), pale (0.4) after a second try. Without the permission the shared microphone card takes the whole tab, no pills, its Not
   now the phone's Back too. `HoldGeometry` has every number.
 - **The balloon** (`HoldStage`): the peg, a dashed ring a beat (the last in the words' colour, ink by day and light at
   night: Gate 1's render), the rings she filled in the note's colour (after a drop at most the retry's beats less one, so
   its outline shows), the balloon with its name growing with it, another note heard as the tuner's bubble beside it. It
-  eases toward its size while growing, rises out of the card with two ✨ when let go, shrinks with a wobble when
-  dropped, trembles when pushed; with the phone's "remove animations" (`ui/common/Motion.kt`) the size follows the
-  state and the rest jumps or is left out. A screen reader hears one node, "Balloon for G4". The stage exposes what it
+  eases toward its size while growing; full, it swells a little for a tenth of a second (`POP_AT`) and pops: eight ink
+  strokes flash out round it and twenty pieces of confetti, in its colour, a paler tint and ink, burst from its skin,
+  fall and fade over the rest of the let-go (the child's idea at her first test, 2026-11-28; it rose out of the card with
+  two ✨ until then). A dropped balloon shrinks with a wobble and never pops, so a pop is always the prize; a pushed one
+  trembles. With the phone's "remove animations" (`ui/common/Motion.kt`) the size follows the state and the rest jumps
+  or is left out: a full balloon is gone at once, with no confetti. No sound: the app has no sound effects, and the
+  microphone is open. A screen reader hears one node, "Balloon for G4". The stage exposes what it
   draws (`BalloonDrawn`) for the tests.
 - **The summary** is the tab's own for either round (`SummaryOf`): the trophy says the first tries of five, the headline
   goes by the share (`headlineFor(score, of)`), the keys asked, Again. A key whose note has its balloon wears 🎈 over its
   top-left corner (the user's "a" at Gate 1, 2026-11-28: no ✨ under it, the key still hops), in every game's picker and
-  summary, and says "G4, balloon flown". Hold adds nothing to the sticker book.
+  summary, and says "G4, balloon popped". Hold adds nothing to the sticker book.
 
 ## The sticker book
 
@@ -490,9 +496,9 @@ Tag `LogTags.NOTES`, through `Logger` like the others (root CLAUDE.md, "Logging 
 - `notes.known` (`midi`) at `i`, the one time a note reaches 8.
 - Hold (since 2026-11-28): `notes.hold` (`action` `open` or `close`, `reason` on close: `left`, `picker`, `summary`,
   `error`) at `i`, the microphone opening and closing; `notes.balloon` (`midi`, `beats` asked, `heldMs`, `end`: `flown`,
-  `short`, `out_of_air`, `octave_up`, `octave_down`, `other_note` (`BalloonEnd`), `retry`, `pushedMs`, `stair` after it) at
-  `d`, a balloon let go or dropped; `notes.hold_round` (`notes`: how many are chosen, `score`: first tries, `stair`,
-  `flown`: the notes that got their balloon this round) at `d`; `notes.hold_error` (`message`) at `w`, the microphone failing.
+  `short`, `out_of_air`, `octave_up`, `octave_down`, `other_note` (`BalloonEnd`), `retry`, `pushedMs`; `stair` too until
+  the climb went, 2026-11-28) at `d`, a balloon popped (`flown`, the word kept) or dropped; `notes.hold_round` (`notes`:
+  how many are chosen, `score`: first tries, `flown`: the notes that got their balloon this round) at `d`; `notes.hold_error` (`message`) at `w`, the microphone failing.
   A debug build also keeps each Hold round, audio and all (the `sessions` skill).
 
 To read a child's Hear run: `adb logcat -v time -s FA.Notes`, then put each `notes.phrase` beside what the child did.
@@ -571,7 +577,7 @@ the stub's start, where a dashed line always has a dash, since the other end can
 `_at_night` twin (the music font's head, 2026-11-24) and `find_draws_its_slot_until_its_note_is_found` (it was `find_draws_no_slot_no_question_mark_and_no_halo` until Find got its slot on 2026-11-10). The prompt tests read
 the text, not the pixels. Also instrumented: `NotesSidewaysTest` (the column at 360 and 411 tall, the pills on all three screens, the keys in the card, a turn not asking for the phrase again, the Hear prompt whole in the panel),
 `LabelsTest` (the pills' words in both languages) and `SharedPreferencesSettingsStoreTest` (the game and the book, read
-leniently). Hold (2026-11-28): `FadeTest` (the shared fade), `HoldGameTest` (one stretch, the staircase and the round,
+leniently). Hold (2026-11-28): `FadeTest` (the shared fade), `HoldGameTest` (one stretch, a full bar every time and the round,
 pushed, out of air, unclear sound: every rule from hand-made frames), `HoldPathTest` (the real detector over synthetic
 flute: four beats with breath noise fly, the tick's click neither ends nor pushes a note, three beats of four drop, a
 fade says out of air and a cut note in a lively room does not, a swell is pushed and a steady note never, a voice grows

@@ -1734,7 +1734,7 @@ class NotesScreenTest {
     private var notNow = 0
 
     /** A balloon of [midi] asking two beats, waiting. */
-    private fun balloon(midi: Int = 67) = HoldState(midi = midi, beats = 2, fullMs = 2000.0, stair = 2)
+    private fun balloon(midi: Int = 67) = HoldState(midi = midi, beats = 2, fullMs = 2000.0)
 
     /** Hold as the screen gets it, the microphone allowed unless [granted] says otherwise. */
     private fun holding(round: HoldState = balloon(), granted: Boolean = true, blocked: Boolean = false, failed: Boolean = false) =
@@ -1910,7 +1910,7 @@ class NotesScreenTest {
 
     @Test
     fun the_balloon_stands_inside_its_card_at_the_tabs_least_height() {
-        showHold(holding(balloon().copy(beats = 4, fullMs = 4000.0, stair = 4)), size = DpSize(411.dp, 623.dp))
+        showHold(holding(balloon().copy(beats = 4, fullMs = 4000.0)), size = DpSize(411.dp, 623.dp))
         val stage = tagged("hold_stage")
         val (w, h) = stage.width.value to stage.height.value
         val scale = HoldGeometry.uprightScale(w, h)
@@ -2005,8 +2005,9 @@ class NotesScreenTest {
         compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.FLOWN, heldMs = 2000.0, line = HoldLine.DONE)) }
         compose.waitForIdle()
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
-        assertEquals("gone at once", 1f, drawn().rise, 0f)
-        assertFalse("no sparkles", drawn().sparkles)
+        assertEquals("popped at once", 1f, drawn().pop, 0f)
+        assertFalse("the balloon is gone", drawn().whole)
+        assertFalse("no confetti", drawn().confetti)
         compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.DROPPED, heldMs = 1500.0, line = HoldLine.TOO_SHORT, retry = true)) }
         compose.waitForIdle()
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
@@ -2014,15 +2015,30 @@ class NotesScreenTest {
         assertEquals("no wobble", 0f, drawn().turn, 0f)
     }
 
+    /** The child's idea at her first test (2026-11-28): a full balloon pops, into confetti in its colour. */
     @Test
-    fun a_flown_balloon_rises_with_sparkles() {
+    fun a_full_balloon_swells_and_pops_into_confetti() {
         showHold(holding(balloon().copy(phase = HoldPhase.GROWING, heldMs = 1900.0, line = HoldLine.STEADY)))
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.FLOWN, heldMs = 2000.0, line = HoldLine.DONE)) }
         compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(48)
+        assertTrue("it swells first: ${drawn()}", drawn().whole && drawn().pop > 0f)
+        compose.mainClock.advanceTimeBy(450)
+        assertFalse("popped: ${drawn()}", drawn().whole)
+        assertTrue(drawn().confetti)
+    }
+
+    @Test
+    fun a_dropped_balloon_never_pops() {
+        showHold(holding(balloon().copy(phase = HoldPhase.GROWING, heldMs = 1500.0, line = HoldLine.STEADY)))
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.DROPPED, heldMs = 1500.0, line = HoldLine.TOO_SHORT, retry = true)) }
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(500)
-        assertTrue("rising: ${drawn().rise}", drawn().rise in 0.05f..0.95f)
-        assertTrue(drawn().sparkles)
+        assertTrue("whole: ${drawn()}", drawn().whole)
+        assertEquals(0f, drawn().pop, 0f)
+        assertFalse(drawn().confetti)
     }
 
     @Test
@@ -2067,18 +2083,18 @@ class NotesScreenTest {
     fun a_key_that_flew_wears_a_balloon_and_says_so() {
         showHold(holding(balloon().copy(flown = setOf(67))))
         compose.onNodeWithContentDescription("Choose notes").performClick()
-        compose.onNodeWithContentDescription("G4, balloon flown").assertExists()
+        compose.onNodeWithContentDescription("G4, balloon popped").assertExists()
         compose.onNodeWithContentDescription("C4").assertExists()
         back.press(compose)
         compose.runOnIdle { hold.value = holding(holdOver(flown = setOf(67), flew = setOf(67))) }
-        compose.onNode(hasContentDescription("G4, balloon flown", substring = true)).assertExists()
+        compose.onNode(hasContentDescription("G4, balloon popped", substring = true)).assertExists()
     }
 
     @Test
     fun the_keys_balloon_is_not_clipped() {
         showHold(holding(balloon().copy(flown = setOf(60))))
         compose.onNodeWithContentDescription("Choose notes").performClick()
-        val key = compose.onNodeWithContentDescription("C4, balloon flown").getBoundsInRoot()
+        val key = compose.onNodeWithContentDescription("C4, balloon popped").getBoundsInRoot()
         val balloon = compose.onNodeWithTag("key_balloon", useUnmergedTree = true)
         val drawn = balloon.getUnclippedBoundsInRoot()
         val shown = balloon.getBoundsInRoot()
@@ -2091,7 +2107,7 @@ class NotesScreenTest {
         showHold(holding(balloon().copy(flown = setOf(60))))
         compose.runOnIdle { state.value = state.value.copy(progress = NoteProgress(mapOf(60 to 8))) }
         compose.onNodeWithContentDescription("Choose notes").performClick()
-        val key = compose.onNodeWithContentDescription("C4, learned, balloon flown").getBoundsInRoot()
+        val key = compose.onNodeWithContentDescription("C4, learned, balloon popped").getBoundsInRoot()
         val star = compose.onNodeWithTag("key_star", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val balloon = compose.onNodeWithTag("key_balloon", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue("the balloon on the left: $balloon, the key $key", balloon.right < (key.left + key.right) / 2)
@@ -2109,7 +2125,7 @@ class NotesScreenTest {
     @Test
     fun the_outline_to_fill_shows_at_night() {
         needsDevice()
-        showHold(holding(balloon().copy(beats = 4, fullMs = 4000.0, stair = 4)), dark = true)
+        showHold(holding(balloon().copy(beats = 4, fullMs = 4000.0)), dark = true)
         val stage = compose.onNodeWithTag("hold_stage")
         val bounds = stage.getBoundsInRoot()
         val image = stage.captureToImage().toPixelMap()

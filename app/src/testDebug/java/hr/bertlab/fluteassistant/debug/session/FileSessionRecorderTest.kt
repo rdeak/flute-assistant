@@ -447,11 +447,11 @@ class FileSessionRecorderTest {
 
     /** A balloon of G4 asking two beats, in [phase], [heldMs] grown. */
     private fun balloon(phase: HoldPhase = HoldPhase.WAITING, heldMs: Double = 0.0, line: HoldLine = HoldLine.PLAY, flights: List<Flight> = emptyList()) =
-        HoldState(midi = 67, beats = 2, fullMs = 2000.0, stair = 2, phase = phase, heldMs = heldMs, line = line, flights = flights)
+        HoldState(midi = 67, beats = 2, fullMs = 2000.0, phase = phase, heldMs = heldMs, line = line, flights = flights)
 
     private fun holdFrame(f: Double? = 392.0) = PitchFrame(f, 0.97, 0.75f)
 
-    private fun startHold(r: FileSessionRecorder) = r.start(setOf(67, 60), 2, holdRules, trackerRules, 0.25f, seed = 7L, previous = 64)
+    private fun startHold(r: FileSessionRecorder) = r.start(setOf(67, 60), holdRules, trackerRules, 0.25f, seed = 7L, previous = 64)
 
     @Test
     fun `a hold round is kept in a folder of its own kind`() {
@@ -462,7 +462,7 @@ class FileSessionRecorderTest {
         val start = LogLine.parse(lines(dir).first { it.startsWith("session.start") }).second
         assertEquals("hold", start["kind"])
         assertEquals("60 67", start["notes"])
-        assertEquals("2", start["stair"])
+        assertNull("no climb since the child's first test: every balloon is a full bar", start["stair"])
         assertEquals("7", start["seed"])
         assertEquals("64", start["previous"])
         assertEquals("0.2500", start["floor"])

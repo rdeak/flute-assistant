@@ -10,7 +10,8 @@ import androidx.core.net.toUri
 
 /**
  * Opens [url] in the phone's browser, in a task of its own, so the app stays as it was under it (since stage 2: the
- * credits' Tune library, the one way out of the app a grown-up's long press leads to). False, and nothing else, when the
+ * credits' Tune library and, since 2026-11-28, their website address: the only ways out of the app a grown-up's long
+ * press leads to). False, and nothing else, when the
  * phone has no browser. The app itself fetches nothing: it has no internet permission.
  */
 fun Context.openInBrowser(url: String): Boolean = try {

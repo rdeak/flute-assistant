@@ -201,10 +201,25 @@ stands where Play was; under it the keys keep their least height and the tab scr
 (the emulator's Medium Phone leaves 709), was laid out as a phone too short: the blocks at their least
 gaps, the spare height under the Play row and Stop 100 dp over Play's place. Where the
 drawing differs from the canvas: `.superpowers/design/flute-assistant-screens/README.md`. Sound:
-`FluteTimbre` (`audio/flute/`, the harmonics the tuner's `ReferenceToneSynth` now shares)
-under `SustainedToneSynth`, a phase-continuous oscillator with an attack (30 ms) / sustain /
-release (120 ms) envelope and a retrigger fade (10 ms), so a note on, a note off or a takeover
-never clicks; `AudioTrackFluteTonePlayer` (`FluteTonePlayer`) streams it from an URGENT_AUDIO
+a real flute since 2026-11-28 (a child heard h1 as wrong in the old voice, a sine with a soft second and third
+harmonic, `FluteTimbre`; its pitch was right, and the user asked for flute tones wherever a note plays): `FluteSamples`
+(`audio/flute/`), one recording a note c1 to c4 from the University of Iowa Musical Instrument Samples (flute, no
+vibrato, mf; "used for any projects, without restrictions", credited in `NOTICE`), cut by `tools/FluteSamples.java`
+into `assets/flute` (16-bit 44.1 kHz WAVs, 3.3 MB, and `notes.txt`: the pitch the flutist played, measured to a
+hundredth of a cent over the loop, a gain to the loudness of a sine peaking at 1, and the loop). The pitch is never
+corrected in the files: `SampleVoice` reads a note at the rate that lands it on the pitch asked for at the output's
+rate, with a four-point Hermite interpolation, so the recording is resampled once; the tuner reads every note within
+a cent on average (`SustainedToneSynthTest`, `ReferenceToneSynthTest`: within 6 cents in any one window, the
+flutist's own wander, which the loop repeats). Each note keeps its own attack, cut where the tone is 12 dB under its
+level (the faint breath before it is left out, and so is the start of the low notes' slow swell, which took up to
+130 ms from 20 dB down to 6 dB down, too long for a quick tap's sixteenth), so every note comes within 6 dB of its
+level in 20 to 72 ms (`every note speaks at once`, 80; the old voice's attack was 30 ms), and then goes round a loop of 0.45 to 0.65 s whose last 50 ms are crossfaded
+into the 50 ms before it, so a key sounds for as long as it is held and the jump back is never a step the note does
+not make by itself. `SustainedToneSynth` plays it: a release (120 ms) and a retrigger fade (10 ms), so a note on, a
+note off or a takeover never clicks, and a glide (a joined note) plays the same recording on at the new pitch (a tie)
+or brings the next note in from its loop over 30 ms, equal-power, while the old one goes (`ReferenceToneSynth`, the
+tuner's note and the notes game's, renders through the same synth); `AudioTrackFluteTonePlayer` (`FluteTonePlayer`; it reads every note before its track opens, and logs
+`tone.error reason=load_failed` when the notes cannot be read) streams it from an URGENT_AUDIO
 thread like the metronome (float PCM, low latency, media attributes, no audio focus), writing
 silence while nothing is held and every block written in full (`writeFully` in `audio/WriteFully.kt`,
 which the metronome's loop uses too, retried through
@@ -985,7 +1000,8 @@ sounded on, a whole note at the knob's slowest for six seconds). A tap while a k
 `FluteScreenTest`.
 
 Log events (tag `FA.Flute`): `tone.track_open` (rate, block and
-buffer frames) / `tone.track_closed` (underruns) / `tone.error`, `flute.note` (midi, heldMs,
+buffer frames) / `tone.track_closed` (underruns) / `tone.error` (reason; `load_failed` since 2026-11-28, when the
+recorded flute's notes cannot be read), `flute.note` (midi, heldMs,
 length, added: false at the cap, joined: joined to the note before, since 2026-11-16; replaced: it took the place of the
 step chosen on the staff, since 2026-11-24; per note ended), `flute.select` (index: the step chosen on the staff, `none`
 when it is let go; reason: tap; key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the

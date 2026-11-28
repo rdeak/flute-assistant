@@ -31,7 +31,7 @@ internal class ToneRenderLoop(
     val block = FloatArray(blockFrames)
 
     /** After close, at most this many blocks are rendered to let a sounding note release. */
-    private val releaseBlocks = (sampleRate.toLong() * FluteTimbre.RELEASE_MS * 2 / 1000 / blockFrames).toInt() + 2
+    private val releaseBlocks = (sampleRate.toLong() * SustainedToneSynth.RELEASE_MS * 2 / 1000 / blockFrames).toInt() + 2
     private var released = 0
 
     /** Then this many silent blocks: the track buffer still holds the end of the fade, and pause + flush would drop it. */

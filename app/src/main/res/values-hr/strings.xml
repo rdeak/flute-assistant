@@ -22,9 +22,11 @@
 
     <string name="theme_dark">Tamna tema</string>
 
-    <!-- Credits: a long press on the app icon opens them. The address stays plain text, never a link. -->
+    <!-- Credits: a long press on the app icon opens them. Since 2026-11-28 a tap on the address opens the website's
+         home page, in the app's language, in the phone's browser. -->
     <string name="credits_open">Prikaži zasluge</string>
     <string name="credits_version">Verzija %1$s</string>
+    <string name="credits_website_link">https://flute-assistant.bertlab.hr/hr/</string>
     <string name="credits_copyright">Autorska prava © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">Android robot preuzet je ili izmijenjen iz djela koje je stvorio i podijelio Google te se koristi u skladu s uvjetima licencije Creative Commons 3.0 Attribution.</string>
     <string name="credits_done">U redu</string>
@@ -124,7 +126,7 @@
     <string name="hold_steady">🍃 Nježno i mirno</string>
     <string name="hold_breathe">😮‍💨 Udahni</string>
     <string name="hold_balloon">Balon za %1$s</string>
-    <string name="note_flown">%1$s, balon je poletio</string>
+    <string name="note_flown">%1$s, balon je puknuo</string>
     <string name="notes_game">Igra</string>
     <string name="hear_again">Poslušaj opet</string>
     <string name="notes_listening">👂 Slušaj</string>

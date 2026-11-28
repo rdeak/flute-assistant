@@ -1370,9 +1370,8 @@ class NotesViewModelTest {
 
     // ---- Hold (2026-11-28): the microphone, the tick, the saving and the log ----
 
-    /** A view model on Hold at the length [stair], the microphone allowed and open. */
-    private fun TestScope.holding(stair: Int = 2): NotesViewModel {
-        settings.holdBeats = stair
+    /** A view model on Hold, the microphone allowed and open. */
+    private fun TestScope.holding(): NotesViewModel {
         return viewModel().apply {
             setGame(NotesGame.HOLD)
             onHoldPermission(true)
@@ -1544,13 +1543,12 @@ class NotesViewModelTest {
 
     @Test
     fun `the tick stops once the click that follows the last beat has sounded`() = runTest(dispatcher) {
-        val vm = holding(stair = 2)
+        val vm = holding()
         fly(vm)
-        tick(0)
-        tick(1)
+        (0..3).forEach { tick(it) } // a full bar: four beats
         advanceTimeBy(500)
         assertEquals(0, player.stopCount)
-        tick(2)
+        tick(4)
         advanceTimeBy(NotesViewModel.TICK_TAIL_MS - 1)
         assertEquals(0, player.stopCount)
         advanceTimeBy(2)
@@ -1561,7 +1559,7 @@ class NotesViewModelTest {
 
     @Test
     fun `it stops by itself if that click never comes`() = runTest(dispatcher) {
-        val vm = holding(stair = 2)
+        val vm = holding()
         fly(vm)
         hear(quiet(800.0))
         assertEquals(0, player.stopCount)
@@ -1587,31 +1585,28 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun `the length and the balloons are saved as they change`() = runTest(dispatcher) {
-        val vm = holding(stair = 2)
+    fun `a balloon filled is saved on its note at once`() = runTest(dispatcher) {
+        val vm = holding()
+        val note = vm.balloon.midi
         fly(vm)
-        assertEquals(3, settings.holdBeats)
-        val four = holding(stair = 4)
-        val note = four.balloon.midi
-        fly(four)
         assertTrue(note in settings.holdFlown)
     }
 
     @Test
-    fun `a drop lowers the length kept`() = runTest(dispatcher) {
-        val vm = holding(stair = 3)
+    fun `every balloon asks a full bar, after a drop too`() = runTest(dispatcher) {
+        val vm = holding()
+        assertEquals(4, vm.balloon.beats)
         drop(vm)
-        assertEquals(2, settings.holdBeats)
+        assertEquals(4, vm.balloon.beats)
     }
 
     @Test
-    fun `a new round keeps the length and starts with other notes`() = runTest(dispatcher) {
-        val vm = holding(stair = 2)
+    fun `a new round starts with other notes`() = runTest(dispatcher) {
+        val vm = holding()
         fly(vm)
         val flown = vm.balloon.midi
         vm.resetRound()
-        assertEquals(3, vm.balloon.stair)
-        assertEquals(3, vm.balloon.beats)
+        assertEquals(4, vm.balloon.beats)
         assertTrue(vm.balloon.flights.isEmpty())
         assertNotEquals(flown, vm.balloon.midi)
     }
@@ -1642,11 +1637,11 @@ class NotesViewModelTest {
 
     @Test
     fun `a balloon and a round are logged`() = runTest(dispatcher) {
-        val vm = holding(stair = 2)
+        val vm = holding()
         drop(vm)
         val dropped = logger.events("notes.balloon").single()
         assertEquals("short", dropped["end"])
-        assertEquals(2, dropped["beats"])
+        assertEquals("a full bar", 4, dropped["beats"])
         assertEquals(false, dropped["retry"])
         assertEquals(LogTags.NOTES, dropped.tag)
         hear(quiet(600.0))
@@ -1710,7 +1705,6 @@ class NotesViewModelTest {
         val vm = holding()
         val started = recorder.started.single()
         assertEquals(vm.state.value.practiceNotes, started.notes)
-        assertEquals(2, started.stair)
         vm.stopHolding()
         vm.startHolding()
         runCurrent()
@@ -1737,7 +1731,7 @@ class NotesViewModelTest {
         val vm = holding()
         val first = vm.balloon.midi
         val started = recorder.started.single()
-        val again = hr.bertlab.fluteassistant.domain.notes.HoldGame(started.notes, started.stair, emptySet(), Random(started.seed), previous = started.previous)
+        val again = hr.bertlab.fluteassistant.domain.notes.HoldGame(started.notes, emptySet(), Random(started.seed), previous = started.previous)
         assertEquals(first, again.state.midi)
     }
 

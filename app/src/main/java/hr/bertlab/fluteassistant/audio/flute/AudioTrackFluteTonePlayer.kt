@@ -10,13 +10,15 @@ import hr.bertlab.fluteassistant.audio.toneAmplitude
 import hr.bertlab.fluteassistant.audio.writeFully
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
+import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * [FluteTonePlayer] on a streaming [AudioTrack] ([LowLatencyStream]), after the metronome's player: a dedicated
- * URGENT_AUDIO thread renders small blocks with [SustainedToneSynth] and writes them with
+ * URGENT_AUDIO thread renders small blocks with [SustainedToneSynth] (the recorded flute, [FluteSamples], all of
+ * whose notes it reads before its track opens, so no key waits for a file) and writes them with
  * blocking writes from [open] until [close], writing silence while no note is held, so a press
  * never waits for a track to open. Note on and off reach the thread through a lock-free
  * command queue drained before every block, so the UI thread never blocks. Media attributes,
@@ -30,10 +32,13 @@ import javax.inject.Singleton
  * block is written in full ([writeFully]), even through a route rebuild.
  *
  * Logs under [LogTags.FLUTE]: `tone.track_open` (rate, block and buffer frames),
- * `tone.track_closed` (underruns) and every failure as `tone.error`.
+ * `tone.track_closed` (underruns) and every failure as `tone.error` (`load_failed` when the flute's notes cannot be read).
  */
 @Singleton
-class AudioTrackFluteTonePlayer @Inject constructor(private val logger: Logger) : FluteTonePlayer {
+class AudioTrackFluteTonePlayer @Inject constructor(
+    private val logger: Logger,
+    private val samples: FluteSamples,
+) : FluteTonePlayer {
 
     private val commands = ConcurrentLinkedQueue<ToneCommand>()
 
@@ -85,6 +90,7 @@ class AudioTrackFluteTonePlayer @Inject constructor(private val logger: Logger) 
 
             var stream: LowLatencyStream? = null
             try {
+                samples.loadAll() // read once for the app; a new thread finds them read
                 stream = LowLatencyStream.open() // may throw on unsupported formats
                 val track = stream.track
                 val sampleRate = stream.sampleRate
@@ -98,7 +104,7 @@ class AudioTrackFluteTonePlayer @Inject constructor(private val logger: Logger) 
                 )
 
                 val loop = ToneRenderLoop(
-                    SustainedToneSynth(sampleRate), commands, sampleRate, stream.blockFrames, stream.bufferFrames,
+                    SustainedToneSynth(sampleRate, samples), commands, sampleRate, stream.blockFrames, stream.bufferFrames,
                 )
 
                 track.play()
@@ -112,6 +118,8 @@ class AudioTrackFluteTonePlayer @Inject constructor(private val logger: Logger) 
                     }
                     if (written == 0) break // told to close while the route was being rebuilt
                 }
+            } catch (e: IOException) {
+                logger.w(LogTags.FLUTE, "tone.error", "reason" to "load_failed", "message" to e.message, error = e)
             } catch (e: RuntimeException) {
                 // UnsupportedOperationException / IllegalArgumentException from the builder,
                 // IllegalStateException from play(): report and stop instead of killing the process.

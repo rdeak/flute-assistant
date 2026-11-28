@@ -1086,7 +1086,7 @@ class NotesSidewaysTest {
     private var textScale by mutableStateOf(1f)
 
     /** A balloon of G4 asking [beats], waiting. */
-    private fun balloon(beats: Int = 4) = HoldState(midi = 67, beats = beats, fullMs = beats * 1000.0, stair = beats)
+    private fun balloon(beats: Int = 4) = HoldState(midi = 67, beats = beats, fullMs = beats * 1000.0)
 
     /** The tab on [game] (Hold unless said), Hold's round [round], the microphone allowed; the phone, the language and the text size can change. */
     private fun showHold(round: HoldState = balloon(), at: Phone = Phone(915, 411), game: NotesRound = asking(67).copy(game = NotesGame.HOLD)) {

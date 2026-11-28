@@ -138,23 +138,6 @@ class SharedPreferencesSettingsStoreTest {
     // ---- Hold (2026-11-28): the game, the length it asks and the notes that keep their balloon ----
 
     @Test
-    fun hold_beats_are_two_until_saved_and_then_kept() {
-        assertEquals(2, store().loadHoldBeats())
-        store().saveHoldBeats(4)
-        assertEquals(4, store().loadHoldBeats())
-    }
-
-    @Test
-    fun hold_beats_out_of_range_read_as_two() {
-        assertTrue(raw.edit().putInt("hold_beats", 9).commit())
-        assertEquals(2, store().loadHoldBeats())
-        assertTrue(raw.edit().putInt("hold_beats", 1).commit())
-        assertEquals(2, store().loadHoldBeats())
-        assertTrue(raw.edit().putString("hold_beats", "3").commit())
-        assertEquals(2, store().loadHoldBeats())
-    }
-
-    @Test
     fun hold_flown_keeps_notes_of_the_staff_only() {
         assertEquals(emptySet<Int>(), store().loadHoldFlown())
         assertTrue(raw.edit().putStringSet("hold_flown", setOf("60", "61", "x", "84")).commit())

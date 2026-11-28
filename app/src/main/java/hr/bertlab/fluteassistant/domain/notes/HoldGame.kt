@@ -15,7 +15,7 @@ import kotlin.random.Random
 /**
  * The rules of Hold, the notes tab's third game (spec `docs/superpowers/specs/2026-11-27-notes-hold-balloon-design.md`):
  * one microphone frame in, the state after it out. A balloon in the note's colour waits for its note; it grows while
- * the note sounds, at one steady speed whatever the loudness, and is let go once it has sounded the length asked.
+ * the note sounds, at one steady speed whatever the loudness, and pops once it has sounded a full bar.
  *
  * Its time is the frames' own (`PitchFrame.hopMs` added up), so a recorded round replays as the phone ran it. Which note
  * sounds, when one begins and when it ends is the [tracker]'s, with its default rules, as in Listen to me.
@@ -29,13 +29,14 @@ import kotlin.random.Random
  * - **What is heard instead.** Another note or octave sounding shows beside the balloon ([HoldState.heard]) and the line
  *   says what to change: the octave above gentler air, below faster air, another note the fingers. The line stays
  *   [HoldRules.breathMs] after that note ends, as the line that says why a balloon dropped does.
- * - **The length** (the staircase): one beat more after a balloon flown at the first try, up to [HoldRules.maxBeats];
- *   one fewer after a drop, down to [HoldRules.minBeats]; unchanged after a second try that flies. A balloon flown for
- *   the full [HoldRules.maxBeats] gives its note a balloon for good ([HoldState.flown]).
- * - **After a flight** the balloon floats away for [HoldRules.letGoMs]; then the next is up, another note unless one is
+ * - **The length**: every balloon asks a full bar, [HoldRules.beats] beats of [HoldRules.beatMs] (four at 60), a retry
+ *   too (the user after the child's first test, 2026-11-28; a climb from two beats until then). Every balloon filled
+ *   gives its note a balloon for good ([HoldState.flown]).
+ * - **After a flight** the balloon pops, and its confetti falls for [HoldRules.letGoMs] (the child's idea at her first
+ *   test); then the next is up, another note unless one is
  *   chosen, and the line says "Breathe in" for [HoldRules.breathMs]. After [HoldRules.roundLength] flights the round is
  *   over instead and frames change nothing more.
- * - **After a drop** the balloon is the retry at once: the same note, the new length, the rings she filled kept until it
+ * - **After a drop** the balloon is the retry at once: the same note, as long, the rings she filled kept until it
  *   grows again; it shrinks for [HoldRules.dropMs] and then waits. The line that says why stands [HoldRules.breathMs].
  * - **A note begun after the balloon appeared.** A note still sounding from before never grows it. A note of the next
  *   balloon begun while the last floats away grows it from the frame it appears, its clock at zero, if it still sounds;
@@ -49,28 +50,24 @@ import kotlin.random.Random
  * - **Sound with no note** while the balloon waits: the tuner's own two lines ([HearingTracker]) in place of "Play and
  *   hold" or "Breathe in".
  *
- * [notes]: Pick's chosen notes, never empty. [stair] and [flown]: what was kept. [tracker]: the view model's own, so the
+ * [notes]: Pick's chosen notes, never empty. [flown]: what was kept. [tracker]: the view model's own, so the
  * room's floor it learned goes from one round to the next. [previous]: the note on screen before, which the first
  * balloon is not (unless one note is chosen). Plain Kotlin, no clock.
  */
 class HoldGame(
     private val notes: Set<Int>,
-    stair: Int,
     flown: Set<Int>,
     private val random: Random,
     val rules: HoldRules = HoldRules(),
     private val tracker: NoteOnsetTracker = NoteOnsetTracker(),
     previous: Int? = null,
 ) {
-    var state: HoldState = stair.coerceIn(rules.minBeats, rules.maxBeats).let { beats ->
-        HoldState(
-            midi = Phrases.anyBut(notes, avoid = previous, random),
-            beats = beats,
-            fullMs = beats * rules.beatMs,
-            stair = beats,
-            flown = flown,
-        )
-    }
+    var state: HoldState = HoldState(
+        midi = Phrases.anyBut(notes, avoid = previous, random),
+        beats = rules.beats,
+        fullMs = rules.beats * rules.beatMs,
+        flown = flown,
+    )
         private set
 
     /** The tracker's answer to the last frame: what a recording of the round keeps beside the state. */
@@ -204,8 +201,6 @@ class HoldGame(
         }
         state = state.copy(
             midi = next,
-            beats = state.stair,
-            fullMs = state.stair * rules.beatMs,
             phase = HoldPhase.WAITING,
             heldMs = 0.0,
             retry = false,
@@ -236,13 +231,12 @@ class HoldGame(
         state = state.copy(heldMs = stretch.heldMs, pushed = stretch.pushed, pushedMs = stretch.pushedMs)
     }
 
-    /** Full: it is let go. A first try raises the length; four beats give the note its balloon; the next note is drawn. */
+    /** Full: it pops, and gives its note its balloon; the next note is drawn. */
     private fun fly(stretch: Stretch) {
         this.stretch = null
         flownMs = nowMs
         begunInLetGo = false
         val s = state
-        val whole = s.beats >= rules.maxBeats
         next = Phrases.anyBut(notes, avoid = s.midi, random)
         state = s.copy(
             phase = HoldPhase.FLOWN,
@@ -250,16 +244,15 @@ class HoldGame(
             pushed = false,
             pushedMs = stretch.pushedMs,
             flights = s.flights + Flight(s.midi, s.beats, firstTry = !s.retry),
-            stair = if (s.retry) s.stair else minOf(s.stair + 1, rules.maxBeats),
-            flown = if (whole) s.flown + s.midi else s.flown,
-            flewThisRound = if (whole) s.flewThisRound + s.midi else s.flewThisRound,
+            flown = s.flown + s.midi,
+            flewThisRound = s.flewThisRound + s.midi,
         )
     }
 
     /**
      * The balloon's note stopped before it was full, to [sounding] (null: silence): the air goes out and the line says
-     * why, out of air for a note that faded into silence. From this frame the balloon is the retry: the same note, a
-     * beat fewer, the rings she filled kept.
+     * why, out of air for a note that faded into silence. From this frame the balloon is the retry: the same note, as
+     * long, the rings she filled kept.
      */
     private fun drop(sounding: Int?, stretch: Stretch) {
         this.stretch = null
@@ -270,12 +263,8 @@ class HoldGame(
         }
         whyMs = nowMs
         droppedMs = nowMs
-        val stair = maxOf(state.stair - 1, rules.minBeats)
         state = state.copy(
             phase = HoldPhase.DROPPED,
-            stair = stair,
-            beats = stair,
-            fullMs = stair * rules.beatMs,
             retry = true,
             pushed = false,
             pushedMs = stretch.pushedMs,

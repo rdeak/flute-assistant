@@ -13,7 +13,7 @@ class ToneRenderLoopTest {
 
     private val sampleRate = 48_000
     private val commands = ConcurrentLinkedQueue<ToneCommand>()
-    private val synth = SustainedToneSynth(sampleRate)
+    private val synth = SustainedToneSynth(sampleRate, appFluteSamples)
     private val loop = ToneRenderLoop(synth, commands, sampleRate, blockFrames = 256, bufferFrames = 1024)
 
     private fun run(running: Boolean, blocks: Int) = repeat(blocks) { assertTrue(loop.next(running)) }
@@ -23,7 +23,7 @@ class ToneRenderLoopTest {
         assertTrue(loop.next(running = true))
         assertTrue(loop.block.all { it == 0f })
         commands.add(ToneCommand.On(440.0, 0.5f))
-        run(running = true, blocks = 10) // 53 ms, past the attack
+        run(running = true, blocks = 20) // 107 ms: the recorded a1 has spoken
         assertTrue(commands.isEmpty())
         assertTrue(loop.block.any { abs(it) > 0.1f })
         commands.add(ToneCommand.Off)

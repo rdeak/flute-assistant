@@ -15,8 +15,9 @@ import hr.bertlab.fluteassistant.domain.listen.numberRule
  * tracker's `Rules` are: a debug build writes it into a round's log and a replay moves one rule ([with]). The spec's
  * numbers; each changes only from recorded rounds.
  *
- * [beatMs]: one beat, fixed (nothing sets it, the metronome tab is not read). [minBeats]..[maxBeats]: the lengths a
- * balloon asks, the staircase. [roundLength]: balloons in a round. [highCents]: the semitone above the balloon's note
+ * [beatMs]: one beat, fixed (nothing sets it, the metronome tab is not read). [beats]: the length every balloon asks, a
+ * full bar at 60 (the user after the child's first test, 2026-11-28: "full bar should be same as 60"; a climb from two
+ * beats to four until then). [roundLength]: balloons in a round. [highCents]: the semitone above the balloon's note
  * locked this far over it is that note blown high (Listen to me's band). [pushLevel], [pushCents], [pushFrames]: a note
  * this much louder (0.075 of `PitchFrame.level`, 4.5 dB) and sharper than it began, for this many counted frames in a
  * row, is pushed; "as it began" is the median of its counted frames after the first [startSkip] (the tongue's attack),
@@ -28,8 +29,7 @@ import hr.bertlab.fluteassistant.domain.listen.numberRule
  */
 data class HoldRules(
     val beatMs: Double = 1000.0,
-    val minBeats: Int = 2,
-    val maxBeats: Int = 4,
+    val beats: Int = 4,
     val roundLength: Int = 5,
     val highCents: Double = TuneCheck.HIGH_CENTS,
     val pushLevel: Float = 0.075f,
@@ -52,8 +52,7 @@ data class HoldRules(
     companion object {
         private val TABLE = RuleTable<HoldRules>(
             numberRule("beatMs", { it.beatMs }) { r, v -> r.copy(beatMs = v) },
-            countRule("minBeats", { it.minBeats }) { r, v -> r.copy(minBeats = v) },
-            countRule("maxBeats", { it.maxBeats }) { r, v -> r.copy(maxBeats = v) },
+            countRule("beats", { it.beats }) { r, v -> r.copy(beats = v) },
             countRule("roundLength", { it.roundLength }) { r, v -> r.copy(roundLength = v) },
             numberRule("highCents", { it.highCents }) { r, v -> r.copy(highCents = v) },
             levelRule("pushLevel", { it.pushLevel }) { r, v -> r.copy(pushLevel = v) },

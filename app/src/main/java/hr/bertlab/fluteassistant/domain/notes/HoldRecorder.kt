@@ -12,11 +12,11 @@ import hr.bertlab.fluteassistant.domain.listen.PitchFrame
  */
 interface HoldRecorder {
     /**
-     * A round's listening opened for the first time: its [notes], the length it starts at ([stair]), the rules in force,
+     * A round's listening opened for the first time: its [notes], the rules in force,
      * the tracker's [floor], and what drew its notes: the [seed] of its random and the note on screen before it
      * ([previous]), which its first balloon is not.
      */
-    fun start(notes: Set<Int>, stair: Int, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?)
+    fun start(notes: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?)
 
     /** One frame, what the tracker made of it ([result], the note [sounding], the room's [floor]) and the state after it. */
     fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState)
@@ -26,7 +26,7 @@ interface HoldRecorder {
 
     /** Keeps nothing: the release build's recorder. */
     object None : HoldRecorder {
-        override fun start(notes: Set<Int>, stair: Int, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) =
+        override fun start(notes: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) =
             Unit
         override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState) = Unit
         override fun end(state: HoldState) = Unit

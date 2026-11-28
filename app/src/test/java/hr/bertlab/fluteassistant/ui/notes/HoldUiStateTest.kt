@@ -12,7 +12,7 @@ import org.junit.Test
 /** When Hold keeps the phone awake: while it hears a note, as the tuner does, not the whole time its balloon waits. */
 class HoldUiStateTest {
 
-    private val waiting = HoldState(midi = 67, beats = 2, fullMs = 2000.0, stair = 2)
+    private val waiting = HoldState(midi = 67, beats = 2, fullMs = 2000.0)
 
     @Test
     fun `a balloon waiting in silence lets the phone sleep`() {

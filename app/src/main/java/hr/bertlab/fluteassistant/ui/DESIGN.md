@@ -132,11 +132,14 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   nothing, so the main screens stay as sparse as ever; a screen reader is offered the long press as
   an action. On 2026-11-28 the user weighed a tap and kept the long press: a tap would put the Tune
   library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the robot's CC BY line
-  must be shown, and it is the only place the app names the website. The address stays plain text,
-  never a link. Since stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
+  must be shown, and it is the only place the app names the website. The address was plain text, never a link, until
+  2026-11-28, when the user asked: "make web page clickable to open in browser". Now it is underlined in the text
+  colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`, `/` or `/hr/`) the
+  way Tune library opens its page. It is not logged: `CreditsLogo` opens it itself, because `MainScreen`, which logs the
+  library's, was being edited by another session that day. Since stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
   credits") it holds one button: 🌍 Tune library ↗ (one of the two rows described under "The look" below), which opens the website's tunes page, `/tunes/` or `/hr/tunes/` as
   the app's language is, in the phone's browser in a task of its own (`ui/common/Browser.kt`); the credits stay open
-  under it and Back comes back to them. It is the one way to the web, behind a long press no child's screen shows,
+  under it and Back comes back to them. With the address it is the one way to the web, behind a long press no child's screen shows,
   to the user's own page only; `MainScreen` logs `flute.library_open` through the flute's view model (the frame has
   no tag), with `opened`, whether a browser took the page: on a phone with none the button does nothing and the line
   says so (the review of 2026-11-27; it claimed an opening before). If a Teacher Approved review ever objects to it, it is one string and this one button to take out. Under
@@ -154,8 +157,8 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   `CreditsCard` as wide as a tab's column (the window less 20 dp a side, at most 372 dp, so a tablet or a phone on its
   side keeps the phone's size). From the top: the logo at 72 dp, the name and the version; the two buttons as
   `track`-filled rows at least 60 dp tall, their emoji lined up at the start, the words on one line shrinking to
-  `WordFloor`, and a drawn ↗ (`AppIcons.OpenOutside`) on the library's; then the small print in `mutedText` (the
-  address, the copyright, the robot's line) above OK. `CreditsTest` holds the width, and every word whole at 360 dp
+  `WordFloor`, and a drawn ↗ (`AppIcons.OpenOutside`) on the library's; then the small print above OK: the address
+  as a link (underlined, in the text colour), then the copyright and the robot's line in `mutedText`. `CreditsTest` holds the width, and every word whole at 360 dp
   and twice the text in both languages.
 - `ui/common/ValueWheel` is the snapping three-row drum behind the metronome's `TempoWheel`. Its
   content description stays on the `LazyColumn` node: the UI tests scroll it with

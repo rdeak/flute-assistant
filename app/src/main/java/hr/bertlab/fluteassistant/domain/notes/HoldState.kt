@@ -6,8 +6,9 @@ package hr.bertlab.fluteassistant.domain.notes
 import kotlin.math.floor
 
 /**
- * Where a balloon stands: [WAITING] for its note, [GROWING] while the note sounds, [FLOWN] full and floating away,
- * [DROPPED] its air going out after the note stopped too early.
+ * Where a balloon stands: [WAITING] for its note, [GROWING] while the note sounds, [FLOWN] full: it pops (until the
+ * child's first test, 2026-11-28, it floated away; the name stays, as the log's `flown` and the key `hold_flown` do),
+ * [DROPPED] its air going out after the note stopped too early: it shrinks, and never pops.
  */
 enum class HoldPhase { WAITING, GROWING, FLOWN, DROPPED }
 
@@ -50,8 +51,8 @@ data class Flight(val midi: Int, val beats: Int, val firstTry: Boolean)
 /**
  * Everything the screen shows of Hold. Immutable; [HoldGame] hands out a new one a frame.
  *
- * [midi]: the balloon's note. [beats]: the length it asks, [fullMs] in ms. [stair]: the length the next new balloon
- * asks, what `hold_beats` keeps. [heldMs]: the stretch's clock; after a drop, how far it got, until the balloon grows
+ * [midi]: the balloon's note. [beats]: the length it asks, [fullMs] in ms (every balloon a full bar, [HoldRules.beats]).
+ * [heldMs]: the stretch's clock; after a drop, how far it got, until the balloon grows
  * again. [heard]: another note or octave sounding, the bubble beside the balloon. [pushed]: tight; [pushedMs]: how long
  * this balloon's last stretch was pushed, for the log. [retry]: this balloon has dropped before. [flown]: the notes that
  * keep their balloon, for good; [flewThisRound]: those that got it this round.
@@ -60,7 +61,6 @@ data class HoldState(
     val midi: Int,
     val beats: Int,
     val fullMs: Double,
-    val stair: Int,
     val phase: HoldPhase = HoldPhase.WAITING,
     val heldMs: Double = 0.0,
     val heard: Int? = null,

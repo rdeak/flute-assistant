@@ -12,6 +12,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import hr.bertlab.fluteassistant.audio.flute.AudioTrackFluteTonePlayer
+import hr.bertlab.fluteassistant.audio.flute.FluteSamples
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
 import hr.bertlab.fluteassistant.audio.AndroidOutputRoute
 import hr.bertlab.fluteassistant.audio.OutputRoute
@@ -89,6 +90,12 @@ abstract class AppModule {
 
         @Provides
         fun provideMonotonicClock(): MonotonicClock = MonotonicClock { SystemClock.elapsedRealtime() }
+
+        /** The recorded flute (`assets/flute`): one for the whole app, so each note is read once. */
+        @Provides
+        @Singleton
+        fun provideFluteSamples(@ApplicationContext context: Context): FluteSamples =
+            FluteSamples { name -> context.assets.open("${FluteSamples.FOLDER}/$name") }
 
         /** One for the whole app: both tabs that use the tempo and the beat share it. */
         @Provides

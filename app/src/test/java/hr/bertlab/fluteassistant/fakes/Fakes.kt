@@ -186,7 +186,6 @@ class FakeSettingsStore(
     var notesGame: NotesGame = NotesGame.FIND,
     var noteProgress: NoteProgress = NoteProgress.EMPTY,
     /** Hold's length and the notes that keep their balloon (since 2026-11-28). */
-    var holdBeats: Int = 2,
     var holdFlown: Set<Int> = emptySet(),
     var storedTunes: StoredTunes = StoredTunes(List(Songbook.SIZE) { null }, null),
 ) : SettingsStore {
@@ -206,8 +205,6 @@ class FakeSettingsStore(
     override fun saveNotesGame(game: NotesGame) { notesGame = game }
     override fun loadNoteProgress() = noteProgress
     override fun saveNoteProgress(progress: NoteProgress) { noteProgress = progress }
-    override fun loadHoldBeats() = holdBeats
-    override fun saveHoldBeats(beats: Int) { holdBeats = beats }
     override fun loadHoldFlown() = holdFlown
     override fun saveHoldFlown(notes: Set<Int>) { holdFlown = notes }
     override fun saveOpenBook(index: Int) { openBook = index }
@@ -268,14 +265,14 @@ class FakeListenRecorder : ListenRecorder {
 
 /** What a Hold round told the recorder: each start's notes, length, seed and the note before; every frame's state; each end. */
 class FakeHoldRecorder : HoldRecorder {
-    data class Started(val notes: Set<Int>, val stair: Int, val seed: Long, val previous: Int?)
+    data class Started(val notes: Set<Int>, val seed: Long, val previous: Int?)
 
     val started = mutableListOf<Started>()
     val frames = mutableListOf<HoldState>()
     val ended = mutableListOf<HoldState>()
 
-    override fun start(notes: Set<Int>, stair: Int, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) {
-        started += Started(notes, stair, seed, previous)
+    override fun start(notes: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) {
+        started += Started(notes, seed, previous)
     }
 
     override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState) {

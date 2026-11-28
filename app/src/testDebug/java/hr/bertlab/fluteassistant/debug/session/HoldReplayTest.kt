@@ -11,6 +11,7 @@ import hr.bertlab.fluteassistant.ui.flute.FluteSound
 import hr.bertlab.fluteassistant.ui.flute.ListenPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -30,15 +31,15 @@ class HoldReplayTest {
 
     @Test
     fun `a round written by the recorder replays to the same balloons`() {
-        // G4 held 2.6 s (it flies at two beats), then 1.5 s (the next asks three: it drops).
+        // G4 held 2.6 s (it flies at two beats), then 1.5 s (it drops).
         val played = listOf(FluteSound.Played(67, 500, 2600), FluteSound.Played(67, 4600, 1500))
         val samples = FluteSound.render(FluteSound.timed(played, totalMs = 7000, toneDb = -10.0))
         val rate = FluteSound.RATE
         val seed = 11L
         val tracker = NoteOnsetTracker()
-        val game = HoldGame(setOf(67), 2, emptySet(), Random(seed), tracker = tracker)
+        val game = HoldGame(setOf(67), emptySet(), Random(seed), TWO, tracker)
         val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
-        recorder.start(setOf(67), 2, game.rules, tracker.rules, tracker.floor, seed, previous = null)
+        recorder.start(setOf(67), game.rules, tracker.rules, tracker.floor, seed, previous = null)
         recorder.opened(rate, "MIC")
         recorder.samples(samples, samples.size)
         for (frame in ListenPath.frames(samples, rate).frames) {
@@ -59,8 +60,8 @@ class HoldReplayTest {
         val samples = FluteSound.render(FluteSound.timed(played, totalMs = 4000, toneDb = -10.0))
         val tracker = NoteOnsetTracker()
         val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
-        val game = HoldGame(setOf(67), 2, emptySet(), Random(3L), tracker = tracker)
-        recorder.start(setOf(67), 2, game.rules, tracker.rules, tracker.floor, 3L, previous = null)
+        val game = HoldGame(setOf(67), emptySet(), Random(3L), TWO, tracker)
+        recorder.start(setOf(67), game.rules, tracker.rules, tracker.floor, 3L, previous = null)
         recorder.opened(FluteSound.RATE, "MIC")
         recorder.samples(samples, samples.size)
         for (frame in ListenPath.frames(samples, FluteSound.RATE).frames) {
@@ -70,42 +71,51 @@ class HoldReplayTest {
         recorder.end(game.state)
         val session = HoldSession.load(File(folder.root, "sessions").listFiles()!!.single())
         assertEquals("flown", HoldReplay.replay(session).single().end)
-        assertTrue("three beats asked of 2.6 s: it drops", HoldReplay.replay(session, HoldRules(minBeats = 3)).single().end != "flown")
+        assertTrue("three beats asked of 2.6 s: it drops", HoldReplay.replay(session, TWO.copy(beats = 3)).single().end != "flown")
     }
 
-    /** The phone's own rounds, pulled into the repository's `sessions/` folder (never in git): each replays as it ran. */
+    /**
+     * A tool that happens to be a test, as `SessionReplayTest` is: the Hold rounds named by `-Psession=` (one `-hold`
+     * folder, or a folder of them such as `sessions`), relative to the repository root, replayed under the rules each
+     * names, with `replay.txt` written into each: the phone's balloons beside the replay's. Skipped without one. It never
+     * fails on a difference: a round recorded by an older build ran older rules (the climb from two beats, before the
+     * child's first test), and its replay is today's game.
+     */
     @Test
-    fun `every recorded hold round replays as the phone ran it`() {
-        // The unit tests run in app/: the repository's root is one up (a wrong path would pass as "none there").
-        assertTrue("the repository root", File("../settings.gradle.kts").isFile)
-        val rounds = File("../sessions").listFiles { f -> f.isDirectory && f.name.endsWith("-hold") && File(f, "audio.wav").isFile }.orEmpty()
-        for (dir in rounds.sortedBy { it.name }) {
+    fun `replays the hold rounds named by fa session`() {
+        val path = System.getProperty("fa.session").orEmpty()
+        assumeTrue("no -Psession=<folder> given", path.isNotBlank())
+        val named = File(path)
+        val rounds = if (HoldSession.isHold(named)) listOf(named) else named.listFiles().orEmpty().filter { HoldSession.isHold(it) }.sorted()
+        assumeTrue("no -hold folder at $path", rounds.isNotEmpty())
+        for (dir in rounds) {
             val session = HoldSession.load(dir)
-            assertEquals(dir.name, session.balloons, HoldReplay.replay(session))
+            val report = HoldReplay.report(session)
+            File(dir, "replay.txt").writeText(report + "\n")
+            println(report)
         }
     }
 
-    /** Audio after the round's last frame (a session left open while another tab listened) is not the round's. */
     @Test
-    fun `a replay stops where the round ended`() {
-        val played = listOf(FluteSound.Played(67, 500, 2600), FluteSound.Played(67, 4600, 3600))
-        val samples = FluteSound.render(FluteSound.timed(played, totalMs = 9000, toneDb = -10.0))
-        val rate = FluteSound.RATE
-        val frames = ListenPath.frames(samples, rate).frames
-        val tracker = NoteOnsetTracker()
-        val game = HoldGame(setOf(67), 2, emptySet(), Random(5L), tracker = tracker)
-        val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
-        recorder.start(setOf(67), 2, game.rules, tracker.rules, tracker.floor, 5L, previous = null)
-        recorder.opened(rate, "MIC")
-        recorder.samples(samples, samples.size) // all of it, the second note too
-        for (frame in frames.take(frames.size / 2)) { // but the round heard only the first half
-            val state = game.onFrame(frame)
-            recorder.frame(frame, checkNotNull(game.result), tracker.sounding, tracker.floor, state)
-        }
-        recorder.end(game.state)
-        val session = HoldSession.load(File(folder.root, "sessions").listFiles()!!.single())
-        assertEquals(listOf("flown"), session.balloons.map { it.end })
-        assertEquals(session.balloons, HoldReplay.replay(session))
+    fun `a round recorded by an older build loads`() {
+        // The child's first rounds (2026-11-28, before the final review's fixes): a stair, a climb's rules, no pushedMs,
+        // a reopened line with no samples.
+        val dir = File(folder.root, "2026-11-28_08-36-50-hold").apply { mkdirs() }
+        val samples = FluteSound.render(FluteSound.timed(listOf(FluteSound.Played(67, 500, 2600)), totalMs = 4000, toneDb = -10.0))
+        WavWriter(File(dir, FileSessionRecorder.AUDIO), FluteSound.RATE).use { it.write(samples, samples.size) }
+        File(dir, FileSessionRecorder.LOG).writeText(
+            """
+            session.start at=2026-11-28T08:36:50+01:00 kind=hold notes="67" stair=2 seed=9 previous=none floor=none
+            session.rules minBeats=2 maxBeats=4 roundLength=5
+            session.reopened frame=40 rate=48000 source=MIC
+            session.balloon frame=60 midi=67 beats=2 heldMs=2000.00 end=flown retry=false
+            session.end frames=90 flights=67:2:first
+            """.trimIndent() + "\n",
+        )
+        val session = HoldSession.load(dir)
+        assertEquals(listOf(HoldSession.Balloon(67, 2, "flown", null)), session.balloons)
+        assertEquals(listOf(HoldSession.Reopened(40, null)), session.reopened)
+        assertTrue(HoldReplay.report(session).isNotBlank())
     }
 
     /**
@@ -118,9 +128,9 @@ class HoldReplayTest {
         val first = FluteSound.render(FluteSound.timed(listOf(FluteSound.Played(67, 500, 3000)), totalMs = 4000, toneDb = -10.0))
         val second = FluteSound.render(FluteSound.timed(listOf(FluteSound.Played(67, 1000, 2600)), totalMs = 4000, toneDb = -10.0))
         val tracker = NoteOnsetTracker()
-        val game = HoldGame(setOf(67), 2, emptySet(), Random(9L), tracker = tracker)
+        val game = HoldGame(setOf(67), emptySet(), Random(9L), TWO, tracker)
         val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
-        recorder.start(setOf(67), 2, game.rules, tracker.rules, tracker.floor, 9L, previous = null)
+        recorder.start(setOf(67), game.rules, tracker.rules, tracker.floor, 9L, previous = null)
         fun hear(samples: FloatArray, frames: Int) {
             recorder.opened(rate, "MIC")
             recorder.samples(samples, samples.size)
@@ -135,5 +145,10 @@ class HoldReplayTest {
         val session = HoldSession.load(File(folder.root, "sessions").listFiles()!!.single())
         assertEquals(listOf("short", "flown"), session.balloons.map { it.end })
         assertEquals(session.balloons, HoldReplay.replay(session))
+    }
+
+    private companion object {
+        /** Balloons of two beats: these rounds are about the recording, and two beats are quicker to synthesise. */
+        val TWO = HoldRules(beats = 2)
     }
 }

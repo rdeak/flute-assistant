@@ -144,12 +144,13 @@ tab's CLAUDE.md; these rules hold on all of them:
   child or move the notes over rows; both were withdrawn), the bell in the flute's speed panel that turns Listen to me's
   tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), the
   Fingers tab (`ui/fingers/CLAUDE.md`), and Hold, the notes tab's third game (2026-11-28, `ui/notes/CLAUDE.md`: a
-  balloon that grows while the child holds one note on her flute; it listens, only while its balloon is on screen; no
-  balloon ever pops and loudness is never judged).
+  balloon that grows while the child holds one note on her flute for a full bar at 60 and then pops, her own idea at
+  her first test; it listens, only while its balloon is on screen; a dropped balloon never pops, and loudness is never
+  judged).
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
-  press on the logo; since stage 2 they hold the app's one way to the web, a button to the website's tunes page,
-  `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
+  press on the logo; since stage 2 they hold the app's ways to the web, a button to the website's tunes page and, since
+  2026-11-28, the address as a link, `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
   the speed knob and the metronome stage it opens in place, and note lengths as a control (lengths
   come only from how long a key is held; the user drew this on 2026-10-24). On 2026-11-17, after a parent
   found the tab packed and could not tell the two levels apart, the user took out Listen to me's levels

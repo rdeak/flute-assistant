@@ -40,11 +40,13 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   cuts the shadow off flat). Emoji that are pictures are sized in dp, so large text does not grow
   them out of their room. The smallest a shrinking word gets is a size in dp too (`Dp.asTextSize()` and `WordFloor`,
   `ui/common/TextFloor.kt`): a floor in sp doubles at the largest text and pushes the word out.
-- The credits stay behind a long press on the logo, with the website's address as plain text (never
-  a link), and since 2026-11-11 no privacy or licence lines (the user's call; Play asks for the policy
+- The credits stay behind a long press on the logo (a tap was weighed and turned down on 2026-11-28), and since
+  2026-11-11 hold no privacy or licence lines (the user's call; Play asks for the policy
   in the app, so a review that flags it starts here, see `DESIGN.md`). Keep them: `NOTICE` section 7(b)
-  needs the author credit and CC BY the robot's line. Since stage 2 (2026-11-26) they hold one button,
-  🌍 Tune library ↗, under the address: the one way out of the app to the web, to the website's own tunes
+  needs the author credit and CC BY the robot's line. The website's address is a link since 2026-11-28 (the user: "make
+  web page clickable to open in browser"; plain text before): a tap opens the home page in the app's language
+  (`credits_website_link`, `/` or `/hr/`) through `openInBrowser`, not logged. Since stage 2 (2026-11-26) they hold one button,
+  🌍 Tune library ↗: with the address, the only ways out of the app to the web, to the website's own tunes
   page in the app's language (`credits_library_url`), opened in the browser (`openInBrowser`) and logged
   as `flute.library_open` with `opened`, whether a browser took it. Under it, after stage 2's last gate (the user: "add button for loading musicxml files from
   device", placed in the credits), 📂 Open a tune file opens Android's own file picker (`MainActivity`'s

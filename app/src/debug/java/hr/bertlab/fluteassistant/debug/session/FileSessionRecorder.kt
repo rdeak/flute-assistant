@@ -137,17 +137,16 @@ class FileSessionRecorder(
     }
 
     /**
-     * A Hold round (since 2026-11-28): the start line says `kind=hold`, its notes, the length it starts at, the seed of
-     * its random and the note before it (what draws its notes again in a replay); the rules are the tracker's and
+     * A Hold round (since 2026-11-28): the start line says `kind=hold`, its notes, the seed of its random and the note before it (what draws its notes again in a replay); the rules are the tracker's and
      * [HoldRules]'s.
      */
-    override fun start(notes: Set<Int>, stair: Int, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) =
+    override fun start(notes: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) =
         guarded(LogTags.NOTES) {
             val s = open(hold = true)
             note(
                 s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
                 "sdk" to facts.sdk, "floor" to floor?.let { level(it) }, "kind" to "hold", "notes" to notes.sorted().joinToString(" "),
-                "stair" to stair, "seed" to seed, "previous" to previous,
+                "seed" to seed, "previous" to previous,
             )
             note(s, "session.rules", *(trackerRules.fields() + rules.fields()).toTypedArray())
             s.csv.writeLine(HOLD_HEADER)

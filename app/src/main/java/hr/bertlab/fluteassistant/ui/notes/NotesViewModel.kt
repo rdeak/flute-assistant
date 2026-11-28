@@ -433,7 +433,7 @@ class NotesViewModel internal constructor(
         holdGame?.let { game ->
             if (!recording) {
                 recording = true
-                recorder.start(_state.value.practiceNotes, game.state.stair, game.rules, tracker.rules, tracker.floor, holdSeed, holdPrevious)
+                recorder.start(_state.value.practiceNotes, game.rules, tracker.rules, tracker.floor, holdSeed, holdPrevious)
             }
         }
         _hold.update { it.copy(listening = true, micFailed = false) }
@@ -468,7 +468,7 @@ class NotesViewModel internal constructor(
         logger.i(LogTags.NOTES, "notes.hold", "action" to "close", "reason" to reason)
     }
 
-    /** A fresh Hold round over the chosen notes at the length kept, not opening with [previous]; the tracker forgets the last note. */
+    /** A fresh Hold round over the chosen notes, not opening with [previous]; the tracker forgets the last note. */
     private fun newHoldRound(previous: Int?) {
         stopTick()
         endRecording()
@@ -476,17 +476,17 @@ class NotesViewModel internal constructor(
         holdSeed = random.nextLong()
         holdPrevious = previous
         val game = HoldGame(
-            _state.value.practiceNotes, settings.loadHoldBeats(), settings.loadHoldFlown(), Random(holdSeed),
+            _state.value.practiceNotes, settings.loadHoldFlown(), Random(holdSeed),
             tracker = tracker, previous = previous,
         )
         holdGame = game
         _hold.update { it.copy(round = game.state) }
     }
 
-    /** What Hold shows before it was first opened: the length and the balloons kept, on the note on screen. */
+    /** What Hold shows before it was first opened: a full bar and the balloons kept, on the note on screen. */
     private fun idleHoldRound(): HoldState {
-        val beats = settings.loadHoldBeats()
-        return HoldState(_state.value.currentMidi, beats, beats * HoldRules().beatMs, beats, flown = settings.loadHoldFlown())
+        val rules = HoldRules()
+        return HoldState(_state.value.currentMidi, rules.beats, rules.beats * rules.beatMs, flown = settings.loadHoldFlown())
     }
 
     /** One frame of the microphone to Hold's round, and what follows from the change: the tick, the saving, the log. */
@@ -507,14 +507,12 @@ class NotesViewModel internal constructor(
             }
         }
         after.endedFrom(before)?.let { logBalloon(before, after, it) }
-        if (after.stair != before.stair) settings.saveHoldBeats(after.stair)
         if (after.flown != before.flown) settings.saveHoldFlown(after.flown)
         if (after.roundOver && !before.roundOver) {
             logger.d(
                 LogTags.NOTES, "notes.hold_round",
                 "notes" to _state.value.practiceNotes.size,
                 "score" to after.score,
-                "stair" to after.stair,
                 "flown" to after.flewThisRound.joinToString(" "),
             )
             endRecording()
@@ -532,7 +530,6 @@ class NotesViewModel internal constructor(
             "end" to end.word,
             "retry" to before.retry,
             "pushedMs" to after.pushedMs,
-            "stair" to after.stair,
         )
     }
 
