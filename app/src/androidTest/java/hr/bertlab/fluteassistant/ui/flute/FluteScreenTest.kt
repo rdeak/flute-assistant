@@ -1727,12 +1727,60 @@ class FluteScreenTest {
     }
 
     @Test
-    fun play_and_the_writing_staff_draw_no_stone() {
+    fun the_writing_staff_draws_no_stone_and_play_none_after_its_count_in() {
         show(FluteUiState(score = score(twoNotes), beatLead = 4))
         stones().assertCountEquals(0)
-        state.value = FluteUiState(score = score(twoNotes), beatLead = 4, playing = Playing(0))
+        state.value = playingOn(null)
         stones().assertCountEquals(0)
         breath().assertCountEquals(0)
+    }
+
+    /** Play with the animal on [stone] of its count-in's four, or, with none, on step [index] of the tune (since 2026-11-28 Play counts in). */
+    private fun playingOn(stone: Int?, index: Int = 0) =
+        FluteUiState(score = score(twoNotes), playing = Playing(index, stone = stone), beatLead = 4)
+
+    /**
+     * When Play ends, the lead-in's room goes from the row in the same frame as the running staff does. The staff must go
+     * from where the tune ran straight to where it is written, as it did with no count-in, and show no third place on
+     * the way (the final review of 2026-11-28 asked; a probe showed the same two places with a count-in and without).
+     */
+    @Test
+    fun the_staff_does_not_jerk_when_play_ends_after_its_count_in() {
+        show(FluteUiState(score = score(twoNotes)))
+        val writing = firstPillMiddle()
+        state.value = playingOn(null, index = 1)
+        val ran = firstPillMiddle()
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), beatLead = 4) }
+        val seen = (0 until 40).map {
+            compose.mainClock.advanceTimeByFrame()
+            firstPillMiddle()
+        }
+        fun near(a: Dp, b: Dp) = abs((a - b).value) <= 1f
+        assertTrue("it ends where it is written: $writing, was ${seen.last()}", near(seen.last(), writing))
+        val between = seen.filterNot { near(it, ran) || near(it, writing) }.distinct()
+        assertTrue("a place that is neither where it ran ($ran) nor where it is written ($writing): $between", between.isEmpty())
+    }
+
+    @Test
+    fun play_counts_in_with_the_stones_the_breath_and_the_line() {
+        show(playingOn(0))
+        stones().assertCountEquals(4)
+        compose.onNodeWithText("🪈 Get ready: C4").assertIsDisplayed()
+        assertTheAnimalIsAtPlace("the first stone", "Your tune, 2 notes", beats = 0)
+        state.value = playingOn(3)
+        stones().assertCountEquals(1)
+        breath().assertCountEquals(1)
+        assertTheAnimalIsAtPlace("the last stone", "Your tune, 2 notes", beats = 1)
+        state.value = playingOn(null)
+        stones().assertCountEquals(0)
+        breath().assertCountEquals(0)
+        compose.onNodeWithText("🪈 Get ready: C4").assertDoesNotExist()
+        assertTheAnimalIsAtPlace("the first note: it stays", "Your tune, 2 notes", beats = 1)
+        state.value = playingOn(null, index = 1)
+        val counted = firstPillMiddle()
+        state.value = FluteUiState(score = score(twoNotes), playing = Playing(1))
+        assertNear("from the second note Play's staff stands where it does with no count-in", firstPillMiddle(), counted)
     }
 
     @Test

@@ -33,7 +33,11 @@ data class PlaybackState(val sessionId: Long, val config: MetronomeConfig, val o
 
 /** The metronome audio engine. All methods are safe to call from the main thread and never block. */
 interface MetronomePlayer {
-    /** Who a session ticks for: the metronome tab, or a run of the flute's Listen to me (since 2026-11-27). */
+    /**
+     * Who a session ticks for: the metronome tab, or a run (since 2026-11-27): the flute's Listen to me, the count-in
+     * before its Play (since 2026-11-28), a round of the notes tab's Hold. A run's session is its own from its first
+     * click, and the tab shows none of it.
+     */
     enum class Owner { METRONOME, RUN }
 
     /** Hot stream of clicks as they are scheduled; the UI uses it for the visual indicator. */

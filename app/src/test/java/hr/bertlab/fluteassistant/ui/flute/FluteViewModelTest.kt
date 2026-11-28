@@ -81,6 +81,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -160,12 +161,41 @@ class FluteViewModelTest {
         onKeyReleased(letter)
     }
 
-    /** A two-note tune (c1 a quarter, g1 a half note, written at the writing pace) with playback just started at the default 120 bpm. */
-    private fun playingViewModel(): FluteViewModel = viewModel().apply {
+    /**
+     * A two-note tune (c1 a quarter, g1 a half note, written at the writing pace) playing at the default 120 bpm: past its
+     * count-in, the first note just asked for.
+     */
+    private fun TestScope.playingViewModel(): FluteViewModel = viewModel().apply {
         tap(60, quarter)
         tap(67, half)
-        togglePlayback()
+    }.also { play(it) }
+
+    /**
+     * Taps Play and takes it through its count-in (since 2026-11-28 Play counts in first), with the bell as it stands:
+     * on, each of the count-in's ticks is queued at once; off, the stones go by the clock. Then the wait to the first
+     * note. When it returns the tune has just begun, where Play used to begin at once.
+     */
+    private fun TestScope.play(vm: FluteViewModel) {
+        val before = vm.current.beatPulse
+        vm.togglePlayback()
+        runCurrent()
+        val beats = metronome.config.value.timeSignature.beatsPerBar
+        var queued = 0
+        var waited = 0
+        while (vm.current.playing?.stone != null) {
+            countedIn = vm.current.beatPulse - before
+            if (vm.current.tick && queued < vm.current.stones) {
+                tick(queued++, beats = beats)
+            } else {
+                advanceTimeBy(1)
+                runCurrent()
+                check(++waited < 60_000) { "Play's count-in never ended" }
+            }
+        }
     }
+
+    /** The hops the count-in of the last [play] made, a stone each: what a test of the tune's own hops counts from. */
+    private var countedIn = 0L
 
     @Test
     fun `starts empty and silent`() {
@@ -385,7 +415,7 @@ class FluteViewModelTest {
         val vm = viewModel()
         vm.tap(60, quarter)
         metronome.update { MetronomeConfig(bpm = 60) }
-        vm.togglePlayback()
+        play(vm)
         advanceTimeBy(919)
         assertEquals(on(60), tonePlayer.sounding)
         advanceTimeBy(2)
@@ -438,7 +468,7 @@ class FluteViewModelTest {
         assertEquals(Playing(0), vm.current.playing)
         assertEquals(0, vm.current.litIndex)
         val line = logger.events("flute.play").single()
-        assertEquals(4, line["countIn"])
+        assertEquals("the stones, as `flute.listen`'s countIn is the bar's clicks alone", 4, line["leadIn"])
         assertEquals(true, line["tick"])
     }
 
@@ -461,10 +491,12 @@ class FluteViewModelTest {
     /** The count-in with no tick: a stone a click by the clock from the tap, then the tune, at 120 a click every 500 ms. */
     private fun TestScope.assertSilentCountIn(vm: FluteViewModel) {
         assertEquals(Playing(0, stone = 0), vm.current.playing)
+        val pulse = vm.current.beatPulse
         for (stone in 1..3) {
             after(500)
             assertEquals(Playing(0, stone = stone), vm.current.playing)
         }
+        assertEquals("a hop a stone: the first at the tap, three since", pulse + 3, vm.current.beatPulse)
         after(499)
         assertTrue(tonePlayer.notesOn.isEmpty())
         after(1)
@@ -624,6 +656,133 @@ class FluteViewModelTest {
         assertEquals(1, logger.events("flute.play_done").size)
     }
 
+    // ---- The final review of Play's count-in (2026-11-28) ----
+
+    /** What `ViewModelStore.clear()` does to it. */
+    private fun FluteViewModel.cleared() {
+        androidx.lifecycle.ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(this)
+    }
+
+    @Test
+    fun `a view model cleared while Play's last tick still rings stops the tick`() = runTest(dispatcher) {
+        val vm = countingViewModel(n(60, 1))
+        repeat(3) { tick(it) }
+        tick(3, inMs = 900) // its stop is due after the short tune is over
+        after(700)
+        assertFalse(vm.current.isPlaying)
+        assertEquals(0, player.stopCount)
+        vm.cleared()
+        assertEquals("no silent session is left holding the sound", 1, player.stopCount)
+        assertNull(player.playback.value)
+    }
+
+    @Test
+    fun `a view model cleared in Play's count-in stops the tick`() = runTest(dispatcher) {
+        val vm = countingViewModel()
+        tick(0)
+        vm.cleared()
+        assertEquals(1, player.stopCount)
+        after(5_000)
+        assertTrue(tonePlayer.notesOn.isEmpty())
+    }
+
+    @Test
+    fun `Stop before the first click hops nothing, on a phone's main dispatcher too`() = runTest(dispatcher) {
+        // A phone's main dispatcher resumes a waiting coroutine at once; the tests' standard one queues it, and hid this.
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        storeTune(listOf(q(60), q(62)))
+        val vm = viewModel()
+        vm.togglePlayback()
+        assertEquals(Playing(0, stone = 0), vm.current.playing)
+        val pulse = vm.current.beatPulse
+        vm.stopRun()
+        assertNull(vm.current.playing)
+        assertEquals("Stop is no click: no hop", pulse, vm.current.beatPulse)
+        assertEquals(1, player.stopCount)
+    }
+
+    @Test
+    fun `a tick that dies between two stones keeps the stone's own time`() = runTest(dispatcher) {
+        val vm = countingViewModel()
+        tick(0)
+        tick(1)
+        after(450)
+        player.simulateEngineStop()
+        runCurrent()
+        after(49)
+        assertEquals(Playing(0, stone = 1), vm.current.playing)
+        after(1)
+        assertEquals("a click after the stone before, not after the tick died", Playing(0, stone = 2), vm.current.playing)
+        after(500)
+        assertEquals(Playing(0, stone = 3), vm.current.playing)
+        after(500)
+        assertEquals(listOf(on(60)), tonePlayer.notesOn)
+    }
+
+    @Test
+    fun `whatever ends Play in its count-in stops its tick at once, and once`() = runTest(dispatcher) {
+        val ways: List<Pair<String, FluteViewModel.() -> Unit>> = listOf(
+            "the pill" to { togglePlayback() },
+            "Stop" to { stopRun() },
+            "a key" to { onKeyPressed(2); onKeyReleased(2) },
+            "the sponge" to { eraseLast() },
+            "the shelf" to { openShelf() },
+            "the speed panel" to { openSpeed() },
+            "leaving the tab" to { leaveTab() },
+        )
+        for ((name, way) in ways) {
+            val vm = countingViewModel()
+            tick(0)
+            val stops = player.stopCount
+            vm.way()
+            runCurrent()
+            assertFalse(name, vm.current.isPlaying)
+            assertEquals("$name stops the tick", stops + 1, player.stopCount)
+            assertNull(name, player.playback.value)
+            after(3_000)
+            assertEquals("$name: and nothing stops it again", stops + 1, player.stopCount)
+        }
+    }
+
+    @Test
+    fun `in six eight the count-in is six ticks, a stone each`() = runTest(dispatcher) {
+        settings.config = MetronomeConfig(bpm = 120, timeSignature = TimeSignature.SIX_EIGHT)
+        store.scores[0] = score(n(60, 6), n(62, 6), time = TimeSignature.SIX_EIGHT, tempo = 120)
+        val vm = viewModel()
+        runCurrent()
+        vm.togglePlayback()
+        runCurrent()
+        assertEquals(6, player.started.single().sounding)
+        assertEquals(6, vm.current.stones)
+        for (click in 0..5) {
+            tick(click, beats = 6)
+            assertEquals(Playing(0, stone = click), vm.current.playing)
+        }
+        after(499)
+        assertTrue(tonePlayer.notesOn.isEmpty())
+        after(1)
+        assertEquals(listOf(on(60)), tonePlayer.notesOn)
+    }
+
+    @Test
+    fun `Listen to me tapped right after a short Play keeps its own tick`() = runTest(dispatcher) {
+        val vm = countingViewModel(n(60, 1))
+        repeat(3) { tick(it) }
+        tick(3, inMs = 900) // Play's tick is due to be stopped after the tune is over
+        after(700)
+        assertFalse(vm.current.isPlaying)
+        vm.startListening()
+        runCurrent()
+        assertTrue(vm.current.isListening)
+        val run = player.lastSession
+        assertEquals("the run's start ended Play's session", 1, player.stopCount)
+        after(1_000) // Play's stop comes due
+        assertTrue("the run goes on", vm.current.isListening)
+        assertEquals("Play's late stop stops no run", 1, player.stopCount)
+        assertEquals(run, player.playback.value?.sessionId)
+        vm.stopRun()
+    }
+
     @Test
     fun `the speed panel stops Play's count-in and its tick`() = runTest(dispatcher) {
         val vm = countingViewModel()
@@ -700,7 +859,7 @@ class FluteViewModelTest {
         assertEquals(1, tonePlayer.closeCount)
         assertEquals(vm.current.tune, storedTune())
         vm.enterTab()
-        vm.togglePlayback()
+        play(vm)
         advanceTimeBy(100)
         vm.leaveTab()
         assertFalse(vm.current.isPlaying)
@@ -862,7 +1021,7 @@ class FluteViewModelTest {
         vm.rest(half)
         vm.onBreath()
         vm.tap(67, quarter)
-        vm.togglePlayback()
+        play(vm)
         assertEquals(0, vm.current.playing?.index)
         advanceTimeBy(501)
         assertEquals(1, vm.current.playing?.index)
@@ -952,7 +1111,7 @@ class FluteViewModelTest {
         vm.tap(60, eighth) // an eighth at the writing pace
         vm.tap(62, quarter) // a quarter
         assertEquals(listOf(note(60, EIGHTH), note(62, QUARTER)), vm.current.tune)
-        vm.togglePlayback()
+        play(vm)
         advanceTimeBy(501)
         assertEquals(1, vm.current.playing?.index) // the eighth lasted one click
         advanceTimeBy(1000)
@@ -976,15 +1135,15 @@ class FluteViewModelTest {
     @Test
     fun `the knob hops on every beat of the playing tune and stops with it`() = runTest(dispatcher) {
         val vm = playingViewModel()
-        assertEquals(1L, vm.current.beatPulse) // the first beat, with the first note
+        assertEquals(countedIn + 1L, vm.current.beatPulse) // the first beat, with the first note
         advanceTimeBy(499)
-        assertEquals(1L, vm.current.beatPulse)
+        assertEquals(countedIn + 1L, vm.current.beatPulse)
         advanceTimeBy(1)
         runCurrent() // advanceTimeBy stops short of the tasks due at its end
-        assertEquals(2L, vm.current.beatPulse) // 500 ms: a beat at 120
+        assertEquals(countedIn + 2L, vm.current.beatPulse) // 500 ms: a beat at 120
         advanceTimeBy(500)
         runCurrent()
-        assertEquals(3L, vm.current.beatPulse)
+        assertEquals(countedIn + 3L, vm.current.beatPulse)
         advanceTimeBy(5000) // the tune is 1500 ms long
         assertFalse(vm.current.isPlaying)
         val afterEnd = vm.current.beatPulse
@@ -1007,14 +1166,14 @@ class FluteViewModelTest {
         settings.config = MetronomeConfig(bpm = 120, timeSignature = TimeSignature.SIX_EIGHT)
         val vm = viewModel()
         vm.tap(60, half) // a half note: four clicks
-        vm.togglePlayback()
-        assertEquals(1L, vm.current.beatPulse)
+        play(vm)
+        assertEquals(countedIn + 1L, vm.current.beatPulse)
         advanceTimeBy(500) // one click is an eighth, 500 ms
         runCurrent()
-        assertEquals(2L, vm.current.beatPulse)
+        assertEquals(countedIn + 2L, vm.current.beatPulse)
         advanceTimeBy(500)
         runCurrent()
-        assertEquals(3L, vm.current.beatPulse)
+        assertEquals(countedIn + 3L, vm.current.beatPulse)
     }
 
     @Test
@@ -1026,12 +1185,12 @@ class FluteViewModelTest {
         runCurrent()
         assertEquals(1, vm.current.playing?.index) // the half note begins on a click, over its head
         assertEquals(0, vm.current.playing?.at?.sixteenths)
-        assertEquals(2L, vm.current.beatPulse)
+        assertEquals(countedIn + 2L, vm.current.beatPulse)
         advanceTimeBy(500)
         runCurrent()
         assertEquals(1, vm.current.playing?.index) // its second beat: a hop to the next place, not the same one
         assertEquals(4, vm.current.playing?.at?.sixteenths)
-        assertEquals(3L, vm.current.beatPulse)
+        assertEquals(countedIn + 3L, vm.current.beatPulse)
         // The note still sounds past its last click and ends a short gap (80 ms) before the step does.
         assertEquals(on(67), tonePlayer.sounding)
         advanceTimeBy(419)
@@ -1047,7 +1206,7 @@ class FluteViewModelTest {
         settings.config = MetronomeConfig(bpm = 120, timeSignature = TimeSignature.SIX_EIGHT)
         val vm = viewModel()
         vm.tap(60, half) // a half note: four clicks of an eighth
-        vm.togglePlayback()
+        play(vm)
         val places = mutableListOf(vm.current.playing?.at?.sixteenths)
         repeat(3) {
             advanceTimeBy(500)
@@ -1063,17 +1222,17 @@ class FluteViewModelTest {
         vm.tap(60, eighth) // two eighths and a quarter at 120 bpm
         vm.tap(62, eighth)
         vm.tap(64, quarter)
-        vm.togglePlayback()
-        assertEquals(1L, vm.current.beatPulse)
+        play(vm)
+        assertEquals(countedIn + 1L, vm.current.beatPulse)
         advanceTimeBy(250)
         runCurrent()
         assertEquals(1, vm.current.playing?.index)
         assertEquals(0, vm.current.playing?.at?.sixteenths)
-        assertEquals(1L, vm.current.beatPulse) // half way through the beat: no click
+        assertEquals(countedIn + 1L, vm.current.beatPulse) // half way through the beat: no click
         advanceTimeBy(250)
         runCurrent()
         assertEquals(2, vm.current.playing?.index)
-        assertEquals(2L, vm.current.beatPulse)
+        assertEquals(countedIn + 2L, vm.current.beatPulse)
     }
 
     @Test
@@ -1081,13 +1240,13 @@ class FluteViewModelTest {
         store.scores[0] = score(n(60, 2), n(62, 4), n(64, 4), pickup = Duration.EIGHTH) // at 100: an eighth is 300 ms
         val vm = viewModel()
         runCurrent()
-        vm.togglePlayback()
+        play(vm)
         assertEquals(0, vm.current.playing?.index)
-        assertEquals("the pickup's eighth stands off the beat: no hop", 0L, vm.current.beatPulse)
+        assertEquals("the pickup's eighth stands off the beat: no hop", countedIn, vm.current.beatPulse)
         advanceTimeBy(300)
         runCurrent()
         assertEquals(1, vm.current.playing?.index)
-        assertEquals("the bar's first beat", 1L, vm.current.beatPulse)
+        assertEquals("the bar's first beat", countedIn + 1L, vm.current.beatPulse)
     }
 
     @Test
@@ -1343,16 +1502,19 @@ class FluteViewModelTest {
         }
     }
 
-    /** Click [n] of [session] (the newest by default) at 120 in 4/4, heard [inMs] from now by the phone's clock. */
-    private fun click(n: Int, inMs: Long = 0, session: Long = player.lastSession) = BeatEvent(
-        ClickEvent(frame = n * 24_000L, strength = if (n % 4 == 0) BeatStrength.STRONG else BeatStrength.WEAK, beatIndex = n % 4, barIndex = n / 4L),
+    /** Click [n] of [session] (the newest by default) at 120 in a bar of [beats] (4/4 unless said), heard [inMs] from now by the phone's clock. */
+    private fun click(n: Int, inMs: Long = 0, session: Long = player.lastSession, beats: Int = 4) = BeatEvent(
+        ClickEvent(
+            frame = n * 24_000L, strength = if (n % beats == 0) BeatStrength.STRONG else BeatStrength.WEAK,
+            beatIndex = n % beats, barIndex = (n / beats).toLong(),
+        ),
         audibleAtNanos = System.nanoTime() + inMs * 1_000_000,
         sessionId = session,
     )
 
     /** The tick's click [n] is queued, to be heard [inMs] on. */
-    private fun TestScope.tick(n: Int, inMs: Long = 0, session: Long = player.lastSession) {
-        player.events.tryEmit(click(n, inMs, session))
+    private fun TestScope.tick(n: Int, inMs: Long = 0, session: Long = player.lastSession, beats: Int = 4) {
+        player.events.tryEmit(click(n, inMs, session, beats))
         runCurrent()
     }
 
@@ -2271,7 +2433,7 @@ class FluteViewModelTest {
         vm.tap(62, quarter)
         tonePlayer.notesOn.clear()
         val offs = tonePlayer.offCount
-        vm.togglePlayback()
+        play(vm)
         advanceTimeBy(1400) // three quarters of 500 ms; the last one ends 80 ms before 1500
         assertEquals(listOf(on(60)), tonePlayer.notesOn)
         assertEquals(listOf(on(62)), tonePlayer.glides)
@@ -2590,7 +2752,7 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `a tap on the staff while the tune plays selects nothing`() {
+    fun `a tap on the staff while the tune plays selects nothing`() = runTest(dispatcher) {
         val vm = playingViewModel()
         vm.onStepTapped(0)
         assertNull(vm.current.selected)
@@ -2680,7 +2842,7 @@ class FluteViewModelTest {
         vm.tap(60, hold(WHOLE))
         vm.tap(67, half)
         vm.onStepTapped(1) // g, a half: 1 s at 120
-        vm.togglePlayback()
+        play(vm)
         runCurrent()
         advanceTimeBy(1_001)
         runCurrent()

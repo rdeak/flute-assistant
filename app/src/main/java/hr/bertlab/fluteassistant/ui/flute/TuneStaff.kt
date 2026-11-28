@@ -244,9 +244,9 @@ internal data class StaffInk(
  * The step at [selectedIndex], chosen for the keys to change (since 2026-11-24), is lit as well, and while one is
  * chosen the staff does not follow on by itself; with [onStepTap] (the writing staff, never the running one) a tap on
  * a step passes its index.
- * [leadIn] (since 2026-11-28): the stones of a run's lead-in, a beat's room each before the tune's first mark, which
- * the [animal] steps over through the count-in while the staff keeps the stone before it at its left
- * ([StaffGeometry.leadKept]); none in Play and while the child writes.
+ * [leadIn] (since 2026-11-28): the stones of the lead-in a run and Play count in over, a beat's room each before the
+ * tune's first mark, which the [animal] steps over through the count-in while the staff keeps the stone before it at
+ * its left ([StaffGeometry.leadKept]); none while the child writes.
  */
 @Composable
 fun TuneStaff(

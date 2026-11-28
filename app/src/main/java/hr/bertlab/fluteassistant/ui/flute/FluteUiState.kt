@@ -65,7 +65,10 @@ data class FluteUiState(
      * set as it begins and never cleared: the screens read [stones], which is this only while the tune runs.
      */
     val beatLead: Int = 0,
-    /** Whether Listen to me's tick sounds: the switch beside OK in the speed panel (`SettingsStore.loadListenTick`). */
+    /**
+     * Whether the tick sounds, Listen to me's and, since 2026-11-28, the count-in's before Play: the switch beside OK in
+     * the speed panel (`SettingsStore.loadListenTick`).
+     */
     val tick: Boolean = true,
     /**
      * The phone would not give Listen to me its tick (a call, another app holding the sound): the screen says so once, in

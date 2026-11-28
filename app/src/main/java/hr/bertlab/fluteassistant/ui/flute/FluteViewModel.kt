@@ -44,8 +44,10 @@ import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,7 +56,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
+import kotlin.math.roundToLong
 
 /**
  * The flute tab. The rules are plain classes in `domain` (the score and its keys in `domain/score`, `engrave`,
@@ -68,8 +72,9 @@ import javax.inject.Inject
  *   ([ScoreWriter.WRITING_PULSE], since 2026-11-17), never the metronome's;
  *   Play and Your turn count in the metronome's [Pulse], read from [MetronomeSettings] (the one owner
  *   of the tempo and the beat, which the speed panel sets through [setBpm] and [setTimeSignature]).
- * - **Play.** [Playback.steps] says when each step sounds and where the metronome's clicks fall;
- *   [FluteUiState.beatPulse] counts them for the animal's hop and
+ * - **Play.** Since 2026-11-28 it counts in first, as a run does ([countIn]: the stones of `Timetable.leadIn`, a tick
+ *   for each with the bell on, [Playing.stone]). Then [Playback.steps] says when each step sounds and where the
+ *   metronome's clicks fall; [FluteUiState.beatPulse] counts them for the animal's hop and
  *   [Playing.at] says how far into the playing step the last one fell.
  * - **Your turn**, on the beat since 2026-11-27 ([BeatRun]). [startListening] lays the tune on the beat ([Timetable]),
  *   opens the session, starts the run's own tick ([MetronomePlayer], owner RUN, at the metronome's pulse as it is then,
@@ -109,7 +114,8 @@ import javax.inject.Inject
  * select, play, listen, book, speed or leave: a waiting join dropped), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its
  * second tap dropped it, since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed or leave: a waiting sign
  * dropped), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in, since
- * 2026-11-18), `flute.play` (notes, rests, bpm, time), `flute.play_done`,
+ * 2026-11-18), `flute.play` (notes, rests, bpm, time; since 2026-11-28 leadIn: the clicks of its count-in, a stone each,
+ * and tick: whether a tick sounds for them), `flute.play_done`,
  * `flute.stop` (reason: pill, key, erase, leave, speed or book), `flute.erase` (left; selected: the chosen step erased),
  * `flute.speed_open` and `flute.speed_done` (bpm, time), `flute.shelf_open` (book: the open
  * one's index), `flute.book_open` (from, to, notes: the steps in the book opened, bpm and time:
@@ -182,6 +188,20 @@ class FluteViewModel @Inject constructor(
 
     /** The run on the beat in progress; null when none, and while an ended run's screen stands. */
     private var beatRun: BeatRunning? = null
+
+    /**
+     * The tick of Play's count-in (since 2026-11-28): its [session] with the player, and its [clicks] as they are queued,
+     * which the count-in waits for stone by stone. [over]: the session has ended, stopped by Play (its last tick has rung
+     * out, a click of it did not come, Play was stopped) or by itself (a call took the sound): what is left of the
+     * count-in goes by the clock, and Play never stops for it.
+     */
+    private class PlayTick(val session: Long) {
+        val clicks = Channel<BeatEvent>(Channel.UNLIMITED)
+        var over = false
+    }
+
+    /** The tick of the Play last begun with one; a new Play's takes its place. */
+    private var playTick: PlayTick? = null
     /** The room's own level as the last run left it, which the next one starts from. */
     private var roomFloor: Float? = null
     private val listenSummary = FrameSummary()
@@ -377,7 +397,11 @@ class FluteViewModel @Inject constructor(
         if (breath.replaced) logger.d(LogTags.FLUTE, "flute.select", "index" to null, "reason" to "breath")
     }
 
-    /** Plays the tune from the first step, or stops a playback in progress. Nothing to play, or the flute listening: nothing happens. */
+    /**
+     * Plays the tune from the first step, or stops a playback in progress. Nothing to play, or the flute listening:
+     * nothing happens. Since 2026-11-28 Play counts in first, as a run does ([countIn]): the stones of the lead-in, a
+     * tick for each with the bell on, and then the tune as it always played.
+     */
     fun togglePlayback() {
         if (!loaded) return
         if (_state.value.isPlaying) {
@@ -390,15 +414,22 @@ class FluteViewModel @Inject constructor(
         dropWaiting(reason = "play")
         val items = writer.tune
         val pulse = pulse()
+        val timetable = Timetable.of(items, pulse, writer.score.startAt)
+        // The step the count-in leads to: the first note or rest. A tune with neither has nothing to count in.
+        val first = timetable.slots.firstOrNull()?.index
+        val tick = if (first != null && _state.value.tick) startPlayTick(pulse, timetable.leadIn) else null
         logger.d(
             LogTags.FLUTE,
             "flute.play",
             "notes" to items.count { it is Sounding },
             "rests" to items.count { it is Silence },
             *pulse.fields(),
+            "leadIn" to if (first != null) timetable.leadIn else 0,
+            "tick" to (tick != null),
         )
-        // Undispatched, so the first note sounds and lights before this call returns.
+        // Undispatched, so the animal stands on the count-in's first stone before this call returns.
         playbackJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (first != null) countIn(tick, first, timetable)
             for (step in Playback.steps(items, pulse, writer.score.startAt)) {
                 _state.update {
                     it.copy(playing = Playing(step.index), beatPulse = if (step.clickAtStart) it.beatPulse + 1 else it.beatPulse)
@@ -425,6 +456,97 @@ class FluteViewModel @Inject constructor(
             _state.update { it.copy(playing = null) }
             logger.d(LogTags.FLUTE, "flute.play_done")
         }
+    }
+
+    /**
+     * Starts the tick of Play's count-in: the metronome's own session, a run's kind ([MetronomePlayer.Owner.RUN]: it
+     * ends a metronome ticking on its tab, and shows nothing there), of which only the count-in's [leadIn] clicks sound.
+     * Null when the phone will not give it the sound: Play then counts in silent, and says nothing about it.
+     */
+    private fun startPlayTick(pulse: Pulse, leadIn: Int): PlayTick? {
+        val session = player.start(
+            MetronomeConfig(pulse.bpm, pulse.timeSignature), MetronomePlayer.Owner.RUN, audible = true, sounding = leadIn,
+        )
+        if (session == MetronomePlayer.NO_SESSION) return null
+        return PlayTick(session).also { playTick = it }
+    }
+
+    /**
+     * Play's count-in (since 2026-11-28; the user: "add same count-in from listen in play view also", ticking for the
+     * count-in only): the animal on the first stone at once, then a stone as each click of [tick] is queued, and the
+     * tune's first step ([first]) its written distance after the last one (`Timetable.leadGapMs`). A stone is shown when
+     * its click is queued and not when it is heard, as Play shows a note when it asks for its sound: the tone and the
+     * tick reach the ear about as late as each other, so the hops are even and the first note sounds a click after the
+     * last tick. With no tick (the bell off, the sound refused), or once it is over, a stone a click by the clock. The
+     * tick's session is stopped when its last tick has rung out, [TICK_OUT_MS] after it is heard.
+     */
+    private suspend fun CoroutineScope.countIn(tick: PlayTick?, first: Int, timetable: Timetable) {
+        val leadIn = timetable.leadIn
+        val clickMs = timetable.pulse.clickMs.roundToLong()
+        val beats = timetable.pulse.timeSignature.beatsPerBar
+        _state.update { it.copy(playing = Playing(first, stone = 0), beatLead = leadIn) }
+        var stone = 0
+        var last: BeatEvent? = null
+        // A click's time by the clock since the stone before: what a stone with no click of its own waits out, so a
+        // tick that dies part of the way to a stone does not make that stone late.
+        var sinceStone: Job? = null
+        while (stone < leadIn) {
+            last = awaitClick(tick, stone, clickMs, beats, sinceStone)
+            sinceStone?.cancel()
+            // The click's own number, so a dropped one skips its stone and the stones stay with the ticks.
+            val shown = last?.let { clickOf(it, beats).coerceAtMost(leadIn - 1) } ?: stone
+            _state.update { it.copy(playing = Playing(first, stone = shown), beatPulse = it.beatPulse + 1) }
+            stone = shown + 1
+            if (stone < leadIn) sinceStone = launch { delay(clickMs) }
+        }
+        if (tick != null && !tick.over) {
+            val heardInMs = last?.msUntilAudible() ?: 0L
+            viewModelScope.launch {
+                delay(heardInMs + TICK_OUT_MS)
+                endPlayTick(tick)
+            }
+        }
+        delay(timetable.leadGapMs.roundToLong())
+    }
+
+    /**
+     * Waits until click [stone] of the count-in's [tick] is queued and gives its event (a later click's, when that one
+     * was dropped). Null, by the clock, with no tick or once it is over: at once for the first stone, and for the others
+     * when a click's time has passed since the stone before ([sinceStone], running since that stone was shown). A click
+     * that has not come after a click and a half (the first: [BeatEvent.MAX_WAIT_MS], the engine may be slow to start)
+     * ends the tick, and its stone is shown then.
+     */
+    private suspend fun awaitClick(tick: PlayTick?, stone: Int, clickMs: Long, beats: Int, sinceStone: Job?): BeatEvent? {
+        if (tick == null || tick.over) {
+            sinceStone?.join()
+            return null
+        }
+        val event = withTimeoutOrNull(if (stone == 0) BeatEvent.MAX_WAIT_MS else clickMs * 3 / 2) {
+            var found: BeatEvent? = null
+            while (found == null) {
+                val next = tick.clicks.receiveCatching().getOrNull() ?: break // closed: the session ended by itself
+                if (clickOf(next, beats) >= stone) found = next
+            }
+            found
+        }
+        if (event != null) return event
+        if (tick.over) {
+            sinceStone?.join() // the session ended while this stone waited: what is left of its click, by the clock
+        } else {
+            endPlayTick(tick) // its click did not come: no tick that the stones are not with
+        }
+        return null
+    }
+
+    /** The number of a tick's click among its session's, the first 0, in a bar of [beats]. */
+    private fun clickOf(event: BeatEvent, beats: Int): Int = (event.click.barIndex * beats + event.click.beatIndex).toInt()
+
+    /** Play ends its count-in's [tick] itself, which is not the tick dying: once, and only while it is still the player's. */
+    private fun endPlayTick(tick: PlayTick) {
+        if (tick.over) return
+        tick.over = true
+        tick.clicks.close()
+        stopTick(tick.session)
     }
 
     /**
@@ -481,7 +603,10 @@ class FluteViewModel @Inject constructor(
     /** The screen has said the sound is busy ([FluteUiState.soundBusy]). */
     fun dismissSoundBusy() = _state.update { it.copy(soundBusy = false) }
 
-    /** The tick's switch beside OK in the speed panel: kept, and the next run takes it as it stands (`flute.tick`). */
+    /**
+     * The tick's switch beside OK in the speed panel: kept, and the next run, or the next Play for its count-in (since
+     * 2026-11-28), takes it as it stands (`flute.tick`).
+     */
     fun setTick(on: Boolean) {
         settings.saveListenTick(on)
         _state.update { it.copy(tick = on) }
@@ -495,6 +620,11 @@ class FluteViewModel @Inject constructor(
      * to the tick's place in the tune, if the run still ticks; past the tune's end it stays.
      */
     private fun onTick(event: BeatEvent) {
+        // A click of Play's count-in goes to the count-in, which waits for it ([countIn]).
+        playTick?.takeIf { it.session == event.sessionId }?.let { tick ->
+            tick.clicks.trySend(event)
+            return
+        }
         val running = beatRun ?: return
         if (event.sessionId != running.session) return
         val timetable = running.run.setup.timetable
@@ -523,8 +653,17 @@ class FluteViewModel @Inject constructor(
         return running.run.nowMs + (event.audibleAtNanos - captured) / NANOS_PER_MS
     }
 
-    /** The player ended a session by itself (focus lost, headphones out, a failure): the run whose tick it was ends, as by Stop. */
+    /**
+     * The player ended a session by itself (focus lost, headphones out, a failure): the run whose tick it was ends, as by
+     * Stop. The tick of Play's count-in ending, by itself or by Play's own stop, only leaves the rest of the count-in to
+     * the clock: Play never stops for its tick.
+     */
     private fun onTickEnded(session: Long) {
+        playTick?.takeIf { it.session == session }?.let { tick ->
+            tick.over = true
+            tick.clicks.close()
+            return
+        }
         if (beatRun?.session != session) return
         stopListening(reason = "tick")
     }
@@ -679,7 +818,12 @@ class FluteViewModel @Inject constructor(
      */
     private fun stopPlayback(reason: String) {
         if (!_state.value.isPlaying) return
+        // Play first, then its count-in's tick, at once (whatever stops Play silences it). In that order: ending the
+        // tick closes its clicks, which wakes a count-in waiting for one, and on a phone's main dispatcher it would
+        // run on and hop once more before the cancel reached it.
         playbackJob?.cancel()
+        playTick?.let(::endPlayTick)
+        playTick = null
         playbackJob = null
         tonePlayer.noteOff()
         _state.update { it.copy(playing = null) }
@@ -716,7 +860,10 @@ class FluteViewModel @Inject constructor(
         if (!keepScreen) _state.update { it.copy(listening = null) }
     }
 
-    /** Stops the player when it still ticks for [session], the run's; a session that ended by itself is left as it is. */
+    /**
+     * Stops the player when it still ticks for [session], a run's or the count-in's before Play; a session that ended by
+     * itself, or that another start has replaced, is left as it is.
+     */
     private fun stopTick(session: Long) {
         if (player.playback.value?.sessionId == session) player.stop()
     }
@@ -1071,10 +1218,17 @@ class FluteViewModel @Inject constructor(
         growJob?.cancel()
         listenJob?.cancel()
         beatRun?.let { stopTick(it.session) } // a run's tick never outlives its screen
+        playTick?.let(::endPlayTick) // nor Play's: its stop may still have been due, after a short tune
         tonePlayer.close()
     }
 
     private companion object {
         const val NANOS_PER_MS = 1_000_000.0
+
+        /**
+         * How long after the last tick of Play's count-in is heard its session is stopped: past the tick's own length, so
+         * closing the output (which drops what is queued) cuts nothing, and a click's time at the knob's top speed.
+         */
+        const val TICK_OUT_MS = 300L
     }
 }

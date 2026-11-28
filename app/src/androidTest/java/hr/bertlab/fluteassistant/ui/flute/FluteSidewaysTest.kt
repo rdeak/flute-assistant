@@ -1015,6 +1015,13 @@ class FluteSidewaysTest {
         assertTheAnimalIsOnItsStone("turned upright")
         turnSideways()
         assertTheAnimalIsOnItsStone("turned back")
+        // Play counts in too (since 2026-11-28): the same picture, in the place a phone on its side gives Play.
+        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), playing = Playing(0, stone = 3), beatLead = 4) }
+        compose.waitForIdle()
+        PHONES.forEach { each ->
+            on(each)
+            assertTheAnimalIsOnItsStone("Play, $each")
+        }
     }
 
     /**

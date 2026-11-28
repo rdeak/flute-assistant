@@ -318,7 +318,7 @@ class MetronomeViewModelTest {
 
     @Test
     fun `the metronome tab's own playback is always heard`() = runTest(dispatcher) {
-        // The bell switches Listen to me's tick only (since 2026-11-27).
+        // The bell switches the flute's ticks only: Listen to me's (since 2026-11-27) and the count-in's before Play.
         settings.listenTick = false
         val vm = createViewModel()
         vm.togglePlayback()

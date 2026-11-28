@@ -28,7 +28,7 @@ import hr.bertlab.fluteassistant.ui.common.FLASH_DURATION_MS
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import kotlin.math.roundToInt
 
-/** A stone of a run's lead-in, for the tests to count and measure. */
+/** A stone of the lead-in a run or Play counts in over, for the tests to count and measure. */
 internal const val LEAD_STONE_TAG = "staff_lead_stone"
 
 /** The breath's face beside the animal on the lead-in's last stone, for the tests. */
@@ -38,7 +38,7 @@ internal const val LEAD_BREATH_TAG = "staff_lead_breath"
  * Where [x], in dp at rest from the row's first mark ([starts]), stands in a layer over the row, in px from the layer's
  * left: read from the row's own layout, so what is placed by it moves with the staff's scrolling and never recomposes
  * for it. The first item shown is the reference, so a pixel rounded per item never adds up. Null while the row has laid
- * nothing out. [x] may be negative: a place in a run's lead-in, which is the row's start padding. With a lead-in wider
+ * nothing out. [x] may be negative: a place in the lead-in of a run or of Play, which is the row's start padding. With a lead-in wider
  * than the row (six stones on a narrow phone, a pickup's seven) no step is in view at the start, and this still has
  * its reference because a `LazyRow` lays out its first item even when the padding fills the viewport: if a Compose
  * upgrade ends that, the animal and the stones vanish on such tunes, and
@@ -52,7 +52,7 @@ internal fun Density.rowPx(listState: LazyListState, starts: List<Float>, x: Flo
 }
 
 /**
- * The stones of a run's lead-in (since 2026-11-28, the user's pick A of four moving true-size mockups, after the child
+ * The stones of the lead-in a run, and Play, count in over (since 2026-11-28, the user's pick A of four moving true-size mockups, after the child
  * could not tell when to start): [leadIn] flat ovals before the tune, one a click of the count-in and a beat's room
  * apart ([StaffGeometry.stoneX]), at the animal's feet ([StaffGeometry.stoneTop]), which the animal steps over until the
  * first note reaches it on beat one. [at] is the stone it stands on, or [leadIn] once it is on the tune: a stone is

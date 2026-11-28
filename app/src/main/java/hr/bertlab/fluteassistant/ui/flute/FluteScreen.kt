@@ -175,7 +175,7 @@ class FluteActions(
     /** The speed knob was tapped, and OK on the panel it opens. */
     val onSpeedOpen: () -> Unit = {},
     val onSpeedDone: () -> Unit = {},
-    /** The speed panel's bell (since 2026-11-27): Listen to me's tick on or off. */
+    /** The speed panel's bell (since 2026-11-27): the tick on or off, Listen to me's and the count-in's before Play. */
     val onTick: (Boolean) -> Unit = {},
     /** The book button was tapped, and a book of the shelf picked (its index). */
     val onShelfOpen: () -> Unit = {},
@@ -346,7 +346,8 @@ private fun MicrophoneCard(blocked: Boolean, actions: FluteActions) {
 
 /**
  * The metronome's own stage in the tab's place, with one big OK ([onDone]) as the way back, and beside it (on its side,
- * over it) the bell that turns Listen to me's tick on and off ([tick], [FluteActions.onTick]; since 2026-11-27, the
+ * over it) the bell that turns the tick on and off, Listen to me's and since 2026-11-28 the count-in's before Play
+ * ([tick], [FluteActions.onTick]; since 2026-11-27, the
  * user's pick A at Gate 1): the button row is the flute panel's own, and the stage the metronome tab shares is as it was.
  */
 @Composable
@@ -544,8 +545,8 @@ private fun TuneAndKeys(
             )
         }
     }
-    // The one line while the tune runs: "Get ready: B4" through the count-in of a "Your turn" (the note carries its
-    // raised octave, as its pill does; "Play B4" until 2026-11-28, when it stopped saying play before beat one), or,
+    // The one line while the tune runs: "Get ready: B4" through the count-in of a "Your turn" and, since 2026-11-28,
+    // of Play (the note carries its raised octave, as its pill does; "Play B4" until 2026-11-28, when it stopped saying play before beat one), or,
     // once the run ended with something often wrong, that one line until Stop (2026-11-27; the old run's speed line,
     // from 2026-11-14, went with it in Task 12); else the advice.
     val prompt = state.promptMidi?.let { readyPrompt(it) } ?: state.often?.let { oftenLine(it) }
@@ -636,8 +637,8 @@ private fun oftenLine(often: Often): AnnotatedString = AnnotatedString(
 )
 
 /**
- * The speed panel's bell (since 2026-11-27, the user's pick A at Gate 1): Listen to me's tick on (🔔) or off (🔕), and
- * no word; a screen reader hears "Tick while you play", a switch, on or off. A round key as tall as OK, with OK's depth.
+ * The speed panel's bell (since 2026-11-27, the user's pick A at Gate 1): the tick on (🔔) or off (🔕), Listen to me's
+ * and since 2026-11-28 the count-in's before Play, and no word; a screen reader hears "Tick while you play", a switch, on or off. A round key as tall as OK, with OK's depth.
  */
 @Composable
 internal fun TickBell(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
