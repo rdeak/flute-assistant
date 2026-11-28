@@ -350,6 +350,18 @@ class BeatRunTest {
         assertEquals(StepMark.FIRST_TRY, BeatPlay(*slurred).sound(60, 0.0, 2.0).sound(62, 2.0, 4.0, tongued = false).play().marks[1])
     }
 
+    /**
+     * No scissors after nothing, also where the notes before are heard as one (the review of 2026-11-28): an octave
+     * slur's mark stands at its first note, and the rule looked at the step before, which never has one.
+     */
+    @Test
+    fun `no scissors after an octave slur that was not heard`() {
+        val tune = arrayOf(n(60, 8), n(72, 8, slurred = true), n(74, 8, slurred = true))
+        assertEquals(mapOf(0 to StepMark.NOTHING, 2 to StepMark.FIRST_TRY), BeatPlay(*tune).sound(74, 4.0, 6.0).play().marks)
+        val heard = BeatPlay(*tune).sound(60, 0.0, 2.0).sound(72, 2.0, 4.0, tongued = false).sound(74, 4.0, 6.0).play().marks
+        assertEquals("after the slur heard, a tongued note is still told", mapOf(0 to StepMark.FIRST_TRY, 2 to StepMark.TONGUED), heard)
+    }
+
     @Test
     fun `short beats late beats the arrow`() {
         assertEquals(StepMark.LATE, halvesWithC(0.5, 2.0, cents = 30.0).play().marks[0])

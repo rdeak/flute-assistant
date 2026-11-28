@@ -28,6 +28,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -270,6 +271,58 @@ class FileBookStoreTest {
         assertEquals(Score(), store().loadScores()[0])
         assertTrue(settings.value.loadStoredTunes().isEmpty)
         assertEquals(0, settings.value.loadOpenBook())
+    }
+
+    /**
+     * The oldest builds' single tune the disk has not taken yet is still book 0's at the next start, whatever book was
+     * opened since (the review of 2026-11-28): the open book stored on leaving book 0 made the phone look like one with
+     * a shelf, where the single tune is ignored, and the tune went with its key, never stored the new way.
+     */
+    @Test
+    fun the_oldest_builds_single_tune_waits_for_the_disk_when_another_book_was_opened() = runTest {
+        assertTrue(raw.edit().putString("tune", "60:2,62:2").commit())
+        assertTrue(File(file(0), "in-the-way").let { it.parentFile!!.mkdirs() && it.createNewFile() })
+        val first = store()
+        val tune = first.loadScores()[0]
+        assertEquals(listOf(n(60, 4), n(62, 4)), tune.line.items)
+        first.save(0, tune) // the child leaves book 0 for book 3: its save fails too, and book 3 is the open one
+        advanceUntilIdle()
+        settings.value.saveOpenBook(3)
+        val second = store().loadScores() // the next start, the disk still full
+        assertEquals("the tune still shows in book 0", listOf(n(60, 4), n(62, 4)), second[0].line.items)
+        assertEquals("and its key is kept", "60:2,62:2", settings.value.loadStoredTunes().tune)
+        assertTrue(file(0).deleteRecursively()) // the disk has room again
+        assertEquals(listOf(n(60, 4), n(62, 4)), store().loadScores()[0].line.items)
+        assertTrue("its file is there: the old key goes", file(0).isFile && settings.value.loadStoredTunes().isEmpty)
+        assertEquals("the book the child opened stays the open one", 3, settings.value.loadOpenBook())
+    }
+
+    /**
+     * A write counts only when the file on disk is the bytes written (the review of 2026-11-28): `AtomicFile` only logs
+     * a rename that failed, and the old file then has the new one's length whenever only a note's letter changed. The
+     * folder here takes no new name, so the temporary file, there already, is written and cannot take the book's place.
+     */
+    @Test
+    fun a_write_that_did_not_take_the_old_files_place_does_not_count() = runTest {
+        val c = score(n(60, 4))
+        val d = score(n(62, 4))
+        assertEquals("only the letter differs", MusicXmlWriter.write(c).length, MusicXmlWriter.write(d).length)
+        val store = store()
+        store.save(1, c)
+        advanceUntilIdle()
+        assertTrue(File(dir, "book_1.musicxml.new").createNewFile())
+        assertTrue(dir.setWritable(false))
+        try {
+            assumeTrue("a folder this user cannot write to (not root)", !dir.canWrite())
+            store.save(1, d)
+            advanceUntilIdle()
+        } finally {
+            assertTrue(dir.setWritable(true))
+        }
+        assertTrue(logged.toString(), logged.any { it.startsWith("flute.book_save_failed book=1") })
+        store.save(1, d) // the same tune again is written, since the disk never took it
+        advanceUntilIdle()
+        assertEquals(d, store().loadScores()[1])
     }
 
     /** A file whose numbers are not numbers (the final review: `NaN` crashed every start) loads, and so do the others. */

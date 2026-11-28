@@ -88,7 +88,12 @@ class FileBookStore @Inject constructor(
         val stored = settings.loadStoredTunes()
         if (stored.isEmpty) return emptyMap()
         val open = settings.loadOpenBook()
-        val scores = LegacyBooks.scores(open, stored, settings.loadMetronomeConfig())
+        // The old single tune still stored, with no book's string beside it, is a phone from before the shelf whose
+        // book 0 the disk has not taken yet, whatever book was opened since (the review of 2026-11-28): every build
+        // with a shelf removed that key as it stored its first open book, and this store removes it with book 0. An
+        // open book stored by leaving book 0 after its write failed is no shelf of old strings.
+        val shelf = open.takeUnless { stored.tune != null && stored.books.all { it == null } }
+        val scores = LegacyBooks.scores(shelf, stored, settings.loadMetronomeConfig())
         var books = 0
         val failed = mutableMapOf<Int, Score>()
         val done = mutableSetOf<Int>()
@@ -111,11 +116,12 @@ class FileBookStore @Inject constructor(
 
     /**
      * Removes the old keys of [books], each on the disk the new way or with nothing to write, [open] being the open
-     * book as stored. With no shelf stored the old single tune is book 0: it goes with book 0, and book 0 is opened in
-     * that edit; once a shelf is stored it is ignored, and goes.
+     * book as stored. The old single tune is book 0's: its key goes with book 0 and never before it (since the review
+     * of 2026-11-28: it went as soon as an open book was stored, and with it a tune the disk had not taken), and with
+     * no open book stored book 0 is opened in that edit.
      */
     private fun clearOldKeys(books: Set<Int>, open: Int?) {
-        settings.clearStoredTunes(books, tune = open != null || 0 in books, openBook = if (open == null && 0 in books) 0 else null)
+        settings.clearStoredTunes(books, tune = 0 in books, openBook = if (open == null && 0 in books) 0 else null)
     }
 
     /** The disk holds book [index] as it was last saved, its file written or gone: an old key it still had goes. */
@@ -166,7 +172,9 @@ class FileBookStore @Inject constructor(
             out.write(bytes)
             atomic.finishWrite(out)
             out = null
-            if (!file.isFile || file.length() != bytes.size.toLong()) throw IOException("$file was not written")
+            // The bytes, not their count (the review of 2026-11-28): an old file left by a rename that failed is as long
+            // as the new one whenever only a note's letter changed.
+            if (!file.isFile || !file.readBytes().contentEquals(bytes)) throw IOException("$file was not written")
             written[index] = score
             settled(index)
             true

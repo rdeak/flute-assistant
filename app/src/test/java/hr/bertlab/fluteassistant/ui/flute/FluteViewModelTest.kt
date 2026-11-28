@@ -2311,6 +2311,15 @@ class FluteViewModelTest {
         assertEquals(listOf(mapOf(0 to StepMark.FIRST_TRY), mapOf(0 to StepMark.FIRST_TRY)), recorder.ended)
     }
 
+    /** A model cleared in a run closes its session (the review of 2026-11-28): left open, another tab's sound went into it. */
+    @Test
+    fun `a view model cleared in a run ends the recorder with the marks so far`() = runTest(dispatcher) {
+        val vm = listeningViewModel(q(60), q(62))
+        onBeat(60, after = 2.0)
+        vm.cleared()
+        assertEquals(listOf(mapOf(0 to StepMark.FIRST_TRY)), recorder.ended)
+    }
+
     @Test
     fun `the stop reason and the last summary are logged before the run ends, so the session has them`() = runTest(dispatcher) {
         val vm = listeningViewModel()

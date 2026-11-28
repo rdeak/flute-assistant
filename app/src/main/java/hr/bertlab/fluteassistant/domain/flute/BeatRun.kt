@@ -650,12 +650,13 @@ class BeatRun(val setup: Setup) {
 
     /**
      * Rule 4: [note] is written joined to a note of another letter and [heard] began fresh, after a gap or after a stop at
-     * least [Rules.slurStopDrop] deep; never as a correction, nor after another note or nothing.
+     * least [Rules.slurStopDrop] deep; never as a correction, nor after another note or nothing: the mark of the slot
+     * before it, which for notes heard as one stands at their first and not at the step before (the review of 2026-11-28).
      */
     private fun isTongued(note: Timed, heard: Heard, corrects: Boolean): Boolean {
         if (corrects || !HeardAsOne.fromOtherLetter(tune, note.index) || !heard.fresh) return false
         if (heard.stopDrop != null && heard.stopDrop < run.slurStopDrop) return false
-        val before = given[note.index - 1]
+        val before = beside(note, -1)?.let { given[it.index] }
         return before != StepMark.OTHER && before != StepMark.NOTHING
     }
 

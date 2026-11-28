@@ -1049,7 +1049,7 @@ since 2026-11-18), `flute.rest` (heldMs, length, added, replaced, per rest
 ended), `flute.rejoin` (midi: the note gone on with, E♭ for E's key when the ♯♭ key wrote it; `none` for the rest; gapMs: a key let go of and pressed again within
 `HOLD_REJOIN_MS`, or the rest key at any time, went on with its note or rest, so the `flute.note`
 or `flute.rest` before it was not the end of that step), `flute.breath` (added: false at the cap or right after a breath; replaced: it took the chosen step's place), `flute.play` (notes,
-rests, bpm, time), `flute.play_done`, `flute.stop`
+rests, bpm, time, and since 2026-11-28 leadIn, the count-in's clicks, and tick, whether they sound), `flute.play_done`, `flute.stop`
 (reason: pill, key, erase, leave, speed, book or file, the last since stage 2: a tune from a file came in or was
 placed; so every `flute.play` has a closing line), `flute.erase`
 (left; selected: the step chosen on the staff was the one erased, since 2026-11-24), `flute.speed_open` (bpm, time: the metronome's, when the knob opens the panel) and
@@ -1172,7 +1172,12 @@ metronome ticking on its tab when a run starts is ended (the player ends any ses
 run's from beat one) and does not come back when the run ends. The run's tick never lights the metronome tab
 (`MetronomeViewModel` does not adopt a `RUN` session, and flashes for no session it did not start) and raises no
 notification (`MetronomeService`'s `shownConfig()` shows a `RUN` session as none, so one taking over the tab's ends the
-notification). Its loudness is the phone's, with no volume of its own. Play has no tick, as before.
+notification). Its loudness is the phone's, with no volume of its own. Play had no tick until 2026-11-28; since then
+it ticks for its count-in only (the user: "add same count-in from listen in play view also"): a `RUN` session of its
+own of which only the lead-in's clicks sound (`MetronomePlayer.start`'s `sounding`), started with the bell on and
+stopped when its last tick has rung out (`FluteViewModel.countIn`, `TICK_OUT_MS`), at Stop, and when the model is
+cleared. With the bell off, the sound refused or a tick that dies, Play counts in silent by the clock and never stops
+for it. Under the tune itself Play has no tick, as before.
 
 **The bell.** After the plan was written the user asked for a switch: "user may want to play first the tune, than
 listen and if one don't want ticks player needs to reduce volume, than when play again player must increase volume, if
@@ -1259,7 +1264,8 @@ A `LazyRow` stops at its end, and the builder check of the design found that a t
 never scroll its lead-in out; a running row gets as much end room as the tune leaves of the row
 (`StaffGeometry.runEndRoom`), so a tune that fitted the row ends with its first step at its usual place and a longer
 one scrolls as before. The room stays in the row while the run's screen stands (`FluteUiState.stones`), empty after
-the count-in, and Play and the writing staff have none. The stones are one layer over the row (`LeadStones` in
+the count-in; Play has the same stones and room since it counts in too (2026-11-28, `FluteUiState.stones`), and the
+writing staff has none. The stones are one layer over the row (`LeadStones` in
 `StaffLeadIn.kt`), each placed from the row's own layout by the formula the walking animal uses (`rowPx`, shared since)
 and cut at the row's sides. With a lead-in longer than the row (six stones at 360 dp, a pickup's seven) no step is in
 view at the start, and the layers still have their place because a `LazyRow` lays out its first item even then

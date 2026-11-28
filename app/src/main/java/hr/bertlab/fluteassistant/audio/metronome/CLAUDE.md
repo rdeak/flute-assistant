@@ -32,7 +32,8 @@ StateFlow that a newly created ViewModel or the service adopts; `sessionEnded` i
 rather than state because a session can start and fail within the same frame.
 
 Since 2026-11-27 a session has an owner, `MetronomePlayer.Owner`: `METRONOME`, the metronome tab's, or `RUN`, a run of
-the flute's Listen to me on the beat, whose tick it is (`ui/flute/CLAUDE.md`). What must not be broken:
+the flute's Listen to me on the beat, whose tick it is (`ui/flute/CLAUDE.md`), and since 2026-11-28 the count-in of
+the flute's Play, a `RUN` session of which only the first `sounding` clicks are heard. What must not be broken:
 
 - `start(config, owner, audible)`: the tab's start while the tab's session ticks applies the settings and keeps that
   session, as before; any other start ends the running session first (`metronome.stop`, and `sessionEnded` says so)

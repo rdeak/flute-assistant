@@ -162,7 +162,8 @@ object Engraver {
 
     /**
      * A silence [length] long that starts [from] into a bar of [time], written as the app writes rests (since stage 2: a
-     * file's whole-bar rest and its `forward` in the line's voice); within one bar.
+     * file's whole-bar rest and its `forward` in the line's voice); within one bar: one that would end past its bar's
+     * end is refused (`IllegalArgumentException`).
      */
     fun rests(from: Duration, length: Duration, time: TimeSignature): List<NoteValue> = piecesOf(from, length, time)
 
@@ -392,11 +393,13 @@ object Engraver {
      * quarter beat in x/4 and 2/2, or the next eighth in a compound (x/8) bar, so the book's inner pulse shows; then as
      * below. Off a group's start: the longest values that fill up to the next one, or to the part's end if that comes
      * first. On one: the longest value that fits, and in a compound bar only one that ends inside its group or on a
-     * later group's start, the bar's end counting as one.
+     * later group's start, the bar's end counting as one. The part ends within its bar: past the bar's end no beat group
+     * starts and the walk would never move on, so one that does not is refused (the review of 2026-11-28).
      */
     private fun piecesOf(from: Duration, length: Duration, time: TimeSignature): List<NoteValue> {
         val starts = beatStarts(time)
         val bar = bar(time)
+        require(from + length <= bar) { "a part ends within its bar: ${from.divisions} and ${length.divisions} sixteenths in $time" }
         val compound = time.noteValue == 8
         val pieces = mutableListOf<NoteValue>()
         val end = from + length

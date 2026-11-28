@@ -44,7 +44,9 @@ sealed interface Opened {
 /**
  * The check an opened file goes through (since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`, "Reading and the
  * check"): a file that does not suit the flute is refused whole, with the first reason in [Refusal]'s order; one that
- * does is taken as the app writes it ([Engraver.adopt]), its speed brought onto the knob's ring.
+ * does is taken as the app writes it ([Engraver.adopt]), its speed brought onto the knob's ring. The check builds the
+ * whole tune before it can say too long (a bar that is not full is said first), so the reader's own limit of notes
+ * must hold for what it hands over, its repeats written out (the review of 2026-11-28).
  */
 object OpenedFile {
     fun check(reading: FileReading): Opened {

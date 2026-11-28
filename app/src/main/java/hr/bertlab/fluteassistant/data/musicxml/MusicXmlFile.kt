@@ -43,7 +43,10 @@ object MusicXmlFile {
     /** The most bytes inflated from all of an `.mxl`'s entries together, the ones skipped too. */
     const val MAX_INFLATED_BYTES = 16 * 1024 * 1024
 
-    /** The most written notes kept before reading stops (`Gap.LONG`): far over the 200 steps a book holds. */
+    /**
+     * The most written notes kept, of the file (reading stops there) and of the tune once its repeats are written out
+     * (the bars past it are not kept), `Gap.LONG` either way: far over the 200 steps a book holds.
+     */
     const val MAX_NOTES = 2_000
 
     /** The most entries of an `.mxl` looked at. */
@@ -160,13 +163,22 @@ object MusicXmlFile {
             order.size > Repeats.MAX_BARS -> order.take(Repeats.MAX_BARS).map { read.measures[it] }.also { gaps += Gap.LONG }
             else -> order.map { read.measures[it] }
         }
+        // The notes' limit holds for the tune as it is played, not only for what the file holds (the review of
+        // 2026-11-28): a bar of 1,999 notes played a thousand times is two million for the check to build. The bars
+        // past the limit are not kept.
+        var notes = 0
+        val kept = played.takeWhile { measure ->
+            notes += measure.notes.size
+            notes <= MAX_NOTES
+        }
+        if (kept.size < played.size) gaps += Gap.LONG
         // Where a measure stands in its bar is known only once the tune is laid out, a pickup at its bar's end and a
         // measure joined to the one before it where that one ends: the silences the parser itself wrote into one (a
         // whole-bar rest, a `forward`) are written again from there (`Parsed.silences`, by the measure itself).
         val bar = Engraver.bar(time)
         fun placed(measure: Measure, startAt: Duration) = read.silences[measure]?.let { MusicXmlParser.placed(measure, it, startAt, time) } ?: measure
         // Empty bars at either end hold nothing of the tune (a first measure of only its attributes, say): not kept.
-        val laid = Repeats.laidOut(played, bar, ::placed).dropLastWhile { it.notes.isEmpty() }
+        val laid = Repeats.laidOut(kept, bar, ::placed).dropLastWhile { it.notes.isEmpty() }
         val trimmed = laid.dropWhile { it.notes.isEmpty() }
         val pickup = MusicXmlParser.pickupOf(trimmed, read.firstImplicit && trimmed.size == laid.size, bar)
         val measures = if (pickup > Duration.ZERO && pickup < bar) listOf(placed(trimmed[0], bar - pickup)) + trimmed.drop(1) else trimmed

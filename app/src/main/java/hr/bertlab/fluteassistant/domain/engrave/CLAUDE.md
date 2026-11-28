@@ -30,3 +30,5 @@ What must not be broken:
   the app's; breath marks stay; a pickup stays only when it is the first bar's length and shorter than a bar.
   `rests` writes a silence as the app writes rests (a file's whole-bar rest, a `forward`), from where it stands in its
   bar, which the caller must know: a pickup's measure begins `Score.startAt` into the bar (`data/musicxml/CLAUDE.md`).
+  A part ends within its bar: `piecesOf` refuses one that would not (`IllegalArgumentException`, the review of
+  2026-11-28), where its walk never ended.

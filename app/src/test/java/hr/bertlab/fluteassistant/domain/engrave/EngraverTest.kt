@@ -39,11 +39,20 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental.SHARP
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import kotlin.random.Random
 
 /** What the staff's lists (`StaffLineTest`) cannot see: the written notes the engraver stores. */
 class EngraverTest {
+
+    /** A silence ends within its bar: one that would not is refused at once (the review of 2026-11-28: writing it never ended). */
+    @Test(timeout = 10_000)
+    fun `rests that would run past the bar's end are refused`() {
+        assertThrows(IllegalArgumentException::class.java) { Engraver.rests(Duration(16), Duration.QUARTER, FOUR_FOUR) }
+        assertThrows(IllegalArgumentException::class.java) { Engraver.rests(Duration(14), Duration(6), FOUR_FOUR) }
+        assertEquals(listOf(QUARTER), Engraver.rests(Duration(12), Duration.QUARTER, FOUR_FOUR))
+    }
 
     @Test
     fun `a note over a bar line is two tied notes`() {

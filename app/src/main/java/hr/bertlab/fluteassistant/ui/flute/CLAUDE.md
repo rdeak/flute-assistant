@@ -80,7 +80,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   2026-11-27). No tick, no run (`flute.listen_refused`, and the session closes empty), and the child is told so once in the metronome
   tab's own words, "Oops, the sound is busy right now" (`FluteUiState.soundBusy`, `MainScreen`'s snackbar; Gate 4, the user's pick); a tick that dies (a call,
   headphones out) ends the run, reason `tick`; with the bell off too, as a silent session still takes the audio focus
-  (the user at the final review: "Keep it"). Play has no tick.
+  (the user at the final review: "Keep it"). Play ticks for its count-in only (since 2026-11-28, the user: "add same
+  count-in from listen in play view also"; `FluteViewModel.countIn`, `startPlayTick`): a `RUN` session of its own of
+  which only the lead-in's clicks sound, with the bell on; it is stopped when its last tick has rung out, at Stop and
+  when the model is cleared. Under the tune itself Play has no tick. Bell off, sound refused or a tick that dies: Play
+  counts in silent, a stone a click by the clock, says nothing and never stops for it.
 - The animal hops when a click is heard (`BeatEvent.msUntilAudible`, the wait the metronome's light has, with its cap:
   one owner below both tabs, never an import of `MetronomeViewModel`), to that click's place (`beatPlace`, `Timetable.placeAt`), never by the frames: from the
   run's start it stands on the first stone of the count-in (`placeAt(0)`, the next rule), and the run has no walk of its own (since
@@ -105,8 +109,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   and the design the user approved). The lead-in is the row's start padding, never an item: the slur, beam and animal
   layers go by the row's item indexes, and `staffPlace` is the writing staff's too. Its room stays while the run's
   screen stands (`FluteUiState.stones`), and a running row has the end room to scroll it out whole
-  (`StaffGeometry.runEndRoom`), so after the count-in a tune stands where it does in Play. Play and the writing staff
-  draw none. It is display only: `BeatRun`, its rules, the tick and the recorder know nothing of it. Do not bring back
+  (`StaffGeometry.runEndRoom`), so after the count-in a tune stands where it does in Play. Play counts in over the
+  same stones (since 2026-11-28, the rule above; a stone when its click is queued, `Playing.stone`), and their room
+  stays while the tune plays; the writing staff draws none. It is display only: `BeatRun`, its rules, the tick and the
+  recorder know nothing of it. Do not bring back
   the ring or "Play" before beat one, show a number, add a switch for it, or wait for the child's first note (her own
   first ask, "she wants be first and the app should follow", was left out: the beat leads).
 - The run's time is its frames' hops added up, never a clock, so the app, the tests and a replay hear a run alike; the
@@ -317,7 +323,9 @@ change that part). The songbook is in `SONGBOOK.md`.
 A debug build records every "Your turn" run on the phone: the audio, a per-frame table and the
 run's log lines. How to pull, replay, sweep and pin one is in the `sessions` skill
 (`.claude/skills/sessions/SKILL.md`). The audio is a child's playing: it leaves the phone only over
-the cable and never goes into git (the repository is public).
+the cable and never goes into git (the repository is public). Whatever ends a run closes its session,
+the model being cleared too (`onCleared` ends the listening, since the review of 2026-11-28): a
+session left open took the next sound heard on another tab.
 
 ## Tests
 

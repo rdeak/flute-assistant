@@ -12,8 +12,13 @@ What must not be broken:
   wiped. A book whose write failed keeps its key and shows its converted tune all the same, so what the child writes
   into it starts from that tune: a tune never stored the new way is never lost. Its key goes with the first save of that
   book the disk takes, a file written or, for a wipe, the file gone (`settled`, the review of 2026-11-27): a wipe used to
-  leave the key, and the next start converted the wiped tune back.
-- A write lands whole or not at all (`AtomicFile`), and counts only when the file on disk is the bytes written; a failure
+  leave the key, and the next start converted the wiped tune back. The oldest builds' single `tune` is book 0's until
+  the disk takes book 0, whatever book was opened since (the review of 2026-11-28): while that key is stored with no
+  book's string beside it the phone is one from before the shelf, though an open book is stored (leaving book 0 stores
+  one, and the tune then went unconverted at the next start), and the open book the child chose stays.
+- A write lands whole or not at all (`AtomicFile`), and counts only when the file on disk is the bytes written, read
+  back and compared (since the review of 2026-11-28; their count alone passed an old file whose note had only changed
+  its letter, as `AtomicFile` only logs a rename that failed); a failure
   is logged (`flute.book_save_failed`) and the old file stays. An empty book has no file. A save of the tune the store
   last wrote to that book writes nothing (a quick tap saves at the press and at the release); a wipe, a failed write
   and a file found unreadable make it forget, so the next save is written.

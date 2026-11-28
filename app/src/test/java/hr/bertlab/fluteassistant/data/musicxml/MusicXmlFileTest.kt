@@ -177,6 +177,21 @@ class MusicXmlFileTest {
         assertTrue(read.score.measures.sumOf { it.notes.size } <= MusicXmlFile.MAX_NOTES)
     }
 
+    /**
+     * The limit holds for the tune the repeats write out, not only for the notes the file holds (the review of
+     * 2026-11-28: one bar of 1,999 notes played a thousand times was two million notes for the check to build, more
+     * than a phone's memory).
+     */
+    @Test
+    fun `more notes than the reader keeps once the repeats are written out is a gap and the rest is not kept`() {
+        val sixteenth = "<note><pitch><step>G</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>16th</type></note>"
+        val bar = sixteenth.repeat(16) + """<barline location="right"><repeat direction="backward" times="200"/></barline>"""
+        val read = MusicXmlFile.read(stream(plain(bar))) as FileReading.Read
+        assertTrue(Gap.LONG in read.gaps)
+        assertTrue(read.score.measures.sumOf { it.notes.size } <= MusicXmlFile.MAX_NOTES)
+        assertEquals(Refusal.TOO_LONG, (OpenedFile.check(read) as Opened.Refused).reason)
+    }
+
     // The limits (stage 2, "Hostile and huge files"): whatever goes over is refused, never cut.
 
     @Test(timeout = 10_000)
@@ -305,6 +320,84 @@ class MusicXmlFileTest {
         val tune = tune(withPickup("<note><rest measure=\"yes\"/><duration>6</duration><voice>1</voice></note>", more = last))
         val once = arrayOf(s(6), *fourGs, n(69, 4), n(69, 4), n(69, 2))
         assertEquals(score(*once, *once, pickup = Duration(6)).measures, tune.measures)
+    }
+
+    /**
+     * A silence stands where the notes kept before it end, not where the file's time put it (the review of 2026-11-28):
+     * after notes the line cannot hold (triplets here, left out and a gap) the file's time is past what was kept, the
+     * pickup's silence was written from past its bar's end, and the reader never came back from it.
+     */
+    @Test(timeout = 10_000)
+    fun `a silence after notes left out of the pickup is read and the gap is said`() {
+        val triplets = listOf(1, 1, 2).joinToString("") {
+            "<note><pitch><step>B</step><octave>4</octave></pitch><duration>$it</duration><voice>1</voice><type>eighth</type>" +
+                "<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification></note>"
+        }
+        val xml = withPickup(quarter("G") + quarter("A") + triplets + "<forward><duration>4</duration><voice>1</voice></forward>")
+        val read = MusicXmlFile.read(stream(xml)) as FileReading.Read
+        assertTrue(Gap.VALUE in read.gaps)
+        assertEquals(listOf(NoteValue.QUARTER, NoteValue.QUARTER, NoteValue.QUARTER), read.score.measures[0].notes.map { it.value })
+        assertEquals(Refusal.NOT_WRITTEN_YET, (OpenedFile.check(read) as Opened.Refused).reason)
+    }
+
+    /** The same with no gap: a note written shorter than the time it takes. Its value is the written one, as everywhere. */
+    @Test(timeout = 10_000)
+    fun `a silence in the pickup stands where the notes kept before it end`() {
+        val short = "<note><pitch><step>A</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>eighth</type></note>"
+        val tune = tune(withPickup("$short<forward><duration>4</duration><voice>1</voice></forward>"))
+        assertEquals(score(n(69, 2), s(4), *fourGs, pickup = Duration(6)).measures, tune.measures)
+    }
+
+    /**
+     * A file of one to five measures under one of the metronome's beats, each of what a measure may hold at random: notes
+     * and rests of four values, a note whose value is not the time it takes, a triplet's note, a cue, a `forward`, a
+     * `backup`, a whole-bar rest of any length and a repeat sign; the first measure marked the pickup or not, the bars
+     * full or not.
+     */
+    private fun randomFile(random: Random): String {
+        val time = TimeSignature.entries.random(random)
+        val values = listOf("16th" to 1, "eighth" to 2, "quarter" to 4, "half" to 8)
+        fun pitch() = "<pitch><step>${"CDEFGAB".random(random)}</step><octave>${random.nextInt(4, 6)}</octave></pitch>"
+        fun element(): String {
+            val (type, duration) = values.random(random)
+            val tail = "<voice>1</voice><type>$type</type>"
+            return when (random.nextInt(12)) {
+                0, 1 -> "<forward><duration>${random.nextInt(1, 9)}</duration><voice>1</voice></forward>"
+                2 -> "<note><rest measure=\"yes\"/><duration>${random.nextInt(1, 21)}</duration><voice>1</voice></note>"
+                3 -> "<note>${pitch()}<duration>$duration</duration>$tail<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification></note>"
+                4 -> "<note>${pitch()}<duration>${random.nextInt(1, 9)}</duration>$tail</note>" // a value that is not its time
+                5 -> "<note><rest/><duration>$duration</duration>$tail</note>"
+                6 -> "<note><cue/>${pitch()}<duration>$duration</duration>$tail</note>"
+                7 -> if (random.nextInt(4) == 0) "<backup><duration>${random.nextInt(1, 5)}</duration></backup>" else ""
+                else -> "<note>${pitch()}<duration>$duration</duration>$tail</note>"
+            }
+        }
+        val measures = (0 until random.nextInt(1, 6)).joinToString("") { m ->
+            val implicit = if (m == 0 && random.nextBoolean()) " implicit=\"yes\"" else ""
+            val attributes = if (m > 0) "" else
+                "<attributes><divisions>4</divisions><time><beats>${time.beatsPerBar}</beats><beat-type>${time.noteValue}</beat-type></time></attributes>"
+            val repeat = if (random.nextInt(6) == 0) "<barline location=\"right\"><repeat direction=\"backward\"/></barline>" else ""
+            val content = (0 until random.nextInt(0, 7)).joinToString("") { element() }
+            "<measure number=\"$m\"$implicit>$attributes$content$repeat</measure>"
+        }
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><score-partwise version=\"4.0\"><part-list><score-part id=\"P1\">" +
+            "<part-name>Flute</part-name></score-part></part-list><part id=\"P1\">$measures</part></score-partwise>"
+    }
+
+    /**
+     * Whatever its measures hold, a file is read and checked in its time (the review of 2026-11-28, whose random files
+     * found the pickup's silence written from past its bar's end, 40 in 16,700): none comes out unreadable, which is what
+     * a rule tripped inside the reader looks like, and the check takes or refuses each.
+     */
+    @Test(timeout = 60_000)
+    fun `random files are read and checked, and none is unreadable`() {
+        val random = Random(28)
+        repeat(5_000) { round ->
+            val xml = randomFile(random)
+            val reading = MusicXmlFile.read(stream(xml))
+            assertTrue("file $round: $xml", reading is FileReading.Read)
+            OpenedFile.check(reading)
+        }
     }
 
     /** A first measure with nothing in it (only its attributes, M4) is not kept: the tune starts with its first notes. */

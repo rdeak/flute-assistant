@@ -33,7 +33,9 @@ What must not be broken:
   too long (over 200 steps once its repeats are written out). The spec's table is `MusicXmlFileTest`'s, fixture by
   fixture (`app/src/test/resources/musicxml/files`).
 - **Its limits hold before anything is built**: 4 MB of file, 2,000 notes, 1,001 measures (reading stops past them,
-  `Gap.LONG`), 64 levels of nesting, a length of at most sixteen whole notes (a longer or negative duration, or one a
+  `Gap.LONG`), the same 2,000 notes for the tune once its repeats are written out (the bars past them are not kept,
+  `Gap.LONG`; the review of 2026-11-28: a bar of 1,999 notes played a thousand times was two million notes for the
+  check to build), 64 levels of nesting, a length of at most sixteen whole notes (a longer or negative duration, or one a
   sum would wrap, is a gap: a 400-byte file once asked for 112 million rests), ending numbers 1 to 99; an `.mxl` (a zip) at
   most 64 entries, 64 KB for its container file, 4 MB for its score and 16 MB inflated from all entries, counted as
   it inflates. A DOCTYPE is read past and
@@ -45,7 +47,11 @@ What must not be broken:
   writes them as if the measure began its bar and notes them down (`MadeSilence`), and `MusicXmlFile`, which alone
   knows the laid-out tune, writes them again in a pickup (it stands at its bar's end) and in a measure joined to the one
   before it (`MusicXmlParser.placed`, the review of 2026-11-27: a pickup's three eighths of rest were one dotted
-  quarter). A rest the file itself wrote keeps its value. Empty bars at the start and the end are not kept. Repeats, endings and D.C. al Fine are written out
+  quarter). Such a silence stands where the notes kept before it end, never where the file's own time put it (the
+  review of 2026-11-28): after a note left out (a triplet) or one written shorter than the time it takes, the file's
+  time was at or past the bar's end, and `Engraver.rests`, which now refuses a silence that would end past its bar,
+  never came back from it (`MusicXmlFileTest` reads 5,000 random files for it: none may come out unreadable). A rest
+  the file itself wrote keeps its value. Empty bars at the start and the end are not kept. Repeats, endings and D.C. al Fine are written out
   (`domain/score/Repeats`); D.S., segno and coda are not written yet. Nothing from a file is ever shown as words or
   logged: no title, no name, no lyric.
 - **The way in** (`FileOpener`, `MainActivity`, `ViewIntent`, the manifest): a file picked with the credits' 📂 Open a

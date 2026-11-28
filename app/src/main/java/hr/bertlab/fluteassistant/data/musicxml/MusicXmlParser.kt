@@ -50,11 +50,12 @@ internal class Parsed(
 
 /**
  * A silence the parser wrote into a measure for a whole-bar rest or a `forward`: its rests are the [count] notes from
- * [at] in the measure, it begins [from] into the measure and is [length] long. Split as if the measure began its bar,
- * which is all the parser knows; where a measure really stands (a pickup at its bar's end) only the laid-out tune
- * tells, and [MusicXmlParser.placed] then writes it again from there.
+ * [at] in the measure, and it is [length] long. Split as if the measure began its bar, which is all the parser knows;
+ * where a measure really stands (a pickup at its bar's end) only the laid-out tune tells, and [MusicXmlParser.placed]
+ * then writes it again from there. Where it begins in the measure is not kept: it is where the notes kept before it
+ * end, which the file's own time is not when a note before it was left out.
  */
-internal class MadeSilence(val at: Int, val count: Int, val from: Duration, val length: Duration)
+internal class MadeSilence(val at: Int, val count: Int, val length: Duration)
 
 /**
  * Reads one line of music out of a MusicXML text, with Android's own pull parser (on the JVM, kxml2, the same parser):
@@ -100,7 +101,10 @@ internal object MusicXmlParser {
      * [measure] with the silences the parser wrote into it ([made]) written again as the app writes rests in a measure
      * that begins [startAt] into a bar of [time] (the review of 2026-11-27): three eighths of rest in a 4/4 pickup are
      * an eighth and a quarter, so beat 4 shows, not the dotted quarter they are from a bar's start. A breath mark on
-     * one stays on its last rest. The measure is as long as it was, and must end within the bar.
+     * one stays on its last rest. The measure is as long as it was, and must end within the bar. A silence stands where
+     * the notes kept before it end (the review of 2026-11-28), so it ends within the bar too: by the file's own time,
+     * which runs on through a note left out (a triplet) or written shorter than the time it takes, one in a pickup
+     * began at or past its bar's end, and writing it never ended.
      */
     fun placed(measure: Measure, made: List<MadeSilence>, startAt: Duration, time: TimeSignature): Measure {
         val notes = measure.notes.toMutableList()
@@ -108,7 +112,8 @@ internal object MusicXmlParser {
             val old = notes.subList(silence.at, silence.at + silence.count)
             val breath = old.last().breath
             old.clear()
-            notes.addAll(silence.at, restsOf(startAt + silence.from, silence.length, time, breath))
+            val from = startAt + Measure(notes.take(silence.at)).duration
+            notes.addAll(silence.at, restsOf(from, silence.length, time, breath))
         }
         return Measure(notes)
     }
@@ -527,7 +532,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int)
         val notes = notes ?: return
         val at = notes.size
         restsOf(from, length, time, breath).forEach(::keep)
-        if (!stopped && notes.size > at) made += MadeSilence(at, notes.size - at, from, length)
+        if (!stopped && notes.size > at) made += MadeSilence(at, notes.size - at, length)
     }
 
     /**

@@ -1216,8 +1216,9 @@ class FluteViewModel @Inject constructor(
         playbackJob?.cancel()
         activationJob?.cancel()
         growJob?.cancel()
-        listenJob?.cancel()
-        beatRun?.let { stopTick(it.session) } // a run's tick never outlives its screen
+        // A run's tick never outlives its screen, nor does its recording (the review of 2026-11-28: a debug build's
+        // session stayed open, and the next sound heard on another tab went into it).
+        endListening()
         playTick?.let(::endPlayTick) // nor Play's: its stop may still have been due, after a short tune
         tonePlayer.close()
     }
