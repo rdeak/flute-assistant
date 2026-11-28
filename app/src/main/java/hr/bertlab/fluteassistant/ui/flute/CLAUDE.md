@@ -81,8 +81,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   tab's own words, "Oops, the sound is busy right now" (`FluteUiState.soundBusy`, `MainScreen`'s snackbar; Gate 4, the user's pick); a tick that dies (a call,
   headphones out) ends the run, reason `tick`; with the bell off too, as a silent session still takes the audio focus
   (the user at the final review: "Keep it"). Play has no tick.
-- The animal hops when a click is heard (`audibleAtNanos`, waited for at most `MAX_HOP_WAIT_MS`, the flute's own: never
-  import `MetronomeViewModel`'s), to that click's place (`beatPlace`, `Timetable.placeAt`), never by the frames; the
+- The animal hops when a click is heard (`BeatEvent.msUntilAudible`, the wait the metronome's light has, with its cap:
+  one owner below both tabs, never an import of `MetronomeViewModel`), to that click's place (`beatPlace`, `Timetable.placeAt`), never by the frames: from the
+  run's start it stands at the head of the first step (`placeAt(0)`), and the run has no walk of its own (since
+  2026-11-28, the user's "ok": do not bring back a place by the frames, not as a fallback either). The
   yellow ring follows it (`litIndex`; Gate 2, the user: "yes go with yours suggestions"). The live bubble stands under
   the note whose time it is by the frames (`Listening.index`), which need not be the ringed note; in silence nothing
   stands there. The old run's waiting step (the animal waiting at a head, "play this one", the dots under the step

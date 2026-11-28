@@ -42,20 +42,28 @@ class Session(
                 val (event, f) = LogLine.parse(line)
                 when (event) {
                     "session.start" -> floor = f["floor"]?.takeUnless { it == "none" }?.toFloat()
-                    "session.pulse" -> startAt = f["start"]?.toInt()?.let(::Duration) ?: Duration.ZERO
-                    // A length in sixteenths since 2026-11-26 (`sixteenths=4`, `rest=4`); a hold's name before (`length=QUARTER`).
-                    "session.tune" -> tune[f.getValue("index").toInt()] = when {
-                        f["note"] != null -> Sounding(
-                            WrittenPitch.of(f.getValue("note").toInt()),
-                            f["sixteenths"]?.toInt()?.let(::Duration) ?: HoldLength.valueOf(f.getValue("length")).duration,
-                            slurred = f["joined"] == "true",
-                        )
-                        f["rest"] != null -> Silence(lengthOf(f.getValue("rest")))
-                        else -> Breath
-                    }
+                    "session.pulse" -> startAt = startAt(f)
+                    "session.tune" -> tune[f.getValue("index").toInt()] = tuneItem(f)
                 }
             }
             return Session(dir, tune.values.toList(), WavFile.read(File(dir, FileSessionRecorder.AUDIO)), floor, startAt)
+        }
+
+        /** Where the tune started in its bar, by a `session.pulse` line's fields (`start`, in sixteenths); the bar's start when it has none. */
+        fun startAt(f: Map<String, String>): Duration = f["start"]?.toInt()?.let(::Duration) ?: Duration.ZERO
+
+        /**
+         * The step a `session.tune` line's fields wrote down: a note, a rest, else a breath. A length in sixteenths since
+         * 2026-11-26 (`sixteenths=4`, `rest=4`); a hold's name before (`length=QUARTER`).
+         */
+        fun tuneItem(f: Map<String, String>): LineItem = when {
+            f["note"] != null -> Sounding(
+                WrittenPitch.of(f.getValue("note").toInt()),
+                f["sixteenths"]?.toInt()?.let(::Duration) ?: HoldLength.valueOf(f.getValue("length")).duration,
+                slurred = f["joined"] == "true",
+            )
+            f["rest"] != null -> Silence(lengthOf(f.getValue("rest")))
+            else -> Breath
         }
 
         /** `0:FIRST_TRY,3:RETRY` as marks; empty text as none (a session's end line, a pin line). */

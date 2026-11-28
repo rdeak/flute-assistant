@@ -36,12 +36,10 @@ import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.Refusal
-import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
-import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
@@ -102,7 +100,7 @@ class FluteSidewaysTest {
             LocaleProvider(locale) {
                 SidewaysHost(width = phone.width, height = phone.height, fontScale = fontScale, sideways = sideways) {
                     FluteContent(
-                        state = state.value,
+                        state = state.value.ticked(),
                         metronome = metronome.value,
                         actions = FluteActions(
                             onKeyPressed = { pressed += it },
@@ -486,7 +484,7 @@ class FluteSidewaysTest {
 
     @Test
     fun sideways_the_ended_runs_line_and_the_arrows_fit() {
-        val ended = Listening(index = 1, finishing = true, often = Often.LATE, walk = Walk(1, Duration.ZERO))
+        val ended = Listening(index = 1, finishing = true, often = Often.LATE)
         show(FluteUiState(score = score(twoNotes), listening = ended, marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)), Locale("hr"), fontScale = 2f)
         val line = "➡️ Često kasniš. Probaj sporije"
         PHONES.forEach { each ->

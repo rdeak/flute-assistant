@@ -9,6 +9,7 @@ import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
+import hr.bertlab.fluteassistant.ui.flute.FluteSound
 import hr.bertlab.fluteassistant.ui.flute.ListenPath
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -68,10 +69,7 @@ class TickTargetTest {
             val loud = samples.map { abs(it) }.sorted()[((samples.size - 1) * 0.99).toInt()]
             val mixed = samples.copyOf()
             val click = ClickSynth.render(ClickVariant.BEAT, rate)
-            for (start in base) {
-                val at = (start * rate / 1000).toInt().coerceAtLeast(0)
-                for (i in click.indices) if (at + i < mixed.size) mixed[at + i] += click[i] * 4 * loud / 0.9f
-            }
+            for (start in base) FluteSound.mixClick(mixed, click, (start * rate / 1000).toInt().coerceAtLeast(0), loud)
             val mixedSteps = mutableListOf<BeatRun.Step>()
             val heard = began(ListenPath.framesWithClicks(mixed, rate).frames, timetable, session, clicks = base, steps = mixedSteps, rules = rules)
             val hop = PitchFrame.hopMsAt(rate)

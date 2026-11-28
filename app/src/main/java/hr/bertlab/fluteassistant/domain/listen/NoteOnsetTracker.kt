@@ -170,8 +170,7 @@ class NoteOnsetTracker(
     /** The levels of the last [RECENT_FRAMES] counted frames of the sounding note: what a stop must fall under. */
     private val recentLevels = ArrayDeque<Float>()
     /** Counted frames since the sounding note began (0 between notes); a stop in its first ones is its attack. */
-    var framesSinceOnset = 0
-        private set
+    private var framesSinceOnset = 0
     /**
      * The newest frames in a row that a note beginning now may have begun in, oldest first: each counted frame's
      * frequency, and null for a frame the gate missed while nothing sounded (a breathy blink inside a note that

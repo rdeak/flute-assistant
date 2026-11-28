@@ -11,6 +11,7 @@ import hr.bertlab.fluteassistant.domain.score.randomPickup
 import hr.bertlab.fluteassistant.domain.score.randomScore
 import hr.bertlab.fluteassistant.domain.score.s
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,33 +80,48 @@ class TimetableTest {
     @Test
     fun `placeAt - the count-in stands at the first note, then a click a place`() {
         val table = Timetable.of(listOf(n(60, 4), n(62, 4), n(64, 8)), Pulse(60))
-        for (click in 0..3) assertEquals(Place(0, Duration.ZERO, rest = false, countIn = true), table.placeAt(click))
-        assertEquals(Place(0, Duration.ZERO, rest = false, countIn = false), table.placeAt(4))
+        for (click in 0..3) assertEquals(Place(0, Duration.ZERO), table.placeAt(click))
+        assertEquals(Place(0, Duration.ZERO), table.placeAt(4))
         assertEquals(1, table.placeAt(5)?.index)
-        assertEquals(Place(2, Duration.ZERO, rest = false, countIn = false), table.placeAt(6))
-        assertEquals(Place(2, Duration.QUARTER, rest = false, countIn = false), table.placeAt(7))
+        assertEquals(Place(2, Duration.ZERO), table.placeAt(6))
+        assertEquals(Place(2, Duration.QUARTER), table.placeAt(7))
         assertNull(table.placeAt(8))
     }
 
     @Test
-    fun `placeAt - a rest is a rest, a pickup waits at the first note`() {
+    fun `placeAt - a rest has its place, a pickup waits at the first note`() {
         val rests = Timetable.of(listOf(n(60, 4), s(8), n(62, 4)), Pulse(60))
-        assertEquals(Place(1, Duration.ZERO, rest = true, countIn = false), rests.placeAt(5))
-        assertEquals(Place(1, Duration.QUARTER, rest = true, countIn = false), rests.placeAt(6))
+        assertEquals(Place(1, Duration.ZERO), rests.placeAt(5))
+        assertEquals(Place(1, Duration.QUARTER), rests.placeAt(6))
         val pickup = Timetable.of(listOf(n(60, 4), n(62, 16)), Pulse(60), startAt = Duration(12))
         // A bar's count-in, then three more clicks up to the pickup: the animal hops on the spot at the first note.
-        for (click in 0..6) assertEquals(Place(0, Duration.ZERO, rest = false, countIn = true), pickup.placeAt(click))
-        assertEquals(Place(0, Duration.ZERO, rest = false, countIn = false), pickup.placeAt(7))
-        assertEquals(Place(1, Duration.ZERO, rest = false, countIn = false), pickup.placeAt(8))
+        for (click in 0..6) assertEquals(Place(0, Duration.ZERO), pickup.placeAt(click))
+        assertEquals(Place(0, Duration.ZERO), pickup.placeAt(7))
+        assertEquals(Place(1, Duration.ZERO), pickup.placeAt(8))
+    }
+
+    /**
+     * The animal never waits: every click of a run, from the count-in's first to the tune's last, has a place to hop to.
+     * (Until 2026-11-28 the beat run's own walk promised it, frame by frame; the animal's place is the tick's alone now.)
+     */
+    @Test
+    fun `placeAt - every click up to the tune's end has a place`() {
+        val quarters = listOf(n(60, 4), n(62, 4), n(64, 4), n(65, 4))
+        for (tune in listOf(listOf(n(60, 4)), quarters, listOf(n(60, 16)), listOf(n(60, 4), s(4), n(62, 4)))) {
+            val table = Timetable.of(tune, Pulse(60))
+            val clicks = table.countIn + table.slots.last().end.toInt()
+            for (click in 0 until clicks) assertNotNull("click $click of $tune", table.placeAt(click))
+            assertNull("past the end of $tune", table.placeAt(clicks))
+        }
     }
 
     @Test
     fun `placeAt - a tune that opens with a rest is counted in on the rest`() {
         // Play walks an opening rest from the start: the animal never hops back to it after the count-in.
         val table = Timetable.of(listOf(s(4), n(60, 4)), Pulse(60))
-        for (click in 0..3) assertEquals(Place(0, Duration.ZERO, rest = true, countIn = true), table.placeAt(click))
-        assertEquals(Place(0, Duration.ZERO, rest = true, countIn = false), table.placeAt(4))
-        assertEquals(Place(1, Duration.ZERO, rest = false, countIn = false), table.placeAt(5))
+        for (click in 0..3) assertEquals(Place(0, Duration.ZERO), table.placeAt(click))
+        assertEquals(Place(0, Duration.ZERO), table.placeAt(4))
+        assertEquals(Place(1, Duration.ZERO), table.placeAt(5))
     }
 
     @Test
@@ -121,7 +137,7 @@ class TimetableTest {
             val playsAt = listOfNotNull(Duration.ZERO.takeIf { step.clickAtStart }) + step.inside.mapNotNull { it.at }
             assertTrue("click $click stands at ${place.at} in step ${place.index}; Play has $playsAt", place.at in playsAt)
         }
-        assertEquals(Place(1, Duration.EIGHTH, rest = false, countIn = false), table.placeAt(table.countIn + 1))
+        assertEquals(Place(1, Duration.EIGHTH), table.placeAt(table.countIn + 1))
     }
 
     @Test

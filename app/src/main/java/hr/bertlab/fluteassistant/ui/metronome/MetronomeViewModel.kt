@@ -71,8 +71,7 @@ class MetronomeViewModel @Inject constructor(
             player.beatEvents.collect { event ->
                 if (event.sessionId != activeSession) return@collect
                 // Hold the visual until the click is actually audible (compensates output latency).
-                val waitMillis = ((event.audibleAtNanos - System.nanoTime()) / 1_000_000)
-                    .coerceIn(0L, MAX_VISUAL_WAIT_MS)
+                val waitMillis = event.msUntilAudible()
                 if (waitMillis > 0) delay(waitMillis)
                 // Playback may have stopped while we waited: never light an LED on a stopped metronome.
                 if (event.sessionId != activeSession || !_state.value.isPlaying) return@collect
@@ -131,9 +130,4 @@ class MetronomeViewModel @Inject constructor(
 
     // No onCleared(): closing the screen must not stop the metronome. Playback ends from the
     // Stop button, the notification, the task being swiped away, or the engine itself.
-
-    private companion object {
-        /** Guards against a bogus audio timestamp freezing the indicator. */
-        const val MAX_VISUAL_WAIT_MS = 1_000L
-    }
 }

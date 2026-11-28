@@ -8,6 +8,7 @@ import hr.bertlab.fluteassistant.audio.tuner.ClickFinder
 import hr.bertlab.fluteassistant.audio.tuner.FrameLevels
 import hr.bertlab.fluteassistant.audio.tuner.YinPitchDetector
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
+import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.perform.Timetable
@@ -68,18 +69,40 @@ object ListenPath {
         steps: MutableList<BeatRun.Step>? = null,
         tracker: NoteOnsetTracker.Rules = NoteOnsetTracker.Rules(),
         floor: Float? = null,
+    ): BeatRun = runBeat(frames, BeatRun.Setup(tune, timetable, tracker, floor, run = rules, tickHeard = tickHeard), clockMs, steps)
+
+    /**
+     * As [runBeat], under [setup] as it stands; with a [recorder], kept as the app keeps a run (`FluteViewModel`): each
+     * click as it is told, each frame's row, and the timing once the count-in is over and whenever it changes. Starting
+     * and ending the session, and its sound, are the caller's.
+     */
+    fun runBeat(
+        frames: Frames,
+        setup: BeatRun.Setup,
+        clockMs: (Int) -> Double? = { null },
+        steps: MutableList<BeatRun.Step>? = null,
+        recorder: ListenRecorder? = null,
     ): BeatRun {
-        val run = BeatRun(BeatRun.Setup(tune, timetable, tracker, floor, run = rules, tickHeard = tickHeard))
+        val run = BeatRun(setup)
+        val clickMs = setup.timetable.pulse.clickMs
         var nowMs = 0.0
         var click = 0
+        var told: BeatRun.Timing? = null
         for (frame in frames.frames) {
             nowMs += frame.hopMs
-            while (click * timetable.pulse.clickMs < nowMs) {
-                run.onClick(click, clockMs(click))
+            while (click * clickMs < nowMs) {
+                val at = clockMs(click)
+                run.onClick(click, at)
+                recorder?.click(click, at)
                 click++
             }
             val step = run.onFrame(frame)
             steps?.add(step)
+            recorder?.frame(step.row)
+            if (recorder != null && !step.listening.countIn && told != run.timing) {
+                told = run.timing
+                recorder.timing(run.timing)
+            }
             if (run.isOver) break
         }
         return run

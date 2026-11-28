@@ -7,17 +7,13 @@ import hr.bertlab.fluteassistant.domain.flute.HeardAsOne
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
-import hr.bertlab.fluteassistant.domain.score.Silence
 import kotlin.math.roundToInt
 
 /** One note or rest on the beat: from [start] to [end], in clicks from the first click of the tune's first bar. */
 data class Timed(val index: Int, val item: LineItem, val start: Double, val end: Double)
 
-/**
- * Where the animal stands: on the step at [index], [at] into it (where Play puts a click inside it); [rest]: the step is
- * a rest; [countIn]: the tune has not begun.
- */
-data class Place(val index: Int, val at: Duration, val rest: Boolean, val countIn: Boolean)
+/** Where the animal stands: on the step at [index], [at] into it (where Play puts a click inside it). */
+data class Place(val index: Int, val at: Duration)
 
 /**
  * A line laid on the beat for Listen to me (since 2026-11-27, spec `2026-11-27-flute-listen-on-the-beat-design.md`), the
@@ -30,6 +26,9 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse)
 
     /** Each slot's start and end as written time from the start of the tune's first bar: a click's place in it is exact, as in Play. */
     private val written: List<Pair<Duration, Duration>> = slots.map { pulse.click.scaledBy(it.start) to pulse.click.scaledBy(it.end) }
+
+    /** Where the tune starts in its first bar: a pickup's place, nothing for a tune that starts on the bar. */
+    val startAt: Duration get() = written.firstOrNull()?.first ?: Duration.ZERO
 
     /** When the place [clicks] into the tune's first bar is, in ms after the count-in's first click. */
     fun msAt(clicks: Double): Double = (countIn + clicks) * pulse.clickMs
@@ -46,11 +45,10 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse)
     fun placeAt(click: Int): Place? {
         val first = slots.firstOrNull() ?: return null
         val atClick = pulse.click * (click - countIn) // from the start of the tune's first bar
-        if (atClick < written.first().first) return Place(first.index, Duration.ZERO, rest = first.item is Silence, countIn = true)
+        if (atClick < startAt) return Place(first.index, Duration.ZERO)
         val at = written.indexOfFirst { (start, end) -> atClick >= start && atClick < end }
         if (at < 0) return null
-        val slot = slots[at]
-        return Place(slot.index, atClick - written[at].first, rest = slot.item is Silence, countIn = false)
+        return Place(slots[at].index, atClick - written[at].first)
     }
 
     companion object {

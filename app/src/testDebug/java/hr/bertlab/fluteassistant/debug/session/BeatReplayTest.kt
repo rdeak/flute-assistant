@@ -3,8 +3,6 @@
 
 package hr.bertlab.fluteassistant.debug.session
 
-import hr.bertlab.fluteassistant.audio.metronome.ClickSynth
-import hr.bertlab.fluteassistant.audio.metronome.ClickVariant
 import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.perform.Pulse
@@ -49,41 +47,18 @@ class BeatReplayTest {
         }
         val flute = FluteSound.render(FluteSound.timed(notes, (timetable.msAt(8.0) + latencyMs).toInt()))
         val level = flute.map { abs(it) }.sorted()[(flute.size * 0.99).toInt()]
-        val samples = flute.copyOf()
-        var k = 0
-        while (true) {
-            val at = ((k * pulse.clickMs + latencyMs) * rate / 1000).toInt()
-            if (at >= samples.size) break
-            val click = ClickSynth.render(if (k % 4 == 0) ClickVariant.ACCENT else ClickVariant.BEAT, rate)
-            for (i in click.indices) if (at + i < samples.size) samples[at + i] += click[i] * 4 * level / 0.9f
-            k++
-        }
+        val samples = FluteSound.withTicks(flute, pulse, latencyMs, level)
         val setup = BeatRun.Setup(tune, timetable)
         val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
         recorder.start(setup)
         recorder.opened(rate, "MIC")
-        val run = BeatRun(setup)
+        val steps = mutableListOf<BeatRun.Step>()
+        val run = ListenPath.runBeat(
+            ListenPath.framesWithClicks(samples, rate), setup, clockMs = { it * pulse.clickMs + latencyMs }, steps = steps, recorder = recorder,
+        )
+        // The engine's samples, the hops the run heard.
         val hop = AudioRecordTunerEngine.HOP_SIZE
-        var nowMs = 0.0
-        var click = 0
-        var timed = false
-        for ((i, frame) in ListenPath.framesWithClicks(samples, rate).frames.withIndex()) {
-            recorder.samples(samples.copyOfRange(i * hop, (i + 1) * hop), hop)
-            nowMs += frame.hopMs
-            while (click * pulse.clickMs < nowMs) {
-                val clockMs = click * pulse.clickMs + latencyMs
-                run.onClick(click, clockMs)
-                recorder.click(click, clockMs)
-                click++
-            }
-            val step = run.onFrame(frame)
-            recorder.frame(step.row)
-            if (!timed && !step.listening.countIn) {
-                recorder.timing(run.timing)
-                timed = true
-            }
-            if (run.isOver) break
-        }
+        for (i in steps.indices) recorder.samples(samples.copyOfRange(i * hop, (i + 1) * hop), hop)
         recorder.end(run.marks)
     }
 

@@ -1146,15 +1146,20 @@ sound is the room's; the final review of 2026-11-27 found two such sounds a clic
 clocks time the clicks even on Bluetooth.
 
 **The animal hops when the click is heard.** For each click of its session the view model waits until the click is
-heard (`BeatEvent.audibleAtNanos`, as the metronome tab holds its flash, and no longer than `MAX_HOP_WAIT_MS`, 1000 ms,
-the flute's own cap: importing `MetronomeViewModel`'s would be a second import across tabs), then sets
+heard (`BeatEvent.msUntilAudible`, as the metronome tab holds its flash, and no longer than its `MAX_WAIT_MS`, 1000 ms:
+the wait is the event's own since 2026-11-28, below both tabs, so neither imports the other's), then sets
 `FluteUiState.beatPlace` to `Timetable.placeAt(click)` and adds one to `beatPulse`. So the hop and the tick are one
 moment, as in Play, whatever the microphone's frames are doing: the frames come a hop at a time, 43 ms, and a moment
 after the sound, so an animal moved by them would hop unevenly and behind its tick (the spec's "Settled by the plan").
 A click is numbered from its own bar and beat (`barIndex × beatsPerBar + beatIndex`), not by counting events, so a
 dropped event shifts nothing; a click of a session that has ended moves nothing; past the tune's end the animal stays
 where it is. `animalIndex` and `animalAt` read `beatPlace` while listening (while `listening.onBeat` until the
-follow-up to Task 12 of 2026-11-27, when the field went: every run is on the beat). At Gate 2 the pictures showed the
+follow-up to Task 12 of 2026-11-27, when the field went: every run is on the beat), and since 2026-11-28 nothing
+else: the run began with `beatPlace` empty and its own walk by the frames (`Listening.walk`) standing in until the
+first click was heard, so a click heard more than a bar after the start (a Bluetooth speaker at a quick two in a
+bar; the wait is capped at a second) let the frames walk the animal on and the click then hopped it back. Now the
+view model sets `beatPlace` to `placeAt(0)` as the run begins and the run keeps no walk (the user's "ok" to the
+recommendation; `FluteViewModelTest`, "before a click is heard the animal waits at the first note"). At Gate 2 the pictures showed the
 yellow ring (then the run's own place, by its frames) on D while the animal (the tick's place) still stood over C; the
 user took the recommendation ("yes go with yours suggestions"): on the beat the ring follows the animal, as in Play
 (`FluteUiState.litIndex`). The live bubble of the note heard now still stands under the note whose time it is by the
@@ -1166,7 +1171,7 @@ run alike. The child plays to the tick they hear and the microphone hears the ch
 judged against when its click was heard on the frames' own timeline, not when it was asked for. The clicks come to the
 run as events beside the frames (`BeatRun.onClick(click, clockMs)`), and a session writes each down with the rows
 before it (`session.click`), so a replay tells it before the same row. Where the count-in's first click is heard (the
-anchor, `BeatRun.anchor`) is measured in this order (`BeatRun.Timing`, logged as `flute.timing` and kept as
+anchor, `BeatRun.anchorMs`) is measured in this order (`BeatRun.Timing`, logged as `flute.timing` and kept as
 `session.timing` on the first frame after the count-in, and again whenever the source changes):
 
 1. `CLOCK`, from the clocks: the click's `audibleAtNanos` (`AudioTrack.getTimestamp`) against the newest frame's

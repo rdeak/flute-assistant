@@ -11,7 +11,8 @@ Since 2026-11-27 (the flute's Listen to me on the beat, `../../ui/flute/DESIGN.m
   (`../../ui/flute/DESIGN.md`, "The clocks outrank the sound").
 - `capturedAtNanos`: `System.nanoTime`'s clock at the hop's last sample, from `AudioRecord.getTimestamp`
   (`TIMEBASE_MONOTONIC`): the recorder stamps a frame of its own, and the hop's last sample is reached from it at the
-  recorder's rate. Null when the recorder cannot say. Against a click's `audibleAtNanos` it gives the clocks' time for
+  recorder's rate (`AudioTimestamp.nanosAt`, `../AudioClock.kt`: the one reading the metronome's player times a click's
+  sound with too, since 2026-11-28; `AudioClockTest`). Null when the recorder cannot say. Against a click's `audibleAtNanos` it gives the clocks' time for
   the click. Robolectric's recorder has no timestamp, so `AudioRecordTunerEngineTest`'s "a hop says when it was taken"
   needs a device (the emulator stamps its hops after the first few, with `-no-audio` too).
 

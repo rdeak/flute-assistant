@@ -3,8 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import hr.bertlab.fluteassistant.audio.metronome.ClickSynth
-import hr.bertlab.fluteassistant.audio.metronome.ClickVariant
 import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.StepMark
@@ -58,7 +56,7 @@ class BeatPathTest {
             FluteSound.Played(it.midi, (timetable.msAt(it.from) + latencyMs + lateMs).toInt(), ((it.to - it.from) * pulse.clickMs).toInt(), it.joined)
         }
         val flute = FluteSound.render(FluteSound.timed(notes, totalMs))
-        val samples = if (tick) withTicks(flute, pulse, latencyMs, level(flute, notes) * tickLevel / 4) else flute
+        val samples = if (tick) FluteSound.withTicks(flute, pulse, latencyMs, level(flute, notes) * tickLevel / 4) else flute
         val frames = if (tick) ListenPath.framesWithClicks(samples, rate) else ListenPath.frames(samples, rate)
         return ListenPath.runBeat(frames, tune, timetable, clockMs = { it * pulse.clickMs + latencyMs }, rules = rules, tickHeard = tick, steps = steps)
     }
@@ -67,21 +65,6 @@ class BeatPathTest {
     private fun level(flute: FloatArray, notes: List<FluteSound.Played>): Float =
         notes.flatMap { note -> (note.startMs * rate / 1000 until (note.startMs + note.ms) * rate / 1000).map { abs(flute[it]) } }
             .sorted().let { it[((it.size - 1) * 0.99).toInt()] }
-
-    /** [flute] with the metronome's click every beat, heard [latencyMs] after it is due, at four times [level]; the bar's first the higher. */
-    private fun withTicks(flute: FloatArray, pulse: Pulse, latencyMs: Double, level: Float): FloatArray {
-        val out = flute.copyOf()
-        val clicks = ClickVariant.entries.associateWith { ClickSynth.render(it, rate) }
-        var k = 0
-        while (true) {
-            val at = ((k * pulse.clickMs + latencyMs) * rate / 1000).toInt()
-            if (at >= out.size) break
-            val click = clicks.getValue(if (k % pulse.timeSignature.beatsPerBar == 0) ClickVariant.ACCENT else ClickVariant.BEAT)
-            for (i in click.indices) if (at + i < out.size) out[at + i] += click[i] * 4 * level / 0.9f
-            k++
-        }
-        return out
-    }
 
     private val quarters = listOf(n(60, 4), n(62, 4), n(64, 4), n(65, 4))
 

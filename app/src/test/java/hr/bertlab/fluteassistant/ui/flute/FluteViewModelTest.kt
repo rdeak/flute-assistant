@@ -1282,7 +1282,7 @@ class FluteViewModelTest {
         val pulse = vm.current.beatPulse
         repeat(4) { tick(it) }
         assertEquals(pulse + 4, vm.current.beatPulse)
-        assertEquals(Place(0, Duration.ZERO, rest = false, countIn = true), vm.current.beatPlace)
+        assertEquals(Place(0, Duration.ZERO), vm.current.beatPlace)
         assertEquals(0, vm.current.animalIndex)
     }
 
@@ -1307,6 +1307,18 @@ class FluteViewModelTest {
         assertEquals(pulse, vm.current.beatPulse)
         assertEquals(place, vm.current.beatPlace)
         assertEquals(0, vm.current.animalIndex)
+    }
+
+    @Test
+    fun `before a click is heard the animal waits at the first note, whatever the frames`() = runTest(dispatcher) {
+        // Since 2026-11-28 the animal's place is the tick's alone. A click heard more than a bar after the run began (a
+        // Bluetooth speaker at a quick two in a bar) once let the frames walk the animal on, and the click then hopped it back.
+        val vm = listeningViewModel()
+        assertEquals("from the run's start", Place(0, Duration.ZERO), vm.current.beatPlace)
+        until(at(5.5), null) // frames into the second note's time, and no click told
+        assertEquals(Place(0, Duration.ZERO), vm.current.beatPlace)
+        assertEquals(0, vm.current.animalIndex)
+        assertEquals(0, vm.current.litIndex)
     }
 
     @Test

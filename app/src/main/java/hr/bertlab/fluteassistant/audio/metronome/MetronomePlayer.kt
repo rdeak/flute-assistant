@@ -15,7 +15,18 @@ import kotlinx.coroutines.flow.StateFlow
  * @property sessionId the playback session (see [MetronomePlayer.start]) this click belongs to,
  * so consumers can discard events still in flight from a session that has already stopped.
  */
-data class BeatEvent(val click: ClickEvent, val audibleAtNanos: Long, val sessionId: Long)
+data class BeatEvent(val click: ClickEvent, val audibleAtNanos: Long, val sessionId: Long) {
+
+    /**
+     * How long from [nowNanos] until the click is heard, in ms: what the metronome's light and the flute's animal wait
+     * before they show it. Never more than [MAX_WAIT_MS], so a bogus audio timestamp freezes nothing.
+     */
+    fun msUntilAudible(nowNanos: Long = System.nanoTime()): Long = ((audibleAtNanos - nowNanos) / 1_000_000).coerceIn(0L, MAX_WAIT_MS)
+
+    companion object {
+        const val MAX_WAIT_MS = 1_000L
+    }
+}
 
 /** What the engine is playing right now, and for whom ([owner]). */
 data class PlaybackState(val sessionId: Long, val config: MetronomeConfig, val owner: MetronomePlayer.Owner = MetronomePlayer.Owner.METRONOME)

@@ -80,7 +80,7 @@ class FileSessionRecorder(
         note(s, "session.rules", *(setup.rules.fields() + setup.run.fields()).toTypedArray())
         val pulse = setup.timetable.pulse
         // Where the tune starts in its bar (a pickup's place), in sixteenths, only when it is not the bar's start.
-        val startAt = setup.timetable.slots.firstOrNull()?.let { Math.round(it.start * (pulse.click / Duration.SIXTEENTH)).toInt() } ?: 0
+        val startAt = setup.timetable.startAt / Duration.SIXTEENTH
         val start = listOfNotNull(("start" to startAt).takeIf { startAt > 0 })
         note(
             s, "session.pulse", "bpm" to pulse.bpm, "time" to pulse.timeSignature.label, "countIn" to setup.timetable.countIn,

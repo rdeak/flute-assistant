@@ -14,6 +14,7 @@ import android.media.AudioTimestamp
 import android.media.MediaRecorder
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import hr.bertlab.fluteassistant.audio.nanosAt
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
@@ -121,7 +122,7 @@ class AudioRecordTunerEngine @Inject constructor(
      */
     private fun capturedAt(record: AudioRecord, stamp: AudioTimestamp, framesRead: Long): Long? {
         if (record.getTimestamp(stamp, AudioTimestamp.TIMEBASE_MONOTONIC) != AudioRecord.SUCCESS) return null
-        return stamp.nanoTime + (framesRead - 1 - stamp.framePosition) * 1_000_000_000L / record.sampleRate
+        return stamp.nanosAt(framesRead - 1, record.sampleRate)
     }
 
     private fun pickSampleRate(): Int =

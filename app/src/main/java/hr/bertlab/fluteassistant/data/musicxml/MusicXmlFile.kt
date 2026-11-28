@@ -20,7 +20,6 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.Charset
-import java.util.IdentityHashMap
 import java.util.zip.ZipInputStream
 
 /**
@@ -163,11 +162,9 @@ object MusicXmlFile {
         }
         // Where a measure stands in its bar is known only once the tune is laid out, a pickup at its bar's end and a
         // measure joined to the one before it where that one ends: the silences the parser itself wrote into one (a
-        // whole-bar rest, a `forward`) are written again from there. By the measure itself, not by what it holds.
+        // whole-bar rest, a `forward`) are written again from there (`Parsed.silences`, by the measure itself).
         val bar = Engraver.bar(time)
-        val silences = IdentityHashMap<Measure, List<MadeSilence>>()
-        read.measures.forEachIndexed { at, measure -> if (read.silences[at].isNotEmpty()) silences[measure] = read.silences[at] }
-        fun placed(measure: Measure, startAt: Duration) = silences[measure]?.let { MusicXmlParser.placed(measure, it, startAt, time) } ?: measure
+        fun placed(measure: Measure, startAt: Duration) = read.silences[measure]?.let { MusicXmlParser.placed(measure, it, startAt, time) } ?: measure
         // Empty bars at either end hold nothing of the tune (a first measure of only its attributes, say): not kept.
         val laid = Repeats.laidOut(played, bar, ::placed).dropLastWhile { it.notes.isEmpty() }
         val trimmed = laid.dropWhile { it.notes.isEmpty() }

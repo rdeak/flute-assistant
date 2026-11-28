@@ -29,7 +29,7 @@ What must not be broken:
   ms after the count-in's first click; `slotAt(clicks)`, the slot whose time it falls in (a slot's end is the next one's
   start; null before the first and after the last); `placeAt(click)`, where the animal stands on click n of a run (the
   count-in's first is 0): through the count-in and up to a pickup at the head of the first slot, which is a rest when
-  the tune opens with one (Play walks it, so nothing hops back; `Place.countIn` true), then on the slot the click falls
+  the tune opens with one (Play walks it, so nothing hops back), then on the slot the click falls
   in, at the place Play puts that click in it (`Place.at`, an eighth in for a note begun off the beat), null after the
   last slot.
 - **`placeAt` counts in written time**, `Duration` to the sixteenth, never in clicks added up as doubles, so a click's

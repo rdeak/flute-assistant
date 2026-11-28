@@ -18,7 +18,9 @@ import android.os.Process
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import hr.bertlab.fluteassistant.audio.LowLatencyStream
+import hr.bertlab.fluteassistant.audio.NANOS_PER_SECOND
 import hr.bertlab.fluteassistant.audio.mediaPlaybackAttributes
+import hr.bertlab.fluteassistant.audio.nanosAt
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
@@ -266,7 +268,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
             for (event in events) {
                 val audibleAt = if (hasTimestamp) {
                     // Map the event's frame onto the wall clock using the last known DAC position.
-                    ts.nanoTime + (event.frame - ts.framePosition) * NANOS_PER_SECOND / sampleRate
+                    ts.nanosAt(event.frame, sampleRate)
                 } else {
                     // Before the first timestamp is available: head position plus a rough
                     // output-latency allowance (half the track buffer).
@@ -278,7 +280,4 @@ class AudioTrackMetronomePlayer @Inject constructor(
         }
     }
 
-    private companion object {
-        const val NANOS_PER_SECOND = 1_000_000_000L
-    }
 }

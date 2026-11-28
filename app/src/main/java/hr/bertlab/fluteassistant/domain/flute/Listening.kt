@@ -5,7 +5,6 @@ package hr.bertlab.fluteassistant.domain.flute
 
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
-import hr.bertlab.fluteassistant.domain.score.Duration
 
 /**
  * A wrong note heard in "Your turn": [midi] came out for the step at [index] of the tune. Since 2026-11-14 the right
@@ -26,15 +25,10 @@ enum class Pitch(val mark: StepMark) { HIGH(StepMark.HIGH), LOW(StepMark.LOW) }
 enum class Often { MISSED, LATE, EARLY }
 
 /**
- * Where the knob's animal is in "Your turn" by the run's own clock: on the step at [index], [at] into it (the place of a
- * click inside it, as in Play). Its phases (a note's time, a rest's) went with the run that waited for each note, which
- * read them (Task 12 of 2026-11-27 and its follow-up).
- */
-data class Walk(val index: Int, val at: Duration)
-
-/**
  * What the screen shows of a "Your turn" in progress, on the beat ([BeatRun], since 2026-11-27): the animal never waits,
- * and [index] is the note whose time it is. The run that waited for each note went in Task 12 of 2026-11-27, and with it
+ * and [index] is the note whose time it is. Where the animal stands is not here: that is the tick's place alone, as it
+ * is heard (`FluteUiState.beatPlace`; the run's own walk by its frames, which stood in before the first click, went on
+ * 2026-11-28). The run that waited for each note went in Task 12 of 2026-11-27, and with it
  * (the follow-up of the same day) its waiting step and the field that told the two runs apart.
  *
  * @property index the note whose time it is by the frames, under which the live bubble stands: through the count-in the
@@ -48,7 +42,6 @@ data class Walk(val index: Int, val at: Duration)
  * screen shows no note heard).
  * @property finishing from the end of the tune's time until the last note's sound ends (or [BeatRun.Rules.finishFrames]
  * pass): the run goes on so the screen does not snap back while the child is still playing.
- * @property walk where the animal is: the note or rest whose time it is; null when the tune gives it no place.
  * @property faded the note just marked [StepMark.SHORT] faded away before it stopped ([BeatRun.Rules.fadeRatio]): the line
  * guesses the air ran out.
  * @property pitch which way the note heard sounds off its written pitch while it sounds (since 2026-11-14): the arrow
@@ -67,7 +60,6 @@ data class Listening(
     val hearing: Hearing = Hearing.CLEAR,
     val heardNow: Int? = null,
     val finishing: Boolean = false,
-    val walk: Walk? = null,
     val faded: Boolean = false,
     val pitch: Pitch? = null,
     val remark: StepMark? = null,
@@ -75,12 +67,6 @@ data class Listening(
     val countIn: Boolean = false,
     val often: Often? = null,
 ) {
-    /** The step the animal stands on: the one it walks, else [index]. */
-    val animalIndex: Int? get() = walk?.index ?: index
-
-    /** How far into [animalIndex] the animal stands: where its walk got to, else the step's head. */
-    val animalAt: Duration get() = walk?.at ?: Duration.ZERO
-
     /** The run is over and its screen stands, with its one line ([often]), until it is stopped. */
     val ended: Boolean get() = often != null
 

@@ -72,7 +72,6 @@ import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.Walk
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
@@ -166,7 +165,7 @@ class FluteScreenTest {
                 back.Watch()
                 val flute: @Composable () -> Unit = {
                     FluteContent(
-                        state = state.value,
+                        state = state.value.ticked(),
                         metronome = metronome.value,
                         actions = FluteActions(
                             onKeyPressed = { pressed += it },
@@ -331,7 +330,7 @@ class FluteScreenTest {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(
-                            state = state.value,
+                            state = state.value.ticked(),
                             metronome = MetronomeUiState(),
                             actions = FluteActions(),
                         )
@@ -365,7 +364,7 @@ class FluteScreenTest {
             LocaleProvider(Locale("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
                     Box(Modifier.width(360.dp)) {
-                        FluteContent(state = state.value, metronome = MetronomeUiState(), actions = FluteActions())
+                        FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
                     }
                 }
             }
@@ -1343,7 +1342,7 @@ class FluteScreenTest {
     /** A note let go too early: the line asks to hold it longer, and no fingering shows, the fingers were right (2026-11-11). */
     @Test
     fun a_note_let_go_too_early_asks_to_hold_it_longer_with_no_fingering() {
-        val running = Listening(index = 0, walk = Walk(0, Duration(0)))
+        val running = Listening(index = 0)
         show(FluteUiState(score = score(twoNotes), listening = running.copy(remark = StepMark.SHORT)))
         compose.onNodeWithText("⏳ Too short, hold longer").assertIsDisplayed()
         compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist()
@@ -1387,11 +1386,10 @@ class FluteScreenTest {
 
     @Test
     fun a_note_blown_high_or_low_has_the_tuners_words_and_no_fingering() {
-        val sounding = Walk(0, Duration(0))
-        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, heardNow = 60, pitch = Pitch.HIGH, walk = sounding)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, heardNow = 60, pitch = Pitch.HIGH)))
         compose.onNodeWithText("⬇️ A little lower").assertIsDisplayed()
         compose.onNodeWithContentDescription("Fingering", substring = true).assertDoesNotExist()
-        state.value = state.value.copy(listening = Listening(index = 0, heardNow = 60, pitch = Pitch.LOW, walk = sounding))
+        state.value = state.value.copy(listening = Listening(index = 0, heardNow = 60, pitch = Pitch.LOW))
         compose.onNodeWithText("⬆️ A little higher").assertIsDisplayed()
     }
 
@@ -1408,9 +1406,9 @@ class FluteScreenTest {
 
     private val threeNotes = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER), note(64, HoldLength.QUARTER))
 
-    /** A run on the beat whose time is at step [index], its walk there. */
+    /** A run on the beat whose time is at step [index]; the tick's place is there too ([ticked]). */
     private fun onBeat(index: Int, heardNow: Int? = null, countIn: Boolean = false) =
-        Listening(index = index, countIn = countIn, heardNow = heardNow, walk = Walk(index, Duration.ZERO))
+        Listening(index = index, countIn = countIn, heardNow = heardNow)
 
     @Test
     fun early_and_late_show_their_arrows_under_the_note() {
@@ -1510,7 +1508,7 @@ class FluteScreenTest {
             LocaleProvider(Locale("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                     Box(Modifier.width(360.dp)) {
-                        FluteContent(state = state.value, metronome = MetronomeUiState(), actions = FluteActions())
+                        FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
                     }
                 }
             }
@@ -1556,7 +1554,7 @@ class FluteScreenTest {
         compose.setContent {
             LocaleProvider(Locale.ENGLISH) {
                 Box(Modifier.size(size.first, size.second).testTag("tab")) {
-                    FluteContent(state = state.value, metronome = MetronomeUiState(), actions = FluteActions())
+                    FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
                 }
             }
         }
@@ -1786,7 +1784,7 @@ class FluteScreenTest {
             LocaleProvider(locale) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = fontScale)) {
                     Box(Modifier.width(360.dp)) {
-                        FluteContent(state = state.value, metronome = MetronomeUiState(), actions = FluteActions())
+                        FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
                     }
                 }
             }
@@ -2421,7 +2419,7 @@ class FluteScreenTest {
             LocaleProvider(Locale("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                     Box(Modifier.size(360.dp, 470.dp)) {
-                        FluteContent(state = state.value, metronome = MetronomeUiState(), actions = FluteActions())
+                        FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
                     }
                 }
             }

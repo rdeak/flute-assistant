@@ -16,13 +16,9 @@ import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
-import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
-import hr.bertlab.fluteassistant.domain.score.Silence
-import hr.bertlab.fluteassistant.domain.score.Sounding
 import java.io.File
-import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 
 /**
  * A beat run (Listen to me on the beat, since 2026-11-27) as the debug build kept it, read back: what it ran under
@@ -66,15 +62,9 @@ class BeatSession(
                     "session.rules" -> rules = f
                     "session.pulse" -> {
                         pulse = Pulse(f.getValue("bpm").toInt(), TimeSignature.entries.first { it.label == f.getValue("time") })
-                        startAt = f["start"]?.toInt()?.let(::Duration) ?: Duration.ZERO
+                        startAt = Session.startAt(f)
                     }
-                    "session.tune" -> tune[f.getValue("index").toInt()] = when {
-                        f["note"] != null -> Sounding(
-                            WrittenPitch.of(f.getValue("note").toInt()), Duration(f.getValue("sixteenths").toInt()), slurred = f["joined"] == "true",
-                        )
-                        f["rest"] != null -> Silence(Duration(f.getValue("rest").toInt()))
-                        else -> Breath
-                    }
+                    "session.tune" -> tune[f.getValue("index").toInt()] = Session.tuneItem(f)
                     "session.click" -> clicks += Told(
                         f.getValue("click").toInt(), f.getValue("clock").takeUnless { it == "none" }?.toDouble(), f.getValue("frame").toInt(),
                     )

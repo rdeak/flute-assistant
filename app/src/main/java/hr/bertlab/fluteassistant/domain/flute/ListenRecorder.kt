@@ -3,7 +3,7 @@
 
 package hr.bertlab.fluteassistant.domain.flute
 
-/** The step at [index], already marked, is marked [mark] instead (since 2026-11-16). */
+/** The step at [index] is marked [mark]: a mark given, or one already given changed (to [StepMark.LONG]), as a frame's row keeps it ([BeatFrame.given]). */
 data class MarkChange(val index: Int, val mark: StepMark)
 
 /**

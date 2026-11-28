@@ -14,13 +14,11 @@ import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
-import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.s
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,54 +41,27 @@ class BeatRunTest {
         for (step in play.steps) {
             val listening = step.listening
             assertTrue("countIn at ${play.clicksAt(step)}", listening.countIn)
-            assertEquals(Walk(0, Duration.ZERO), listening.walk)
             assertEquals(0, listening.index)
         }
         assertTrue(run.marks.isEmpty())
     }
 
     @Test
-    fun `after the count-in the animal is on the note whose time it is`() {
+    fun `after the count-in the index is the note whose time it is`() {
         val run = BeatPlay(*quarters).play(until = 1.5)
         assertFalse(run.listening.countIn)
         assertEquals(1, run.listening.index)
-        assertEquals(1, run.listening.walk?.index)
         assertEquals(BeatRun.Timing.CLOCK, run.timing)
     }
 
-    @Test
-    fun `inside a long note its place moves a click at a time`() {
-        val play = BeatPlay(n(60, 16))
-        for ((clicks, at) in listOf(0.5 to 0, 1.5 to 1, 2.5 to 2, 3.5 to 3)) {
-            val walk = play.play(until = clicks).listening.walk
-            assertEquals("at $clicks", Walk(0, Duration.QUARTER * at), walk)
-        }
-    }
+    // Where the animal stands is not the run's to say (since 2026-11-28): it is the tick's place as it is heard,
+    // `Timetable.placeAt` (TimetableTest: a click a place inside a long note, a rest's place, "every click up to the
+    // tune's end has a place") set by the view model (FluteViewModelTest).
 
     @Test
-    fun `a rest is walked and the note before it is the index`() {
+    fun `in a rest the note before it is the index`() {
         val run = BeatPlay(n(60, 4), s(4), n(62, 4)).play(until = 1.5)
-        assertEquals(Walk(1, Duration.ZERO), run.listening.walk)
         assertEquals(0, run.listening.index)
-    }
-
-    /**
-     * The animal never waits: every step of the run has a walk, a note's time or a rest walked, from the count-in's first
-     * frame to the end. The screen has no waiting step since the follow-up to Task 12 (2026-11-27); this is why it needs
-     * none.
-     */
-    @Test
-    fun `the animal never waits`() {
-        for (tune in listOf(arrayOf(n(60, 4)), quarters, arrayOf(n(60, 16)), arrayOf(n(60, 4), s(4), n(62, 4)))) {
-            // Played up to before the count-in's start: no frame at all, the run as it begins.
-            assertNotNull("a walk before the first frame", BeatPlay(*tune).play(until = -100.0).listening.walk)
-            val play = BeatPlay(*tune).sound(60, 0.0, 1.0)
-            play.play()
-            assertTrue(play.steps.isNotEmpty())
-            for (step in play.steps) {
-                assertNotNull("no walk at ${play.clicksAt(step)}", step.listening.walk)
-            }
-        }
     }
 
     @Test
@@ -469,7 +440,7 @@ class BeatRunTest {
         // ms later: the clocks set the beat.
         val run = BeatPlay(*quarters, found = 400.0).sound(60, 0.0, 1.0).sound(62, 1.0, 2.0).sound(64, 2.0, 3.0).play()
         assertEquals(BeatRun.Timing.CLOCK, run.timing)
-        assertEquals(0.0, run.anchor!!, 1e-6)
+        assertEquals(0.0, run.anchorMs!!, 1e-6)
         assertEquals(stars, run.marks)
     }
 
@@ -545,7 +516,7 @@ class BeatRunTest {
             .sound(60, 0.0, 1.0).sound(62, 1.0, 2.0).sound(64, 2.0, 3.0)
         val run = play.play { it.copy(tickHeard = true) }
         assertEquals(BeatRun.Timing.CLOCK, run.timing)
-        assertEquals(0.0, run.anchor!!, 1.0)
+        assertEquals(0.0, run.anchorMs!!, 1.0)
         assertEquals(stars, run.marks)
     }
 
@@ -556,7 +527,7 @@ class BeatRunTest {
             .sound(60, -0.081, 0.919).sound(62, 0.919, 1.919).sound(64, 1.919, 2.919)
         val run = play.play()
         assertEquals(BeatRun.Timing.SOUND, run.timing)
-        assertEquals(-81.0, run.anchor!!, 1.0)
+        assertEquals(-81.0, run.anchorMs!!, 1.0)
         assertEquals(stars, run.marks)
     }
 

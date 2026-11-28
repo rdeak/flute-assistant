@@ -21,12 +21,14 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import org.xmlpull.v1.XmlPullParserFactory
+import java.util.IdentityHashMap
 import kotlin.math.roundToInt
 
 /**
  * What one pass over a MusicXML text found (since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`, "Reading and
  * the check"): the [root] element's name, how many [parts], the line's [measures] as the file wrote them (in the file's
- * order) and the [silences] the parser itself wrote into each (one list a measure), the first [time] signature (null
+ * order) and the [silences] the parser itself wrote into one, by the measure itself and not by what it holds (two
+ * measures that hold the same may differ in it; a measure with none has no entry), the first [time] signature (null
  * when there is none or the metronome has not that one), the first key signature's [fifths], whether the first measure
  * is marked `implicit`, the file's [tempo] in clicks a minute (null with none) and what the line could not hold
  * ([gaps]). The books' reader ([MusicXmlReader]) and an opened file's
@@ -36,7 +38,7 @@ internal class Parsed(
     val root: String?,
     val parts: Int,
     val measures: List<Measure>,
-    val silences: List<List<MadeSilence>>,
+    val silences: Map<Measure, List<MadeSilence>>,
     /** Each measure's signs that send the player elsewhere, one a measure (since Task 7: repeats are walked by the caller). */
     val signs: List<BarSigns>,
     val time: TimeSignature?,
@@ -106,7 +108,7 @@ internal object MusicXmlParser {
             val old = notes.subList(silence.at, silence.at + silence.count)
             val breath = old.last().breath
             old.clear()
-            notes.addAll(silence.at, Engraver.rests(startAt + silence.from, silence.length, time).map { Rest(it) }.withBreath(breath))
+            notes.addAll(silence.at, restsOf(startAt + silence.from, silence.length, time, breath))
         }
         return Measure(notes)
     }
@@ -132,9 +134,11 @@ internal object MusicXmlParser {
     }
 }
 
-/** These rests, the last with a breath mark when [breath]. */
-private fun List<Rest>.withBreath(breath: Boolean): List<Note> =
-    if (breath && isNotEmpty()) dropLast(1) + last().copy(breath = true) else this
+/** A silence [length] long that begins [from] into a bar of [time], as the app writes its rests; the last with a breath mark when [breath]. */
+private fun restsOf(from: Duration, length: Duration, time: TimeSignature, breath: Boolean): List<Note> {
+    val rests = Engraver.rests(from, length, time).map { Rest(it) }
+    return if (breath && rests.isNotEmpty()) rests.dropLast(1) + rests.last().copy(breath = true) else rests
+}
 
 /** A number, or none for text that is not one or is not finite (`NaN`, `INF`). */
 private fun String.number(): Double? = trim().toDoubleOrNull()?.takeIf { it.isFinite() }
@@ -182,7 +186,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int)
     private var inPart = false
     private val measures = mutableListOf<Measure>()
     private val signs = mutableListOf<BarSigns>()
-    private val silences = mutableListOf<List<MadeSilence>>()
+    private val silences = IdentityHashMap<Measure, List<MadeSilence>>()
     private var notes: MutableList<Note>? = null // the measure being read
     private var made = mutableListOf<MadeSilence>() // the silences written into it so far
     private var bar = BarSigns() // its signs so far
@@ -522,7 +526,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int)
     private fun keepSilence(from: Duration, length: Duration, time: TimeSignature, breath: Boolean = false) {
         val notes = notes ?: return
         val at = notes.size
-        Engraver.rests(from, length, time).map { Rest(it) }.withBreath(breath).forEach(::keep)
+        restsOf(from, length, time, breath).forEach(::keep)
         if (!stopped && notes.size > at) made += MadeSilence(at, notes.size - at, from, length)
     }
 
@@ -553,9 +557,10 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int)
 
     /** The measure read, with its signs. */
     private fun ended(notes: List<Note>) {
-        measures += Measure(notes)
+        val measure = Measure(notes)
+        measures += measure
         signs += bar
-        silences += made
+        if (made.isNotEmpty()) silences[measure] = made
     }
 
     private companion object {

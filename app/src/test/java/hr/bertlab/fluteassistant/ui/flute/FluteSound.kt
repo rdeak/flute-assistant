@@ -3,7 +3,10 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import hr.bertlab.fluteassistant.audio.metronome.ClickSynth
+import hr.bertlab.fluteassistant.audio.metronome.ClickVariant
 import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
+import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import java.util.Random
 import kotlin.math.PI
@@ -118,7 +121,7 @@ object FluteSound {
             val amp = 10.0.pow((notesDb?.get(n) ?: toneDb) / 20.0)
             repeat(note.second * rate / 1000) {
                 phase += 2 * PI * f / rate
-                dry[at++] = amp * (sin(phase) + 0.32 * sin(2 * phase) + 0.13 * sin(3 * phase) + 0.05 * sin(4 * phase)) / 1.5
+                dry[at++] = amp * timbre(phase) / 1.5
             }
         }
         val end = at
@@ -136,14 +139,7 @@ object FluteSound {
             }
             dry[i] *= env
         }
-        val wet = reverb(dry, roomDb, rt60)
-        val noise = Random(7)
-        var lp = 0.0
-        val floor = 10.0.pow(floorDb / 20.0) / 0.229
-        return DoubleArray(total) { i ->
-            lp = 0.9 * lp + 0.1 * noise.nextGaussian()
-            wet[i] + floor * lp
-        }
+        return inRoom(dry, roomDb, rt60, floorDb)
     }
 
     /** One note of [timed]: [midi] from [startMs] for [ms]; [joined]: slurred on from the note before, no stop and no swell between. */
@@ -169,18 +165,11 @@ object FluteSound {
                 phase += 2 * PI * f / rate
                 val swell = if (note.joined) 1.0 else min(1.0, j / (0.030 * rate))
                 val stop = if (goesOn) 1.0 else min(1.0, (n - j) / (0.010 * rate))
-                val v = sin(phase) + 0.32 * sin(2 * phase) + 0.13 * sin(3 * phase) + 0.05 * sin(4 * phase)
+                val v = timbre(phase)
                 if (start + j < total) dry[start + j] += amp * swell * stop * v / 1.5
             }
         }
-        val wet = reverb(dry, roomDb, rt60)
-        val noise = Random(7)
-        var lp = 0.0
-        val floor = 10.0.pow(floorDb / 20.0) / 0.229
-        return DoubleArray(total) { i ->
-            lp = 0.9 * lp + 0.1 * noise.nextGaussian()
-            wet[i] + floor * lp
-        }
+        return inRoom(dry, roomDb, rt60, floorDb)
     }
 
     /**
@@ -196,9 +185,46 @@ object FluteSound {
             phase += 2 * PI * f / rate
             val env = min(1.0, i / (0.030 * rate)) * min(1.0, (n - i) / (0.010 * rate))
             val loudness = 10.0.pow((wobbleDb * sin(2 * PI * 5 * i / rate) + fadeDb * i / n) / 20.0)
-            val v = sin(phase) + 0.32 * sin(2 * phase) + 0.13 * sin(3 * phase) + 0.05 * sin(4 * phase)
+            val v = timbre(phase)
             if (at + i < out.size) out[at + i] += amp * env * loudness * v / 1.5
         }
+    }
+
+    /** The flute's timbre at [phase]: the fundamental with weaker harmonics (their sum peaks near 1.5). */
+    private fun timbre(phase: Double): Double = sin(phase) + 0.32 * sin(2 * phase) + 0.13 * sin(3 * phase) + 0.05 * sin(4 * phase)
+
+    /** [dry] in the room ([reverb]) over breath-like noise at [floorDb] (RMS): lowpassed, breath and not hiss, the same noise every time. */
+    private fun inRoom(dry: DoubleArray, roomDb: Double, rt60: Double, floorDb: Double): DoubleArray {
+        val wet = reverb(dry, roomDb, rt60)
+        val noise = Random(7)
+        var lp = 0.0
+        val floor = 10.0.pow(floorDb / 20.0) / 0.229 // the lowpass leaves the noise at 0.229 RMS
+        return DoubleArray(dry.size) { i ->
+            lp = 0.9 * lp + 0.1 * noise.nextGaussian()
+            wet[i] + floor * lp
+        }
+    }
+
+    /**
+     * [flute] with the metronome's click on every beat of [pulse], heard [latencyMs] after it is due, at four times
+     * [level]; the bar's first the higher.
+     */
+    fun withTicks(flute: FloatArray, pulse: Pulse, latencyMs: Double, level: Float): FloatArray {
+        val out = flute.copyOf()
+        val clicks = ClickVariant.entries.associateWith { ClickSynth.render(it, rate) }
+        var k = 0
+        while (true) {
+            val at = ((k * pulse.clickMs + latencyMs) * rate / 1000).toInt()
+            if (at >= out.size) break
+            mixClick(out, clicks.getValue(if (k % pulse.timeSignature.beatsPerBar == 0) ClickVariant.ACCENT else ClickVariant.BEAT), at, level)
+            k++
+        }
+        return out
+    }
+
+    /** [click] added into [out] from its sample [at], at four times [level]: one click as the microphone hears it over the flute. */
+    fun mixClick(out: FloatArray, click: FloatArray, at: Int, level: Float) {
+        for (i in click.indices) if (at + i < out.size) out[at + i] += click[i] * 4 * level / 0.9f
     }
 
     /** The room: early reflections and a feedback comb [roomDb] under the direct sound, decaying to -60 dB in [rt60] seconds. */
