@@ -115,6 +115,16 @@ class TimetableTest {
     }
 
     @Test
+    fun `leadGapMs - a click after the last one, or what an off-beat pickup leaves of it`() {
+        // Play's count-in (since 2026-11-28): how long after its last tick the tune's first note is asked for.
+        assertEquals(500.0, Timetable.of(listOf(n(60, 4)), Pulse(120)).leadGapMs, 1e-9)
+        assertEquals(500.0, Timetable.of(listOf(n(60, 4), n(62, 16)), Pulse(120), startAt = Duration(12)).leadGapMs, 1e-9)
+        assertEquals("an eighth before the bar", 250.0, Timetable.of(listOf(n(60, 2), n(62, 16)), Pulse(120), startAt = Duration(14)).leadGapMs, 1e-9)
+        assertEquals("six eight, a click an eighth", 500.0, Timetable.of(listOf(n(60, 6)), Pulse(120, TimeSignature.SIX_EIGHT)).leadGapMs, 1e-9)
+        assertEquals(500.0, Timetable(emptyList(), countIn = 4, pulse = Pulse(120)).leadGapMs, 1e-9)
+    }
+
+    @Test
     fun `placeAt - a rest has its place`() {
         val rests = Timetable.of(listOf(n(60, 4), s(8), n(62, 4)), Pulse(60))
         assertEquals(Place(1, Duration.ZERO), rests.placeAt(5))

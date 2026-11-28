@@ -59,10 +59,13 @@ interface MetronomePlayer {
      * first ([sessionEnded] says so) and the new one starts from beat 1: a run's tick is its own, from its count-in.
      * [audible] false: the session is scheduled and reports its clicks as any other, and nothing is heard (Listen to me's
      * tick switched off, since 2026-11-27).
+     * [sounding]: how many of the session's clicks are heard, counted from its first; the rest are scheduled and reported
+     * as any other and are silent (the count-in before Play, since 2026-11-28, whose tick ends where the tune begins).
+     * Every click, when nothing is said.
      * @return the session id tagged on every [BeatEvent] of this run, or [NO_SESSION] if the
      * engine could not start (for example, audio focus was refused during a phone call).
      */
-    fun start(config: MetronomeConfig, owner: Owner = Owner.METRONOME, audible: Boolean = true): Long
+    fun start(config: MetronomeConfig, owner: Owner = Owner.METRONOME, audible: Boolean = true, sounding: Int = Int.MAX_VALUE): Long
 
     /** Applies new settings without interrupting playback; the next click is re-timed if needed. */
     fun update(config: MetronomeConfig)

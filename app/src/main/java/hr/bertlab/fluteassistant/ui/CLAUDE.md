@@ -73,7 +73,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   child's teacher draws them on her sheet, a book's strip on a tube line from 2026-11-24, the whole flute from 2026-11-17) is
   shared by the tuner, the flute's listening room, the Fingers tab and the notes tab's Hold (since 2026-11-28, with the
   tuner's `quietKeys`, now beside it), and `AdviceLine` is the flute's (it also takes
-  its "Play B4"; the tuner's one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
+  its "Get ready: B4"; the tuner's one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
   `drawKeyRing`, `SharpFlatPicture`, and the key itself, `ChunkyKey`, with `TapKey`, `SharpFlatKey` and
   `KeyName`) and the staff's signs (`StaffSigns.kt`) are in `ui/common` since 2026-11-17, as the flute's keys and the
   Fingers tab's are the same keys. `ChunkyKey` draws and speaks; each key brings its own gesture in its modifier.

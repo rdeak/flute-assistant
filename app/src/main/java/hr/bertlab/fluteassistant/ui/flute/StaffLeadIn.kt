@@ -38,7 +38,11 @@ internal const val LEAD_BREATH_TAG = "staff_lead_breath"
  * Where [x], in dp at rest from the row's first mark ([starts]), stands in a layer over the row, in px from the layer's
  * left: read from the row's own layout, so what is placed by it moves with the staff's scrolling and never recomposes
  * for it. The first item shown is the reference, so a pixel rounded per item never adds up. Null while the row has laid
- * nothing out. [x] may be negative: a place in a run's lead-in, which is the row's start padding.
+ * nothing out. [x] may be negative: a place in a run's lead-in, which is the row's start padding. With a lead-in wider
+ * than the row (six stones on a narrow phone, a pickup's seven) no step is in view at the start, and this still has
+ * its reference because a `LazyRow` lays out its first item even when the padding fills the viewport: if a Compose
+ * upgrade ends that, the animal and the stones vanish on such tunes, and
+ * `FluteScreenTest.a_lead_in_longer_than_the_row_still_stands_the_animal_on_its_first_stone` fails on a device.
  */
 internal fun Density.rowPx(listState: LazyListState, starts: List<Float>, x: Float, s: Float): Float? {
     val info = listState.layoutInfo

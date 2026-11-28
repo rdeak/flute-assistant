@@ -24,13 +24,15 @@ What must not be broken:
   `HeardAsOne`) are one slot at the first's index, as long as all of them. Each slot lasts what Play's steps for its
   items last, to the ms (`TimetableTest`, "its times are Play's", which allows Play's rounding of each step to the ms).
 - **The count-in is one bar** (`countIn`, the bar's clicks, in every time signature). A pickup puts the first slot
-  `startAt` into its bar, so after the count-in's bar the clicks run on up to it.
+  `startAt` into its bar, so after the count-in's bar the clicks run on up to it. All the clicks before the first slot
+  are the lead-in (`leadIn`, since 2026-11-28): the staff draws a stepping stone for each (`../../ui/flute/CLAUDE.md`).
 - **Its three questions**, all in clicks from the tune's first bar but `placeAt`'s: `msAt(clicks)`, when a place is, in
   ms after the count-in's first click; `slotAt(clicks)`, the slot whose time it falls in (a slot's end is the next one's
   start; null before the first and after the last); `placeAt(click)`, where the animal stands on click n of a run (the
-  count-in's first is 0): through the count-in and up to a pickup at the head of the first slot, which is a rest when
-  the tune opens with one (Play walks it, so nothing hops back), then on the slot the click falls
+  count-in's first is 0): through the count-in and up to a pickup on that click's stone of the lead-in (`Place.stone`,
+  the first 0, since 2026-11-28; `Place.index` is then the first slot's, a rest's when the tune opens with one: Play
+  walks it, so nothing hops back; until that day it stood at that slot's head), then on the slot the click falls
   in, at the place Play puts that click in it (`Place.at`, an eighth in for a note begun off the beat), null after the
   last slot.
-- **`placeAt` counts in written time**, `Duration` to the sixteenth, never in clicks added up as doubles, so a click's
+- **`placeAt` and `leadIn` count in written time**, `Duration` to the sixteenth, never in clicks added up as doubles, so a click's
   place in a slot is exactly Play's `Moment.at`.

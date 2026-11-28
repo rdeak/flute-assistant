@@ -40,6 +40,14 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse)
      */
     val leadIn: Int get() = countIn + startAt / pulse.click + if (startAt % pulse.click > Duration.ZERO) 1 else 0
 
+    /**
+     * How long after the lead-in's last click the first slot begins, in ms (since 2026-11-28, for Play's count-in, whose
+     * first note is asked for that long after its last tick): a click's, or with a pickup off the beat what the pickup
+     * leaves of one (an eighth before the bar begins half a click after the last click); a click's with no slot.
+     */
+    val leadGapMs: Double
+        get() = slots.firstOrNull()?.let { msAt(it.start) - msAt((leadIn - 1 - countIn).toDouble()) } ?: pulse.clickMs
+
     /** When the place [clicks] into the tune's first bar is, in ms after the count-in's first click. */
     fun msAt(clicks: Double): Double = (countIn + clicks) * pulse.clickMs
 

@@ -51,7 +51,12 @@ class FakeMetronomePlayer : MetronomePlayer {
     var playing = false
 
     /** One start the player was asked for: its settings and whom it ticks for. */
-    data class Started(val config: MetronomeConfig, val owner: MetronomePlayer.Owner, val audible: Boolean = true)
+    data class Started(
+        val config: MetronomeConfig,
+        val owner: MetronomePlayer.Owner,
+        val audible: Boolean = true,
+        val sounding: Int = Int.MAX_VALUE,
+    )
 
     /** Every start, in order. */
     val started = mutableListOf<Started>()
@@ -63,18 +68,18 @@ class FakeMetronomePlayer : MetronomePlayer {
     /** Every start asked for, a refused one too. */
     var attempts = 0
 
-    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean): Long {
+    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean, sounding: Int): Long {
         attempts++
         if (refuseStart) return MetronomePlayer.NO_SESSION
         val running = _playback.value
         // As the engine: the tab's start while the tab ticks keeps its session; anything else ends a running one first.
         if (running != null && owner == MetronomePlayer.Owner.METRONOME && running.owner == MetronomePlayer.Owner.METRONOME) {
-            started += Started(config, owner, audible)
+            started += Started(config, owner, audible, sounding)
             update(config)
             return running.sessionId
         }
         if (running != null) stop()
-        started += Started(config, owner, audible)
+        started += Started(config, owner, audible, sounding)
         playing = true
         _playback.value = PlaybackState(++lastSession, config, owner)
         return lastSession

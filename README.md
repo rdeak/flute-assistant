@@ -122,8 +122,10 @@ screen shows nothing. The gate stays at 0.85 until a capture from a phone confir
 
 Every note the app plays is a real flute: the University of Iowa Musical Instrument Samples (flute,
 no vibrato, mezzo forte), one recording a note from c1 to c4, cut by `tools/FluteSamples.java` into
-`app/src/main/assets/flute`. Each note keeps its own attack and then goes round a half-second loop,
-crossfaded at the join, for as long as a key is held. The flutist's pitch (14 cents flat to 36 sharp)
+`app/src/main/assets/flute`. Each note starts where it has reached its level and its overtones, behind a
+45 ms rise and on the flutist's own breath (the air before that very note in the recording), as a tongued
+note comes; the flutist's own soft start is left out, it made the voice dull. It
+then goes round a half-second loop, crossfaded at the join, for as long as a key is held. The flutist's pitch (14 cents flat to 36 sharp)
 is measured to a hundredth of a cent and corrected as the note plays, so the tuner reads every note at
 0 cents. `FluteSamples` reads the notes and `SustainedToneSynth` plays them: 120 ms release, a 10 ms
 fade when a key is retriggered, and a 30 ms crossfade into a joined note. The tuner's note and the

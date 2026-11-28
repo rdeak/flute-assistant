@@ -83,12 +83,32 @@ change that part). The songbook is in `SONGBOOK.md`.
   (the user at the final review: "Keep it"). Play has no tick.
 - The animal hops when a click is heard (`BeatEvent.msUntilAudible`, the wait the metronome's light has, with its cap:
   one owner below both tabs, never an import of `MetronomeViewModel`), to that click's place (`beatPlace`, `Timetable.placeAt`), never by the frames: from the
-  run's start it stands at the head of the first step (`placeAt(0)`), and the run has no walk of its own (since
+  run's start it stands on the first stone of the count-in (`placeAt(0)`, the next rule), and the run has no walk of its own (since
   2026-11-28, the user's "ok": do not bring back a place by the frames, not as a fallback either). The
-  yellow ring follows it (`litIndex`; Gate 2, the user: "yes go with yours suggestions"). The live bubble stands under
+  yellow ring follows it (`litIndex`; Gate 2, the user: "yes go with yours suggestions"), and rings nothing while it is on a stone. The live bubble stands under
   the note whose time it is by the frames (`Listening.index`), which need not be the ringed note; in silence nothing
   stands there. The old run's waiting step (the animal waiting at a head, "play this one", the dots under the step
   waited on, `Listening.waiting`) went with it (Task 12's follow-up, 2026-11-27): do not bring it back.
+- **The count-in is stepping stones** (since 2026-11-28: the child could not tell when to start, and of four moving
+  true-size mockups the user took A, "go with A", and said "looks great" to the app's own pictures; spec
+  `2026-11-28-flute-count-in-stones-design.md`, `DESIGN.md`, "The count-in's stones"). A stone for each click before the
+  tune's first note or rest (`Timetable.leadIn`: the count-in's bar and, with a pickup, the clicks up to it), a beat's
+  room each in every time signature, before the row's first mark (`StaffGeometry.stoneX`, `LeadStones` in
+  `StaffLeadIn.kt`). The animal steps a stone a click (`Place.stone`, `FluteUiState.animalStone`) and lands on the first
+  step on beat one; a stone fades as it leaves it, so the stones ahead are the clicks left. The staff keeps the stone
+  before the animal at its left (`StaffGeometry.leadKept`), so the tune comes a beat closer a click; the stones stand
+  in for a note until a note has been played, so after a rest the tune opens with the animal steps on to the first
+  note and never back. The staff follows a stone though nothing is lit: a step chosen and let go before the run must
+  not hold it (`TuneMarks`' `following`). Nothing says "play"
+  before beat one: no step is ringed on a stone, and the line says "🪈 Get ready: B4" / "🪈 Pripremi se: h¹"
+  (`flute_ready_prompt`). On the last stone 😮‍💨 stands beside the animal (`LeadBreath`; Claude's proposal, in the mockup
+  and the design the user approved). The lead-in is the row's start padding, never an item: the slur, beam and animal
+  layers go by the row's item indexes, and `staffPlace` is the writing staff's too. Its room stays while the run's
+  screen stands (`FluteUiState.stones`), and a running row has the end room to scroll it out whole
+  (`StaffGeometry.runEndRoom`), so after the count-in a tune stands where it does in Play. Play and the writing staff
+  draw none. It is display only: `BeatRun`, its rules, the tick and the recorder know nothing of it. Do not bring back
+  the ring or "Play" before beat one, show a number, add a switch for it, or wait for the child's first note (her own
+  first ask, "she wants be first and the app should follow", was left out: the beat leads).
 - The run's time is its frames' hops added up, never a clock, so the app, the tests and a replay hear a run alike; the
   clicks come beside the frames (`BeatRun.onClick`, numbered by bar and beat) and a session keeps each. When a click is
   heard is measured (`BeatRun.Timing`), and the clocks outrank the sound (the final review of 2026-11-27, against the
@@ -122,7 +142,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   never the last note's nor one before a written repeat, and is the one mark that changes once given (`Step.given`).
   No ⬅️ ➡️ or ✂️ for a correction (another note, then the right one: faint ⭐); no ✂️ after another note or nothing. Another note shows the heard note's small bubble (`heardInstead`), nothing the
   grey dots, both after the run too. A tie or an octave slur (`HeardAsOne`) is one time and one mark, under its first.
-- The lines (`Listening.advice`): "🪈 Play B4" through the count-in, then nothing while things go right. A remark's line
+- The lines (`Listening.advice`): "🪈 Get ready: B4" through the count-in (since 2026-11-28; "🪈 Play B4" before,
+  which said play while a note played then counted for nothing), then nothing while things go right. A remark's line
   ("⬅️ Wait for the tick", "➡️ A little sooner", ⏳'s, ✋'s, ✂️'s, the tuner's "A little lower" or "higher", "👀 Check your
   fingers" over the wanted note's fingering) stays through stars until the next remark or `lineBeats` beats. A guess
   says "maybe" ("Maybe out of air?", `fadeRatio`); a guess stated as fact is a bug. No fingering under every note, none
@@ -143,7 +164,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   running branch, so the staff keeps its scroll through a turn, Play and Stop.
 - Text and emoji on the staff are sized in dp, so they stay in the staff at any text size.
 - The running staff keeps the note before the lit one at its left (`StaffLine.anchor`) and scrolls on only
-  as far as the walking animal needs to stay in view (`StaffGeometry.followScroll`).
+  as far as the walking animal needs to stay in view (`StaffGeometry.followScroll`). In a run's count-in the stones
+  count as notes for that rule (`StaffGeometry.leadKept`).
 - Feedback, not stars (the user, 2026-11-14: "it's about giving right feedback how far it's from correct tone and
   cadence"): a note up to `highCents` above the written one is that note blown high (its bubble shows the written
   letter, the arrow beside it); under it a semitone's 50 hold, so an F sharp fingered for G stays wrong.
@@ -264,7 +286,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | The keys; the speed knob and its panel | "The keys", "The speed knob and its panel" |
 | Sharps and flats: the ♯♭ key, the signs on the staff | "Sharps and flats" |
 | The octave pills, the letter keys, the range to c⁴, the staff's box and room, the running animal's line | "Octaves" |
-| Your turn: the count-in, the timetable, which note was heard, the marks, the lines, the ended line, the click under the microphone, the timing, the detector's lag, the tick and its bell, the hop | "Your turn on the beat" |
+| Your turn: the count-in and its stepping stones, the timetable, which note was heard, the marks, the lines, the ended line, the click under the microphone, the timing, the detector's lag, the tick and its bell, the hop | "Your turn on the beat" (the stones: "The count-in's stones" in it) |
 | The loudness floor, the room under the stage, the advice's words | "The room is not judged", "The room under the stage" |
 | The run that waited (history until 2026-11-27, `ListenRun`): the walk, the length rule, the speed line | "Your turn until 2026-11-27", then the paragraphs it names |
 | The ⌒ key, slurs and ties on the staff and in Play, ✂️ | "Legato" |
@@ -297,9 +319,12 @@ the cable and never goes into git (the repository is public).
   `TickTargetTest` (`testDebug`, the `sessions` skill); `TuneCheckTest` (the pitch band) and `SixteenthsHearingTest`
   (since 2026-11-25, a table in `build/reports/sixteenths-hearing.txt`; on the beat since Task 12). The old run's own
   tests (`ListenRunTest`, `ListenPathTest`, the old replay and pinned sessions) went with it in Task 12 (2026-11-27);
-  what both runs held moved to `BeatRunTest` and `BeatPathTest`.
+  what both runs held moved to `BeatRunTest` and `BeatPathTest`. The count-in's stones (2026-11-28): `TimetableTest`
+  (`leadIn`, a stone a click), `StaffGeometryTest` (where a stone stands, what the staff keeps at its left, the end
+  room), `FluteUiStateTest` and `FluteViewModelTest` (no ring on a stone, a click a stone), `FluteScreenTest` and
+  `FluteSidewaysTest` (the stones left, the breath, the tune coming to the animal, the words).
 - The voice (the recorded flute, 2026-11-28): `FluteSamplesTest`, `SustainedToneSynthTest` (every note at its exact
-  pitch as the tuner hears it, speaking at once, held round its loop with no click, the glide) and `ToneRenderLoopTest`
+  pitch as the tuner hears it, speaking at once, in its own colour, on a breath and never like a struck note, held round its loop with no click, the glide) and `ToneRenderLoopTest`
   (`audio/flute`), `ReferenceToneSynthTest` (`audio/tuner`); `FluteSamplesPackagedTest` (the notes in the app, and on
   the emulator the tuner's note through a real track).
 - `FluteViewModelTest`: the wiring, the saving and the log lines.

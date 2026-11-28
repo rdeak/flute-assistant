@@ -23,9 +23,11 @@ import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 
 /**
  * Play in progress: the step of the tune playing ([index]) and how far into it the metronome's last click fell ([at],
- * nothing from the step's start until a click inside it), which is the beat the animal stands over.
+ * nothing from the step's start until a click inside it), which is the beat the animal stands over. Before the tune
+ * Play counts in as a run does (since 2026-11-28): the animal is then on [stone] of the lead-in (the first is 0),
+ * [index] is the first note's or rest's and nothing sounds yet; null once the tune plays.
  */
-data class Playing(val index: Int, val at: Duration = Duration.ZERO)
+data class Playing(val index: Int, val at: Duration = Duration.ZERO, val stone: Int? = null)
 
 /**
  * Immutable snapshot of everything the flute tab renders. The tab is in one of four ways at a
@@ -59,8 +61,8 @@ data class FluteUiState(
      */
     val beatPlace: Place? = null,
     /**
-     * The clicks before the tune's first note or rest in the run on the beat last begun (`Timetable.leadIn`), set as the
-     * run begins and never cleared: the screens read [stones], which is this only while the run's screen stands.
+     * The clicks before the tune's first note or rest (`Timetable.leadIn`) in the run on the beat or the Play last begun,
+     * set as it begins and never cleared: the screens read [stones], which is this only while the tune runs.
      */
     val beatLead: Int = 0,
     /** Whether Listen to me's tick sounds: the switch beside OK in the speed panel (`SettingsStore.loadListenTick`). */
@@ -113,7 +115,12 @@ data class FluteUiState(
      * was judged; that branch went with it, Task 12 of 2026-11-27.)
      */
     val promptMidi: Int?
-        get() = listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::noteAt) }
+        get() = if (playing != null) {
+            // Play's count-in names the tune's first note too (since 2026-11-28), whatever the tune opens with.
+            playing.stone?.let { tune.firstNotNullOfOrNull { item -> (item as? Sounding)?.midi } }
+        } else {
+            listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::noteAt) }
+        }
 
     /**
      * The note whose fingering the room under the stage shows: the one that was wanted, while a wrong note
@@ -138,12 +145,15 @@ data class FluteUiState(
      * the pills are elsewhere), else the held key, which stays down under its finger when the octave changes.
      */
     val litLetter: Int?
-        get() = playing?.let { noteAt(it.index) }
+        get() = sounding?.let { noteAt(it.index) }
             ?.let { midi -> NoteSpelling.letterOf(midi).takeIf { FluteNotes.octaveOf(midi) == octave } }
             ?: held?.key
 
     /** Whether the rest key is drawn pressed: held, or its rest playing. */
-    val restLit: Boolean get() = held?.isRest == true || playing?.let { tune.getOrNull(it.index) is Silence } == true
+    val restLit: Boolean get() = held?.isRest == true || sounding?.let { tune.getOrNull(it.index) is Silence } == true
+
+    /** Play once its tune sounds: null through its count-in, on a stone, where no step is lit and no key is down. */
+    private val sounding: Playing? get() = playing?.takeIf { it.stone == null }
 
     /** This state with the last "Your turn"'s [marks] taken away, and the notes heard instead ([heardInstead]) with them. */
     fun withoutMarks(): FluteUiState = copy(marks = emptyMap(), heardInstead = emptyMap())
@@ -158,9 +168,12 @@ data class FluteUiState(
      * screen), else the held key's.
      */
     val litIndex: Int? get() =
-        playing?.index
-            ?: listening?.takeUnless { it.finishing || it.ended }?.let { tickPlace?.takeIf { place -> place.stone == null }?.index }
-            ?: heldIndex
+        if (playing != null) {
+            sounding?.index
+        } else {
+            listening?.takeUnless { it.finishing || it.ended }?.let { tickPlace?.takeIf { place -> place.stone == null }?.index }
+                ?: heldIndex
+        }
 
     /**
      * The step the knob's animal stands over while the tune runs: the playing step, else, listening, where the run's tick
@@ -177,14 +190,17 @@ data class FluteUiState(
     /** While listening (a run on the beat), the tick's place ([beatPlace]); null otherwise. */
     private val tickPlace: Place? get() = beatPlace?.takeIf { listening != null }
 
-    /** The stone of the lead-in the animal stands on (the first is 0) while the tick counts the child in; null on the tune and off a run. */
-    val animalStone: Int? get() = tickPlace?.stone
+    /**
+     * The stone of the lead-in the animal stands on (the first is 0) through the count-in, a run's or, since 2026-11-28,
+     * Play's; null on the tune and while the child writes.
+     */
+    val animalStone: Int? get() = if (playing != null) playing.stone else tickPlace?.stone
 
     /**
-     * How many stones the staff's lead-in has: a run's [beatLead] while its screen stands, so the room stays in the row
-     * after the count-in and nothing jumps; none in Play and while the child writes.
+     * How many stones the staff's lead-in has: [beatLead] while a run's screen stands or the tune plays (Play counts in
+     * too, since 2026-11-28), so the room stays in the row after the count-in and nothing jumps; none while the child writes.
      */
-    val stones: Int get() = if (listening != null) beatLead else 0
+    val stones: Int get() = if (listening != null || playing != null) beatLead else 0
 
     /** What went wrong often in the run on the beat that ended, its screen's one line ([Listening.often]); null otherwise. */
     val often: Often? get() = listening?.often

@@ -978,22 +978,34 @@ class FluteSidewaysTest {
 
     private fun stones() = compose.onAllNodesWithTag(LEAD_STONE_TAG, useUnmergedTree = true)
 
-    /** The second stone of four on every phone on its side: three are left, the animal on the first of them; a turn keeps them. */
+    /**
+     * The last stone of four on every phone on its side: one is left, under the animal, which stands at the row's second
+     * place (the row has slid two beats), the breath beside it inside the card; a turn keeps all of it. A staff made anew
+     * by the turn learns its width a frame late, and must still scroll to its place (the final review of 2026-11-28).
+     */
     @Test
     fun on_its_side_the_stones_left_are_the_same_and_a_turn_keeps_them() {
         show(
             FluteUiState(
                 score = score(twoNotes), listening = Listening(index = 0, countIn = true),
-                beatPlace = Place(0, Duration.ZERO, stone = 1), beatLead = 4,
+                beatPlace = Place(0, Duration.ZERO, stone = 3), beatLead = 4,
             ),
         )
         fun assertTheAnimalIsOnItsStone(where: String) {
-            stones().assertCountEquals(3)
+            stones().assertCountEquals(1)
             val animal = bounds(compose.onNodeWithTag(WALKING_ANIMAL_TAG))
             val stone = bounds(stones()[0])
-            val off = (stone.left + stone.right) / 2 - (animal.left + animal.right) / 2
-            assertTrue("$where: the first stone left is ${off} off the animal's middle", abs(off.value) <= 1f)
+            val middle = (animal.left + animal.right) / 2
+            val off = (stone.left + stone.right) / 2 - middle
+            assertTrue("$where: the stone left is ${off} off the animal's middle", abs(off.value) <= 1f)
             assertTrue("$where: the stone $stone is under the animal $animal", stone.top > (animal.top + animal.bottom) / 2)
+            // The staff's scale, read off the stone, which is 17 dp wide at rest: the second place is 48.5 dp at rest in.
+            val scale = (stone.right - stone.left).value / StaffGeometry.STONE_WIDTH
+            val row = bounds(compose.onNodeWithContentDescription("Your tune, 2 notes"))
+            val place = (middle - row.left).value / scale
+            assertTrue("$where: the animal stands $place dp at rest into the row, the second place is 48.5", abs(place - 48.5f) <= 1.5f)
+            val face = bounds(compose.onNodeWithTag(LEAD_BREATH_TAG, useUnmergedTree = true))
+            assertTrue("$where: the breath's top ${face.top} against the staff's ${row.top}", face.top >= row.top - 3.dp)
         }
         PHONES.forEach { each ->
             on(each)

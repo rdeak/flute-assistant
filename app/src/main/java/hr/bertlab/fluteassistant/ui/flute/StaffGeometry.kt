@@ -530,13 +530,14 @@ internal object StaffGeometry {
      * first mark (negative: a stone's room): the stones count as notes for the rule that keeps the thing before the
      * animal in view (`StaffLine.anchor`). On [stone] it is the room of the stone before it, the first stone's own on
      * the first two, so the animal steps from the first place to the second and stays there while the row slides a beat
-     * a click; on the line's first step ([onFirstStep]) it is the last stone's room, so that slide is a beat too. Null
-     * when today's rule holds: no lead-in, or the animal past the first step.
+     * a click; on a step with no note before it ([noNoteBefore]: the tune's first step, and the first note after a rest
+     * the tune opens with) it is the last stone's room, so that slide is a beat too and the animal steps on from an
+     * opening rest, never back. Null when today's rule holds: no lead-in, or a note has come before the animal's step.
      */
-    fun leadKept(stone: Int?, onFirstStep: Boolean, leadIn: Int): Float? = when {
+    fun leadKept(stone: Int?, noNoteBefore: Boolean, leadIn: Int): Float? = when {
         leadIn == 0 -> null
         stone != null -> (maxOf(stone - 1, 0) - leadIn) * BEAT_WIDTH
-        onFirstStep -> -BEAT_WIDTH
+        noNoteBefore -> -BEAT_WIDTH
         else -> null
     }
 

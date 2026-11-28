@@ -1597,6 +1597,74 @@ class FluteScreenTest {
         assertNear("a stone on", first + (StaffGeometry.BEAT_WIDTH * RunningStaffScale).dp, animalMiddle())
     }
 
+    /** Where the animal's middle stands from the row's left edge, [beats] beat's rooms after the first place. */
+    private fun assertTheAnimalIsAtPlace(what: String, tune: String, beats: Int) {
+        val row = compose.onNodeWithContentDescription(tune).getUnclippedBoundsInRoot()
+        val first = (StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X) * RunningStaffScale
+        assertNear(what, row.left + (first + beats * StaffGeometry.BEAT_WIDTH * RunningStaffScale).dp, animalMiddle())
+    }
+
+    /**
+     * A step chosen and let go before the run (a tap on a note to hear it) keeps the staff where it is while nothing is
+     * lit. On a stone nothing is lit either, and the staff must follow all the same (the final review of 2026-11-28: the
+     * staff stood at the tune's end through the count-in, the animal and its stones out of the row).
+     */
+    @Test
+    fun a_step_let_go_before_the_run_does_not_hold_the_staff_through_the_count_in() {
+        val tune = List(24) { note(60, HoldLength.QUARTER) }
+        fun onStoneOf(stone: Int?) = FluteUiState(
+            score = score(tune), listening = onBeat(0, countIn = stone != null),
+            beatPlace = Place(0, Duration.ZERO, stone = stone), beatLead = 4,
+        )
+        show(FluteUiState(score = score(tune)))
+        state.value = state.value.copy(selected = 2)
+        compose.waitForIdle()
+        state.value = state.value.copy(selected = null) // the same tap again lets it go
+        compose.waitForIdle()
+        state.value = onStoneOf(0)
+        assertTheAnimalIsAtPlace("the first stone", "Your tune, 24 notes", beats = 0)
+        state.value = onStoneOf(1)
+        assertTheAnimalIsAtPlace("the second stone", "Your tune, 24 notes", beats = 1)
+        state.value = onStoneOf(3)
+        assertTheAnimalIsAtPlace("the last stone, the row slid", "Your tune, 24 notes", beats = 1)
+        state.value = onStoneOf(null)
+        assertTheAnimalIsAtPlace("beat one", "Your tune, 24 notes", beats = 1)
+    }
+
+    /** The same with the step still chosen when Listen to me is tapped: the run lets it go as it begins. */
+    @Test
+    fun a_step_still_chosen_when_the_run_begins_does_not_hold_the_staff_either() {
+        val tune = List(24) { note(60, HoldLength.QUARTER) }
+        show(FluteUiState(score = score(tune), selected = 2))
+        compose.waitForIdle()
+        state.value = FluteUiState(
+            score = score(tune), listening = onBeat(0, countIn = true), beatPlace = Place(0, Duration.ZERO, stone = 0), beatLead = 4,
+        )
+        assertTheAnimalIsAtPlace("the first stone", "Your tune, 24 notes", beats = 0)
+        state.value = state.value.copy(beatPlace = Place(0, Duration.ZERO, stone = 2))
+        assertTheAnimalIsAtPlace("the third stone, the row slid", "Your tune, 24 notes", beats = 1)
+    }
+
+    /**
+     * A tune that opens with a rest: the stones stand in for a note until a note has been played, so on its first note
+     * the animal steps on from the rest and never back (the final review of 2026-11-28: it hopped back a place just as
+     * the child began to play).
+     */
+    @Test
+    fun a_tune_that_opens_with_a_rest_never_hops_the_animal_back_on_its_first_note() {
+        val tune = listOf(rest(HoldLength.QUARTER), note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
+        fun at(stone: Int?, index: Int = 0) = FluteUiState(
+            score = score(tune), listening = onBeat(1, countIn = stone != null),
+            beatPlace = Place(index, Duration.ZERO, stone = stone), beatLead = 4,
+        )
+        show(at(3))
+        assertTheAnimalIsAtPlace("the last stone", "Your tune, 2 notes", beats = 1)
+        state.value = at(null)
+        assertTheAnimalIsAtPlace("beat one, on the rest: it stays", "Your tune, 2 notes", beats = 1)
+        state.value = at(null, index = 1)
+        assertTheAnimalIsAtPlace("the first note: a step on", "Your tune, 2 notes", beats = 2)
+    }
+
     @Test
     fun stop_in_the_count_in_leaves_the_writing_staff_where_it_was() {
         show(FluteUiState(score = score(twoNotes)))
@@ -1668,11 +1736,15 @@ class FluteScreenTest {
     }
 
     @Test
-    fun dragged_back_after_the_count_in_the_lead_in_is_empty() {
-        show(onStone(null, index = 1))
+    fun dragged_back_after_the_count_in_the_lead_in_is_empty_and_the_next_note_brings_the_staff_back() {
+        show(onStone(null))
         compose.onNodeWithContentDescription("Your tune, 2 notes").performScrollToIndex(0)
         stones().assertCountEquals(0)
         compose.onNodeWithTag(WALKING_ANIMAL_TAG).assertExists()
+        state.value = onStone(null, index = 1)
+        val back = firstPillMiddle()
+        state.value = FluteUiState(score = score(twoNotes), playing = Playing(1))
+        assertNear("the next note brings the tune back to where Play has it", firstPillMiddle(), back)
     }
 
     private fun bell() = compose.onNodeWithContentDescription("Tick while you play")

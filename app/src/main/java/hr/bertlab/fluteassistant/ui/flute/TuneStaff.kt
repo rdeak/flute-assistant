@@ -465,14 +465,16 @@ private fun TuneMarks(
     val places = remember(lineMarks, itemStarts) { stepPlaces(lineMarks, itemStarts) }
     val beamPlaces = remember(tune, places, beams) { beamPlaces(beams, tune, places) }
     val stemTops = remember(beamPlaces) { stemTops(beamPlaces) }
-    // In a run's lead-in (since 2026-11-28) the stones count as notes for the rule below: while the animal is on a
-    // stone, or on the line's first step after one, the staff keeps the stone before it at its left, a place before the
-    // row's first mark, so nothing is lit and yet the staff follows.
-    val firstStep = remember(lineMarks) { lineMarks.indexOfFirst { it is LineMark.Step } }
-    val kept = StaffGeometry.leadKept(animal?.stone, onFirstStep = litIndex != null && lineMarks.indexOfStep(litIndex) == firstStep, leadIn)
     // The last note before the lit step (so the note just played stays in view with its mark and
     // the lit step comes second), else the lit step, else the staff's end (a bar line, once a bar is full).
-    val target = if (kept != null) 0 else StaffLine.anchor(lineMarks, tune, litIndex)
+    val anchor = StaffLine.anchor(lineMarks, tune, litIndex)
+    // In a run's lead-in (since 2026-11-28) the stones count as notes for that rule: while the animal is on a stone, or
+    // on a step with no note before it (the tune's first, and the note after a rest the tune opens with), the staff
+    // keeps the stone before it at its left, a place before the row's first mark, so nothing is lit and yet the staff
+    // follows, and the animal never hops back as the child begins to play.
+    val lit = lineMarks.indexOfStep(litIndex)
+    val kept = StaffGeometry.leadKept(animal?.stone, noNoteBefore = lit >= 0 && anchor == lit, leadIn)
+    val target = if (kept != null) 0 else anchor
     // What the staff keeps at its left, in dp at rest from the row's first mark: that mark's start, or the stone's room.
     val anchorStart = kept ?: starts[target]
     var rowWidth by remember { mutableFloatStateOf(0f) }
@@ -487,25 +489,32 @@ private fun TuneMarks(
     // past [target]'s start by the lead-in's room, less what is kept of it, and on by the follow. With no lead-in, the follow.
     val lead = StaffGeometry.leadRoom(leadIn)
     val scroll = (anchorStart - starts[target] + lead) * s + follow
+    // A running row's end room with a lead-in, which lets the row scroll the lead-in out whole. It depends on the row's
+    // measured width, which a staff made anew (a turn of the phone) learns a frame late: the scroll is asked for again
+    // when it changes, or a short tune's row would stand where it could not yet scroll to. Nothing without a lead-in.
+    val leadEnd = if (leadIn > 0) StaffGeometry.runEndRoom(leadIn, rowWidth, itemStarts.last(), s) else 0f
     // Keyed on the marks themselves, so a held note that grows (or splits at a bar line) stays in view. While a step is
     // chosen (since 2026-11-24) the staff stays where the child has it: the chosen step, and a key held on it, would
     // otherwise be the step it follows. Once it is let go, or erased, the staff stays there still, until the next key
     // writes at the end (the tune changes again) or something is lit (a key held, Play, Listen to me): the user, the
-    // same day, "keep where it is until the next key writes at the end".
+    // same day, "keep where it is until the next key writes at the end". Through a run's count-in nothing is lit and
+    // the animal is on a stone: the staff follows that too (the final review of 2026-11-28: a note tapped to hear it
+    // before Listen to me held the staff at the tune's end through the whole count-in).
+    val following = litIndex != null || kept != null
     val letGo = remember { LetGoPlace() }
-    LaunchedEffect(target, lineMarks, scroll, selectedIndex) {
+    LaunchedEffect(target, lineMarks, scroll, selectedIndex, leadEnd) {
         if (selectedIndex != null) {
             letGo.chosen = true
             return@LaunchedEffect
         }
         if (letGo.chosen) {
             letGo.chosen = false
-            if (litIndex == null) {
+            if (!following) {
                 letGo.tune = tune
                 return@LaunchedEffect
             }
         }
-        if (letGo.tune == tune && litIndex == null) return@LaunchedEffect
+        if (letGo.tune == tune && !following) return@LaunchedEffect
         letGo.tune = null
         listState.animateScrollToItem(target, with(density) { scroll.dp.roundToPx() })
     }
@@ -524,11 +533,7 @@ private fun TuneMarks(
             // A run's lead-in is room before the first mark, and its row has the end room to scroll that room out whole.
             contentPadding = PaddingValues(
                 start = ((StaffGeometry.notesStart(score.key) - StaffGeometry.notesClip(score.key) + lead) * s).dp,
-                end = if (leadIn > 0) {
-                    StaffGeometry.runEndRoom(leadIn, rowWidth, itemStarts.last(), s).dp
-                } else {
-                    (StaffGeometry.endPadding(running = animal != null) * s).dp
-                },
+                end = if (leadIn > 0) leadEnd.dp else (StaffGeometry.endPadding(running = animal != null) * s).dp,
             ),
         ) {
             items(lineMarks) { mark ->

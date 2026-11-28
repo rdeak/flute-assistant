@@ -393,6 +393,249 @@ class FluteViewModelTest {
         assertEquals(QUARTER, vm.current.tune[0].length)
     }
 
+    // ---- Play counts in as a run does (2026-11-28): the stones, and a tick for them with the bell on ----
+
+    /** A stored tune and a view model that has just been asked to play it: on the count-in's first stone. */
+    private fun TestScope.countingViewModel(vararg items: LineItem = arrayOf(q(60), q(62)), bell: Boolean = true): FluteViewModel {
+        storeTune(items.toList())
+        return viewModel().apply {
+            runCurrent()
+            if (!bell) setTick(false)
+            togglePlayback()
+            runCurrent()
+        }
+    }
+
+    /** [ms] of the test's time pass, and what was due at their end is done. */
+    private fun TestScope.after(ms: Long) {
+        advanceTimeBy(ms)
+        runCurrent()
+    }
+
+    @Test
+    fun `Play ticks its count-in, a stone a click, and then plays`() = runTest(dispatcher) {
+        val vm = countingViewModel()
+        assertEquals(
+            listOf(
+                FakeMetronomePlayer.Started(MetronomeConfig(120, TimeSignature.FOUR_FOUR), MetronomePlayer.Owner.RUN, audible = true, sounding = 4),
+            ),
+            player.started,
+        )
+        assertEquals("on the first stone from the tap", Playing(0, stone = 0), vm.current.playing)
+        assertEquals(4, vm.current.stones)
+        assertNull("no ring before beat one", vm.current.litIndex)
+        var pulse = vm.current.beatPulse
+        for (click in 0..3) {
+            tick(click)
+            assertEquals(Playing(0, stone = click), vm.current.playing)
+            assertEquals("a hop a click, as its event arrives", ++pulse, vm.current.beatPulse)
+            assertTrue("nothing sounds on a stone", tonePlayer.notesOn.isEmpty())
+        }
+        after(499)
+        assertTrue("the first note comes a click after the last tick, not before", tonePlayer.notesOn.isEmpty())
+        after(1)
+        assertEquals(listOf(on(60)), tonePlayer.notesOn)
+        assertEquals(Playing(0), vm.current.playing)
+        assertEquals(0, vm.current.litIndex)
+        val line = logger.events("flute.play").single()
+        assertEquals(4, line["countIn"])
+        assertEquals(true, line["tick"])
+    }
+
+    @Test
+    fun `the tick is stopped when its last tick has rung out, and Play goes on`() = runTest(dispatcher) {
+        val vm = countingViewModel()
+        repeat(3) { tick(it) }
+        tick(3, inMs = 40) // heard 40 ms on: the stop comes 300 ms after that
+        after(330)
+        assertEquals("the last tick still rings", 0, player.stopCount)
+        after(15)
+        assertEquals(1, player.stopCount)
+        assertTrue("Play's own stop of its tick is not the tick dying", vm.current.isPlaying)
+        assertEquals(Playing(0, stone = 3), vm.current.playing)
+        after(155)
+        assertEquals(listOf(on(60)), tonePlayer.notesOn)
+        assertTrue(logger.events("flute.stop").isEmpty())
+    }
+
+    /** The count-in with no tick: a stone a click by the clock from the tap, then the tune, at 120 a click every 500 ms. */
+    private fun TestScope.assertSilentCountIn(vm: FluteViewModel) {
+        assertEquals(Playing(0, stone = 0), vm.current.playing)
+        for (stone in 1..3) {
+            after(500)
+            assertEquals(Playing(0, stone = stone), vm.current.playing)
+        }
+        after(499)
+        assertTrue(tonePlayer.notesOn.isEmpty())
+        after(1)
+        assertEquals(listOf(on(60)), tonePlayer.notesOn)
+        assertEquals(Playing(0), vm.current.playing)
+    }
+
+    @Test
+    fun `with the bell off the count-in is silent, by the clock`() = runTest(dispatcher) {
+        val vm = countingViewModel(bell = false)
+        assertEquals("no session is asked for", 0, player.attempts)
+        assertSilentCountIn(vm)
+        assertEquals(false, logger.events("flute.play").single()["tick"])
+    }
+
+    @Test
+    fun `a tick the phone refuses gives a silent count-in and no word`() = runTest(dispatcher) {
+        player.refuseStart = true
+        val vm = countingViewModel()
+        assertEquals(1, player.attempts)
+        assertFalse("Play did what was asked: nothing to say", vm.current.soundBusy)
+        assertSilentCountIn(vm)
+    }
+
+    @Test
+    fun `a tick that dies in the count-in leaves the rest silent, and the tune plays`() = runTest(dispatcher) {
+        val vm = countingViewModel()
+        tick(0)
+        tick(1)
+        player.simulateEngineStop() // a call takes the sound
+        runCurrent()
+        assertTrue("Play never stops because of its tick", vm.current.isPlaying)
+        assertEquals(Playing(0, stone = 1), vm.current.playing)
+        after(500)
+        assertEquals(Playing(0, stone = 2), vm.current.playing)
+        after(500)
+        assertEquals(Playing(0, stone = 3), vm.current.playing)
+        after(500)
+        assertEquals(listOf(on(60)), tonePlayer.notesOn)
+        assertTrue(logger.events("flute.stop").isEmpty())
+    }
+
+    @Test
+    fun `a click that never comes is not waited for`() = runTest(dispatcher) {
+        val vm = countingViewModel()
+        tick(0)
+        tick(1)
+        after(749)
+        assertEquals("a click and a half is given to it", Playing(0, stone = 1), vm.current.playing)
+        after(1)
+        assertEquals(Playing(0, stone = 2), vm.current.playing)
+        after(500)
+        assertEquals("from there by the clock", Playing(0, stone = 3), vm.current.playing)
+        after(500)
+        assertEquals(listOf(on(60)), tonePlayer.notesOn)
+    }
+
+    @Test
+    fun `an eighth's pickup begins half a click after the last tick`() = runTest(dispatcher) {
+        store.scores[0] = score(n(67, 2), n(60, 4), n(62, 4), pickup = Duration.EIGHTH)
+        val vm = viewModel()
+        runCurrent()
+        vm.togglePlayback()
+        runCurrent()
+        assertEquals("a bar and the four clicks up to the pickup", 8, player.started.single().sounding)
+        assertEquals(8, vm.current.stones)
+        repeat(8) { tick(it) }
+        assertEquals(Playing(0, stone = 7), vm.current.playing)
+        after(249)
+        assertTrue(tonePlayer.notesOn.isEmpty())
+        after(1)
+        assertEquals(listOf(on(67)), tonePlayer.notesOn)
+    }
+
+    @Test
+    fun `Stop in the count-in silences the tick at once, and Play again starts afresh`() = runTest(dispatcher) {
+        val vm = countingViewModel()
+        tick(0)
+        tick(1)
+        val old = player.lastSession
+        vm.stopRun()
+        runCurrent()
+        assertEquals(1, player.stopCount)
+        assertFalse(vm.current.isPlaying)
+        assertEquals(0, vm.current.stones)
+        assertNull(vm.current.animalStone)
+        assertEquals("pill", logger.events("flute.stop").single()["reason"])
+        val pulse = vm.current.beatPulse
+        tick(2, session = old) // a click of the ended count-in, still in flight
+        after(2_000)
+        assertEquals("it moves nothing", pulse, vm.current.beatPulse)
+        assertNull(vm.current.playing)
+        assertTrue(tonePlayer.notesOn.isEmpty())
+        vm.togglePlayback()
+        runCurrent()
+        assertEquals(2, player.started.size)
+        assertEquals(Playing(0, stone = 0), vm.current.playing)
+        tick(1)
+        assertEquals("the new count-in has its own tick", Playing(0, stone = 1), vm.current.playing)
+    }
+
+    @Test
+    fun `a tune of one short note still stops its tick, and a stale stop stops no later session`() = runTest(dispatcher) {
+        val vm = countingViewModel(n(60, 1))
+        repeat(3) { tick(it) }
+        tick(3, inMs = 900) // heard late: its stop is due after the tune is over
+        after(700)
+        assertFalse("a sixteenth at 120 is long over", vm.current.isPlaying)
+        assertEquals(0, player.stopCount)
+        player.start(MetronomeConfig(), MetronomePlayer.Owner.METRONOME) // the metronome's tab, started meanwhile
+        assertEquals("that start ended Play's session", 1, player.stopCount)
+        after(2_000)
+        assertEquals("the stale stop stops nothing", 1, player.stopCount)
+        assertTrue(player.playing)
+    }
+
+    @Test
+    fun `a short tune's tick is stopped in its own time`() = runTest(dispatcher) {
+        val vm = countingViewModel(n(60, 1))
+        repeat(4) { tick(it) }
+        after(2_000)
+        assertFalse(vm.current.isPlaying)
+        assertEquals(1, player.stopCount)
+        assertNull(player.playback.value)
+    }
+
+    @Test
+    fun `with the bell on Play ends a metronome ticking on its tab, with it off it ticks on`() = runTest(dispatcher) {
+        storeTune(listOf(q(60), q(62)))
+        val vm = viewModel()
+        runCurrent()
+        player.start(MetronomeConfig(), MetronomePlayer.Owner.METRONOME)
+        vm.togglePlayback()
+        runCurrent()
+        assertEquals(MetronomePlayer.Owner.RUN, player.playback.value?.owner)
+        vm.stopRun()
+        runCurrent()
+        vm.setTick(false)
+        player.start(MetronomeConfig(), MetronomePlayer.Owner.METRONOME)
+        val attempts = player.attempts
+        vm.togglePlayback()
+        runCurrent()
+        assertEquals("no session of Play's", attempts, player.attempts)
+        assertEquals(MetronomePlayer.Owner.METRONOME, player.playback.value?.owner)
+    }
+
+    @Test
+    fun `a tune of rests counts in too, and plays its silence`() = runTest(dispatcher) {
+        val vm = countingViewModel(rest(HoldLength.QUARTER))
+        assertEquals(Playing(0, stone = 0), vm.current.playing)
+        repeat(4) { tick(it) }
+        after(500)
+        assertEquals("the rest's own time", Playing(0), vm.current.playing)
+        assertTrue(tonePlayer.notesOn.isEmpty())
+        after(500)
+        assertFalse(vm.current.isPlaying)
+        assertEquals(1, logger.events("flute.play_done").size)
+    }
+
+    @Test
+    fun `the speed panel stops Play's count-in and its tick`() = runTest(dispatcher) {
+        val vm = countingViewModel()
+        tick(0)
+        tick(1)
+        vm.openSpeed()
+        runCurrent()
+        assertFalse(vm.current.isPlaying)
+        assertEquals(1, player.stopCount)
+        assertEquals("speed", logger.events("flute.stop").single()["reason"])
+    }
+
     @Test
     fun `stop ends playback at once`() = runTest(dispatcher) {
         val vm = playingViewModel()

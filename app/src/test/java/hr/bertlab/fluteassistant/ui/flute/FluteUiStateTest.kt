@@ -303,10 +303,29 @@ class FluteUiStateTest {
     }
 
     @Test
-    fun `no stones off a run`() {
+    fun `no stones while the child writes`() {
         assertEquals(0, FluteUiState(score = score(lamb), beatLead = 4).stones)
-        assertEquals(0, FluteUiState(score = score(lamb), beatLead = 4, playing = Playing(0)).stones)
         assertNull(FluteUiState(score = score(lamb), beatPlace = Place(0, Duration.ZERO, stone = 1)).animalStone)
+    }
+
+    /** Play counts in as a run does (since 2026-11-28): through its lead-in it is on a stone, and nothing says "play". */
+    @Test
+    fun `playing on a stone rings nothing, lights no key and names the first note`() {
+        val onStone = FluteUiState(score = score(lamb), playing = Playing(0, stone = 2), beatLead = 4)
+        assertNull(onStone.litIndex)
+        assertNull(onStone.litLetter)
+        assertFalse("lamb opens with a rest: its key is not lit on a stone", onStone.restLit)
+        assertEquals(2, onStone.animalStone)
+        assertEquals(0, onStone.animalIndex)
+        assertEquals(4, onStone.stones)
+        assertEquals(71, onStone.promptMidi)
+        val landed = onStone.copy(playing = Playing(0))
+        assertEquals(0, landed.litIndex)
+        assertTrue(landed.restLit)
+        assertNull(landed.animalStone)
+        assertNull("the tune has begun", landed.promptMidi)
+        assertEquals("the room stays while Play is on", 4, landed.stones)
+        assertEquals("none once Play is over", 0, landed.copy(playing = null).stones)
     }
 
     @Test

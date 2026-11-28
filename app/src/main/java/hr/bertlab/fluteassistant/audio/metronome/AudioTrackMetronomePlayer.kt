@@ -111,7 +111,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
     }
 
     @Synchronized
-    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean): Long {
+    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean, sounding: Int): Long {
         thread?.let { running ->
             // The tab's start while the tab ticks applies the settings; anything else ends that session first.
             if (owner == MetronomePlayer.Owner.METRONOME && running.owner == MetronomePlayer.Owner.METRONOME) {
@@ -132,8 +132,9 @@ class AudioTrackMetronomePlayer @Inject constructor(
         logger.i(
             LogTags.METRONOME, "metronome.start",
             "session" to session, "bpm" to config.bpm, "signature" to config.timeSignature, "owner" to owner, "audible" to audible,
+            "sounding" to sounding.takeIf { it != Int.MAX_VALUE },
         )
-        thread = RenderThread(session, owner, audible).also { it.start() }
+        thread = RenderThread(session, owner, audible, sounding).also { it.start() }
         _playback.value = PlaybackState(session, config, owner)
         return session
     }
@@ -207,7 +208,12 @@ class AudioTrackMetronomePlayer @Inject constructor(
         noisyReceiverRegistered = true
     }
 
-    private inner class RenderThread(val sessionId: Long, val owner: MetronomePlayer.Owner, private val audible: Boolean) : Thread("MetronomeAudio-$sessionId") {
+    private inner class RenderThread(
+        val sessionId: Long,
+        val owner: MetronomePlayer.Owner,
+        private val audible: Boolean,
+        private val sounding: Int,
+    ) : Thread("MetronomeAudio-$sessionId") {
 
         @Volatile
         var running = true
@@ -230,7 +236,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
                     "blockFrames" to stream.blockFrames, "bufferFrames" to stream.bufferFrames,
                 )
 
-                val renderer = MetronomeRenderer(stream.sampleRate, audible) // synthesises its clicks now, not on the first beat
+                val renderer = MetronomeRenderer(stream.sampleRate, audible, sounding) // synthesises its clicks now, not on the first beat
                 val timestamp = AudioTimestamp()
 
                 track.play()

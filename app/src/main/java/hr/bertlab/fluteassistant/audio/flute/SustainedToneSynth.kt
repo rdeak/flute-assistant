@@ -9,7 +9,8 @@ import kotlin.math.sin
 
 /**
  * The flute's voice ([FluteSamples], a real flute since 2026-11-28) for a note that does not know its length in
- * advance: [noteOn] plays the note's recording from its start, its own attack, and round its loop while it is held;
+ * advance: [noteOn] plays the note's recording from its start (the note's body behind a 45 ms rise and on a breath,
+ * where the tool cut it) and round its loop while it is held;
  * [noteOff] fades it out over [RELEASE_MS]; a [noteOn] while a note sounds fades the old note down over
  * [RETRIGGER_MS] before the new one starts, so nothing clicks; [glide] moves a sounding note to another pitch with no
  * fade and no new attack (a joined note in Play, since 2026-11-16): the same recording plays on at the new pitch (a
@@ -98,7 +99,7 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
         voice.start(samples.noteFor(frequencyHz), frequencyHz, sampleRate, atLoop = false)
         glideLeft = 0
         gain = amplitude
-        level = 1.0 // the recording brings its own attack, from silence
+        level = 1.0 // the recording brings its own rise, from silence
         stage = Stage.SUSTAIN
     }
 

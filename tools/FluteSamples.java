@@ -28,10 +28,24 @@ import java.util.TreeMap;
  * Usage (JDK 11+), from the repository root, with the four files in a folder of their own:
  *   java tools/FluteSamples.java <folder with the AIFFs> app/src/main/assets/flute
  *
- * For each note c1 to c4 (MIDI 60 to 96) it cuts the note from its run (from 10 ms before it speaks, faded in over
- * 5 ms; the faint breath before a note is left out), picks a loop in the steady part about half a second long whose last 50 ms are crossfaded into the
- * 50 ms before its start (so the jump back is seamless and a key can be held for as long as the child likes), and
- * keeps the recording up to the loop's end: the note's own release is not kept, the app fades a note out itself.
+ * For each note c1 to c4 (MIDI 60 to 96) it finds the note in its run, picks a loop in the steady part about half a
+ * second long whose last 50 ms are crossfaded into the 50 ms before its start (so the jump back is seamless and a key
+ * can be held for as long as the child likes), and keeps the recording from where the note has become itself up to
+ * the loop's end: the note's own release is not kept, the app fades a note out itself.
+ *
+ * Where a note has become itself (its "body", since 2026-11-28): the first moment from which, for 80 ms, its level
+ * stays within 1.5 dB of the loop's and its overtones within 2 dB of the loop's, at the latest 45 ms before the loop.
+ * The note is cut there and brought in over a 45 ms rise, as a tongued note comes (measured on a flutist's staccatos:
+ * from 12 dB under to its level in some 30 ms). The recording's own start is left out: the flutist began every note
+ * softly (the first octave was still 3 dB under its level after 100 ms and its overtones 8 dB weaker over the first
+ * 60 ms, a1 took half a second), so every key and every note of a tune began as a quiet, dull "hoo", and the user
+ * heard the voice as "not crisp". A first cut rose in 20 ms with nothing under it, and a quick tap was a struck
+ * note, a piano's.
+ *
+ * Under its start a note has the flutist's own breath: the air blown before that very note in the run (90 ms of it,
+ * from 150 ms before the tone begins), lifted to 22 dB under the note's level, where the noise of a tongued note
+ * stands in its first 30 ms, held there for 30 ms and gone by 90. Nothing in a note is from anywhere but its own
+ * recording.
  * The pitch the flutist played (14 cents flat to 36 sharp) is measured over the loop to a hundredth of a cent and
  * written down, never corrected here: the app plays each note at the rate that lands it on its exact pitch, so the
  * recording is resampled once only. Each note is written at full scale (a peak of 0.99) with the gain that brings
@@ -43,8 +57,19 @@ import java.util.TreeMap;
 public class FluteSamples {
     static final int RATE = 44_100;
     static final int LOWEST = 60, HIGHEST = 96;
-    static final double MIN_LOOP_S = 0.45, MAX_LOOP_S = 0.65, CROSSFADE_S = 0.05, PREROLL_S = 0.010, FADE_IN_S = 0.005;
+    static final double MIN_LOOP_S = 0.45, MAX_LOOP_S = 0.65, CROSSFADE_S = 0.05, PREROLL_S = 0.010;
     static final double ONSET_DB = 12;
+
+    /** A note's body: how far under the loop its level and its overtones may be, and how long it rises when it starts. */
+    static final double BODY_LEVEL_DB = 1.5, BODY_OVERTONES_DB = 2.0;
+    static final int RISE_MS = 45;
+
+    /**
+     * The breath under a note's start: where it is taken from (ms before the tone begins), how far under the note's
+     * level it stands, and its shape (in, held, gone), in ms.
+     */
+    static final int BREATH_FROM_MS = 150, BREATH_IN_MS = 3, BREATH_HELD_MS = 30, BREATH_GONE_MS = 90;
+    static final double BREATH_DB = 22;
 
     record Note(int midi, double[] x, int on, int off, double noise) {}
 
@@ -117,13 +142,12 @@ public class FluteSamples {
         int hop = RATE / 100, xf = (int) (CROSSFADE_S * RATE);
         double level = median(x, n.on + RATE * 4 / 10, n.off - RATE * 4 / 10, hop);
 
-        // Where it speaks: the first millisecond within ONSET_DB of the note's level, searched from 300 ms before the
-        // run's threshold. The faint breath before it (40 to 35 dB down, up to a quarter of a second) is left out, and
-        // so is the start of a slow swell (the low notes took up to 130 ms from 20 dB down to 6 dB down): a key must
-        // sound when it is pressed, and a quick tap is a sixteenth. The cut is 10 ms earlier, faded in over 5 ms.
+        // Where its tone begins: the first millisecond within ONSET_DB of the note's level, searched from 300 ms before
+        // the run's threshold (the faint breath before it, 40 to 35 dB down for up to a quarter of a second, is not
+        // the note), and 10 ms before that. The loop and the note's body are looked for from here.
         int ms = RATE / 1000, onset = Math.max(0, n.on - 300 * ms);
         while (rms(x, onset, ms) < level * Math.pow(10, -ONSET_DB / 20)) onset += ms;
-        int start = Math.max(0, onset - (int) (PREROLL_S * RATE));
+        int begins = Math.max(0, onset - (int) (PREROLL_S * RATE));
 
         // The attack is over when 10 ms reach 80 % of the level; the crossfade's source must lie after it.
         int attackEnd = onset;
@@ -145,14 +169,33 @@ public class FluteSamples {
         if (ls < 0) throw new IllegalStateException("no loop for " + n.midi);
         double pitch = pitchOver(x, ls, le, yinMedian(x, ls, le));
 
-        double[] note = Arrays.copyOfRange(x, start, le);
-        int loopStart = ls - start, loopEnd = le - start;
+        double[] whole = Arrays.copyOfRange(x, begins, le);
+        int loopStart = ls - begins, loopEnd = le - begins;
         for (int i = 0; i < xf; i++) {
             double w = (double) i / xf;
-            note[loopEnd - xf + i] = (1 - w) * note[loopEnd - xf + i] + w * note[loopStart - xf + i];
+            whole[loopEnd - xf + i] = (1 - w) * whole[loopEnd - xf + i] + w * whole[loopStart - xf + i];
         }
-        int fade = (int) (FADE_IN_S * RATE);
-        for (int i = 0; i < fade; i++) note[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / fade);
+
+        // The note starts at its body, the middle of its rise on the body's first moment: a key must sound when it is
+        // pressed, at its level and in its colour, and a quick tap is a sixteenth.
+        int body = bodyStart(whole, loopStart, loopEnd, pitch);
+        int rise = RISE_MS * ms, cut = Math.max(0, body * ms - rise / 2);
+        double[] note = Arrays.copyOfRange(whole, cut, whole.length);
+        loopStart -= cut;
+        loopEnd -= cut;
+        for (int i = 0; i < rise; i++) note[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / rise);
+
+        // Its breath, from the run: the air before this very note, under the note's start.
+        int air = begins - BREATH_FROM_MS * ms;
+        if (air < 0) throw new IllegalStateException("no breath before " + n.midi);
+        double lift = rms(note, loopStart, loopEnd - loopStart) * Math.pow(10, -BREATH_DB / 20) / rms(x, air, BREATH_HELD_MS * ms);
+        for (int i = 0; i < BREATH_GONE_MS * ms; i++) {
+            double t = (double) i / ms;
+            double shape = t < BREATH_IN_MS ? t / BREATH_IN_MS
+                : t < BREATH_HELD_MS ? 1
+                : 0.5 + 0.5 * Math.cos(Math.PI * (t - BREATH_HELD_MS) / (BREATH_GONE_MS - BREATH_HELD_MS));
+            note[i] += x[air + i] * lift * shape;
+        }
         double peak = 0;
         for (double v : note) peak = Math.max(peak, Math.abs(v));
         double scale = 0.99 / peak;
@@ -162,14 +205,68 @@ public class FluteSamples {
 
         writeWav(new File(out, n.midi + ".wav"), note);
         double played = 1200 * Math.log(pitch / (440 * Math.pow(2, (n.midi - 69) / 12.0))) / Math.log(2);
-        // How soon it speaks: the first 10 ms within 6 dB of the loop's level (keys need it short; the test holds 80 ms).
+        // How soon it speaks: the first 10 ms within 3 dB of the loop's level (keys need it short; the test holds 50 ms).
         int speaks = 0;
-        while (rms(note, speaks, hop) < loopRms / 2) speaks += ms;
+        while (rms(note, speaks, hop) < loopRms * Math.sqrt(0.5)) speaks += ms;
         String report = String.format(Locale.ROOT,
-            "%d: %.3f Hz (%+.1f c), speaks in %d ms, attack %d ms, loop %d..%d (%d ms), match %.3f (shape %.3f), gain %.2f, SNR %.0f dB, %d KB",
-            n.midi, pitch, played, (speaks + hop) / ms, (attackEnd - onset) / ms, loopStart, loopEnd, (loopEnd - loopStart) / ms, best,
-            shape(x, ls - xf, le - xf, xf), gain, 20 * Math.log10(level / n.noise), note.length * 2 / 1024);
+            "%d: %.3f Hz (%+.1f c), body %d ms into the note, speaks in %d ms (its own attack took %d ms), breath lifted %.0f dB, loop %d..%d (%d ms), match %.3f (shape %.3f), gain %.2f, peak %.2f of a sine as loud, SNR %.0f dB, %d KB",
+            n.midi, pitch, played, body, (speaks + hop) / ms, (attackEnd - onset) / ms, 20 * Math.log10(lift), loopStart, loopEnd, (loopEnd - loopStart) / ms, best,
+            shape(x, ls - xf, le - xf, xf), gain, 0.99 * gain, 20 * Math.log10(level / n.noise), note.length * 2 / 1024);
         return String.format(Locale.ROOT, "%d %.4f %.5f %d %d", n.midi, pitch, gain, loopStart, loopEnd) + "|" + report;
+    }
+
+    /**
+     * Where [note] has become itself, in ms from its start: the first moment, looked for every 5 ms, from which for
+     * 80 ms every 10 ms of it is within BODY_LEVEL_DB of the loop's level and every 40 ms of it has its overtones
+     * within BODY_OVERTONES_DB of the loop's; 45 ms before the loop when there is no such moment (a note that swells
+     * all the way to its loop, a1).
+     */
+    static int bodyStart(double[] note, int loopStart, int loopEnd, double pitch) {
+        int ms = RATE / 1000, last = loopStart / ms - 45;
+        double held = rms(note, loopStart, loopEnd - loopStart);
+        double heldOvertones = overtones(note, loopStart, loopEnd - loopStart, pitch);
+        boolean[] loud = new boolean[last + 80];
+        for (int t = 0; t < loud.length; t++) loud[t] = rms(note, t * ms, 10 * ms) >= held * Math.pow(10, -BODY_LEVEL_DB / 20);
+        boolean[] bright = new boolean[last / 5 + 9];
+        for (int j = 0; j < bright.length; j++) bright[j] = overtones(note, 5 * j * ms, 40 * ms, pitch) >= heldOvertones - BODY_OVERTONES_DB;
+        for (int t = 0; t < last; t += 5) {
+            boolean there = true;
+            for (int u = t; u < t + 80 && there; u++) there = loud[u];
+            for (int j = t / 5; j < t / 5 + 9 && there; j++) there = bright[j];
+            if (there) return t;
+        }
+        return last;
+    }
+
+    /**
+     * The overtones' power against the fundamental's over [n] samples from [from], in dB: the second to the eighth
+     * partial of [hz] against the first, each partial the power of the Hann-windowed stretch's spectrum, read every
+     * quarter of a bin, within 3 % of the partial (within 2.5 bins where that is more: a short stretch).
+     */
+    static double overtones(double[] x, int from, int n, double hz) {
+        double[] w = new double[n];
+        for (int i = 0; i < n; i++) w[i] = x[from + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)));
+        double step = RATE / (4.0 * n), around = Math.max(0.03 * hz, 2.5 * RATE / n);
+        double fundamental = 0, over = 0;
+        for (int k = 1; k <= 8 && k * hz < RATE / 2.0 - 500; k++) {
+            double partial = 0;
+            for (int bin = (int) Math.floor((k * hz - around) / step) + 1; bin * step < k * hz + around; bin++) {
+                partial += power(w, 2 * Math.PI * bin / (4.0 * n));
+            }
+            if (k == 1) fundamental = partial; else over += partial;
+        }
+        return 10 * Math.log10(over / fundamental);
+    }
+
+    /** The power of [w] at [omega] radians a sample (Goertzel). */
+    static double power(double[] w, double omega) {
+        double c = 2 * Math.cos(omega), s1 = 0, s2 = 0;
+        for (double v : w) {
+            double s = v + c * s1 - s2;
+            s2 = s1;
+            s1 = s;
+        }
+        return s1 * s1 + s2 * s2 - c * s1 * s2;
     }
 
     static double shape(double[] x, int a, int b, int n) {

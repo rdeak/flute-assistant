@@ -142,7 +142,9 @@ tab's CLAUDE.md; these rules hold on all of them:
   (`ui/DESIGN.md`), the tuner's picture cards (`ui/tuner/CLAUDE.md`), the flute's ⌒ and ♯♭ keys, its octave pills
   and choosing a step to change (`ui/flute/CLAUDE.md`: never hide the octave figure, work the octave out for the
   child or move the notes over rows; both were withdrawn), the bell in the flute's speed panel that turns Listen to me's
-  tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), the
+  tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), the stepping stones of
+  Listen to me's count-in (2026-11-28, `ui/flute/CLAUDE.md`: a stone a tick before the tune, a breath's face on the last
+  one, no number, and nothing that says "play" before beat one), the
   Fingers tab (`ui/fingers/CLAUDE.md`), and Hold, the notes tab's third game (2026-11-28, `ui/notes/CLAUDE.md`: a
   balloon that grows while the child holds one note on her flute for a full bar at 60 and then pops, her own idea at
   her first test; it listens, only while its balloon is on screen; a dropped balloon never pops, and loudness is never

@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
  * The flute's keys and Play ([SustainedToneSynth]), the tuner's note and the notes game's notes ([hr.bertlab.fluteassistant.audio.tuner.ReferenceToneSynth])
  * all play from here, so the app has one flute.
  *
- * A note is read the first time it is asked for and kept (37 notes, 3.3 MB); [loadAll] reads them all at once, off
+ * A note is read the first time it is asked for and kept (37 notes, 2.6 MB); [loadAll] reads them all at once, off
  * the render thread's clock. Thread-safe. Pure Kotlin: [open] opens a file of the folder by its name (the app's
  * assets on a phone, `src/main/assets/flute` in a test) and throws [IOException] when it cannot.
  */
@@ -105,8 +105,11 @@ class FluteSamples(private val open: (String) -> InputStream) {
 
 /**
  * One recorded note: [pcm] at [sampleRate], where the flutist's [pitchHz] sounds; [scale] turns a sample into the
- * loudness of a sine peaking at 1. It plays from its start, and from [loopEnd] goes back to [loopStart] for as long as
- * it is held: the recording's last 50 ms were crossfaded into the 50 ms before [loopStart], so the jump is seamless.
+ * loudness of a sine peaking at 1. It plays from its start, where the tool cut it: the note at its level and in its
+ * colour behind a 45 ms rise, on the breath the flutist blew before that very note, as a tongued note comes (the
+ * flutist's own soft start is left out since 2026-11-28, it made the voice "not crisp"; a 20 ms rise with no breath
+ * made a quick tap a struck note, a piano's). From [loopEnd] it goes back to [loopStart] for as long as it is held:
+ * the recording's last 50 ms were crossfaded into the 50 ms before [loopStart], so the jump is seamless.
  */
 class FluteNote(
     val midi: Int,

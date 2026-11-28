@@ -18,7 +18,7 @@ import kotlin.math.abs
  * Pure Kotlin: the Android-specific [AudioTrackMetronomePlayer] only moves blocks into an
  * AudioTrack and turns the returned [ClickEvent]s into UI events.
  */
-class MetronomeRenderer(sampleRate: Int, private val audible: Boolean = true) {
+class MetronomeRenderer(sampleRate: Int, private val audible: Boolean = true, private val sounding: Int = Int.MAX_VALUE) {
 
     private class Voice(val samples: FloatArray, val gain: Float, val startFrame: Long) {
         var cursor = 0
@@ -33,6 +33,9 @@ class MetronomeRenderer(sampleRate: Int, private val audible: Boolean = true) {
     private val voices = ArrayList<Voice>(8)
     private var framePosition = 0L
     private var lastConfig: MetronomeConfig? = null
+
+    /** The clicks materialised so far: only the first [sounding] of a session get a voice. */
+    private var clicks = 0
 
     /**
      * Fills all of [out] with the next block of audio. The audio thread calls this for every block and
@@ -57,7 +60,10 @@ class MetronomeRenderer(sampleRate: Int, private val audible: Boolean = true) {
         while (scheduler.nextFrame < blockEnd) {
             val click = scheduler.next(config)
             if (click.frame >= blockStart) {
-                voices += Voice(samplesFor(click.strength), gainFor(click.strength), click.frame)
+                // Told how many clicks sound (Play's count-in, since 2026-11-28), the later ones are scheduled and
+                // reported as always and get no voice: a click already sounding rings out whole, and no stop from
+                // outside has to fall between two clicks.
+                if (clicks++ < sounding) voices += Voice(samplesFor(click.strength), gainFor(click.strength), click.frame)
                 started = (started ?: ArrayList(2)).also { it += click }
             }
         }

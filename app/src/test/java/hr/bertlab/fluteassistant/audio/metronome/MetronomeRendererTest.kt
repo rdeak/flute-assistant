@@ -92,4 +92,36 @@ class MetronomeRendererTest {
         }
         assertEquals(heard.map { it.frame }, events.map { it.frame })
     }
+
+    /** Renders 2.5 s at 120 (clicks 0 to 4, one every 50 blocks) and says, block by block, whether anything is heard. */
+    private fun heardByBlock(renderer: MetronomeRenderer): Pair<List<ClickEvent>, List<Boolean>> {
+        val config = MetronomeConfig(bpm = 120)
+        val buffer = FloatArray(block)
+        val events = mutableListOf<ClickEvent>()
+        val loud = mutableListOf<Boolean>()
+        repeat(250) {
+            events += renderer.render(buffer, config)
+            loud += buffer.any { it != 0f }
+        }
+        return events to loud
+    }
+
+    @Test
+    fun `told that two clicks sound, it sounds two and reports every click`() {
+        // Play's count-in (since 2026-11-28): its ticks sound, the click on beat one and those after it do not.
+        val (events, loud) = heardByBlock(MetronomeRenderer(sampleRate, sounding = 2))
+        assertEquals("every click is reported", listOf(0L, 24_000L, 48_000L, 72_000L, 96_000L), events.map { it.frame })
+        assertTrue("the first click sounds", loud[0])
+        assertTrue("the second click sounds, from its start", loud[50])
+        assertTrue("and rings out past its first block", loud[51])
+        assertTrue("nothing is heard from the third click on", loud.drop(100).none { it })
+    }
+
+    @Test
+    fun `with nothing said every click sounds`() {
+        val (_, loud) = heardByBlock(MetronomeRenderer(sampleRate))
+        assertTrue(loud[100])
+        assertTrue(loud[150])
+        assertTrue(loud[200])
+    }
 }
