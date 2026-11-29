@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Color
  * mean the same thing everywhere (yellow = chosen, green = go, coral = stop, one colour per
  * note letter). Wallpaper-based dynamic colour is deliberately not used so the app looks the
  * same on every child's phone. Text on a bright fill is always [InkOnFill], in both themes.
+ * The flute's staff alone draws a note in a stronger shade of its letter's colour, one set by
+ * day and one at night ([NoteInkOnLight], [NoteInkOnDark]; since 2026-11-28).
  */
 
 // Bright fills, the same in both themes.
@@ -48,6 +50,36 @@ val NoteLetterColors = listOf(
     Color(0xFFF7A1C4), // B (H in Croatian)
 )
 
+/**
+ * A note on the flute's staff in the light theme (since 2026-11-28, spec `2026-11-28-flute-notes-own-colour-design.md`):
+ * a stronger shade of each letter's colour, C to B as [NoteLetterColors] is, with the hue kept, which reads 3.5 to 1 on
+ * the day's white card and 4.3 to 1 beside the staff's lines (the letters' own reach only 1.4 to 2.8 on white). A note
+ * on that staff is this one colour with no edge; [NoteLetterColors] stays the colour everywhere else.
+ */
+val NoteInkOnLight = listOf(
+    Color(0xFFED5356), // C
+    Color(0xFFDC6702), // D, a little to red, apart from E
+    Color(0xFFAE8106), // E, to gold: no yellow reads on white
+    Color(0xFF169E27), // F
+    Color(0xFF00998F), // G
+    Color(0xFF9A77D2), // A
+    Color(0xFFD95E97), // B (H in Croatian)
+)
+
+/**
+ * As [NoteInkOnLight], at night: each reads 5 to 1 on the night's card (`#23284A`) and 2.6 to 1 beside the staff's lines,
+ * which are near white there (the letters' own are lost against them: 1.3 to 2.6).
+ */
+val NoteInkOnDark = listOf(
+    Color(0xFFFF6768), // C
+    Color(0xFFF57404), // D
+    Color(0xFFC39104), // E
+    Color(0xFF33B03C), // F
+    Color(0xFF0DACA1), // G
+    Color(0xFFAB88E4), // A
+    Color(0xFFEC6FA8), // B (H in Croatian)
+)
+
 /** Everything that changes between light and dark; read it through [FluteTheme.colors]. */
 @Immutable
 data class FluteColors(
@@ -69,6 +101,8 @@ data class FluteColors(
     val staffSpace: Color,
     /** The metronome ring's five speed bands, slowest first. */
     val tempoBands: List<Color>,
+    /** A note on the flute's staff, one colour a letter, C to B ([NoteInkOnLight], [NoteInkOnDark]). */
+    val noteInk: List<Color>,
 )
 
 val LightFluteColors = FluteColors(
@@ -88,6 +122,7 @@ val LightFluteColors = FluteColors(
         Color(0xFFFFC690),
         Color(0xFFFFA0A0),
     ),
+    noteInk = NoteInkOnLight,
 )
 
 val DarkFluteColors = FluteColors(
@@ -107,4 +142,5 @@ val DarkFluteColors = FluteColors(
         Color(0xFFC9854A),
         Color(0xFFC25C5C),
     ),
+    noteInk = NoteInkOnDark,
 )

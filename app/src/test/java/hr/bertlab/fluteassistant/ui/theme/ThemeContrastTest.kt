@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import hr.bertlab.fluteassistant.ui.common.NEIGHBOUR_ALPHA
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.max
@@ -33,6 +34,32 @@ class ThemeContrastTest {
 
     private fun assertContrast(what: String, ratio: Float, least: Float) {
         assertTrue("$what is $ratio:1, needs $least:1", ratio >= least)
+    }
+
+    @Test
+    fun `a note on the flute's staff reads on its card and beside the staff's lines in both themes`() {
+        // A hundredth of slack: the weakest are 3.501 by day and 5.002 at night.
+        val least = mapOf("light" to 3.49f, "dark" to 4.99f)
+        for (theme in themes) {
+            val notes = theme.colors.noteInk
+            assertEquals("${theme.name}: one colour a letter", 7, notes.toSet().size)
+            notes.forEachIndexed { letter, colour ->
+                assertContrast("${theme.name} letter $letter on the card", contrast(colour, theme.colors.card), least.getValue(theme.name))
+                assertContrast("${theme.name} letter $letter beside the lines", contrast(colour, theme.colors.text), 2.5f)
+            }
+        }
+    }
+
+    @Test
+    fun `the staff's note colours are the ones the user picked`() {
+        assertEquals(
+            listOf(0xFFED5356, 0xFFDC6702, 0xFFAE8106, 0xFF169E27, 0xFF00998F, 0xFF9A77D2, 0xFFD95E97).map { Color(it) },
+            LightFluteColors.noteInk,
+        )
+        assertEquals(
+            listOf(0xFFFF6768, 0xFFF57404, 0xFFC39104, 0xFF33B03C, 0xFF0DACA1, 0xFFAB88E4, 0xFFEC6FA8).map { Color(it) },
+            DarkFluteColors.noteInk,
+        )
     }
 
     @Test

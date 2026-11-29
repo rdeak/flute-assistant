@@ -97,6 +97,7 @@ import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.FLASH_DURATION_MS
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -202,18 +203,21 @@ internal inline fun DrawScope.atStaff(scale: Float, room: Float, crossinline blo
  */
 internal data class StaffInk(
     /**
-     * Everything on the staff but the heads' colour (since 2026-11-24, the user's pick A2): the lines, the clef, stems,
-     * flags, dots, rests, signs, the breath comma, open heads, ledger and bar lines, ties and slurs: the text colour.
+     * The staff's own ink, the text colour: the lines, the clef, the time and key signatures, bar and ledger lines, rests
+     * and their dots, the breath comma, slurs and the waiting arc. No part of a note takes it (since 2026-11-28).
      */
     val line: Color,
-    /** Round a filled head, like everything outlined. */
-    val outline: Color,
+    /** A note's colour, one a letter, C to B (`FluteColors.noteInk`): every part of a note is drawn in it ([note]). */
+    val notes: List<Color>,
     /**
      * The music font's paint (`rememberMusicPaint`), made once per screen. A Paint is not a stable type: the steps skip
      * only because `TuneStaff` remembers this ink and hands the same instance down until the theme changes.
      */
     val symbols: Paint,
-)
+) {
+    /** The colour all of [midi]'s note is drawn in: its letter's shade, the letter `noteColor` goes by. */
+    fun note(midi: Int): Color = notes[NoteSpelling.letterOf(midi)]
+}
 
 /**
  * The child's tune written on a five-line staff, as the canvas drew it on 2026-11-02 and the user
@@ -284,7 +288,7 @@ fun TuneStaff(
     // Remembered: a Paint is not a stable type, so the steps skip only while they are handed this same ink (the final
     // review, 2026-11-24: rebuilt on every recomposition, every step redrew on each hop of the walking animal).
     val symbols = rememberMusicPaint()
-    val ink = remember(colors.text, colors.outline, symbols) { StaffInk(line = colors.text, outline = colors.outline, symbols = symbols) }
+    val ink = remember(colors.text, colors.noteInk, symbols) { StaffInk(line = colors.text, notes = colors.noteInk, symbols = symbols) }
     val measurer = rememberTextMeasurer()
     Box(
         modifier = modifier
@@ -1015,7 +1019,7 @@ private fun BarLineMark(ink: StaffInk) {
 /**
  * A breath: no time, only a little room for the breath mark in the top space and the breathing face over the staff; no
  * name. With [onTap] (the writing staff, since 2026-11-24) it can be chosen like a step, and the [chosen] one has the
- * lit steps' yellow disc behind its face.
+ * lit steps' yellow ring round its face (since 2026-11-28; a disc behind it before).
  */
 @Composable
 private fun BreathMark(ink: StaffInk, measurer: TextMeasurer, chosen: Boolean = false, onTap: (() -> Unit)? = null) {
@@ -1041,7 +1045,7 @@ private fun BreathMark(ink: StaffInk, measurer: TextMeasurer, chosen: Boolean = 
             .drawBehind {
                 atStaff(s, room) {
                     val x = BREATH_SLOT / 2
-                    if (chosen) drawCircle(Sun, StaffGeometry.LIT_RADIUS, Offset(x, BREATH_FACE_Y))
+                    if (chosen) drawLitRing(Offset(x, BREATH_FACE_Y), StaffGeometry.LIT_RADIUS)
                     // The font's comma, at the size and place of the one drawn before 2026-11-24: its foot on the top line's 9.75.
                     drawMusicSymbol(
                         ink.symbols, MusicSymbols.BREATH, x, TOP_LINE_Y + 9.75f,

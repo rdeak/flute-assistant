@@ -71,8 +71,12 @@ object MusicSymbols {
     const val FLAG_SIXTEENTH_RISE = 0.008f
     const val FLAG_SIXTEENTH_DROP = 3.252f
 
-    /** The half and the whole rest's block: its width. */
+    /** The half and the whole rest's block: its width, and its reach over and under its line (Bravura's boxes). */
     const val REST_BLOCK_WIDTH = 1.132f
+    const val REST_WHOLE_RISE = 0.036f
+    const val REST_WHOLE_DROP = 0.54f
+    const val REST_HALF_RISE = 0.568f
+    const val REST_HALF_DROP = 0.008f
 
     /** The quarter rest's reach over and under the middle line. */
     const val REST_QUARTER_RISE = 1.492f
@@ -100,15 +104,11 @@ object MusicSymbols {
     const val BREATH_RISE = 1.004f
 
     /**
-     * What fills an open head's hollow with the letter's colour, its radii in staff spaces: an oval midway in the ring where
-     * the ring is thinnest, measured on the font's outline. The whole note's hollow is round; the half note's is a slot,
-     * so its oval is turned [HALF_HOLLOW_TURN] degrees on the screen (rising to the right).
+     * What fills the whole note's hollow with the letter's colour on the Fingers tab's staff, its radii in staff spaces: a
+     * round oval midway in the ring where the ring is thinnest, measured on the font's outline.
      */
     const val WHOLE_HOLLOW_RX = 0.70f
     const val WHOLE_HOLLOW_RY = 0.46f
-    const val HALF_HOLLOW_RX = 0.59f
-    const val HALF_HOLLOW_RY = 0.31f
-    const val HALF_HOLLOW_TURN = -31.5f
 
     /** A SMuFL em: four line gaps of [gap]. */
     fun em(gap: Float): Float = 4 * gap
@@ -129,8 +129,8 @@ fun rememberMusicPaint(): Paint {
 /**
  * Draws [symbol] (one of [MusicSymbols]) in [color] at text size [em], its baseline on [baseline] and [x] where [align]
  * says, on the native canvas, so the draw scope's own scale applies (a staff drawn in dp draws its symbols in dp). With
- * [edge], the symbol's outline is stroked [edgeWidth] wide in that colour after the fill: a yellow head keeps its edge
- * on the yellow lit disc. Leaves [paint] filling.
+ * [edge], the symbol's outline is stroked [edgeWidth] wide in that colour after the fill: the notes game's heads, whose
+ * edge keeps a yellow head in sight. Leaves [paint] filling.
  */
 fun DrawScope.drawMusicSymbol(
     paint: Paint,

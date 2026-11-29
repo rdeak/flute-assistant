@@ -280,7 +280,7 @@ internal object StaffGeometry {
      */
     fun animalY(scale: Float): Float {
         val half = ANIMAL_SIZE * scale / 2
-        val headTop = (yOf(C3_PLACE) - HEAD_RY - 0.25f - HEAD_EDGE) * scale // a quarter dp of air over the edge
+        val headTop = (yOf(C3_PLACE) - HEAD_RY - 0.25f - HEAD_AIR) * scale // the head's tilt adds 0.25 to its half height
         return if (ANIMAL_Y + half - headTop <= ANIMAL_COVER) ANIMAL_Y else half + HOP
     }
 
@@ -528,10 +528,10 @@ internal object StaffGeometry {
      * How much of its yellow a lit head keeps on a running staff, 0 to 1, with its middle at [headX] in a step whose
      * start has [slid] out past the start of the row's first place (both in dp at rest): all of it while the middle is
      * in the first place or after, less as it slides on, none half a beat's room out, where the head itself has just
-     * gone under the row's edge. The yellow is wider than the head ([LIT_RADIUS]): left whole, 5 dp of it stood at the
-     * row's edge beside the time figures for a beat, on the third beat of every long note (the emulator's pictures of
-     * 2026-11-28). At none the lit head is not drawn either (`drawStep`): a whole note's head is a dp wider than the
-     * row's cut allows.
+     * gone under the row's edge. The yellow, the ring (a disc until later on 2026-11-28), is wider than the head
+     * ([LIT_RADIUS]): left whole, 5 dp of the disc stood at the row's edge beside the time figures for a beat, on the third
+     * beat of every long note (the emulator's pictures of 2026-11-28). At none the lit head is not drawn either
+     * (`drawStep`): a whole note's head is a dp wider than the row's cut allows.
      */
     fun litShare(headX: Float, slid: Float): Float = ((headX - slid) / HEAD_X + 1f).coerceIn(0f, 1f)
 
@@ -614,17 +614,22 @@ internal object StaffGeometry {
     /**
      * A head's half sizes, the music font's at its share (since 2026-11-24): a black or half head 19.1 x 16.2 dp at
      * [HEAD_SHARE], the size of the tilted oval drawn before, so the animal, the slurs, the ties, the rings and the ledger
-     * lines keep their numbers; a whole head at [WHOLE_SHARE], today's width. A filled head is the letter's colour with a
-     * thin [HEAD_EDGE] in the outline colour, which keeps a yellow e on white, or on the yellow ring of the lit note, in
-     * sight; an open head is ink, its hollow in the letter's colour (`StaffDrawing`).
+     * lines keep their numbers; a whole head at [WHOLE_SHARE], today's width. Every head, filled or open, is the font's
+     * symbol in its note's colour with nothing round it and nothing in an open one's hollow (since 2026-11-28,
+     * `StaffDrawing`).
      */
     const val HEAD_RX = MusicSymbols.NOTE_WIDTH * LINE_GAP * HEAD_SHARE / 2
     const val HEAD_RY = MusicSymbols.NOTE_HALF_HEIGHT * LINE_GAP * HEAD_SHARE
-    const val HEAD_EDGE = 1.25f
     const val WHOLE_RX = MusicSymbols.WHOLE_WIDTH * LINE_GAP * WHOLE_SHARE / 2
     const val WHOLE_RY = MusicSymbols.NOTE_HALF_HEIGHT * LINE_GAP * WHOLE_SHARE
 
-    /** The stem, always up on the right of the head, in the staff's ink (the note's colour until 2026-11-24): from inside the head to [STEM_REACH] above its centre. */
+    /**
+     * The air the rules keep round a head, over its half sizes: the width of the ink edge a filled head had until
+     * 2026-11-28, kept when the edge went, so the animal's line and the other numbers tuned with it stand.
+     */
+    const val HEAD_AIR = 1.25f
+
+    /** The stem, always up on the right of the head, in its note's colour (since 2026-11-28; the staff's ink before): from inside the head to [STEM_REACH] above its centre. */
     const val STEM_WIDTH = 2f
     const val STEM_X = HEAD_RX - STEM_WIDTH / 2
     const val STEM_START = 1f
@@ -699,18 +704,28 @@ internal object StaffGeometry {
     const val DOTTED_ROOM = HEAD_X + DOT_X + DOT_RADIUS + 2.5f
 
     /**
-     * Where a lit or chosen rest's disc ([REST_LIT_RADIUS]) is centred: on the middle line, but a sixteenth rest's on the
-     * rest itself, which hangs lower (the final review of 2026-11-25: at night its foot fell off the disc into the dark).
+     * Where a lit or chosen rest's ring ([REST_LIT_RADIUS]) is centred: on the middle line, but a sixteenth rest's on the
+     * rest itself, which hangs lower (the final review of 2026-11-25, when the yellow was a disc: at night the rest's foot
+     * fell off it into the dark), and a whole rest's on its block, which hangs from the line above (the final review of
+     * 2026-11-28: the ring ran across the block, and at night white on yellow was lost). A half rest's block, sitting on
+     * the middle line, stands inside a ring there.
      */
-    fun restLitY(length: NoteValue): Float =
-        if (length == NoteValue.SIXTEENTH) {
+    fun restLitY(length: NoteValue): Float = when (length) {
+        NoteValue.SIXTEENTH ->
             MIDDLE_LINE_Y + (MusicSymbols.REST_SIXTEENTH_DROP - MusicSymbols.REST_SIXTEENTH_RISE) / 2 * LINE_GAP * REST_SHARE
-        } else {
-            MIDDLE_LINE_Y
-        }
+        NoteValue.WHOLE ->
+            MIDDLE_LINE_Y - LINE_GAP + (MusicSymbols.REST_WHOLE_DROP - MusicSymbols.REST_WHOLE_RISE) / 2 * LINE_GAP * REST_BLOCK_SHARE
+        else -> MIDDLE_LINE_Y
+    }
 
-    /** The yellow behind the lit note's head, and behind a lit rest. */
-    const val LIT_RADIUS = 15f
+    /**
+     * The yellow ring round the playing or chosen step, [LIT_RING_WIDTH] wide (since 2026-11-28; a yellow disc before):
+     * its outer edge this far from a head's centre, a chosen breath's face too, and [REST_LIT_RADIUS] from a rest's. The
+     * ring holds a black or half head with 2 dp of card between them and a whole one with 1, and ends short of the next
+     * step.
+     */
+    const val LIT_RADIUS = 16f
+    const val LIT_RING_WIDTH = 4f
     const val REST_LIT_RADIUS = 16.5f
 
     /** The soft band behind the step still growing under a finger: its notes on the staff and its names under it. */
@@ -817,7 +832,7 @@ internal object StaffGeometry {
      */
     fun noteExtent(position: Int): ClosedFloatingPointRange<Float> {
         val y = yOf(position)
-        val ring = maxOf(LIT_RADIUS, WHOLE_RY + HEAD_EDGE)
+        val ring = LIT_RADIUS
         val stem = STEM_REACH + STEM_WIDTH / 2
         val ledgers = StaffNotes.ledgerLinesFor(position).map(::yOf)
         return minOf(y - maxOf(ring, stem), ledgers.minOrNull() ?: y)..maxOf(y + maxOf(ring, TIE_LOW), ledgers.maxOrNull() ?: y)

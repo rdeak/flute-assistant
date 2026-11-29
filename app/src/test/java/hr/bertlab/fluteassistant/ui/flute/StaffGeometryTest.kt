@@ -25,6 +25,8 @@ import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 class StaffGeometryTest {
@@ -80,7 +82,7 @@ class StaffGeometryTest {
         assertTrue(StaffGeometry.ANIMAL_Y - half - 8f >= 0f)
         assertTrue(StaffGeometry.ANIMAL_Y + half <= StaffGeometry.TOP_LINE_Y * s)
         // Every head is under it, but the top edge of the highest note's, c³'s, by a few dp (the head's tilt adds a quarter dp to its height).
-        val headTop = { position: Int -> (StaffGeometry.yOf(position) - StaffGeometry.HEAD_RY - 0.25f - StaffGeometry.HEAD_EDGE) * s }
+        val headTop = { position: Int -> (StaffGeometry.yOf(position) - StaffGeometry.HEAD_RY - 0.25f - StaffGeometry.HEAD_AIR) * s }
         for (position in 0 until StaffNotes.ALL.size - 1) {
             assertTrue("position $position", headTop(position) >= StaffGeometry.ANIMAL_Y + half)
         }
@@ -356,7 +358,7 @@ class StaffGeometryTest {
 
     @Test
     fun `space grows with the length, 29 per beat, and heads never touch`() {
-        val head = StaffGeometry.WHOLE_RX * 2 + StaffGeometry.HEAD_EDGE * 2 // the widest head, a whole note
+        val head = StaffGeometry.WHOLE_RX * 2 + StaffGeometry.HEAD_AIR * 2 // the widest head, a whole note
         assertTrue(NoteValue.entries.all { StaffGeometry.slotWidth(it) > head })
         // Two 4/4 bars of quarters fit the canvas's 334 dp staff.
         val twoBars = 2 * (4 * StaffGeometry.slotWidth(NoteValue.QUARTER) + StaffGeometry.BAR_SLOT)
@@ -638,7 +640,7 @@ class StaffGeometryTest {
     fun `the running animal covers at most four dp of the top note's head at every scale, and its hop stays in the box`() {
         assertEquals("as before over a tune up to c3", StaffGeometry.ANIMAL_Y, StaffGeometry.animalY(RunningStaffScale))
         // Every scale a running staff takes, upright or on its side. The highest note of a box with its room stands where c³ does.
-        val topNote = StaffGeometry.yOf(14) - StaffGeometry.HEAD_RY - 0.25f - StaffGeometry.HEAD_EDGE
+        val topNote = StaffGeometry.yOf(14) - StaffGeometry.HEAD_RY - 0.25f - StaffGeometry.HEAD_AIR
         var step = 0
         while (0.9f + step * 0.01f <= RunningStaffScale + 0.001f) {
             val s = 0.9f + step * 0.01f
@@ -740,7 +742,7 @@ class StaffGeometryTest {
      */
     @Test
     fun `an eighth's flag keeps clear of the next step`() {
-        val nextHead = StaffGeometry.BEAT_WIDTH - StaffGeometry.HEAD_RX - StaffGeometry.HEAD_EDGE / 2
+        val nextHead = StaffGeometry.BEAT_WIDTH - StaffGeometry.HEAD_RX - StaffGeometry.HEAD_AIR / 2
         assertTrue("to the next head: ${nextHead - StaffGeometry.FLAG_RIGHT}", StaffGeometry.FLAG_RIGHT + 2.5f <= nextHead)
         signHalfWidths().forEach { half ->
             val nextSign = StaffGeometry.BEAT_WIDTH + StaffGeometry.ACCIDENTAL_ROOM - StaffGeometry.SIGN_X - half
@@ -910,9 +912,59 @@ class StaffGeometryTest {
         assertEquals(listOf(stemX(at, 5) - StaffGeometry.BEAM_HOOK to stemX(at, 5) + half), tail.seconds)
     }
 
+    // ---- A beam in its notes' colours (2026-11-28): cut into bands, one a note ----
+
+    @Test
+    fun `a beam is each note's own from midway to the stem before it to midway to the stem after`() {
+        val half = StaffGeometry.STEM_WIDTH / 2
+        // c¹ d¹ e¹ f¹ as sixteenths: both beams cut at the same three places.
+        val (beam, places) = beamOver(listOf(note(60, HoldLength.SIXTEENTH), note(62, HoldLength.SIXTEENTH), note(64, HoldLength.SIXTEENTH), note(65, HoldLength.SIXTEENTH)))
+        val cuts = listOf(beam.left) + (0..2).map { (stemX(places, it) + stemX(places, it + 1)) / 2 } + beam.right
+        val expected = listOf(false, true).flatMap { second -> (0..3).map { BeamBand(it, cuts[it], cuts[it + 1], second) } }
+        assertEquals(expected.toSet(), beamBands(beam).toSet())
+        assertEquals(stemX(places, 0) - half, beam.left, 0.001f)
+    }
+
+    @Test
+    fun `notes on one letter side by side under a beam are one band`() {
+        // e¹ e¹: one band the beam's whole length, so no hairline shows between two shapes of one colour.
+        val (same, _) = beamOver(listOf(note(64, HoldLength.EIGHTH), note(64, HoldLength.EIGHTH)))
+        assertEquals(listOf(BeamBand(2, same.left, same.right, second = false)), beamBands(same))
+        // f¹ and f♯¹ are both written on F.
+        val (signed, _) = beamOver(listOf(note(65, HoldLength.EIGHTH), note(66, HoldLength.EIGHTH)))
+        assertEquals(listOf(BeamBand(3, signed.left, signed.right, second = false)), beamBands(signed))
+    }
+
+    @Test
+    fun `a hook is all its one note's, past the place the beam above it changes colour`() {
+        val half = StaffGeometry.STEM_WIDTH / 2
+        // A sixteenth and a dotted eighth: c¹'s hook runs a head's width on, further than midway to d¹'s stem.
+        val (snap, places) = beamOver(listOf(note(60, HoldLength.SIXTEENTH), note(62, HoldLength.QUARTER)))
+        val hook = beamBands(snap).single { it.second }
+        assertEquals(BeamBand(0, stemX(places, 0) - half, stemX(places, 0) + StaffGeometry.BEAM_HOOK, second = true), hook)
+        assertEquals(listOf(0), snap.hooks)
+    }
+
+    // ---- The ring round the playing or chosen step (2026-11-28), where a yellow disc was ----
+
+    @Test
+    fun `the ring round a playing step holds its head and keeps clear of the next step`() {
+        assertEquals(4f, StaffGeometry.LIT_RING_WIDTH)
+        assertEquals(16f, StaffGeometry.LIT_RADIUS)
+        val inner = StaffGeometry.LIT_RADIUS - StaffGeometry.LIT_RING_WIDTH
+        // Card shows between a head and its ring: 2 dp round a black or half head, 1 round a whole one.
+        assertTrue(StaffGeometry.HEAD_RX + 2f <= inner)
+        assertTrue(StaffGeometry.WHOLE_RX + 1f <= inner)
+        // A chosen breath's face stands inside it.
+        assertTrue(StaffGeometry.BREATH_FACE_SIZE / 2 <= inner)
+        // The next step a beat on: 3 dp to its head, and not into its sign.
+        assertTrue(StaffGeometry.LIT_RADIUS + 3f <= StaffGeometry.BEAT_WIDTH - StaffGeometry.HEAD_RX)
+        assertTrue(StaffGeometry.LIT_RADIUS <= StaffGeometry.BEAT_WIDTH + StaffGeometry.ACCIDENTAL_ROOM - StaffGeometry.SIGN_X - StaffGeometry.SIGN_HALF_WIDTH)
+    }
+
     @Test
     fun `a sixteenth's flags keep clear of the next step and nothing it draws reaches over the room above the staff`() {
-        val nextHead = StaffGeometry.BEAT_WIDTH - StaffGeometry.HEAD_RX - StaffGeometry.HEAD_EDGE / 2
+        val nextHead = StaffGeometry.BEAT_WIDTH - StaffGeometry.HEAD_RX - StaffGeometry.HEAD_AIR / 2
         assertTrue("to the next head: ${nextHead - StaffGeometry.FLAG_SIXTEENTH_RIGHT}", StaffGeometry.FLAG_SIXTEENTH_RIGHT + 2f <= nextHead)
         // The flags hang from the stem's top, as the eighth's; the second beam hangs under the first, so the room above
         // the staff (noteExtent, OVERFLOW_TOP) is the eighth's.
@@ -930,8 +982,8 @@ class StaffGeometryTest {
         for (length in NoteValue.entries.filter { it.dotted }) {
             val slot = StaffGeometry.slotWidth(length)
             val barLine = slot + StaffGeometry.BAR_SLOT / 2 - StaffGeometry.BAR_LINE_WIDTH / 2
-            val blackHead = slot + StaffGeometry.HEAD_X - StaffGeometry.HEAD_RX - StaffGeometry.HEAD_EDGE / 2
-            val wholeHead = slot + StaffGeometry.HEAD_X - StaffGeometry.WHOLE_RX - StaffGeometry.HEAD_EDGE / 2
+            val blackHead = slot + StaffGeometry.HEAD_X - StaffGeometry.HEAD_RX - StaffGeometry.HEAD_AIR / 2
+            val wholeHead = slot + StaffGeometry.HEAD_X - StaffGeometry.WHOLE_RX - StaffGeometry.HEAD_AIR / 2
             for ((what, left) in listOf("a bar line" to barLine, "a head" to blackHead, "a whole head" to wholeHead)) {
                 assertTrue("$length's dot to $what: ${left - dotRight}", left - dotRight >= 1f)
             }
@@ -962,15 +1014,39 @@ class StaffGeometryTest {
         assertEquals("nothing held, nothing followed", null, heldX(null, tune, lineMarks, starts))
     }
 
-    /** A lit or chosen sixteenth rest hangs low: its disc is centred on it, so its foot stays on the yellow at night too. */
+    /**
+     * The whole rest hangs from the line over the middle one: its ring is centred on its block, so the block, as the half
+     * rest's, stands wholly inside the ring (the final review of 2026-11-28: at night the white block lay on the yellow).
+     */
     @Test
-    fun `a lit sixteenth rest stays inside its disc`() {
+    fun `a lit whole rest's block stands inside its ring, and a half rest's too`() {
+        val share = StaffGeometry.LINE_GAP * StaffGeometry.REST_BLOCK_SHARE
+        val half = MusicSymbols.REST_BLOCK_WIDTH * share / 2
+        val inner = StaffGeometry.REST_LIT_RADIUS - StaffGeometry.LIT_RING_WIDTH
+        val hangs = StaffGeometry.MIDDLE_LINE_Y - StaffGeometry.LINE_GAP
+        val blocks = listOf(
+            Triple(NoteValue.WHOLE, hangs - MusicSymbols.REST_WHOLE_RISE * share, hangs + MusicSymbols.REST_WHOLE_DROP * share),
+            Triple(NoteValue.HALF, StaffGeometry.MIDDLE_LINE_Y - MusicSymbols.REST_HALF_RISE * share, StaffGeometry.MIDDLE_LINE_Y + MusicSymbols.REST_HALF_DROP * share),
+        )
+        for ((length, top, bottom) in blocks) {
+            val centre = StaffGeometry.restLitY(length)
+            val reach = hypot(half, max(centre - top, bottom - centre))
+            assertTrue("$length's block reaches $reach from its ring's middle, past $inner", reach <= inner)
+        }
+    }
+
+    /**
+     * A lit or chosen sixteenth rest hangs low: its ring is centred on it, so neither end reaches past the ring's outer
+     * edge (its tips cross the ring, as the quarter rest's do).
+     */
+    @Test
+    fun `a lit sixteenth rest reaches no further than its ring`() {
         val share = StaffGeometry.LINE_GAP * StaffGeometry.REST_SHARE
         val top = StaffGeometry.MIDDLE_LINE_Y - MusicSymbols.REST_SIXTEENTH_RISE * share
         val bottom = StaffGeometry.MIDDLE_LINE_Y + MusicSymbols.REST_SIXTEENTH_DROP * share
         val centre = StaffGeometry.restLitY(NoteValue.SIXTEENTH)
         assertTrue("top ${centre - top}", centre - top <= StaffGeometry.REST_LIT_RADIUS)
         assertTrue("foot ${bottom - centre}", bottom - centre <= StaffGeometry.REST_LIT_RADIUS)
-        assertEquals("the others' discs stay on the middle line", StaffGeometry.MIDDLE_LINE_Y, StaffGeometry.restLitY(NoteValue.QUARTER))
+        assertEquals("the others' rings stay on the middle line", StaffGeometry.MIDDLE_LINE_Y, StaffGeometry.restLitY(NoteValue.QUARTER))
     }
 }
