@@ -2308,15 +2308,11 @@ class FluteScreenTest {
     }
 
     /**
-     * What a note on the flute's staff must not show (since 2026-11-30, the user's "like paper"): a letter's own colour
-     * or its stronger shade of 2026-11-28, by day and at night. The shades left the theme that day, so they stand here.
-     * E's own colour is `Sun`, the yellow of the ring and of a held step's band: never point this at a box that holds
-     * a lit ring or a held band.
+     * What a note that is not current must not show on the flute's staff (since 2026-11-30, the user's "like paper"): a
+     * letter's own colour or the current note's stronger shade, by day and at night. E's own colour is `Sun`, the yellow
+     * of the ring and of a held step's band: never point this at a box that holds a lit ring or a held band.
      */
-    private val lettersColours = NoteLetterColors + listOf(
-        0xFFED5356, 0xFFDC6702, 0xFFAE8106, 0xFF169E27, 0xFF00998F, 0xFF9A77D2, 0xFFD95E97,
-        0xFFFF6768, 0xFFF57404, 0xFFC39104, 0xFF33B03C, 0xFF0DACA1, 0xFFAB88E4, 0xFFEC6FA8,
-    ).map { Color(it) }
+    private val lettersColours = NoteLetterColors + LightFluteColors.litNote + DarkFluteColors.litNote
 
     private fun assertNoLettersColour(what: String, pixels: List<Color>) =
         assertTrue("$what has no letter's colour", pixels.none { pixel -> lettersColours.any { pixel.isNear(it) } })
@@ -2673,6 +2669,9 @@ class FluteScreenTest {
         val c1 = StaffGeometry.yOf(StaffNotes.positionOf(60)) + room - 4f
         val g1 = StaffGeometry.yOf(StaffNotes.positionOf(67)) + room - 4f
         assertTrue("c¹'s head is C's shade", row.countNear(LightFluteColors.litNote[0], first - 5f, first + 5f, c1) > 0)
+        // Its ledger line stays ink: read it between the head (to 9.6 dp) and the ring (from 12 dp), on the line itself.
+        val ledger = StaffGeometry.yOf(StaffNotes.positionOf(60)) + room
+        assertTrue("c¹'s ledger line is the staff's ink", row.at(first - 10.8f, ledger).isNear(LightFluteColors.text))
         assertTrue("g¹'s head is the staff's ink", row.at(first + StaffGeometry.BEAT_WIDTH, g1).isNear(LightFluteColors.text))
         val (c, g) = first + StaffGeometry.STEM_X to first + StaffGeometry.BEAT_WIDTH + StaffGeometry.STEM_X
         val gTop = StaffGeometry.yOf(StaffNotes.positionOf(67)) - StaffGeometry.STEM_REACH + room
@@ -2682,6 +2681,21 @@ class FluteScreenTest {
         assertTrue("the beam right of c¹'s stem is ink", beamAt(c + 4f).near(LightFluteColors.text))
         assertTrue("midway", beamAt((c + g) / 2).near(LightFluteColors.text))
         assertTrue("left of g¹'s stem", beamAt(g - 4f).near(LightFluteColors.text))
+    }
+
+    /**
+     * A note still growing under its key is current too (`litIndex` falls back to `heldIndex`): its head is its shade over
+     * the held step's yellow band. The other tests make a note current by choosing it; this one by holding its key.
+     */
+    @Test
+    fun a_held_note_is_its_colour_too() {
+        needsDevice()
+        show(FluteUiState(score = score(listOf(note(69, HoldLength.QUARTER))), held = Held(69, index = 0)))
+        val row = tuneRow()
+        val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
+        // a¹ stands in a space: its middle at 120 dp. The head is drawn over the band.
+        val y = StaffGeometry.yOf(StaffNotes.positionOf(69)) + roomOf(row)
+        assertTrue("the held a¹ is A's shade", row.at(first, y).near(LightFluteColors.litNote[5]))
     }
 
     /** The colour goes with the ring: when the choice moves on, the note left is the staff's ink again at once. */

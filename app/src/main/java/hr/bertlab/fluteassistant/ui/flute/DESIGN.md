@@ -182,7 +182,7 @@ and since 2026-11-30 wholly in the staff's ink, like paper (spec `2026-11-30-flu
 hollow, a stem, an eighth's flag, the dotted eighth's, the dotted quarter's and the dotted half's dot (moved up off a line), the beams, the ties, a
 note's own ♯ ♭ ♮ and the rests are all the theme's text colour, the font's own shapes with no letter's colour and no edge; no
 letter in a head (the line under it names the note); no stem for a whole note; a rest over its grey 💤 pill. A letter's colour
-is its name's: the pill under the note, the heard bubbles, the keys. The look changed four times in a month, each time at the
+is its name's: the pill under the note, the heard bubbles, the keys. The look changed five times in a month, each time at the
 user's word. On 2026-11-02: "same colour as the note name, shape by the rules" (tilted ovals, the stem, flag, dot and tie in
 the note's colour, the rests in `mutedText`). On 2026-11-24, the user's pick A2: ink as a book prints it with the letter's
 colour only in the heads, inside a thin ink edge so a yellow e¹ stayed visible. On 2026-11-28, "drop black color completly":

@@ -109,7 +109,7 @@ internal fun DrawScope.drawLitRing(centre: Offset, outer: Float, alpha: Float = 
 
 /**
  * One note at [position] in the music font's symbols (since 2026-11-24, spec `2026-11-24-flute-staff-music-symbols-design.md`),
- * all of it in the staff's ink as a book prints it, the font's own shapes with no letter's colour and no edge (since
+ * all of it in [color]: the staff's ink as a book prints it, the font's own shapes with no edge (since
  * 2026-11-30, the user's "like paper"; spec `2026-11-30-flute-notes-like-paper-design.md`, which took back the notes'
  * own colours of 2026-11-28, as those had taken back 2026-11-24's coloured heads inside an ink edge): a stem up on the
  * right (none for a whole note) and an eighth's flag (a dotted eighth's too) or a sixteenth's two (since 2026-11-25); a

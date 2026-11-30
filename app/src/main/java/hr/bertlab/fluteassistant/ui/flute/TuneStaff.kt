@@ -198,8 +198,9 @@ internal inline fun DrawScope.atStaff(scale: Float, room: Float, crossinline blo
 }
 
 /**
- * The staff's ink, the current note's colours and the music font's paint, as the staff's drawing takes them. A data class, so a staff recomposed with the same theme hands every
- * step an equal ink and the steps that did not change skip: the walking animal recomposes the staff on each hop.
+ * The staff's ink, the current note's colours and the music font's paint, as the staff's drawing takes them. The
+ * walking animal recomposes the staff on each hop, and the steps that did not change skip because `TuneStaff` remembers
+ * one instance of this and hands that same one down until the theme changes (a [Paint] is not a stable type).
  */
 internal data class StaffInk(
     /**
@@ -237,7 +238,8 @@ internal data class StaffInk(
  * and the [score]'s time signature (the metronome's, which the view model keeps it in) stand at the left while the
  * steps scroll past after them, as the score writes them ([StaffLine.of], since 2026-11-26). Every symbol is the music font's
  * (since 2026-11-24, `ui/common/MusicSymbols`), in the staff's ink as a book prints it, a note too (since
- * 2026-11-30, the user's "like paper"): each note at its true height, a filled head from a sixteenth to a
+ * 2026-11-30, the user's "like paper"), but for the note in the yellow ring, in its letter's stronger shade
+ * ([StaffInk.litNote], the same evening): each note at its true height, a filled head from a sixteenth to a
  * dotted quarter, an open head with the card in its hollow from a
  * half note up, a stem up on its right, ledger lines where it needs them, a flag on an eighth (two on a sixteenth)
  * alone in its beat group and a beam over the pieces shorter than a quarter that share one, a second beam or a hook
