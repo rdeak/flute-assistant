@@ -1,8 +1,9 @@
 # Flute Assistant website
 
-The app's website, **https://flute-assistant.bertlab.hr**: a landing page, the tune library and the
-privacy policy, in English (`/`, `/tunes/`, `/privacy/`) and Croatian (`/hr/`, `/hr/tunes/`, `/hr/privacy/`). Its one job is to get a family who
-searched for a metronome, a tuner or the flute for beginners to install the app from Google Play.
+The app's website, **https://flute-assistant.bertlab.hr**: a landing page, the practice guide, the tune library and the
+privacy policy, in English (`/`, `/guide/`, `/tunes/`, `/privacy/`) and Croatian (`/hr/`, `/hr/guide/`, `/hr/tunes/`, `/hr/privacy/`). Its one job is to get a family who
+searched for a metronome, a tuner or the flute for beginners to install the app from Google Play; the guide tells the
+parent or the teacher who wants to know more what the child will practise with it.
 
 Static [Astro](https://astro.build) site, built by `.github/workflows/site.yml` and served by GitHub
 Pages. No analytics, no cookies, nothing loaded from another company (the Nunito font is served from
@@ -34,9 +35,55 @@ Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 2
 | Screenshots, icon, feature graphic | `../docs/release/play-listing/`, read as they are: a release that renews the store screenshots renews the site |
 | Google Play badges | `src/assets/badges/` (Google's official artwork, unchanged) |
 | The font's licence, published beside it | `public/Nunito-OFL.txt` (a copy of `../docs/licenses/Nunito-OFL.txt`) |
-| Pages | `src/pages/[...lang]/index.astro`, `src/pages/[...lang]/tunes/index.astro`, `src/pages/[...lang]/privacy/index.astro` |
+| Pages | `src/pages/[...lang]/index.astro`, `src/pages/[...lang]/guide/index.astro`, `src/pages/[...lang]/tunes/index.astro`, `src/pages/[...lang]/privacy/index.astro` |
+| The practice guide's words, structure and own pictures | `src/i18n/guide/<lang>.ts`, `src/data/guide.ts`, `src/assets/guide/<lang>/` (see "The practice guide") |
 | The tunes and their entries | `public/musicxml/*.musicxml`, `src/data/tunes.ts` (see "The tune library") |
+| Every page's header (logo, the links to the guide and the tune library, Play button, language menu) | `src/components/Header.astro`: the links sit in the sticky row from 900 px and in a row of their own after it, which scrolls away, below that; the sticky row stays 70 px on every page, which the tune library's letters (`--abc-top`) and the guide's jump targets count on |
 | The look | `src/styles/global.css` (the app's colours from `ui/theme/Color.kt`, day and night) |
+
+## The practice guide
+
+`/guide/` (since 2026-11-30) tells a parent or a flute teacher how each view of the app helps a child practise: a
+chapter per tab, a card per view, fourteen cards. A card is its picture and four parts, always in this order: what
+your child does, why it works this way, how to use it, what it practises (one to three of nine skills). The
+structure is language-free (`src/data/guide.ts`: the chapters, each card's skills and picture, the routine at the top
+of the page); the words are per language (`src/i18n/guide/<lang>.ts`, written to adults; Croatian uses the app's own
+words for everything the app names). `test/guide.test.ts` holds that every card has its words in both languages and
+its picture in both, and the grown-ups' corner too.
+
+After the chapters comes **the grown-ups' corner** (`#grown-ups`, since 2026-11-30, the user's ask after not finding how
+to open the credits or load a MusicXML file): the credits, behind a long press on the robot, with the app's two ways to
+the web, 🌍 Tune library and 📂 Open a tune file. It is a section of its own, with a pill after the chapters' pills,
+and not a fifteenth card: a grown-up uses it and it practises nothing, so its one card has its own three parts (what's
+in it, why it's hidden, how to use it) and no skills (`corner` in `src/i18n/guide/<lang>.ts`, `cornerShot` in
+`src/data/guide.ts`). Its facts come from `app/.../ui/CLAUDE.md` (the credits) and `data/musicxml/CLAUDE.md` ("Which
+senders work": a file manager may not offer the app, the credits' 📂 is the way in).
+
+- **A view that changes takes its card and its picture with it.** The guide describes the app as its pictures show
+  it, the same rule as the landing page's five features. After a change to a tab, read its chapter beside the app.
+- **Reasons come from the app's own design record** (its `CLAUDE.md` and `DESIGN.md` files: what a teacher asked for,
+  what the tests with a child showed, what was left out on purpose). Nobody is named, and a skill is what a view
+  practises, never a result promised. A reason is told as what it gives the child, not as the app's history ("two
+  earlier versions were tried", "was considered and turned down", "at first the tuner said": rewritten on 2026-11-30).
+- The landing page's five features each link to their chapter (`features.more`), and so do the teachers' band, the
+  header and the footer. Each chapter ends with a link back to the chapter pills at the top (`#chapters`).
+- Spacing: every block has the sections' own space above and below; the intro starts as high as the other pages'
+  first block, and the closing card gets its space back when it follows a chapter's band. The intro and the cards
+  share one column (`.guide-col`), so they start at one left edge.
+
+### The guide's pictures
+
+Five cards show the Play listing's screenshots (`cardShot` in `src/data/guide.ts` says which). The other nine, and the
+grown-ups' corner, have their own, in `src/assets/guide/<lang>/`, sized and padded as the phone shots are:
+
+- `tools/play-screenshots.sh guide` takes the six a tap or a long press reaches (the credits, Play, the speed panel,
+  the shelf with a library tune waiting, Hear, the note picker), with the emulator up and a debug APK built;
+  `tools/play-screenshots.sh guide credits` takes the credits alone.
+- `tools/guide-shots/draw.sh` draws the four that need a flute's sound, which the emulator has none of (Listen to
+  me's signs, the tuner hearing a note, the guide to tuning, Hold's balloon): `GuideShots.kt` beside it hosts the
+  app's own frame and tab in a state a child's playing gives, and the script takes the phone's screenshot. It copies
+  the class into the app's androidTest for its run and removes it again. They are the app's own drawing of a real
+  state, never a mock-up: change a state there only to one the app can be in.
 
 ## The tune library
 
@@ -94,10 +141,10 @@ The pages need no change.
   Play Console points at `/privacy/` and the old app versions are gone.
 - **Only true facts in the structured data and FAQ.** No rating, review or download count until
   there are real ones. The words describe the app as the screenshots show it: after
-  `tools/play-screenshots.sh` (and its `tablet` run) renews them, read the five features in
-  `src/i18n/*.ts` against the new shots.
+  `tools/play-screenshots.sh` (and its `tablet` and `guide` runs) renews them, read the five features in
+  `src/i18n/*.ts` and the guide's cards (`src/i18n/guide/*.ts`) against the new shots.
 - **The Play links carry their tags.** `playUrl()` adds `utm_source=website` and
-  `utm_campaign=<lang>-<placement>` (header, hero, cta, qr, and llms for `/llms.txt`), both as
+  `utm_campaign=<lang>-<placement>` (header, hero, cta, qr, guide for the badge under the practice guide, and llms for `/llms.txt`), both as
   parameters and inside `referrer`. The Play Console shows them under Grow users > Store performance
   (filter by UTM source and campaign). Google does not document which of the two forms its reports
   read, so both are sent.

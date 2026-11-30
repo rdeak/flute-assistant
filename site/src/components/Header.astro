@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
-// The logo (home), a small Play button and the language menu. The menu names each language in
-// itself and links to the same page in it; with JavaScript off it still opens and works.
+// The logo (home), the links to the practice guide and the tune library, a small Play button and
+// the language menu. The menu names each language in itself and links to the same page in it; with
+// JavaScript off it still opens and works. The links sit in the sticky row from 900 px (where
+// Croatian fits beside the app name); narrower, they sit in a row of their own after the header,
+// which scrolls away, so the sticky row stays 70 px on every page (the tune library's letters and
+// the guide's jump targets are placed under it).
 import { Image } from 'astro:assets';
 import { languages, language, pagePath, playUrl, APP_NAME, type Lang, type Page } from '../i18n';
 import { icon } from '../i18n/media';
@@ -16,6 +20,10 @@ interface Props {
 const { lang, page } = Astro.props;
 const t = language(lang).strings;
 const current = language(lang);
+const links = [
+  { page: 'guide', name: t.guide.nav },
+  { page: 'tunes', name: t.tunes.title },
+] as const;
 ---
 
 <header class="site-header">
@@ -24,6 +32,15 @@ const current = language(lang);
       <Image src={icon} alt="" width={44} height={44} densities={[1, 2]} loading="eager" class="brand__icon" />
       <span class="brand__name">{APP_NAME}</span>
     </a>
+    <nav class="site-nav site-nav--wide" aria-label={t.nav.main}>
+      {
+        links.map((l) => (
+          <a href={pagePath(lang, l.page)} aria-current={l.page === page ? 'page' : undefined}>
+            {l.name}
+          </a>
+        ))
+      }
+    </nav>
     <div class="site-header__actions">
       <a class="btn btn--small btn--sun header-play" href={playUrl(lang, 'header')} rel="noopener">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path d="M7 4.5v15l12-7.5z" fill="currentColor"></path></svg>
@@ -56,6 +73,17 @@ const current = language(lang);
     </div>
   </div>
 </header>
+<div class="site-nav-row">
+  <nav class="wrap site-nav" aria-label={t.nav.main}>
+    {
+      links.map((l) => (
+        <a href={pagePath(lang, l.page)} aria-current={l.page === page ? 'page' : undefined}>
+          {l.name}
+        </a>
+      ))
+    }
+  </nav>
+</div>
 
 <script>
   // Close the language menu on a click outside it or on Escape; remember a language picked here,

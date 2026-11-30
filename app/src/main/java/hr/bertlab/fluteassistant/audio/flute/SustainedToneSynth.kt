@@ -10,12 +10,13 @@ import kotlin.math.sin
 
 /**
  * The flute's voice ([FluteSamples], a real flute since 2026-11-28) for a note that does not know its length in
- * advance: [noteOn] plays the note's recording from its start (the note's body behind a 45 ms rise and on a breath,
- * where the tool cut it) and round its loop while it is held;
+ * advance: [noteOn] plays the note's recording from its start (the flutist's own breath and tongue, where the tool
+ * cut it) and round its loop while it is held;
  * [noteOff] fades it out over [RELEASE_MS]; a [noteOn] while a note sounds fades the old note down over
  * [RETRIGGER_MS] before the new one starts, so nothing clicks; [glide] moves a sounding note to another pitch with no
  * fade and no new attack (a joined note in Play, since 2026-11-16): the same recording plays on at the new pitch (a
- * tie), another one comes in from its loop while the old one goes, over [GLIDE_MS]. Every note sounds at its exact
+ * tie, and since 2026-11-30, when a recording began to serve its neighbours too, a slur between two notes of one
+ * recording), another one comes in from its loop while the old one goes, over [GLIDE_MS]. Every note sounds at its exact
  * pitch, whatever the flutist played. [render] fills PCM blocks on demand and writes zeros while [isSilent]; what it
  * writes goes through [SoftLimiter] (since the review of 2026-11-30: a glide's two notes may peak together), which a
  * held note at the app's volume stays under. Pure

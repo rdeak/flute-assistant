@@ -1,7 +1,7 @@
 # Website
 
-`site/` is the app's website, flute-assistant.bertlab.hr (Astro, English and Croatian, a landing page,
-the tune library and the privacy policy), built and published to GitHub Pages by `.github/workflows/site.yml`. It
+`site/` is the app's website, flute-assistant.bertlab.hr (Astro, English and Croatian, a landing page, the
+practice guide, the tune library and the privacy policy), built and published to GitHub Pages by `.github/workflows/site.yml`. It
 reads the privacy policy (`docs/release/privacy-policy*.md`) and the Play screenshots
 (`docs/release/play-listing/`) where they are. `site/README.md` holds the commands, how to add a
 language, what must not break (the old `/release/privacy-policy.html` address that older app
@@ -19,3 +19,21 @@ tune must also open in the app: the workflow's `tunes` job runs `LibraryTunesTes
 (`app/src/test/.../data/musicxml/`, which reads `src/data/tunes.ts`) beside the build, and nothing is deployed unless
 both pass; the app's own release workflow runs it too, with the app's unit tests, so a change to the app's reader is
 checked against the library there. Keep `tunes.ts`'s entries as plain object literals: the test reads them.
+
+The practice guide (`/guide/`, since 2026-11-30; the user: "write copy to tell how the app helps child to practice the
+flute what is reasoning behind each feature and view, how to leverege it, what each section improve what flute relevant
+skill") is a chapter per tab and a card per view, each card its picture and four parts in one order: what your child
+does, why it works this way, how to use it, what it practises. Its structure is `src/data/guide.ts`, its words
+`src/i18n/guide/<lang>.ts`. What must hold: a view of the app that changes takes its card and its picture with it;
+every reason comes from the app's own `CLAUDE.md` and `DESIGN.md` files, with nobody named and no result promised,
+told as what it gives the child and never as the app's history;
+Croatian uses the app's own words (`values-hr/strings.xml`) for what the app names. After the chapters, the
+grown-ups' corner (since 2026-11-30): the credits behind the long press on the robot, a section of its own with one
+card of three parts and no skills, since a grown-up uses it and it practises nothing; keep it out of `cardIds`
+(`site/README.md`, "The practice guide"). Its pictures and how to renew them: `site/README.md`, "The guide's
+pictures".
+
+The header (since 2026-11-30, the user's pick A of three drawn options): the links to the guide and the tune library sit
+in the sticky row from 900 px and, narrower, in a row of their own after it that scrolls away. Keep the sticky row 70 px
+on every page: the tune library's sticky letters (`--abc-top`) and the guide's jump targets are placed under it.
+Turned down there: a ☰ menu (links hidden behind a tap) and short names in one row (the app name gave way on phones).

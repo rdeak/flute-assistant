@@ -9,10 +9,10 @@ import hr.bertlab.fluteassistant.audio.tuner.AudioTrackReferenceTonePlayer
 import hr.bertlab.fluteassistant.di.AppModule
 import hr.bertlab.fluteassistant.fakes.FakeLogger
 import hr.bertlab.fluteassistant.ui.common.needsDevice
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 /**
  * The recorded flute as the app gets it (`AppModule.provideFluteSamples`, the app's assets), where the JVM tests read
@@ -27,7 +27,9 @@ class FluteSamplesPackagedTest {
     fun everyNoteIsInTheAppAndReads() {
         val samples = AppModule.provideFluteSamples(context)
         samples.loadAll()
-        for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) assertEquals(midi, samples.note(midi).midi)
+        for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
+            assertTrue("$midi plays from ${samples.note(midi).midi}", abs(samples.note(midi).midi - midi) <= 3)
+        }
     }
 
     /** On a device only: Robolectric's static track takes no data (`write_failed`), after the note has rendered. */

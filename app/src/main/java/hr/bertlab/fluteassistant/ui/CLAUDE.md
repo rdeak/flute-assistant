@@ -43,7 +43,8 @@ root CLAUDE.md, "Kid-friendly UI constraint".
 - The credits stay behind a long press on the logo (a tap was weighed and turned down on 2026-11-28), and since
   2026-11-11 hold no privacy or licence lines (the user's call; Play asks for the policy
   in the app, so a review that flags it starts here, see `DESIGN.md`). Keep them: `NOTICE` section 7(b)
-  needs the author credit and CC BY the robot's line. The website's address is a link since 2026-11-28 (the user: "make
+  needs the author credit and CC BY the robot's line and, since 2026-11-30, the flute's (`credits_flute_sound`: the
+  sound is Ixox Flute by Xavier Hosxe, CC BY 4.0, which asks for the maker's name, the licence and that it was changed). The website's address is a link since 2026-11-28 (the user: "make
   web page clickable to open in browser"; plain text before): a tap opens the home page in the app's language
   (`credits_website_link`, `/` or `/hr/`) through `openInBrowser`, not logged. Since stage 2 (2026-11-26) they hold one button,
   🌍 Tune library ↗: with the address, the only ways out of the app to the web, to the website's own tunes
@@ -52,7 +53,9 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   device", placed in the credits), 📂 Open a tune file opens Android's own file picker (`MainActivity`'s
   `OpenDocument`, every type, through `pickAnyFile`: on a phone with no picker it does nothing, where the uncaught launch
   closed the app until 2026-11-27) and the file goes the way a file opened with the app goes. Nothing else in the app links out, and no child's screen leads to it: the
-  long press is a grown-up's (the stage 2 spec, "Teacher Approved and the policies"). The one other button that leaves the app,
+  long press is a grown-up's (the stage 2 spec, "Teacher Approved and the policies"). The website's practice guide
+  pictures the credits (its grown-ups' corner, `site/src/assets/guide/<lang>/credits.jpg`): a change to them retakes
+  it with `tools/play-screenshots.sh guide credits` and reads the corner's words in `site/src/i18n/guide/<lang>.ts`. The one other button that leaves the app,
   the microphone card's Settings, shows only once the phone will not ask again (`tuner/CLAUDE.md`,
   "Asking for the microphone").
 - **A tune opened from a file** (a MusicXML file "opened with" the app, since stage 2) is read by

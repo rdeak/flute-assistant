@@ -120,14 +120,14 @@ screen shows nothing. The gate stays at 0.85 until a capture from a phone confir
 
 ## Flute sound
 
-Every note the app plays is a real flute: the University of Iowa Musical Instrument Samples (flute,
-no vibrato, mezzo forte), one recording a note from c1 to c4, cut by `tools/FluteSamples.java` into
-`app/src/main/assets/flute`. Each note starts where it has reached its level and its overtones, behind a
-45 ms rise and on the flutist's own breath (the air before that very note in the recording), as a tongued
-note comes; the flutist's own soft start is left out, it made the voice dull. It
-then goes round a half-second loop, crossfaded at the join, for as long as a key is held. The flutist's pitch (14 cents flat to 36 sharp)
-is measured to a hundredth of a cent and corrected as the note plays, so the tuner reads every note at
-0 cents. `FluteSamples` reads the notes and `SustainedToneSynth` plays them: 120 ms release, a 10 ms
+Every note the app plays is a real flute: Ixox Flute by Xavier Hosxe (CC BY 4.0, credited in `NOTICE` and
+in the app's credits), a flute sampled to be played as an instrument, each note tongued as a flutist starts
+it. It was recorded every third semitone from c1 to a3; `tools/FluteSamples.java` cuts the twelve recordings
+into `app/src/main/assets/flute`, for each pitch the loudest one that holds steady, and a note between two
+plays from the nearest, a semitone up or down. A note starts on the flutist's own breath and tongue and
+then goes round a half-second loop, crossfaded at the join, for as long as a key is held. The flutist's
+pitch (up to 26 cents sharp) is measured to a hundredth of a cent and corrected as the note plays, so the
+tuner reads every note at 0 cents. `FluteSamples` reads the notes and `SustainedToneSynth` plays them: 120 ms release, a 10 ms
 fade when a key is retriggered, and a 30 ms crossfade into a joined note. The tuner's note and the
 notes game's notes use the same voice. A key press, a release or a takeover by the next key never clicks. `AudioTrackFluteTonePlayer`
 streams from an `URGENT_AUDIO` thread like the metronome, writing silence while nothing is held and

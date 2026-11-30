@@ -45,8 +45,9 @@ fun centsHeard(samples: FloatArray, sampleRate: Int, midi: Int, fromMs: Int, unt
 /**
  * Every note of the flute, c1 to c4, as the tuner hears it ([cents], from [centsHeard]): on average within
  * [MEAN_CENTS] of its exact pitch, and no window further off than [WINDOW_CENTS], under the tuner's
- * "Perfect!" ([hr.bertlab.fluteassistant.ui.tuner.TunerUiState.IN_TUNE_CENTS], 10): a flute held steady still wanders a
- * few cents, and the loop repeats the flutist's wander. Every note is measured before any failure is told, all of them.
+ * "Perfect!" ([hr.bertlab.fluteassistant.ui.tuner.TunerUiState.IN_TUNE_CENTS], 10): a flutist's held note moves by some
+ * cents (Ixox Flute's by up to 7.8, which is why the tool takes a quieter recording where the loud one wobbles), and the
+ * loop repeats it. Every note is measured before any failure is told, all of them.
  */
 fun assertEveryNoteInTune(cents: (midi: Int) -> List<Double>) {
     val wrong = mutableListOf<String>()

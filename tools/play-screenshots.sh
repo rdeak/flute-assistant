@@ -15,6 +15,10 @@
 # white rail floating between bars of the page colour. 7-inch: upright, 1296x2304 (9:16, 648 x 1152 dp).
 # 10-inch: sideways, 2880x1620 (16:9, 1440 x 810 dp). Android's demo mode tidies the status bar. Upload
 # them by hand in Play Console (docs/release/README.md).
+#
+# `tools/play-screenshots.sh guide` writes the website guide's own pictures instead (since 2026-11-30), the views the
+# five shots do not show, into site/src/assets/guide/<lang>/, sized and padded as the phone shots are, the credits (the
+# guide's grown-ups' corner) among them; `tools/play-screenshots.sh guide credits` takes that one picture alone.
 set -u
 cd "$(dirname "$0")/.." || exit 2
 ADB=${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}
@@ -26,6 +30,17 @@ if [ "${1:-}" = tablet ]; then
   MODE=tablet
   shift
   [ $# -eq 0 ] || { echo "tablet mode writes to screenshots-tablet/ and takes no folder" >&2; exit 2; }
+fi
+GUIDE_ONLY=
+if [ "${1:-}" = guide ]; then
+  MODE=guide
+  shift
+  case "${1:-}" in
+    '') ;;
+    credits) GUIDE_ONLY=credits; shift ;;
+    *) echo "guide mode writes to site/src/assets/guide/ and takes no folder; 'credits' takes that picture alone" >&2; exit 2 ;;
+  esac
+  set -- site/src/assets/guide
 fi
 OUT=${1:-docs/release/play-listing/screenshots}
 MIC_WAIT=0 # seconds on the tuner before its shot, for the microphone chip to go
@@ -127,6 +142,52 @@ run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers
   tap "$TAB_FINGERS"; $ADB shell sleep 1; tap G; $ADB shell sleep 1; shot "$L" 5-fingers
 }
 
+# The website guide's own pictures (site/src/data/guide.ts, since 2026-11-30): the views its cards tell about that the
+# listing's five shots do not show. Three of them (Listen to me, Hold, the tuner's Which?) could be taken here only as
+# they stand with nothing heard, the emulator having no sound: the site's pictures of those, and of the guide to tuning,
+# are drawn from the app's own screen in a state a child's playing gives (tools/guide-shots/draw.sh; site/README.md,
+# "The guide's pictures"), and a run of this mode does not replace them unless GUIDE_RESTING=1.
+run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, listen, ok, which, pick, tune notes...
+  local L=$1 TAB_FLUTE=$2 TAB_TUNER=$3 TAB_NOTES=$4 PLAY=$5 STOP=$6 LISTEN=$7 OK=$8 WHICH=$9 PICK=${10}; shift 10
+  local TUNE=("$@") n resting=${GUIDE_RESTING:-0}
+  $ADB shell pm clear $PKG >/dev/null
+  $ADB shell pm grant $PKG android.permission.RECORD_AUDIO
+  $ADB shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+  $ADB shell cmd locale set-app-locales $PKG --user 0 --locales "$L"
+  $ADB shell am start -n $PKG/.MainActivity >/dev/null
+  wait_node "$TAB_FLUTE" || return 1; $ADB shell sleep 1
+  tap "$TAB_FLUTE"; $ADB shell sleep 1
+  # The credits (the guide's grown-ups' corner): a long press on the robot, whose description is the app's name.
+  # Back only when the credits opened: on the flute tab it would send the app away and spoil every later shot.
+  hold "Flute Assistant" 1200 && { $ADB shell sleep 1; shot "$L" credits; $ADB shell input keyevent 4; $ADB shell sleep 1; }
+  [ "$GUIDE_ONLY" = credits ] && return 0
+  for n in "${TUNE[@]}"; do hold "$n" 500; done
+  # Play: past the count-in's bar (four clicks at 120), the animal on the tune's third note.
+  tap "$PLAY"; $ADB shell sleep 3.2; shot "$L" play; $ADB shell sleep 4.5
+  # Listen to me, resting: the count-in's stones and "Get ready".
+  if [ "$resting" = 1 ]; then tap "$LISTEN"; $ADB shell sleep 1.4; shot "$L" listen; tap "$STOP"; $ADB shell sleep 1; fi
+  # The speed panel: the ring, the beats and the bell.
+  tap "desc (Speed|Brzina): .*"; $ADB shell sleep 1; shot "$L" speed; tap "$OK"; $ADB shell sleep 1
+  # The shelf with a tune from the website's library waiting on it: a "view" of the file, as a download opens it.
+  $ADB shell mkdir -p /sdcard/Android/data/$PKG/files
+  $ADB push "site/public/musicxml/Twinkle, Twinkle.musicxml" /sdcard/Android/data/$PKG/files/tune.musicxml >/dev/null
+  $ADB shell am start -a android.intent.action.VIEW -t application/vnd.recordare.musicxml+xml \
+    -d "file:///sdcard/Android/data/$PKG/files/tune.musicxml" -n $PKG/.MainActivity >/dev/null
+  $ADB shell sleep 2; shot "$L" books; $ADB shell input keyevent 4; $ADB shell sleep 1
+  # Notes: Hear after its phrase has played, then the notes to choose from.
+  tap "$TAB_NOTES"; $ADB shell sleep 1
+  tap "text 👂 .*"; $ADB shell sleep 3; shot "$L" hear
+  tap "$PICK"; $ADB shell sleep 1; shot "$L" pick; tap "$OK"; $ADB shell sleep 1
+  if [ "$resting" = 1 ]; then
+    tap "text 🎈 .*"; $ADB shell sleep 2; shot "$L" hold
+    tap "$TAB_TUNER"; $ADB shell sleep 1; tap "$WHICH"; $ADB shell sleep 1; shot "$L" which
+  fi
+}
+guide_languages() {
+  run_guide_language en Flute Tuner Notes Play Stop "Listen to me" OK "Which?" Pick C4 C4 G4 G4 A4 A4 G4
+  run_guide_language hr Flauta Štimer Note Odsviraj Stani "Poslušaj me" "U redu" "Koji?" Odaberi c1 c1 g1 g1 a1 a1 g1
+}
+
 $ADB install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
 $ADB shell cmd uimode night no >/dev/null
 both_languages() {
@@ -160,6 +221,8 @@ if [ "$MODE" = tablet ]; then
   $ADB shell wm density reset
   $ADB shell settings put system user_rotation 0
   OUT=docs/release/play-listing/screenshots-tablet
+elif [ "$MODE" = guide ]; then
+  guide_languages
 else
   both_languages
 fi

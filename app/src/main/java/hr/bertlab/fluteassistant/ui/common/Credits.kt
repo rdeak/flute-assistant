@@ -127,6 +127,7 @@ internal data class CreditsWords(
     val websiteUrl: String,
     val copyright: String,
     val robot: String,
+    val flute: String,
     val done: String,
     val library: String,
     val libraryUrl: String,
@@ -142,6 +143,7 @@ internal fun creditsWords(installed: String) = CreditsWords(
     websiteUrl = stringResource(R.string.credits_website_link),
     copyright = stringResource(R.string.credits_copyright),
     robot = stringResource(R.string.credits_android_robot),
+    flute = stringResource(R.string.credits_flute_sound),
     done = stringResource(R.string.credits_done),
     library = stringResource(R.string.credits_library),
     libraryUrl = stringResource(R.string.credits_library_url),
@@ -150,8 +152,9 @@ internal fun creditsWords(installed: String) = CreditsWords(
 
 /**
  * From the top: the logo, the name and the version; the two buttons; the small print, quiet in the muted colour (the
- * website's address, who holds the copyright, and the Android robot's attribution line: the icon modifies Google's
- * robot, which its brand guidelines allow with this line, CC BY 3.0); then OK. No privacy line and no licence (the
+ * website's address, who holds the copyright, the Android robot's attribution line: the icon modifies Google's
+ * robot, which its brand guidelines allow with this line, CC BY 3.0, and since 2026-11-30 the flute's: its sound is
+ * Ixox Flute by Xavier Hosxe, CC BY 4.0, which asks for the maker's name, the licence and that it was changed); then OK. No privacy line and no licence (the
  * user's call on 2026-11-11): the website's footer leads to the policy. The address is a link since 2026-11-28 (the
  * user's ask; plain text before): a tap hands the home page in the app's language to [onWebsite]. Tune library, since
  * stage 2, opens the website's tunes page ([onLibrary], the page in the app's language). These two and the microphone
@@ -236,7 +239,7 @@ private fun CreditsButton(emoji: String, words: String, leaves: Boolean, onClick
 }
 
 /**
- * The address, the copyright and the robot's line, centred and quiet. The address is a link (since 2026-11-28): in the
+ * The address, the copyright, the robot's line and the flute's, centred and quiet. The address is a link (since 2026-11-28): in the
  * text colour and underlined, and 48 dp tall to tap (14 dp over and under its line). A tap hands the home page to
  * [onWebsite].
  */
@@ -261,6 +264,7 @@ private fun SmallPrint(words: CreditsWords, onWebsite: (url: String) -> Unit, mo
         )
         Line(words.copyright, body.copy(fontSize = 14.sp, lineHeight = 20.sp), colors.mutedText)
         Line(words.robot, body.copy(fontSize = 13.sp, lineHeight = 18.sp), colors.mutedText, Modifier.padding(top = 8.dp))
+        Line(words.flute, body.copy(fontSize = 13.sp, lineHeight = 18.sp), colors.mutedText, Modifier.padding(top = 8.dp))
     }
 }
 

@@ -6,6 +6,8 @@
 import type { ImageMetadata } from 'astro';
 import type { FeatureId, Lang } from './index';
 import { defaultLang } from './index';
+import { storeShotFile } from '../data/shots';
+import { cardShot, cornerShot, type GuideCardId } from '../data/guide';
 import icon from '../../../docs/release/play-listing/icon-512.png';
 import featureGraphic from '../../../docs/release/play-listing/feature-graphic-1024x500.png';
 
@@ -21,17 +23,9 @@ const tabletShots = import.meta.glob<ImageMetadata>(
   { eager: true, import: 'default' },
 );
 
-const order: Record<FeatureId, string> = {
-  flute: '1-flute',
-  metronome: '2-metronome',
-  tuner: '3-tuner',
-  notes: '4-notes',
-  fingers: '5-fingers',
-};
-
 /** The phone screenshot of a tab in a language, or in English when that language has none. */
 export function screenshot(lang: Lang, id: FeatureId): ImageMetadata {
-  const key = (l: string) => `../../../docs/release/play-listing/screenshots/${l}/${order[id]}.jpg`;
+  const key = (l: string) => `../../../docs/release/play-listing/screenshots/${l}/${storeShotFile[id]}.jpg`;
   const shot = shots[key(lang)] ?? shots[key(defaultLang)];
   if (!shot) throw new Error(`No screenshot for ${id} in ${lang} or ${defaultLang}`);
   return shot;
@@ -40,8 +34,30 @@ export function screenshot(lang: Lang, id: FeatureId): ImageMetadata {
 /** The 10-inch tablet screenshot (sideways) of a tab, or the English one. */
 export function tabletScreenshot(lang: Lang, id: FeatureId): ImageMetadata {
   const key = (l: string) =>
-    `../../../docs/release/play-listing/screenshots-tablet/10-inch/${l}/${order[id]}.jpg`;
+    `../../../docs/release/play-listing/screenshots-tablet/10-inch/${l}/${storeShotFile[id]}.jpg`;
   const shot = tabletShots[key(lang)] ?? tabletShots[key(defaultLang)];
   if (!shot) throw new Error(`No tablet screenshot for ${id} in ${lang} or ${defaultLang}`);
   return shot;
+}
+
+// The guide's own pictures (tools/play-screenshots.sh guide, and four drawn ones: site/README.md).
+const guideShots = import.meta.glob<ImageMetadata>('../assets/guide/*/*.jpg', { eager: true, import: 'default' });
+
+/** One of the guide's own pictures by its name, in a language or else in English. */
+function ownShot(lang: Lang, name: string): ImageMetadata {
+  const key = (l: string) => `../assets/guide/${l}/${name}.jpg`;
+  const picture = guideShots[key(lang)] ?? guideShots[key(defaultLang)];
+  if (!picture) throw new Error(`No guide picture ${name} in ${lang} or ${defaultLang}`);
+  return picture;
+}
+
+/** The picture of a card of the practice guide in a language, or the English one: a tab's store screenshot or one of the guide's own. */
+export function guideShot(lang: Lang, id: GuideCardId): ImageMetadata {
+  const shot = cardShot[id];
+  return 'store' in shot ? screenshot(lang, shot.store) : ownShot(lang, shot.guide);
+}
+
+/** The picture of the guide's grown-ups' corner (the credits) in a language, or the English one. */
+export function guideCornerShot(lang: Lang): ImageMetadata {
+  return ownShot(lang, cornerShot);
 }

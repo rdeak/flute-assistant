@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+// The practice guide (/guide/): its structure, that both languages have every word of it, and that every card has its
+// picture. Run from site/, as `npm test` does.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { cardIds, skillIds, chapters, cardSkills, cardShot, cornerShot, routine } from '../src/data/guide.ts';
+import { storeShotFile } from '../src/data/shots.ts';
+import { guideEn } from '../src/i18n/guide/en.ts';
+import { guideHr } from '../src/i18n/guide/hr.ts';
+
+const tabs = ['flute', 'metronome', 'tuner', 'notes', 'fingers'];
+const languages = { en: guideEn, hr: guideHr };
+const sorted = (list: readonly string[]) => [...list].sort();
+
+test('the chapters are the five tabs in the app’s order, with fourteen cards, each once', () => {
+  assert.deepEqual(chapters.map((c) => c.id), tabs);
+  const inChapters = chapters.flatMap((c) => c.cards);
+  assert.equal(inChapters.length, 14);
+  assert.deepEqual(sorted(inChapters), sorted(cardIds));
+});
+
+test('every card practises one to three skills, and every skill is practised somewhere', () => {
+  for (const id of cardIds) {
+    const skills = cardSkills[id];
+    assert.ok(skills.length >= 1 && skills.length <= 3, `${id}: ${skills.length} skills`);
+    assert.equal(new Set(skills).size, skills.length, `${id} names a skill twice`);
+    for (const skill of skills) assert.ok(skillIds.includes(skill), `${id}: ${skill}`);
+  }
+  assert.deepEqual(sorted([...new Set(cardIds.flatMap((id) => cardSkills[id]))]), sorted(skillIds));
+});
+
+test('the routine walks cards that exist, each once', () => {
+  assert.ok(routine.length >= 4);
+  assert.equal(new Set(routine).size, routine.length);
+  for (const id of routine) assert.ok(cardIds.includes(id), id);
+});
+
+for (const [lang, guide] of Object.entries(languages)) {
+  test(`${lang}: every card, skill, chapter and routine step has its words, and nothing else`, () => {
+    assert.deepEqual(sorted(Object.keys(guide.cards)), sorted(cardIds));
+    assert.deepEqual(sorted(Object.keys(guide.skills)), sorted(skillIds));
+    assert.deepEqual(sorted(Object.keys(guide.chapters)), sorted(tabs));
+    assert.deepEqual(sorted(Object.keys(guide.routine.steps)), sorted(routine));
+    for (const id of cardIds) {
+      const card = guide.cards[id];
+      for (const part of ['does', 'why', 'how'] as const) {
+        assert.ok(card[part].trim().length >= 40, `${lang} ${id}.${part} is not written`);
+      }
+      assert.ok(card.title.trim().length > 0, `${lang} ${id}.title`);
+      assert.ok(card.shotAlt.trim().length >= 20, `${lang} ${id}.shotAlt`);
+    }
+    const everyWord = JSON.stringify(guide);
+    assert.ok(!/TODO|TBD|lorem/i.test(everyWord), `${lang}: a text is left unwritten`);
+  });
+
+  test(`${lang}: every card has its picture`, () => {
+    for (const id of cardIds) {
+      const shot = cardShot[id];
+      const file =
+        'store' in shot
+          ? join('..', 'docs', 'release', 'play-listing', 'screenshots', lang, `${storeShotFile[shot.store]}.jpg`)
+          : join('src', 'assets', 'guide', lang, `${shot.guide}.jpg`);
+      assert.ok(existsSync(file), `${lang} ${id}: no picture at ${file}`);
+    }
+  });
+
+  test(`${lang}: the grown-ups’ corner has its words and its picture`, () => {
+    const corner = guide.corner;
+    for (const part of ['has', 'why', 'how'] as const) {
+      assert.ok(corner[part].trim().length >= 40, `${lang} corner.${part} is not written`);
+      assert.ok(corner.parts[part].trim().length > 0, `${lang} corner.parts.${part}`);
+    }
+    for (const text of [corner.nav, corner.title, corner.lead, corner.card]) assert.ok(text.trim().length > 0, `${lang} corner`);
+    assert.ok(corner.shotAlt.trim().length >= 20, `${lang} corner.shotAlt`);
+    const file = join('src', 'assets', 'guide', lang, `${cornerShot}.jpg`);
+    assert.ok(existsSync(file), `${lang} corner: no picture at ${file}`);
+  });
+}

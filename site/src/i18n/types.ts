@@ -4,6 +4,8 @@
 // Every word the site shows, for one language. A new language is a new file that satisfies this
 // type (TypeScript names any missing text) plus a line in ./index.ts.
 
+import type { GuideCardId, GuideSkill } from '../data/guide';
+
 export type FeatureId = 'flute' | 'metronome' | 'tuner' | 'notes' | 'fingers';
 
 export interface Feature {
@@ -16,12 +18,66 @@ export interface Feature {
   shotAlt: string;
 }
 
+/** One view of the app in the practice guide: its name and the first three of a card's four parts. */
+export interface GuideCard {
+  title: string;
+  /** What your child does. */
+  does: string;
+  /** Why it works this way. */
+  why: string;
+  /** How to use it. */
+  how: string;
+  shotAlt: string;
+}
+
+/**
+ * The practice guide (/guide/): how each view of the app helps a child practise. Its structure, the same in every
+ * language, is src/data/guide.ts; a card's fourth part, what it practises, is that file's skills named here.
+ */
+export interface Guide {
+  meta: { title: string; description: string };
+  /** The page's short name, in the footer and in links to it. */
+  nav: string;
+  title: string;
+  lead: string;
+  /** A practice session, step by step; each step links to its card (the cards of `routine` in src/data/guide.ts). */
+  routine: { title: string; lead: string; steps: Partial<Record<GuideCardId, string>> };
+  /** The small headings of a card's four parts. */
+  parts: { does: string; why: string; how: string; practises: string };
+  skills: Record<GuideSkill, string>;
+  chapters: Record<FeatureId, { title: string; lead: string }>;
+  cards: Record<GuideCardId, GuideCard>;
+  /**
+   * The grown-ups' corner: the credits, behind a long press on the robot. It is no tab's view and not a child's, so it
+   * is a section of its own after the chapters, with a pill beside theirs, its own part labels and no skills.
+   */
+  corner: {
+    /** The pill's name and the section's tag. */
+    nav: string;
+    title: string;
+    lead: string;
+    /** The one card's heading. */
+    card: string;
+    parts: { has: string; why: string; how: string };
+    has: string;
+    why: string;
+    how: string;
+    shotAlt: string;
+  };
+  /** At the end of each chapter, the link back to the chapter list at the top. */
+  toChapters: string;
+  /** Under the last chapter, beside the way to Google Play. */
+  cta: { title: string; text: string };
+}
+
 export interface Strings {
   meta: { title: string; description: string; ogImageAlt: string };
   skipLink: string;
   languageMenu: string;
   /** The small Play button in the header. */
   getApp: string;
+  /** What a screen reader calls the header's links (to the guide and the tune library) and the footer's. */
+  nav: { main: string; footer: string };
   hero: {
     eyebrow: string;
     title: string;
@@ -31,14 +87,16 @@ export interface Strings {
     shotAlt: string;
   };
   badgeAlt: string;
-  features: { title: string; lead: string; items: Feature[] };
+  /** `more` is each tab's link to its chapter of the guide. */
+  features: { title: string; lead: string; more: string; items: Feature[] };
   parents: {
     title: string;
     lead: string;
     items: { icon: string; title: string; text: string }[];
     privacyLink: string;
   };
-  teachers: { title: string; text: string; share: string; shareText: string; copied: string };
+  /** `guide` is the band's link to the practice guide. */
+  teachers: { title: string; text: string; guide: string; share: string; shareText: string; copied: string };
   faq: { title: string; items: { q: string; a: string }[] };
   cta: { title: string; text: string; qr: string; qrAlt: string };
   footer: {
@@ -78,6 +136,7 @@ export interface Strings {
     /** When no tune fits the filters chosen. */
     empty: string;
   };
+  guide: Guide;
   /** The banner a visitor whose browser asks for this language sees on another language's page. */
   suggest: { text: string; open: string; dismiss: string };
   notFound: { title: string; text: string; home: string };

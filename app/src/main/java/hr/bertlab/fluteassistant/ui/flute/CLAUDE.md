@@ -31,14 +31,20 @@ change that part). The songbook is in `SONGBOOK.md`.
   `FluteSideways.kt` only says where they stand. `TuneStaff` draws from `StaffGeometry` (plain dp; where a
   step's heads, pills and bar lines stand is `StaffGeometry.layout`, the one place that knows a sign's room). Since
   2026-11-24 every symbol on it (clef, heads, flag, dot, rests, ♯ ♭ ♮, the breath comma) is the music font's
-  (`ui/common/MusicSymbols`, the Fingers tab's too; spec `2026-11-24-flute-staff-music-symbols-design.md`): ink as a book
-  prints it, the letter's colour only in the heads (the user's pick A2), each at a share of the em in `StaffGeometry`
+  (`ui/common/MusicSymbols`, the Fingers tab's too; spec `2026-11-24-flute-staff-music-symbols-design.md`). Every part of a
+  note is the staff's ink, the font's own shape with no letter's colour and no edge (since 2026-11-30, the user's "like
+  paper"; spec `2026-11-30-flute-notes-like-paper-design.md`): a letter's colour is its name's (the pills, the bubbles, the
+  keys). The one exception is the current note, the one in the yellow ring (playing, the animal's, held or chosen): its
+  head, stem, flag, dot, own sign and ties are a stronger shade of its letter's colour (`FluteColors.litNote`, since the
+  evening of 2026-11-30, the user's pick C of four; spec `2026-11-30-flute-current-note-colour-design.md`), and the colour
+  goes with the ring; its beam stays ink. Do not colour any other note, change these shades or add a switch for it without
+  the user's word: the look changed five times in November (`DESIGN.md`, "The stage"). Each symbol stands at a share of the em in `StaffGeometry`
   (`HEAD_SHARE` and the rest) that keeps today's room, so the animal, slurs, rings, knob and book keep their numbers;
   the ♯♭ key keeps `ui/common/StaffSigns.kt`'s drawn signs. `FluteKeys` builds its keys from `ui/common/KeyLook.kt`'s `ChunkyKey` (shared with the
   Fingers tab since 2026-11-17); the ♯♭ key is that file's `SharpFlatKey`, drawn with `StaffSigns.kt`'s signs
   (`SharpFlatPicture`; the staff's own were these until 2026-11-24), and the ⌒ key its `TapKey`. Which black note a letter writes is `NoteSpelling.blackOf`, in
   the chosen octave (`FluteNotes.inOctave`).
-- `audio/flute/`: the tone (`FluteSamples`, the recorded flute since 2026-11-28; `SustainedToneSynth`, `AudioTrackFluteTonePlayer`).
+- `audio/flute/`: the tone (`FluteSamples`, a recorded flute since 2026-11-28, Ixox Flute since 2026-11-30; `SustainedToneSynth`, `AudioTrackFluteTonePlayer`).
 
 ## Rules
 
@@ -352,8 +358,9 @@ session left open took the next sound heard on another tab.
   between the animal and the beat before, the name that goes along and keeps clear of a bar line) and `FluteScreenTest`
   (the same on the screen, the last notes walked to the row's end, a whole note's name and star at its end, and frame
   by frame the animal still while the staff slides).
-- The voice (the recorded flute, 2026-11-28): `FluteSamplesTest`, `SustainedToneSynthTest` (every note at its exact
-  pitch as the tuner hears it, speaking at once, in its own colour, on a breath and never like a struck note, held round its loop with no click, the glide) and `ToneRenderLoopTest`
+- The voice (a recorded flute, 2026-11-28; Ixox Flute, 2026-11-30): `FluteSamplesTest` (a note plays from the nearest
+  recording), `SustainedToneSynthTest` (every note at its exact pitch as the tuner hears it, speaking at once, on a
+  breath and never like a struck note, held round its loop with no click, the glide) and `ToneRenderLoopTest`
   (`audio/flute`), `ReferenceToneSynthTest` (`audio/tuner`); `FluteSamplesPackagedTest` (the notes in the app, and on
   the emulator the tuner's note through a real track).
 - `FluteViewModelTest`: the wiring, the saving and the log lines.

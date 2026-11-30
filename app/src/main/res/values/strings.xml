@@ -34,6 +34,7 @@
     <string name="credits_website_link">https://flute-assistant.bertlab.hr/</string>
     <string name="credits_copyright">Copyright © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
+    <string name="credits_flute_sound">The flute\'s sound is Ixox Flute by Xavier Hosxe, changed and used under the Creative Commons Attribution 4.0 International License.</string>
     <string name="credits_done">OK</string>
     <!-- The credits' one button (since stage 2): it opens the website's tune library in the phone's browser -->
     <string name="credits_library">Tune library</string>

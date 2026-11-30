@@ -71,14 +71,16 @@ internal fun DrawScope.drawStep(
     when (item) {
         is Sounding -> {
             val position = item.pitch.place // a black note on its letter's place
+            // The current note, in its ring, is its letter's stronger shade (since the evening of 2026-11-30, the user's
+            // pick C; spec `2026-11-30-flute-current-note-colour-design.md`); every other note is the staff's ink.
+            val color = if (lit) ink.litNote(item.midi) else ink.line
             if (lit) pieces.forEach { (cx, _) -> drawLitRing(Offset(cx, yOf(position)), StaffGeometry.LIT_RADIUS, StaffGeometry.litShare(cx, slid)) }
             pieces.forEachIndexed { at, (cx, length) ->
                 // A lit head that has slid out with its ring is not drawn: a whole note's is wider than the others
                 // and stood a dp inside the row's edge, and a dotted half's dot beside it.
                 if (lit && StaffGeometry.litShare(cx, slid) == 0f) return@forEachIndexed
-                drawNote(cx, item.midi, position, length, ink, signed = at == 0 && sign != null, stemTop = stemTops[at])
+                drawNote(cx, position, length, ink, color, signed = at == 0 && sign != null, stemTop = stemTops[at])
             }
-            val color = ink.note(item.midi)
             drawTies(layout.heads, yOf(position), color)
             if (sign != null) {
                 drawStaffSymbol(ink, symbolOf(sign), layout.heads.first() - StaffGeometry.SIGN_X, yOf(position), StaffGeometry.SIGN_SHARE, color = color)
@@ -107,22 +109,23 @@ internal fun DrawScope.drawLitRing(centre: Offset, outer: Float, alpha: Float = 
 
 /**
  * One note at [position] in the music font's symbols (since 2026-11-24, spec `2026-11-24-flute-staff-music-symbols-design.md`),
- * all of it in its letter's shade for the card ([StaffInk.note]) with no ink and no edge (since 2026-11-28, the user:
- * "drop black color completly"; spec `2026-11-28-flute-notes-own-colour-design.md`, which took back the colouring of
- * 2026-11-24): a stem up on the right (none for a whole note) and an eighth's flag (a dotted eighth's too) or a
- * sixteenth's two (since 2026-11-25); a beamed piece's stem ([stemTop], the beam's top edge over it) runs up into its
- * beam, with no flag; a filled head (sixteenth to dotted quarter) and an open one (half, dotted half, whole), whose
- * hollow shows the card as a book's does; a dotted value's dot (the dotted quarter's and the dotted eighth's since
- * 2026-11-25, drawn only by a split or a tie run). Its ledger lines are the staff's, in the staff's ink. A playing or
- * chosen note is drawn the same, inside its ring ([drawLitRing]).
+ * all of it in the staff's ink as a book prints it, the font's own shapes with no letter's colour and no edge (since
+ * 2026-11-30, the user's "like paper"; spec `2026-11-30-flute-notes-like-paper-design.md`, which took back the notes'
+ * own colours of 2026-11-28, as those had taken back 2026-11-24's coloured heads inside an ink edge): a stem up on the
+ * right (none for a whole note) and an eighth's flag (a dotted eighth's too) or a sixteenth's two (since 2026-11-25); a
+ * beamed piece's stem ([stemTop], the beam's top edge over it) runs up into its beam, with no flag; a filled head
+ * (sixteenth to dotted quarter) and an open one (half, dotted half, whole), whose hollow shows the card as a book's
+ * does; a dotted value's dot (the dotted quarter's and the dotted eighth's since 2026-11-25, drawn only by a split or a
+ * tie run). All of it is drawn in [color]: the staff's ink, but for the current note, in its ring ([drawLitRing]),
+ * which is its letter's stronger shade (since the evening of 2026-11-30, the user's pick C; spec
+ * `2026-11-30-flute-current-note-colour-design.md`). Its ledger lines are the staff's, always in the ink.
  */
-private fun DrawScope.drawNote(cx: Float, midi: Int, position: Int, length: NoteValue, ink: StaffInk, signed: Boolean, stemTop: Float? = null) {
+private fun DrawScope.drawNote(cx: Float, position: Int, length: NoteValue, ink: StaffInk, color: Color, signed: Boolean, stemTop: Float? = null) {
     val y = yOf(position)
     for (ledger in StaffNotes.ledgerLinesFor(position)) {
         val ly = yOf(ledger)
         drawLine(ink.line, Offset(cx - StaffGeometry.ledgerLeft(signed), ly), Offset(cx + StaffGeometry.LEDGER_HALF, ly), StaffGeometry.LINE_WIDTH)
     }
-    val color = ink.note(midi)
     if (length != NoteValue.WHOLE) {
         val stemX = cx + StaffGeometry.STEM_X
         if (stemTop != null) {
@@ -154,8 +157,8 @@ private fun DrawScope.drawNote(cx: Float, midi: Int, position: Int, length: Note
 
 /**
  * [key]'s signs after the clef (since stage 2), each centred in its room ([StaffGeometry.keySigns]) at a note's sign's
- * size, in the staff's ink: a key signature is the staff's, where a note's own sign takes its note's colour. In the
- * staff's own dp, as the clef is drawn.
+ * size, in the staff's ink, as every note's own sign but the current note's is (since 2026-11-30). In the staff's own
+ * dp, as the clef is drawn.
  */
 internal fun DrawScope.drawKeySignature(ink: StaffInk, key: KeySignature) {
     for (sign in StaffGeometry.keySigns(key)) drawStaffSymbol(ink, symbolOf(sign.sign), sign.x, yOf(sign.place), StaffGeometry.SIGN_SHARE)
@@ -179,7 +182,7 @@ private fun symbolOf(sign: Accidental): String = when (sign) {
     Accidental.NATURAL -> MusicSymbols.NATURAL
 }
 
-/** The ties between the heads of one note, centred at [heads] at height [y], in [color] (the note's own since 2026-11-28): always under them, away from the stems. */
+/** The ties between the heads of one note, centred at [heads] at height [y], in [color]: the staff's ink, or the current note's shade (since 2026-11-30): always under them, away from the stems. */
 private fun DrawScope.drawTies(heads: List<Float>, y: Float, color: Color) {
     for ((from, to) in heads.zipWithNext()) drawPath(tiePath(from, to, y), color, style = TieStroke)
 }

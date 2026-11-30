@@ -27,4 +27,6 @@ optimisation crashed at startup inside androidx.startup). Process, Play Console 
 Secrets Manager backup recipe are in `docs/release/`. Launcher PNGs and store graphics come from
 `java -Djava.awt.headless=true tools/IconGen.java /tmp/icons`. Store screenshots (one per tab, en and hr,
 padded to 9:16) come from `tools/play-screenshots.sh` with the emulator up and a debug APK built;
-`tools/play-screenshots.sh tablet` writes the shots for the tablet slots into `screenshots-tablet/`.
+`tools/play-screenshots.sh tablet` writes the shots for the tablet slots into `screenshots-tablet/`, and
+`tools/play-screenshots.sh guide` the website guide's own pictures (`site/README.md`, "The guide's pictures": after a
+run, read the site's words against the new shots).

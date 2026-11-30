@@ -912,37 +912,15 @@ class StaffGeometryTest {
         assertEquals(listOf(stemX(at, 5) - StaffGeometry.BEAM_HOOK to stemX(at, 5) + half), tail.seconds)
     }
 
-    // ---- A beam in its notes' colours (2026-11-28): cut into bands, one a note ----
-
+    /** The first beam's ends and its second beam's span, which `beamPath` draws from (the band tests held `left` until 2026-11-30). */
     @Test
-    fun `a beam is each note's own from midway to the stem before it to midway to the stem after`() {
+    fun `a beam runs from half a stem before its first stem to half a stem past its last, its second beam too`() {
         val half = StaffGeometry.STEM_WIDTH / 2
-        // c¹ d¹ e¹ f¹ as sixteenths: both beams cut at the same three places.
-        val (beam, places) = beamOver(listOf(note(60, HoldLength.SIXTEENTH), note(62, HoldLength.SIXTEENTH), note(64, HoldLength.SIXTEENTH), note(65, HoldLength.SIXTEENTH)))
-        val cuts = listOf(beam.left) + (0..2).map { (stemX(places, it) + stemX(places, it + 1)) / 2 } + beam.right
-        val expected = listOf(false, true).flatMap { second -> (0..3).map { BeamBand(it, cuts[it], cuts[it + 1], second) } }
-        assertEquals(expected.toSet(), beamBands(beam).toSet())
+        // c¹ d¹ e¹ f¹ as sixteenths: one beam, and a second under all of it.
+        val (beam, places) = beamOver(listOf(60, 62, 64, 65).map { note(it, HoldLength.SIXTEENTH) })
         assertEquals(stemX(places, 0) - half, beam.left, 0.001f)
-    }
-
-    @Test
-    fun `notes on one letter side by side under a beam are one band`() {
-        // e¹ e¹: one band the beam's whole length, so no hairline shows between two shapes of one colour.
-        val (same, _) = beamOver(listOf(note(64, HoldLength.EIGHTH), note(64, HoldLength.EIGHTH)))
-        assertEquals(listOf(BeamBand(2, same.left, same.right, second = false)), beamBands(same))
-        // f¹ and f♯¹ are both written on F.
-        val (signed, _) = beamOver(listOf(note(65, HoldLength.EIGHTH), note(66, HoldLength.EIGHTH)))
-        assertEquals(listOf(BeamBand(3, signed.left, signed.right, second = false)), beamBands(signed))
-    }
-
-    @Test
-    fun `a hook is all its one note's, past the place the beam above it changes colour`() {
-        val half = StaffGeometry.STEM_WIDTH / 2
-        // A sixteenth and a dotted eighth: c¹'s hook runs a head's width on, further than midway to d¹'s stem.
-        val (snap, places) = beamOver(listOf(note(60, HoldLength.SIXTEENTH), note(62, HoldLength.QUARTER)))
-        val hook = beamBands(snap).single { it.second }
-        assertEquals(BeamBand(0, stemX(places, 0) - half, stemX(places, 0) + StaffGeometry.BEAM_HOOK, second = true), hook)
-        assertEquals(listOf(0), snap.hooks)
+        assertEquals(stemX(places, 3) + half, beam.right, 0.001f)
+        assertEquals(listOf(beam.left to beam.right), beam.seconds)
     }
 
     // ---- The ring round the playing or chosen step (2026-11-28), where a yellow disc was ----

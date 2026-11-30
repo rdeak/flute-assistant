@@ -8,18 +8,22 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The app's flute voice since 2026-11-28: a real flute, one recording for each note c1 to c4 (MIDI 60 to 96), from
- * the University of Iowa's Musical Instrument Samples (a flute without vibrato, mezzo forte), cut by
- * `tools/FluteSamples.java` into the app's `assets/flute`: `<midi>.wav` (16-bit mono) and `notes.txt`, which gives
- * for each note the pitch the flutist played, the gain that makes it as loud as a sine peaking at 1, and its loop.
+ * The app's flute voice: a real flute, Ixox Flute by Xavier Hosxe (CC BY 4.0, credited in `NOTICE` and in the app's
+ * credits) since 2026-11-30, recorded every third semitone from c1 to a3 with each note tongued as a flutist starts
+ * it, cut by `tools/FluteSamples.java` into the app's `assets/flute`: `<midi>.wav` (16-bit mono) for the twelve
+ * recorded notes and `notes.txt`, which gives for each the pitch the flutist played, the gain that makes it as loud
+ * as a sine peaking at 1, and its loop. A note with no recording of its own (c1 to c4, MIDI 60 to 96) plays from the
+ * nearest one, at the rate that lands it on its own pitch: a semitone up or down, three for the notes over a3.
  * The flute's keys and Play ([SustainedToneSynth]), the tuner's note and the notes game's notes ([hr.bertlab.fluteassistant.audio.tuner.ReferenceToneSynth])
- * all play from here, so the app has one flute.
+ * all play from here, so the app has one flute. (From 2026-11-28 it was the University of Iowa's flute, a recording a
+ * note, not tongued; the user chose this one by ear.)
  *
- * A note is read the first time it is asked for and kept (37 notes, 2.6 MB); [loadAll] reads them all at once, off
- * the render thread's clock. Thread-safe. Pure Kotlin: [open] opens a file of the folder by its name (the app's
+ * A recording is read the first time it is asked for and kept (twelve, 1.2 MB); [loadAll] reads them all at once,
+ * off the render thread's clock. Thread-safe. Pure Kotlin: [open] opens a file of the folder by its name (the app's
  * assets on a phone, `src/main/assets/flute` in a test) and throws [IOException] when it cannot.
  */
 class FluteSamples(private val open: (String) -> InputStream) {
@@ -29,22 +33,23 @@ class FluteSamples(private val open: (String) -> InputStream) {
     private var entries: Map<Int, Entry>? = null
     private val notes = arrayOfNulls<FluteNote>(HIGHEST - LOWEST + 1)
 
-    /** The recording [frequencyHz] is played from: the nearest note, c1 for anything lower and c4 for anything higher. */
+    /** The recording [frequencyHz] is played from: its nearest note's, c1's for anything lower and c4's for anything higher. */
     fun noteFor(frequencyHz: Double): FluteNote {
         require(frequencyHz > 0.0) { "frequency must be positive" }
         return note(NoteMath.exactMidi(frequencyHz).roundToInt().coerceIn(LOWEST, HIGHEST))
     }
 
-    /** The recording of [midi], [LOWEST] to [HIGHEST]. */
+    /** The recording [midi] is played from, [LOWEST] to [HIGHEST]: its own, or the nearest one (the lower of two as near). */
     @Synchronized
     fun note(midi: Int): FluteNote {
-        require(midi in LOWEST..HIGHEST) { "no recording of $midi" }
-        notes[midi - LOWEST]?.let { return it }
-        val entry = entries()[midi] ?: throw IOException("notes.txt lists no $midi")
-        return read(midi, entry).also { notes[midi - LOWEST] = it }
+        require(midi in LOWEST..HIGHEST) { "no note $midi" }
+        val recorded = entries().keys.minWithOrNull(compareBy<Int> { abs(it - midi) }.thenBy { it })
+            ?: throw IOException("notes.txt lists no recording")
+        notes[recorded - LOWEST]?.let { return it }
+        return read(recorded, entries().getValue(recorded)).also { notes[recorded - LOWEST] = it }
     }
 
-    /** Reads every note now, so none is read while a key waits for it. */
+    /** Reads every recording now, so none is read while a key waits for it. */
     fun loadAll() {
         for (midi in LOWEST..HIGHEST) note(midi)
     }
@@ -52,7 +57,7 @@ class FluteSamples(private val open: (String) -> InputStream) {
     private fun entries(): Map<Int, Entry> = entries ?: open(LIST).bufferedReader().useLines { lines ->
         lines.map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.associate { line ->
             val f = line.split(Regex("\\s+"))
-            if (f.size != 5) throw IOException("notes.txt: \"$line\"")
+            if (f.size != 5 || f[0].toIntOrNull() !in LOWEST..HIGHEST) throw IOException("notes.txt: \"$line\"")
             f[0].toInt() to Entry(f[1].toDouble(), f[2].toFloat(), f[3].toInt(), f[4].toInt())
         }
     }.also { entries = it }
@@ -104,12 +109,11 @@ class FluteSamples(private val open: (String) -> InputStream) {
 }
 
 /**
- * One recorded note: [pcm] at [sampleRate], where the flutist's [pitchHz] sounds; [scale] turns a sample into the
- * loudness of a sine peaking at 1. It plays from its start, where the tool cut it: the note at its level and in its
- * colour behind a 45 ms rise, on the breath the flutist blew before that very note, as a tongued note comes (the
- * flutist's own soft start is left out since 2026-11-28, it made the voice "not crisp"; a 20 ms rise with no breath
- * made a quick tap a struck note, a piano's). From [loopEnd] it goes back to [loopStart] for as long as it is held:
- * the recording's last 50 ms were crossfaded into the 50 ms before [loopStart], so the jump is seamless.
+ * One recorded note, [midi]: [pcm] at [sampleRate], where the flutist's [pitchHz] sounds; [scale] turns a sample into
+ * the loudness of a sine peaking at 1. It plays from its start, where the tool cut it: the last of the flutist's
+ * breath and then the note as it was tongued (a recording that swells for long starts later in its swell, so the key
+ * speaks). From [loopEnd] it goes back to [loopStart] for as long as it is held: the recording's last 50 ms were
+ * crossfaded into the 50 ms before [loopStart], so the jump is seamless.
  */
 class FluteNote(
     val midi: Int,

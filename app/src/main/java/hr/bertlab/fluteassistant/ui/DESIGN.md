@@ -95,7 +95,9 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   white cards (`Stage`) on sky blue, or navy in dark mode, with dynamic colour off; the tokens that
   change with the theme are `FluteColors` (read through `FluteTheme.colors`), the bright fills that
   never change are `Sun` (yellow = chosen), `Go` (the Sound switch), `Stop` and `NoteLetterColors`, one per letter,
-  which `noteColor(midi)` applies wherever a note appears (a sharp takes the letter below, a flat the letter above:
+  which `noteColor(midi)` applies wherever a note is named (not to the notes on the flute's staff, which are ink like paper
+  since 2026-11-30 but for the current one, in a stronger shade of its letter's colour, `FluteColors.litNote`,
+  `flute/DESIGN.md`; a sharp takes the letter below, a flat the letter above:
 `NoteSpelling`, C♯ E♭ F♯ G♯ B♭ since 2026-11-16). Text on a
   bright fill is always `InkOnFill`, with one exception (2026-11-07): the notes tab's keys (picker and summary) sit on `noteTint`
   (`ui/common/Labels.kt`, the letter colour at 0.3 over the card colour), which in dark mode is a dark surface and
@@ -132,8 +134,9 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   below the least height `MetronomeStageColumn` keeps).
 - The credits (`ui/common/Credits.kt`, the user's call on 2026-11-05): a long press on the app icon
   (`CreditsLogo`, in the top bar or at the top of the rail) opens a `Dialog` with the version, the
-  website's address (`credits_website_url`, flute-assistant.bertlab.hr), the copyright and the
-  Android robot's line, and no repository address (the user's call: users do not need it). On
+  website's address (`credits_website_url`, flute-assistant.bertlab.hr), the copyright, the
+  Android robot's line and, since 2026-11-30, the flute's (`credits_flute_sound`: its sound is Ixox Flute by Xavier
+  Hosxe, CC BY 4.0, the user's "add credit line"; a line of words like the robot's, no link), and no repository address (the user's call: users do not need it). On
   2026-11-11 the user dropped the privacy policy's address and the whole licence part (the GPL line
   and its address): the website's footer leads to the policy. Play asks to find the policy inside
   the app; the user chose the website's address over it, so if a Play review flags the policy,
@@ -141,7 +144,7 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   down the same day as more load than it is worth. Nothing on screen shows it can, and a tap does
   nothing, so the main screens stay as sparse as ever; a screen reader is offered the long press as
   an action. On 2026-11-28 the user weighed a tap and kept the long press: a tap would put the Tune
-  library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the robot's CC BY line
+  library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the flute's CC BY line is its licence's condition (Ixox Flute, 4.0), the robot's CC BY line
   must be shown, and it is the only place the app names the website. The address was plain text, never a link, until
   2026-11-28, when the user asked: "make web page clickable to open in browser". Now it is underlined in the text
   colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`, `/` or `/hr/`) the
@@ -168,7 +171,7 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   side keeps the phone's size). From the top: the logo at 72 dp, the name and the version; the two buttons as
   `track`-filled rows at least 60 dp tall, their emoji lined up at the start, the words on one line shrinking to
   `WordFloor`, and a drawn ↗ (`AppIcons.OpenOutside`) on the library's; then the small print above OK: the address
-  as a link (underlined, in the text colour), then the copyright and the robot's line in `mutedText`. `CreditsTest` holds the width, and every word whole at 360 dp
+  as a link (underlined, in the text colour), then the copyright, the robot's line and the flute's in `mutedText`. `CreditsTest` holds the width, and every word whole at 360 dp
   and twice the text in both languages.
 - `ui/common/ValueWheel` is the snapping three-row drum behind the metronome's `TempoWheel`. Its
   content description stays on the `LazyColumn` node: the UI tests scroll it with

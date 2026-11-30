@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -176,6 +177,22 @@ class CreditsTest {
         compose.onNodeWithText("Creative Commons 3.0 Attribution", substring = true).assertIsDisplayed()
     }
 
+    /** The flute's sound is Ixox Flute (CC BY 4.0, since 2026-11-30): the licence asks for the maker's name, and that it was changed. */
+    @Test
+    fun the_credits_attribute_the_flute_s_sound() {
+        show()
+        logo().performTouchInput { longClick() }
+        compose.onNodeWithText("Ixox Flute by Xavier Hosxe", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Creative Commons Attribution 4.0", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun the_flute_s_credit_speaks_croatian() {
+        show(Locale("hr"))
+        logo().performTouchInput { longClick() }
+        compose.onNodeWithText("Ixox Flute Xaviera Hosxea", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
     @Test
     fun ok_closes_the_credits() {
         show()
@@ -260,6 +277,7 @@ class CreditsTest {
                 )
             }
             assertWhole("the robot's line in $language", compose.onNodeWithText("Creative Commons 3.0", substring = true), textScale = 2f)
+            assertWhole("the flute's line in $language", compose.onNodeWithText("Ixox Flute", substring = true), textScale = 2f)
         }
     }
 

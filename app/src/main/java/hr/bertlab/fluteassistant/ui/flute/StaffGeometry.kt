@@ -615,8 +615,8 @@ internal object StaffGeometry {
      * A head's half sizes, the music font's at its share (since 2026-11-24): a black or half head 19.1 x 16.2 dp at
      * [HEAD_SHARE], the size of the tilted oval drawn before, so the animal, the slurs, the ties, the rings and the ledger
      * lines keep their numbers; a whole head at [WHOLE_SHARE], today's width. Every head, filled or open, is the font's
-     * symbol in its note's colour with nothing round it and nothing in an open one's hollow (since 2026-11-28,
-     * `StaffDrawing`).
+     * symbol in the staff's ink with nothing round it and nothing in an open one's hollow (since 2026-11-30; in its
+     * note's colour for two days before; `StaffDrawing`).
      */
     const val HEAD_RX = MusicSymbols.NOTE_WIDTH * LINE_GAP * HEAD_SHARE / 2
     const val HEAD_RY = MusicSymbols.NOTE_HALF_HEIGHT * LINE_GAP * HEAD_SHARE
@@ -629,7 +629,7 @@ internal object StaffGeometry {
      */
     const val HEAD_AIR = 1.25f
 
-    /** The stem, always up on the right of the head, in its note's colour (since 2026-11-28; the staff's ink before): from inside the head to [STEM_REACH] above its centre. */
+    /** The stem, always up on the right of the head, in the staff's ink as the head is: from inside the head to [STEM_REACH] above its centre. */
     const val STEM_WIDTH = 2f
     const val STEM_X = HEAD_RX - STEM_WIDTH / 2
     const val STEM_START = 1f

@@ -14,6 +14,7 @@ import StructuredData from '../../components/StructuredData.astro';
 import { Picture } from 'astro:assets';
 import { language, langPaths, pagePath, type Lang } from '../../i18n';
 import { screenshot, tabletScreenshot } from '../../i18n/media';
+import { featureEmoji } from '../../data/shots';
 
 export function getStaticPaths() {
   return langPaths();
@@ -22,7 +23,7 @@ export function getStaticPaths() {
 const { lang } = Astro.props as { lang: Lang };
 const t = language(lang).strings;
 const pageUrl = new URL(pagePath(lang, 'home'), Astro.site).href;
-const featureEmoji = { flute: '🎵', metronome: '🥁', tuner: '👂', notes: '🎼', fingers: '🖐️' } as const;
+const guidePath = pagePath(lang, 'guide');
 ---
 
 <Base lang={lang} page="home" title={t.meta.title} description={t.meta.description}>
@@ -87,6 +88,9 @@ const featureEmoji = { flute: '🎵', metronome: '🥁', tuner: '👂', notes: '
                 <ul class="ticks">
                   {f.points.map((p) => <li>{p}</li>)}
                 </ul>
+                <p class="feature__more">
+                  <a href={`${guidePath}#${f.id}`}>{t.features.more} →</a>
+                </p>
               </div>
               <PhoneShot src={screenshot(lang, f.id)} alt={f.shotAlt} />
             </li>
@@ -123,6 +127,7 @@ const featureEmoji = { flute: '🎵', metronome: '🥁', tuner: '👂', notes: '
         <div>
           <h2 id="teachers-title">{t.teachers.title}</h2>
           <p>{t.teachers.text}</p>
+          <p><a href={guidePath}>{t.teachers.guide} →</a></p>
         </div>
         <ShareButton label={t.teachers.share} text={t.teachers.shareText} copied={t.teachers.copied} url={pageUrl} />
       </div>

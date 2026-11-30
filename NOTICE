@@ -22,8 +22,10 @@ AndroidX, Hilt, Kotlin, kotlinx.coroutines and the Gradle wrapper
 from work created and shared by Google and used according to terms
 described in the Creative Commons 3.0 Attribution License
 (https://creativecommons.org/licenses/by/3.0/). The flute's sound
-(app/src/main/assets/flute): recordings from the University of Iowa
-Musical Instrument Samples, Electronic Music Studios, Lawrence Fritts
-(https://theremin.music.uiowa.edu/MIS.html), "freely available ...
-and may be downloaded and used for any projects, without
-restrictions"; cut, looped and levelled by tools/FluteSamples.java.
+(app/src/main/assets/flute): Ixox Flute by Xavier Hosxe
+(http://xhosxe.free.fr/ixoxflute.html; its sfz version, converted by
+kinwie, https://github.com/sfzinstruments/Ixox.Flute), licensed under
+the Creative Commons Attribution 4.0 International License
+(https://creativecommons.org/licenses/by/4.0/); changed: its held
+notes cut, looped and levelled by tools/FluteSamples.java. The app's
+credits name it too, as the licence asks.

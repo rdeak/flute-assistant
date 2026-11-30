@@ -198,25 +198,29 @@ internal inline fun DrawScope.atStaff(scale: Float, room: Float, crossinline blo
 }
 
 /**
- * The theme's colours as the staff uses them. A data class, so a staff recomposed with the same theme hands every
+ * The staff's ink, the current note's colours and the music font's paint, as the staff's drawing takes them. A data class, so a staff recomposed with the same theme hands every
  * step an equal ink and the steps that did not change skip: the walking animal recomposes the staff on each hop.
  */
 internal data class StaffInk(
     /**
-     * The staff's own ink, the text colour: the lines, the clef, the time and key signatures, bar and ledger lines, rests
-     * and their dots, the breath comma, slurs and the waiting arc. No part of a note takes it (since 2026-11-28).
+     * The staff's ink, the text colour: the lines, the clef, the time and key signatures, bar and ledger lines, rests and
+     * their dots, the breath comma, slurs and the waiting arc, and since 2026-11-30 every part of a note too (the user's
+     * "like paper", spec `2026-11-30-flute-notes-like-paper-design.md`; a note had a colour of its own for two days before).
      */
     val line: Color,
-    /** A note's colour, one a letter, C to B (`FluteColors.noteInk`): every part of a note is drawn in it ([note]). */
-    val notes: List<Color>,
+    /**
+     * The current note's colours, one a letter, C to B (`FluteColors.litNote`, since the evening of 2026-11-30): the note in
+     * the yellow ring is drawn in its letter's ([litNote]), every other note in [line].
+     */
+    val litNotes: List<Color>,
     /**
      * The music font's paint (`rememberMusicPaint`), made once per screen. A Paint is not a stable type: the steps skip
      * only because `TuneStaff` remembers this ink and hands the same instance down until the theme changes.
      */
     val symbols: Paint,
 ) {
-    /** The colour all of [midi]'s note is drawn in: its letter's shade, the letter `noteColor` goes by. */
-    fun note(midi: Int): Color = notes[NoteSpelling.letterOf(midi)]
+    /** The colour the current note [midi] is drawn in: its letter's stronger shade, the letter `noteColor` goes by. */
+    fun litNote(midi: Int): Color = litNotes[NoteSpelling.letterOf(midi)]
 }
 
 /**
@@ -232,9 +236,9 @@ internal data class StaffInk(
  * staff at the knob's height ([WalkingAnimal]), hopping on to each beat's place. The treble clef
  * and the [score]'s time signature (the metronome's, which the view model keeps it in) stand at the left while the
  * steps scroll past after them, as the score writes them ([StaffLine.of], since 2026-11-26). Every symbol is the music font's
- * (since 2026-11-24, `ui/common/MusicSymbols`), in ink as a book prints it with the letter's colour
- * only in the heads (the user's pick A2): each note at its true height, a filled head in its
- * letter's colour from a sixteenth to a dotted quarter, an open head in ink with its hollow coloured from a
+ * (since 2026-11-24, `ui/common/MusicSymbols`), in the staff's ink as a book prints it, a note too (since
+ * 2026-11-30, the user's "like paper"): each note at its true height, a filled head from a sixteenth to a
+ * dotted quarter, an open head with the card in its hollow from a
  * half note up, a stem up on its right, ledger lines where it needs them, a flag on an eighth (two on a sixteenth)
  * alone in its beat group and a beam over the pieces shorter than a quarter that share one, a second beam or a hook
  * over sixteenths (the score's beams), a dot on a dotted value, and as much room after it as it is long
@@ -288,7 +292,7 @@ fun TuneStaff(
     // Remembered: a Paint is not a stable type, so the steps skip only while they are handed this same ink (the final
     // review, 2026-11-24: rebuilt on every recomposition, every step redrew on each hop of the walking animal).
     val symbols = rememberMusicPaint()
-    val ink = remember(colors.text, colors.noteInk, symbols) { StaffInk(line = colors.text, notes = colors.noteInk, symbols = symbols) }
+    val ink = remember(colors.text, colors.litNote, symbols) { StaffInk(line = colors.text, litNotes = colors.litNote, symbols = symbols) }
     val measurer = rememberTextMeasurer()
     Box(
         modifier = modifier
