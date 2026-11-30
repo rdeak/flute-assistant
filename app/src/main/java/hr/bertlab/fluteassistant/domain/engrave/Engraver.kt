@@ -399,7 +399,7 @@ object Engraver {
     private fun piecesOf(from: Duration, length: Duration, time: TimeSignature): List<NoteValue> {
         val starts = beatStarts(time)
         val bar = bar(time)
-        require(from + length <= bar) { "a part ends within its bar: ${from.divisions} and ${length.divisions} sixteenths in $time" }
+        require(from + length <= bar) { "a part ends within its bar: ${from / Duration.SIXTEENTH} and ${length / Duration.SIXTEENTH} sixteenths in $time" }
         val compound = time.noteValue == 8
         val pieces = mutableListOf<NoteValue>()
         val end = from + length

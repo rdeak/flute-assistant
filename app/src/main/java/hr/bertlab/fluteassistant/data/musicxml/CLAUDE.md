@@ -51,8 +51,15 @@ What must not be broken:
   review of 2026-11-28): after a note left out (a triplet) or one written shorter than the time it takes, the file's
   time was at or past the bar's end, and `Engraver.rests`, which now refuses a silence that would end past its bar,
   never came back from it (`MusicXmlFileTest` reads 5,000 random files for it: none may come out unreadable). A rest
-  the file itself wrote keeps its value. Empty bars at the start and the end are not kept. Repeats, endings and D.C. al Fine are written out
-  (`domain/score/Repeats`); D.S., segno and coda are not written yet. Nothing from a file is ever shown as words or
+  the file itself wrote keeps its value. Empty bars at the start and the end are not kept, however often a repeat or a
+  D.C. comes back to one (the review of 2026-11-30: a first measure of only its attributes, played again in the middle
+  of the tune, made it one the app cannot write; the walk still reads their signs). Repeats, endings and D.C. al Fine are written out
+  (`domain/score/Repeats`); D.S., segno and coda are not written yet. A file numbers its slurs and the line holds one
+  at a time: the parser counts the open ones, so one inside another or over another is the one slur from the first
+  start to the last stop, and a rest or a breath ends them all, as the app writes slurs (the same review: the inner
+  slur's stop ended the outer one). The speed is the `metronome` mark in whatever note it counts, told in clicks (a
+  dotted quarter at 60 in 6/8 is 180); a mark in a note the app does not write, or with no number, leaves it to
+  `sound tempo` (the same review: such a mark was left out and the tune opened at 120). Nothing from a file is ever shown as words or
   logged: no title, no name, no lyric.
 - **The way in** (`FileOpener`, `MainActivity`, `ViewIntent`, the manifest): a file picked with the credits' 📂 Open a
   tune file (Android's own picker, every type), or a "view" of a MusicXML file (both of its types, the `content` and
@@ -60,7 +67,8 @@ What must not be broken:
   `application/x-zip-compressed` only when the address ends in `.musicxml` or `.mxl` (`pathPattern` for one to four
   dots in a name, `pathSuffix` from Android 12; `OpenWithTest`). The file is read at once, off the main thread, while
   the app may still read the address, and nothing is copied to storage; what it is waits in the `TuneInbox` for the
-  shelf. `MainActivity` is `singleTask`: a second file goes to the running app (`onNewIntent`), and only the file
+  shelf. A picked file's label is its provider's to give: it is asked with the read (`FileOpener.openPicked`), never
+  by the picker's callback, where a slow provider held the screen (the review of 2026-11-30). `MainActivity` is `singleTask`: a second file goes to the running app (`onNewIntent`), and only the file
   opened last is offered, whichever read ends last. A file is read once: never again for an activity brought back
   with its state, nor for a task picked from Recents (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`: after a reboot, an
   update, or Back on Android 7 to 11), `ViewIntentTest`. Put away (`onStop`), the app forgets: a read in flight offers

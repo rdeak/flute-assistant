@@ -3,6 +3,9 @@
 
 package hr.bertlab.fluteassistant.audio.flute
 
+import hr.bertlab.fluteassistant.audio.SoftLimiter
+import hr.bertlab.fluteassistant.audio.TONE_VOLUME
+import hr.bertlab.fluteassistant.audio.toneAmplitude
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -337,6 +340,47 @@ class SustainedToneSynthTest {
         val first = tied.render(500)
         tied.glide(h1, 0.5f)
         assertArrayEquals(held, first + tied.render(500), 0f)
+    }
+
+    /**
+     * Two notes sound together in a glide and their peaks may meet (the review of 2026-11-30: D4 to E4 reached 1.04 at
+     * the app's own volume, which the output cuts flat): the voice never passes full scale. Every pair of notes up to
+     * an octave apart, joined at six moments each.
+     */
+    @Test
+    fun `a glide never passes full scale`() {
+        val amplitude = toneAmplitude(TONE_VOLUME)
+        val random = java.util.Random(1)
+        var loudest = 0f
+        var loudestPair = ""
+        for (from in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
+            for (to in maxOf(FluteSamples.LOWEST, from - 12)..minOf(FluteSamples.HIGHEST, from + 12)) {
+                if (to == from) continue
+                repeat(6) {
+                    val synth = synth()
+                    synth.noteOn(NoteMath.midiToFrequency(from), amplitude)
+                    synth.render(FloatArray(sampleRate / 2 + random.nextInt(4000)))
+                    synth.glide(NoteMath.midiToFrequency(to), amplitude)
+                    val glide = FloatArray(samplesOf(GLIDE_CHECK_MS)).also(synth::render)
+                    val peak = glide.maxOf { abs(it) }
+                    if (peak > loudest) {
+                        loudest = peak
+                        loudestPair = "$from to $to"
+                    }
+                }
+            }
+        }
+        assertTrue("the loudest glide, $loudestPair, peaks at $loudest", loudest < 1f)
+    }
+
+    /** At the app's own volume a held note is under the limiter's knee: it sounds exactly as its recording does. */
+    @Test
+    fun `a held note at the app's volume is not touched by the limiter`() {
+        val amplitude = toneAmplitude(TONE_VOLUME)
+        for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
+            val held = synth().apply { noteOn(NoteMath.midiToFrequency(midi), amplitude) }.render(LOOPED_MS)
+            assertTrue("$midi peaks at ${held.maxOf { abs(it) }}", held.maxOf { abs(it) } <= SoftLimiter.KNEE)
+        }
     }
 
     @Test

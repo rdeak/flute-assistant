@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -125,6 +126,45 @@ class FileOpenerTest {
         opener().open(Uri.fromFile(file), "text/plain; name=Grandma's secret tune")
         advanceUntilIdle()
         assertEquals("flute.file_open type=other bytes=${file.length()}", logged.first())
+    }
+
+    /**
+     * A picked file's label is its provider's to give, and a slow or far one takes its time (the review of 2026-11-30:
+     * asked by the picker's callback, it held the screen): it is asked with the read, never by the caller.
+     */
+    @Test
+    fun a_label_is_asked_with_the_read_not_by_the_caller() = runTest {
+        val file = File(dir, "tune.musicxml").apply { writeText(MusicXmlWriter.write(score(n(67, 4)))) }
+        var asked = false
+        opener().open(Uri.fromFile(file)) {
+            asked = true
+            "application/xml"
+        }
+        assertFalse("asked by the caller", asked)
+        advanceUntilIdle()
+        assertEquals("flute.file_open type=application/xml bytes=${file.length()}", logged.first())
+    }
+
+    /** A provider that will not say (no permission to ask, or gone) leaves the label none, and the file is read all the same. */
+    @Test
+    fun a_label_that_cannot_be_asked_is_none_and_the_file_is_read() = runTest {
+        val tune = score(n(67, 4))
+        val file = File(dir, "tune.musicxml").apply { writeText(MusicXmlWriter.write(tune)) }
+        opener().open(Uri.fromFile(file)) { throw SecurityException("no") }
+        advanceUntilIdle()
+        assertEquals("flute.file_open type=none bytes=${file.length()}", logged.first())
+        assertEquals(Opened.Tune(tune), inbox.opened.value)
+    }
+
+    /** A file picked in Android's picker goes the way a file opened with the app goes; a plain file has no provider to label it. */
+    @Test
+    fun a_picked_file_is_offered_as_a_tune() = runTest {
+        val tune = score(n(67, 4), n(69, 4))
+        val file = File(dir, "tune.musicxml").apply { writeText(MusicXmlWriter.write(tune)) }
+        opener().openPicked(Uri.fromFile(file))
+        advanceUntilIdle()
+        assertEquals(Opened.Tune(tune), inbox.opened.value)
+        assertEquals("flute.file_open type=none bytes=${file.length()}", logged.first())
     }
 
     @Test

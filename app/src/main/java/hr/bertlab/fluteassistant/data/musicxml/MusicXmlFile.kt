@@ -28,7 +28,8 @@ import java.util.zip.ZipInputStream
  * the size limits, with no entity but XML's own; the bytes as they come, so the parser reads a byte-order mark and the
  * declared encoding itself; [MusicXmlParser]'s line, kept as the file wrote its bars (not made regular), with
  * what it could not hold as gaps. A file's own signs and beams come along as read and are not kept in a tune: the app
- * writes its own over them (`Engraver.adopt`). An empty bar at either end is left out; the file's key signature is kept
+ * writes its own over them (`Engraver.adopt`). An empty bar at either end is left out, and not played when a repeat
+ * comes back to it; the file's key signature is kept
  * whatever it is, and its speed as the file says it. Its repeats, endings and D.C. al Fine are written out in full
  * ([Repeats]). Nothing of a file but its notes, bars, signs that send the player elsewhere, beat, key, pickup and speed
  * is read.
@@ -158,11 +159,17 @@ object MusicXmlFile {
         val gaps = read.gaps.toMutableSet()
         // Repeats, endings and D.C. al Fine written out in full; a jump is not written yet, and the file is read straight.
         val order = Repeats.order(read.signs)
-        val played = when {
-            order == null -> read.measures.also { gaps += Gap.JUMP }
-            order.size > Repeats.MAX_BARS -> order.take(Repeats.MAX_BARS).map { read.measures[it] }.also { gaps += Gap.LONG }
-            else -> order.map { read.measures[it] }
+        val walked = when {
+            order == null -> read.measures.indices.toList().also { gaps += Gap.JUMP }
+            order.size > Repeats.MAX_BARS -> order.take(Repeats.MAX_BARS).also { gaps += Gap.LONG }
+            else -> order
         }
+        // Empty bars at the file's two ends hold nothing of the tune (a first measure of only its attributes, say):
+        // never played, however often a repeat or a D.C. comes back to one (the review of 2026-11-30: played again in
+        // the middle, it made the tune one the app cannot write, and stood between the bar before a repeat and the
+        // pickup it joins). The walk above still reads their signs.
+        val tune = read.measures.indexOfFirst { it.notes.isNotEmpty() }..read.measures.indexOfLast { it.notes.isNotEmpty() }
+        val played = walked.filter { it in tune }.map { read.measures[it] }
         // The notes' limit holds for the tune as it is played, not only for what the file holds (the review of
         // 2026-11-28): a bar of 1,999 notes played a thousand times is two million for the check to build. The bars
         // past the limit are not kept.
@@ -177,10 +184,11 @@ object MusicXmlFile {
         // whole-bar rest, a `forward`) are written again from there (`Parsed.silences`, by the measure itself).
         val bar = Engraver.bar(time)
         fun placed(measure: Measure, startAt: Duration) = read.silences[measure]?.let { MusicXmlParser.placed(measure, it, startAt, time) } ?: measure
-        // Empty bars at either end hold nothing of the tune (a first measure of only its attributes, say): not kept.
+        // Nor is an empty bar kept at either end of what is played (one inside the file, where the walk or the limit ends).
         val laid = Repeats.laidOut(kept, bar, ::placed).dropLastWhile { it.notes.isEmpty() }
         val trimmed = laid.dropWhile { it.notes.isEmpty() }
-        val pickup = MusicXmlParser.pickupOf(trimmed, read.firstImplicit && trimmed.size == laid.size, bar)
+        // `implicit` is said of the file's first measure: it is the tune's first only when none before it was left out.
+        val pickup = MusicXmlParser.pickupOf(trimmed, read.firstImplicit && tune.first == 0 && trimmed.size == laid.size, bar)
         val measures = if (pickup > Duration.ZERO && pickup < bar) listOf(placed(trimmed[0], bar - pickup)) + trimmed.drop(1) else trimmed
         val score = Score(time, read.tempo ?: MetronomeConfig.DEFAULT_BPM, measures, KeySignature(read.fifths ?: 0), pickup)
         return FileReading.Read(score, gaps)

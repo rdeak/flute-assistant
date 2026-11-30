@@ -410,6 +410,117 @@ class MusicXmlFileTest {
         assertEquals(4, (OpenedFile.check(read) as Opened.Tune).score.measures.first().notes.size)
     }
 
+    private val repeatBack = """<barline location="right"><repeat direction="backward"/></barline>"""
+
+    private fun words(text: String) = "<direction><direction-type><words>$text</words></direction-type></direction>"
+
+    /**
+     * The empty first measure is not played either when a repeat goes back to the first bar (the review of 2026-11-30:
+     * played again in the middle of the tune, it made the tune one the app cannot write).
+     */
+    @Test
+    fun `an empty first measure is not played when a repeat goes back to the first bar`() {
+        val more = """<measure number="2">${quarter("G").repeat(4)}$repeatBack</measure><measure number="3">${quarter("A").repeat(4)}</measure>"""
+        val read = MusicXmlFile.read(stream(plain("", more = more))) as FileReading.Read
+        assertEquals(List(8) { n(67, 4) } + List(4) { n(69, 4) }, read.score.line.items)
+        assertEquals(listOf(16, 16, 16), read.score.measures.map { it.duration.sixteenths })
+        assertTrue(OpenedFile.check(read) is Opened.Tune)
+    }
+
+    @Test
+    fun `an empty first measure is not played when a D C goes back to the first bar`() {
+        val more = """<measure number="2">${quarter("G").repeat(4)}${words("Fine")}</measure>""" +
+            """<measure number="3">${quarter("A").repeat(4)}${words("D.C. al Fine")}</measure>"""
+        val read = MusicXmlFile.read(stream(plain("", more = more))) as FileReading.Read
+        assertEquals(List(4) { n(67, 4) } + List(4) { n(69, 4) } + List(4) { n(67, 4) }, read.score.line.items)
+        assertTrue(OpenedFile.check(read) is Opened.Tune)
+    }
+
+    /** The pickup after an empty first measure is the tune's first bar: the bar before the repeat joins it, as with no empty measure before it. */
+    @Test
+    fun `the bar before a repeat joins the pickup after an empty first measure`() {
+        val half = "<note><pitch><step>B</step><octave>4</octave></pitch><duration>8</duration><voice>1</voice><type>half</type></note>"
+        val more = """<measure number="1">${quarter("D")}</measure><measure number="2">${quarter("G").repeat(3)}</measure>""" +
+            """<measure number="3">$half$repeatBack</measure>"""
+        val read = MusicXmlFile.read(stream(plain("", beats = 3, more = more))) as FileReading.Read
+        assertEquals(listOf(4, 12, 12, 12, 8), read.score.measures.map { it.duration.sixteenths })
+        assertEquals(Duration.QUARTER, read.score.pickup)
+        assertTrue(OpenedFile.check(read) is Opened.Tune)
+    }
+
+    /** `implicit` on an empty first measure says nothing of the bar after it: that one, short and alone, is no pickup. */
+    @Test
+    fun `an empty first measure marked implicit makes no pickup of the bar after it`() {
+        val xml = plain("", more = """<measure number="1">${quarter("G").repeat(2)}</measure>""")
+            .replaceFirst("<measure number=\"1\">", "<measure number=\"0\" implicit=\"yes\">")
+        assertEquals(Duration.ZERO, (MusicXmlFile.read(stream(xml)) as FileReading.Read).score.pickup)
+    }
+
+    // The speed (the review of 2026-11-30).
+
+    private fun mark(unit: String, perMinute: Int) =
+        "<direction><direction-type><metronome>$unit<per-minute>$perMinute</per-minute></metronome></direction-type></direction>"
+
+    private fun speedOf(xml: String) = (MusicXmlFile.read(stream(xml)) as FileReading.Read).score.tempo
+
+    /**
+     * A speed marked in another note than the click (a dotted quarter in 6/8, a quarter in 2/2) is told in clicks: such a
+     * mark was left out, and with no `sound` beside it the tune opened at 120.
+     */
+    @Test
+    fun `a speed marked in another note than the click is told in clicks`() {
+        val eighth = "<note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>eighth</type></note>"
+        val dottedQuarter = mark("<beat-unit>quarter</beat-unit><beat-unit-dot/>", 60)
+        assertEquals(180, speedOf(plain(dottedQuarter + eighth.repeat(6), beats = 6, beatType = 8)))
+        assertEquals(60, speedOf(plain(mark("<beat-unit>quarter</beat-unit>", 120) + quarter("G").repeat(4), beats = 2, beatType = 2)))
+        assertEquals(100, speedOf(plain(mark("<beat-unit>quarter</beat-unit>", 100) + quarter("G").repeat(4))))
+    }
+
+    @Test
+    fun `a speed marked in a note the app does not write is the sound's`() {
+        val xml = plain(mark("<beat-unit>32nd</beat-unit>", 400) + "<sound tempo=\"90\"/>" + quarter("G").repeat(4))
+        assertEquals(90, speedOf(xml))
+    }
+
+    // Slurs (the review of 2026-11-30): a file numbers its slurs, and the line holds one at a time.
+
+    private fun marked(note: String, vararg slurs: Pair<String, Int>) = note.replace(
+        "</note>",
+        "<notations>${slurs.joinToString("") { (type, number) -> "<slur type=\"$type\" number=\"$number\"/>" }}</notations></note>",
+    )
+
+    private fun lineOf(xml: String) = (MusicXmlFile.read(stream(xml)) as FileReading.Read).score.line.items
+
+    /** One slur inside another: the inner one's stop does not end the outer one, whose last note was then tongued. */
+    @Test
+    fun `a slur inside another does not end the outer one`() {
+        val xml = plain(
+            marked(quarter("A"), "start" to 1) + marked(quarter("B"), "start" to 2) +
+                marked(quarter("C", 5), "stop" to 2) + marked(quarter("D", 5), "stop" to 1),
+        )
+        val joined = listOf(n(69, 4), n(71, 4, slurred = true), n(72, 4, slurred = true), n(74, 4, slurred = true))
+        assertEquals(joined, lineOf(xml))
+        assertEquals(joined, (OpenedFile.check(MusicXmlFile.read(stream(xml))) as Opened.Tune).score.line.items)
+    }
+
+    /** A rest ends a slur, as the app writes slurs: one begun after it is a slur though the file left another open over the rest. */
+    @Test
+    fun `a slur begun after a rest is a slur though one was left open over the rest`() {
+        val rest = "<note><rest/><duration>4</duration><voice>1</voice><type>quarter</type></note>"
+        val xml = plain(marked(quarter("A"), "start" to 1) + rest + marked(quarter("B"), "start" to 2) + marked(quarter("C", 5), "stop" to 2))
+        assertEquals(listOf(n(69, 4), s(4), n(71, 4), n(72, 4, slurred = true)), lineOf(xml))
+    }
+
+    /** A slur that ends on the note the next one begins on, whichever the file writes first: the notes after it are joined too. */
+    @Test
+    fun `a slur that ends where the next begins goes on`() {
+        val xml = plain(
+            marked(quarter("A"), "start" to 1) + marked(quarter("B"), "start" to 1, "stop" to 1) +
+                marked(quarter("C", 5), "stop" to 1) + quarter("D", 5),
+        )
+        assertEquals(listOf(n(69, 4), n(71, 4, slurred = true), n(72, 4, slurred = true), n(74, 4)), lineOf(xml))
+    }
+
     @Test
     fun `numbers out of any staff's reach are a gap`() {
         val octave = plain(quarter("G").replace("<octave>4</octave>", "<octave>99999</octave>"))

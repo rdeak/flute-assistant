@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.audio.flute
 
+import hr.bertlab.fluteassistant.audio.SoftLimiter
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -15,7 +16,9 @@ import kotlin.math.sin
  * [RETRIGGER_MS] before the new one starts, so nothing clicks; [glide] moves a sounding note to another pitch with no
  * fade and no new attack (a joined note in Play, since 2026-11-16): the same recording plays on at the new pitch (a
  * tie), another one comes in from its loop while the old one goes, over [GLIDE_MS]. Every note sounds at its exact
- * pitch, whatever the flutist played. [render] fills PCM blocks on demand and writes zeros while [isSilent]. Pure
+ * pitch, whatever the flutist played. [render] fills PCM blocks on demand and writes zeros while [isSilent]; what it
+ * writes goes through [SoftLimiter] (since the review of 2026-11-30: a glide's two notes may peak together), which a
+ * held note at the app's volume stays under. Pure
  * Kotlin, one thread at a time (the player's render thread drives it through a command queue).
  */
 class SustainedToneSynth(private val sampleRate: Int, private val samples: FluteSamples) {
@@ -91,7 +94,8 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
                 sample = (sample * sin(HALF_PI - angle) + leaving.next() * sin(angle)).toFloat()
                 glideLeft--
             }
-            out[i] = (level * gain * sample).toFloat()
+            // Under the limiter's knee a note is as recorded; a glide's two notes, whose peaks may meet, never pass full scale.
+            out[i] = SoftLimiter.limit((level * gain * sample).toFloat())
         }
     }
 

@@ -120,7 +120,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   heard is measured (`BeatRun.Timing`), and the clocks outrank the sound (the final review of 2026-11-27, against the
   spec's order; the phone's numbers are in `DESIGN.md`): `CLOCK` whenever the clocks give a time (`audibleAtNanos`
   against the hop's `capturedAtNanos`, the median of the newest 8 measures, at every click); `SOUND` only while they
-  give none (on Bluetooth with the tick sounding they never do: `OutputRoute`, hearing aids too), from the click found
+  give none (on Bluetooth with the tick sounding they never do: `OutputRoute`, the output the sound goes to and not
+  any that is connected, hearing aids too), from the click found
   in the microphone (`PitchFrame.clickAtMs`, looked for only in the count-in and only with the tick heard); else
   `NONE`. Do not let a sound set the beat while the clocks have one. With the bell off the clocks stand on Bluetooth
   too, and no sound is taken for a click. With no measure (`NONE`) no note is ⬅️ or ➡️: a child is never told early or

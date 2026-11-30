@@ -244,7 +244,10 @@ to a pure tone in every flute recording measured, so no source makes them bright
 into the 50 ms before it, so a key sounds for as long as it is held and the jump back is never a step the note does
 not make by itself. `SustainedToneSynth` plays it: a release (120 ms) and a retrigger fade (10 ms), so a note on, a
 note off or a takeover never clicks, and a glide (a joined note) plays the same recording on at the new pitch (a tie)
-or brings the next note in from its loop over 30 ms, equal-power, while the old one goes (`ReferenceToneSynth`, the
+or brings the next note in from its loop over 30 ms, equal-power, while the old one goes; what it renders goes
+through the metronome's limiter (`audio/SoftLimiter.kt`, since the review of 2026-11-30: a glide's two notes sound
+together and their peaks may meet, D4 to E4 at 1.04 of full scale at the app's volume, which the output cut flat; a
+held note stays under the limiter's knee, 0.9, and is as recorded) (`ReferenceToneSynth`, the
 tuner's note and the notes game's, renders through the same synth); `AudioTrackFluteTonePlayer` (`FluteTonePlayer`; it reads every note before its track opens, and logs
 `tone.error reason=load_failed` when the notes cannot be read) streams it from an URGENT_AUDIO
 thread like the metronome (float PCM, low latency, media attributes, no audio focus), writing
@@ -1392,7 +1395,11 @@ anchor, `BeatRun.anchorMs`) is measured in this order (`BeatRun.Timing`, logged 
    count-in, and the anchor is the median of the newest 8 (`CLOCK_MEASURES`), so one wild measure moves nothing. None
    when the frame has no time of its own, before the run's first frame, and on a Bluetooth output while the tick sounds
    (`audio/OutputRoute`: A2DP, SCO, LE audio and, since the final review, hearing aids), whose clocks are not to be
-   trusted for when the child hears it. With the bell off nothing is played and the beat is the hop on the screen,
+   trusted for when the child hears it. It is the output the app's sound goes to (since the review of 2026-11-30:
+   Android 13 and later say where media is routed; before that, or when the phone does not say, the connected outputs
+   decide, a headset for calls counting only while its link carries sound): asked of every connected output, a watch
+   or a car kit paired for calls set the clocks aside for every click though the tick came from the phone's speaker.
+   Not checked on a phone with a watch paired. With the bell off nothing is played and the beat is the hop on the screen,
    which the clocks time well, Bluetooth or not. When the clocks first give a time after the count-in (hops with no
    time of their own until then), the run's timing becomes `CLOCK` there and is told again.
 2. `SOUND`, from the click itself in the microphone's own samples (`PitchFrame.clickAtMs`, `audio/tuner/ClickFinder`),

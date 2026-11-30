@@ -45,9 +45,23 @@ class FileOpener @Inject constructor(
      * Reads [uri], labelled [type] by its sender (null for none), checks it and offers what it is. One that cannot be
      * opened at all is not a tune. Only the file opened last is offered, whichever read ends last (a slow drive).
      */
-    fun open(uri: Uri, type: String?) {
+    fun open(uri: Uri, type: String?) = open(uri) { type }
+
+    /**
+     * Reads [uri], a file picked in Android's own picker, which hands over no label: the file's provider is asked for
+     * it, with the read (the review of 2026-11-30: asked by the picker's callback, a slow or far provider held the screen).
+     */
+    fun openPicked(uri: Uri) = open(uri) { context.contentResolver.getType(uri) }
+
+    /** [open], the label asked for ([label]) off the caller's thread, with the read; one that cannot be asked is none. */
+    internal fun open(uri: Uri, label: () -> String?) {
         val mine = synchronized(lock) { ++newest }
         scope.launch(io) {
+            val type = try {
+                label()
+            } catch (e: Exception) {
+                null // the provider will not say: no permission to ask it, or it is gone
+            }
             var bytes = 0L
             val reading = try {
                 context.contentResolver.openInputStream(uri)?.use { stream ->

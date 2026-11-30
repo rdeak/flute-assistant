@@ -39,10 +39,11 @@ class MainActivity : AppCompatActivity() {
     /**
      * Android's own file picker, for the credits' Open a tune file (after stage 2's last gate): every type is offered, as
      * a phone may label a MusicXML file anything, and the check says what is not a tune. The chosen file goes the way a
-     * file opened with the app goes. Opened through [pickAnyFile]: on a phone with no picker the button does nothing.
+     * file opened with the app goes; its label is asked of its provider there, off this thread ([FileOpener.openPicked]).
+     * Opened through [pickAnyFile]: on a phone with no picker the button does nothing.
      */
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        uri?.let { fileOpener.open(it, contentResolver.getType(it)) }
+        uri?.let(fileOpener::openPicked)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

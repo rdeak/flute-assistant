@@ -3,9 +3,9 @@
 
 package hr.bertlab.fluteassistant.audio.metronome
 
+import hr.bertlab.fluteassistant.audio.SoftLimiter
 import hr.bertlab.fluteassistant.domain.metronome.BeatStrength
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
-import kotlin.math.abs
 
 /**
  * Turns a [MetronomeConfig] into a continuous stream of PCM blocks.
@@ -100,23 +100,5 @@ class MetronomeRenderer(sampleRate: Int, private val audible: Boolean = true, pr
     private companion object {
         /** How loud the clicks are, in 0..1. Fixed: the app has no volume control, the phone's buttons do that. */
         const val OUTPUT_GAIN = 0.8f
-    }
-}
-
-/**
- * Transparent below [KNEE]; above it the excess is compressed so the output approaches but
- * never reaches 1.0. Single clicks (peak 0.9) pass untouched; stacked clicks are tamed
- * smoothly instead of being flat-topped.
- */
-object SoftLimiter {
-    const val KNEE = 0.9f
-    private const val SLOPE = 10f
-
-    fun limit(sample: Float): Float {
-        val magnitude = abs(sample)
-        if (magnitude <= KNEE) return sample
-        val excess = magnitude - KNEE
-        val limited = KNEE + excess / (1f + excess * SLOPE)
-        return if (sample < 0f) -limited else limited
     }
 }

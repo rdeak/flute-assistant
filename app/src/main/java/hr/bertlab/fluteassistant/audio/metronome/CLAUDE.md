@@ -6,7 +6,7 @@ Loaded when working in this folder; moved here from the root CLAUDE.md on 2026-1
 doubles so there is no drift, and `retime` moves the already-scheduled click when only the tempo
 changes) -> `MetronomeRenderer` (mixes active click "voices" into PCM blocks from the two samples
 `ClickSynth` makes, a woodblock and its accent for the bar's first beat, at the fixed `OUTPUT_GAIN`,
-and passes everything through `SoftLimiter`) ->
+and passes everything through `SoftLimiter`, `audio/SoftLimiter.kt`, the flute's voice's too since 2026-11-30) ->
 `AudioTrackMetronomePlayer` (a dedicated URGENT_AUDIO thread doing blocking float-PCM writes to a
 low-latency streaming `AudioTrack`, which it opens through `audio/OutputTracks.kt`'s `LowLatencyStream`, as the
 flute's tone player does; stops on audio-focus loss and ACTION_AUDIO_BECOMING_NOISY).
