@@ -10,7 +10,7 @@ export const guideEn: Guide = {
   meta: {
     title: 'How Flute Assistant helps your child practise the flute',
     description:
-      'A guide for parents and flute teachers: what each screen of Flute Assistant is for, why it is built that way, how to use it at home and which flute skill it practises.',
+      'For parents and flute teachers: what each screen of Flute Assistant does, why it works that way, how to use it at home and which flute skill it practises.',
   },
   nav: 'Practice guide',
   title: 'How Flute Assistant helps your child practise',

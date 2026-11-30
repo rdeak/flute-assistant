@@ -19,6 +19,7 @@ npm test            # the tune library's rules (Node's own test runner, test/*.t
 npm run build       # astro check (types) + the site in dist/; refuses a tune with no source line
 TUNES_DRAFT=1 npm run build   # the same, letting unsourced tunes through to look at locally
 npm run preview     # serve dist/ as Pages will
+npm run og-cards    # redraw the link-preview cards with headless Chrome (CHROME=… elsewhere than macOS)
 ```
 
 Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 24). The dev server shows the old privacy address as
@@ -40,6 +41,27 @@ Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 2
 | The tunes and their entries | `public/musicxml/*.musicxml`, `src/data/tunes.ts` (see "The tune library") |
 | Every page's header (logo, the links to the guide and the tune library, Play button, language menu) | `src/components/Header.astro`: the links sit in the sticky row from 900 px and in a row of their own after it, which scrolls away, below that; the sticky row stays 70 px on every page, which the tune library's letters (`--abc-top`) and the guide's jump targets count on |
 | The look | `src/styles/global.css` (the app's colours from `ui/theme/Color.kt`, day and night) |
+| Link previews (what a shared address shows) | `src/assets/og/<lang>/<page>.jpg`, drawn by `scripts/og-cards.ts` from `src/data/og.ts` (see "Search results and link previews") |
+
+## Search results and link previews
+
+What a search result shows is a page's `<title>` and description: `meta` in `src/i18n/<lang>.ts`, the guide's in
+`src/i18n/guide/<lang>.ts`, the tune library's `tunes.metaTitle` and `tunes.description`. They say what a family
+types, not what the page is called: the tune library is "Tune library" on the page, as the app's credits name it, and
+"Free flute sheet music for beginners" / "Besplatne note za flautu za početnike" in a result (Google's suggestions on
+2026-11-30: "free flute sheet music for beginners", "easy flute songs for beginners", "note za flautu za početnike").
+The tune library's description takes the count from the list (`{count}`, declined by `describeLibrary`), never
+typed. Keep a description under about 155 characters, where Google cuts it, with "free", "no ads" and "works
+offline" before the cut.
+
+A shared address shows its page's card: 1200 × 630, in the page's language, the app's name, the page's headline,
+the hero's first three chips (free, no ads, works offline) and two of the guide's pictures on phones. The home page,
+the guide and the tune library have one each; the privacy policy and 404 show their language's home card.
+`src/data/og.ts` says which headline and pictures; `npm run og-cards` draws them into `src/assets/og/` and records
+their words and the fingerprints of the files they were drawn from in `src/assets/og/cards.json`. `npm test`
+(`test/og.test.ts`) fails when a headline, the chips or one of those pictures has changed since: run `npm run og-cards`
+and commit the cards with the change (the workflow cannot draw them: it has no Chrome). Apps keep a preview they have
+fetched: after a deploy that changes one, Facebook's Sharing Debugger fetches it again.
 
 ## The practice guide
 
@@ -129,6 +151,8 @@ the app's `Repeats.order` does; a change to one is a change to the other.
 4. Translate the policy to `../docs/release/privacy-policy.<code>.md` (until then the page shows the
    English one). If the Play listing has screenshots in that language, they are picked up from
    `play-listing/screenshots/<code>/`; otherwise the English ones show.
+5. Add it to `strings` in `scripts/og-cards.ts` and `test/og.test.ts` (node cannot import `index.ts`) and run
+   `npm run og-cards`. Until then its pages share the Play feature graphic.
 
 The pages need no change.
 

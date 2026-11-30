@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import Base from '../../../layouts/Base.astro';
 import { language, langPaths, APP_NAME, type Lang } from '../../../i18n';
 import { lettersFor } from '../../../data/alphabet';
-import { CHOICES, alphabetLayout, comboTokens, countText, filterCss, fits, isTuneFile, listTunes } from '../../../data/library';
+import { CHOICES, alphabetLayout, comboTokens, countText, describeLibrary, filterCss, fits, isTuneFile, listTunes } from '../../../data/library';
 import { entries } from '../../../data/tunes';
 
 export function getStaticPaths() {
@@ -61,7 +61,7 @@ const levelPills = [t.all, '♪', '♪♪', '♪♪♪'];
 const lengthPills = [t.all, ...t.lengths];
 ---
 
-<Base lang={lang} page="tunes" title={`${t.title} – ${APP_NAME}`} description={t.description}>
+<Base lang={lang} page="tunes" title={`${t.metaTitle} – ${APP_NAME}`} description={describeLibrary(t, lang, total)}>
   <style is:inline slot="head" set:html={filterCss(tunes)}></style>
   <div class="wrap wrap--narrow tunes" style={layout}>
     <h1>{t.title}</h1>

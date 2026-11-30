@@ -8,6 +8,7 @@ import type { FeatureId, Lang } from './index';
 import { defaultLang } from './index';
 import { storeShotFile } from '../data/shots';
 import { cardShot, cornerShot, type GuideCardId } from '../data/guide';
+import type { OgPage } from '../data/og';
 import icon from '../../../docs/release/play-listing/icon-512.png';
 import featureGraphic from '../../../docs/release/play-listing/feature-graphic-1024x500.png';
 
@@ -55,6 +56,14 @@ function ownShot(lang: Lang, name: string): ImageMetadata {
 export function guideShot(lang: Lang, id: GuideCardId): ImageMetadata {
   const shot = cardShot[id];
   return 'store' in shot ? screenshot(lang, shot.store) : ownShot(lang, shot.guide);
+}
+
+// The link-preview cards (scripts/og-cards.ts, src/data/og.ts).
+const ogCardFiles = import.meta.glob<ImageMetadata>('../assets/og/*/*.jpg', { eager: true, import: 'default' });
+
+/** The link-preview card of a page in a language; none when the language has no cards yet (a new language's first build). */
+export function ogCard(lang: Lang, page: OgPage): ImageMetadata | undefined {
+  return ogCardFiles[`../assets/og/${lang}/${page}.jpg`];
 }
 
 /** The picture of the guide's grown-ups' corner (the credits) in a language, or the English one. */

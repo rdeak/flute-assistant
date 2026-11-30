@@ -2,15 +2,16 @@
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
 import type { Strings } from './types';
-import { guideHr } from './guide/hr';
+// With its extension, so a script or a test run by node alone can import this file.
+import { guideHr } from './guide/hr.ts';
 
 // Croatian. Like the app, what the child does is said to the child (ti: "Drži tipku"); what a
 // parent or teacher decides is said to them (vi: "Preuzmite"). Quotation marks „…“.
 export const hr: Strings = {
   meta: {
-    title: 'Flute Assistant: štimer, metronom i note za male flautiste',
+    title: 'Flute Assistant: štimer, metronom i note za flautu za djecu',
     description:
-      'Besplatna Android aplikacija za djecu koja uče flautu: digitalna flauta, metronom sa životinjama, štimer, igra čitanja nota i hvatovi za flautu. Bez oglasa, radi bez interneta.',
+      'Besplatna Android aplikacija za djecu koja uče flautu. Bez oglasa, radi bez interneta: digitalna flauta, metronom, štimer, igre s notama i hvatovi.',
     ogImageAlt: 'Flute Assistant: Android robot svira flautu.',
   },
   skipLink: 'Preskoči na sadržaj',
@@ -192,8 +193,10 @@ export const hr: Strings = {
   },
   tunes: {
     title: 'Knjižnica pjesama',
-    description: 'Besplatne pjesme za Flute Assistant: dodirnite pjesmu i otvorite je u aplikaciji.',
-    lead: 'Besplatne pjesme za Flute Assistant. Dodirnite pjesmu, otvorite je u aplikaciji i odaberite knjigu u kojoj će živjeti.',
+    metaTitle: 'Besplatne note za flautu za početnike',
+    description:
+      '{count} za flautu za početnike, besplatno: dječje pjesmice, Oda radosti, adventske i božićne pjesme poput Tihe noći, sve po težini i duljini.',
+    lead: 'Besplatne note za flautu za početnike: dječje pjesmice, narodne pjesme, poznate klasične teme te adventske i božićne pjesme, kao MusicXML datoteke. Dodirnite pjesmu, otvorite je u aplikaciji i odaberite knjigu u kojoj će živjeti.',
     how: 'Ako mobitel za pjesmu ne ponudi Flute Assistant, u aplikaciji držite prst na robotu, dodirnite „Otvori datoteku s pjesmom“ i odaberite pjesmu u mapi Preuzimanja. „Knjižnica pjesama“ na istom mjestu vraća vas ovamo.',
     levelLabel: 'Razina',
     lengthLabel: 'Duljina',

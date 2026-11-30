@@ -127,6 +127,14 @@ export function countText(words: CountWords, lang: Lang, total: number, shown?: 
   return words.countSome.replace('{n}', String(shown)).replace('{total}', String(total)).replace('{noun}', noun);
 }
 
+/**
+ * The tune library's line for search results and link previews (and llms.txt): its `description` with {count}
+ * as the count line says it ("87 tunes", "87 pjesama"), so the number is the list's and the noun is declined.
+ */
+export function describeLibrary(words: CountWords & Pick<Strings['tunes'], 'description'>, lang: Lang, total: number): string {
+  return words.description.replace('{count}', countText(words, lang, total));
+}
+
 /** The alphabet in as few rows as fit: 13 letters to a row on a phone, 26 from 700 px. */
 export function alphabetLayout(letters: number): { cols: number; rows: number; colsWide: number; rowsWide: number } {
   const rows = Math.ceil(letters / 13);

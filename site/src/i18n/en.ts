@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
 import type { Strings } from './types';
-import { guideEn } from './guide/en';
+// With its extension, so a script or a test run by node alone can import this file.
+import { guideEn } from './guide/en.ts';
 
 // British English, like the app. The features describe the app as the screenshots show it (they come
 // from the current app, tools/play-screenshots.sh): when a tab changes, both change together.
@@ -10,7 +11,7 @@ export const en: Strings = {
   meta: {
     title: 'Flute Assistant: flute tuner, metronome and notes for kids',
     description:
-      'A free Android app for children learning the flute: a digital flute, a metronome with animals, a flute tuner, a note reading game and a flute fingering chart. No ads, works offline.',
+      'Free Android flute app for kids. No ads, works offline: a digital flute, an animal metronome, a flute tuner, note games and a fingering chart.',
     ogImageAlt:
       'Flute Assistant: the Android robot playing the flute, with the words Flute, metronome, tuner, notes and fingers.',
   },
@@ -195,8 +196,10 @@ export const en: Strings = {
   },
   tunes: {
     title: 'Tune library',
-    description: 'Free tunes for Flute Assistant: tap one and open it with the app.',
-    lead: 'Free tunes for Flute Assistant. Tap one, open it with the app and pick a book for it to live in.',
+    metaTitle: 'Free flute sheet music for beginners',
+    description:
+      'Easy flute songs for beginners, {count} in all: nursery rhymes, Ode to Joy and other famous themes, Christmas carols and hymns, by level and length.',
+    lead: 'Free flute sheet music for beginners: nursery rhymes, folk songs, famous classical themes and Christmas carols, as MusicXML files. Tap one, open it with the app and pick a book for it to live in.',
     how: 'If the phone doesn’t offer Flute Assistant for a tune, press and hold the robot in the app, tap “Open a tune file” and pick the tune from Downloads. “Tune library” in the same place brings you back here.',
     levelLabel: 'Level',
     lengthLabel: 'Length',

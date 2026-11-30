@@ -4,8 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { hrefFor, checkEntries, comboTokens, filterCss, countText, alphabetLayout, listTunes, fits, type ListedTune } from '../src/data/library.ts';
+import { hrefFor, checkEntries, comboTokens, filterCss, countText, describeLibrary, alphabetLayout, listTunes, fits, type ListedTune } from '../src/data/library.ts';
 import { entries, type TuneEntry } from '../src/data/tunes.ts';
+import { en as enStrings } from '../src/i18n/en.ts';
+import { hr as hrStrings } from '../src/i18n/hr.ts';
 
 const sourced = (file: string): TuneEntry => ({ file, source: 'Traditional. Public domain.' });
 
@@ -98,6 +100,25 @@ test('countText', () => {
   const en = { noun: { one: 'tune', other: 'tunes' }, nounOf: { one: 'tune', other: 'tunes' }, countAll: '{total} {noun}', countSome: '{n} of {total} {noun}' };
   assert.equal(countText(en, 'en', 1), '1 tune');
   assert.equal(countText(en, 'en', 74, 0), '0 of 74 tunes');
+});
+
+test('describeLibrary', () => {
+  const hr = {
+    description: 'Note za flautu: {count}, po težini.',
+    noun: { one: 'pjesma', few: 'pjesme', other: 'pjesama' },
+    nounOf: { one: 'pjesme', few: 'pjesme', other: 'pjesama' },
+    countAll: '{total} {noun}',
+    countSome: '{n} od {total} {noun}',
+  };
+  assert.equal(describeLibrary(hr, 'hr', 87), 'Note za flautu: 87 pjesama, po težini.');
+  assert.equal(describeLibrary(hr, 'hr', 71), 'Note za flautu: 71 pjesma, po težini.');
+  assert.equal(describeLibrary(hr, 'hr', 74), 'Note za flautu: 74 pjesme, po težini.');
+  const en = { ...hr, description: 'Sheet music: {count}.', noun: { one: 'tune', other: 'tunes' }, countAll: '{total} {noun}' };
+  assert.equal(describeLibrary(en, 'en', 87), 'Sheet music: 87 tunes.');
+});
+
+test('the shipped descriptions name the count', () => {
+  for (const l of [enStrings, hrStrings]) assert.ok(l.tunes.description.includes('{count}'), l.tunes.description);
 });
 
 test('alphabetLayout', () => {

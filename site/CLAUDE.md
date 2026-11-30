@@ -33,6 +33,14 @@ card of three parts and no skills, since a grown-up uses it and it practises not
 (`site/README.md`, "The practice guide"). Its pictures and how to renew them: `site/README.md`, "The guide's
 pictures".
 
+Search lines and link previews (since 2026-11-30, the user's okay of an SEO review's items 1 to 3; `site/README.md`,
+"Search results and link previews"): a `<title>` and description say what a family searches for, while the page keeps
+its own name (the tune library's H1 stays "Tune library", the app's word); the tune library's count comes from the
+list, never typed. Each page shares its own 1200 × 630 card in its language, drawn by `npm run og-cards` from
+the site's own strings and the guide's pictures; redraw after changing a headline, the chips or those pictures. Keep
+the framing a child practising at home: never a classroom tool (Teacher Approved's rules), and no rating or count of
+downloads until real ones exist.
+
 The header (since 2026-11-30, the user's pick A of three drawn options): the links to the guide and the tune library sit
 in the sticky row from 900 px and, narrower, in a row of their own after it that scrolls away. Keep the sticky row 70 px
 on every page: the tune library's sticky letters (`--abc-top`) and the guide's jump targets are placed under it.

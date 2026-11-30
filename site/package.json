@@ -10,7 +10,8 @@
     "dev": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "og-cards": "node scripts/og-cards.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.4",

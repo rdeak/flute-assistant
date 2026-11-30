@@ -11,7 +11,7 @@ export const guideHr: Guide = {
   meta: {
     title: 'Kako Flute Assistant pomaže djetetu vježbati flautu',
     description:
-      'Vodič za roditelje i nastavnike flaute: čemu služi svaki ekran aplikacije Flute Assistant, zašto je takav, kako ga koristiti kod kuće i koju vještinu na flauti vježba.',
+      'Za roditelje i nastavnike flaute: čemu služi svaki ekran aplikacije Flute Assistant, zašto je takav, kako ga koristiti kod kuće i što vježba na flauti.',
   },
   nav: 'Vodič za vježbanje',
   title: 'Kako Flute Assistant pomaže djetetu vježbati',

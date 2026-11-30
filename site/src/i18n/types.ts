@@ -110,7 +110,11 @@ export interface Strings {
   privacy: { title: string; description: string; back: string };
   /** The tune library page: the tunes in site/public/musicxml, A to Z, filtered by level and length. */
   tunes: {
+    /** The page's name, as the header, the footer and the app's credits call it. */
     title: string;
+    /** The <title> in search results and link previews: what a family searches for, not the page's name. */
+    metaTitle: string;
+    /** For search results and link previews; {count} is the count line's "87 tunes" (describeLibrary). */
     description: string;
     lead: string;
     /** How a parent comes back from the app. */

@@ -10,7 +10,8 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import LanguageSuggest from '../components/LanguageSuggest.astro';
 import { languages, defaultLang, language, pagePath, APP_NAME, type Lang, type Page } from '../i18n';
-import { icon, featureGraphic } from '../i18n/media';
+import { icon, featureGraphic, ogCard } from '../i18n/media';
+import { OG_HEIGHT, OG_WIDTH, ogAlt, ogPageOf } from '../data/og';
 
 interface Props {
   lang: Lang;
@@ -40,10 +41,25 @@ const alternates = page
 const fontFiles = (fontData['--font-nunito'] ?? []).map((face) => face.src[0]?.url).filter(Boolean);
 const preloadFonts = fontFiles.slice(0, language(lang).extendedLatin ? 2 : 1);
 
+// The link preview: the page's card in its language (src/data/og.ts), a page without one showing its language's home
+// card; the Play feature graphic only for a language whose cards are not drawn yet.
+const cardPage = ogPageOf(page);
+const card = ogCard(lang, cardPage);
+const preview = card
+  ? { src: card, format: 'jpg', type: 'image/jpeg', width: OG_WIDTH, height: OG_HEIGHT, alt: ogAlt(t, cardPage) }
+  : {
+      src: featureGraphic,
+      format: 'png',
+      type: 'image/png',
+      width: featureGraphic.width,
+      height: featureGraphic.height,
+      alt: t.meta.ogImageAlt,
+    };
+
 const [favicon, appleTouch, ogImage] = await Promise.all([
   getImage({ src: icon, width: 48, height: 48, format: 'png' }),
   getImage({ src: icon, width: 180, height: 180, format: 'png' }),
-  getImage({ src: featureGraphic, format: 'png' }),
+  getImage({ src: preview.src, width: preview.width, format: preview.format as 'jpg' | 'png', quality: 85 }),
 ]);
 ---
 
@@ -73,9 +89,10 @@ const [favicon, appleTouch, ogImage] = await Promise.all([
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={abs(ogImage.src)} />
-    <meta property="og:image:width" content={String(featureGraphic.width)} />
-    <meta property="og:image:height" content={String(featureGraphic.height)} />
-    <meta property="og:image:alt" content={t.meta.ogImageAlt} />
+    <meta property="og:image:type" content={preview.type} />
+    <meta property="og:image:width" content={String(preview.width)} />
+    <meta property="og:image:height" content={String(preview.height)} />
+    <meta property="og:image:alt" content={preview.alt} />
     <meta property="og:locale" content={language(lang).ogLocale} />
     {
       languages

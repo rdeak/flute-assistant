@@ -1,0 +1,84 @@
+{
+  "en": {
+    "home": {
+      "headline": "A cheerful flute assistant for kids who are just starting",
+      "chips": [
+        "Free",
+        "No ads",
+        "Works offline"
+      ],
+      "inputs": {
+        "docs/release/play-listing/screenshots/en/1-flute.jpg": "c1621b560c8bdb45",
+        "docs/release/play-listing/screenshots/en/2-metronome.jpg": "3d2a5f26f3e17c3b",
+        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+      }
+    },
+    "guide": {
+      "headline": "How Flute Assistant helps your child practise",
+      "chips": [
+        "Free",
+        "No ads",
+        "Works offline"
+      ],
+      "inputs": {
+        "site/src/assets/guide/en/listen.jpg": "ebb5c8a4e72a8b05",
+        "site/src/assets/guide/en/hold.jpg": "ee06db90f705cb12",
+        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+      }
+    },
+    "tunes": {
+      "headline": "Free flute sheet music for beginners",
+      "chips": [
+        "Free",
+        "No ads",
+        "Works offline"
+      ],
+      "inputs": {
+        "site/src/assets/guide/en/books.jpg": "c642d7e79a61e737",
+        "docs/release/play-listing/screenshots/en/1-flute.jpg": "c1621b560c8bdb45",
+        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+      }
+    }
+  },
+  "hr": {
+    "home": {
+      "headline": "Veseli pomoćnik za djecu koja uče flautu",
+      "chips": [
+        "Besplatno",
+        "Bez oglasa",
+        "Radi bez interneta"
+      ],
+      "inputs": {
+        "docs/release/play-listing/screenshots/hr/1-flute.jpg": "758ffcb8570b1448",
+        "docs/release/play-listing/screenshots/hr/2-metronome.jpg": "c36e8d0b28077323",
+        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+      }
+    },
+    "guide": {
+      "headline": "Kako Flute Assistant pomaže djetetu vježbati",
+      "chips": [
+        "Besplatno",
+        "Bez oglasa",
+        "Radi bez interneta"
+      ],
+      "inputs": {
+        "site/src/assets/guide/hr/listen.jpg": "8388d62a2753c673",
+        "site/src/assets/guide/hr/hold.jpg": "dd6b48afe9a8d80e",
+        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+      }
+    },
+    "tunes": {
+      "headline": "Besplatne note za flautu za početnike",
+      "chips": [
+        "Besplatno",
+        "Bez oglasa",
+        "Radi bez interneta"
+      ],
+      "inputs": {
+        "site/src/assets/guide/hr/books.jpg": "4bc6d2f062334332",
+        "docs/release/play-listing/screenshots/hr/1-flute.jpg": "758ffcb8570b1448",
+        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+      }
+    }
+  }
+}
