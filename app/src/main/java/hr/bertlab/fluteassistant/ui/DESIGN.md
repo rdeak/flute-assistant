@@ -96,7 +96,7 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   change with the theme are `FluteColors` (read through `FluteTheme.colors`), the bright fills that
   never change are `Sun` (yellow = chosen), `Go` (the Sound switch), `Stop` and `NoteLetterColors`, one per letter,
   which `noteColor(midi)` applies wherever a note is named (not to the notes on the flute's staff, which are ink like paper
-  since 2026-11-30 but for the current one, in a stronger shade of its letter's colour, `FluteColors.litNote`,
+  since 2026-11-30 but for the current one, in its letter's colour, `FluteColors.litNote` (since 2026-12-01),
   `flute/DESIGN.md`; a sharp takes the letter below, a flat the letter above:
 `NoteSpelling`, C♯ E♭ F♯ G♯ B♭ since 2026-11-16). Text on a
   bright fill is always `InkOnFill`, with one exception (2026-11-07): the notes tab's keys (picker and summary) sit on `noteTint`

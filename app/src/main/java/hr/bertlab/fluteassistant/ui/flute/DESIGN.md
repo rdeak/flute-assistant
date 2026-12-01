@@ -197,9 +197,11 @@ pill's colour inside an ink edge) the user picked the stronger shade with the ri
 `2026-11-30-flute-current-note-colour-design.md`). So the note in the yellow ring (playing, the animal's, held or chosen)
 has its head, stem, flag, dot, own sign and ties in 28 November's shade of its letter's colour (`FluteColors.litNote`;
 the pill's own yellow E cannot be read on white), the colour going with the ring; its beam, which its neighbours share,
-stays ink, and a current rest or breath is ink in its ring. Do not colour any other note, change these shades or add a
-switch for it without the user's word. A breath is the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
-band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and, since the evening of 2026-11-30, 0.2 at night, the user's "ok" to the app's pictures of both, so the current note's shade reads about 3 to 1 on it where it read 2), and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
+stays ink, and a current rest or breath is ink in its ring. On 2026-12-01 the user asked for version 2.0.2's colours,
+the notes kept black and white: the note in the ring now takes its letter's own colour, the pill's (`NoteLetterColors`,
+in both themes, as 2.0.2 drew every note), and the stronger shades left the code (git `6a2e839f` has them). Do not colour
+any other note, change these colours or add a switch for it without the user's word. A breath is the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
+band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and, since the evening of 2026-11-30, 0.2 at night, the user's "ok" to the app's pictures of both, so the current note's stronger shade of then read about 3 to 1 on it where it read 2), and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
 head beside it; it grows in place because the held step's length in `tune` is updated as it
 grows. Text on the staff (the time signature, the emoji) is measured at a fixed dp size, so it
 stays in the staff at any font scale. The staff with its names is `TuneStaffHeight` (241 dp, the staff 175) at every tune, so

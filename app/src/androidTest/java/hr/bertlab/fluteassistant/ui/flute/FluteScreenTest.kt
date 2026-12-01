@@ -2310,7 +2310,7 @@ class FluteScreenTest {
 
     /**
      * What a note that is not current must not show on the flute's staff (since 2026-11-30, the user's "like paper"): a
-     * letter's own colour or the current note's stronger shade, by day and at night. E's own colour is `Sun`, the yellow
+     * letter's own colour, which the current note is drawn in, by day and at night. E's own colour is `Sun`, the yellow
      * of the ring and of a held step's band: never point this at a box that holds a lit ring or a held band.
      */
     private val lettersColours = NoteLetterColors + LightFluteColors.litNote + DarkFluteColors.litNote
@@ -2419,7 +2419,9 @@ class FluteScreenTest {
 
     /**
      * 2026-11-28: the chosen (or playing) step has a yellow ring round it, the disc before; its head stands on the card.
-     * Since the evening of 2026-11-30 the current note's head is its letter's stronger shade (E's gold), not the ink.
+     * Since the evening of 2026-11-30 the current note's head is its letter's colour, not the ink: since 2026-12-01 the
+     * name's own (E's yellow, `Sun` itself), a stronger shade before. The head is read within 5 dp of its middle, clear of
+     * the ring.
      */
     private fun assertAChosenEStandsOnTheCardInsideARing(dark: Boolean) {
         needsDevice()
@@ -2608,7 +2610,7 @@ class FluteScreenTest {
     // Every sample's height is checked against the staff's lines (75, 93, 111, 129 and 147 dp, 2 wide): a sample on a line
     // reads the line's ink with nothing drawn there (the final review of 2026-11-30).
 
-    /** The current note is its letter's stronger shade, head and stem; the next note, on the same letter, is the staff's ink. */
+    /** The current note is its letter's colour, head and stem; the next note, on the same letter, is the staff's ink. */
     @Test
     fun the_current_note_is_its_colour_and_a_neighbour_on_its_letter_is_ink() {
         needsDevice()
@@ -2701,7 +2703,7 @@ class FluteScreenTest {
 
     /**
      * The held step's band is the theme's (`FluteColors.heldBand`): weaker at night since the evening of 2026-11-30 (the
-     * user's "ok"), so a note's shade reads about 3 to 1 on it where it read 2.
+     * user's "ok"), so the current note's stronger shade of then read about 3 to 1 on it where it read 2.
      */
     @Test
     fun at_night_the_held_band_is_the_nights_weaker_sun() {
@@ -2732,9 +2734,12 @@ class FluteScreenTest {
         assertTrue("and the second a¹ is A's shade", after.at(second, y).near(LightFluteColors.litNote[5]))
     }
 
-    /** The theme switched while a note is current: it takes the other theme's shade at once. */
+    /**
+     * The theme switched while a note is current: it stays its letter's colour, the same in both themes since 2026-12-01
+     * (each theme had its own shade before).
+     */
     @Test
-    fun switching_the_theme_gives_the_current_note_its_other_shade() {
+    fun switching_the_theme_keeps_the_current_note_its_letters_colour() {
         needsDevice()
         val night = mutableStateOf(false)
         val tune = score(listOf(note(67, HoldLength.QUARTER)))

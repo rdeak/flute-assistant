@@ -35,10 +35,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   note is the staff's ink, the font's own shape with no letter's colour and no edge (since 2026-11-30, the user's "like
   paper"; spec `2026-11-30-flute-notes-like-paper-design.md`): a letter's colour is its name's (the pills, the bubbles, the
   keys). The one exception is the current note, the one in the yellow ring (playing, the animal's, held or chosen): its
-  head, stem, flag, dot, own sign and ties are a stronger shade of its letter's colour (`FluteColors.litNote`, since the
-  evening of 2026-11-30, the user's pick C of four; spec `2026-11-30-flute-current-note-colour-design.md`), and the colour
-  goes with the ring; its beam stays ink. Do not colour any other note, change these shades or add a switch for it without
-  the user's word: the look changed five times in November (`DESIGN.md`, "The stage"). Each symbol stands at a share of the em in `StaffGeometry`
+  head, stem, flag, dot, own sign and ties are its letter's colour, the name's (`FluteColors.litNote`, `NoteLetterColors` in
+  both themes since 2026-12-01, the user: version 2.0.2's colours, the notes kept black and white; a stronger shade from the
+  evening of 2026-11-30, spec `2026-11-30-flute-current-note-colour-design.md`), and the colour goes with the ring; its
+  beam stays ink. Do not colour any other note, change these colours or add a switch for it without the user's word: the look changed five times in November (`DESIGN.md`, "The stage"). Each symbol stands at a share of the em in `StaffGeometry`
   (`HEAD_SHARE` and the rest) that keeps today's room, so the animal, slurs, rings, knob and book keep their numbers;
   the ♯♭ key keeps `ui/common/StaffSigns.kt`'s drawn signs. `FluteKeys` builds its keys from `ui/common/KeyLook.kt`'s `ChunkyKey` (shared with the
   Fingers tab since 2026-11-17); the ♯♭ key is that file's `SharpFlatKey`, drawn with `StaffSigns.kt`'s signs

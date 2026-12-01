@@ -13,8 +13,8 @@ import androidx.compose.ui.graphics.Color
  * note letter). Wallpaper-based dynamic colour is deliberately not used so the app looks the
  * same on every child's phone. Text on a bright fill is always [InkOnFill], in both themes.
  * A note on the flute's staff is the staff's ink, as paper prints it (since 2026-11-30), but the
- * current one, in the yellow ring, which is a stronger shade of its letter's colour ([LitNoteOnLight],
- * [LitNoteOnDark]; every note was, from 2026-11-28 to 30): a letter's colour is its name's.
+ * current one, in the yellow ring, which is its letter's colour ([NoteLetterColors], as version 2.0.2
+ * drew every note; since 2026-12-01, a stronger shade before): a letter's colour is its name's.
  */
 
 // Bright fills, the same in both themes.
@@ -40,8 +40,8 @@ val AppIconGold = Color(0xFFFFC857)
 /**
  * One colour per note letter (C red to B pink, the order of a rainbow), used for a note's
  * name wherever it appears: name bubbles, fingering keys, the notes game's staff, the flute
- * keys and the tune's name pills. The flute's staff draws its notes in ink, the current one in a
- * stronger shade of this colour (above).
+ * keys and the tune's name pills. The flute's staff draws its notes in ink, the current one in
+ * this colour (above).
  */
 val NoteLetterColors = listOf(
     Color(0xFFFF6B6B), // C
@@ -51,37 +51,6 @@ val NoteLetterColors = listOf(
     Color(0xFF5FD3C8), // G
     Color(0xFFB39DDB), // A
     Color(0xFFF7A1C4), // B (H in Croatian)
-)
-
-/**
- * The current note on the flute's staff in the light theme, the one in the yellow ring (since the evening of
- * 2026-11-30, the user's pick C; spec `2026-11-30-flute-current-note-colour-design.md`; from 2026-11-28 to 30 every note
- * on that staff was drawn in these): a stronger shade of each letter's colour, C to B as [NoteLetterColors] is, with the
- * hue kept, which reads 3.5 to 1 on the day's white card and 4.3 to 1 beside the staff's lines (the letters' own reach
- * only 1.4 to 2.8 on white, and a yellow E is lost).
- */
-val LitNoteOnLight = listOf(
-    Color(0xFFED5356), // C
-    Color(0xFFDC6702), // D, a little to red, apart from E
-    Color(0xFFAE8106), // E, to gold: no yellow reads on white
-    Color(0xFF169E27), // F
-    Color(0xFF00998F), // G
-    Color(0xFF9A77D2), // A
-    Color(0xFFD95E97), // B (H in Croatian)
-)
-
-/**
- * As [LitNoteOnLight], at night: each reads 5 to 1 on the night's card (`#23284A`) and 2.6 to 1 beside the staff's lines,
- * which are near white there (the letters' own are lost against them: 1.3 to 2.6).
- */
-val LitNoteOnDark = listOf(
-    Color(0xFFFF6768), // C
-    Color(0xFFF57404), // D
-    Color(0xFFC39104), // E
-    Color(0xFF33B03C), // F
-    Color(0xFF0DACA1), // G
-    Color(0xFFAB88E4), // A
-    Color(0xFFEC6FA8), // B (H in Croatian)
 )
 
 /** Everything that changes between light and dark; read it through [FluteTheme.colors]. */
@@ -105,12 +74,15 @@ data class FluteColors(
     val staffSpace: Color,
     /** The metronome ring's five speed bands, slowest first. */
     val tempoBands: List<Color>,
-    /** The current note on the flute's staff, one colour a letter, C to B ([LitNoteOnLight], [LitNoteOnDark]). */
+    /**
+     * The current note on the flute's staff, one colour a letter, C to B: [NoteLetterColors] in both themes, the name's
+     * colour, as version 2.0.2 drew every note (the user, 2026-12-01; the stronger shades of 2026-11-30 before, git 6a2e839f).
+     */
     val litNote: List<Color>,
     /**
      * The soft band behind a step of the flute's staff still growing under its key: [Sun], weaker at night (0.2, where
-     * the day keeps 0.35; since the evening of 2026-11-30, the user's "ok") so the current note's shade reads about 3 to 1
-     * on it in both themes (2 to 1 at night before).
+     * the day keeps 0.35; since the evening of 2026-11-30, the user's "ok"), picked so the stronger shades the current note
+     * had until 2026-12-01 read about 3 to 1 on it in both themes (2 to 1 at night before).
      */
     val heldBand: Color,
 )
@@ -132,7 +104,7 @@ val LightFluteColors = FluteColors(
         Color(0xFFFFC690),
         Color(0xFFFFA0A0),
     ),
-    litNote = LitNoteOnLight,
+    litNote = NoteLetterColors,
     heldBand = Sun.copy(alpha = 0.35f),
 )
 
@@ -153,6 +125,6 @@ val DarkFluteColors = FluteColors(
         Color(0xFFC9854A),
         Color(0xFFC25C5C),
     ),
-    litNote = LitNoteOnDark,
+    litNote = NoteLetterColors,
     heldBand = Sun.copy(alpha = 0.2f),
 )
