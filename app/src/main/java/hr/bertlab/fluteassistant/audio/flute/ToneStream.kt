@@ -73,6 +73,10 @@ internal class TrackToneOutput private constructor(private val stream: LowLatenc
  * output at once rather than waiting for the fade, so the two overlap for a fraction of a second. Every block is
  * written in full ([writeFully]), even through a route rebuild.
  *
+ * With [steadyNotes] it reads the files' steady notes too, before its output opens, as it reads the files: for the
+ * stream that plays those (the tuner's). The flute's own stream does not, so a steady note that cannot be read is
+ * never the keys' trouble.
+ *
  * With [idleCloseMs] nobody need close it: a stream that has had nothing to play for that long closes itself, and the
  * next note opens it again (the tuner's note and the notes game's: they come now and then, and an open output that
  * writes silence keeps the phone's audio awake).
@@ -88,6 +92,7 @@ internal class ToneStream(
     private val event: String,
     private val threadName: String,
     private val idleCloseMs: Int? = null,
+    private val steadyNotes: Boolean = false,
     private val openOutput: () -> ToneOutput = TrackToneOutput::open,
 ) {
     private val commands = ConcurrentLinkedQueue<ToneCommand>()
@@ -106,7 +111,7 @@ internal class ToneStream(
      * note that then needs it (`load_failed`).
      */
     fun preload() {
-        Thread({ runCatching { samples.loadAll() } }, "$threadName-load").apply { isDaemon = true }.start()
+        Thread({ runCatching { samples.loadAll(steadyNotes) } }, "$threadName-load").apply { isDaemon = true }.start()
     }
 
     /** Starts the output, silent; idempotent. */
@@ -165,7 +170,7 @@ internal class ToneStream(
         override fun run() {
             var output: ToneOutput? = null
             try {
-                samples.loadAll() // read once for the app; a new thread finds them read
+                samples.loadAll(steadyNotes) // read once for the app; a new thread finds them read
                 output = openOutput() // may throw on unsupported formats
                 val sampleRate = output.sampleRate
                 if (!output.isInitialised) {

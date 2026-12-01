@@ -16,7 +16,8 @@ import kotlin.math.sqrt
  * does not know its length in advance, played as FluidSynth plays it.
  *
  * [noteOn] plays the note's file from its start and round its loop while it is held (or, given a length, for that
- * long: the tuner's note and the notes game's, which then let themselves go). [noteOff] lets it go: the note
+ * long: the tuner's note and the notes game's, which then let themselves go). Asked for a steady note, it plays the
+ * file's steady one, whose pitch does not waver as the flute's own does (those two ask). [noteOff] lets it go: the note
  * plays on round its loop down the soundfont's own release (about 200 dB a second: 20 dB down in a tenth of a
  * second), and the room's tail of its file comes in as the note goes (its gain one less the release's, so the room
  * neither doubles nor dips) and rings out by itself, as loud as the note has lately been, so a quick tap leaves a quiet
@@ -72,14 +73,17 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
     /**
      * Starts [frequencyHz] at [amplitude] (the peak of a sine as loud), at once; a held note is let go with a short dip.
      * It sounds until [noteOff], or with [lengthMs] for that long and then lets itself go, as [noteOff] would.
+     * [steady] plays the file's steady note ([FluteSamples.steadyNote]) in place of the flute's own, which wavers: for
+     * a note that is listened to for its pitch. A note joined to it ([glide]) is steady too.
      */
-    fun noteOn(frequencyHz: Double, amplitude: Float, lengthMs: Int = HELD) {
+    fun noteOn(frequencyHz: Double, amplitude: Float, lengthMs: Int = HELD, steady: Boolean = false) {
         require(frequencyHz > 0.0) { "frequency must be positive" }
         require(lengthMs == HELD || lengthMs > 0) { "a note's length must be positive" }
         glideWaiting = 0.0
         current?.letGo(dip = true)
         val length = if (lengthMs == HELD) UNTIL_LET_GO else (sampleRate.toLong() * lengthMs / 1000).coerceAtLeast(1)
-        current = take().also { it.start(samples.noteFor(frequencyHz), frequencyHz, amplitude, length) }
+        val note = if (steady) samples.steadyNoteFor(frequencyHz) else samples.noteFor(frequencyHz)
+        current = take().also { it.start(note, frequencyHz, amplitude, length) }
         keepRooms()
     }
 
@@ -94,8 +98,8 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
         require(frequencyHz > 0.0) { "frequency must be positive" }
         val line = current ?: return noteOn(frequencyHz, amplitude)
         glideWaiting = 0.0
-        val note = samples.noteFor(frequencyHz)
         val left = line.voice.note
+        val note = if (left?.isSteady == true) samples.steadyNoteFor(frequencyHz) else samples.noteFor(frequencyHz)
         if (note === left || left == null) {
             line.retune(frequencyHz)
             return

@@ -239,7 +239,8 @@ recordings, two for the one that serves C5 to E♭5 and four for the top one, wh
 is more than a semitone from its file; each rendered with the reverb and without it, at 48 kHz, velocity 100, summed to mono. `notes.txt`
 names the notes each file plays (a semitone up or down at the most), and a note plays from the file that names it,
 never from the nearest, which may be of another recording (`FluteSamples.note`; a note no file names is an
-`IOException`). The tool cuts each render into three parts, in one WAV (16-bit; 4.2 MB in all):
+`IOException`). The tool cuts each render into three parts, in one WAV (16-bit; 4.2 MB in all, and 1.5 MB of steady
+notes beside them, below):
 
 - The start, from 15 ms before the tone. The files of C♯4 and E4 (C4 to F4) take 190 ms and more to come up, and a
   quick tap is a sixteenth, 125 ms: they start later in their swell, over a 30 ms fade, so every note is within 3 dB
@@ -259,6 +260,41 @@ the release's rate (measured on the render without the reverb, about 200 dB a se
 each note's room is against its file's (FluidSynth's reverb answers each note differently: E5's room is 8 dB over
 F5's, from whose file it plays). The level is the app's own, and no voice changed it: a held note at -9.4 dBFS, every
 note as loud as the next.
+
+The steady note (2026-12-01). The soundfont's flutist plays with vibrato, and the soundfont repeats a quarter second
+of it for as long as a note is held: held, a note's loudness moves by 3 dB (c1) to 11 dB (e1) and its pitch by some 20
+cents, four times a second, from half a second in. In a tune it is the flute, and the child chose it so ("tunes sounds
+good now", the user's phone test); the tuner's note lasts two seconds and is what a child tunes to, and there the user
+heard it at once: "it does not produce steady c1 ... it's like have amplitudes". Levelling the note's loudness and
+pitch as it plays was measured and dropped: every overtone swells and fades in its own time (e1's first and second
+against each other), so with the whole level and the pitch flat the overtones still moved by 7 to 13 dB, a tone that
+pulses. So the tool builds the held part anew, into `<midi>-steady.wav` beside each file (`steady` in the tool): the
+file's own start, sample for sample for just under 80 ms after its tone begins, its pitch then brought to the note's;
+from 160 ms a crossing of 60 ms into a held part in which every overtone up to 16 kHz is at exactly its own pitch,
+from the phase it has in the start at that moment (so the two cross with no dip), with the flute's breath (what is
+left of the loop when its overtones are taken out, 29 to 46 dB under the note) at one level. The pitch does not move
+at all. An overtone's level does, gently: it is its mean over the loop and, on that, a part of its own coming and
+going round the loop, the part that moves the whole note by 1 dB (c1 keeps 0.28 of the movement, e1 0.11; its
+seventh overtone, which the flute's own takes from 35 dB under to 2, moves by 4). That is the second thing by ear.
+The first build held every overtone at its mean, quite still (the user's pick on the Mac against 2.0.2's tone: "go
+with B"), and on the phone it was "better, though it sound as boat siren, color of tones is still not spot on":
+nothing was wrong with the colour, which was the loop's own on average, but a low note's overtones held all at once
+at their means are as rich as a horn's, where the flute's come and go; and the Mac's speakers carry c1's lowest tone,
+which the phone's do not, so there the overtones are the note. Of two more, on the phone's own speaker (1: still, and
+softer in colour, 3 dB an overtone; 2: the flute's colour, alive, as above), the user picked 2. Its loop is as long
+as the file's (one round of the overtones' coming and going) to a whole number of periods. It is as loud as the
+file's loop, plays at the file's pitch and gain, and rings the file's room; `notes.txt` gives its loop. Measured in
+the app: its level moves by 0.9 to 1.2 dB on every note, an overtone by 4.2 dB at the most, and the tuner reads
+every window of every note within 0.04 cents (the flute's own: 3 to 11 dB, up to 35 dB, and 16.5 cents); its c1
+matches the file the user picked, each overtone's level within 0.2 dB and its movement within 0.1
+(`.superpowers/listen/tuner-steady-2026-12-01/`, `tuner-2.wav`). `ToneCommand.On(steady = true)` asks for it: the tuner's note and the notes game's
+(`AudioTrackReferenceTonePlayer`, whose test listens to what it plays). The keys and Play never do, and their stream
+does not even read the steady notes, so one that cannot be read never silences a key. A note joined to a steady one
+would be steady too (nothing joins one). The tool stops, with nothing written, if a steady note's level does not
+move by its 1 dB, if its pitch is off, if it steps at its crossing or at its loop's seam, or if it stands over the
+ceiling; `a steady note holds its pitch and moves gently` holds the pitch and the 1 dB in the app (frozen, or wavering
+as the flute's own, it fails); `no click and no dip where a steady note crosses into its steady part` and `no click where a steady note goes
+round its loop` hold the two joins in the app (both fail on a steady note built out of step: tried).
 
 `SustainedToneSynth` plays it as FluidSynth does. A note goes round its loop while its key is held. Let go, it plays on
 down the soundfont's own release while its room comes in (by one less the release, so the room neither doubles nor

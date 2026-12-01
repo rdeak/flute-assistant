@@ -5,7 +5,10 @@ package hr.bertlab.fluteassistant.audio.tuner
 
 /**
  * Plays a note of a known length in the flute's voice, so the child can hear what to aim for: the tuner's note and the
- * notes game's. A note ends as the flute's do, its room ringing on for a second and more after its length is over.
+ * notes game's. The note holds its pitch (the flute's own held note wavers, as its flutist played it; here it would be
+ * tuned to). Left to itself a note ends as the flute's do, its room ringing on for two seconds after its length is
+ * over (the notes game's); a caller whose microphone is to listen then hushes it at its end instead ([stop]: the
+ * tuner, whose microphone would read the room as a note).
  */
 interface ReferenceTonePlayer {
     /**
@@ -16,8 +19,8 @@ interface ReferenceTonePlayer {
 
     /**
      * Quiet at once: the note and the rooms that ring fade to nothing in a tenth of a second. For where silence is
-     * wanted (a microphone is about to listen, the screen is left, the sound is switched off), not for a note's own
-     * end. Safe to call when nothing is playing.
+     * wanted (a microphone is about to listen, as the tuner's is when its note ends; the screen is left; the sound is
+     * switched off). Safe to call when nothing is playing.
      */
     fun stop()
 }

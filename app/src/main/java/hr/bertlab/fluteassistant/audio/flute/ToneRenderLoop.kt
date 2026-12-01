@@ -7,8 +7,16 @@ import java.util.Queue
 
 /** What the UI asks of the flute voice; queued for the render thread, which applies them before each block. */
 internal sealed interface ToneCommand {
-    /** A note until [Off], or with [lengthMs] one that lets itself go after it (the tuner's note, the notes game's). */
-    data class On(val frequencyHz: Double, val amplitude: Float, val lengthMs: Int = SustainedToneSynth.HELD) : ToneCommand
+    /**
+     * A note until [Off], or with [lengthMs] one that lets itself go after it; [steady] for a note that is listened to
+     * for its pitch, which then does not waver as the flute's own does (the tuner's note and the notes game's are both).
+     */
+    data class On(
+        val frequencyHz: Double,
+        val amplitude: Float,
+        val lengthMs: Int = SustainedToneSynth.HELD,
+        val steady: Boolean = false,
+    ) : ToneCommand
     data class Glide(val frequencyHz: Double, val amplitude: Float) : ToneCommand
     data object Off : ToneCommand
     data object Hush : ToneCommand
@@ -73,7 +81,7 @@ internal class ToneRenderLoop(
         var asked = false
         while (true) {
             when (val command = commands.poll() ?: return asked) {
-                is ToneCommand.On -> synth.noteOn(command.frequencyHz, command.amplitude, command.lengthMs)
+                is ToneCommand.On -> synth.noteOn(command.frequencyHz, command.amplitude, command.lengthMs, command.steady)
                 is ToneCommand.Glide -> synth.glide(command.frequencyHz, command.amplitude)
                 ToneCommand.Off -> synth.noteOff()
                 ToneCommand.Hush -> synth.hush()

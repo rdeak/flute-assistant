@@ -43,6 +43,21 @@ class VoiceToFileTest {
         }
     }
 
+    /**
+     * The tuner's note as the app plays it, c1, two seconds and its room: the steady note the user picked by ear on
+     * 2026-12-01 (a prototype's; this is the app's own, to hear beside it).
+     */
+    @Test
+    fun `the tuner's note plays out whole`() {
+        File("build/reports/flute-voice").mkdirs()
+        val synth = SustainedToneSynth(rate, appFluteSamples)
+        synth.noteOn(NoteMath.midiToFrequency(60), toneAmplitude(TONE_VOLUME), lengthMs = 2000, steady = true)
+        val played = FloatArray(((2000 + ROOM_MS) * (rate / 1000)).toInt()).also(synth::render)
+        assertTrue("the note is silent", played.any { abs(it) > 0.1f })
+        assertTrue("the note does not end in silence", played.takeLast(rate / 10).all { it == 0f })
+        writeWav(File("build/reports/flute-voice/tuner-c1.wav"), played)
+    }
+
     /** The tune in [file] as Play sounds it, and the room after its last note; and how long the tune is, in ms. */
     private fun play(file: File): Pair<FloatArray, Long> {
         val score = (OpenedFile.check(file.inputStream().use { MusicXmlFile.read(it) }) as Opened.Tune).score

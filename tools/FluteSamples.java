@@ -55,11 +55,18 @@ import java.util.stream.IntStream;
  * own note does not sag. The waver stays. Each file is as loud as the next: the gain brings its loop to the loudness
  * of a sine peaking at 1, and a note whose own wave stands taller than CEILING is held under the others by that much.
  *
- * Writes <midi>.wav (16-bit 48 kHz mono: the start and the loop, then the room's tail), notes.txt (a line a file:
- * midi, the lowest and the highest note it plays, the pitch in Hz, the gain, the loop's start and end in samples,
- * the tail's gain, the release in dB a second, and how loud each of its notes' rooms is against its own: a room
- * answers each note differently, and a neighbour's room is the file's, a semitone off) and LICENSE.txt, the soundfont's MIT notice, which the licence asks
- * to go with every copy. Into the golden folder it writes what FluidSynth itself played, as figures, for every note
+ * The waver is the flute's own and stays in the voice: the child chose it so. Where a note is listened to for its
+ * pitch (the tuner's note, the notes game's) it will not do: for each file a second, steady note is made (steady: the
+ * file's start, then every overtone at its exact pitch, its level coming and going as in the flute's note but
+ * gently, the whole note by 1 dB, with the breath levelled).
+ *
+ * Writes <midi>.wav (16-bit 48 kHz mono: the start and the loop, then the room's tail), <midi>-steady.wav (the
+ * steady note: its start and its loop; it rings the same room), notes.txt (a line a file: midi, the lowest and the
+ * highest note it plays, the pitch in Hz, the gain, the loop's start and end in samples, the tail's gain, the release
+ * in dB a second, the steady note's loop, and how loud each of its notes' rooms is against its own: a room answers
+ * each note differently, and a neighbour's room is the file's, a semitone off) and LICENSE.txt, the soundfont's MIT
+ * notice, which the licence asks to go with every copy. Nothing is written until every note is built and has passed
+ * the tool's own checks: a build that stops leaves the folders as they were. Into the golden folder it writes what FluidSynth itself played, as figures, for every note
  * (notes.txt) and for a phrase (phrase.txt): the app's player is held to them (FluidSynthGoldenTest).
  */
 public class FluteSamples {
@@ -116,7 +123,42 @@ public class FluteSamples {
     /** A note's two renders with the slow drift of its pitch taken out, and where its key goes down and is let go in them. */
     record Steadied(double[] wet, double[] dry, int on, int off, double most) {}
 
-    record Built(int midi, int lowest, int highest, String line, String report) {}
+    /** A file as built: its line of the list, what there is to say of it, and the samples of `<midi>.wav` and `<midi>-steady.wav`. */
+    record Built(int midi, int lowest, int highest, String line, String report, double[] file, double[] steady) {}
+
+    /** A file's note made steady ([steady]): its samples at the file's own scale, its start and then its loop. */
+    record Steady(double[] pcm, int loopStart, int loopEnd, double peak, String report) {}
+
+    /** The steady note keeps the file's own start until this long after its tone begins, and crosses into its steady part over the next so long. */
+    static final int STEADY_FROM_MS = 160, STEADY_IN_MS = 60;
+
+    /** The start's pitch is brought to the note's from this long after its tone begins; by STEADY_FROM_MS it is there. */
+    static final int STEADY_PITCH_FROM_MS = 80;
+
+    /**
+     * How far the steady note's level moves while it is held, in dB: each overtone comes and goes as in the flute's
+     * own note, by as much of that as moves the whole note by this (c1 keeps 0.28 of it, e1 0.10). With every overtone
+     * held at its average the note stood quite still, and a low one was "a boat siren" on the phone (the user,
+     * 2026-12-01, who then picked this by ear on the phone's speaker): held all at once at their averages its
+     * overtones are as rich as a horn's, where the flute's come and go.
+     */
+    static final double STEADY_MOVES_DB = 1.0;
+
+    /** How near that the level's movement must come out, measured on what was made, in dB. */
+    static final double STEADY_MOVES_WITHIN_DB = 0.3;
+
+    /** The end of the breath's loop is crossfaded into what stands before its start over this long. */
+    static final int STEADY_BREATH_FADE_MS = 20;
+
+    /** Overtones are built anew up to here; what a note has above it stays in its breath. */
+    static final double STEADY_TOP_HZ = 16_000;
+
+
+    /** How far from the note's the steady note's pitch may be anywhere from its crossing on, measured over 30 ms, in cents. */
+    static final double STEADY_PITCH_CENTS = 1.5;
+
+    /** The largest step through the crossing into the steady part, against the largest the note makes anywhere else. */
+    static final double STEADY_CROSSING_STEP = 1.5;
 
     /** How loud a note's room is against the note is measured after notes held this long, and averaged: one render's room flickers. */
     static final int[] ROOM_HOLDS_MS = {2000, 3000};
@@ -133,13 +175,13 @@ public class FluteSamples {
         String fluidSynth = checkFluidSynth();
         String decoders = decoders();
         Path work = Files.createTempDirectory("flute-voice");
-        out.mkdirs();
-        golden.mkdirs();
 
+        // Everything is built and checked before anything is written: a file, its steady note, its line of the list
+        // and the golden figures are of one run, and a build that stops on a note leaves the folders as they were.
         // The notes are independent, and FluidSynth and the loop search are the slow parts: side by side.
         List<Built> built = Arrays.stream(FILES).parallel().map(f -> {
             try {
-                return build(font, work, f[0], f[1], f[2], out);
+                return build(font, work, f[0], f[1], f[2]);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -153,12 +195,29 @@ public class FluteSamples {
                 throw new UncheckedIOException(e);
             }
         }).toArray();
+        List<String> figures = IntStream.rangeClosed(LOWEST, HIGHEST).parallel().mapToObj(midi -> {
+            try {
+                return goldenLine(font, work, midi);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }).toList();
+        String phrase = phraseLine(font, work);
+
+        out.mkdirs();
+        golden.mkdirs();
+        for (Built b : built) {
+            writeWav(new File(out, b.midi() + ".wav"), b.file());
+            writeWav(new File(out, b.midi() + "-steady.wav"), b.steady());
+        }
         try (PrintWriter list = new PrintWriter(new File(out, "notes.txt"), "UTF-8")) {
             list.println("# The flute voice, built by tools/FluteSamples.java: the Flute of MuseScore_General.sf3 (MIT, LICENSE.txt) as");
             list.println("# FluidSynth " + fluidSynth + " plays it, with its reverb. One file per line: midi, the lowest and the highest note it");
             list.println("# plays, the pitch in Hz, the gain to the loudness of a sine peaking at 1, the loop's start and end in samples");
-            list.println("# of <midi>.wav (48 kHz; the room's tail follows the loop), the tail's gain, the release in dB a second, and for");
-            list.println("# each note it plays, the lowest first, how loud that note's room is against the file's own.");
+            list.println("# of <midi>.wav (48 kHz; the room's tail follows the loop), the tail's gain, the release in dB a second, the loop's");
+            list.println("# start and end in <midi>-steady.wav (the note made steady, for the tuner: the file's start, then every overtone");
+            list.println("# at its exact pitch, its level coming and going as in the flute's note but gently, the whole by 1 dB; it ends");
+            list.println("# with its loop), and for each note it plays, the lowest first, how loud that note's room is against the file's own.");
             list.println("# The soundfont's recordings were decoded by " + decoders + ".");
             for (Built b : built) {
                 StringBuilder rooms = new StringBuilder();
@@ -171,10 +230,10 @@ public class FluteSamples {
             }
         }
         // The folder is the voice, whole: a file of an earlier build that this one did not write would be shipped too.
-        File[] there = out.listFiles((dir, name) -> name.matches("\\d+\\.wav"));
+        File[] there = out.listFiles((dir, name) -> name.matches("\\d+(-steady)?\\.wav"));
         if (there != null) {
             for (File f : there) {
-                int m = Integer.parseInt(f.getName().replace(".wav", ""));
+                int m = Integer.parseInt(f.getName().replaceAll("\\D", ""));
                 if (built.stream().noneMatch(b -> b.midi() == m)) {
                     Files.delete(f.toPath());
                     System.out.println("removed " + f.getName() + ": not of this build");
@@ -183,13 +242,6 @@ public class FluteSamples {
         }
         Files.writeString(new File(out, "LICENSE.txt").toPath(), LICENSE.formatted(fluidSynth));
 
-        List<String> figures = IntStream.rangeClosed(LOWEST, HIGHEST).parallel().mapToObj(midi -> {
-            try {
-                return goldenLine(font, work, midi);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }).toList();
         try (PrintWriter list = new PrintWriter(new File(golden, "notes.txt"), "UTF-8")) {
             list.println("# What FluidSynth " + fluidSynth + " itself played for each note of the flute, held a second and let go (written by");
             list.println("# tools/FluteSamples.java; FluidSynthGoldenTest holds the app's player to it). midi; its rise, the ms from 12 dB");
@@ -200,15 +252,15 @@ public class FluteSamples {
         }
         Files.writeString(new File(golden, "phrase.txt").toPath(),
             "# G4, C5 and D5, a note every 500 ms, each let go after 420 ms: the level of every 100 ms over 2.5 s, in dB against the loudest.\n"
-                + phraseLine(font, work) + "\n");
+                + phrase + "\n");
         try (var files = Files.list(work)) {
             for (Path p : files.toList()) Files.delete(p);
         }
         Files.delete(work);
     }
 
-    /** One note of the soundfont made into a file of the voice. */
-    static Built build(Path font, Path work, int midi, int lowest, int highest, File out) throws IOException {
+    /** One note of the soundfont made into a file of the voice and its steady note; it writes neither. */
+    static Built build(Path font, Path work, int midi, int lowest, int highest) throws IOException {
         int[][] held = {{midi, ON_MS, ON_MS + HOLD_MS}};
         double[] x = render(font, work, "wet" + midi, held, ON_MS + HOLD_MS + AFTER_MS, true);
         double[] dry = render(font, work, "dry" + midi, held, ON_MS + HOLD_MS + AFTER_MS, false);
@@ -350,20 +402,332 @@ public class FluteSamples {
 
         double[] file = Arrays.copyOf(note, note.length + tailLength);
         System.arraycopy(tail, 0, file, note.length, tailLength);
-        writeWav(new File(out, midi + ".wav"), file);
+        Steady steady = steady(note, loopStart, loopEnd, pitch);
+        // The steady note is played at the file's gain: its own wave, whose overtones stand as they stood at one
+        // moment of the start, must stand no taller than the ceiling the file's own note is kept under (or than the
+        // file's start, which it begins with), so that it too stays clear of the app's limiter at any pitch it plays.
+        double fileStands = 0;
+        for (double v : note) fileStands = Math.max(fileStands, Math.abs(v) * gain);
+        if (steady.peak() * gain > Math.max(CEILING, fileStands)) {
+            throw new IllegalStateException(String.format(Locale.ROOT, "%d: the steady note stands %.3f over a sine as loud as the files, over the ceiling", midi, steady.peak() * gain));
+        }
 
         int speaks = 0;
         while (rms(note, speaks, hop) < loopRms * scale * Math.sqrt(0.5)) speaks += ms;
         String report = String.format(Locale.ROOT,
             "%d (plays %d..%d): %.3f Hz (%+.1f c; drift of up to %.1f c taken out), speaks in %d ms%s, loop %d..%d (%d ms, from %d ms into the note), match %.3f, its pitch %+.1f c of the note's, strays %.1f c, "
-                + "level moves %.1f dB, gain %.2f%s%s, room %d ms at %.1f dB under the note, release %.0f dB/s, %d KB",
+                + "level moves %.1f dB, gain %.2f%s%s, room %d ms at %.1f dB under the note, release %.0f dB/s, %d KB; %s",
             midi, lowest, highest, pitch, 1200 * Math.log(pitch / exact) / Math.log(2), steadied.most(), (speaks + hop) / ms,
             late ? String.format(Locale.ROOT, " (FluidSynth's: %d ms; starts in its swell)", speaksAsPlayed) : "",
             loopStart, loopEnd, (loopEnd - loopStart) / ms, loopStart / ms, loop.match(), loopOff, wander, swing, gain,
             loud > loopRms ? String.format(Locale.ROOT, " (held %.1f dB under the others)", 20 * Math.log10(loud / loopRms)) : "",
             tamed < 1 ? String.format(Locale.ROOT, " (accent brought down %.1f dB)", -20 * Math.log10(tamed)) : "",
-            tailLength / ms, 20 * Math.log10(rms(x, ls, le - ls) / rmsOfDifference(x, dry, off, 100 * ms)), release, file.length * 2 / 1024);
-        return new Built(midi, lowest, highest, String.format(Locale.ROOT, "%d %d %d %.4f %.5f %d %d %.5f %.1f", midi, lowest, highest, pitch, gain, loopStart, loopEnd, tailGain, release), report);
+            tailLength / ms, 20 * Math.log10(rms(x, ls, le - ls) / rmsOfDifference(x, dry, off, 100 * ms)), release, file.length * 2 / 1024, steady.report());
+        return new Built(midi, lowest, highest, String.format(Locale.ROOT, "%d %d %d %.4f %.5f %d %d %.5f %.1f %d %d",
+            midi, lowest, highest, pitch, gain, loopStart, loopEnd, tailGain, release, steady.loopStart(), steady.loopEnd()), report, file, steady.pcm());
+    }
+
+    /**
+     * A file's note made steady, for where a note is listened to for its pitch (the tuner's note, the notes game's).
+     * The soundfont's flutist plays with vibrato and the soundfont repeats a quarter second of it, so a held note's
+     * loudness moves by 3 to 11 dB and its pitch by some 20 cents four times a second, and each overtone by more, in
+     * its own time: levelling the whole note's loudness and pitch leaves the overtones moving by 7 to 13 dB (measured,
+     * 2026-12-01), which is still heard as a note that will not stand still. So the held part is built anew. The
+     * steady note is the file's own start (sample for sample for just under STEADY_PITCH_FROM_MS after its tone
+     * begins), its pitch brought to the note's from there on, and from STEADY_FROM_MS every overtone at exactly its
+     * own pitch, from the phase it has in the start at that moment (so the two cross over with no dip), with the
+     * flute's breath, which is what is left of the loop once its overtones are taken out, at one level. An overtone's
+     * level is its mean over the loop and, on that, a part of its own coming and going round the loop: the part that
+     * moves the whole note by STEADY_MOVES_DB. The pitch does not move at all. The loop is as long as the file's (a
+     * whole number of periods, so it goes round with no seam). As loud as the file's loop: one gain serves both.
+     *
+     * By ear, twice (2026-12-01): first, on the Mac, every overtone at its mean and nothing moving, against 2.0.2's
+     * tone; on the phone that was "a boat siren", and of two more on the phone's own speaker (softer in colour and
+     * still; the flute's colour, alive) the user picked the second, which this is.
+     *
+     * [note] is the file's note as it is written, its start and its loop; [pitch] what it sounds at.
+     */
+    static Steady steady(double[] note, int loopStart, int loopEnd, double pitch) {
+        int ms = RATE / 1000, loop = loopEnd - loopStart;
+        // The note as it sounds while it is held: its start, then round its loop.
+        double[] held = new double[loopEnd + loop + RATE / 2];
+        for (int i = 0; i < held.length; i++) held[i] = note[i < loopEnd ? i : loopStart + (i - loopEnd) % loop];
+        double tallest = 0;
+        for (int i = 0; i < loopEnd; i++) tallest = Math.max(tallest, Math.abs(note[i]));
+        int onset = 0;
+        while (Math.abs(note[onset]) <= 0.02 * tallest) onset++;
+        int from = onset + STEADY_FROM_MS * ms, in = STEADY_IN_MS * ms;
+        double[] flat = flattened(held, pitch, onset);
+        // What the flattening left, where the steady note is made from: through the crossing, and over the turn of
+        // the loop its overtones are measured on.
+        double offPitch = 0;
+        for (int at = from; at <= from + in; at += 5 * ms) offPitch = Math.max(offPitch, Math.abs(1200 * Math.log(pitchRound(flat, at, pitch) / pitch) / Math.log(2)));
+        for (int at = loopStart + 50 * ms; at < loopStart + 50 * ms + loop; at += 5 * ms) {
+            offPitch = Math.max(offPitch, Math.abs(1200 * Math.log(pitchRound(flat, at, pitch) / pitch) / Math.log(2)));
+        }
+        if (offPitch > STEADY_PITCH_CENTS) throw new IllegalStateException(String.format(Locale.ROOT, "%.1f Hz: %.2f c off the pitch after flattening", pitch, offPitch));
+
+        // The loop's length: the file's own loop, which is one round of the overtones' coming and going, to within a
+        // hundredth, where it comes nearest a whole number of periods; and the pitch that makes that exact (a few
+        // thousandths of a cent from the note's).
+        int length = 0;
+        double nearest = 1;
+        for (int n = loop - loop / 100; n <= loop + loop / 100; n++) {
+            double off = Math.abs(n * pitch / RATE - Math.rint(n * pitch / RATE));
+            if (off < nearest) { nearest = off; length = n; }
+        }
+        long periods = Math.round(length * pitch / RATE);
+        double turning = 2 * Math.PI * periods / length;
+
+        // Its overtones, each one's level and phase as they go: the note times a turning of the overtone's own
+        // pitch, averaged under a Hann window of four periods, which lets none of its neighbours through. Over one
+        // turn of the loop as it sounds, a little more either side for the breath's level, and at least as much as
+        // the steady part takes of the breath.
+        int count = (int) (STEADY_TOP_HZ / pitch), width = (int) Math.round(4 * RATE / pitch), every = Math.max(1, width / 80);
+        double omega = 2 * Math.PI * pitch / RATE, sum = 0;
+        double[] window = new double[width];
+        for (int i = 0; i < width; i++) sum += window[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 1) / (width + 1));
+        for (int i = 0; i < width; i++) window[i] /= sum;
+        int margin = 25 * ms, turn = loopStart + 50 * ms, first = turn - margin, breathFrom = margin + 30 * ms, smooth = 40 * ms;
+        int span = Math.max(loop + 2 * margin, breathFrom + in + length + smooth), steps = span / every + 2;
+        double[] level = new double[count], phase = new double[count], breath = Arrays.copyOfRange(flat, first, first + span);
+        double[] re = new double[steps], im = new double[steps], one = new double[2];
+        // Each overtone's level as it goes round the loop, read over the steady loop's own length, and made to end
+        // exactly where it began.
+        double[][] going = new double[count][length];
+        for (int k = 1; k <= count; k++) {
+            double power = 0;
+            int counted = 0;
+            for (int g = 0; g < steps; g++) {
+                overtone(flat, window, k * omega, first + g * every, one);
+                re[g] = one[0];
+                im[g] = one[1];
+                if (g * every >= margin && g * every < margin + loop) {
+                    power += re[g] * re[g] + im[g] * im[g];
+                    counted++;
+                }
+            }
+            level[k - 1] = Math.sqrt(power / counted);
+            double[] goes = going[k - 1];
+            for (int j = 0; j <= length; j++) {
+                double at = (margin + (double) j * loop / length) / every;
+                int g = (int) at;
+                double here = Math.hypot(re[g] + (re[g + 1] - re[g]) * (at - g), im[g] + (im[g + 1] - im[g]) * (at - g));
+                if (j < length) goes[j] = here;
+                else for (int i = 0; i < length; i++) goes[i] -= (here - goes[0]) * i / length;
+            }
+            // What is left when the overtone, as it goes, is taken out: the breath.
+            for (int i = 0; i < span; i++) {
+                int g = i / every;
+                double w = (i - g * every) / (double) every, r = re[g] + (re[g + 1] - re[g]) * w, m = im[g] + (im[g + 1] - im[g]) * w;
+                double angle = k * omega * (first + i);
+                breath[i] -= 2 * (r * Math.cos(angle) - m * Math.sin(angle));
+            }
+            overtone(flat, window, k * omega, from, one);
+            phase[k - 1] = Math.atan2(one[1], one[0]) + k * omega * from;
+        }
+
+        // The breath at one level: divided by its own level over 40 ms (a Hann's weights), times its level over the turn.
+        double breathPower = 0;
+        for (int i = margin; i < margin + loop; i++) breathPower += breath[i] * breath[i] / loop;
+        double[] weights = new double[smooth], air = new double[in + length];
+        sum = 0;
+        for (int i = 0; i < smooth; i++) sum += weights[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 1) / (smooth + 1));
+        for (int i = 0; i < air.length; i++) {
+            double power = 0;
+            for (int j = 0; j < smooth; j++) power += weights[j] / sum * breath[breathFrom + i - smooth / 2 + j] * breath[breathFrom + i - smooth / 2 + j];
+            air[i] = breath[breathFrom + i] * Math.sqrt(breathPower / Math.max(power, 1e-18));
+        }
+
+        // How much of each overtone's coming and going is kept: as much as moves the whole note by STEADY_MOVES_DB.
+        // The note's power every 5 ms round the loop is the sum of its overtones' and its breath's; over 30 ms, as a
+        // level is heard.
+        int grid = 5 * ms, points = length / grid;
+        double[] powers = new double[points];
+        double keeps = 0, most = 1;
+        for (int pass = 0; pass < 24; pass++) {
+            double part = (keeps + most) / 2, loud = 0, quiet = Double.MAX_VALUE;
+            for (int j = 0; j < points; j++) {
+                powers[j] = breathPower;
+                for (int k = 0; k < count; k++) {
+                    double here = (1 - part) * level[k] + part * going[k][j * grid];
+                    powers[j] += 2 * here * here;
+                }
+            }
+            for (int j = 0; j < points; j++) {
+                double over = 0;
+                for (int d = -3; d <= 3; d++) over += (0.5 + 0.5 * Math.cos(Math.PI * d / 4)) / 4 * powers[Math.floorMod(j + d, points)];
+                loud = Math.max(loud, over);
+                quiet = Math.min(quiet, over);
+            }
+            if (10 * Math.log10(loud / quiet) > STEADY_MOVES_DB) most = part;
+            else keeps = part;
+        }
+
+        // The start as the file has it; then the crossing into the steady part; then the steady loop.
+        double[] pcm = new double[from + in + length];
+        System.arraycopy(flat, 0, pcm, 0, from);
+        int fade = STEADY_BREATH_FADE_MS * ms;
+        for (int i = 0; i < in + length; i++) {
+            double v = 0;
+            int round = Math.floorMod(i - in, length);
+            for (int k = 1; k <= count; k++) {
+                v += 2 * ((1 - keeps) * level[k - 1] + keeps * going[k - 1][round]) * Math.cos(k * turning * i + phase[k - 1]);
+            }
+            int left = in + length - i;
+            if (left <= fade) {
+                // The breath's last moments become those before the loop's start, so it too goes round with no seam.
+                double angle = Math.PI / 2 * (fade - left) / fade;
+                v += air[i] * Math.cos(angle) + air[in - left] * Math.sin(angle);
+            } else {
+                v += air[i];
+            }
+            pcm[from + i] = i < in ? flat[from + i] * (1 - (double) i / in) + v * i / in : v;
+        }
+        double peak = 0;
+        for (double v : pcm) peak = Math.max(peak, Math.abs(v));
+        if (peak > 1) throw new IllegalStateException(String.format(Locale.ROOT, "%.1f Hz: the steady note stands %.3f tall, over the file's scale", pitch, peak));
+
+        // What was made, measured as it sounds held, twice round its loop: its level (over 30 ms, a Hann's weights,
+        // every 5 ms) must move by what was asked; how far the overtone that moves most does (of those within 20 dB of
+        // the strongest) is told.
+        int loopFrom = from + in;
+        double[] sounding = new double[loopFrom + 2 * length + RATE / 10];
+        for (int i = 0; i < sounding.length; i++) sounding[i] = pcm[i < pcm.length ? i : loopFrom + (i - pcm.length) % length];
+        int heard = 30 * ms;
+        double loudest = 0, quietest = Double.MAX_VALUE, overtonesMove = 0, strongest = 0;
+        for (int s = loopFrom; s + heard <= sounding.length; s += grid) {
+            double over = 0;
+            for (int i = 0; i < heard; i++) over += (0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 1) / (heard + 1))) * sounding[s + i] * sounding[s + i];
+            loudest = Math.max(loudest, over);
+            quietest = Math.min(quietest, over);
+        }
+        double moves = 10 * Math.log10(loudest / quietest);
+        for (double v : level) strongest = Math.max(strongest, v);
+        int slice = 40 * ms;
+        for (int k = 1; k <= count; k++) {
+            if (level[k - 1] < strongest * Math.pow(10, -20 / 20.0)) continue;
+            double high = 0, low = Double.MAX_VALUE;
+            for (int s = loopFrom; s + slice <= sounding.length; s += slice / 2) {
+                double[] w = new double[slice];
+                for (int i = 0; i < slice; i++) w[i] = sounding[s + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (slice - 1)));
+                double p = power(w, k * turning);
+                high = Math.max(high, p);
+                low = Math.min(low, p);
+            }
+            overtonesMove = Math.max(overtonesMove, 10 * Math.log10(high / low));
+        }
+        if (Math.abs(moves - STEADY_MOVES_DB) > STEADY_MOVES_WITHIN_DB) {
+            throw new IllegalStateException(String.format(Locale.ROOT, "%.1f Hz: the steady note moves %.2f dB, not %.1f", pitch, moves, STEADY_MOVES_DB));
+        }
+        // And no step of its own where it is joined: through the crossing none much larger than the note makes
+        // elsewhere, and round the loop's seam none larger than inside the loop (a level over 30 ms sees neither).
+        double inLoop = 0, atSeam = 0, crossing = 0, elsewhere = 0;
+        for (int i = loopFrom + 1; i < pcm.length; i++) inLoop = Math.max(inLoop, Math.abs(pcm[i] - pcm[i - 1]));
+        for (int i = pcm.length - 2; i <= pcm.length + 2; i++) atSeam = Math.max(atSeam, Math.abs(sounding[i] - sounding[i - 1]));
+        for (int i = 1; i < pcm.length; i++) {
+            double step = Math.abs(pcm[i] - pcm[i - 1]);
+            if (i >= from && i <= loopFrom) crossing = Math.max(crossing, step);
+            else elsewhere = Math.max(elsewhere, step);
+        }
+        if (atSeam > inLoop || crossing > STEADY_CROSSING_STEP * elsewhere) {
+            throw new IllegalStateException(String.format(Locale.ROOT,
+                "%.1f Hz: the steady note steps by %.4f at its loop's seam (%.4f inside the loop) and by %.4f through its crossing (%.4f elsewhere)",
+                pitch, atSeam, inLoop, crossing, elsewhere));
+        }
+        double steadyRms = rms(pcm, loopFrom, length);
+        String report = String.format(Locale.ROOT,
+            "steady from %d ms, loop %d..%d (%d periods), %d overtones, breath %.1f dB under the note, pitch flat within %.2f c, keeps %.2f of its overtones' movement: "
+                + "level moves %.2f dB, an overtone %.2f dB at the most, %+.2f dB of the loop's level, stands %.2f over a sine as loud, %d KB",
+            from / ms, loopFrom, pcm.length, periods, count, 10 * Math.log10(breathPower) - 20 * Math.log10(steadyRms), offPitch, keeps, moves, overtonesMove,
+            20 * Math.log10(steadyRms / rms(note, loopStart, loop)), peak / (steadyRms * Math.sqrt(2)), pcm.length * 2 / 1024);
+        return new Steady(pcm, loopFrom, pcm.length, peak, report);
+    }
+
+    /**
+     * [held] read a little faster or slower so that its pitch is [pitch] from STEADY_FROM_MS after [onset] on (the
+     * vibrato's pitch taken out; it comes in from STEADY_PITCH_FROM_MS, less the 5 ms of a grid point at the most, so
+     * the first moments are the file's own, sample for sample). The pitch is measured every 5 ms ([pitchRound]) and
+     * the reading corrected, four times over; what is left after the last, [steady] measures.
+     */
+    static double[] flattened(double[] held, double pitch, int onset) {
+        int ms = RATE / 1000, grid = 5 * ms, points = held.length / grid + 2;
+        double[] rate = new double[points], blend = new double[points], when = new double[points];
+        Arrays.fill(rate, 1);
+        for (int j = 0; j < points; j++) {
+            double t = Math.max(0, Math.min(1, (j * grid - onset - STEADY_PITCH_FROM_MS * ms) / (double) ((STEADY_FROM_MS - STEADY_PITCH_FROM_MS) * ms)));
+            blend[j] = t * t * (3 - 2 * t);
+            when[j] = j * grid;
+        }
+        double[] out = held;
+        int length = held.length;
+        for (int pass = 0; pass < 4; pass++) {
+            // How far off the pitch is where each point of the file now sounds; a point too near an end takes its neighbour's.
+            double[] off = new double[points];
+            for (int j = 0; j < points; j++) {
+                int centre = (int) Math.max(when[j], 30 * ms);
+                off[j] = when[j] >= 0 && centre + 40 * ms < length ? pitch / pitchRound(out, centre, pitch) : j > 0 ? off[j - 1] : 1;
+            }
+            for (int j = 0; j < points; j++) {
+                double smoothed = 0.25 * off[Math.max(0, j - 1)] + 0.5 * off[j] + 0.25 * off[Math.min(points - 1, j + 1)];
+                rate[j] *= 1 + blend[j] * (smoothed - 1);
+            }
+            double[] read = new double[held.length + held.length / 50];
+            Arrays.fill(when, -1);
+            int n = 0, next = 0;
+            for (double at = 0; at < held.length - 3 && n < read.length; n++) {
+                while (next < points && next * grid <= at) when[next++] = n;
+                int i = (int) at;
+                read[n] = hermite(held[Math.max(0, i - 1)], held[i], held[i + 1], held[i + 2], at - i);
+                double place = at / grid;
+                int j = (int) place;
+                at += rate[j] + (rate[j + 1] - rate[j]) * (place - j);
+            }
+            out = read;
+            length = n;
+        }
+        return Arrays.copyOf(out, length);
+    }
+
+    /**
+     * The pitch of [x] round [centre], near [guess], over some 30 ms: short enough to follow a vibrato. The lag, near
+     * 12 ms' worth of whole periods, at which 20 ms of it match what follows best, to a fraction of a sample.
+     */
+    static double pitchRound(double[] x, int centre, double guess) {
+        double period = RATE / guess;
+        int periods = Math.max(1, (int) Math.round(0.012 * RATE / period)), window = RATE / 50;
+        int lo = (int) (periods * period * 0.98), hi = (int) (periods * period * 1.02) + 1;
+        int s = Math.max(0, (int) Math.round(centre - (window + periods * period) / 2));
+        double[] c = new double[hi - lo + 1];
+        int best = 0;
+        for (int lag = lo; lag <= hi; lag++) {
+            double ab = 0, bb = 0;
+            for (int i = 0; i < window; i++) {
+                ab += x[s + i] * x[s + i + lag];
+                bb += x[s + i + lag] * x[s + i + lag];
+            }
+            c[lag - lo] = ab / Math.sqrt(bb + 1e-12);
+            if (c[lag - lo] > c[best]) best = lag - lo;
+        }
+        double lag = lo + best;
+        if (best > 0 && best < c.length - 1) lag += 0.5 * (c[best - 1] - c[best + 1]) / (c[best - 1] - 2 * c[best] + c[best + 1]);
+        return RATE * periods / lag;
+    }
+
+    /** Into [out], the real and the imaginary part of what [x] holds at [omega] radians a sample round [at], under [window]: half an overtone's level, and its phase against sample 0. */
+    static void overtone(double[] x, double[] window, double omega, int at, double[] out) {
+        int start = at - window.length / 2;
+        double re = 0, im = 0, c = Math.cos(omega * start), s = -Math.sin(omega * start), stepC = Math.cos(omega), stepS = -Math.sin(omega);
+        for (int i = 0; i < window.length; i++) {
+            double v = window[i] * x[start + i];
+            re += v * c;
+            im += v * s;
+            double next = c * stepC - s * stepS;
+            s = c * stepS + s * stepC;
+            c = next;
+        }
+        out[0] = re;
+        out[1] = im;
     }
 
     /** How loud the room of [midi] is, 0.3 to 1 s after the note is let go (its own release is over by then), in dB against the note: the mean over ROOM_HOLDS_MS. */

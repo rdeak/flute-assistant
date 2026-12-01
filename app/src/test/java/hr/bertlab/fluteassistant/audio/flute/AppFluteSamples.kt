@@ -44,13 +44,14 @@ fun centsHeard(samples: FloatArray, sampleRate: Int, midi: Int, fromMs: Int, unt
 
 /**
  * Every note of the flute, c1 to c4, as the tuner hears it ([cents], from [centsHeard]): on average within
- * [MEAN_CENTS] of its exact pitch, and no window further off than [WINDOW_CENTS]. The flute the child chose
+ * [MEAN_CENTS] of its exact pitch, and no window further off than [windowCents] ([WINDOW_CENTS] for the flute's own
+ * notes; a steady note, the tuner's, is held to less). The flute the child chose
  * (FluidSynth's playing of a soundfont's, since 2026-11-30) wavers as a flutist's held note does, by up to 16.5 cents
  * in one of the tuner's windows (measured; the limit here is 18, and Ixox Flute's moved by 7.8): the waver is the voice's own and is kept, and the mean is
  * what the tool tunes (`tools/FluteSamples.java` measures it with the tuner's own detector and takes the slow drift
  * out). Every note is measured before any failure is told, all of them.
  */
-fun assertEveryNoteInTune(cents: (midi: Int) -> List<Double>) {
+fun assertEveryNoteInTune(windowCents: Double = WINDOW_CENTS, cents: (midi: Int) -> List<Double>) {
     val wrong = mutableListOf<String>()
     var worstMean = 0.0
     var worstWindow = 0.0
@@ -58,7 +59,7 @@ fun assertEveryNoteInTune(cents: (midi: Int) -> List<Double>) {
         val heard = cents(midi)
         val mean = heard.average()
         val furthest = heard.maxOf { kotlin.math.abs(it) }
-        if (heard.any { it.isNaN() } || kotlin.math.abs(mean) > MEAN_CENTS || furthest > WINDOW_CENTS) {
+        if (heard.any { it.isNaN() } || kotlin.math.abs(mean) > MEAN_CENTS || furthest > windowCents) {
             wrong += "$midi: mean %.2f, furthest %.2f".format(java.util.Locale.ROOT, mean, furthest)
         }
         worstMean = maxOf(worstMean, kotlin.math.abs(mean))
@@ -70,6 +71,13 @@ fun assertEveryNoteInTune(cents: (midi: Int) -> List<Double>) {
 
 private const val MEAN_CENTS = 1.5
 private const val WINDOW_CENTS = 18.0
+
+/** How far the level moves from [fromMs] to [untilMs], in dB: the loudest 30 ms against the quietest, 15 ms apart. */
+fun FloatArray.levelMovesDb(sampleRate: Int, fromMs: Int, untilMs: Int): Double {
+    val window = sampleRate * 30 / 1000
+    val levels = (sampleRate * fromMs / 1000..sampleRate * untilMs / 1000 - window step window / 2).map { rms(it, it + window) }
+    return 20 * kotlin.math.log10(levels.max() / levels.min())
+}
 
 /** The largest step from one sample to the next in [from, until). */
 fun FloatArray.largestStep(from: Int = 0, until: Int = size): Float {

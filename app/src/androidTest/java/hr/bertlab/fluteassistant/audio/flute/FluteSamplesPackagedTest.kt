@@ -18,8 +18,8 @@ import kotlin.math.abs
 
 /**
  * The flute's voice as the app gets it (`AppModule.provideFluteSamples`, the app's assets), where the JVM tests read
- * the files from the source folder: every note is packaged and reads, the soundfont's licence is beside them, and the
- * tuner's note plays from them.
+ * the files from the source folder: every note and its steady note are packaged and read, the soundfont's licence is
+ * beside them, and the tuner's note plays from them.
  */
 @RunWith(AndroidJUnit4::class)
 class FluteSamplesPackagedTest {
@@ -33,6 +33,9 @@ class FluteSamplesPackagedTest {
         for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
             val note = samples.note(midi)
             assertTrue("$midi plays from ${note.midi}, which plays ${note.plays}", midi in note.plays && abs(note.midi - midi) <= 1)
+            // And its steady note, the tuner's: a file of its own beside the note's.
+            val steady = samples.steadyNote(midi)
+            assertTrue("$midi: its steady note is of ${steady.midi}", steady.isSteady && steady.midi == note.midi)
         }
     }
 

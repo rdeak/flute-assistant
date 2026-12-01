@@ -16,9 +16,10 @@ import kotlin.math.roundToInt
  * Collins, MIT: credited in `NOTICE` and in the app's credits, its notice in `LICENSE.txt` beside the files) as
  * FluidSynth plays it, with FluidSynth's reverb. The child chose it by ear on 2026-11-30, against 2.0.2's tone and
  * after two recorded flutes (the University of Iowa's and Ixox Flute). The app has no FluidSynth: `tools/FluteSamples.java`
- * runs it once and writes the app's `assets/flute`: `<midi>.wav` (16-bit mono) for thirteen notes and `notes.txt`,
- * which gives for each the notes it plays, the pitch FluidSynth played, the gain that makes it as loud as a sine
- * peaking at 1, its loop, its room's gain, its release and how loud each of its notes' rooms is.
+ * runs it once and writes the app's `assets/flute`: `<midi>.wav` (16-bit mono) for thirteen notes, `<midi>-steady.wav`
+ * beside each and `notes.txt`, which gives for each the notes it plays, the pitch FluidSynth played, the gain that
+ * makes it as loud as a sine peaking at 1, its loop, its room's gain, its release, its steady note's loop and how loud
+ * each of its notes' rooms is.
  *
  * The soundfont's flute is nine recordings, each serving a range of notes; a file is made from the recording
  * FluidSynth plays its notes from, and a note (c1 to c4, MIDI 60 to 96) plays from the file that names it, at the
@@ -26,7 +27,13 @@ import kotlin.math.roundToInt
  * another recording. The flute's keys and Play ([SustainedToneSynth]), the tuner's note and the notes game's notes all
  * play from here, so the app has one flute.
  *
- * A file is read the first time it is asked for and kept (thirteen, 4.2 MB); [loadAll] reads them all at once,
+ * The flute's own held note wavers, as its flutist played it: its loudness by 3 to 11 dB and its pitch by some 20
+ * cents, four times a second. On the keys and in Play that is the flute the child chose. Where a note is listened to
+ * for its pitch (the tuner's, the notes game's) it is the file's steady note ([steadyNote], since 2026-12-01, when the
+ * user heard the waver at the tuner): the same start, then every overtone at its exact pitch, its level coming and
+ * going only gently (the whole note by 1 dB: held quite still, a low note was "a boat siren" on the phone).
+ *
+ * A file is read the first time it is asked for and kept (thirteen and their steady notes, 5.5 MB); [loadAll] reads them all at once,
  * off the render thread's clock. Thread-safe. Pure Kotlin: [open] opens a file of the folder by its name (the app's
  * assets on a phone, `src/main/assets/flute` in a test) and throws [IOException] when it cannot.
  */
@@ -41,6 +48,8 @@ class FluteSamples(private val open: (String) -> InputStream) {
         val loopEnd: Int,
         val tailGain: Float,
         val releaseDbPerSecond: Double,
+        val steadyLoopStart: Int,
+        val steadyLoopEnd: Int,
         val roomGains: FloatArray,
     )
 
@@ -48,6 +57,9 @@ class FluteSamples(private val open: (String) -> InputStream) {
 
     /** For each note, the file it plays from, once read: the render thread looks here, with no lock and nothing allocated. */
     private val notes = AtomicReferenceArray<FluteNote>(HIGHEST - LOWEST + 1)
+
+    /** And its file's steady note, once read. */
+    private val steadyNotes = AtomicReferenceArray<FluteNote>(HIGHEST - LOWEST + 1)
 
     /** The file [frequencyHz] is played from: its nearest note's, c1's for anything lower and c4's for anything higher. */
     fun noteFor(frequencyHz: Double): FluteNote {
@@ -70,9 +82,47 @@ class FluteSamples(private val open: (String) -> InputStream) {
         return note
     }
 
-    /** Reads every file now, so none is read while a key waits for it. */
-    fun loadAll() {
-        for (midi in LOWEST..HIGHEST) note(midi)
+    /** The steady note [frequencyHz] is played from: its nearest note's, as [noteFor]. */
+    fun steadyNoteFor(frequencyHz: Double): FluteNote {
+        require(frequencyHz > 0.0) { "frequency must be positive" }
+        return steadyNote(NoteMath.exactMidi(frequencyHz).roundToInt().coerceIn(LOWEST, HIGHEST))
+    }
+
+    /**
+     * The steady note [midi] is played from, [LOWEST] to [HIGHEST]: that of the file that names it (`<midi>-steady.wav`),
+     * for a note that is listened to for its pitch.
+     */
+    fun steadyNote(midi: Int): FluteNote {
+        require(midi in LOWEST..HIGHEST) { "no note $midi" }
+        return steadyNotes.get(midi - LOWEST) ?: readSteadyFor(midi)
+    }
+
+    @Synchronized
+    private fun readSteadyFor(midi: Int): FluteNote {
+        steadyNotes.get(midi - LOWEST)?.let { return it }
+        val entry = entries().firstOrNull { midi in it.plays } ?: throw IOException("notes.txt: no file plays $midi")
+        val name = "${entry.midi}-steady.wav"
+        val (sampleRate, pcm) = readWav(name)
+        val note = note(midi)
+        if (sampleRate != note.sampleRate) throw IOException("$name: at $sampleRate Hz, its file at ${note.sampleRate}")
+        if (entry.steadyLoopStart < 1 || entry.steadyLoopEnd > pcm.size || entry.steadyLoopEnd - entry.steadyLoopStart < 4) {
+            throw IOException("$name: loop ${entry.steadyLoopStart}..${entry.steadyLoopEnd} outside ${pcm.size} samples")
+        }
+        val steady = note.steady(pcm, entry.steadyLoopStart, entry.steadyLoopEnd)
+        for (played in entry.plays) steadyNotes.set(played - LOWEST, steady)
+        return steady
+    }
+
+    /**
+     * Reads every file now, so none is read while a key waits for it; with [steady] every steady note too, for a
+     * player that plays those (the tuner's). The flute's keys never ask for them: a steady note that cannot be read
+     * must not silence the keys.
+     */
+    fun loadAll(steady: Boolean = false) {
+        for (midi in LOWEST..HIGHEST) {
+            note(midi)
+            if (steady) steadyNote(midi)
+        }
     }
 
     private fun entries(): List<Entry> = entries ?: open(LIST).bufferedReader().useLines { lines ->
@@ -80,17 +130,18 @@ class FluteSamples(private val open: (String) -> InputStream) {
         for (line in lines.map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }) {
             val f = line.split(Regex("\\s+"))
             val bad = IOException("notes.txt: \"$line\"")
-            if (f.size < 9) throw bad
+            if (f.size < FIELDS) throw bad
             val midi = f[0].toIntOrNull() ?: throw bad
             val plays = (f[1].toIntOrNull() ?: throw bad)..(f[2].toIntOrNull() ?: throw bad)
-            if (plays.first < LOWEST || plays.last > HIGHEST || midi !in plays || f.size != 9 + plays.count()) throw bad
+            if (plays.first < LOWEST || plays.last > HIGHEST || midi !in plays || f.size != FIELDS + plays.count()) throw bad
             read.firstOrNull { it.plays.first <= plays.last && plays.first <= it.plays.last }?.let {
                 throw IOException("notes.txt: ${it.midi}.wav and $midi.wav both play a note")
             }
             read += Entry(
                 midi, plays, f[3].toDoubleOrNull() ?: throw bad, f[4].toFloatOrNull() ?: throw bad,
                 f[5].toIntOrNull() ?: throw bad, f[6].toIntOrNull() ?: throw bad, f[7].toFloatOrNull() ?: throw bad,
-                f[8].toDoubleOrNull() ?: throw bad, FloatArray(plays.count()) { f[9 + it].toFloatOrNull() ?: throw bad },
+                f[8].toDoubleOrNull() ?: throw bad, f[9].toIntOrNull() ?: throw bad, f[10].toIntOrNull() ?: throw bad,
+                FloatArray(plays.count()) { f[FIELDS + it].toFloatOrNull() ?: throw bad },
             )
         }
         read
@@ -98,39 +149,46 @@ class FluteSamples(private val open: (String) -> InputStream) {
 
     private fun read(entry: Entry): FluteNote {
         val midi = entry.midi
-        val bytes = open("$midi.wav").use { it.readBytes() }
+        val (sampleRate, pcm) = readWav("$midi.wav")
+        if (entry.loopStart < 1 || entry.loopEnd > pcm.size || entry.loopEnd - entry.loopStart < 4) {
+            throw IOException("$midi.wav: loop ${entry.loopStart}..${entry.loopEnd} outside ${pcm.size} samples")
+        }
+        return FluteNote(
+            midi, entry.plays, sampleRate, entry.pitchHz, entry.gain / 32768f, pcm, entry.loopStart, entry.loopEnd,
+            entry.tailGain / 32768f, entry.releaseDbPerSecond, entry.roomGains,
+        )
+    }
+
+    /** The file [name] of the folder, a 16-bit mono WAV: its sample rate and its samples. */
+    private fun readWav(name: String): Pair<Int, ShortArray> {
+        val bytes = open(name).use { it.readBytes() }
         val wav = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        if (bytes.size < 12 || tag(wav, 0) != "RIFF" || tag(wav, 8) != "WAVE") throw IOException("$midi.wav is not a WAV file")
+        if (bytes.size < 12 || tag(wav, 0) != "RIFF" || tag(wav, 8) != "WAVE") throw IOException("$name is not a WAV file")
         var sampleRate = 0
         var at = 12
         while (at + 8 <= bytes.size) {
             val id = tag(wav, at)
             val size = wav.getInt(at + 4)
             val body = at + 8
-            if (size < 0 || body + size > bytes.size) throw IOException("$midi.wav: chunk $id runs past the end")
+            // Against what is left, not as a sum: a size near the largest Int would wrap round past the check.
+            if (size < 0 || size > bytes.size - body) throw IOException("$name: chunk $id runs past the end")
             when (id) {
                 "fmt " -> {
+                    if (size < FORMAT_BYTES) throw IOException("$name: a format chunk of $size bytes")
                     val format = wav.getShort(body).toInt()
                     val channels = wav.getShort(body + 2).toInt()
                     val bits = wav.getShort(body + 14).toInt()
-                    if (format != 1 || channels != 1 || bits != 16) throw IOException("$midi.wav: not 16-bit mono PCM")
+                    if (format != 1 || channels != 1 || bits != 16) throw IOException("$name: not 16-bit mono PCM")
                     sampleRate = wav.getInt(body + 4)
                 }
                 "data" -> {
-                    if (sampleRate <= 0) throw IOException("$midi.wav: data before fmt")
-                    val pcm = ShortArray(size / 2) { wav.getShort(body + 2 * it) }
-                    if (entry.loopStart < 1 || entry.loopEnd > pcm.size || entry.loopEnd - entry.loopStart < 4) {
-                        throw IOException("$midi.wav: loop ${entry.loopStart}..${entry.loopEnd} outside ${pcm.size} samples")
-                    }
-                    return FluteNote(
-                        midi, entry.plays, sampleRate, entry.pitchHz, entry.gain / 32768f, pcm, entry.loopStart, entry.loopEnd,
-                        entry.tailGain / 32768f, entry.releaseDbPerSecond, entry.roomGains,
-                    )
+                    if (sampleRate <= 0) throw IOException("$name: data before fmt")
+                    return sampleRate to ShortArray(size / 2) { wav.getShort(body + 2 * it) }
                 }
             }
             at = body + size + (size and 1)
         }
-        throw IOException("$midi.wav has no data")
+        throw IOException("$name has no data")
     }
 
     private fun tag(buffer: ByteBuffer, at: Int): String = String(ByteArray(4) { buffer.get(at + it) }, Charsets.US_ASCII)
@@ -143,6 +201,12 @@ class FluteSamples(private val open: (String) -> InputStream) {
         /** The folder in the app's assets. */
         const val FOLDER = "flute"
         private const val LIST = "notes.txt"
+
+        /** The fields of a line of the list before its notes' rooms. */
+        private const val FIELDS = 11
+
+        /** A WAV's format chunk for PCM: the format, the channels, the rate, the byte rate, the block and the bits. */
+        private const val FORMAT_BYTES = 16
     }
 }
 
@@ -154,6 +218,10 @@ class FluteSamples(private val open: (String) -> InputStream) {
  * crossfaded into the 50 ms before [loopStart], so the jump is seamless. After [loopEnd] the file holds the room's
  * tail ([tailAt], [tailLength] samples, [tailScale] its scale beside the note's): the reverb alone, from the moment
  * FluidSynth's note was let go. The note itself ends down the soundfont's release, [releaseDbPerSecond].
+ *
+ * A file's steady note ([steady], [isSteady]) is another of these with samples of its own, which end with its loop (a
+ * whole number of the note's periods, with no crossfade in it but the breath's) and hold no room: its room is its
+ * file's, read from the file's samples (`tail` from `tailFrom`; a note's own are its samples from [loopEnd]).
  */
 class FluteNote(
     val midi: Int,
@@ -167,7 +235,22 @@ class FluteNote(
     val tailScale: Float,
     val releaseDbPerSecond: Double,
     private val roomGains: FloatArray,
+    private val tail: ShortArray = pcm,
+    private val tailFrom: Int = loopEnd,
+
+    /** The file's note made steady ([steady]), not the flute's own. */
+    val isSteady: Boolean = false,
 ) {
+    /**
+     * This file's note made steady, for where a note is listened to for its pitch (the tuner's note, the notes game's):
+     * [pcm] is the file's own start and then, from [loopStart], a held part in which every overtone is at its exact
+     * pitch and its level moves only gently, [loopEnd] its end (`tools/FluteSamples.java` makes it: the flute's own
+     * held note wavers, as its flutist played it). At this note's pitch and loudness, and it rings this file's room.
+     */
+    fun steady(pcm: ShortArray, loopStart: Int, loopEnd: Int): FluteNote = FluteNote(
+        midi, plays, sampleRate, pitchHz, scale, pcm, loopStart, loopEnd, tailScale, releaseDbPerSecond, roomGains, tail, tailFrom, isSteady = true,
+    )
+
     /**
      * How loud the room of [midi], one of [plays], is against this file's own: a room answers each note differently
      * (FluidSynth's rings 8 dB louder after e2 than after f2), and a neighbour's room is this file's, a semitone off.
@@ -175,7 +258,7 @@ class FluteNote(
     fun roomGain(midi: Int): Float = roomGains[midi.coerceIn(plays) - plays.first]
 
     val loopLength: Int get() = loopEnd - loopStart
-    val tailLength: Int get() = pcm.size - loopEnd
+    val tailLength: Int get() = tail.size - tailFrom
 
     /** The sample at [index] of the note as it is played: before the start is the first, past [loopEnd] goes round the loop. */
     fun at(index: Int): Float = pcm[
@@ -187,7 +270,7 @@ class FluteNote(
     ] * scale
 
     /** The sample at [index] of the room's tail, from the moment the note is let go: nothing before it or past its end. */
-    fun tailAt(index: Int): Float = if (index < 0 || index >= tailLength) 0f else pcm[loopEnd + index] * tailScale
+    fun tailAt(index: Int): Float = if (index < 0 || index >= tailLength) 0f else tail[tailFrom + index] * tailScale
 }
 
 /**

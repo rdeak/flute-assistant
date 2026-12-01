@@ -36,7 +36,8 @@ a found note can be switched off (`toggleSound`, `SettingsStore.saveNoteSound`, 
 under the picker's rows); `resetRound()` (also what Again on the summary calls) throws the round away and is
 called by the tab bar when the tab is left, and `stopSound()` when the screen is disposed (it means "the screen went away" now, see Hear), so
 the tuner's microphone does not hear the tone. Since 2026-12-01 a note is played as the flute tab plays a key
-(`ReferenceTonePlayer` on a stream, `ui/tuner/CLAUDE.md`): it lets itself go when its length is over and its room rings
+(`ReferenceTonePlayer` on a stream, `ui/tuner/CLAUDE.md`; the flute's steady note, as the tuner's: 0.9 s reaches into the
+flute's own waver, and a note to tell by ear should hold its pitch): it lets itself go when its length is over and its room rings
 on for a second and more, under the next note too, so nothing is stopped at a note's or a phrase's own end, and
 `tonePlayer.stop()` is a hush, a tenth of a second's fade of the note and the rooms, only where silence is wanted:
 a fresh round (a game switch, which is how Hold's balloon comes up with its microphone, a note switched in the picker,

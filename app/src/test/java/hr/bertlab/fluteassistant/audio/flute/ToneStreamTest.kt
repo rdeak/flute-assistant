@@ -97,8 +97,13 @@ class ToneStreamTest {
     private var failures = 0
     private var stream: ToneStream? = null
 
-    private fun stream(idleCloseMs: Int?, initialised: Boolean = true, samples: FluteSamples = appFluteSamples): ToneStream = ToneStream(
-        logger, samples, "TEST", event = "reference", threadName = "ToneStreamTest", idleCloseMs = idleCloseMs,
+    private fun stream(
+        idleCloseMs: Int?,
+        initialised: Boolean = true,
+        samples: FluteSamples = appFluteSamples,
+        steadyNotes: Boolean = false,
+    ): ToneStream = ToneStream(
+        logger, samples, "TEST", event = "reference", threadName = "ToneStreamTest", idleCloseMs = idleCloseMs, steadyNotes = steadyNotes,
     ) {
         if (failures > 0) {
             failures--
@@ -259,18 +264,51 @@ class ToneStreamTest {
 
     /** The tuner's player reads the notes when it is made, so its first note waits only for its track. */
     @Test
-    fun `preloading reads every note and opens nothing`() {
-        val read = CopyOnWriteArrayList<String>()
-        val samples = FluteSamples { name ->
+    fun `preloading reads every note the stream plays, once, and opens nothing`() {
+        fun reading(read: MutableList<String>) = FluteSamples { name ->
             read += name
             File("src/main/assets/${FluteSamples.FOLDER}", name).inputStream()
         }
-        val stream = stream(idleCloseMs = 2000, samples = samples)
+        // The tuner's: the files, their steady notes and the list.
+        val steady = CopyOnWriteArrayList<String>()
+        val stream = stream(idleCloseMs = 2000, samples = reading(steady), steadyNotes = true)
         stream.preload()
-        await("the thirteen files and their list are read") { read.size == 14 }
-        assertEquals(13, read.count { it.endsWith(".wav") })
+        await("the thirteen files, their steady notes and their list are read") { steady.size >= 27 }
+        assertEquals("each once", 27, steady.toSet().size)
+        assertEquals(13, steady.count { it.endsWith("-steady.wav") })
+        assertEquals(1, steady.count { it == "notes.txt" })
         assertFalse(stream.isOpen)
         assertTrue(outputs.isEmpty())
+
+        // The flute's: no steady note, which it never plays.
+        val flute = CopyOnWriteArrayList<String>()
+        val keys = ToneStream(logger, reading(flute), "TEST", event = "tone", threadName = "ToneStreamTest-keys") { Output(gate, true) }
+        keys.preload()
+        await("the thirteen files and their list are read") { flute.size >= 14 }
+        Thread.sleep(50) // were it to read on, it would have by now
+        assertEquals("each once, and no steady note", 14, flute.toSet().size)
+        assertEquals(14, flute.size)
+        assertTrue(flute.none { it.endsWith("-steady.wav") })
+    }
+
+    /** The flute's keys play the flute's own notes only: a steady note that cannot be read is the tuner's trouble, not theirs. */
+    @Test
+    fun `a stream of the flute's own notes plays though a steady note cannot be read`() {
+        val noSteady = FluteSamples { name ->
+            if (name.endsWith("-steady.wav")) throw java.io.FileNotFoundException(name)
+            File("src/main/assets/${FluteSamples.FOLDER}", name).inputStream()
+        }
+        gate.open()
+        val keys = stream(idleCloseMs = 2000, samples = noSteady)
+        keys.send(ToneCommand.On(440.0, 0.5f, lengthMs = 300))
+        assertTrue("the note sounded", closedOutput(0).loud > RATE / 10)
+        assertTrue(logger.events("reference.error").isEmpty())
+
+        val tuner = stream(idleCloseMs = 2000, samples = noSteady, steadyNotes = true)
+        tuner.send(ToneCommand.On(440.0, 0.5f, lengthMs = 300, steady = true))
+        await("the stream that could not read its notes is closed") { !tuner.isOpen }
+        assertEquals("load_failed", logger.events("reference.error").single()["reason"])
+        assertEquals(1, outputs.size)
     }
 
     private companion object {

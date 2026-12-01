@@ -134,7 +134,10 @@ as a key is held. Let go, it ends down the soundfont's own release while its roo
 a second and more, under the next notes too (four rooms at the most). A key pressed over a held key dips the
 old note quickly, and a joined note crosses over in 30 ms with no new start. Where the app must be quiet at
 once (the microphone is about to listen, the tab is left) everything fades in 120 ms. The tuner's note and
-the notes game's notes are the same voice, played the same way. A press, a release or a takeover never
+the notes game's notes are the same flute, played the same way, but steady: the flute's own held note wavers,
+as its flutist played it, and a note a child tunes to must not, so the tool also writes each file's note with
+every overtone at its exact pitch and its level moving only gently, the whole note by 1 dB (`<midi>-steady.wav`;
+held quite still, a low note sounded like a boat's horn). A press, a release or a takeover never
 clicks. `ToneStream` writes from an `URGENT_AUDIO` thread like the metronome, silence while nothing sounds
 and every block in full.
 

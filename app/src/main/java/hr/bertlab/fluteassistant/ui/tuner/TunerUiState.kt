@@ -27,8 +27,8 @@ data class TunerUiState(
     val targetMidi: Int = FluteRange.DEFAULT_TARGET,
     val mode: TunerMode = TunerMode.IDENTIFY,
     /**
-     * True while the reference tone for [targetMidi] sounds and while its room rings on after it (3.5 s in all,
-     * `TunerViewModel.REFERENCE_ROOM_MS`); readings pause so the speaker is not measured.
+     * True while the reference tone for [targetMidi] sounds and until the microphone no longer hears it once it is
+     * hushed (2.9 s in all, `TunerViewModel.REFERENCE_QUIET_MS`); readings pause so the speaker is not measured.
      */
     val isPlayingReference: Boolean = false,
     /**

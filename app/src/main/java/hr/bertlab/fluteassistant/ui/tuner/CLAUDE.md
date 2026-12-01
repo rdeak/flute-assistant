@@ -85,16 +85,26 @@ drop it at once. Unsteady frames count towards
 `TunerViewModel.playTargetNote` sounds the chosen note for two seconds through
 `ReferenceTonePlayer`, in the flute's voice (`audio/flute/FluteSamples`, since 2026-11-28; the soundfont's flute since
 2026-11-30) at its exact pitch, which `SustainedToneSynthTest` checks with the tuner's own detector ("the tuner's note
-is at its exact pitch"). Since 2026-12-01 `AudioTrackReferenceTonePlayer` plays it as the flute tab plays a key: a note
+is at its exact pitch"). It is the flute's steady note (2026-12-01, after the user's phone test: "it does not produce
+steady c1"): the flute's own held note wavers by 3 to 11 dB and some 20 cents four times a second, its flutist's
+vibrato, and a child tunes to this one, so from a quarter of a second in every overtone is at its exact pitch, which
+never moves, and its level comes and goes only gently, the whole note by 1 dB (held quite still a low note was "a
+boat siren" on the phone, the user's second test that day; `AudioTrackReferenceTonePlayerTest` listens to what the
+player plays, `a steady note holds its pitch and moves gently` to every note; how it is made is in
+`audio/flute/CLAUDE.md` and `ui/flute/DESIGN.md`). It keeps the flute's start and its room. The notes game's notes are the same. Since 2026-12-01 `AudioTrackReferenceTonePlayer` plays it as the flute tab plays a key: a note
 of that length on a stream of its own (`audio/flute/ToneStream`, which the first note opens and which closes itself
-two seconds after it falls silent), so the note ends as a flute's does and its room rings on for a second and more.
-Nothing stops it at its end (a stop there would cut the room); `stop()` is a hush, a tenth of a second's fade, for
-the tab left. The tuner ignores microphone frames through the note and `REFERENCE_ROOM_MS` (1500) more: the slowest
-rooms (E5's and E4's) are 40 dB under their note 1.4 s after it (the others in 0.8 to 1.25 s), a tenth more for the
-track to open and the sound to reach the speaker, and until then the microphone would take the speaker's room for
-the child, in tune on the very note asked for. So `isPlayingReference` holds for 3.5 s from the tap (2 s until
-2026-12-01): the line says "🔊 Listen" and a tap on the window is refused for that long. If the gauge feels slow to
-come back, that is the figure; shorter, and it reads the room now and then. Its log: `reference.track_open`, `reference.track_closed` and
+two seconds after it falls silent). In the tuner the note does not ring its room: at its end the view model hushes it
+(`stop()`, a tenth of a second's fade) and ignores microphone frames for `REFERENCE_QUIET_MS` (900) more, so
+`isPlayingReference` holds for 2.9 s from the tap: the line says "🔊 Listen" and a tap on the window is refused for
+that long. Do not let the tuner's note ring: for some hours of 2026-12-01 it did, with a wait of 1.5 s, and on the
+user's phone the tuner then showed e2 after its own e1 ("when I played e1 tuner complaines it e2"). The room rings out
+of the speaker for 2 s and more, the phone's microphone turns itself up as a sound fades, and the tuner reads the
+tail as a note, e♭1's and e1's partly an octave up (a phone's speaker carries little of their lowest tone). The notes
+themselves are right: `TonesAgainstTunerTest` plays every one on a phone while the tuner's engine listens (every
+tone and every key of the flute is shown as itself; once the tuner listens again it shows nothing; it would have
+shown the hushed note for 0.46 s at the most). It is asked for by hand, on a phone, never through Gradle's connected
+task on a phone that is used (that uninstalls the app): its KDoc says how. The notes game's notes still ring their
+rooms: nothing listens there but Hold, which hushes first. Its log: `reference.track_open`, `reference.track_closed` and
 `reference.error` (reasons `load_failed`, `track_uninitialised`, `write_failed`, `exception`). It does nothing unless a tap on the window plays the note
 (`TunerUiState.tapPlaysNote`: Tune mode, in silence). `FluteFingerings.keysFor(midi)` is the C-foot
 Boehm chart (Woodwind Fingering Guide basic fingerings, checked again on 2026-11-17; every note from MIDI 60 to

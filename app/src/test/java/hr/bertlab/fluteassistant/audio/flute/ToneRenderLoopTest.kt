@@ -64,6 +64,23 @@ class ToneRenderLoopTest {
         assertTrue(synth.isSilent)
     }
 
+    /** The tuner's note and the notes game's are steady ones: that too goes with the note. */
+    @Test
+    fun `the loop passes on that a note is steady`() {
+        fun played(steady: Boolean): FloatArray {
+            val direct = SustainedToneSynth(sampleRate, appFluteSamples).apply { noteOn(440.0, 0.5f, lengthMs = 600, steady = steady) }
+            return FloatArray(100 * 256).also(direct::render)
+        }
+        commands.add(ToneCommand.On(440.0, 0.5f, lengthMs = 600, steady = true))
+        val out = FloatArray(100 * 256)
+        repeat(100) {
+            assertTrue(loop.next(running = true))
+            loop.block.copyInto(out, it * 256)
+        }
+        assertTrue("the steady note", out.contentEquals(played(steady = true)))
+        assertTrue("not the flute's own", !out.contentEquals(played(steady = false)))
+    }
+
     /** What a stream that closes itself counts: silence in which nothing was asked for. */
     @Test
     fun `it counts how long nothing has sounded and nothing was asked for`() {

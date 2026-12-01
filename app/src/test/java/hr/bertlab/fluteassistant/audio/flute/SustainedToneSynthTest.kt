@@ -260,14 +260,176 @@ class SustainedToneSynthTest {
         assertArrayEquals(twoByHand.render(600), two.render(600), 0f)
     }
 
-    /** The tuner's note is what a child tunes to, two seconds of it: the tuner must read it at 0 cents, every note of the flute. */
+    /**
+     * The tuner's note is what a child tunes to, two seconds of it, steady: the tuner must read it at 0 cents, every
+     * note of the flute, and in every one of its windows (the flute's own note wavers by up to 16.5 cents in one).
+     */
     @Test
     fun `the tuner's note is at its exact pitch, as the tuner hears it`() {
-        assertEveryNoteInTune { midi ->
+        assertEveryNoteInTune(windowCents = STEADY_CENTS) { midi ->
             val synth = synth()
-            synth.noteOn(NoteMath.midiToFrequency(midi), toneAmplitude(TONE_VOLUME), lengthMs = 2000)
+            synth.noteOn(NoteMath.midiToFrequency(midi), toneAmplitude(TONE_VOLUME), lengthMs = 2000, steady = true)
             centsHeard(synth.render(2000), sampleRate, midi, fromMs = 500, untilMs = 1800)
         }
+    }
+
+    /**
+     * The flute's own held note wavers, as its flutist played it: its loudness by 3 to 11 dB and its pitch by some 20
+     * cents, four times a second, and each overtone by more, in its own time (the user at the tuner, 2026-12-01: "it
+     * does not produce steady c1"). A steady note, the tuner's and the notes game's, holds its pitch, every note of the
+     * flute, in every window of the tuner. It is not frozen: with every overtone held at its average a low note was "a
+     * boat siren" on the phone, so each overtone comes and goes as in the flute's own note, by as much as moves the
+     * whole note by 1 dB (the user's pick by ear, on the phone's speaker).
+     */
+    @Test
+    fun `a steady note holds its pitch and moves gently`() {
+        val wrong = mutableListOf<String>()
+        var leastLevel = Double.MAX_VALUE
+        var mostLevel = 0.0
+        var worstOvertone = 0.0
+        var worstCents = 0.0
+        for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
+            val hz = NoteMath.midiToFrequency(midi)
+            val s = synth().apply { noteOn(hz, toneAmplitude(TONE_VOLUME), lengthMs = 2000, steady = true) }.render(2000)
+            val level = s.levelMovesDb(STEADY_BY_MS, 1950)
+            val overtone = s.overtonesMoveDb(hz, STEADY_BY_MS, 1950)
+            val cents = centsHeard(s, sampleRate, midi, STEADY_BY_MS, 1950).maxOf { abs(it) }
+            if (!(level in STEADY_MOVES_DB && overtone <= STEADY_OVERTONE_DB && cents <= STEADY_CENTS)) {
+                wrong += "$midi: level %.2f dB, an overtone %.2f dB, pitch %.2f c".format(Locale.ROOT, level, overtone, cents)
+            }
+            leastLevel = minOf(leastLevel, level)
+            mostLevel = maxOf(mostLevel, level)
+            worstOvertone = maxOf(worstOvertone, overtone)
+            worstCents = maxOf(worstCents, cents)
+        }
+        println("worst: level moves %.2f to %.2f dB, an overtone %.2f dB, pitch %.2f c".format(Locale.ROOT, leastLevel, mostLevel, worstOvertone, worstCents))
+        assertTrue(wrong.joinToString("; "), wrong.isEmpty())
+    }
+
+    private fun FloatArray.levelMovesDb(fromMs: Int, untilMs: Int): Double = levelMovesDb(sampleRate, fromMs, untilMs)
+
+    /**
+     * How far the overtone that moves most does from [fromMs] to [untilMs], in dB, of those of the first eight within
+     * 20 dB of the strongest: each one's power over 40 ms, a Hann's weights, 20 ms apart.
+     */
+    private fun FloatArray.overtonesMoveDb(frequencyHz: Double, fromMs: Int, untilMs: Int): Double {
+        val window = samplesOf(40)
+        val starts = samplesOf(fromMs)..samplesOf(untilMs) - window step window / 2
+        val powers = (1..8).filter { it * frequencyHz < sampleRate * 0.45 }.map { k ->
+            starts.map { start ->
+                DoubleArray(window) { this[start + it] * (0.5 - 0.5 * cos(2 * PI * it / (window - 1))) }.powerAt(2 * PI * k * frequencyHz / sampleRate)
+            }
+        }
+        val strongest = powers.maxOf { it.max() }
+        return powers.filter { it.max() > strongest / 100 }.maxOf { 10 * log10(it.max() / it.min()) }
+    }
+
+    /**
+     * A steady note is the same flute: it begins as the flute's note does, to the sample (its own start, with its
+     * breath), is as loud, and when it ends the room of its file rings on as after any note.
+     */
+    @Test
+    fun `a steady note begins as the flute's does, is as loud and rings its room`() {
+        for (midi in listOf(60, 64, 67, 72, 79, 88, 96)) {
+            val hz = NoteMath.midiToFrequency(midi)
+            val steady = synth().apply { noteOn(hz, 0.5f, lengthMs = 1500, steady = true) }
+            val flute = synth().apply { noteOn(hz, 0.5f, lengthMs = 1500) }
+            val s = steady.render(1500)
+            val f = flute.render(1500)
+            assertArrayEquals("$midi: its first 60 ms", f.copyOf(samplesOf(60)), s.copyOf(samplesOf(60)), 0f)
+            val louder = 20 * log10(s.rms(samplesOf(STEADY_BY_MS), s.size) / f.rms(samplesOf(STEADY_BY_MS), f.size))
+            assertTrue("$midi: %.2f dB louder than the flute's".format(Locale.ROOT, louder), abs(louder) < 1.0)
+            val after = steady.render(500)
+            val under = 20 * log10(s.rms(samplesOf(STEADY_BY_MS), s.size) / after.rms(samplesOf(400), samplesOf(430)))
+            assertTrue("$midi: its room 400 ms on is %.1f dB under it".format(Locale.ROOT, under), under in 12.0..40.0)
+            steady.render(2500)
+            assertTrue("$midi: the room ends", steady.isSilent)
+        }
+    }
+
+    /**
+     * A steady note's loop is a whole number of its periods, with the breath's end crossfaded into what stands before
+     * its start: going round it is never a step the note does not make by itself (a seam there would tick three times
+     * a second for as long as the tuner's note sounds).
+     */
+    @Test
+    fun `no click where a steady note goes round its loop`() {
+        for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
+            val note = appFluteSamples.steadyNote(midi)
+            val voice = SampleVoice()
+            voice.start(note, NoteMath.midiToFrequency(midi), sampleRate, atLoop = false)
+            val step = NoteMath.midiToFrequency(midi) / note.pitchHz * note.sampleRate / sampleRate
+            val out = FloatArray(((note.loopEnd + 3 * note.loopLength) / step).toInt()) { voice.next() }
+            val jumps = (0..3).map { ((note.loopEnd + it * note.loopLength) / step).toInt() }.filter { it + 3 < out.size }
+            val atJumps = jumps.maxOf { out.largestStep(it - 3, it + 3) }
+            val inside = out.largestStep((note.loopStart / step).toInt(), jumps.first() - 3)
+            assertTrue("$midi: $atJumps at the loop, $inside inside it", atJumps <= inside)
+        }
+    }
+
+    /**
+     * Between a sixth and a quarter of a second in, a steady note crosses from the file's start into its steady part,
+     * each overtone from the phase it has there: no step the note does not make elsewhere, and no dip (two copies of
+     * a note out of step would drop by up to 9 dB). Crossing in step, its level is never under both the start's own
+     * (the flute's note at that moment) and the steady part's.
+     */
+    @Test
+    fun `no click and no dip where a steady note crosses into its steady part`() {
+        var worstStep = 0.0
+        var worstDip = 0.0
+        for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
+            val hz = NoteMath.midiToFrequency(midi)
+            val s = synth().apply { noteOn(hz, 0.5f, steady = true) }.render(700)
+            val flute = synth().apply { noteOn(hz, 0.5f) }.render(700)
+            val elsewhere = maxOf(s.largestStep(0, samplesOf(CROSSING_FROM_MS)), s.largestStep(samplesOf(CROSSING_UNTIL_MS), s.size))
+            val step = s.largestStep(samplesOf(CROSSING_FROM_MS), samplesOf(CROSSING_UNTIL_MS)) / elsewhere.toDouble()
+            assertTrue("$midi: a step %.2f times any elsewhere".format(Locale.ROOT, step), step <= CROSSING_STEP)
+            val held = s.rms(samplesOf(STEADY_BY_MS), s.size)
+            val dip = (CROSSING_FROM_MS until CROSSING_UNTIL_MS - 20 step 10).maxOf {
+                val from = samplesOf(it)
+                val until = samplesOf(it + 20)
+                20 * log10(minOf(flute.rms(from, until), held) / s.rms(from, until))
+            }
+            assertTrue("$midi: a dip of %.2f dB".format(Locale.ROOT, dip), dip <= CROSSING_DIP_DB)
+            worstStep = maxOf(worstStep, step)
+            worstDip = maxOf(worstDip, dip)
+        }
+        println("worst crossing: a step %.2f times any elsewhere, a dip of %.2f dB".format(Locale.ROOT, worstStep, worstDip))
+    }
+
+    /** At the app's own volume a steady note too is under the limiter's knee. */
+    @Test
+    fun `a steady note at the app's volume is not touched by the limiter`() {
+        val amplitude = toneAmplitude(TONE_VOLUME)
+        for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
+            val held = synth().apply { noteOn(NoteMath.midiToFrequency(midi), amplitude, steady = true) }.render(1000)
+            assertTrue("$midi peaks at ${held.maxOf { abs(it) }}", held.maxOf { abs(it) } <= SoftLimiter.KNEE)
+        }
+    }
+
+    /**
+     * Nothing in the app joins a note to a steady one (the tuner's notes and the notes game's are single notes). If
+     * something ever does, the joined note is steady too, come in as after any note of another file: no click, and it
+     * holds as a steady note does.
+     */
+    @Test
+    fun `a note joined to a steady one is steady too, with no click`() {
+        val synth = synth().apply { noteOn(c2, QUIET, steady = true) }
+        val before = synth.render(600)
+        synth.glide(g2, QUIET)
+        val across = synth.render(GLIDE_CHECK_MS)
+        val joined = synth.render(900)
+        val alone = synth().apply { noteOn(g2, QUIET, steady = true) }.render(1500)
+        assertTrue("a step of ${across.largestStep()} across the join", across.largestStep() <= 1.5f * maxOf(before.largestStep(), alone.largestStep()))
+        assertEquals("as loud as the steady note alone", alone.rms(samplesOf(600), alone.size), joined.rms(), alone.rms(samplesOf(600), alone.size) * 0.1)
+        // The room of the note left rings under it, 20 dB down and at another pitch: half a dB more movement in 30 ms
+        // windows. The flute's own g2 moves by 5.8 dB.
+        assertTrue("it moves ${joined.levelMovesDb(100, 900)} dB", joined.levelMovesDb(100, 900) <= STEADY_MOVES_DB.endInclusive + 0.5)
+        // And a tie to the same note changes nothing: the same steady note plays on.
+        synth.glide(g2, QUIET)
+        val tied = synth.render(600)
+        assertTrue("a step of ${tied.largestStep()} at the tie", tied.largestStep() <= 1.05f * joined.largestStep())
+        assertTrue("it moves ${tied.levelMovesDb(0, 600)} dB after the tie", tied.levelMovesDb(0, 600) <= STEADY_MOVES_DB.endInclusive)
     }
 
     /**
@@ -647,5 +809,39 @@ class SustainedToneSynthTest {
 
         /** How much nearer the tone the noise stands in the first 30 ms than while a note is held, for the middle note of them all. */
         const val BREATH_DB = 6.0
+
+        /** A steady note is the file's own start for its first 0.16 s and has crossed into its steady part 60 ms on: by here it is the steady part, a semitone under its file too. */
+        const val STEADY_BY_MS = 300
+
+        /**
+         * How far a steady note's level moves while it is held, in dB: made to move by 1 (over 30 ms, a Hann's
+         * weights; these windows are plain ones, which add up to a quarter of a dB on the lowest notes). Under it the
+         * note is frozen, the "boat siren" (0.02 to 0.25 with every overtone at its average); over it, it wavers (the
+         * flute's own: 3 to 11).
+         */
+        val STEADY_MOVES_DB = 0.5..1.5
+
+        /** How far an overtone of a steady note may move, in dB (c1's seventh, which the flute's own takes from 35 dB under to 2: 4.2 by the tool; the flute's own note here: up to 35). */
+        const val STEADY_OVERTONE_DB = 6.0
+
+        /** How far the tuner may read a steady note from its pitch in any one window, in cents (the flute's own: 16.5). */
+        const val STEADY_CENTS = 1.0
+
+        /** A steady note crosses into its steady part 160 to 220 ms after its tone begins in its file: within these, a semitone above its file or under it. */
+        const val CROSSING_FROM_MS = 130
+        const val CROSSING_UNTIL_MS = 280
+
+        /**
+         * The largest step through the crossing, against the largest anywhere else in the note: a wave's own steepest
+         * step is a tenth or so more there than elsewhere (c1: 1.11); a join out of step would be a step of its own,
+         * several times any the wave makes.
+         */
+        const val CROSSING_STEP = 1.5
+
+        /**
+         * How far the level may be, anywhere in the crossing, under both the flute's own note there and the steady
+         * part's, in dB (0.78 at the most: the steady part's own level moves by half a dB either way of its mean).
+         */
+        const val CROSSING_DIP_DB = 1.0
     }
 }
