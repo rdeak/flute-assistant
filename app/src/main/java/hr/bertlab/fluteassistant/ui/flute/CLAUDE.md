@@ -36,8 +36,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   paper"; spec `2026-11-30-flute-notes-like-paper-design.md`): a letter's colour is its name's (the pills, the bubbles, the
   keys). The one exception is the current note, the one in the yellow ring (playing, the animal's, held or chosen): its
   head, stem, flag, dot, own sign and ties are its letter's colour, the name's (`FluteColors.litNote`, `NoteLetterColors` in
-  both themes since 2026-12-01, the user: version 2.0.2's colours, the notes kept black and white; a stronger shade from the
-  evening of 2026-11-30, spec `2026-11-30-flute-current-note-colour-design.md`), and the colour goes with the ring; its
+  both themes since 2026-12-01: the user asked for version 2.0.2's colours, the notes kept black and white, and the same day
+  picked Rainbow for every note colour, spec `2026-12-01-note-colours-rainbow-design.md`; a stronger shade from the evening
+  of 2026-11-30, spec `2026-11-30-flute-current-note-colour-design.md`), and the colour goes with the ring; its
   beam stays ink. Do not colour any other note, change these colours or add a switch for it without the user's word: the look changed five times in November (`DESIGN.md`, "The stage"). Each symbol stands at a share of the em in `StaffGeometry`
   (`HEAD_SHARE` and the rest) that keeps today's room, so the animal, slurs, rings, knob and book keep their numbers;
   the ♯♭ key keeps `ui/common/StaffSigns.kt`'s drawn signs. `FluteKeys` builds its keys from `ui/common/KeyLook.kt`'s `ChunkyKey` (shared with the
@@ -210,7 +211,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   `docs/superpowers/specs/2026-11-16-flute-legato-design.md`, `DESIGN.md`, "Legato"): the ⌒ key, left of 💤, joins the
   next note pressed to the last one (`Sounding.slurred`, a slur or a tie in the file), one tap per pair; a tap while a
   key is held joins the held note and must not end it. A second tap, 💤, 😮‍💨, 🧽 (it cancels and erases nothing), Play,
-  Listen to me, the book, the speed panel and leaving the tab cancel a waiting join; it is never saved. Faded with
+  Listen to me, the book, the speed panel and leaving the tab cancel a waiting join; it is never saved. Off (a grey key) with
   nothing to join from. A join to the same note is a tie: one sound in Play, one note to Listen to me, as is a slur to
   the same letter in another octave (`HeardAsOne`), and since 2026-11-25 one note on the staff (the user: "follow
   book approach for every note"): written as the one note a book writes for its whole length, split only at a bar line
@@ -228,12 +229,12 @@ change that part). The songbook is in `SONGBOOK.md`.
   C4 to C6 before); the notes game keeps `StaffNotes`, the white notes, on purpose. The ♯♭ key stands first in the
   tools' row, under C. A tap on it makes the next letter key write its black note in the app's one spelling
   (`NoteSpelling.blackOf`: C♯ E♭ F♯ G♯ B♭), in the chosen octave, one tap per note, as ⌒: while it waits the keys show
-  those names (cis¹, C♯4), D and A are faded and write nothing, and the key is down in its ring. A letter spends it; 💤
+  those names (cis¹, C♯4), D and A are off (grey keys, `../CLAUDE.md`) and write nothing, and the key is down in its ring. A letter spends it; 💤
   and 😮‍💨 leave it; a second tap, 🧽 (with a waiting join, both, erasing nothing), Play, Listen to me, the book, the
   speed panel and leaving the tab drop it; an octave pill leaves it; never saved. A key always reports its letter, and
   its gesture is keyed on that alone: the name changes under the finger when a press spends the sign and when a pill
   is tapped, and a finger already on D when ♯♭ is tapped holds its note on (`Held.key`; the writer goes on with a
-  bounce by the key, signed or not). Do not key a key's gesture on its name, its note or its faded state. The
+  bounce by the key, signed or not). Do not key a key's gesture on its name, its note or its off state. The
   scrolling piano rows of 2026-11-16 and the three octave rows are gone (`DESIGN.md`, "Sharps and flats", "Octaves").
   The staff: a black note on its letter's place with its ♯ or ♭, and a ♮ on a
   white note whose place carried a ♯ or ♭ earlier in the bar (`Engraver`); a signed step is `ACCIDENTAL_ROOM` (10 dp)
@@ -247,7 +248,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   flute writes c¹ to c⁴. The keys, top to bottom: four octave pills, each naming its notes, c¹–h¹ c²–h² c³–h³ c⁴
   (the user, the same night: "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; C4–B4 to C7 in English; a
   screen reader hears "Octave 1"), 40 dp tall with the name at 22 (the user, 2026-11-19: "very hard to read", the
-  room taken from the staff's box), the chosen one yellow and down; seven letter keys named for the note they write in that octave (c¹, d³;
+  room taken from the staff's box), the chosen one in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) and down; seven letter keys named for the note they write in that octave (c¹, d³;
   `FluteNotes.inOctave`, which `FluteKeys` asks for each letter); the tools in columns 1 2, 4 5 and 7 (♯♭ ⌒, 💤 😮‍💨, 🧽). A key
   writes exactly the note on it, and only a pill changes the octave (`ScoreWriter.chooseOctave`): it starts at 1, stays
   through Play, Listen to me and the books, and is not stored; the chosen pill again does nothing at all. In octave 4
@@ -283,7 +284,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   once ("Erase the chosen note"), never repeating on into the end. Play, Listen to me, the book, the speed panel and
   leaving the tab let it go, through `FluteViewModel.dropWaiting`, the one change on the listening path; never saved;
   nothing while a key is held or the tune runs: a key held on the chosen step keeps the choice until it is let go (a tap
-  on a step or on the stage does nothing), and ⌒ is faded and does nothing then, the next note being written at the end
+  on a step or on the stage does nothing), and ⌒ is off and does nothing then, the next note being written at the end
   (`ScoreWriter.unselect`, `canJoin`). A tied note acts as one (since 2026-11-25, the user: "acts as one note"; one step
   since 2026-11-26): a tap anywhere on it chooses it, a key, 💤 or 😮‍💨 replaces all of it, 🧽 erases all of it, and a tap
   sounds its whole length. A breath is chosen like a note (a yellow disc behind its face). A note

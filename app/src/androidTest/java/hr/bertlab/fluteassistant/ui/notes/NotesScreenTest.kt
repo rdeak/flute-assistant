@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -24,9 +25,12 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -38,8 +42,11 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -60,9 +67,6 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
-import androidx.compose.ui.test.SemanticsMatcher
 import hr.bertlab.fluteassistant.domain.notes.Flight
 import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.HoldPhase
@@ -71,29 +75,31 @@ import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
-import hr.bertlab.fluteassistant.ui.common.BigActionHeight
 import hr.bertlab.fluteassistant.ui.common.BackKey
+import hr.bertlab.fluteassistant.ui.common.BigActionHeight
 import hr.bertlab.fluteassistant.ui.common.LocalReduceMotion
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.holdLineRes
-import hr.bertlab.fluteassistant.ui.common.noteColor
-import hr.bertlab.fluteassistant.ui.common.needsDevice
-import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
-import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import hr.bertlab.fluteassistant.ui.common.isNear
+import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
+import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
+import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 @RunWith(AndroidJUnit4::class)
 class NotesScreenTest {
@@ -270,6 +276,37 @@ class NotesScreenTest {
         assertTrue("$says, the backpack starts ${backpack.left - pick.left} inside Pick", (backpack.left - pick.left).value >= least)
         assertTrue("$says, the dots end ${pick.bottom - dots.bottom} inside Pick", pick.bottom - dots.bottom >= OutlineWidth)
     }
+
+    /**
+     * All seven letters (all fifteen notes): the end beads stay inside Pick's rounded ends, inside the outline, at this
+     * [fontScale] (the final review of 2026-12-01: seven 12 dp beads ran 3 dp into the outline at twice the text, as the
+     * word grows and pushes the row down into the curve). The face is the button's whole 116 x 60; its ends are half
+     * circles of 30, the outline drawn inside them.
+     */
+    private fun assertTheEndBeadsClearTheOutline(fontScale: Float, notes: Set<Int> = StaffNotes.ALL.toSet()) {
+        showAtTextSize(fontScale, Locale.ENGLISH, asking().copy(practiceNotes = notes))
+        val pick = compose.onNodeWithContentDescription("Choose notes").getBoundsInRoot()
+        val row = tagged("pick_dots")
+        val bead = row.height.value
+        val radius = pick.height.value / 2
+        val inside = radius - OutlineWidth.value + 1f / compose.density.density // a pixel for rounding
+        val cy = (row.top.value + row.bottom.value) / 2 - pick.top.value
+        val first = row.left.value - pick.left.value + bead / 2
+        val last = row.right.value - pick.left.value - bead / 2
+        for ((cx, dx) in listOf(first to maxOf(0f, radius - first), last to maxOf(0f, last - (pick.width.value - radius)))) {
+            val reach = hypot(dx, cy - radius) + bead / 2
+            assertTrue("at $fontScale x the bead at $cx reaches $reach from its end's centre, the outline's inside is $inside", reach <= inside)
+        }
+    }
+
+    @Test
+    fun seven_beads_clear_picks_rounded_ends_at_normal_text() = assertTheEndBeadsClearTheOutline(1f)
+
+    @Test
+    fun seven_beads_clear_picks_rounded_ends_at_twice_the_text() = assertTheEndBeadsClearTheOutline(2f)
+
+    @Test
+    fun six_beads_clear_picks_rounded_ends_at_twice_the_text() = assertTheEndBeadsClearTheOutline(2f, setOf(60, 62, 64, 65, 67, 69))
 
     @Test
     fun the_pick_button_holds_at_normal_text() = assertThePickButtonHolds(1f, Locale("hr"), "Odaberi", "Odaberi note")
@@ -973,7 +1010,8 @@ class NotesScreenTest {
 
     /**
      * A found note is the music font's filled head (since 2026-11-24, the user's pick B): its letter's colour with an ink
-     * edge, which keeps a yellow E in sight on the yellow bands and halo, by day and at night.
+     * edge, which keeps an E in sight on the yellow bands and halo (E a yellow until 2026-12-01, a gold since), by day and
+     * at night.
      */
     @Test
     fun a_found_note_is_its_letters_colour_with_an_ink_edge() = assertFoundNoteLook(dark = false)
@@ -991,17 +1029,18 @@ class NotesScreenTest {
     }
 
     /**
-     * A yellow E sounding on its yellow halo (the plan's first review focus): up the column from its middle, E's colour,
+     * An E sounding on its yellow halo (the plan's first review focus, when E was yellow; a gold since 2026-12-01): up the
+     * column from its middle, E's colour,
      * then the ink edge, then the halo's yellow, so the head stays apart from the halo, by day and at night. Hear's
      * given E with the phrase playing and the E sounding.
      */
     @Test
-    fun a_sounding_yellow_e_keeps_its_ink_edge_on_the_halo() = assertYellowOnHalo(dark = false)
+    fun a_sounding_e_keeps_its_ink_edge_on_the_halo() = assertEOnHalo(dark = false)
 
     @Test
-    fun a_sounding_yellow_e_keeps_its_ink_edge_on_the_halo_at_night() = assertYellowOnHalo(dark = true)
+    fun a_sounding_e_keeps_its_ink_edge_on_the_halo_at_night() = assertEOnHalo(dark = true)
 
-    private fun assertYellowOnHalo(dark: Boolean) {
+    private fun assertEOnHalo(dark: Boolean) {
         needsDevice()
         show(asking(65).copy(game = NotesGame.HEAR, phrase = listOf(64, 65), placed = 1, sounding = 0, phrasePlaying = true), dark = dark)
         val outline = if (dark) DarkFluteColors.outline else LightFluteColors.outline
@@ -1637,6 +1676,14 @@ class NotesScreenTest {
         val top = key[key.width / 2, (key.height * 0.15f).toInt()]
         assertEquals("near the bottom the key is D's colour", d.toArgb(), bottom.toArgb())
         assertTrue("near the top the key is only tinted: green ${top.green} against D's ${d.green}", top.green - d.green > 0.1f)
+        assertTrue("its tint is D's candy tint (since 2026-12-01), is $top", top.isNear(LightFluteColors.noteTints[1], 0.02f))
+    }
+
+    /** At night a chosen pill is light (`FluteColors.chosen`), and its word is ink on it, as by day (since 2026-12-01). */
+    @Test
+    fun the_chosen_game_pills_word_is_ink_at_night() {
+        show(asking(60), dark = true)
+        assertEquals(InkOnFill, layoutOf("🔎 Find").layoutInput.style.color)
     }
 
     /**
@@ -1703,13 +1750,63 @@ class NotesScreenTest {
         val dots = compose.onNodeWithTag("pick_dots", useUnmergedTree = true).captureToImage().toPixelMap()
         val dot = dots.height // a dot is as tall as the row and as wide
         val pitch = (dots.width - dot) / 4f // five dots, four gaps
-        val first = dots[dot / 2, dot / 2]
-        val second = dots[(pitch + dot / 2).toInt(), dot / 2]
+        // Its letter stands in a bead's middle since 2026-12-01: the bead's own colour is the commonest inside its outline.
+        fun commonest(cx: Float): Color {
+            val cy = dot / 2f
+            val r = dot / 2f - 2 * compose.density.density
+            val counts = mutableMapOf<Int, Int>()
+            for (x in (cx - r).toInt()..(cx + r).toInt()) for (y in (cy - r).toInt()..(cy + r).toInt()) {
+                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) dots[x, y].toArgb().let { counts[it] = (counts[it] ?: 0) + 1 }
+            }
+            return Color(counts.maxBy { it.value }.key)
+        }
+        val first = commonest(dot / 2f)
+        val second = commonest(pitch + dot / 2f)
         val c = NoteLetterColors[0]
         val d = NoteLetterColors[1]
         assertEquals("C is learned, so its dot is solid", c.toArgb(), first.toArgb())
         assertTrue("D is not, so its dot is paler: green ${second.green} against D's ${d.green}", second.green - d.green > 0.1f)
+        assertEquals("and its pale bead is D's candy tint (since 2026-12-01)", LightFluteColors.noteTints[1].toArgb(), second.toArgb())
     }
+
+    /** The chosen game's pill is the chosen colour, not yellow (since 2026-12-01, "b light, a dark": yellow means now). */
+    @Test
+    fun the_chosen_game_pill_is_the_chosen_colour() {
+        needsDevice()
+        show(asking(60))
+        val pill = compose.onNodeWithText("🔎 Find").captureToImage().toPixelMap()
+        val fill = pill[pill.width / 2, (pill.height * 0.15f).toInt()] // above the word, inside the outline
+        assertTrue("Find's pill is the chosen colour, is $fill", fill.isNear(LightFluteColors.chosen, 0.03f))
+    }
+
+    @Test
+    fun the_pick_beads_show_their_letters() {
+        show(asking(60)) // c1 to g1: five letters
+        assertEquals(listOf("C", "D", "E", "F", "G"), beadLetters())
+    }
+
+    /** The letters are a picture: a screen reader hears the button's name, "Choose notes", and no letter. */
+    @Test
+    fun the_pick_beads_letters_are_hidden_from_a_screen_reader() {
+        show(asking(60))
+        val letters = compose.onAllNodes(hasAnyAncestor(hasTestTag("pick_dots")) and hasText("", substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertEquals(5, letters.size)
+        letters.forEach { node ->
+            assertTrue("${node.config.getOrNull(SemanticsProperties.Text)} is hidden", SemanticsProperties.HideFromAccessibility in node.config)
+        }
+    }
+
+    @Test
+    fun the_pick_beads_show_their_letters_in_croatian() {
+        show(asking(60).copy(practiceNotes = setOf(60, 62, 64, 65, 67, 69, 71)), Locale("hr"))
+        assertEquals(listOf("C", "D", "E", "F", "G", "A", "H"), beadLetters())
+    }
+
+    /** The letters on Pick's beads, low to high (since 2026-12-01: a colour-blind child reads the letter, not the colour). */
+    private fun beadLetters(): List<String> =
+        compose.onAllNodes(hasAnyAncestor(hasTestTag("pick_dots")), useUnmergedTree = true).fetchSemanticsNodes()
+            .mapNotNull { node -> node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") }
 
     @Test
     fun croatian_names_and_copy() {
@@ -1937,6 +2034,26 @@ class NotesScreenTest {
         assertTrue("$bubble in $stage", bubble.left >= stage.left && bubble.right <= stage.right && bubble.top >= stage.top && bubble.bottom <= stage.bottom)
     }
 
+    /**
+     * A flown balloon carries its letter (since 2026-12-01: to a red-green colour-blind child C, D, E and F are like
+     * mustard balloons). Five 28 dp places, 6 apart, centred in the row; the first balloon's body is centred 14 dp in and
+     * 11 dp under the place's top, which stands 2 dp down the 32 dp row. Within 3 dp of that middle, clear of the
+     * outline: the letter's ink.
+     */
+    @Test
+    fun a_flown_balloon_carries_its_letter() {
+        needsDevice()
+        showHold(holding(balloon().copy(flights = listOf(Flight(64, 4, true)))))
+        val row = compose.onNodeWithContentDescription("Round progress, 1 of 5 notes").captureToImage().toPixelMap()
+        val d = compose.density.density
+        val left = (row.width - (5 * 28 + 4 * 6) * d) / 2
+        val cx = left + 14 * d
+        val cy = (2 + 11) * d
+        val ink = (-3..3).flatMap { dx -> (-3..3).map { dy -> row[(cx + dx * d).toInt(), (cy + dy * d).toInt()] } }
+            .count { it.isNear(InkOnFill, 0.1f) }
+        assertTrue("the E balloon's middle has its letter's ink ($ink pixels)", ink > 0)
+    }
+
     @Test
     fun the_row_holds_five_places() {
         showHold(holding(balloon().copy(flights = listOf(Flight(60, 2, true), Flight(62, 3, false)))))
@@ -1953,7 +2070,9 @@ class NotesScreenTest {
         val image = row.captureToImage().toPixelMap()
         val density = image.width / bounds.width.value
         val first = bounds.width.value / 2 - (5 * 28f + 4 * 6f) / 2 + 14f
-        fun at(place: Int) = image[((first + place * 34f) * density).roundToInt(), ((bounds.height.value / 2 - 3f) * density).roundToInt()]
+        // On the body's middle line 5.5 dp left of its middle: between the letter there since 2026-12-01 (about 3.6 dp of
+        // ink either side) and the outline's inside (7.5 dp).
+        fun at(place: Int) = image[((first + place * 34f - 5.5f) * density).roundToInt(), ((bounds.height.value / 2 - 3f) * density).roundToInt()]
         assertTrue("the first try in C's colour: ${at(0)}", at(0).isNear(noteColor(60), 0.08f))
         assertTrue("the second try paler: ${at(1)}", at(1).luminance() > at(0).luminance() + 0.1f)
     }

@@ -253,7 +253,7 @@ internal val TunerMode.emoji: String
 
 /**
  * Two chunky pills on top of the tuner, an emoji and a word each: "Which?" names whatever
- * is played, "Tune" measures against the note the child chose. The chosen one is yellow.
+ * is played, "Tune" measures against the note the child chose. The chosen one is in the chosen colour (`FluteColors.chosen`).
  */
 @Composable
 private fun TunerModeChoice(mode: TunerMode, onSelect: (TunerMode) -> Unit) {

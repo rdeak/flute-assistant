@@ -217,7 +217,7 @@ private val FitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaffHeight)
  * metronome's animal for the tempo in [metronome], where printed music writes the tempo, and under
  * the clef, beside the names, the [BookButton], the sweet of the open book ([FluteUiState.openBook]),
  * whose tap is [FluteActions.onShelfOpen]; then [FluteKeys]: the octave pills, the seven letter keys and the tools'
- * row with the erase key ([FluteActions.onEraseLast], faded while the tune is empty) at its end, taking the height
+ * row with the erase key ([FluteActions.onEraseLast], off, a grey key, while the tune is empty) at its end, taking the height
  * left, and the Play row: two big buttons sharing its width, each stacking its icon over its
  * word, "Play" (green, [FluteActions.onTogglePlayback], faded while the tune is empty) and "Your turn" (blue,
  * [FluteActions.onYourTurn], faded while the tune holds no note). On an ordinary phone held
@@ -245,7 +245,7 @@ private val FitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaffHeight)
  * below the metronome's own least height ([MetronomeStageColumn]).
  *
  * A tap on the book button ([FluteActions.onShelfOpen]) swaps the stage, the keys and the Play row, in place,
- * for the [TuneShelf]: the six books ([FluteUiState.shelf]), the open one's cover yellow. One tap
+ * for the [TuneShelf]: the six books ([FluteUiState.shelf]), the open one's cover in the chosen colour (`FluteColors.chosen`). One tap
  * on a book closes the shelf and is [FluteActions.onBookChosen] with its index, the open book's too (which
  * changes nothing). Unlike the speed panel there is no OK. An open shelf survives rotation as the panel does. Its three rows share the height and scroll only
  * below [ShelfMinHeight]; on its side the six books stand in one row, which never scrolls.

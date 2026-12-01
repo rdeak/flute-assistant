@@ -26,7 +26,7 @@ internal object NoteStaffSymbols {
     /** The clef's opacity: faint, as Hear's notes pass over it; the font's clef is solid, so a little under the outline's 0.4. */
     const val CLEF_ALPHA = 0.3f
 
-    /** A head's ink edge, in dp: keeps a yellow E in sight on the yellow bands and halo. */
+    /** A head's ink edge, in dp: keeps an E in sight on the yellow bands and halo (E was `Sun`'s yellow until 2026-12-01, gold since). */
     const val HEAD_EDGE = 2.5f
 
     /** The clef's left, as a share of the line gap: where the drawn clef stood. */

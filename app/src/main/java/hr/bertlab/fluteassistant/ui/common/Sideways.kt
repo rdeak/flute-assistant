@@ -132,11 +132,14 @@ internal object SidewaysGeometry {
 
     fun columnWidth(height: Float): Float = if (isShort(height)) COLUMN_SHORT else COLUMN
 
-    /** The sideways Pick button's dots are 11 dp where they fit (upright's are 10, and not sized by any column). */
-    private const val PICK_DOT_MAX = 11f
+    /**
+     * The sideways Pick button's beads are 12 dp where they fit (upright's are 12 too, and not sized by any column); 11
+     * until 2026-12-01, when the dots took their letters and grew to hold them.
+     */
+    private const val PICK_DOT_MAX = 12f
 
-    /** The room between the dots on the Pick button; the sideways button gives it to `LetterDots` (upright keeps the 3 dp it has by default). */
-    const val PICK_DOT_GAP = 3f
+    /** The room between the beads on the Pick button; the sideways button gives it to `LetterDots`, as upright's default (3 until 2026-12-01). */
+    const val PICK_DOT_GAP = 2f
 
     /**
      * What the Pick button keeps free of dots on each side: its outline, the curve of its corner beside
@@ -146,9 +149,9 @@ internal object SidewaysGeometry {
 
     /**
      * The size of a dot on the Pick button, for [letters] dots in a column [columnWidth] wide: the
-     * usual 11 where the row of them keeps [PICK_DOT_INSET] clear either side, otherwise the largest
+     * usual 12 where the row of them keeps [PICK_DOT_INSET] clear either side, otherwise the largest
      * whole number that does. Only seven letters (all fifteen notes) on the 100 dp column shrink,
-     * to 9; the usual five stay 11 on every phone.
+     * to 10; the usual five stay 12 on every phone.
      */
     fun pickDotSize(columnWidth: Float, letters: Int): Float {
         val count = letters.coerceAtLeast(1)

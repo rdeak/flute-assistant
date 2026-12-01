@@ -76,7 +76,8 @@ private const val BAND_GAP = 2.4f
 
 /**
  * A chunky tempo ring split into the five [TempoBand]s, each a fifth of the ring in its own
- * colour with its animal on it. A yellow knob carrying the current band's animal sits at the
+ * shade of one sky blue, deeper as it gets faster (`FluteColors.tempoBands`, since 2026-12-01),
+ * with its animal on it. A yellow knob carrying the current band's animal sits at the
  * tempo ([dialFraction]); dragging anywhere on the ring moves it with the finger, ticking at
  * every tempo, and tapping a band's animal jumps to that band ([TempoBand.jumpFrom]). The
  * middle shows the tempo figure alone (the animal on the knob names the speed, and a screen reader

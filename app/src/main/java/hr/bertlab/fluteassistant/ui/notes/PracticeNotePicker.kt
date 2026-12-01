@@ -322,7 +322,7 @@ private fun ClippedToGround(share: Float, onFill: Boolean, content: @Composable 
 }
 
 /** The colour of a key's name on [ground]: ink on a bright one, [text] (the theme's) on a dark one. */
-private fun labelOn(ground: Color, text: Color): Color = if (ground.luminance() > LIGHT_GROUND) InkOnFill else text
+internal fun labelOn(ground: Color, text: Color): Color = if (ground.luminance() > LIGHT_GROUND) InkOnFill else text
 
 /** The smallest a word gets in the sideways page's 100 dp column (Pick, Sound): under the app's `WordFloor`, as the column is narrow. */
 internal val ColumnWordFloor = 9.dp

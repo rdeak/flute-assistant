@@ -308,7 +308,7 @@ as the height leaves little choice. The numbers come from `SidewaysGeometry`, wh
   (`tuner.error`) and never to the screen: a child can do nothing with it. It shrinks before it cuts a word
   (`StatusLine`'s floor and `autoSize`).
 - **The right column** holds the buttons, 116 wide with the emoji over the word: Which? over Tune as one child low
-  (92 tall, 80 when the window is short), the chosen one yellow, in both modes. They are a `selectableGroup` with the
+  (92 tall, 80 when the window is short), the chosen one in the chosen colour (`FluteColors.chosen`), in both modes. They are a `selectableGroup` with the
   `tuner_mode` description. Hear over How? stood at the top in Tune mode until 2026-11-18 (the calmer Tune view: the
   window is Hear and the line opens the guide, as upright).
 - **Asking for the microphone** (tuner and flute): `MicrophonePermissionCard` branches itself, so the flute

@@ -12,41 +12,42 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasNoClickAction
-import hr.bertlab.fluteassistant.ui.common.needsDevice
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import hr.bertlab.fluteassistant.ui.common.assertWhole
-import hr.bertlab.fluteassistant.ui.common.isNear
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasNoClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.listen.Hearing
+import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
-import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.ui.common.A55Tab
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
+import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.isNear
+import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class TunerScreenTest {
@@ -203,6 +204,17 @@ class TunerScreenTest {
         show(listening(440.0, targetMidi = 69))
         compose.onNodeWithText("🎉 Perfect!").assertIsDisplayed()
         compose.onNodeWithContentDescription("Your sound is A4, in its home ring. In tune").assertIsDisplayed()
+    }
+
+    /** The in-tune tick's disc is Play's deep green (since 2026-12-01, "tick B"), apart from an F's own green bubble. */
+    @Test
+    fun the_in_tune_tick_is_plays_deep_green() {
+        needsDevice()
+        show(listening(NoteMath.midiToFrequency(65), targetMidi = 65))
+        val window = compose.onNodeWithContentDescription("Your sound is F4, in its home ring. In tune").captureToImage().toPixelMap()
+        val deep = (0 until window.width step 2).flatMap { x -> (0 until window.height step 2).map { y -> window[x, y] } }
+            .count { it.isNear(ActionGo, 0.03f) }
+        assertTrue("the tick's disc is Play's deep green ($deep pixels)", deep > 20)
     }
 
     @Test

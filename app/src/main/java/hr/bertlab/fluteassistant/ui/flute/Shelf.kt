@@ -63,7 +63,6 @@ import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
 import hr.bertlab.fluteassistant.ui.common.fadedUnless
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
-import hr.bertlab.fluteassistant.ui.theme.Sun
 
 /**
  * The picture and name of each of the shelf's six books, in the shelf's order, so that
@@ -82,8 +81,8 @@ enum class Sweet(val emoji: String, @StringRes val nameRes: Int) {
 /**
  * The open book in the staff's left corner, under the treble clef and beside the names row: the
  * shelf's little book at about half its size ([CornerBook]: spine, page edges, the [sweet] on the
- * cover, no label, since the tune is on the staff beside it), in [Sun] as the open book is on the
- * shelf, so the child sees on the staff the very book they picked, and the yellow speed knob's
+ * cover, no label, since the tune is on the staff beside it), in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) as the open book is on the
+ * shelf, so the child sees on the staff the very book they picked, and the speed knob's
  * twin one corner down. It is [StaffGeometry.CORNER_BUTTON] wide with its page edges and
  * [StaffGeometry.BOOK_BUTTON_HEIGHT] tall, always shown. A tap on the cover is [onClick] and
  * opens the shelf. While the tune is [running] (Play or Your turn) the book stays, faded as one
@@ -100,7 +99,7 @@ fun BookButton(
     val description = stringResource(R.string.flute_book_button, stringResource(sweet.nameRes))
     LittleBook(
         look = CornerBook,
-        color = Sun,
+        color = FluteTheme.colors.chosen,
         onClick = onClick,
         enabled = !running,
         coverModifier = Modifier.semantics { contentDescription = description },
@@ -162,7 +161,7 @@ private val SidewaysBookMaxHeight = 300.dp
  * The child's shelf of tunes, which takes the flute tab's stage, keys and Play row in place while
  * it is open: the [Songbook.SIZE] [books] as little books in two columns and three rows, always in
  * the sweets' order (🍭 🍪 / 🧁 🍩 / 🍦 🍬), each a [Sweet] on its cover over the tune's first
- * notes, the [openBook]'s cover yellow. One tap on a book is [onChoose] with its index, the open
+ * notes, the [openBook]'s cover in the chosen colour. One tap on a book is [onChoose] with its index, the open
  * book's too (which only closes the shelf). There is no number and no word on it; a screen
  * reader hears each book as "Cookie, 3 notes", "Cupcake, empty" or "Lollipop, open now".
  *
@@ -458,7 +457,7 @@ internal fun coverNotesThatFit(labelWidth: Dp): Int =
  * letters' colours. An empty book has its sweet whole, as every book, and a blank label with a dashed, pale
  * outline, the app's sign for an empty place (since 2026-11-10; its sweet was faded before, and faded is
  * what a button that cannot be pressed looks like, where an empty book is the one to tap for a new tune);
- * the [open] one's cover is [Sun]. The book is one radio button whose description says it all, so the bubbles stay silent.
+ * the [open] one's cover is the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01). The book is one radio button whose description says it all, so the bubbles stay silent.
  */
 @Composable
 private fun BookCover(
@@ -478,7 +477,7 @@ private fun BookCover(
     }
     LittleBook(
         look = ShelfBook,
-        color = if (open) Sun else colors.raised,
+        color = if (open) colors.chosen else colors.raised,
         onClick = onClick,
         selected = open,
         coverModifier = Modifier.semantics { contentDescription = description },

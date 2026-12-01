@@ -41,7 +41,7 @@ internal fun RowScope.FingerKey(state: FingerPick, index: Int, onLetter: (Int) -
  * One letter key, 0 = C to 6 = B, the flute's key in its letter's colour ([TapKey]): its face, its ring and whether
  * it is off all come from [state] ([FingerPick.faceOf], [FingerPick.isChosen]). The chosen note's key is down in the
  * yellow ring and names that note (C♯ while C♯ is on the screen); while ♯♭ waits the keys name their black notes and D
- * and A are faded and off. It acts as the finger goes down, as every key on the flute tab does, and can be pressed
+ * and A are off (grey keys, their names in the muted text). It acts as the finger goes down, as every key on the flute tab does, and can be pressed
  * again while chosen (C♯ back to C).
  */
 @Composable
@@ -56,6 +56,7 @@ private fun LetterKey(state: FingerPick, letter: Int, onLetter: (Int) -> Unit, m
         modifier = modifier,
         enabled = face != null,
         color = noteColor(white),
+        offFadesContent = false, // only its name, which an off key shows in the muted text, whole
     ) {
         KeyName(AnnotatedString(name), maxSize = NameSize.asTextSize())
     }

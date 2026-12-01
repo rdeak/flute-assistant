@@ -29,6 +29,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
@@ -41,7 +45,9 @@ import hr.bertlab.fluteassistant.ui.common.RETRY_STAR_ALPHA
 import hr.bertlab.fluteassistant.ui.common.STAR_EMOJI
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
 import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlin.math.roundToInt
 
@@ -127,11 +133,11 @@ private val PlaceSize = 28.dp
 private const val STAR_FONT = 22
 
 /**
- * Hold's round (2026-11-28): one place per balloon, a small balloon in its note's colour for each flown, as big as its
- * note was long ([HoldGeometry.placeShare]) and pale when it flew at a second try, the faint star's meaning; the yellow
- * dot for the balloon up now and a dashed circle for the rest. Described as the stars are. Upright one row under the
- * card; with [column], in the right column of a phone on its side, one column. Find's and Hear's [RoundProgress] is
- * not changed by it.
+ * Hold's round (2026-11-28): one place per balloon, a small balloon in its note's colour for each flown, its letter in
+ * its middle (since 2026-12-01), as big as its note was long ([HoldGeometry.placeShare]) and pale when it flew at a
+ * second try, the faint star's meaning; the yellow dot for the balloon up now and a dashed circle for the rest.
+ * Described as the stars are. Upright one row under the card; with [column], in the right column of a phone on its
+ * side, one column. Find's and Hear's [RoundProgress] is not changed by it.
  */
 @Composable
 internal fun BalloonRow(
@@ -188,12 +194,19 @@ private fun BalloonPlace(index: Int, flights: List<Flight>, roundOver: Boolean, 
     }
 }
 
-/** A flown balloon in a place, on a 28-unit grid (the mockups'), scaled from its foot to its share. */
+/**
+ * A flown balloon in a place, on a 28-unit grid (the mockups'), scaled from its foot to its share, with its note's letter
+ * in its middle (since 2026-12-01, the user's pick A; spec `2026-12-01-letters-on-balloons-and-beads-design.md`: to a
+ * red-green colour-blind child C, D, E and F are like mustard balloons). The letter is ink, 12 units, so it grows and
+ * shrinks with the balloon and not with the text size, and fades with a balloon flown at a second try.
+ */
 @Composable
 private fun MiniBalloon(flight: Flight, modifier: Modifier) {
     val fill = noteColor(flight.midi)
     val ink = FluteTheme.colors.outline
     val share = HoldGeometry.placeShare(flight.beats)
+    val measurer = rememberTextMeasurer()
+    val letter = noteName(flight.midi)
     Canvas(modifier.alpha(if (flight.firstTry) 1f else PALE_BALLOON_ALPHA)) {
         val u = size.width / 28f
         scale(share, pivot = Offset(size.width / 2, size.height)) {
@@ -213,6 +226,9 @@ private fun MiniBalloon(flight: Flight, modifier: Modifier) {
             val body = Offset((14 - 8.6f) * u, (11 - 10) * u)
             drawOval(fill, body, Size(17.2f * u, 20 * u))
             drawOval(ink, body, Size(17.2f * u, 20 * u), style = Stroke(2.2f * u))
+            // In px through sp, so the text size's scale cancels out: 12 units whatever the phone's text size.
+            val text = measurer.measure(letter, TextStyle(fontSize = (12 * u).toSp(), fontWeight = FontWeight.Black, color = InkOnFill))
+            drawText(text, topLeft = Offset(14 * u - text.size.width / 2f, 11 * u - text.size.height / 2f))
         }
     }
 }

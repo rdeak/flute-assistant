@@ -41,8 +41,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -69,10 +72,12 @@ import hr.bertlab.fluteassistant.ui.common.bounce
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.common.rememberBounce
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.common.tintOf
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
 /**
  * Stateful entry point: wires the ViewModel to the stateless [NotesContent] and tells it when the
@@ -407,7 +412,7 @@ private fun HeroRow(
 
 /**
  * The three games as the tuner's two modes are shown, pills on top of the tab ([ModeChoice]), the
- * chosen one yellow. The emoji is in each word (`find_note`, `hear_game`, `hold_game`), so none is drawn apart.
+ * chosen one in the chosen colour (`FluteColors.chosen`). The emoji is in each word (`find_note`, `hear_game`, `hold_game`), so none is drawn apart.
  */
 @Composable
 private fun GamePills(game: NotesGame, onSetGame: (NotesGame) -> Unit) {
@@ -477,8 +482,9 @@ internal fun StreakFlames(streak: Int, modifier: Modifier = Modifier) {
 }
 
 /**
- * "🎒 Pick" over a dot in the colour of each letter among the chosen notes, solid for a letter whose
- * chosen notes are all known ([progress]) and pale otherwise. As on the sideways button,
+ * "🎒 Pick" over a bead with its letter in the colour of each letter among the chosen notes ([LetterDots], sized by
+ * [uprightBeadSize]), solid for a letter whose chosen notes are all known ([progress]) and pale otherwise. As on the
+ * sideways button,
  * the backpack is in dp, as a picture, and the word keeps 6 dp from the outline and shrinks to fit the
  * rest, so large text neither splits "Odaberi" nor pushes the row off the button.
  */
@@ -510,9 +516,21 @@ private fun PickButton(practiceNotes: Set<Int>, progress: NoteProgress, onChoose
                     modifier = Modifier.weight(1f, fill = false).heightIn(max = PickWordHeight),
                 )
             }
-            LetterDots(practiceNotes, progress)
+            LetterDots(practiceNotes, progress, size = uprightBeadSize(letterDotColors(practiceNotes, progress).size))
         }
     }
+}
+
+/**
+ * Upright Pick's bead for [letters] letters: 12 dp, 11 for six and 10 for seven, so the end beads stay inside the
+ * button's rounded ends at twice the text, where the word grows and pushes the row down into the curve (the final review
+ * of 2026-12-01: seven 12 dp beads ran 3 dp into the outline). The sideways button has its own rule
+ * (`SidewaysGeometry.pickDotSize`).
+ */
+internal fun uprightBeadSize(letters: Int): Dp = when {
+    letters >= 7 -> 10.dp
+    letters == 6 -> 11.dp
+    else -> 12.dp
 }
 
 /**
@@ -524,32 +542,55 @@ internal fun letterDotColors(practiceNotes: Set<Int>, progress: NoteProgress): L
     practiceNotes.sorted().groupBy { noteColor(it) }.map { (color, notes) -> color to notes.all(progress::isKnown) }
 
 /**
- * A dot of [size] for each letter among [practiceNotes], [gap] apart, lowest first: what the Pick
- * button says about the chosen notes without a word. A dot is the letter's colour once every chosen
- * note of it is known ([progress]) and its pale tint before. Tagged so a test can find it, as the button's
- * own semantics swallow it.
+ * A bead of [size] for each letter among [practiceNotes], [gap] apart, lowest first: what the Pick
+ * button says about the chosen notes. A bead is the letter's colour once every chosen note of it is
+ * known ([progress]) and its pale tint before, with its letter in the middle (since 2026-12-01, the
+ * user's pick A; spec `2026-12-01-letters-on-balloons-and-beads-design.md`: a colour-blind child reads
+ * the letter where the colours look alike; dots of 10 dp, 3 apart, before). The letter is 2/3 of the
+ * bead in dp, so large text cannot push it out, ink on a solid bead and on a tint the picker's keys'
+ * colour ([labelOn]); a picture, so hidden from a screen reader, which hears the button's name. Tagged
+ * so a test can find it, as the button's own semantics swallow it.
  */
 @Composable
 internal fun LetterDots(
     practiceNotes: Set<Int>,
     progress: NoteProgress,
     modifier: Modifier = Modifier,
-    size: Dp = 10.dp,
-    gap: Dp = 3.dp,
+    size: Dp = 12.dp,
+    gap: Dp = 2.dp,
 ) {
     val dots = letterDotColors(practiceNotes, progress)
+    val names = practiceNotes.sorted().groupBy { noteColor(it) }.map { (_, notes) -> noteName(notes.first()) }
+    val letterSize = (size * 2 / 3).asTextSize()
+    val letterStyle = TextStyle(
+        fontSize = letterSize,
+        lineHeight = letterSize,
+        fontWeight = FontWeight.Black,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+    )
+    val text = FluteTheme.colors.text
     Row(
         horizontalArrangement = Arrangement.spacedBy(gap),
         modifier = modifier.testTag("pick_dots"),
     ) {
-        dots.forEach { (color, known) ->
+        dots.forEachIndexed { index, (color, known) ->
+            val ground = if (known) color else tintOf(color)
             Box(
-                Modifier
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
                     .size(size)
                     .clip(CircleShape)
-                    .background(if (known) color else tintOf(color))
+                    .background(ground)
                     .border(1.5.dp, FluteTheme.colors.outline, CircleShape),
-            )
+            ) {
+                Text(
+                    names[index],
+                    style = letterStyle,
+                    color = if (known) InkOnFill else labelOn(ground, text),
+                    maxLines = 1,
+                    modifier = Modifier.semantics { hideFromAccessibility() },
+                )
+            }
         }
     }
 }

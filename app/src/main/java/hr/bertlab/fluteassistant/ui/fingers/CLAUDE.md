@@ -58,7 +58,7 @@ committed).
   only a waiting ♯♭, so the way back finds the same note, C♯ included (`FingerPickTest`).
 - ♯♭ works as on the flute tab (`domain/fingers/FingerPick`): one tap waits, the next letter shows its black note in
   the app's one spelling (C♯ E♭ F♯ G♯ B♭, `NoteSpelling.blackOf`, the rule the flute's key reads too) and spends it,
-  D and A are faded and off while it waits, a second tap cancels it, leaving the tab drops it (`MainScreen`'s
+  D and A are off (grey keys, `../CLAUDE.md`) while it waits, a second tap cancels it, leaving the tab drops it (`MainScreen`'s
   `onLeaveTab` calls `leave()`). The chosen note's key is down in its ring and names that note (C♯ while C♯ is on
   the screen); a tap on it shows the white note again. Every key acts as the finger goes down, as on the flute tab.
 - The keys are buttons, the chosen one heard as selected and the others with no "not selected", and no radio group:

@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
-import hr.bertlab.fluteassistant.ui.theme.Sun
 
 /**
  * What a tab shows on a phone on its side: the thing itself in [card], which fills the room, and
@@ -106,7 +105,7 @@ fun SidewaysActionButton(
 
 /**
  * A column's quieter button: an emoji over a word on the plain raised colour, as wide as the column.
- * Pass [selected] for one option of a group, yellow when chosen. A [big] one has the bigger
+ * Pass [selected] for one option of a group, the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before) when chosen. A [big] one has the bigger
  * emoji and word the mockup gives the tuner's 92 dp modes. The microphone card's "Not now" has no emoji, and a button
  * without one is its word alone, centred. The word shrinks to fit down to 12 dp, a floor in dp as
  * the Pick buttons' are: one in sp doubles at the largest text, and 12 sp cut "👂 Slušaj" there,
@@ -127,7 +126,7 @@ fun SidewaysPlainButton(
     ChunkyButton(
         onClick = onClick,
         shape = RoundedCornerShape(30.dp),
-        color = if (selected == true) Sun else FluteTheme.colors.raised,
+        color = if (selected == true) FluteTheme.colors.chosen else FluteTheme.colors.raised,
         depth = 5.dp,
         enabled = enabled,
         selected = selected,

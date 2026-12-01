@@ -114,7 +114,7 @@ of the tab, the tuner's own pattern. The mockups are `.superpowers/brainstorm/11
 
 - `NotesGame` (`domain/notes/`) is FIND, HEAR or, since 2026-11-28, HOLD ("Hold", below), stored by name (`notes_game`;
   never rename an entry; an unknown name reads as Find, the default; Hold is stored only once the microphone is allowed). The pills are `ui/common/ModeChoice`, lifted from the tuner's `TunerModeChoice` so both
-  tabs share one: 64 dp tall, 12 apart, 5 under, the chosen one yellow (`Sun`), a "Game" group for a screen reader. The
+  tabs share one: 64 dp tall, 12 apart, 5 under, the chosen one in `FluteColors.chosen` (`Sun` until 2026-12-01), a "Game" group for a screen reader. The
   emoji is inside the word (`find_note`, `hear_game`), so `emojiOf` gives "" and the pill draws the word alone. The word
   shrinks to fit at large text (`autoSize`, floor 12 dp) rather than end in an ellipsis: "👂 Slušaj" was cut short at
   twice the text on a 360 dp phone (fixed in the fix wave of 2026-11-07, for the tuner's pills as well);
@@ -307,7 +307,10 @@ pops when full. Mockups at true size: `.superpowers/brainstorm/12662-1795816528/
   (`FingeringDiagram`, lit in the note's colour, grey with `quietKeys` while the right note sounds) left of Pick; the
   card (padded 0: the picture keeps 30 dp over a full balloon and its knot 46 dp over the card's foot) holds `HoldStage`;
   under it `BalloonRow`, five places, a filled balloon at the whole of its place (0.62 or 0.8 for two or three beats, a
-  length the game no longer asks, kept for a sweep of `beats`), pale (0.4) after a second try. Without the permission the shared microphone card takes the whole tab, no pills, its Not
+  length the game no longer asks, kept for a sweep of `beats`), pale (0.4) after a second try, with its note's letter in
+  its middle since 2026-12-01 (ink, 12 of the place's 28 units, letter and no octave; spec
+  `2026-12-01-letters-on-balloons-and-beads-design.md`: to a red-green colour-blind child C, D, E and F were like
+  mustard balloons). Without the permission the shared microphone card takes the whole tab, no pills, its Not
   now the phone's Back too. `HoldGeometry` has every number.
 - **The balloon** (`HoldStage`): the peg, a dashed ring a beat (the last in the words' colour, ink by day and light at
   night: Gate 1's render), the rings she filled in the note's colour (after a drop at most the retry's beats less one, so
@@ -342,7 +345,8 @@ screen, a path across rounds, auto-unlocking notes, daily streaks, mixing Find a
   at once on each change, and read as leniently as `practice_notes`: an entry that is not `midi:count` or whose midi is
   not on the staff is dropped, a count is clamped to 0..8.
 - **The picker's chosen keys** are `NoteKey` (44 x 50): the tint is the ground (`noteTint` in `ui/common/Labels.kt`,
-  the letter colour at 0.3 over the card colour, so it follows the theme) and the letter colour fills the key from the
+  the letter's candy tint, `FluteColors.noteTints`, a light pastel of its hue by day and a deep one at night, since
+  2026-12-01, the user's "tints B"; the letter colour at 0.3 over the card colour before, dusty with the Rainbow colours) and the letter colour fills the key from the
   bottom to count / 8 of its height. At 8 the key is solid and wears a ⭐ (14 dp, sized in dp as a picture, so large
   text does not grow it past the room kept over a key) over its top-right corner, described
   "C4, learned" (`note_known`). The star hangs outside the outline, so whatever holds a `NoteKey` must not clip it. An
@@ -359,7 +363,14 @@ screen, a path across rounds, auto-unlocking notes, daily streaks, mixing Find a
   Pinned by `a_half_learned_key_keeps_its_whole_name_in_dark_mode` and `a_half_learned_key_is_ink_all_over_in_light_mode`
   (pixels of the name above and below the edge).
 - **Pick's dots** (`letterDotColors`, `LetterDots`): one per letter among the chosen notes, solid in the letter's colour
-  when every chosen note of that letter is known and the pale tint otherwise, so the row is the book's spine.
+  when every chosen note of that letter is known and the pale tint otherwise, so the row is the book's spine. Beads
+  with their letter since 2026-12-01 (the user's pick A, spec `2026-12-01-letters-on-balloons-and-beads-design.md`):
+  with the Rainbow colours every letter stands at one lightness, and a red-green colour-blind child saw two greys, so
+  each bead carries its letter (C to B, H in Croatian) at 2/3 of the bead in dp, ink on a solid bead and on a tint the
+  picker's keys' colour (`labelOn`), hidden from a screen reader. Upright 12 dp, 2 apart, in the same 60 x 116 dp
+  button (10 and 3 before); 11 for six letters and 10 for seven (`uprightBeadSize`), as the final review found seven
+  12 dp beads running 3 dp into the button's rounded ends at twice the text, where the word pushes the row down into
+  the curve.
 - **The summary is one message** (2026-11-10, the user's "4C" of three drawn options: A as it was, B without the
   duplicates, C this; the page is https://claude.ai/artifact/PbsKoRyeJvf17VzucDwKDz). The card holds the trophy, the
   keys of the notes asked and Again, and nothing else. Until then it also held its own row of ten stars and three
@@ -480,8 +491,9 @@ fingering (205 to 340 dp) on the right, the balloon at 1.2, 1.1 and 0.84 of its 
   gaps are 10 dp when the keys take two rows (16 otherwise), and the headline is the column's one weighted child,
   measured last, so its `autoSize` takes the height the keys leave and the keys keep theirs.
 - Pick has its letter dots on both the question and the summary, so it is one button on both; the summary
-  mockup drew it without. The dots are 11 dp; seven of them (all fifteen notes) shrink to 9 on the 100 dp
-  column, so that the row keeps 9 dp from the button's outline (`SidewaysGeometry.pickDotSize`).
+  mockup drew it without. The dots are 12 dp, 2 apart (11 and 3 until the letters, 2026-12-01); seven of them (all
+  fifteen notes) shrink to 10 on the 100 dp column, so that the row keeps 9 dp from the button's outline
+  (`SidewaysGeometry.pickDotSize`).
 - For an adb or `uiautomator` driven check: the bounds of the "Staff position N" nodes are not the drawn
   bands (the lowest and the top one carry the staff's margins and are taller, upright too), so a tap at a node's centre can land in the
   next place, and at 360 dp tall the e1 place sat on the line between two nodes and was never hit. Tap the
@@ -593,7 +605,9 @@ nothing), `HoldGeometryTest`, `RoundSummaryFitTest`'s headline by share, the Hol
 permission and the stored game, the microphone only with the permission and the balloon on screen, the tick and its
 stop, the saving, the log, the recording and its seed), `NotesScreenTest` (three pills, the line, the hero row, the card
 without the microphone, the balloon inside its card at 623 dp, what the stage draws and its motion, the summary and the
-key's 🎈; the fingering's light, the row's pale place, the balloon's size and the outline at night need a device),
+key's 🎈, the beads' letters, hidden from a screen reader, and their room inside Pick's rounded ends at twice the text
+since 2026-12-01; the fingering's light, the row's pale place, a flown balloon's letter, the balloon's size and the
+outline at night need a device),
 `NotesSidewaysTest` (three buttons whole, the column for all three games, the places' sizes, Hold's card, balloon,
 chart and line, nothing scrolling at 360 tall), and `FileSessionRecorderTest` / `HoldReplayTest` (testDebug: a kept round,
 twenty of each kind, a round replaying to the same balloons, every pulled `-hold` round). A test of a fit compares `getUnclippedBoundsInRoot()` with the room: `assertIsDisplayed` does not prove

@@ -64,7 +64,6 @@ import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.hopOnBeat
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
-import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlin.math.roundToInt
 
 /**
@@ -111,7 +110,7 @@ internal fun TabBar(selected: AppTab, onSelect: (AppTab) -> Unit, drumBeating: B
  * How a tab looks on the bar or the rail, every size in dp: the [emoji] at the most (a short cell draws it smaller,
  * [TabItem]); the [word] at normal text, the least it shrinks to ([wordFloor]) and the most it grows with the text
  * size, as a share of its size at normal text ([wordGrowth]); the room either side of the word; the [pill] the emoji
- * stands in, yellow and outlined on the open tab, fully rounded ([pillShape]) at any size a short cell draws it; how
+ * stands in, in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) and outlined on the open tab, fully rounded ([pillShape]) at any size a short cell draws it; how
  * far the metronome's drum [hop]s on a beat.
  * In dp and not sp, so that large text does not grow the emoji out of its cell, and as a floor in sp doubles at the
  * largest text and cut "Metronome".
@@ -131,7 +130,7 @@ internal data class TabLook(
 
 /**
  * The bottom bar's tabs, in its 66 dp (the rail's two are `SideRail`'s): a 26 dp emoji in a 60 x 40 dp pill, the word
- * 14 dp under it. Since 2026-11-25 the open tab's yellow and outline stand around its emoji only (the user's pick B from
+ * 14 dp under it. Since 2026-11-25 the open tab's fill (the chosen colour since 2026-12-01) and outline stand around its emoji only (the user's pick B from
  * true-size renders, "go with b"): until then they were the whole cell, the word stood low in it where the 22 dp
  * corners curve in, and "Metronom" ran into them on a 412 dp phone (the user: "metronom in croatian looks different when
  * selected than all other tabs"). A first fix that day gave the word 10 dp either side and a floor of 8, which cleared
@@ -162,7 +161,7 @@ private val TabPillMargin = 1.dp
 internal fun tabPillTag(tab: AppTab): String = "tabPill:${tab.name}"
 
 /**
- * One tab, on the bottom bar or the rail: an emoji in a pill over a word, the open tab's pill yellow with an ink outline
+ * One tab, on the bottom bar or the rail: an emoji in a pill over a word, the open tab's pill the chosen colour with an ink outline
  * (since 2026-11-25; the whole cell was the pill before, `BarLook`). Every tab lays its pill out, open or not, so
  * opening one moves nothing; the whole cell is the button, and its press shows on the pill, from the pill's centre
  * ([showPressesOnPill]). While the drum beats the metronome's 🥁 hops on [drumFlash], over its still pill and not cut
@@ -216,7 +215,7 @@ internal fun TabItem(
                     Modifier
                         .matchParentSize()
                         .clip(shape)
-                        .background(if (selected) Sun else Color.Transparent)
+                        .background(if (selected) colors.chosen else Color.Transparent)
                         .border(OutlineWidth, if (selected) colors.outline else Color.Transparent, shape)
                         .indication(pillPresses, LocalIndication.current),
                 )

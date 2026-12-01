@@ -16,8 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -46,15 +46,15 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
@@ -82,10 +82,10 @@ import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
-import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
+import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
@@ -104,9 +104,13 @@ import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.theme.FluteColors
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import hr.bertlab.fluteassistant.ui.theme.Sun
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -114,9 +118,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @RunWith(AndroidJUnit4::class)
 class FluteScreenTest {
@@ -2173,7 +2174,7 @@ class FluteScreenTest {
 
     @Test
     fun a_key_held_while_the_sign_is_tapped_is_not_let_go() {
-        // D fades the moment the sign waits; the note under the finger must go on until the finger lifts.
+        // D is off the moment the sign waits; the note under the finger must go on until the finger lifts.
         show(FluteUiState())
         compose.onNodeWithContentDescription("D4").performTouchInput { down(center) }
         compose.runOnIdle { state.value = state.value.copy(signWaiting = true) }
@@ -2229,15 +2230,74 @@ class FluteScreenTest {
         assertTrue("E's key should be down for its E♭: its name sits lower than D's ($e, $d)", (e.top - d.top).value > 2f)
     }
 
+    /** The colour an on-screen name's text is drawn in, from its layout. */
+    private fun nameColour(name: String): Color {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(name, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        return layouts.single().layoutInput.style.color
+    }
+
+    /**
+     * An off key's name is the theme's muted text, whole (since 2026-12-01, "keys B": a grey key with a muted name), so it
+     * reads about 6 to 1 on the grey by day and at night, where ink was lost on the night's grey; an on key's is ink.
+     */
+    @Test
+    fun an_off_keys_name_is_the_muted_text_by_day() {
+        show(FluteUiState(signWaiting = true))
+        assertEquals("D, off", LightFluteColors.mutedText, nameColour("D4"))
+        assertEquals("C♯, on", InkOnFill, nameColour("C♯4"))
+    }
+
+    @Test
+    fun an_off_keys_name_is_the_muted_text_at_night() {
+        show(FluteUiState(signWaiting = true), dark = true)
+        assertEquals("D, off", DarkFluteColors.mutedText, nameColour("D4"))
+    }
+
+    /** The chosen octave's pill is the chosen colour, not yellow (since 2026-12-01, "b light, a dark": yellow means now). */
+    @Test
+    fun the_chosen_octave_pill_is_the_chosen_colour() {
+        needsDevice()
+        show(FluteUiState())
+        val pill = compose.onNodeWithContentDescription("Octave 4").captureToImage().toPixelMap() // C4 to B4, the first
+        val fill = pill[pill.width / 2, (pill.height * 0.15f).toInt()] // above the name, inside the outline
+        assertTrue("the first octave's pill is the chosen colour, is $fill", fill.isNear(LightFluteColors.chosen, 0.03f))
+    }
+
     @Test
     fun a_key_held_while_the_sign_waits_is_not_faded() {
         needsDevice()
-        // D is held when ♯♭ is tapped: it still sounds, so it is drawn whole; A, not held, fades.
+        // D is held when ♯♭ is tapped: it still sounds, so it is drawn whole; A, not held, is off (a grey key).
         show(FluteUiState(score = score(listOf(note(62, HoldLength.EIGHTH))), held = Held(62, index = 0), signWaiting = true))
         fun fill(name: String): Color = compose.onNodeWithContentDescription(name).captureToImage().toPixelMap()
             .let { it[(it.width * 0.14f).toInt(), it.height / 2] }
         assertTrue("held D should be whole, is ${fill("D4")}", fill("D4").near(noteColor(62)))
-        assertFalse("A, not held, should be faded, is ${fill("A4")}", fill("A4").near(noteColor(69)))
+        assertFalse("A, not held, should be off, is ${fill("A4")}", fill("A4").near(noteColor(69)))
+        // Since 2026-12-01 (the user's "keys B") an off key is a crisp grey key, not its colour seen through.
+        assertTrue("A, off, is the grey key, is ${fill("A4")}", fill("A4").isNear(LightFluteColors.track, 0.03f))
+        // The name, whole: the darkest pixel in the key's middle half is the muted text (a faded name's is about #A0A9BE,
+        // ink's #1F2440; the outline, which the whole key's pixels would also hold, is outside the middle half).
+        val darkest = middleHalf(compose.onNodeWithContentDescription("A4").captureToImage().toPixelMap()).minBy { it.luminance() }
+        assertTrue("A's name is the muted text whole, not faded: its darkest is $darkest", darkest.isNear(LightFluteColors.mutedText, 0.03f))
+    }
+
+    /** The pixels of [map]'s middle half, from a quarter in to three quarters, both ways: inside a key, clear of its outline. */
+    private fun middleHalf(map: PixelMap): List<Color> =
+        (map.width / 4 until map.width * 3 / 4).flatMap { x -> (map.height / 4 until map.height * 3 / 4).map { y -> map[x, y] } }
+
+    /**
+     * An off tool key (⌒ with nothing to join, on an empty tune) is the crisp grey key with its picture faded inside it
+     * (since 2026-12-01, "keys B": a tool shows a picture, which fades, where a letter key's name does not).
+     */
+    @Test
+    fun an_off_tool_key_is_grey_with_its_picture_faded() {
+        needsDevice()
+        show(FluteUiState())
+        val join = compose.onNodeWithContentDescription("Join to the next note").captureToImage().toPixelMap()
+        val fill = join[(join.width * 0.14f).toInt(), join.height / 2]
+        assertTrue("the off ⌒ is the grey key, is $fill", fill.isNear(LightFluteColors.track, 0.03f))
+        val darkest = middleHalf(join).minBy { it.luminance() }
+        assertTrue("its arc is faded, not ink: its darkest is $darkest", darkest.luminance() > InkOnFill.luminance() + 0.1f)
     }
 
     @Test
@@ -2310,8 +2370,9 @@ class FluteScreenTest {
 
     /**
      * What a note that is not current must not show on the flute's staff (since 2026-11-30, the user's "like paper"): a
-     * letter's own colour, which the current note is drawn in, by day and at night. E's own colour is `Sun`, the yellow
-     * of the ring and of a held step's band: never point this at a box that holds a lit ring or a held band.
+     * letter's own colour, which the current note is drawn in, by day and at night. Since 2026-12-01 (Rainbow) E is a
+     * gold and no longer `Sun`, the yellow of the ring and of a held step's band, so neither counts as a letter's colour
+     * here; until then this had to stay off a box that held a lit ring or a held band.
      */
     private val lettersColours = NoteLetterColors + LightFluteColors.litNote + DarkFluteColors.litNote
 
@@ -2420,8 +2481,8 @@ class FluteScreenTest {
     /**
      * 2026-11-28: the chosen (or playing) step has a yellow ring round it, the disc before; its head stands on the card.
      * Since the evening of 2026-11-30 the current note's head is its letter's colour, not the ink: since 2026-12-01 the
-     * name's own (E's yellow, `Sun` itself), a stronger shade before. The head is read within 5 dp of its middle, clear of
-     * the ring.
+     * name's own (E's gold, Rainbow; that morning 2.0.2's yellow, `Sun` itself), a stronger shade before. The head is read
+     * within 5 dp of its middle, clear of the ring.
      */
     private fun assertAChosenEStandsOnTheCardInsideARing(dark: Boolean) {
         needsDevice()
@@ -2699,6 +2760,27 @@ class FluteScreenTest {
         // a¹ stands in a space: its middle at 120 dp. The head is drawn over the band.
         val y = StaffGeometry.yOf(StaffNotes.positionOf(69)) + roomOf(row)
         assertTrue("the held a¹ is A's shade", row.at(first, y).near(LightFluteColors.litNote[5]))
+    }
+
+    /**
+     * A held E is gold on the band's yellow (Rainbow, since 2026-12-01): about 2.9 to 1 on it by day, where 2.0.2's E,
+     * the band's own `Sun`, read 1.2 and was lost in it.
+     */
+    @Test
+    fun a_held_e_is_gold_and_stands_out_from_its_band() {
+        needsDevice()
+        show(FluteUiState(score = score(listOf(note(64, HoldLength.QUARTER))), held = Held(64, index = 0)))
+        val row = tuneRow()
+        val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
+        // e¹ is on the bottom line: read 4 dp over its middle, clear of the line.
+        val head = row.at(first, StaffGeometry.yOf(StaffNotes.positionOf(64)) + roomOf(row) - 4f)
+        // 10 dp left of the head at 100 dp: far over its ring, clear of its stem and of the lines at 93 and 111.
+        val band = row.at(first - 10f, 100f + roomOf(row))
+        val expected = LightFluteColors.heldBand.compositeOver(LightFluteColors.card)
+        assertTrue("the sample is the band, $expected, not $band", band.isNear(expected))
+        assertTrue("the held e¹ is E's gold, not $head", head.near(NoteLetterColors[2]))
+        val contrast = (maxOf(head.luminance(), band.luminance()) + 0.05f) / (minOf(head.luminance(), band.luminance()) + 0.05f)
+        assertTrue("the held e¹ reads $contrast to 1 on its band, needs 2.5", contrast >= 2.5f)
     }
 
     /**

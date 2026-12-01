@@ -70,8 +70,8 @@ internal fun DrawScope.drawStep(
     when (item) {
         is Sounding -> {
             val position = item.pitch.place // a black note on its letter's place
-            // The current note, in its ring, is its letter's colour, its name's (since 2026-12-01, as version 2.0.2 drew
-            // every note; a stronger shade from the evening of 2026-11-30); every other note is the staff's ink.
+            // The current note, in its ring, is its letter's colour, its name's (since 2026-12-01, Rainbow, the colour of
+            // its name pill; a stronger shade from the evening of 2026-11-30); every other note is the staff's ink.
             val color = if (lit) ink.litNote(item.midi) else ink.line
             if (lit) pieces.forEach { (cx, _) -> drawLitRing(Offset(cx, yOf(position)), StaffGeometry.LIT_RADIUS, StaffGeometry.litShare(cx, slid)) }
             pieces.forEachIndexed { at, (cx, length) ->
@@ -116,8 +116,8 @@ internal fun DrawScope.drawLitRing(centre: Offset, outer: Float, alpha: Float = 
  * (sixteenth to dotted quarter) and an open one (half, dotted half, whole), whose hollow shows the card as a book's
  * does; a dotted value's dot (the dotted quarter's and the dotted eighth's since 2026-11-25, drawn only by a split or a
  * tie run). All of it is drawn in [color]: the staff's ink, but for the current note, in its ring ([drawLitRing]),
- * which is its letter's colour (since 2026-12-01, as version 2.0.2 drew every note; a stronger shade from the evening of
- * 2026-11-30). Its ledger lines are the staff's, always in the ink.
+ * which is its letter's colour (since 2026-12-01, Rainbow, the colour of its name pill; a stronger shade from the evening
+ * of 2026-11-30). Its ledger lines are the staff's, always in the ink.
  */
 private fun DrawScope.drawNote(cx: Float, position: Int, length: NoteValue, ink: StaffInk, color: Color, signed: Boolean, stemTop: Float? = null) {
     val y = yOf(position)

@@ -28,7 +28,7 @@ private val ROUNDING = 1.dp
 /**
  * A tab, on the bar or the rail, fits its cell (moved from `SideRailTest` on 2026-11-17 as `assertWholeWord`, when the
  * bar got five tabs; since 2026-11-25 it also holds the open tab's pill). A word cut short still reads as displayed, so
- * this asks the word's own layout. The word stands inside its cell and under the pill, the yellow behind the open tab's
+ * this asks the word's own layout. The word stands inside its cell and under the pill, the chosen colour behind the open tab's
  * picture, which every tab lays out, open or not; the pill stands inside the cell and its picture inside it, as drawn
  * (`boundsInRoot`, which counts the layer a short cell draws them smaller with). Until 2026-11-25 the pill was the whole
  * cell, outlined, and the longest word ran into its rounded corners ("Metronom"); the user's pick B put the yellow

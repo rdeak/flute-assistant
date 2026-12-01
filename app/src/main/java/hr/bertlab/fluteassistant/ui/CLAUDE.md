@@ -36,7 +36,9 @@ root CLAUDE.md, "Kid-friendly UI constraint".
 - The day/night switch never goes through AppCompat's night mode, which would re-create the
   Activity and stop a playing tune: `MainScreen` wraps the frame in `FluteAssistantTheme` itself.
 - Text on a bright fill is `InkOnFill`; a note's colour is `noteColor(midi)`. Everything pressable
-  is a `ChunkyButton` / `Modifier.chunky`; a faded one goes through `fadedUnless` (`Modifier.alpha`
+  is a `ChunkyButton` / `Modifier.chunky`; a key that is off (`ChunkyKey`, the flute's and Fingers' keys) is a crisp
+  grey key, `track` with its whole outline and shadow, its name in the theme's muted text, whole, and an emoji or a
+  picture at 0.45 (since 2026-12-01, the user's "keys B"; do not fade a whole key again); any other faded one goes through `fadedUnless` (`Modifier.alpha`
   cuts the shadow off flat). Emoji that are pictures are sized in dp, so large text does not grow
   them out of their room. The smallest a shrinking word gets is a size in dp too (`Dp.asTextSize()` and `WordFloor`,
   `ui/common/TextFloor.kt`): a floor in sp doubles at the largest text and pushes the word out.
@@ -90,7 +92,8 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   where that is too little, so the rail's emoji sizes are the most and not what a 360 dp rail shows (about 19 of the
   20). Do not work a cell's height out from the bar's paddings again, or guess a line's height: a line is as tall as
   its font makes it, not its `lineHeight` (an emoji's is about 1.37 times its size, where the rail counted 1.2).
-  The open tab's yellow and outline stand around its emoji only, a pill (`TabLook.pill`), the word under it (the
+  The open tab's fill (`FluteColors.chosen`, sky by day and light at night since 2026-12-01: yellow means now, the
+  user's "b light, a dark") and outline stand around its emoji only, a pill (`TabLook.pill`), the word under it (the
   user's pick B of 2026-11-25, after "Metronom" ran into a whole-cell pill's rounded corners and a fix that drew it
   smaller was turned down): do not put a word inside an outline again, or give a word less room to clear one. On the
   user's phone (412 dp) the five Croatian words are one size (`TabBarTest`); where a cell is narrow for a word it still

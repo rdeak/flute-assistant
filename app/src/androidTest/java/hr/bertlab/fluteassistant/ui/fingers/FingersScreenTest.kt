@@ -7,6 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -29,6 +33,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -39,6 +44,10 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.isInside
+import hr.bertlab.fluteassistant.ui.common.isNear
+import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
+import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -76,6 +85,29 @@ class FingersScreenTest {
     private fun bounds(description: String) =
         compose.onNodeWithContentDescription(description, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
+    /** An off key's name is the theme's muted text, whole, as the flute's (since 2026-12-01, "keys B"); an on key's is ink. */
+    @Test
+    fun an_off_keys_name_is_the_muted_text() {
+        show(FingerPick(signWaiting = true))
+        fun colour(name: String): Color {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(name, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            return layouts.single().layoutInput.style.color
+        }
+        assertEquals("D, off", LightFluteColors.mutedText, colour("D"))
+        assertEquals("C♯, on", InkOnFill, colour("C♯"))
+    }
+
+    /** And whole, not faded, on a device: the darkest pixel in the off D's middle half is the muted text. */
+    @Test
+    fun an_off_keys_name_is_whole() {
+        needsDevice()
+        show(FingerPick(signWaiting = true))
+        val d = compose.onNodeWithContentDescription("D").captureToImage().toPixelMap()
+        val middle = (d.width / 4 until d.width * 3 / 4).flatMap { x -> (d.height / 4 until d.height * 3 / 4).map { y -> d[x, y] } }
+        val darkest = middle.minBy { it.luminance() }
+        assertTrue("D's name is the muted text whole: its darkest is $darkest", darkest.isNear(LightFluteColors.mutedText, 0.03f))
+    }
 
     /**
      * The whole white row is the button (the user, 2026-11-24: "make whole white rectangle as link for opening tuner

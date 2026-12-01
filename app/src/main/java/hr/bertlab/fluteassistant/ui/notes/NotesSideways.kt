@@ -142,7 +142,7 @@ internal fun NotesSideways(
 }
 
 /**
- * The three games stacked at the top of the column, as the tuner's modes are, the chosen one yellow. The
+ * The three games stacked at the top of the column, as the tuner's modes are, the chosen one in the chosen colour (`FluteColors.chosen`). The
  * emoji is in each word (`find_note`, `hear_game`, `hold_game`), so the button draws the word alone.
  */
 @Composable
@@ -219,9 +219,9 @@ private fun QuestionPanel(state: NotesRound, placing: Int?, onHearAgain: () -> U
 }
 
 /**
- * Pick in the column: the backpack and the word over a dot for each chosen letter, as upright's
+ * Pick in the column: the backpack and the word over a bead with its letter for each chosen letter, as upright's
  * Pick button but 116 wide and 84 tall like the other plain buttons. The backpack is sized in dp
- * so large text leaves the word its room. The dots are 11 dp, or fewer dp where seven of them would
+ * so large text leaves the word its room. The beads are 12 dp (11 until 2026-12-01), or fewer dp where seven of them would
  * come within [SidewaysGeometry.pickDotSize]'s 9 dp of the outline (all fifteen notes on the 100 dp
  * column), sized from the button's own width, which is the column's. The word keeps 6 dp from the
  * outline and shrinks to fit the rest.

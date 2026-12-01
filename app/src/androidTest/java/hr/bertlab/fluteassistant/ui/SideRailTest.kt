@@ -203,7 +203,7 @@ class SideRailTest {
      */
     private fun emojiBox(word: String): DpRect = drawnBox(compose.onNodeWithText(word, useUnmergedTree = true).onSiblings()[0].onChildren()[0])
 
-    /** The box of a tab's pill as it is drawn, the yellow behind the open tab's emoji (2026-11-25). */
+    /** The box of a tab's pill as it is drawn, the chosen colour behind the open tab's emoji (2026-11-25; yellow until 2026-12-01). */
     private fun pillBox(word: String): DpRect = drawnBox(compose.onNodeWithText(word, useUnmergedTree = true).onSiblings()[0])
 
     private fun drawnBox(interaction: SemanticsNodeInteraction): DpRect {

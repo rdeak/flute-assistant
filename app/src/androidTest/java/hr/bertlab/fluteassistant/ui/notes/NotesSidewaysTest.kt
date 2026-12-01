@@ -46,6 +46,7 @@ import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
@@ -780,12 +781,12 @@ class NotesSidewaysTest {
     fun the_pick_button_shows_a_dot_per_letter() {
         show(asking(60))
         val dots = dotsOfPick()
-        // c1 to g1 are five letters: five 11 dp dots, 3 dp apart.
-        assertNear("the dots' width", (5 * 11 + 4 * 3).dp, width(dots))
-        assertNear("a dot's height", 11.dp, height(dots))
+        // c1 to g1 are five letters: five 12 dp beads, 2 dp apart (11 and 3 until the letters, 2026-12-01).
+        assertNear("the dots' width", rowOfDots(5, 12f).dp, width(dots), tolerance = 1f)
+        assertNear("a dot's height", 12.dp, height(dots))
         compose.runOnIdle { state.value = state.value.copy(practiceNotes = setOf(60, 62)) }
         compose.waitForIdle()
-        assertNear("two letters", (2 * 11 + 3).dp, width(dotsOfPick()))
+        assertNear("two letters", rowOfDots(2, 12f).dp, width(dotsOfPick()), tolerance = 1f)
         assertTrue("the dots are inside Pick", bounds(dotsOfPick()).bottom <= bounds(pick()).bottom)
     }
 
@@ -793,12 +794,12 @@ class NotesSidewaysTest {
     private fun allFifteen(state: NotesRound) = state.copy(practiceNotes = StaffNotes.ALL.toSet())
 
     /**
-     * What a row of [count] dots of [size] dp comes to on this screen: each dot and each 3 dp gap is
+     * What a row of [count] dots of [size] dp comes to on this screen: each dot and each gap is
      * rounded to whole pixels on its own, so the row is a dp or two off the plain sum (about 4 dp
      * more at the 800 wide phone's density).
      */
     private fun rowOfDots(count: Int, size: Float): Float =
-        (count * (size * density).roundToInt() + (count - 1) * (3f * density).roundToInt()) / density
+        (count * (size * density).roundToInt() + (count - 1) * (SidewaysGeometry.PICK_DOT_GAP * density).roundToInt()) / density
 
     /**
      * Pick's dots on each phone, [count] of [size] dp. The Row's bounds are capped by its
@@ -826,27 +827,27 @@ class NotesSidewaysTest {
     }
 
     @Test
-    fun seven_dots_are_11_dp_and_not_squeezed_at_915_wide() = assertSevenDotsOnTheQuestion(Phone(915, 411), 11f)
+    fun seven_dots_are_12_dp_and_not_squeezed_at_915_wide() = assertSevenDotsOnTheQuestion(Phone(915, 411), 12f)
 
     @Test
-    fun seven_dots_are_9_dp_and_not_squeezed_at_800_wide() = assertSevenDotsOnTheQuestion(Phone(800, 360), 9f)
+    fun seven_dots_are_10_dp_and_not_squeezed_at_800_wide() = assertSevenDotsOnTheQuestion(Phone(800, 360), 10f)
 
     @Test
-    fun seven_dots_are_9_dp_and_not_squeezed_at_640_wide() = assertSevenDotsOnTheQuestion(Phone(640, 360), 9f)
+    fun seven_dots_are_10_dp_and_not_squeezed_at_640_wide() = assertSevenDotsOnTheQuestion(Phone(640, 360), 10f)
 
     @Test
-    fun five_dots_stay_11_dp_on_every_phone() {
+    fun five_dots_stay_12_dp_on_every_phone() {
         show(asking(60))
         listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360)).forEach { each ->
             on(each)
-            assertTheDotsFit("the question", 11f, 5, each)
+            assertTheDotsFit("the question", 12f, 5, each)
         }
     }
 
     @Test
     fun seven_dots_are_not_squeezed_on_the_summary() {
         show(allFifteen(over(8)), at = Phone(640, 360))
-        assertTheDotsFit("the summary", 9f, 7, phone)
+        assertTheDotsFit("the summary", 10f, 7, phone)
     }
 
     /**

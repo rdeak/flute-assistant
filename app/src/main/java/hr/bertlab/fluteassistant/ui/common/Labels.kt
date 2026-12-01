@@ -177,21 +177,27 @@ private const val OCTAVE_RISE = 0.36f
 
 /**
  * The colour of a note's letter ([NoteLetterColors]), the letter it is written on ([NoteSpelling]):
- * C♯ red like C, E♭ yellow like E, B♭ pink like B (since 2026-11-16; before, D♯ and A♯ took D's and A's).
+ * C♯ red like C, E♭ gold like E, B♭ pink like B (since 2026-11-16; before, D♯ and A♯ took D's and A's).
  */
 fun noteColor(midi: Int): Color = NoteLetterColors[NoteSpelling.letterOf(midi)]
 
 /**
- * The pale tint of a note's colour: [noteColor] at [TINT_SHARE] over the card, so it stays a quiet
- * ground in the light theme and in the dark one. A key of the sticker book is this until the note is
- * learned, and the Pick button's dot of a letter that is not yet.
+ * The pale tint of a note's letter (`FluteColors.noteTints`, candy since 2026-12-01): a quiet ground in the light theme
+ * and in the dark one. A key of the sticker book is this until the note is learned, and the Pick button's bead of a
+ * letter that is not yet.
  */
 @Composable
-fun noteTint(midi: Int): Color = tintOf(noteColor(midi))
+fun noteTint(midi: Int): Color = FluteTheme.colors.noteTints[NoteSpelling.letterOf(midi)]
 
-/** [color] at [TINT_SHARE] over the card: [noteTint] for a colour that is already in hand. */
+/**
+ * [noteTint] for a letter's colour already in hand ([NoteLetterColors]); a colour that is no letter's gets the mix
+ * the tints were until 2026-12-01, [TINT_SHARE] of it over the card.
+ */
 @Composable
-fun tintOf(color: Color): Color = lerp(FluteTheme.colors.card, color, TINT_SHARE)
+fun tintOf(color: Color): Color {
+    val letter = NoteLetterColors.indexOf(color)
+    return if (letter >= 0) FluteTheme.colors.noteTints[letter] else lerp(FluteTheme.colors.card, color, TINT_SHARE)
+}
 
 private const val TINT_SHARE = 0.3f
 

@@ -37,17 +37,112 @@ class ThemeContrastTest {
     }
 
     @Test
-    fun `the current note is its name's colour in both themes, as version 2_0_2 drew every note`() {
-        // The user, 2026-12-01: version 2.0.2's colours, the notes kept black and white. The stronger shades of the
-        // evening of 2026-11-30, and the contrast they were checked for, are in git (6a2e839f).
+    fun `the note colours are the user's pick, Rainbow`() {
+        // The user, 2026-12-01: "go with a" (spec 2026-12-01-note-colours-rainbow-design.md). The pastels before: git 72de4ef5.
+        assertEquals(
+            listOf(0xFFFF4C4C, 0xFFE06E00, 0xFFB08800, 0xFF00A52C, 0xFF009E9B, 0xFFAB6EFF, 0xFFFF39A8).map { Color(it) },
+            NoteLetterColors,
+        )
+        assertEquals("one colour a letter", 7, NoteLetterColors.toSet().size)
         assertEquals(NoteLetterColors, LightFluteColors.litNote)
         assertEquals(NoteLetterColors, DarkFluteColors.litNote)
     }
 
     @Test
+    fun `every note colour reads on both cards, beside the night's lines and under its name`() {
+        // A hundredth of slack under the weakest: 3.27 on the white card, 4.32 at night, 3.03 beside the lines, 4.60 ink.
+        NoteLetterColors.forEachIndexed { letter, colour ->
+            assertContrast("letter $letter on the day's card", contrast(colour, LightFluteColors.card), 3.25f)
+            assertContrast("letter $letter on the night's card", contrast(colour, DarkFluteColors.card), 4.3f)
+            assertContrast("letter $letter beside the night's lines", contrast(colour, DarkFluteColors.text), 3f)
+            assertContrast("the name on letter $letter", contrast(InkOnFill, colour), 4.5f)
+        }
+    }
+
+    @Test
+    fun `a note held under its key reads on the held step's band in both themes`() {
+        // Rainbow (2026-12-01): 2.90 to 1 at worst by day, 2.99 at night on the night's 0.15 (2.61 at its 0.2 before); the
+        // pastels read 1.22 by day (E, the band's own Sun). A hundredth of slack under 2.5, the floor of the emulator's
+        // held-E test.
+        for (theme in themes) {
+            val band = theme.colors.heldBand.compositeOver(theme.colors.card)
+            NoteLetterColors.forEachIndexed { letter, colour ->
+                assertContrast("${theme.name} letter $letter on the held band", contrast(colour, band), 2.49f)
+            }
+        }
+    }
+
+    @Test
+    fun `the speed ring is one sky blue that grows with the speed`() {
+        // The user, 2026-12-01: "ring A" (spec 2026-12-01-speed-ring-and-off-keys-design.md); a pastel rainbow before.
+        assertEquals(listOf(0xFFD9E8FF, 0xFFC1D8FF, 0xFFA6C6FF, 0xFF88B1F7, 0xFF6A9AEC).map { Color(it) }, LightFluteColors.tempoBands)
+        assertEquals(listOf(0xFF34406E, 0xFF3B4B82, 0xFF435796, 0xFF4B63AA, 0xFF5470BE).map { Color(it) }, DarkFluteColors.tempoBands)
+        LightFluteColors.tempoBands.zipWithNext { slow, fast -> assertTrue("by day deeper as it gets faster", fast.luminance() < slow.luminance()) }
+        DarkFluteColors.tempoBands.zipWithNext { slow, fast -> assertTrue("at night brighter as it gets faster", fast.luminance() > slow.luminance()) }
+    }
+
+    @Test
+    fun `an off key's name reads on its grey key in both themes`() {
+        // Since 2026-12-01 ("keys B"): the muted text, whole, on the track's grey; 5.87 to 1 by day and 6.59 at night.
+        for (theme in themes) {
+            assertContrast("${theme.name}: an off key's name", contrast(theme.colors.mutedText, theme.colors.track), 4.5f)
+        }
+    }
+
+    @Test
+    fun `the tuner's tick is Play's deep green`() {
+        // The user, 2026-12-01: "tick B" (spec 2026-12-01-tick-tints-chosen-design.md): 1.66 to 1 from F, where #22A35A was 1.01.
+        assertEquals(ActionGo, InTuneGreen)
+        assertContrast("the white tick on it", contrast(Color.White, InTuneGreen), 4.5f)
+        assertContrast("the tick's disc beside F's bubble", contrast(InTuneGreen, NoteLetterColors[3]), 1.6f)
+    }
+
+    @Test
+    fun `the tints of notes not yet learned are candy in both themes`() {
+        // The user, 2026-12-01: "tints B" (spec 2026-12-01-tick-tints-chosen-design.md): each letter's own hue, by day and
+        // at night, where the 0.3 mix of the Rainbow colours went dusty by day (E beige) and purple-grey at night.
+        assertEquals(listOf(0xFFFFE0DC, 0xFFFEE1D1, 0xFFFDE6AF, 0xFFC9F6CA, 0xFFACF8F5, 0xFFECE3FF, 0xFFFFDDEB).map { Color(it) }, LightFluteColors.noteTints)
+        assertEquals(listOf(0xFF733A36, 0xFF6F3F20, 0xFF5F4A0C, 0xFF2F5831, 0xFF005957, 0xFF544272, 0xFF6E3952).map { Color(it) }, DarkFluteColors.noteTints)
+        // The name on a tint (`labelOn`: ink on a ground over 0.2, the theme's text otherwise): 12.1 and 7.6 to 1 at worst.
+        LightFluteColors.noteTints.forEachIndexed { letter, tint ->
+            assertTrue("day tint $letter is a light ground", tint.luminance() > 0.2f)
+            assertContrast("the name on day tint $letter", contrast(InkOnFill, tint), 4.5f)
+        }
+        DarkFluteColors.noteTints.forEachIndexed { letter, tint ->
+            assertTrue("night tint $letter is a dark ground", tint.luminance() < 0.2f)
+            assertContrast("the name on night tint $letter", contrast(DarkFluteColors.text, tint), 4.5f)
+        }
+    }
+
+    @Test
+    fun `what is chosen has its own colour with ink on it`() {
+        // The user, 2026-12-01: "b light, a dark" (spec 2026-12-01-tick-tints-chosen-design.md): sky by day, a light pill
+        // at night, so yellow (Sun) means what is happening now. Ink on it 10.5 and 14.1 to 1; by day 1.44 from a plain
+        // white pill, as Sun was 1.38.
+        assertEquals(Color(0xFFC1D8FF), LightFluteColors.chosen)
+        assertEquals(Color(0xFFF4F6FF), DarkFluteColors.chosen)
+        for (theme in themes) {
+            assertContrast("${theme.name}: ink on the chosen colour", contrast(InkOnFill, theme.colors.chosen), 4.5f)
+            assertContrast("${theme.name}: the chosen colour beside a plain pill", contrast(theme.colors.chosen, theme.colors.raised), 1.4f)
+        }
+    }
+
+    @Test
+    fun `the tuning guide's push-in arrow reads on its card in both themes`() {
+        // The final review of 2026-12-01: in the tick's deep green it read 2.63 to 1 on the night card. By day it keeps
+        // that green (5.42), at night the Sound switch's light green, `Go` (8.6), as `PullOrange` beside it reads 3.98.
+        assertEquals(InTuneGreen, LightFluteColors.goArrow)
+        assertEquals(Go, DarkFluteColors.goArrow)
+        for (theme in themes) {
+            assertContrast("${theme.name}: the push-in arrow on the card", contrast(theme.colors.goArrow, theme.colors.card), 3f)
+        }
+    }
+
+    @Test
     fun `the held band is the sun at the strengths the user picked`() {
         assertEquals(Sun.copy(alpha = 0.35f), LightFluteColors.heldBand)
-        assertEquals(Sun.copy(alpha = 0.2f), DarkFluteColors.heldBand)
+        // 0.15 at night since 2026-12-01 (the user's "sounds good"): Rainbow's held notes read 2.99 to 1 on it, 2.61 at 0.2.
+        assertEquals(Sun.copy(alpha = 0.15f), DarkFluteColors.heldBand)
     }
 
     @Test

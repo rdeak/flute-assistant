@@ -92,9 +92,9 @@ spine and 12 at the edge), `StaffGeometry.CORNER_BUTTON` (54 dp) wide with its p
 cover 48) and `BOOK_BUTTON_HEIGHT` (64 dp) tall, with the knob's 5 dp shadow, the open book's sweet
 at 26 dp (in dp, as on the shelf, so a large font scale cannot push it off the cover) and no label
 (the tune is on the staff beside it; five note bubbles would be 5 dp dots at this size). The cover is
-`Sun`, as the open book's is on the shelf (in dark mode too: `Sun` never changes), so the child sees
-on the staff the very book they picked, and it pairs with the yellow speed knob one corner up: the
-knob says how fast, the book under it says which tune. It replaced a round white button the same
+the chosen colour (`FluteColors.chosen`, sky by day and light at night), as the open book's is on the shelf, so the
+child sees on the staff the very book they picked; it sits under the speed knob one corner up: the
+knob says how fast, the book under it says which tune. Until 2026-12-01 it was `Sun`, the knob's yellow twin. It replaced a round white button the same
 day (white then because it was "not chosen"; the user's "same book" overrode that). It stands at
 the staff's bottom left, under the clef, beside the names row, at
 `StaffGeometry.bookButtonTop`: centred on the names' pills (`NAMES_TOP + PILL_HEIGHT / 2`), in the
@@ -131,7 +131,7 @@ paper) showing past its right edge, the sweet large in the middle and under it a
 the tune's first five notes (`Book.coverNotes`, rests and breaths skipped) as small `NoteBubble`s in
 their letters' colours, the label always five bubbles wide so every label is the same size (the
 bubbles shrink on a 360 dp phone, where five of 22 dp do not fit; sideways the label is as many bubbles as
-fit). The open book's cover is `Sun`,
+fit). The open book's cover is `FluteColors.chosen` (`Sun` until 2026-12-01),
 the others `colors.raised`, and dark mode follows `FluteColors` as every other card. An empty book
 has its sweet whole, as every book, and a blank label in a dashed, pale outline (`dashedBorder` in `colors.border`,
 the app's sign for an empty place: the staff's hint, an unchosen note; since 2026-11-10, from the review of that day:

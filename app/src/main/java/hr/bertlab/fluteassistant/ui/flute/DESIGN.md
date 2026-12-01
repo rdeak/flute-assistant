@@ -199,9 +199,12 @@ has its head, stem, flag, dot, own sign and ties in 28 November's shade of its l
 the pill's own yellow E cannot be read on white), the colour going with the ring; its beam, which its neighbours share,
 stays ink, and a current rest or breath is ink in its ring. On 2026-12-01 the user asked for version 2.0.2's colours,
 the notes kept black and white: the note in the ring now takes its letter's own colour, the pill's (`NoteLetterColors`,
-in both themes, as 2.0.2 drew every note), and the stronger shades left the code (git `6a2e839f` has them). Do not colour
+in both themes, as 2.0.2 drew every note), and the stronger shades left the code (git `6a2e839f` has them). The same day
+the user asked for colours "plaful and enaging with good contrast on black and white" and, from the app's own pictures,
+picked Rainbow for every note colour in the app, the pills' and this note's alike (spec
+`2026-12-01-note-colours-rainbow-design.md`): a held or ringed E is gold now and stands out from its yellow. Do not colour
 any other note, change these colours or add a switch for it without the user's word. A breath is the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
-band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and, since the evening of 2026-11-30, 0.2 at night, the user's "ok" to the app's pictures of both, so the current note's stronger shade of then read about 3 to 1 on it where it read 2), and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
+band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and at night 0.2 from the evening of 2026-11-30, the user's "ok" to the app's pictures of both, so the current note's stronger shade of then read about 3 to 1 on it where it read 2; 0.15 since 2026-12-01, the user's "sounds good", so Rainbow's notes read 2.99 to 1 on it where they read 2.61), and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
 head beside it; it grows in place because the held step's length in `tune` is updated as it
 grows. Text on the staff (the time signature, the emoji) is measured at a fixed dp size, so it
 stays in the staff at any font scale. The staff with its names is `TuneStaffHeight` (241 dp, the staff 175) at every tune, so
@@ -922,7 +925,7 @@ staff's left edge, where the note before the lit one stands). Writing: a tap aft
 (which goes on sounding: `onJoin` never ends a held key), waits, the key down in its ring, read as selected, and a
 dashed arc running on from the note; the next note pressed is `TuneNote.joined`. A second tap, 💤, 😮‍💨, 🧽 (which
 cancels and erases nothing), Play, Listen to me, the book, the speed panel and leaving the tab cancel it
-(`flute.join_cancel`); with nothing to join from (an empty tune, after a rest or a breath, the cap) the key is faded. A
+(`flute.join_cancel`); with nothing to join from (an empty tune, after a rest or a breath, the cap) the key is off (a grey key since 2026-12-01, `ui/CLAUDE.md`; faded before). A
 join to the same note is a tie, drawn as a tie at a bar line is and played as one sound, so a dotted quarter can be
 written as a quarter tied to an eighth (since 2026-11-25 drawn as the dotted quarter itself: "Sixteenths and ties drawn
 as one note"). Play drops the gap before a joined note and glides into it
@@ -1025,11 +1028,11 @@ since 2026-11-19: they were 32 and 17 for a day, and the user found them "very h
 from the staff ("maybe if we can reduce size of notes lines section little bit"), so the box gave 8 dp; the 8 dp under
 them in their touch area; each names the notes its octave holds, c¹–h¹ c²–h² c³–h³ and c⁴ alone, C4–B4 to C7 in English: they
 showed 1 2 3 4 for an hour, until the user's "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; the name
-shrinks to fit a narrow column), the chosen one yellow and down, a button heard as "Octave 1" (the note names' own
+shrinks to fit a narrow column), the chosen one in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) and down, a button heard as "Octave 1" (the note names' own
 figure, `noteLabelParts`: 4 to 7 in English; not the range, or the pill of c⁴ and the key c⁴ would be one name) and
 selected; seven letter keys, each named for the note
-it writes (`FluteNotes.inOctave(letter, signed, octave)`, which `FluteKeys` asks for each letter), faded where it writes none (D and A
-while ♯♭ waits; in octave 4 all but c⁴, which show d⁴ to h⁴ faded, as the flute's range ends at c⁴; with ♯♭ waiting
+it writes (`FluteNotes.inOctave(letter, signed, octave)`, which `FluteKeys` asks for each letter), off (a grey key, its name in the muted text, since 2026-12-01; faded before) where it writes none (D and A
+while ♯♭ waits; in octave 4 all but c⁴, which show d⁴ to h⁴ off, as the flute's range ends at c⁴; with ♯♭ waiting
 there, all seven); 12 dp; the tools in columns 1 2, 4 5 and 7. A pill acts as the finger goes down
 (`FluteViewModel.onOctave`, `TuneWriter.chooseOctave`, `flute.octave`); the chosen one again does nothing at all (no
 log, the rejoin window stands). The octave starts at 1, is kept while the app is open (another book, Play and Listen
@@ -1080,9 +1083,9 @@ splitting one hold within `HOLD_REJOIN_MS`, goes on with the step it changed, ch
 💤 pressed again later does not go on with the rest it wrote in the middle, as it would with a rest at the end
 (`rejoinable` and `Held.replaces`). 💤 writes a rest there and 😮‍💨 a breath, which ends the choice at once, unless a breath stands beside it (two breaths never stand side by side: `Tune.sanitize` would
 drop the second on the next start, and an erase between two breaths takes the second with it); ♯♭, the octave pills
-and ⌒ apply to the replacement, ⌒ joining it to the step before it (`TuneWriter.canJoin`, which the ⌒ key's fade
+and ⌒ apply to the replacement, ⌒ joining it to the step before it (`TuneWriter.canJoin`, which the ⌒ key's off state
 follows, and `joinFrom`, where the dashed waiting arc is drawn from), and a replacement made without ⌒ is not joined.
-While a key is held on the chosen step ⌒ is faded and does nothing (`canJoin`'s `held`): the next note is written at
+While a key is held on the chosen step ⌒ is off and does nothing (`canJoin`'s `held`): the next note is written at
 the end, not after the held one, and a join set then outlived the choice and joined that note to the last step, even
 a rest (the review of 2026-11-24). A key held at the end joins its note to the next, as before.
 Choosing another step, or letting the chosen one go, drops a waiting ⌒ (`flute.join_cancel`, reason select): the note

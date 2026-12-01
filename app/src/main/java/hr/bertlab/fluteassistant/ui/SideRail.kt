@@ -36,7 +36,7 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 /**
  * Where the top bar and the tab bar go on a phone on its side: the logo, the five tabs and the
  * flag, always on screen and never rearranged. Its size follows the height it is given, as the
- * frame's numbers do. The yellow tab says which is open, so there is no title; a screen reader
+ * frame's numbers do. The open tab's pill, in the chosen colour (`FluteColors.chosen`), says which is open, so there is no title; a screen reader
  * hears the open tab's word as a selected tab. The background runs under a camera cutout on the
  * rail's side, and the width below is what is left clear of it. The credits and the language list
  * are open or shut as [panels] says: the caller that also shows the title bar hands both the same
@@ -120,7 +120,7 @@ private val RailPadding = 6.dp
 /**
  * The rail's tabs, on the taller rail and on the short one (`TabLook`, every size in dp).
  * - The emoji at the most: 24 (26 with four tabs) and 20 (22 with four), in a pill of 52 x 36 and 46 x 30 dp (since
- *   2026-11-25, the bar's `BarLook` in proportion: the open tab's yellow around its emoji only). A cell too short for
+ *   2026-11-25, the bar's `BarLook` in proportion: the open tab's pill around its emoji only). A cell too short for
  *   them draws both smaller, by its own measure (`TabItem`), as on a window 320 dp tall.
  * - The word's floor is 7, under the bottom bar's 9, as the rail is narrower: "Metronome" must fit the rail at every
  *   text size, and a floor in sp is twice as big at twice the text, which no longer fits the 84 dp rail (it was cut

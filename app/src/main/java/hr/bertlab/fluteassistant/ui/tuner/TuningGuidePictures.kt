@@ -279,7 +279,7 @@ internal fun FluteSide(
         grid.key(314f + jointGap, 6f)
 
         when (arrow) {
-            JointArrow.PUSH_IN -> grid.arrow(40f, 100f, pointsRight = true, InTuneGreen)
+            JointArrow.PUSH_IN -> grid.arrow(40f, 100f, pointsRight = true, colors.goArrow) // deep green by day, light at night
             JointArrow.PULL_OUT -> grid.arrow(48f, 108f, pointsRight = false, PullOrange)
             null -> Unit
         }
