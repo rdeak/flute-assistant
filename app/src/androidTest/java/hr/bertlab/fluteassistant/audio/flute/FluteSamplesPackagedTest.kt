@@ -6,17 +6,20 @@ package hr.bertlab.fluteassistant.audio.flute
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.audio.tuner.AudioTrackReferenceTonePlayer
+import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.di.AppModule
-import hr.bertlab.fluteassistant.fakes.FakeLogger
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 
 /**
- * The recorded flute as the app gets it (`AppModule.provideFluteSamples`, the app's assets), where the JVM tests read
- * the files from the source folder: every note is packaged and reads, and the tuner's note plays from it.
+ * The flute's voice as the app gets it (`AppModule.provideFluteSamples`, the app's assets), where the JVM tests read
+ * the files from the source folder: every note is packaged and reads, the soundfont's licence is beside them, and the
+ * tuner's note plays from them.
  */
 @RunWith(AndroidJUnit4::class)
 class FluteSamplesPackagedTest {
@@ -28,18 +31,49 @@ class FluteSamplesPackagedTest {
         val samples = AppModule.provideFluteSamples(context)
         samples.loadAll()
         for (midi in FluteSamples.LOWEST..FluteSamples.HIGHEST) {
-            assertTrue("$midi plays from ${samples.note(midi).midi}", abs(samples.note(midi).midi - midi) <= 3)
+            val note = samples.note(midi)
+            assertTrue("$midi plays from ${note.midi}, which plays ${note.plays}", midi in note.plays && abs(note.midi - midi) <= 1)
         }
     }
 
-    /** On a device only: Robolectric's static track takes no data (`write_failed`), after the note has rendered. */
+    /** MIT asks for its notice in every copy, and the soundfont for its acknowledgements: a WAV carries no text, so the app does. */
+    @Test
+    fun theSoundfontsLicenceIsInTheApp() {
+        val text = context.assets.open("${FluteSamples.FOLDER}/LICENSE.txt").bufferedReader().use { it.readText() }
+        for (words in listOf("Permission is hereby granted", "Frank Wen", "Michael Cowgill", "S. Christian Collins", "MuseScore_General")) {
+            assertTrue("\"$words\" is in the licence text", words in text)
+        }
+    }
+
+    /**
+     * On a device only (a real output thread and track): a note opens the stream, plays from the app's files, is
+     * hushed, and the stream closes itself, with no error on the way.
+     */
     @Test
     fun theTunersNotePlaysFromThem() {
         needsDevice()
-        val logger = FakeLogger()
-        val player = AudioTrackReferenceTonePlayer(logger, AppModule.provideFluteSamples(context))
+        val logged = Logged()
+        val player = AudioTrackReferenceTonePlayer(logged, AppModule.provideFluteSamples(context))
         player.play(frequencyHz = 493.88, durationMs = 300, volume = 0.8f)
+        Thread.sleep(600) // the note, and some of its room
         player.stop()
-        assertTrue(logger.lines.joinToString(), logger.events("reference.error").isEmpty())
+        val until = System.currentTimeMillis() + 10_000
+        while ("reference.track_closed" !in logged.events && System.currentTimeMillis() < until) Thread.sleep(50)
+        assertEquals(listOf("reference.track_open", "reference.track_closed"), logged.events.toList())
+    }
+
+    /** The events logged, in order, by whichever thread: the stream logs from its own. */
+    private class Logged : Logger {
+        val events = CopyOnWriteArrayList<String>()
+        override fun isVerbose(tag: String) = false
+        override fun v(tag: String, event: String, vararg fields: Pair<String, Any?>) = Unit
+        override fun d(tag: String, event: String, vararg fields: Pair<String, Any?>) { events += event }
+        override fun i(tag: String, event: String, vararg fields: Pair<String, Any?>) { events += event }
+        override fun w(tag: String, event: String, vararg fields: Pair<String, Any?>, error: Throwable?) {
+            events += "$event ${fields.joinToString(" ") { "${it.first}=${it.second}" }}"
+        }
+        override fun e(tag: String, event: String, vararg fields: Pair<String, Any?>, error: Throwable?) {
+            events += "$event ${fields.joinToString(" ") { "${it.first}=${it.second}" }}"
+        }
     }
 }

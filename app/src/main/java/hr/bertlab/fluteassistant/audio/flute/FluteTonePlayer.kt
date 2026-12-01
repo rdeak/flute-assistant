@@ -5,7 +5,8 @@ package hr.bertlab.fluteassistant.audio.flute
 
 /**
  * One flute voice for the flute tab: a note sounds from [noteOn] until [noteOff], and a new
- * [noteOn] takes the voice over. [open] is called when the tab appears, so the output is
+ * [noteOn] takes the voice over; the room of a note rings on after it, under the next ones, until it dies away or a
+ * [hush]. [open] is called when the tab appears, so the output is
  * already running (silent) and the first press is not late; [close] when the tab is no longer
  * visible, so nothing plays or drains the battery in the background. [noteOn] on a closed
  * player opens it first, so a late [open] is never fatal. Every call returns at once.
@@ -23,8 +24,15 @@ interface FluteTonePlayer {
      */
     fun glide(frequencyHz: Double, volume: Float)
 
-    /** Fades the sounding note out; safe to call when nothing sounds. */
+    /** Lets the sounding note go: it ends as a flute's does, and its room rings on after it. Safe when nothing sounds. */
     fun noteOff()
+
+    /**
+     * Quiet at once: the note and every room that still rings fade to nothing in a tenth of a second. For where the
+     * app must not be heard (the microphone is about to listen); a note's own end is [noteOff]. On a closed player it
+     * does nothing.
+     */
+    fun hush()
 
     /** Silences the voice and releases the output; idempotent. */
     fun close()

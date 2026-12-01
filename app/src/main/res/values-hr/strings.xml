@@ -29,7 +29,7 @@
     <string name="credits_website_link">https://flute-assistant.bertlab.hr/hr/</string>
     <string name="credits_copyright">Autorska prava © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">Android robot preuzet je ili izmijenjen iz djela koje je stvorio i podijelio Google te se koristi u skladu s uvjetima licencije Creative Commons 3.0 Attribution.</string>
-    <string name="credits_flute_sound">Zvuk flaute je Ixox Flute Xaviera Hosxea, izmijenjen i korišten u skladu s uvjetima licencije Creative Commons Attribution 4.0 International.</string>
+    <string name="credits_flute_sound">Zvuk flaute je flauta iz zbirke zvukova MuseScore General, čiji su autori Frank Wen, Michael Cowgill i S. Christian Collins, korištena u skladu s uvjetima licencije MIT.</string>
     <string name="credits_done">U redu</string>
     <string name="credits_library">Knjižnica pjesama</string>
     <string name="credits_library_url">https://flute-assistant.bertlab.hr/hr/tunes/</string>

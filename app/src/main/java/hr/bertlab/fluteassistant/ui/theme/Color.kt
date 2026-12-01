@@ -107,6 +107,12 @@ data class FluteColors(
     val tempoBands: List<Color>,
     /** The current note on the flute's staff, one colour a letter, C to B ([LitNoteOnLight], [LitNoteOnDark]). */
     val litNote: List<Color>,
+    /**
+     * The soft band behind a step of the flute's staff still growing under its key: [Sun], weaker at night (0.2, where
+     * the day keeps 0.35; since the evening of 2026-11-30, the user's "ok") so the current note's shade reads about 3 to 1
+     * on it in both themes (2 to 1 at night before).
+     */
+    val heldBand: Color,
 )
 
 val LightFluteColors = FluteColors(
@@ -127,6 +133,7 @@ val LightFluteColors = FluteColors(
         Color(0xFFFFA0A0),
     ),
     litNote = LitNoteOnLight,
+    heldBand = Sun.copy(alpha = 0.35f),
 )
 
 val DarkFluteColors = FluteColors(
@@ -147,4 +154,5 @@ val DarkFluteColors = FluteColors(
         Color(0xFFC25C5C),
     ),
     litNote = LitNoteOnDark,
+    heldBand = Sun.copy(alpha = 0.2f),
 )

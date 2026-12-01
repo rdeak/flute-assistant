@@ -21,7 +21,10 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** The flute's voice since 2026-11-28: the recorded flute ([appFluteSamples]), held, joined, taken over and let go. */
+/**
+ * The flute's voice ([appFluteSamples]: FluidSynth's playing of a soundfont's flute, since 2026-11-30), held, joined,
+ * taken over, let go and hushed. What it is held to FluidSynth's own playing by is in [FluidSynthGoldenTest].
+ */
 class SustainedToneSynthTest {
 
     private val sampleRate = 48_000
@@ -56,9 +59,9 @@ class SustainedToneSynthTest {
 
     /**
      * A key must sound when it is pressed, and a quick tap is a sixteenth (125 ms at 120 a minute): every note is
-     * within 3 dB of its held level in [SPEAKS_MS]. The notes start as the flutist tongued them (Ixox Flute, since
-     * 2026-11-30), which in the first octave takes some 60 ms; a recording that swells for longer starts later in
-     * its swell (`tools/FluteSamples.java`). The Iowa flute's own starts, 100 ms and more, were "not crisp".
+     * within 3 dB of its held level in [SPEAKS_MS]. The notes start as FluidSynth starts them, in 30 to 50 ms, but for
+     * c1 to f1: the soundfont's two lowest recordings swell for 120 to 190 ms, and their files start later in the
+     * swell (`tools/FluteSamples.java`). The Iowa flute's own starts, 100 ms and more, were "not crisp".
      */
     @Test
     fun `every note speaks at once`() {
@@ -207,16 +210,277 @@ class SustainedToneSynthTest {
         }
     }
 
+    /**
+     * Let go, a note goes down the soundfont's own release (20 dB in a tenth of a second) and the room it was played
+     * in rings on, some 20 dB under it, for a second and more: FluidSynth's ending, not a fade to silence.
+     */
     @Test
-    fun `fades out after note off and reports silence`() {
+    fun `a note let go goes down its release and leaves its room`() {
         val synth = synth()
         synth.noteOn(c2, 0.5f)
-        synth.render(500)
+        val held = synth.render(1000)
+        val level = held.rms(samplesOf(500), held.size)
         synth.noteOff()
-        val t = synth.render(SustainedToneSynth.RELEASE_MS + 10)
-        assertTrue(abs(t.last()) < 1e-3f)
+        val after = synth.render(500)
+        fun under(ms: Int) = 20 * log10(level / after.rms(samplesOf(ms), samplesOf(ms + 30)))
+        assertTrue("100 ms on: %.1f dB under".format(Locale.ROOT, under(100)), under(100) in 14.0..26.0)
+        assertTrue("400 ms on: %.1f dB under".format(Locale.ROOT, under(400)), under(400) in 18.0..40.0)
+        assertFalse(synth.isSilent)
+        val rest = synth.render(2000)
+        assertEquals(0f, rest.last(), 0f)
         assertTrue(synth.isSilent)
         assertTrue(synth.render(50).all { it == 0f })
+    }
+
+    /**
+     * The tuner's note and the notes game's know their length: such a note lets itself go when its length is over, to
+     * the sample as a key let go then would, so its room rings on; and a note asked for before its end takes it over
+     * as a key over a held key does, the first note's own end forgotten.
+     */
+    @Test
+    fun `a note of a given length lets itself go`() {
+        val timed = synth().apply { noteOn(c2, 0.5f, lengthMs = 900) }
+        val byHand = synth().apply { noteOn(c2, 0.5f) }
+        assertArrayEquals(byHand.render(900), timed.render(900), 0f)
+        byHand.noteOff()
+        val after = timed.render(400)
+        assertArrayEquals(byHand.render(400), after, 0f)
+        assertTrue("its room rings", after.rms(samplesOf(300), after.size) > 1e-3)
+        assertFalse(timed.isSilent)
+        timed.render(2500)
+        assertTrue(timed.isSilent)
+
+        val two = synth().apply { noteOn(h1, QUIET, lengthMs = 900) }
+        val twoByHand = synth().apply { noteOn(h1, QUIET) }
+        assertArrayEquals(twoByHand.render(500), two.render(500), 0f)
+        two.noteOn(g2, QUIET, lengthMs = 900)
+        twoByHand.noteOn(g2, QUIET)
+        assertArrayEquals(twoByHand.render(900), two.render(900), 0f) // through where the first note's end would have been
+        twoByHand.noteOff()
+        assertArrayEquals(twoByHand.render(600), two.render(600), 0f)
+    }
+
+    /** The tuner's note is what a child tunes to, two seconds of it: the tuner must read it at 0 cents, every note of the flute. */
+    @Test
+    fun `the tuner's note is at its exact pitch, as the tuner hears it`() {
+        assertEveryNoteInTune { midi ->
+            val synth = synth()
+            synth.noteOn(NoteMath.midiToFrequency(midi), toneAmplitude(TONE_VOLUME), lengthMs = 2000)
+            centsHeard(synth.render(2000), sampleRate, midi, fromMs = 500, untilMs = 1800)
+        }
+    }
+
+    /**
+     * A key pressed over a held key is not a joined note, and must not sound like one: the held note's first 12 dB
+     * go in 15 ms, where a note that is only let go is 4 dB down by then (the soundfont's release) and a joined one
+     * holds its level.
+     */
+    @Test
+    fun `a key over a held key dips`() {
+        // What the held note alone does after the takeover: the two together less the new note by itself (at a
+        // level the limiter leaves alone, so the two add).
+        fun downAfter(end: SustainedToneSynth.() -> Unit, alone: FloatArray): Double {
+            val synth = synth().apply { noteOn(h1, QUIET) }
+            val before = synth.render(500)
+            synth.end()
+            val together = synth.render(100)
+            val old = FloatArray(together.size) { together[it] - alone[it] }
+            return 20 * log10(before.rms(samplesOf(300), before.size) / old.rms(samplesOf(20), samplesOf(30)))
+        }
+        val takenOver = downAfter({ noteOn(g2, QUIET) }, synth().apply { noteOn(g2, QUIET) }.render(100))
+        val letGo = downAfter({ noteOff() }, FloatArray(samplesOf(100)))
+        assertTrue("taken over: %.1f dB down 20 ms on".format(Locale.ROOT, takenOver), takenOver >= 10.0)
+        assertTrue("let go: %.1f dB down 20 ms on".format(Locale.ROOT, letGo), letGo < 8.0)
+    }
+
+    /** FluidSynth starts a note at once over the room of the one before, and so does a key: nothing waits, nothing is cut. */
+    @Test
+    fun `a new note starts at once over a room`() {
+        fun ringing() = synth().apply {
+            noteOn(c2, QUIET)
+            render(300)
+            noteOff()
+            render(80)
+        }
+        val withNote = ringing().apply { noteOn(g2, QUIET) }.render(100)
+        val roomAlone = ringing().render(100)
+        val fresh = synth().apply { noteOn(g2, QUIET) }.render(100)
+        for (i in withNote.indices) assertEquals("sample $i", fresh[i] + roomAlone[i], withNote[i], 1e-4f)
+    }
+
+    /** A tap let go while the note is still coming up leaves a room as quiet as the note was, never a full one. */
+    @Test
+    fun `a quick tap leaves a quiet room`() {
+        fun roomAfter(heldMs: Int): Double {
+            val synth = synth().apply { noteOn(c2, 0.5f) }
+            synth.render(heldMs)
+            synth.noteOff()
+            val after = synth.render(600)
+            return after.rms(samplesOf(300), samplesOf(500))
+        }
+        val tapped = roomAfter(10)
+        val held = roomAfter(1000)
+        assertTrue("a tap's room %.5f against a held note's %.5f".format(Locale.ROOT, tapped, held), 20 * log10(held / tapped) >= 12.0)
+    }
+
+    /** Where the app must be quiet at once (the microphone is about to listen, the tab is left): the note and every room, in 120 ms. */
+    @Test
+    fun `a hush silences the note and its rooms in 120 ms`() {
+        val synth = synth()
+        var own = 0f
+        for (frequency in listOf(c2, g2, h1)) {
+            synth.noteOn(frequency, 0.5f)
+            own = maxOf(own, synth.render(200).largestStep(samplesOf(100)))
+            synth.noteOff()
+            synth.render(60)
+        }
+        synth.noteOn(c2, 0.5f)
+        val sounding = synth.render(100)
+        synth.hush()
+        val fade = synth.render(SustainedToneSynth.HUSH_MS + 10)
+        assertTrue("at the hush ${(sounding + fade).largestStep(sounding.size - 10)} over $own", (sounding + fade).largestStep(sounding.size - 10) <= own * 2)
+        assertEquals(0f, fade.last(), 0f)
+        assertTrue(synth.isSilent)
+    }
+
+    /** A hush is for what sounds now: a key pressed in the same moment (a tapped note hushed, then a key) plays whole. */
+    @Test
+    fun `a note after a hush sounds whole`() {
+        fun sounding() = synth().apply {
+            noteOn(c2, QUIET)
+            render(300)
+        }
+        val hushed = sounding().apply { hush() }.render(150)
+        val withNote = sounding().apply {
+            hush()
+            noteOn(g2, QUIET)
+        }.render(150)
+        val fresh = synth().apply { noteOn(g2, QUIET) }.render(150)
+        for (i in withNote.indices) assertEquals("sample $i", fresh[i] + hushed[i], withNote[i], 1e-4f)
+        // And a hush with nothing sounding does nothing.
+        assertTrue(synth().apply { hush() }.isSilent)
+    }
+
+    /**
+     * Twenty notes in a second, each let go after 30 ms: the rooms pile up under the keys, and no more than
+     * [SustainedToneSynth.MAX_ROOMS] ring. Nothing clicks, nothing grows, and it all ends.
+     */
+    @Test
+    fun `quick taps never click, grow or pile up`() {
+        val amplitude = toneAmplitude(TONE_VOLUME)
+        val synth = synth()
+        val notes = listOf(60, 64, 67, 72, 76, 79, 84, 88, 91, 96)
+        var all = FloatArray(0)
+        repeat(20) { i ->
+            synth.noteOn(NoteMath.midiToFrequency(notes[i % notes.size]), amplitude)
+            all += synth.render(30)
+            synth.noteOff()
+            all += synth.render(20)
+        }
+        assertTrue("peaks at ${all.maxOf { abs(it) }}", all.maxOf { abs(it) } < 1f)
+        val loudest = (0 until all.size - samplesOf(20) step samplesOf(10)).maxOf { all.rms(it, it + samplesOf(20)) }
+        assertTrue("the loudest 20 ms: $loudest", loudest < amplitude / sqrt(2.0) * sqrt(2.0))
+        // A step of a note's own size at this level is some 0.1; a line cut where it stands would be several times that.
+        assertTrue("largest step ${all.largestStep()}", all.largestStep() < 0.3f)
+        synth.render(2500)
+        assertTrue(synth.isSilent)
+    }
+
+    /** At most [SustainedToneSynth.MAX_ROOMS] rooms ring under the held note: the fifth back has faded out 20 ms on. */
+    @Test
+    fun `no more than four rooms ring under a note`() {
+        val synth = synth()
+        var most = 0
+        repeat(20) { i ->
+            synth.noteOn(NoteMath.midiToFrequency(60 + i), QUIET)
+            synth.render(30)
+            most = maxOf(most, synth.sounding)
+            synth.noteOff()
+            synth.render(25) // a room beyond the fourth takes 20 ms to fade out
+            assertTrue("tap $i: ${synth.sounding} rooms", synth.sounding <= SustainedToneSynth.MAX_ROOMS)
+        }
+        assertEquals("the held note and four rooms", SustainedToneSynth.MAX_ROOMS + 1, most)
+        assertEquals("no line was cut where it stood", 0, synth.cuts)
+    }
+
+    /**
+     * A palm across the keys: eight notes in one block over a held note and four rooms. Each takes the voice from the
+     * one before, which fades out with the rooms beyond the fourth, all at once: there is a line for every one, and
+     * none is cut where it stands (the review of 2026-12-01: with eight lines the fourth key cut one).
+     */
+    @Test
+    fun `a palm across the keys cuts nothing where it stands`() {
+        val synth = synth()
+        repeat(5) { i ->
+            synth.noteOn(NoteMath.midiToFrequency(60 + 3 * i), QUIET)
+            synth.render(200)
+        }
+        for (key in 72..79) synth.noteOn(NoteMath.midiToFrequency(key), QUIET)
+        synth.render(5)
+        assertEquals(0, synth.cuts)
+        synth.render(40) // the steals have faded
+        assertEquals(SustainedToneSynth.MAX_ROOMS + 1, synth.sounding)
+        synth.hush() // and a hush under way does not cost the next keys a line either
+        for (key in 60..67) synth.noteOn(NoteMath.midiToFrequency(key), QUIET)
+        synth.render(5)
+        assertEquals(0, synth.cuts)
+    }
+
+    /**
+     * A slur across four files in under a second, then let go. The note let go is the newest sound and ends as any
+     * note does, down its release and in its own room, though its line began before the rooms of the files it left:
+     * rooms are counted from when they began to ring. (The review of 2026-12-01: it was taken for the oldest room and
+     * faded out in 20 ms, in a slurred scale of eighths at 126 or an F4 to G4 alternation.)
+     */
+    @Test
+    fun `a slurred run let go ends down its own release`() {
+        fun downAfterLetGo(play: SustainedToneSynth.() -> Unit): Double {
+            val synth = synth()
+            synth.play()
+            val held = synth.render(300)
+            synth.noteOff()
+            val after = synth.render(60)
+            return 20 * log10(held.rms(samplesOf(150), held.size) / after.rms(samplesOf(25), samplesOf(45)))
+        }
+        val slurred = downAfterLetGo {
+            noteOn(NoteMath.midiToFrequency(60), QUIET)
+            for (next in listOf(64, 67, 70, 72)) { // a file left at each, its room ringing on
+                render(150)
+                glide(NoteMath.midiToFrequency(next), QUIET)
+            }
+        }
+        val alone = downAfterLetGo { noteOn(c2, QUIET) }
+        assertTrue("35 ms on: %.1f dB down after the slur, %.1f alone".format(Locale.ROOT, slurred, alone), slurred <= alone + 3.0)
+    }
+
+    /**
+     * A joined note asked for while the one before is still crossing over (30 ms) waits for that to end: the voice
+     * left never vanishes mid-crossfade, which was a click. Play's shortest step is longer than a crossfade; this
+     * holds it for whatever asks sooner.
+     */
+    @Test
+    fun `a glide that comes while another crosses over does not click`() {
+        val synth = synth().apply { noteOn(NoteMath.midiToFrequency(64), 0.5f) }
+        val held = synth.render(800)
+        synth.glide(NoteMath.midiToFrequency(67), 0.5f)
+        val crossing = synth.render(10) // a third of the way over
+        synth.glide(c2, 0.5f)
+        val after = synth.render(1200)
+        val own = maxOf(held.largestStep(samplesOf(500), held.size), after.largestStep(samplesOf(200), after.size))
+        val joined = held + crossing + after
+        val atGlides = joined.largestStep(held.size - 10, held.size + samplesOf(120))
+        assertTrue("at the glides $atGlides over $own", atGlides <= own)
+        assertEquals("it ends on the note asked for last", 0.0, centsHeard(after, sampleRate, 72, fromMs = 300, untilMs = 1200).average(), 1.5)
+    }
+
+    @Test
+    fun `at another output rate every note is still at its pitch`() {
+        for (midi in listOf(60, 71, 84, 96)) {
+            val synth = SustainedToneSynth(44_100, appFluteSamples)
+            synth.noteOn(NoteMath.midiToFrequency(midi), 0.5f)
+            val cents = centsHeard(synth.renderMs(44_100, 3000), 44_100, midi, fromMs = 600, untilMs = 3000)
+            assertEquals("$midi", 0.0, cents.average(), 1.5)
+        }
     }
 
     @Test
@@ -230,7 +494,7 @@ class SustainedToneSynthTest {
         assertEquals(0.0, cents.average(), 1.5)
     }
 
-    /** Every playback note starts this way: 80 ms into the previous note's 120 ms release. */
+    /** Every playback note starts this way: 80 ms after the note before was let go, over its release and its room. */
     @Test
     fun `no step when a new note starts during the release`() {
         val synth = synth()
@@ -253,14 +517,15 @@ class SustainedToneSynthTest {
         synth.noteOn(g2, 0.5f)
         val b = synth.render(LOOPED_MS)
         synth.noteOff()
-        val c = synth.render(300)
+        val c = synth.render(2500)
         val x = a + b + c
-        // Steeper than both notes' own steepest would be a click: the old note fades for 10 ms, the new one speaks from silence.
+        // Far steeper than the notes' own steepest would be a click. At the takeover the old note dips while the new
+        // one speaks from silence, and the two sound together for a moment: their steps add, to twice one's at most.
         val own = maxOf(a.largestStep(1, a.size), b.largestStep(samplesOf(50), b.size))
         assertTrue("first sample ${x[0]}", abs(x[0]) < 1e-3f)
-        assertTrue("at the takeover ${x.largestStep(a.size - 10, a.size + samplesOf(50))} over $own", x.largestStep(a.size - 10, a.size + samplesOf(50)) <= own)
+        assertTrue("at the takeover ${x.largestStep(a.size - 10, a.size + samplesOf(50))} over $own", x.largestStep(a.size - 10, a.size + samplesOf(50)) <= own * 2)
         assertTrue("at note off ${c.largestStep()} over $own", c.largestStep() <= own)
-        assertTrue(abs(c.last()) < 1e-3f)
+        assertEquals(0f, c.last(), 0f)
     }
 
     // ---- The glide (2026-11-16): a joined note in Play changes pitch with no new attack ----
@@ -273,16 +538,37 @@ class SustainedToneSynthTest {
         synth.glide(g2, 0.5f)
         val after = synth.render(1000)
         val level = before.rms(samplesOf(500), before.size)
-        // No new attack: every 5 ms from the glide on is within 3 dB of the note before (a retrigger fades to nothing first).
+        // No new attack: every 20 ms from the glide on is within 5 dB of the note before (a note taken over dips by 12
+        // first, and a note of this flute moves by 3 to 5 dB by itself).
         for (start in 0 until samplesOf(200) step samplesOf(5)) {
-            val window = after.rms(start, start + samplesOf(5))
-            assertTrue("level held at ${start * 1000 / sampleRate} ms: $window against $level", window > level / sqrt(2.0) && window < level * sqrt(2.0))
+            val window = after.rms(start, start + samplesOf(20))
+            assertTrue("level held at ${start * 1000 / sampleRate} ms: $window against $level", window > level / 1.78 && window < level * 1.78)
         }
         val joined = before + after
         val own = maxOf(before.largestStep(samplesOf(500), before.size), after.largestStep(samplesOf(100), after.size))
         assertTrue("no jump at the glide", joined.largestStep(before.size - 10, before.size + samplesOf(GLIDE_CHECK_MS)) <= own)
         assertEquals(0.0, centsHeard(after, sampleRate, 79, fromMs = 100, untilMs = 1000).average(), 1.5)
         assertFalse(synth.isSilent)
+    }
+
+    /** The room does not change key with a joined note: the room of the file left rings on under the new one. */
+    @Test
+    fun `a glide to another file leaves the room of the note left`() {
+        // How strong c2 stands in the 200 ms from 150 ms after a g2 began.
+        fun c2In(s: FloatArray): Double {
+            val n = samplesOf(200)
+            val from = samplesOf(150)
+            val windowed = DoubleArray(n) { s[from + it] * (0.5 - 0.5 * cos(2 * PI * it / (n - 1))) }
+            return windowed.powerAt(2 * PI * c2 / sampleRate)
+        }
+        val glided = synth().apply {
+            noteOn(c2, QUIET)
+            render(800)
+            glide(g2, QUIET)
+        }.render(400)
+        val fresh = synth().apply { noteOn(g2, QUIET) }
+        fresh.render(1000) // into its loop, where a joined note comes in
+        assertTrue(20 * log10(c2In(glided) / c2In(fresh.render(400))) / 2 >= 10.0)
     }
 
     /** A tie: one sound, the same recording playing on. */
@@ -347,11 +633,14 @@ class SustainedToneSynthTest {
     private companion object {
         const val GLIDE_CHECK_MS = SustainedToneSynth.GLIDE_MS + 20
 
-        /** Past the end of every note's loop (at most 1.53 s into a recording, and a semitone under it 1.62 s): a note's own steepest step is in what it played. */
-        const val LOOPED_MS = 1800
+        /** Past the end of every note's loop (at most 2.13 s into a file, and a semitone under it 2.26 s): a note's own steepest step is in what it played. */
+        const val LOOPED_MS = 2400
 
-        /** The slowest notes, the first octave's, are within 3 dB of their level some 60 ms in. */
-        const val SPEAKS_MS = 70
+        /** The slowest notes, c1 to f1, whose files start in their swell, are within 3 dB of their level some 75 ms in. */
+        const val SPEAKS_MS = 80
+
+        /** A level at which two notes together stay under the limiter's knee, so what one plays can be taken from what both do. */
+        const val QUIET = 0.2f
 
         /** How far under its held level a note's first 15 ms are at the least: a 20 ms rise's are 5 to 9 dB under. */
         const val SOFT_DB = 12.0

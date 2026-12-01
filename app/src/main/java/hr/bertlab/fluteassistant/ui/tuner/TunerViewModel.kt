@@ -130,7 +130,8 @@ class TunerViewModel @Inject constructor(
 
     /**
      * Sounds the chosen note for [REFERENCE_TONE_MS] at [TONE_VOLUME]. Readings pause meanwhile
-     * (the microphone would otherwise measure the speaker) and start afresh when it ends. Only when a tap on the
+     * (the microphone would otherwise measure the speaker), through the note and [REFERENCE_ROOM_MS] more, while its
+     * room rings on, and start afresh after that. Only when a tap on the
      * window plays the note ([TunerUiState.tapPlaysNote]: Tune mode, in silence); otherwise it does nothing.
      */
     fun playTargetNote() {
@@ -146,8 +147,8 @@ class TunerViewModel @Inject constructor(
         clearHearing()
         _state.update { it.copy(isPlayingReference = true, reading = null) }
         playJob = viewModelScope.launch {
-            delay(REFERENCE_TONE_MS.toLong())
-            tonePlayer.stop() // the data has played out; release the track rather than leave it registered as playing
+            // The note lets itself go and its room rings out by itself: nothing is stopped here, a stop would cut the room.
+            delay(REFERENCE_TONE_MS.toLong() + REFERENCE_ROOM_MS)
             readings.reset()
             clearHearing()
             _state.update { it.copy(isPlayingReference = false) }
@@ -286,5 +287,13 @@ class TunerViewModel @Inject constructor(
     companion object {
         /** How long the reference note sounds. */
         const val REFERENCE_TONE_MS = 2000
+
+        /**
+         * How long after the note its room is still loud enough for the microphone to take it for the child: the
+         * slowest rooms of the flute's (E5's, and E4's) are 40 dB under their note 1.4 s after it, the others in 0.8 to
+         * 1.25 s (measured on the files, 2026-12-01), and a tenth of a second more because this is counted from the tap,
+         * while the sound begins when its track has opened and has still to reach the speaker.
+         */
+        const val REFERENCE_ROOM_MS = 1500
     }
 }

@@ -198,7 +198,7 @@ internal inline fun DrawScope.atStaff(scale: Float, room: Float, crossinline blo
 }
 
 /**
- * The staff's ink, the current note's colours and the music font's paint, as the staff's drawing takes them. The
+ * The staff's ink, the current note's colours, the held band's and the music font's paint, as the staff's drawing takes them. The
  * walking animal recomposes the staff on each hop, and the steps that did not change skip because `TuneStaff` remembers
  * one instance of this and hands that same one down until the theme changes (a [Paint] is not a stable type).
  */
@@ -214,6 +214,8 @@ internal data class StaffInk(
      * the yellow ring is drawn in its letter's ([litNote]), every other note in [line].
      */
     val litNotes: List<Color>,
+    /** The band behind a step still growing under its key (`FluteColors.heldBand`: weaker at night since 2026-11-30). */
+    val band: Color,
     /**
      * The music font's paint (`rememberMusicPaint`), made once per screen. A Paint is not a stable type: the steps skip
      * only because `TuneStaff` remembers this ink and hands the same instance down until the theme changes.
@@ -294,7 +296,9 @@ fun TuneStaff(
     // Remembered: a Paint is not a stable type, so the steps skip only while they are handed this same ink (the final
     // review, 2026-11-24: rebuilt on every recomposition, every step redrew on each hop of the walking animal).
     val symbols = rememberMusicPaint()
-    val ink = remember(colors.text, colors.litNote, symbols) { StaffInk(line = colors.text, litNotes = colors.litNote, symbols = symbols) }
+    val ink = remember(colors.text, colors.litNote, colors.heldBand, symbols) {
+        StaffInk(line = colors.text, litNotes = colors.litNote, band = colors.heldBand, symbols = symbols)
+    }
     val measurer = rememberTextMeasurer()
     Box(
         modifier = modifier

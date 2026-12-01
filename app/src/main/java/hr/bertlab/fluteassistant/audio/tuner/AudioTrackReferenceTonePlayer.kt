@@ -3,77 +3,51 @@
 
 package hr.bertlab.fluteassistant.audio.tuner
 
-import android.media.AudioTrack
 import hr.bertlab.fluteassistant.audio.flute.FluteSamples
-import hr.bertlab.fluteassistant.audio.mediaPlaybackAttributes
-import hr.bertlab.fluteassistant.audio.monoFloatFormat
-import hr.bertlab.fluteassistant.audio.nativeOutputSampleRate
+import hr.bertlab.fluteassistant.audio.flute.ToneCommand
+import hr.bertlab.fluteassistant.audio.flute.ToneStream
 import hr.bertlab.fluteassistant.audio.toneAmplitude
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * [ReferenceTonePlayer] on a static-mode [AudioTrack]: the whole tone is rendered up front by
- * [ReferenceToneSynth] in the flute's voice ([FluteSamples], the note read the first time it is played), handed to
- * the track and played once. One track lives at a time; the
- * next [play] or a [stop] releases it. Media attributes route it like the metronome (speaker,
- * wired or Bluetooth headphones).
+ * [ReferenceTonePlayer] in the flute's voice, played as the flute tab's keys are (since 2026-12-01): a note of its
+ * length on a [ToneStream] of its own, which lets itself go when the length is over, so the room it was played in rings
+ * on after it and under the next note, as after a key. Nothing is ever cut where it stands: [stop] is a hush, a tenth
+ * of a second's fade of the note and the rooms. (Until then the whole note was rendered into a static track, which a
+ * stop cut: silent only because the note ended in silence, which a room ringing a second and more does not.)
+ *
+ * Nobody opens or closes it: the first note opens the stream, and it closes itself when it has had nothing to play for
+ * [IDLE_CLOSE_MS]. The flute's notes are read when the player is made, off the caller's thread, so the first note
+ * waits only for its track to open: a caller that counts a note's time from its own call (the tuner's pause) is then
+ * some tens of ms ahead of the sound, no more. Media attributes route it like the metronome (speaker, wired or
+ * Bluetooth headphones).
+ *
+ * Logs under [LogTags.TUNER]: `reference.track_open`, `reference.track_closed` and every failure as `reference.error`.
  */
 @Singleton
-class AudioTrackReferenceTonePlayer @Inject constructor(
-    private val logger: Logger,
-    private val fluteSamples: FluteSamples,
-) : ReferenceTonePlayer {
+class AudioTrackReferenceTonePlayer @Inject constructor(logger: Logger, samples: FluteSamples) : ReferenceTonePlayer {
 
-    private var track: AudioTrack? = null
+    private val stream = ToneStream(
+        logger, samples, LogTags.TUNER, event = "reference", threadName = "NoteAudio", idleCloseMs = IDLE_CLOSE_MS,
+    )
 
-    @Synchronized
-    override fun play(frequencyHz: Double, durationMs: Int, volume: Float) {
-        stop()
-        val sampleRate = nativeOutputSampleRate()
-        val samples = try {
-            ReferenceToneSynth.render(fluteSamples, frequencyHz, sampleRate, durationMs, amplitude = toneAmplitude(volume))
-        } catch (e: IOException) {
-            logger.w(LogTags.TUNER, "reference.error", "reason" to "load_failed", "message" to e.message, error = e)
-            return
-        }
-        val newTrack = try {
-            AudioTrack.Builder()
-                .setAudioAttributes(mediaPlaybackAttributes())
-                .setAudioFormat(monoFloatFormat(sampleRate))
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .setBufferSizeInBytes(samples.size * Float.SIZE_BYTES)
-                .build()
-        } catch (e: RuntimeException) {
-            // UnsupportedOperationException / IllegalArgumentException from the builder.
-            logger.w(LogTags.TUNER, "reference.error", "reason" to "build_failed", "message" to e.message, error = e)
-            return
-        }
-        // A static track reads STATE_NO_STATIC_DATA until it is written, so only "uninitialised" is a failure here.
-        if (newTrack.state == AudioTrack.STATE_UNINITIALIZED) {
-            logger.w(LogTags.TUNER, "reference.error", "reason" to "track_uninitialised", "rate" to sampleRate)
-            newTrack.release()
-            return
-        }
-        val written = newTrack.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-        if (written < samples.size) {
-            logger.w(LogTags.TUNER, "reference.error", "reason" to "write_failed", "code" to written)
-            newTrack.release()
-            return
-        }
-        newTrack.play()
-        track = newTrack
+    init {
+        stream.preload()
     }
 
-    @Synchronized
-    override fun stop() {
-        track?.let { t ->
-            runCatching { t.stop() }
-            t.release()
-        }
-        track = null
+    override fun play(frequencyHz: Double, durationMs: Int, volume: Float) {
+        require(frequencyHz > 0.0) { "frequency must be positive" }
+        if (durationMs <= 0) return
+        stream.send(ToneCommand.On(frequencyHz, toneAmplitude(volume), durationMs))
+    }
+
+    override fun stop() = stream.send(ToneCommand.Hush)
+
+    private companion object {
+        /** Silent this long, the stream closes itself: past the gap between two notes of a game, short of holding the output for nothing. */
+        const val IDLE_CLOSE_MS = 2000
     }
 }

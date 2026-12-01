@@ -83,9 +83,19 @@ drop it at once. Unsteady frames count towards
 `HOLD_FRAMES` like silent ones. `noteLabel` follows the locale's octave convention
 (`bool/note_octaves_helmholtz`: scientific C4 in English, music-school c1 in Croatian).
 `TunerViewModel.playTargetNote` sounds the chosen note for two seconds through
-`ReferenceTonePlayer` (`ReferenceToneSynth` renders it in the flute's voice, the recorded flute of `audio/flute/FluteSamples`
-since 2026-11-28, at its exact pitch, which `ReferenceToneSynthTest` checks with the tuner's own detector; `AudioTrackReferenceTonePlayer` plays
-it) and ignores microphone frames meanwhile; it does nothing unless a tap on the window plays the note
+`ReferenceTonePlayer`, in the flute's voice (`audio/flute/FluteSamples`, since 2026-11-28; the soundfont's flute since
+2026-11-30) at its exact pitch, which `SustainedToneSynthTest` checks with the tuner's own detector ("the tuner's note
+is at its exact pitch"). Since 2026-12-01 `AudioTrackReferenceTonePlayer` plays it as the flute tab plays a key: a note
+of that length on a stream of its own (`audio/flute/ToneStream`, which the first note opens and which closes itself
+two seconds after it falls silent), so the note ends as a flute's does and its room rings on for a second and more.
+Nothing stops it at its end (a stop there would cut the room); `stop()` is a hush, a tenth of a second's fade, for
+the tab left. The tuner ignores microphone frames through the note and `REFERENCE_ROOM_MS` (1500) more: the slowest
+rooms (E5's and E4's) are 40 dB under their note 1.4 s after it (the others in 0.8 to 1.25 s), a tenth more for the
+track to open and the sound to reach the speaker, and until then the microphone would take the speaker's room for
+the child, in tune on the very note asked for. So `isPlayingReference` holds for 3.5 s from the tap (2 s until
+2026-12-01): the line says "🔊 Listen" and a tap on the window is refused for that long. If the gauge feels slow to
+come back, that is the figure; shorter, and it reads the room now and then. Its log: `reference.track_open`, `reference.track_closed` and
+`reference.error` (reasons `load_failed`, `track_uninitialised`, `write_failed`, `exception`). It does nothing unless a tap on the window plays the note
 (`TunerUiState.tapPlaysNote`: Tune mode, in silence). `FluteFingerings.keysFor(midi)` is the C-foot
 Boehm chart (Woodwind Fingering Guide basic fingerings, checked again on 2026-11-17; every note from MIDI 60 to
 96 has one since then, B♭6 and B6 with a trill key; B♭ stays "one and one") that `FingeringDiagram` draws
@@ -147,8 +157,10 @@ Log events (tag `FA.Tuner`): `mic.open` (source, rate, buffer), `mic.close`, `tu
 `ListenRules.SUMMARY_FRAMES` frames (counts per decision, `faint` among them since 2026-11-10 and always 0 here, as only the flute's tracker decides it; pMin/pMax/pMean against `gate`,
 levelMean, reading, target, mode, hearing), `tuner.reading` when the shown note changes,
 `tuner.hearing` (hearing, levelMean) when it changes, `tuner.target`, `tuner.mode`,
-`tuner.reference`, `tuner.error`, `reference.error` (reason `build_failed`, `track_uninitialised`, `write_failed`, or
-`load_failed` when the flute's recorded note cannot be read, since 2026-11-28), `tuner.guide` (action `open`, `page` or `close`; `page`,
+`tuner.reference`, `tuner.error`, `reference.track_open` (rate, block and buffer frames) and `reference.track_closed`
+(underruns) since 2026-12-01, when the note began to play on a stream, `reference.error` (reason `track_uninitialised`,
+`write_failed`, `exception`, which took `build_failed`'s place then, or
+`load_failed` when the flute's notes cannot be read, since 2026-11-28), `tuner.guide` (action `open`, `page` or `close`; `page`,
 the card's index; `via` `line` on open, the line being its one way in since 2026-11-18, and `ok`, `close`, `back`
 or `fingers` on close: a flute tapped on the Fingers tab, `TunerViewModel.tune`).
 

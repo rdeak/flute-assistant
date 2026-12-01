@@ -3,11 +3,21 @@
 
 package hr.bertlab.fluteassistant.audio.tuner
 
-/** Plays one steady reference note through the speaker so the child can hear what to aim for. */
+/**
+ * Plays a note of a known length in the flute's voice, so the child can hear what to aim for: the tuner's note and the
+ * notes game's. A note ends as the flute's do, its room ringing on for a second and more after its length is over.
+ */
 interface ReferenceTonePlayer {
-    /** Starts a [durationMs] long tone at [frequencyHz]; [volume] is 0..1. Replaces any tone still playing. */
+    /**
+     * Starts a [durationMs] long note at [frequencyHz]; [volume] is 0..1. It takes over from a note still sounding,
+     * and plays over the room of one that has ended. Nothing need be called when it is over.
+     */
     fun play(frequencyHz: Double, durationMs: Int, volume: Float)
 
-    /** Silences the tone early; safe to call when nothing is playing. */
+    /**
+     * Quiet at once: the note and the rooms that ring fade to nothing in a tenth of a second. For where silence is
+     * wanted (a microphone is about to listen, the screen is left, the sound is switched off), not for a note's own
+     * end. Safe to call when nothing is playing.
+     */
     fun stop()
 }

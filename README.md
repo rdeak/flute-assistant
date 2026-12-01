@@ -120,22 +120,29 @@ screen shows nothing. The gate stays at 0.85 until a capture from a phone confir
 
 ## Flute sound
 
-Every note the app plays is a real flute: Ixox Flute by Xavier Hosxe (CC BY 4.0, credited in `NOTICE` and
-in the app's credits), a flute sampled to be played as an instrument, each note tongued as a flutist starts
-it. It was recorded every third semitone from c1 to a3; `tools/FluteSamples.java` cuts the twelve recordings
-into `app/src/main/assets/flute`, for each pitch the loudest one that holds steady, and a note between two
-plays from the nearest, a semitone up or down. A note starts on the flutist's own breath and tongue and
-then goes round a half-second loop, crossfaded at the join, for as long as a key is held. The flutist's
-pitch (up to 26 cents sharp) is measured to a hundredth of a cent and corrected as the note plays, so the
-tuner reads every note at 0 cents. `FluteSamples` reads the notes and `SustainedToneSynth` plays them: 120 ms release, a 10 ms
-fade when a key is retriggered, and a 30 ms crossfade into a joined note. The tuner's note and the
-notes game's notes use the same voice. A key press, a release or a takeover by the next key never clicks. `AudioTrackFluteTonePlayer`
-streams from an `URGENT_AUDIO` thread like the metronome, writing silence while nothing is held and
-every block in full.
+Every note the app plays is the flute of a soundfont, MuseScore General (MIT, credited in `NOTICE` and in the
+app's credits), as FluidSynth plays it, with the room FluidSynth's reverb puts it in: the flute a child picked
+by ear over the app's earlier voices. The app has no FluidSynth in it. `tools/FluteSamples.java` runs
+FluidSynth once on the laptop for thirteen notes, enough that every note of the flute is at most a semitone
+from a file made from the soundfont's own recording of it (nine recordings: one file each, two for one that
+serves four notes, four for the top one, which serves an octave), and cuts each into a start, a loop to hold
+and the room's tail, in `app/src/main/assets/flute`; a note plays from the file that names it. The pitch is measured with the tuner's own detector
+and corrected as the note plays, so the tuner reads every note at 0 cents.
 
-On close, the thread lets a sounding note release and plays out the buffer before it gives the track
-back. A new `open()` meanwhile starts its own track, so after a rotation the first key press does
-not wait for the old one. The render loop is plain Kotlin so this close path is unit-tested.
+`FluteSamples` reads the files and `SustainedToneSynth` plays them. A note goes round its loop for as long
+as a key is held. Let go, it ends down the soundfont's own release while its room comes in and rings on for
+a second and more, under the next notes too (four rooms at the most). A key pressed over a held key dips the
+old note quickly, and a joined note crosses over in 30 ms with no new start. Where the app must be quiet at
+once (the microphone is about to listen, the tab is left) everything fades in 120 ms. The tuner's note and
+the notes game's notes are the same voice, played the same way. A press, a release or a takeover never
+clicks. `ToneStream` writes from an `URGENT_AUDIO` thread like the metronome, silence while nothing sounds
+and every block in full.
+
+On close, the thread hushes what sounds and plays out the buffer before it gives the track back. A new
+`open()` meanwhile starts its own track, so after a rotation the first key press does not wait for the old
+one. The render loop is plain Kotlin, and the stream takes its output as an interface, so the close path
+and the stream that closes itself when idle are unit-tested. `FluidSynthGoldenTest` holds the app's playing
+of every note to figures taken from FluidSynth's own.
 
 ## Testing
 

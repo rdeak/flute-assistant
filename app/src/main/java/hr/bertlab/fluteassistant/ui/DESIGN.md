@@ -135,8 +135,9 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
 - The credits (`ui/common/Credits.kt`, the user's call on 2026-11-05): a long press on the app icon
   (`CreditsLogo`, in the top bar or at the top of the rail) opens a `Dialog` with the version, the
   website's address (`credits_website_url`, flute-assistant.bertlab.hr), the copyright, the
-  Android robot's line and, since 2026-11-30, the flute's (`credits_flute_sound`: its sound is Ixox Flute by Xavier
-  Hosxe, CC BY 4.0, the user's "add credit line"; a line of words like the robot's, no link), and no repository address (the user's call: users do not need it). On
+  Android robot's line and, since 2026-11-30, the flute's (`credits_flute_sound`, the user's "add credit line", first
+  for Ixox Flute, CC BY 4.0, and since the voice became a soundfont's flute the same day for MuseScore General and its
+  makers, Frank Wen, Michael Cowgill and S. Christian Collins, MIT; a line of words like the robot's, no link), and no repository address (the user's call: users do not need it). On
   2026-11-11 the user dropped the privacy policy's address and the whole licence part (the GPL line
   and its address): the website's footer leads to the policy. Play asks to find the policy inside
   the app; the user chose the website's address over it, so if a Play review flags the policy,
@@ -144,7 +145,7 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   down the same day as more load than it is worth. Nothing on screen shows it can, and a tap does
   nothing, so the main screens stay as sparse as ever; a screen reader is offered the long press as
   an action. On 2026-11-28 the user weighed a tap and kept the long press: a tap would put the Tune
-  library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the flute's CC BY line is its licence's condition (Ixox Flute, 4.0), the robot's CC BY line
+  library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the flute's line names the makers of its sound (their MIT notice itself is in the app as `assets/flute/LICENSE.txt`), the robot's CC BY line
   must be shown, and it is the only place the app names the website. The address was plain text, never a link, until
   2026-11-28, when the user asked: "make web page clickable to open in browser". Now it is underlined in the text
   colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`, `/` or `/hr/`) the

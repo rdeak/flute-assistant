@@ -63,6 +63,24 @@ class ThemeContrastTest {
     }
 
     @Test
+    fun `a note held under its key reads on the held step's band in both themes`() {
+        // The band is weaker at night (the user's "ok", the evening of 2026-11-30): every letter about 3 to 1 on it
+        // (3.03 at worst; 2.0 at the day's strength). A hundredth of slack, as above.
+        for (theme in themes) {
+            val band = theme.colors.heldBand.compositeOver(theme.colors.card)
+            theme.colors.litNote.forEachIndexed { letter, colour ->
+                assertContrast("${theme.name} letter $letter on the held band", contrast(colour, band), 2.99f)
+            }
+        }
+    }
+
+    @Test
+    fun `the held band is the sun at the strengths the user picked`() {
+        assertEquals(Sun.copy(alpha = 0.35f), LightFluteColors.heldBand)
+        assertEquals(Sun.copy(alpha = 0.2f), DarkFluteColors.heldBand)
+    }
+
+    @Test
     fun `the error line can be read on the card and on the page in both themes`() {
         for (theme in themes) {
             val error = theme.colors.toColorScheme(theme.dark).error

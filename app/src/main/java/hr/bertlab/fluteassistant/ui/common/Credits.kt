@@ -154,7 +154,8 @@ internal fun creditsWords(installed: String) = CreditsWords(
  * From the top: the logo, the name and the version; the two buttons; the small print, quiet in the muted colour (the
  * website's address, who holds the copyright, the Android robot's attribution line: the icon modifies Google's
  * robot, which its brand guidelines allow with this line, CC BY 3.0, and since 2026-11-30 the flute's: its sound is
- * Ixox Flute by Xavier Hosxe, CC BY 4.0, which asks for the maker's name, the licence and that it was changed); then OK. No privacy line and no licence (the
+ * the flute of the soundfont MuseScore General, MIT, whose makers the line names; the licence's own text is not on a
+ * screen but in the app, `assets/flute/LICENSE.txt`); then OK. No privacy line and no licence (the
  * user's call on 2026-11-11): the website's footer leads to the policy. The address is a link since 2026-11-28 (the
  * user's ask; plain text before): a tap hands the home page in the app's language to [onWebsite]. Tune library, since
  * stage 2, opens the website's tunes page ([onLibrary], the page in the app's language). These two and the microphone

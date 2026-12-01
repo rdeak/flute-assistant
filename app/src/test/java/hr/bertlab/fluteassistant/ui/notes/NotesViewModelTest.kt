@@ -131,7 +131,7 @@ class NotesViewModelTest {
         advanceTimeBy(NotesViewModel.FEEDBACK_MS + 1L)
         assertFalse(vm.state.value.solved)
         assertTrue(vm.state.value.wrongTaps.isEmpty())
-        assertEquals(1, tonePlayer.stopCount)
+        assertEquals("the note lets itself go and its room rings on: nothing is stopped", 0, tonePlayer.stopCount)
         assertNotEquals(asked, vm.current)
         assertTrue(vm.current in StaffNotes.DEFAULT_PRACTICE)
     }
@@ -714,7 +714,7 @@ class NotesViewModelTest {
         advanceTimeBy(2)
         assertFalse(vm.state.value.phrasePlaying)
         assertEquals(tonesOf(phrase), tonePlayer.played)
-        assertEquals(1, tonePlayer.stopCount)
+        assertEquals("the last note's room rings on", 0, tonePlayer.stopCount)
     }
 
     @Test
@@ -743,7 +743,7 @@ class NotesViewModelTest {
         advanceTimeBy(vm.playbackMillis + 1)
         assertEquals(tonesOf(phrase + phrase), tonePlayer.played)
         assertFalse(vm.state.value.phrasePlaying)
-        assertEquals(2, tonePlayer.stopCount)
+        assertEquals(0, tonePlayer.stopCount)
     }
 
     @Test
@@ -826,7 +826,7 @@ class NotesViewModelTest {
         assertEquals(first.phraseId + 1, vm.state.value.phraseId)
         assertFalse(vm.state.value.phrasePlaying)
         assertFalse(vm.state.value.solved)
-        assertEquals(1, tonePlayer.stopCount)
+        assertEquals(0, tonePlayer.stopCount)
     }
 
     @Test
@@ -929,7 +929,7 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun `a placed note is released after its length without locking the staff`() = runTest(dispatcher) {
+    fun `a placed note sounds its length and rings on, and the staff is never locked`() = runTest(dispatcher) {
         val vm = hearing()
         answerPhrase(vm) // the next phrase has three notes
         val phrase = vm.state.value.phrase
@@ -950,14 +950,12 @@ class NotesViewModelTest {
         assertFalse(vm.state.value.phrasePlaying)
         assertEquals(stops, tonePlayer.stopCount)
 
-        advanceTimeBy(NotesViewModel.NOTE_MS - 1L)
+        advanceTimeBy(NotesViewModel.NOTE_MS + 1L) // the note has let itself go: its room rings on
         assertEquals(stops, tonePlayer.stopCount)
-        advanceTimeBy(2)
-        assertEquals(stops + 1, tonePlayer.stopCount)
     }
 
     @Test
-    fun `a placed note's release does not cut the phrase that follows it`() = runTest(dispatcher) {
+    fun `nothing cuts the phrase that follows a placed note, nor its last note's room`() = runTest(dispatcher) {
         val vm = hearing()
         answerPhrase(vm)
         val phrase = vm.state.value.phrase
@@ -966,13 +964,46 @@ class NotesViewModelTest {
         vm.onNoteTapped(vm.current) // the last note, soon after: the phrase plays
         val stops = tonePlayer.stopCount
 
-        advanceTimeBy(NotesViewModel.NOTE_MS + 50L) // where the placed note's release would have fallen
+        advanceTimeBy(NotesViewModel.NOTE_MS + 50L) // past the placed note's own end
         assertEquals(stops, tonePlayer.stopCount)
         assertTrue(vm.state.value.phrasePlaying)
 
         advanceTimeBy(vm.playbackMillis)
-        assertEquals(stops + 1, tonePlayer.stopCount)
+        assertEquals(stops, tonePlayer.stopCount)
         assertFalse(vm.state.value.phrasePlaying)
+    }
+
+    /** A note's room rings a second and more past its end: wherever silence is wanted, it is hushed with the note. */
+    @Test
+    fun `a game switch hushes the room of a note that has ended`() = runTest(dispatcher) {
+        val vm = viewModel()
+        answerRight(vm) // Find's note is over, its room rings
+        assertEquals(0, tonePlayer.stopCount)
+        vm.setGame(NotesGame.HEAR)
+        assertEquals(1, tonePlayer.stopCount)
+        vm.setGame(NotesGame.FIND) // nothing of this game's sounds now: the shared player is left alone
+        assertEquals(1, tonePlayer.stopCount)
+    }
+
+    @Test
+    fun `Hold's balloon comes up in silence`() = runTest(dispatcher) {
+        val vm = hearing()
+        vm.onPhraseShown()
+        advanceTimeBy(vm.shownMillis + 1) // the phrase is over, its last note's room rings
+        assertEquals(0, tonePlayer.stopCount)
+        vm.setGame(NotesGame.HOLD) // its microphone must not hear the room
+        assertEquals(1, tonePlayer.stopCount)
+    }
+
+    @Test
+    fun `the sound switched off hushes the room of a found note`() = runTest(dispatcher) {
+        val vm = viewModel()
+        answerRight(vm)
+        vm.toggleSound()
+        assertEquals(1, tonePlayer.stopCount)
+        vm.toggleSound()
+        vm.toggleSound() // nothing has sounded since
+        assertEquals(1, tonePlayer.stopCount)
     }
 
     @Test
@@ -1041,7 +1072,7 @@ class NotesViewModelTest {
         assertFalse(vm.state.value.phrasePlaying)
         assertNull(vm.state.value.sounding)
         assertEquals(vm.shownMillis, testScheduler.currentTime - started)
-        assertEquals(1, tonePlayer.stopCount)
+        assertEquals(0, tonePlayer.stopCount)
     }
 
     @Test
@@ -1362,10 +1393,8 @@ class NotesViewModelTest {
         assertEquals(tonesOf(phrase.subList(1, 3)), tonePlayer.played.drop(heard)) // both NOTE_MS long
         assertEquals(stops, tonePlayer.stopCount)
 
-        advanceTimeBy(NotesViewModel.NOTE_MS - 1L) // past where the first note's release would have fallen (800 ms in)
+        advanceTimeBy(NotesViewModel.NOTE_MS + 1L) // both notes are over, their rooms ring on
         assertEquals(stops, tonePlayer.stopCount)
-        advanceTimeBy(2) // the second note's own release, NOTE_MS after its tap
-        assertEquals(stops + 1, tonePlayer.stopCount)
     }
 
     // ---- Hold (2026-11-28): the microphone, the tick, the saving and the log ----

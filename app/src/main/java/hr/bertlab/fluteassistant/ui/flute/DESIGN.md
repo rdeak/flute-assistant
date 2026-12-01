@@ -199,7 +199,7 @@ has its head, stem, flag, dot, own sign and ties in 28 November's shade of its l
 the pill's own yellow E cannot be read on white), the colour going with the ring; its beam, which its neighbours share,
 stays ink, and a current rest or breath is ink in its ring. Do not colour any other note, change these shades or add a
 switch for it without the user's word. A breath is the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
-band across its room, and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
+band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and, since the evening of 2026-11-30, 0.2 at night, the user's "ok" to the app's pictures of both, so the current note's shade reads about 3 to 1 on it where it read 2), and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
 head beside it; it grows in place because the held step's length in `tune` is updated as it
 grows. Text on the staff (the time signature, the emoji) is measured at a fixed dp size, so it
 stays in the staff at any font scale. The staff with its names is `TuneStaffHeight` (241 dp, the staff 175) at every tune, so
@@ -215,58 +215,97 @@ stands where Play was; under it the keys keep their least height and the tab scr
 (the emulator's Medium Phone leaves 709), was laid out as a phone too short: the blocks at their least
 gaps, the spare height under the Play row and Stop 100 dp over Play's place. Where the
 drawing differs from the canvas: `.superpowers/design/flute-assistant-screens/README.md`. Sound:
-a real flute since 2026-11-28 (a child heard h1 as wrong in the old voice, a sine with a soft second and third
-harmonic, `FluteTimbre`; its pitch was right, and the user asked for flute tones wherever a note plays), and since
-2026-11-30 Ixox Flute by Xavier Hosxe (CC BY 4.0, credited in `NOTICE` and in the app's credits; the user: "let's add
-Ixox flute and add credit line, I don't like current tones"): a flute sampled to be played as an instrument, each note
-tongued as a flutist starts it, recorded every third semitone from c1 to a3 at three loudnesses. `FluteSamples`
-(`audio/flute/`) plays a note from its own recording or the nearest one (a semitone up or down, three for the notes
-over a3), and `tools/FluteSamples.java` cuts the twelve recordings into `assets/flute` (16-bit 44.1 kHz WAVs, 1.0 MB,
-and `notes.txt`: the pitch the flutist played, measured to a hundredth of a cent over the held note, a gain to the
-loudness of a sine peaking at 1, and the loop). The pitch is never corrected in the files: `SampleVoice` reads a
-recording at the rate that lands it on the pitch asked for at the output's rate, with a four-point Hermite
-interpolation, so the recording is resampled once; the tuner reads every note within 1.4 cents on average and 7.8 in
-any one window (`SustainedToneSynthTest`, `ReferenceToneSynthTest`: 1.5 and 8, under the tuner's "Perfect"). For each
-pitch the tool takes the loudest recording that holds steady, since the voice is the tuner's note too and the loud
-notes are played hard: of the twelve loud ones four do not hold (f♯2 breaks to its octave after a second; a2, c3 and
-f♯3 wobble by 9 to 15 cents or 6 to 13 dB), and for those it takes the medium one (8 loud, 4 medium, the soft layer
-unused). A note starts 15 ms before its tone is 12 dB under its level, on the flutist's own breath and tongue, and is
-within 3 dB of its level in 30 to 66 ms (`every note speaks at once`, 70; c1's, e♭1's and a3's recordings swell for
-longer and start later in their swell, over a 30 ms fade), never like a struck note (`no note starts like a struck
-one`) and on a breath (`the notes start on a breath`). A tongued accent taller than the app has room for at its level
-(1.85 times a sine as loud, just under the limiter's knee) is brought down smoothly before the loop, 2 dB at the most
-(f♯1's). How it came to this: the Iowa flute (2026-11-28 to 30: a recording a note, soft and not tongued) began every
-note as a slow "hoo", the first octave still 3 dB under its level after 100 ms, "not crisp" to the user; cut to start
-at once, behind a 20 ms rise, a quick tap sounded "as piano" to him; behind a 45 ms rise and on the flutist's breath
-it was "closer, but it still does not sound as flute"; a flutist's real short notes (VSCO 2 CE's staccatos) "sound
-like flute"; and of Ixox Flute's notes, heard beside those, he said the words above, wanting tones like a flutist's in
-a video he named (hers has vibrato; this voice, the tuner's note, has none). Listening files:
-`.superpowers/listen/flute-crisp-2026-11-28/` (13 the Iowa voice, 14 this one). Not built: a quick tap playing a real
-staccato whole (Ixox's `det` recordings cover the range). Turned down by measurement, do not try again without a new
-reason: Iowa's ff set (d2 to e2 crack to the upper octave) and its vibrato sets (the voice is the tuner's note too),
-VSCO 2 CE as the voice (CC0: 12 pitches, sustains as slow as Iowa's, low notes noisy), Philharmonia's samples (not to
-be made available as samples or a sampler instrument), Ixox's loud layer throughout (the four above) and MIDI (a list
-of notes, not a sound: Android has no public synth to send a key press to, and a soundfont is recordings again). The
-level is the app's own and no voice changed it (a held note at -9.4 dBFS; the user asked whether the app would be as
-quiet as the listening files, which play at that level). The note then goes round a loop of 0.45 to 0.65 s whose last 50 ms are crossfaded
-into the 50 ms before it, so a key sounds for as long as it is held and the jump back is never a step the note does
-not make by itself. `SustainedToneSynth` plays it: a release (120 ms) and a retrigger fade (10 ms), so a note on, a
-note off or a takeover never clicks, and a glide (a joined note) plays the same recording on at the new pitch (a tie)
-or brings the next note in from its loop over 30 ms, equal-power, while the old one goes; what it renders goes
-through the metronome's limiter (`audio/SoftLimiter.kt`, since the review of 2026-11-30: a glide's two notes sound
-together and their peaks may meet, D4 to E4 at 1.04 of full scale at the app's volume, which the output cut flat; a
-held note stays under the limiter's knee, 0.9, and is as recorded) (`ReferenceToneSynth`, the
-tuner's note and the notes game's, renders through the same synth); `AudioTrackFluteTonePlayer` (`FluteTonePlayer`; it reads every note before its track opens, and logs
-`tone.error reason=load_failed` when the notes cannot be read) streams it from an URGENT_AUDIO
-thread like the metronome (float PCM, low latency, media attributes, no audio focus), writing
-silence while nothing is held and every block written in full (`writeFully` in `audio/WriteFully.kt`,
-which the metronome's loop uses too, retried through
-a route rebuild so a sustained tone never skips samples); on `close()` the thread
-(`ToneRenderLoop`, the loop body kept pure Kotlin so the close path is unit-tested) lets a
-sounding note release and plays the track buffer out before it gives the track back, never
+the flute a child picked by ear (since 2026-11-30, built to 2026-12-01): FluidSynth's playing of the flute of a
+soundfont, MuseScore General (MIT; credited in `NOTICE` and in the app's credits, its notice in the app as
+`assets/flute/LICENSE.txt`), with the room FluidSynth's reverb puts it in. How it came to this: the first voice was a
+sine with a soft second and third harmonic (`FluteTimbre`, to 2.0.2). A child heard h1 as wrong in it (its pitch was
+right) and the user asked for flute tones wherever a note plays, so from 2026-11-28 the voice was a recorded flute,
+the University of Iowa's and then Ixox Flute (2026-11-30), each cut and tuned by measure through a dozen listening
+files, and each short of a flute to the ear: on 2026-11-30 the user: "child confirmed play sounds are horrible,
+version 2.0.2 tones were way better than all these attempts". He proposed a soundfont played by FluidSynth. Of one
+pair of files, Twinkle in 2.0.2's tone (A) and in the soundfont's flute (B), the child chose B ("go with B child likes
+it"), heard it over the whole range in Ode to Joy ("she likes ode-B"), and at the gate before the rest was built heard
+the app's own playing of both tunes beside FluidSynth's ("she says it's the same flute"). What to keep from it: the
+voice is judged by the child's ear, on one pair of files, never by a measure (every voice a measure picked lost), and
+a change to the files or the player is held to FluidSynth's own playing (`FluidSynthGoldenTest`) so it cannot drift
+from what she picked without a test saying so. Design and reasons in full:
+`docs/superpowers/specs/2026-11-30-flute-soundfont-voice-design.md` (local); the listening files:
+`.superpowers/listen/flute-soundfont-2026-11-30/` (`-B` FluidSynth's, `-app` the app's).
+
+The app has no FluidSynth in it (the user's "option 1"). `tools/FluteSamples.java` runs FluidSynth 2.6.3 once, on the
+laptop, over the pinned soundfont (its SHA-256 is checked; 40 MB, never committed) with every setting that shapes the
+sound given: thirteen notes (61, 64, 67, 70, 72, 74, 77, 80, 83, 86, 89, 92, 95): a file for each of the soundfont's nine
+recordings, two for the one that serves C5 to E♭5 and four for the top one, which serves C♯6 to C7, so that no note
+is more than a semitone from its file; each rendered with the reverb and without it, at 48 kHz, velocity 100, summed to mono. `notes.txt`
+names the notes each file plays (a semitone up or down at the most), and a note plays from the file that names it,
+never from the nearest, which may be of another recording (`FluteSamples.note`; a note no file names is an
+`IOException`). The tool cuts each render into three parts, in one WAV (16-bit; 4.2 MB in all):
+
+- The start, from 15 ms before the tone. The files of C♯4 and E4 (C4 to F4) take 190 ms and more to come up, and a
+  quick tap is a sixteenth, 125 ms: they start later in their swell, over a 30 ms fade, so every note is within 3 dB
+  of its level in 80 ms (`every note speaks at once`). The child heard this at the gate and found no difference.
+- The held loop, 0.4 to 1.5 s, the earliest whose ends match as well as the best does and whose pitch is the note's,
+  its last 50 ms crossfaded into the 50 ms before it.
+- The room's tail: the room alone after the key is let go (the render with the reverb less the one without), to its
+  last moment 50 dB under the note, 1.3 to 1.9 s. It holds none of the note itself.
+
+The pitch is what the tuner hears: the tool measures with a step-for-step copy of `YinPitchDetector.forFlute` and
+writes the mean, and it takes the slow drift out of each render first (the soundfont's D5 recording sits 10 cents
+lower from its second second on; the 5 Hz waver, which is the flute's, stays, up to 16.5 cents in one of the tuner's
+windows, where the tests allow 18). `SampleVoice` reads a file at the rate that lands it on the pitch asked for at the output's rate, with a
+four-point Hermite interpolation, so a file is resampled once and never corrected: the tuner reads every note within
+1.5 cents on average (`assertEveryNoteInTune`; worst 1.24). `notes.txt` also holds the gain to the loudness of a sine,
+the release's rate (measured on the render without the reverb, about 200 dB a second), the tail's gain, and how loud
+each note's room is against its file's (FluidSynth's reverb answers each note differently: E5's room is 8 dB over
+F5's, from whose file it plays). The level is the app's own, and no voice changed it: a held note at -9.4 dBFS, every
+note as loud as the next.
+
+`SustainedToneSynth` plays it as FluidSynth does. A note goes round its loop while its key is held. Let go, it plays on
+down the soundfont's own release while its room comes in (by one less the release, so the room neither doubles nor
+dips), as loud as the note has lately been (its power over some 150 ms, up to twice the held level: a quick tap leaves
+a quiet room, a note let go in its first, louder half second a fuller one), and the room rings out by itself. Two
+copies of a note are never crossfaded into one another (the first draft did, and where they met out of step the level
+fell by 9 dB). A new note starts at once over the rooms that ring, four at the most, the one that has rung longest beyond that
+fading in 20 ms (rooms are counted from when they began to ring: the note at the end of a slur, whose line is older
+than the rooms of the files it left, is the newest of them, where the review of 2026-12-01 found it faded out first;
+and there are sixteen lines, so a line that is fading is never cut where it stands for a key, a palm across every key
+included). A key pressed over a held key lets the held note go with its first 12 dB taken in 15 ms: the short dip that
+tells it from a join ("Legato"), which the soundfont's own release would not make. A glide (a joined note) plays the
+same file on at the new pitch, or brings the next file in from its loop over 30 ms, equal-power, while the old one
+goes, and the room of the file left rings on; a glide asked for while one still crosses over waits for it to end, so
+the file going is never dropped mid-crossfade (Play's shortest step is longer than that; the same review). `hush()` fades everything that sounds in 120 ms (`HUSH_MS`), for where
+the app must be quiet at once: Listen to me's start (`FluteTonePlayer.hush()`: the microphone must not take a room
+for the child) and the player closing; a note's own end never hushes. A note may be given its length
+(`noteOn(…, lengthMs)`): it then lets itself go, to the sample as a key let go would, which is how the tuner's note
+and the notes game's are played. What it renders goes through the metronome's limiter (`audio/SoftLimiter.kt`): a held
+note stays under its knee, 0.9, and is as its file has it; a note over rooms and a glide's two notes never pass full
+scale. Pure Kotlin, nothing allocated while it renders.
+
+`ToneStream` puts it on an output: an URGENT_AUDIO thread like the metronome's (float PCM, low latency, media
+attributes, no audio focus) reads every file before its track opens, takes what is asked of the voice from a
+lock-free queue before each block (`ToneCommand`), writes silence while nothing sounds and every block in full
+(`writeFully` in `audio/WriteFully.kt`, which the metronome's loop uses too, retried through a route rebuild so a
+sustained tone never skips samples). `AudioTrackFluteTonePlayer` (`FluteTonePlayer`) keeps one open while the tab
+shows; `AudioTrackReferenceTonePlayer` (the tuner's note and the notes game's) has one that the first note opens and
+that closes itself when it has had nothing to play for two seconds; it reads the files when it is made, off the
+caller's thread (`ToneStream.preload`), so its first note waits only for its track. It logs `tone.track_open`, `tone.track_closed`
+and `tone.error` (`reason=load_failed` when the notes cannot be read), the other stream the same under `reference.`.
+On `close()` the thread (`ToneRenderLoop`, the loop body kept pure Kotlin so the close path is unit-tested) hushes
+what sounds and plays the track buffer out before it gives the track back, never
 touches the command queue once retired (when the child leaves the tab and comes straight back the
 successor thread is already serving the keys), and a new `open()` meanwhile starts its own track at
 once, so two tracks overlap for the fade rather than the first press after coming back waiting for it.
+
+Turned down, do not try again without a new reason. By the child's ear: every recorded flute cut by measure (Iowa's
+soft set, a slow "hoo"; Ixox Flute, tongued, "horrible" in a tune). By measurement or licence: Iowa's ff set (d2 to e2
+crack to the upper octave) and its vibrato sets, VSCO 2 CE (12 pitches, slow sustains, noisy low notes), Philharmonia's
+samples (not to be made available as samples). FluidSynth inside the app: the packaged library (`fluidsynth-kmp`
+1.1.1: no pitch bend or controllers, so no ⌒ join; an output of its own; 9.4 MB of native code a phone; one library
+not 16 KB aligned, which Play requires; nothing for the JVM tests) and a build of our own with the NDK (native code in
+the build, 5 to 9 MB). Making the room in the app (FluidSynth's reverb is some 300 lines to port and would have to be
+proven the same; the room cut from FluidSynth's own render cannot differ from it). A file for every note (10 MB, for a
+semitone a soundfont shifts itself).
+
 Turning the phone no longer closes the player: the Activity is not re-created (`configChanges`, see
 "Sideways" below), so only leaving the tab, Home and what still re-creates the Activity do (the language change, and
 a dark mode, text size or display size change in the phone's settings). `FluteViewModel` (Activity-scoped; specs:
@@ -1037,15 +1076,16 @@ is held, as a tap on a step, since the review of 2026-11-24, `TuneWriter.unselec
 the choice under the held key, and the staff scrolled to that step and then to the end), and a tapped note
 sounds ("when user tap on note it should play that note also": for its written length at the knob's speed, as Play
 would play it; a rest is silence; `soundStep`). A note key takes the voice from a tapped note with no note off, and the
-rest key, the breath key, the sponge, Play, Listen to me and leaving the stage silence it first, so its end never cuts
-what sounds next and the microphone never hears it (`hushTap`; on the listening path this is one call before the run
-starts, nothing in the run; the breath key and the sponge since the review of 2026-11-24: a note taken out of the tune
+rest key, the breath key, the sponge, Play, Listen to me and leaving the stage let it go first, so its end never cuts
+what sounds next (`hushTap`; on the listening path this is one call before the run
+starts, nothing in the run, and since 2026-11-30, when a note let go began to ring its room on, `startListening`
+hushes the voice after it, so the microphone hears neither the note nor its room; the breath key and the sponge since the review of 2026-11-24: a note taken out of the tune
 sounded on, a whole note at the knob's slowest for six seconds). A tap while a key is held sounds nothing. Tests: `TuneWriterTest`, `FluteUiStateTest`, `FluteViewModelTest`,
 `FluteScreenTest`.
 
 Log events (tag `FA.Flute`): `tone.track_open` (rate, block and
 buffer frames) / `tone.track_closed` (underruns) / `tone.error` (reason; `load_failed` since 2026-11-28, when the
-recorded flute's notes cannot be read), `flute.note` (midi, heldMs,
+flute's notes cannot be read), `flute.note` (midi, heldMs,
 length, added: false at the cap, joined: joined to the note before, since 2026-11-16; replaced: it took the place of the
 step chosen on the staff, since 2026-11-24; per note ended), `flute.select` (index: the step chosen on the staff, `none`
 when it is let go; reason: tap; key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the

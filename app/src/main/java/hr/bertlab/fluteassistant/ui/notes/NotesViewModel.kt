@@ -76,11 +76,7 @@ class NotesViewModel internal constructor(
         recorder: HoldRecorder,
     ) : this(settings, tonePlayer, clock, logger, engine, player, recorder, Random.Default)
 
-    /**
-     * The wait after a found note: Find's green second, after which the next note comes, and Hear's
-     * placed note, whose tone is released when it has played out. A phrase starting cancels it, so the
-     * release cannot cut the phrase's first tone.
-     */
+    /** The wait after a note found in Find: its green second, after which the next note comes. */
     private var feedbackJob: Job? = null
 
     /** Hear's playback of the phrase, heard or just answered; after an answer, when it ends the next phrase comes. */
@@ -90,9 +86,9 @@ class NotesViewModel internal constructor(
     private var heardId = -1
 
     /**
-     * True while the note this game started is still sounding. The player is a singleton the
-     * tuner shares, so once [releasePlayer] has handed it back the feedback job must not stop
-     * whatever the tuner plays next.
+     * True from a note this game started until this game silenced it ([silence]): the note, or after its own end the
+     * room that rings on for a second and more, may still sound. The player is a singleton the tuner shares, so what
+     * this game has silenced it must not stop again: by then it may be the tuner's note.
      */
     private var tonePending = false
 
@@ -158,14 +154,11 @@ class NotesViewModel internal constructor(
             // Find: the note sounds through the green second, and then the next note comes.
             !before.hearing -> {
                 if (before.soundOn) soundNote(midi, FEEDBACK_MS)
-                afterNote(FEEDBACK_MS, then = ::advance)
+                afterFeedback(then = ::advance)
             }
             after.solved -> playPhrase(lead = false) // the phrase's last note: its playback is the feedback
             // Hear, a note placed: it sounds, and the next column is live meanwhile.
-            else -> if (before.soundOn) {
-                soundNote(midi, NOTE_MS)
-                afterNote(NOTE_MS)
-            }
+            else -> if (before.soundOn) soundNote(midi, NOTE_MS)
         }
     }
 
@@ -180,17 +173,20 @@ class NotesViewModel internal constructor(
         if (after.progress.isKnown(asked) && !before.progress.isKnown(asked)) logger.i(LogTags.NOTES, "notes.known", "midi" to asked)
     }
 
+    /**
+     * Sounds [midi] for [durationMs]. The note lets itself go when that is over and its room rings on, under the next
+     * note too (the flute's voice since 2026-12-01): nothing is stopped at a note's own end.
+     */
     private fun soundNote(midi: Int, durationMs: Int) {
         tonePlayer.play(NoteMath.midiToFrequency(midi), durationMs, TONE_VOLUME)
         tonePending = true
     }
 
-    /** When a note of [millis] has played out, its track is released (the data is done), and [then] runs. */
-    private fun afterNote(millis: Int, then: () -> Unit = {}) {
+    /** When Find's green second ([FEEDBACK_MS]) is over, [then] runs. */
+    private fun afterFeedback(then: () -> Unit) {
         feedbackJob?.cancel()
         feedbackJob = viewModelScope.launch {
-            delay(millis.toLong())
-            if (tonePending) releasePlayer()
+            delay(FEEDBACK_MS.toLong())
             then()
         }
     }
@@ -204,8 +200,6 @@ class NotesViewModel internal constructor(
      * no note is [NotesRound.sounding] yet. Each note is `sounding` while its tone lasts.
      */
     private fun playPhrase(lead: Boolean) {
-        // A placed note's release is still due; it would cut the first tone short.
-        feedbackJob?.cancel()
         playbackJob?.cancel()
         val shown = _state.value
         val answered = shown.solved
@@ -223,8 +217,7 @@ class NotesViewModel internal constructor(
                 delay(GAP_MS.toLong())
             }
             // No suspension point from here on: a playback cut earlier never gets this far, so
-            // it cannot move a fresh round on.
-            releasePlayer()
+            // it cannot move a fresh round on. The last note's room rings on: nothing is stopped.
             if (answered) advance() else _state.update { it.copy(phrasePlaying = false) }
         }
     }
@@ -338,13 +331,13 @@ class NotesViewModel internal constructor(
         val enabled = !_state.value.soundOn
         settings.saveNoteSound(enabled)
         // The phrase sounds with the switch off, so a phrase playing is not cut by it.
-        if (!enabled && tonePending && !_state.value.phrasePlaying) releasePlayer()
+        if (!enabled && tonePending && !_state.value.phrasePlaying) silence()
         _state.update { it.copy(soundOn = enabled) }
     }
 
     /**
-     * The screen went away: silences what sounds, cuts a phrase playing and hands the player
-     * back. A phrase just answered moves on at once, as Find's feedback does after this, so the
+     * The screen went away: silences what sounds (a note, and the room of one that has ended) and cuts a phrase
+     * playing. A phrase just answered moves on at once, as Find's feedback does after this, so the
      * round is not left waiting for a playback that is no more. A phrase only being heard is
      * forgotten as heard, so it plays again when the screen comes back to it.
      */
@@ -352,7 +345,7 @@ class NotesViewModel internal constructor(
         closeHold("left")
         val cut = playbackJob?.isActive == true
         playbackJob?.cancel()
-        releasePlayer()
+        silence()
         if (!cut) return
         if (_state.value.solved) {
             advance()
@@ -362,17 +355,23 @@ class NotesViewModel internal constructor(
         }
     }
 
-    /** Stops the tone and hands the shared player back; the tuner may sound its own next. */
-    private fun releasePlayer() {
+    /**
+     * Quiet at once: the note and the rooms that ring fade out ([ReferenceTonePlayer.stop]), and the shared player is
+     * the tuner's to sound its own note next.
+     */
+    private fun silence() {
         tonePlayer.stop()
         tonePending = false
     }
 
-    /** Cuts any feedback or playback in progress and silences the note this game started. */
+    /**
+     * Cuts any feedback or playback in progress and silences what this game started: a note, and the room of one that
+     * has ended, which Hold's microphone would otherwise hear when its balloon comes up.
+     */
     private fun cutSound() {
         feedbackJob?.cancel()
         playbackJob?.cancel()
-        if (tonePending) releasePlayer()
+        if (tonePending) silence()
     }
 
     override fun onCleared() {
@@ -580,9 +579,10 @@ class NotesViewModel internal constructor(
         const val NOTE_MS = 900
 
         /**
-         * The silence between two notes of the playback. It doubled from 100 with [NOTE_MS] (the first child
-         * test of Hear, 2026-11-09): at the slower pace two notes must still be heard as two, so the silence
-         * between them grew in step.
+         * The gap between two notes of the playback. It doubled from 100 with [NOTE_MS] (the first child
+         * test of Hear, 2026-11-09): at the slower pace two notes must still be heard as two, so the gap
+         * between them grew in step. It was silence until 2026-12-01; since then the note before ends in it, down its
+         * release in a tenth of a second, and its room rings through it.
          */
         const val GAP_MS = 200
 

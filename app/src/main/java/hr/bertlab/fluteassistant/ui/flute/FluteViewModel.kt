@@ -562,6 +562,7 @@ class FluteViewModel @Inject constructor(
         if (current.isPlaying || current.isListening || !current.canListen || current.incoming != null) return
         hushTap(silence = true) // the microphone must not hear a tapped note
         endHeld()
+        tonePlayer.hush() // nor the room that rings on after the last note (the voice since 2026-11-30)
         dropWaiting(reason = "listen")
         if (!beginBeatRun()) return
         listenJob = viewModelScope.launch { listen() }
@@ -1152,10 +1153,11 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * Ends a tapped note's sound before something else takes the voice: [silence] fades it out (the rest key, the breath
-     * key and the sponge, which may take the note out of the tune, Play, Listen to me, whose microphone must not hear it,
-     * and leaving the stage); without it a note key's own sound takes over with no note off. Either way its end can no
-     * longer cut what sounds next.
+     * Ends a tapped note's sound before something else takes the voice: [silence] lets it go (the rest key, the breath
+     * key and the sponge, which may take the note out of the tune, Play, Listen to me and leaving the stage); without it
+     * a note key's own sound takes over with no note off. Either way its end can no longer cut what sounds next. A note
+     * let go rings its room on for a second and more: Listen to me, whose microphone must not hear that, hushes the
+     * voice besides ([startListening]).
      */
     private fun hushTap(silence: Boolean) {
         val job = tapSoundJob ?: return

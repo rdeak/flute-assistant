@@ -177,20 +177,23 @@ class CreditsTest {
         compose.onNodeWithText("Creative Commons 3.0 Attribution", substring = true).assertIsDisplayed()
     }
 
-    /** The flute's sound is Ixox Flute (CC BY 4.0, since 2026-11-30): the licence asks for the maker's name, and that it was changed. */
+    /** The flute's sound is the flute of the soundfont MuseScore General (MIT, since 2026-11-30): the line names its makers and the licence. */
     @Test
     fun the_credits_attribute_the_flute_s_sound() {
         show()
         logo().performTouchInput { longClick() }
-        compose.onNodeWithText("Ixox Flute by Xavier Hosxe", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Creative Commons Attribution 4.0", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("MuseScore General, a soundfont by Frank Wen, Michael Cowgill and S. Christian Collins", substring = true)
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("used under the MIT License", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun the_flute_s_credit_speaks_croatian() {
         show(Locale("hr"))
         logo().performTouchInput { longClick() }
-        compose.onNodeWithText("Ixox Flute Xaviera Hosxea", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("flauta iz zbirke zvukova MuseScore General", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Frank Wen, Michael Cowgill i S. Christian Collins", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("licencije MIT", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -277,7 +280,7 @@ class CreditsTest {
                 )
             }
             assertWhole("the robot's line in $language", compose.onNodeWithText("Creative Commons 3.0", substring = true), textScale = 2f)
-            assertWhole("the flute's line in $language", compose.onNodeWithText("Ixox Flute", substring = true), textScale = 2f)
+            assertWhole("the flute's line in $language", compose.onNodeWithText("MuseScore General", substring = true), textScale = 2f)
         }
     }
 

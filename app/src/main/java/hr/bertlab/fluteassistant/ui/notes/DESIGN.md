@@ -35,7 +35,14 @@ notes persist through `SettingsStore.savePracticeNotes` (`practice_notes`, a str
 a found note can be switched off (`toggleSound`, `SettingsStore.saveNoteSound`, a switch row
 under the picker's rows); `resetRound()` (also what Again on the summary calls) throws the round away and is
 called by the tab bar when the tab is left, and `stopSound()` when the screen is disposed (it means "the screen went away" now, see Hear), so
-the tuner's microphone does not hear the tone. A `Random` is passed through an internal
+the tuner's microphone does not hear the tone. Since 2026-12-01 a note is played as the flute tab plays a key
+(`ReferenceTonePlayer` on a stream, `ui/tuner/CLAUDE.md`): it lets itself go when its length is over and its room rings
+on for a second and more, under the next note too, so nothing is stopped at a note's or a phrase's own end, and
+`tonePlayer.stop()` is a hush, a tenth of a second's fade of the note and the rooms, only where silence is wanted:
+a fresh round (a game switch, which is how Hold's balloon comes up with its microphone, a note switched in the picker,
+a reset), the sound switched off, the screen gone (`NotesViewModel.silence`). A fresh round and the sound switch hush
+only behind `tonePending` (a note this game started and has not silenced), so they never hush the tuner's note on the
+shared player; the screen going (`stopSound`) hushes whatever sounds, which then can only be this game's. A `Random` is passed through an internal
 secondary constructor for deterministic tests. `NoteStaff` draws the staff on a Canvas
 (it takes all the height left in the stage and sizes the places from it; it shows the staff
 and its two neighbouring spaces, d1 to g2, plus the ledger-line places c1, a2, h2, c3 only as
@@ -236,10 +243,10 @@ given notes do not count.
   `phraseId` counts on across rounds and games, so a fresh round's phrase is always new. Pinned by
   `a_phrase_is_asked_for_only_while_the_staff_is_on_screen` (`NotesScreenTest`) and
   `a_turn_does_not_ask_for_the_phrase_again` (`NotesSidewaysTest`).
-- **`stopSound()` now means "the screen went away"** (ruled 2026-11-07). It cancels the playback and releases the player.
+- **`stopSound()` now means "the screen went away"** (ruled 2026-11-07). It cancels the playback and silences the player (a hush since 2026-12-01).
   If a playback was cut, it then either advances a phrase just answered (the playback was its feedback, so otherwise a
   disposed screen would leave `solved` stuck for good) or, for a phrase only being heard, forgets `heardId` so it
-  plays again on return. Every other site calls the private `releasePlayer()`. Guarded by the playback being active,
+  plays again on return. Every other site that wants silence calls the private `silence()` (through `cutSound()`, or the sound switch). Guarded by the playback being active,
   so Find never advances twice.
   `toggleSound` does not cut a playing phrase, as the phrase sounds with Sound off. `hearAgain()` plays the phrase on
   screen from the start; a tap on the bubble mid-playback restarts it.

@@ -43,8 +43,10 @@ root CLAUDE.md, "Kid-friendly UI constraint".
 - The credits stay behind a long press on the logo (a tap was weighed and turned down on 2026-11-28), and since
   2026-11-11 hold no privacy or licence lines (the user's call; Play asks for the policy
   in the app, so a review that flags it starts here, see `DESIGN.md`). Keep them: `NOTICE` section 7(b)
-  needs the author credit and CC BY the robot's line and, since 2026-11-30, the flute's (`credits_flute_sound`: the
-  sound is Ixox Flute by Xavier Hosxe, CC BY 4.0, which asks for the maker's name, the licence and that it was changed). The website's address is a link since 2026-11-28 (the user: "make
+  needs the author credit and CC BY the robot's line; and keep the flute's line (`credits_flute_sound`, since
+  2026-11-30: the sound is the flute of the soundfont MuseScore General, and the line names its three makers and the
+  MIT License; the licence's own condition, its notice in every copy, is met by `assets/flute/LICENSE.txt` in the app
+  and by `NOTICE`, so no licence text comes onto a screen). The website's address is a link since 2026-11-28 (the user: "make
   web page clickable to open in browser"; plain text before): a tap opens the home page in the app's language
   (`credits_website_link`, `/` or `/hr/`) through `openInBrowser`, not logged. Since stage 2 (2026-11-26) they hold one button,
   🌍 Tune library ↗: with the address, the only ways out of the app to the web, to the website's own tunes

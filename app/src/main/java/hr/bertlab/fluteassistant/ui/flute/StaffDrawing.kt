@@ -23,7 +23,6 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
-import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_ALPHA
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_BOTTOM
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_RADIUS
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_TOP
@@ -58,7 +57,7 @@ internal fun DrawScope.drawStep(
 ) {
     if (growing) {
         drawRoundRect(
-            Sun.copy(alpha = BAND_ALPHA),
+            ink.band,
             topLeft = Offset(1f, BAND_TOP),
             size = Size(layout.width - 2f, BAND_BOTTOM - BAND_TOP),
             cornerRadius = CornerRadius(BAND_RADIUS),

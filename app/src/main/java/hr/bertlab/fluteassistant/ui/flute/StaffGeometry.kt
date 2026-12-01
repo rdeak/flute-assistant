@@ -728,11 +728,13 @@ internal object StaffGeometry {
     const val LIT_RING_WIDTH = 4f
     const val REST_LIT_RADIUS = 16.5f
 
-    /** The soft band behind the step still growing under a finger: its notes on the staff and its names under it. */
+    /**
+     * The soft band behind the step still growing under a finger: its notes on the staff and its names under it. Its
+     * colour is the theme's (`FluteColors.heldBand`, weaker at night since the evening of 2026-11-30).
+     */
     const val BAND_TOP = TOP_LINE_Y - 6f
     const val BAND_BOTTOM = NAMES_TOP + PILL_HEIGHT + 6f
     const val BAND_RADIUS = 9f
-    const val BAND_ALPHA = 0.35f
 
     /** A tie, always under the heads: from [TIE_INSET] inside each head, [TIE_START] below its centre, curving to [TIE_CONTROL]. */
     const val TIE_INSET = 4.5f

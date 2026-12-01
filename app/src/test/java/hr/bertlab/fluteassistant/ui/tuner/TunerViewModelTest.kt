@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -340,9 +341,16 @@ class TunerViewModelTest {
         advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS / 2L)
         assertNull(vm.state.value.reading)
 
-        advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS + 1L)
+        // The note is over, and its room rings on: still the speaker, still ignored.
+        advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS / 2L + TunerViewModel.REFERENCE_ROOM_MS - 1L)
+        assertTrue(vm.state.value.isPlayingReference)
+        steady(440.0)
+        runCurrent()
+        assertNull(vm.state.value.reading)
+
+        advanceTimeBy(2)
         assertFalse(vm.state.value.isPlayingReference)
-        assertEquals(1, tonePlayer.stopCount) // the finished track is released, not left registered as playing
+        assertEquals("the note ends by itself: a stop would cut its room", 0, tonePlayer.stopCount)
         steady(440.0)
         advanceUntilIdle()
         assertEquals(69, vm.state.value.reading!!.midi)
@@ -406,7 +414,7 @@ class TunerViewModelTest {
         silent(ListenRules.HOLD_FRAMES)
         vm.playTargetNote()
         assertEquals(TunerLine.Listen, vm.state.value.line)
-        advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS + 1L)
+        advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS + TunerViewModel.REFERENCE_ROOM_MS + 1L)
         assertEquals("nor after the note", TunerLine.PlayNote(69), vm.state.value.line)
     }
 
@@ -469,7 +477,7 @@ class TunerViewModelTest {
         vm.playTargetNote()
         assertEquals(Hearing.CLEAR, vm.state.value.hearing)
         repeat(HearingTracker.UNCLEAR_FRAMES) { engine.frames.tryEmit(quiet(0.6f)) } // the speaker, ignored
-        advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS + 1L)
+        advanceTimeBy(TunerViewModel.REFERENCE_TONE_MS + TunerViewModel.REFERENCE_ROOM_MS + 1L)
         assertEquals(Hearing.CLEAR, vm.state.value.hearing)
     }
 

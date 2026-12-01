@@ -44,7 +44,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   Fingers tab since 2026-11-17); the ♯♭ key is that file's `SharpFlatKey`, drawn with `StaffSigns.kt`'s signs
   (`SharpFlatPicture`; the staff's own were these until 2026-11-24), and the ⌒ key its `TapKey`. Which black note a letter writes is `NoteSpelling.blackOf`, in
   the chosen octave (`FluteNotes.inOctave`).
-- `audio/flute/`: the tone (`FluteSamples`, a recorded flute since 2026-11-28, Ixox Flute since 2026-11-30; `SustainedToneSynth`, `AudioTrackFluteTonePlayer`).
+- `audio/flute/`: the tone (`FluteSamples`, a soundfont's flute as FluidSynth plays it, in files, since 2026-11-30; `SustainedToneSynth`; `ToneStream`, the output thread, under `AudioTrackFluteTonePlayer` and the tuner's `AudioTrackReferenceTonePlayer`).
 
 ## Rules
 
@@ -275,7 +275,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   but does not select any note it should deselct currently selected note"; `onStageTapped`, the stage of the writing
   tab only). A tapped note sounds for its written length at the knob's speed, a rest is silence (the user: "when user tap
   on note it should play that note also"); a note key takes the voice from it, and the rest key, 😮‍💨, 🧽, Play, Listen
-  to me (whose microphone must not hear it) and leaving the stage silence it first (`hushTap`); a tap while a key is held
+  to me (whose microphone must not hear it) and leaving the stage silence it first (`hushTap`). Since 2026-11-30 a note
+  that ends rings its room on for a second and more, so Listen to me also hushes the voice as it starts
+  (`FluteTonePlayer.hush()` in `startListening`, before the run's tick is asked for: the microphone must not take a room
+  for the child; keep it, and never hush at a note's own end, which is the flute she picked); a tap while a key is held
   sounds nothing; 🧽 removes it
   once ("Erase the chosen note"), never repeating on into the end. Play, Listen to me, the book, the speed panel and
   leaving the tab let it go, through `FluteViewModel.dropWaiting`, the one change on the listening path; never saved;
@@ -358,11 +361,14 @@ session left open took the next sound heard on another tab.
   between the animal and the beat before, the name that goes along and keeps clear of a bar line) and `FluteScreenTest`
   (the same on the screen, the last notes walked to the row's end, a whole note's name and star at its end, and frame
   by frame the animal still while the staff slides).
-- The voice (a recorded flute, 2026-11-28; Ixox Flute, 2026-11-30): `FluteSamplesTest` (a note plays from the nearest
-  recording), `SustainedToneSynthTest` (every note at its exact pitch as the tuner hears it, speaking at once, on a
-  breath and never like a struck note, held round its loop with no click, the glide) and `ToneRenderLoopTest`
-  (`audio/flute`), `ReferenceToneSynthTest` (`audio/tuner`); `FluteSamplesPackagedTest` (the notes in the app, and on
-  the emulator the tuner's note through a real track).
+- The voice (a soundfont's flute as FluidSynth plays it, 2026-11-30): `FluteSamplesTest` (a note plays from the file
+  that names it), `SustainedToneSynthTest` (every note at its exact pitch as the tuner hears it, speaking at once, on a
+  breath and never like a struck note, held round its loop with no click; let go, its release and its room; the dip of
+  a key over a held key, the glide, the hush, a note of a set length), `FluidSynthGoldenTest` (every note against
+  FluidSynth's own playing), `ToneRenderLoopTest` and `ToneStreamTest` (the output thread, over an output that only
+  counts), all in `audio/flute`; `VoiceToFileTest` writes two tunes as Play plays them, for the ear
+  (`build/reports/flute-voice/`); `FluteSamplesPackagedTest` (the notes and the licence text in the app, and on the
+  emulator the tuner's note through a real track).
 - `FluteViewModelTest`: the wiring, the saving and the log lines.
 - On the emulator: `FluteScreenTest`, `FluteSidewaysTest`, `FluteTabletTest`, and for the files
   `MusicXmlOnDeviceTest` (the same bytes on a phone), `FileBookStoreTest` (the books and the conversion),

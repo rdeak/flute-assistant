@@ -91,7 +91,7 @@ abstract class AppModule {
         @Provides
         fun provideMonotonicClock(): MonotonicClock = MonotonicClock { SystemClock.elapsedRealtime() }
 
-        /** The recorded flute (`assets/flute`): one for the whole app, so each note is read once. */
+        /** The flute's voice (`assets/flute`): one for the whole app, so each note is read once. */
         @Provides
         @Singleton
         fun provideFluteSamples(@ApplicationContext context: Context): FluteSamples =

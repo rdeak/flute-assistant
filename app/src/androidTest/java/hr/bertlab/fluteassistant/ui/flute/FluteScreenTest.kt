@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
@@ -2696,6 +2697,23 @@ class FluteScreenTest {
         // a¹ stands in a space: its middle at 120 dp. The head is drawn over the band.
         val y = StaffGeometry.yOf(StaffNotes.positionOf(69)) + roomOf(row)
         assertTrue("the held a¹ is A's shade", row.at(first, y).near(LightFluteColors.litNote[5]))
+    }
+
+    /**
+     * The held step's band is the theme's (`FluteColors.heldBand`): weaker at night since the evening of 2026-11-30 (the
+     * user's "ok"), so a note's shade reads about 3 to 1 on it where it read 2.
+     */
+    @Test
+    fun at_night_the_held_band_is_the_nights_weaker_sun() {
+        needsDevice()
+        show(FluteUiState(score = score(listOf(note(69, HoldLength.QUARTER))), held = Held(69, index = 0)), dark = true)
+        val row = tuneRow()
+        val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
+        // 10 dp left of the head and 20 over its middle: 22 dp from it, clear of its ring (16), its stem, and of the lines
+        // at 93 and 111 (100 dp).
+        val band = row.at(first - 10f, 100f + roomOf(row))
+        val expected = DarkFluteColors.heldBand.compositeOver(DarkFluteColors.card)
+        assertTrue("the band at night is $expected, not $band", band.isNear(expected))
     }
 
     /** The colour goes with the ring: when the choice moves on, the note left is the staff's ink again at once. */

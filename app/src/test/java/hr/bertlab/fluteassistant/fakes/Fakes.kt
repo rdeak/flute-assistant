@@ -146,27 +146,44 @@ class FakeFluteTonePlayer : FluteTonePlayer {
     val glides = mutableListOf<NoteOn>()
     var sounding: NoteOn? = null
     var offCount = 0
+    var hushCount = 0
     var openCount = 0
     var closeCount = 0
     var isOpen = false
+
+    /** What was asked of the voice, in order: `on`, `glide`, `off`, `hush`. */
+    val asked = mutableListOf<String>()
+
+    /** Runs at each hush, before it is counted: for a test that needs to know what had happened by then. */
+    var onHush: () -> Unit = {}
 
     override fun open() {
         openCount++
         isOpen = true
     }
 
+    override fun hush() {
+        onHush()
+        hushCount++
+        asked += "hush"
+        sounding = null
+    }
+
     override fun noteOn(frequencyHz: Double, volume: Float) {
         if (!isOpen) open()
+        asked += "on"
         sounding = NoteOn(frequencyHz, volume).also { notesOn += it }
     }
 
     override fun glide(frequencyHz: Double, volume: Float) {
         if (!isOpen) open()
+        asked += "glide"
         sounding = NoteOn(frequencyHz, volume).also { glides += it }
     }
 
     override fun noteOff() {
         offCount++
+        asked += "off"
         sounding = null
     }
 

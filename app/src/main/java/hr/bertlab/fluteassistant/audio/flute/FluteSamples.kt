@@ -8,61 +8,96 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.math.abs
+import java.util.concurrent.atomic.AtomicReferenceArray
 import kotlin.math.roundToInt
 
 /**
- * The app's flute voice: a real flute, Ixox Flute by Xavier Hosxe (CC BY 4.0, credited in `NOTICE` and in the app's
- * credits) since 2026-11-30, recorded every third semitone from c1 to a3 with each note tongued as a flutist starts
- * it, cut by `tools/FluteSamples.java` into the app's `assets/flute`: `<midi>.wav` (16-bit mono) for the twelve
- * recorded notes and `notes.txt`, which gives for each the pitch the flutist played, the gain that makes it as loud
- * as a sine peaking at 1, and its loop. A note with no recording of its own (c1 to c4, MIDI 60 to 96) plays from the
- * nearest one, at the rate that lands it on its own pitch: a semitone up or down, three for the notes over a3.
- * The flute's keys and Play ([SustainedToneSynth]), the tuner's note and the notes game's notes ([hr.bertlab.fluteassistant.audio.tuner.ReferenceToneSynth])
- * all play from here, so the app has one flute. (From 2026-11-28 it was the University of Iowa's flute, a recording a
- * note, not tongued; the user chose this one by ear.)
+ * The app's flute voice: the Flute of MuseScore General (a soundfont by Frank Wen, Michael Cowgill and S. Christian
+ * Collins, MIT: credited in `NOTICE` and in the app's credits, its notice in `LICENSE.txt` beside the files) as
+ * FluidSynth plays it, with FluidSynth's reverb. The child chose it by ear on 2026-11-30, against 2.0.2's tone and
+ * after two recorded flutes (the University of Iowa's and Ixox Flute). The app has no FluidSynth: `tools/FluteSamples.java`
+ * runs it once and writes the app's `assets/flute`: `<midi>.wav` (16-bit mono) for thirteen notes and `notes.txt`,
+ * which gives for each the notes it plays, the pitch FluidSynth played, the gain that makes it as loud as a sine
+ * peaking at 1, its loop, its room's gain, its release and how loud each of its notes' rooms is.
  *
- * A recording is read the first time it is asked for and kept (twelve, 1.2 MB); [loadAll] reads them all at once,
+ * The soundfont's flute is nine recordings, each serving a range of notes; a file is made from the recording
+ * FluidSynth plays its notes from, and a note (c1 to c4, MIDI 60 to 96) plays from the file that names it, at the
+ * rate that lands it on its own pitch, a semitone up or down at most: never from the nearest file, which may be of
+ * another recording. The flute's keys and Play ([SustainedToneSynth]), the tuner's note and the notes game's notes all
+ * play from here, so the app has one flute.
+ *
+ * A file is read the first time it is asked for and kept (thirteen, 4.2 MB); [loadAll] reads them all at once,
  * off the render thread's clock. Thread-safe. Pure Kotlin: [open] opens a file of the folder by its name (the app's
  * assets on a phone, `src/main/assets/flute` in a test) and throws [IOException] when it cannot.
  */
 class FluteSamples(private val open: (String) -> InputStream) {
 
-    private class Entry(val pitchHz: Double, val gain: Float, val loopStart: Int, val loopEnd: Int)
+    private class Entry(
+        val midi: Int,
+        val plays: IntRange,
+        val pitchHz: Double,
+        val gain: Float,
+        val loopStart: Int,
+        val loopEnd: Int,
+        val tailGain: Float,
+        val releaseDbPerSecond: Double,
+        val roomGains: FloatArray,
+    )
 
-    private var entries: Map<Int, Entry>? = null
-    private val notes = arrayOfNulls<FluteNote>(HIGHEST - LOWEST + 1)
+    private var entries: List<Entry>? = null
 
-    /** The recording [frequencyHz] is played from: its nearest note's, c1's for anything lower and c4's for anything higher. */
+    /** For each note, the file it plays from, once read: the render thread looks here, with no lock and nothing allocated. */
+    private val notes = AtomicReferenceArray<FluteNote>(HIGHEST - LOWEST + 1)
+
+    /** The file [frequencyHz] is played from: its nearest note's, c1's for anything lower and c4's for anything higher. */
     fun noteFor(frequencyHz: Double): FluteNote {
         require(frequencyHz > 0.0) { "frequency must be positive" }
         return note(NoteMath.exactMidi(frequencyHz).roundToInt().coerceIn(LOWEST, HIGHEST))
     }
 
-    /** The recording [midi] is played from, [LOWEST] to [HIGHEST]: its own, or the nearest one (the lower of two as near). */
-    @Synchronized
+    /** The file [midi] is played from, [LOWEST] to [HIGHEST]: the one that names it. */
     fun note(midi: Int): FluteNote {
         require(midi in LOWEST..HIGHEST) { "no note $midi" }
-        val recorded = entries().keys.minWithOrNull(compareBy<Int> { abs(it - midi) }.thenBy { it })
-            ?: throw IOException("notes.txt lists no recording")
-        notes[recorded - LOWEST]?.let { return it }
-        return read(recorded, entries().getValue(recorded)).also { notes[recorded - LOWEST] = it }
+        return notes.get(midi - LOWEST) ?: readFor(midi)
     }
 
-    /** Reads every recording now, so none is read while a key waits for it. */
+    @Synchronized
+    private fun readFor(midi: Int): FluteNote {
+        notes.get(midi - LOWEST)?.let { return it }
+        val entry = entries().firstOrNull { midi in it.plays } ?: throw IOException("notes.txt: no file plays $midi")
+        val note = read(entry)
+        for (played in entry.plays) notes.set(played - LOWEST, note)
+        return note
+    }
+
+    /** Reads every file now, so none is read while a key waits for it. */
     fun loadAll() {
         for (midi in LOWEST..HIGHEST) note(midi)
     }
 
-    private fun entries(): Map<Int, Entry> = entries ?: open(LIST).bufferedReader().useLines { lines ->
-        lines.map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.associate { line ->
+    private fun entries(): List<Entry> = entries ?: open(LIST).bufferedReader().useLines { lines ->
+        val read = mutableListOf<Entry>()
+        for (line in lines.map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }) {
             val f = line.split(Regex("\\s+"))
-            if (f.size != 5 || f[0].toIntOrNull() !in LOWEST..HIGHEST) throw IOException("notes.txt: \"$line\"")
-            f[0].toInt() to Entry(f[1].toDouble(), f[2].toFloat(), f[3].toInt(), f[4].toInt())
+            val bad = IOException("notes.txt: \"$line\"")
+            if (f.size < 9) throw bad
+            val midi = f[0].toIntOrNull() ?: throw bad
+            val plays = (f[1].toIntOrNull() ?: throw bad)..(f[2].toIntOrNull() ?: throw bad)
+            if (plays.first < LOWEST || plays.last > HIGHEST || midi !in plays || f.size != 9 + plays.count()) throw bad
+            read.firstOrNull { it.plays.first <= plays.last && plays.first <= it.plays.last }?.let {
+                throw IOException("notes.txt: ${it.midi}.wav and $midi.wav both play a note")
+            }
+            read += Entry(
+                midi, plays, f[3].toDoubleOrNull() ?: throw bad, f[4].toFloatOrNull() ?: throw bad,
+                f[5].toIntOrNull() ?: throw bad, f[6].toIntOrNull() ?: throw bad, f[7].toFloatOrNull() ?: throw bad,
+                f[8].toDoubleOrNull() ?: throw bad, FloatArray(plays.count()) { f[9 + it].toFloatOrNull() ?: throw bad },
+            )
         }
+        read
     }.also { entries = it }
 
-    private fun read(midi: Int, entry: Entry): FluteNote {
+    private fun read(entry: Entry): FluteNote {
+        val midi = entry.midi
         val bytes = open("$midi.wav").use { it.readBytes() }
         val wav = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         if (bytes.size < 12 || tag(wav, 0) != "RIFF" || tag(wav, 8) != "WAVE") throw IOException("$midi.wav is not a WAV file")
@@ -87,7 +122,10 @@ class FluteSamples(private val open: (String) -> InputStream) {
                     if (entry.loopStart < 1 || entry.loopEnd > pcm.size || entry.loopEnd - entry.loopStart < 4) {
                         throw IOException("$midi.wav: loop ${entry.loopStart}..${entry.loopEnd} outside ${pcm.size} samples")
                     }
-                    return FluteNote(midi, sampleRate, entry.pitchHz, entry.gain / 32768f, pcm, entry.loopStart, entry.loopEnd)
+                    return FluteNote(
+                        midi, entry.plays, sampleRate, entry.pitchHz, entry.gain / 32768f, pcm, entry.loopStart, entry.loopEnd,
+                        entry.tailGain / 32768f, entry.releaseDbPerSecond, entry.roomGains,
+                    )
                 }
             }
             at = body + size + (size and 1)
@@ -109,22 +147,35 @@ class FluteSamples(private val open: (String) -> InputStream) {
 }
 
 /**
- * One recorded note, [midi]: [pcm] at [sampleRate], where the flutist's [pitchHz] sounds; [scale] turns a sample into
- * the loudness of a sine peaking at 1. It plays from its start, where the tool cut it: the last of the flutist's
- * breath and then the note as it was tongued (a recording that swells for long starts later in its swell, so the key
- * speaks). From [loopEnd] it goes back to [loopStart] for as long as it is held: the recording's last 50 ms were
- * crossfaded into the 50 ms before [loopStart], so the jump is seamless.
+ * One file of the voice, the note [midi] as FluidSynth played it, which plays the notes [plays]: [pcm] at
+ * [sampleRate], where [pitchHz] sounds; [scale] turns a sample into the loudness of a sine peaking at 1. It plays
+ * from its start, where the tool cut it (a note that swells for long starts later in its swell, so the key speaks).
+ * From [loopEnd] it goes back to [loopStart] for as long as it is held: the last 50 ms before [loopEnd] were
+ * crossfaded into the 50 ms before [loopStart], so the jump is seamless. After [loopEnd] the file holds the room's
+ * tail ([tailAt], [tailLength] samples, [tailScale] its scale beside the note's): the reverb alone, from the moment
+ * FluidSynth's note was let go. The note itself ends down the soundfont's release, [releaseDbPerSecond].
  */
 class FluteNote(
     val midi: Int,
+    val plays: IntRange,
     val sampleRate: Int,
     val pitchHz: Double,
     val scale: Float,
     private val pcm: ShortArray,
     val loopStart: Int,
     val loopEnd: Int,
+    val tailScale: Float,
+    val releaseDbPerSecond: Double,
+    private val roomGains: FloatArray,
 ) {
+    /**
+     * How loud the room of [midi], one of [plays], is against this file's own: a room answers each note differently
+     * (FluidSynth's rings 8 dB louder after e2 than after f2), and a neighbour's room is this file's, a semitone off.
+     */
+    fun roomGain(midi: Int): Float = roomGains[midi.coerceIn(plays) - plays.first]
+
     val loopLength: Int get() = loopEnd - loopStart
+    val tailLength: Int get() = pcm.size - loopEnd
 
     /** The sample at [index] of the note as it is played: before the start is the first, past [loopEnd] goes round the loop. */
     fun at(index: Int): Float = pcm[
@@ -134,11 +185,14 @@ class FluteNote(
             else -> loopStart + (index - loopEnd) % loopLength
         },
     ] * scale
+
+    /** The sample at [index] of the room's tail, from the moment the note is let go: nothing before it or past its end. */
+    fun tailAt(index: Int): Float = if (index < 0 || index >= tailLength) 0f else pcm[loopEnd + index] * tailScale
 }
 
 /**
  * Reads one [FluteNote] at a pitch, from its start (or, for a note joined to the one before, from its loop) and round
- * its loop for as long as it sounds: [step] recorded samples for each sample out, so that the flutist's pitch lands
+ * its loop for as long as it sounds: [step] file samples for each sample out, so that FluidSynth's pitch lands
  * exactly on the one asked for, at the output's rate, with a four-point Hermite interpolation between samples.
  * One thread at a time.
  */
@@ -146,7 +200,10 @@ internal class SampleVoice {
     var note: FluteNote? = null
         private set
     private var position = 0.0
-    private var step = 0.0
+
+    /** File samples for each sample out. */
+    var step = 0.0
+        private set
 
     fun start(note: FluteNote, frequencyHz: Double, outputRate: Int, atLoop: Boolean) {
         this.note = note
@@ -163,16 +220,48 @@ internal class SampleVoice {
     fun next(): Float {
         val note = note ?: return 0f
         val i = position.toInt()
-        val t = (position - i).toFloat()
-        val y0 = note.at(i - 1)
-        val y1 = note.at(i)
-        val y2 = note.at(i + 1)
-        val y3 = note.at(i + 2)
-        val c1 = 0.5f * (y2 - y0)
-        val c2 = y0 - 2.5f * y1 + 2f * y2 - 0.5f * y3
-        val c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2)
+        val sample = hermite(note.at(i - 1), note.at(i), note.at(i + 1), note.at(i + 2), (position - i).toFloat())
         position += step
         if (position >= note.loopEnd) position -= note.loopLength
-        return ((c3 * t + c2) * t + c1) * t + y1
+        return sample
     }
+}
+
+/**
+ * Reads the room's tail of one [FluteNote] once, from the moment its note is let go, at the rate its note played at
+ * (so the room is on the note's own pitch); [done] once it has played out. One thread at a time.
+ */
+internal class RoomVoice {
+    private var note: FluteNote? = null
+    private var position = 0.0
+    private var step = 0.0
+
+    val done: Boolean get() = note == null
+
+    fun start(note: FluteNote, step: Double) {
+        this.note = note
+        this.step = step
+        position = 0.0
+    }
+
+    fun stop() {
+        note = null
+    }
+
+    fun next(): Float {
+        val note = note ?: return 0f
+        val i = position.toInt()
+        val sample = hermite(note.tailAt(i - 1), note.tailAt(i), note.tailAt(i + 1), note.tailAt(i + 2), (position - i).toFloat())
+        position += step
+        if (position >= note.tailLength) this.note = null
+        return sample
+    }
+}
+
+/** The curve through [y1] and [y2], [t] of the way along, that the four points make (Hermite). */
+private fun hermite(y0: Float, y1: Float, y2: Float, y3: Float, t: Float): Float {
+    val c1 = 0.5f * (y2 - y0)
+    val c2 = y0 - 2.5f * y1 + 2f * y2 - 0.5f * y3
+    val c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2)
+    return ((c3 * t + c2) * t + c1) * t + y1
 }

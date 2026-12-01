@@ -1544,6 +1544,59 @@ class FluteViewModelTest {
         assertEquals(Timetable.of(listOf(q(60), q(62), q(64)), Pulse(90)), recorder.beatStarted.single().timetable)
     }
 
+    /** The voice rings its room for a second and more after a note: the microphone must not take it for the child. */
+    @Test
+    fun `Your turn starts on a hushed voice`() = runTest(dispatcher) {
+        storeTune(listOf(q(60), q(62)))
+        val vm = viewModel()
+        vm.tap(67, 100) // a key let go: its room rings
+        assertEquals(0, tonePlayer.hushCount)
+        vm.startListening()
+        runCurrent()
+        assertTrue(vm.current.isListening)
+        assertEquals(1, tonePlayer.hushCount)
+    }
+
+    /** A key still down when the run starts is let go first and hushed after: a hush before the note off would leave the note's room to ring. */
+    @Test
+    fun `a key held when Your turn starts is let go and then hushed`() = runTest(dispatcher) {
+        storeTune(listOf(q(60), q(62)))
+        val vm = viewModel()
+        vm.onKeyPressed(vm.key(67))
+        vm.startListening()
+        runCurrent()
+        assertTrue(vm.current.isListening)
+        assertEquals(listOf("on", "off", "hush"), tonePlayer.asked)
+    }
+
+    /** The run's tick opens the session the microphone's frames go into: the voice is quiet before it is even asked for. */
+    @Test
+    fun `the voice is hushed before the run's tick is asked for`() = runTest(dispatcher) {
+        storeTune(listOf(q(60)))
+        val vm = viewModel()
+        var ticksAskedAtHush = -1
+        tonePlayer.onHush = { ticksAskedAtHush = player.attempts }
+        vm.startListening()
+        runCurrent()
+        assertTrue(vm.current.isListening)
+        assertEquals("no tick had been asked for when the voice was hushed", 0, ticksAskedAtHush)
+        assertEquals(1, player.attempts)
+    }
+
+    /** Play's notes, a key let go and a tapped note all end as a flute's do, their rooms ringing on: only silence that is wanted is a hush. */
+    @Test
+    fun `a note's own end never hushes`() = runTest(dispatcher) {
+        val vm = playingViewModel() // two keys let go, and Play
+        after(5_000) // the tune, a quarter and a half note at 120, is over
+        assertFalse(vm.current.isPlaying)
+        val offs = tonePlayer.offCount
+        assertTrue(offs > 0)
+        vm.onStepTapped(1) // a tapped note sounds for its written length
+        after(5_000)
+        assertEquals("the tapped note was let go at its end", offs + 1, tonePlayer.offCount)
+        assertEquals(0, tonePlayer.hushCount)
+    }
+
     @Test
     fun `a metronome ticking is taken over`() = runTest(dispatcher) {
         storeTune(listOf(q(60), q(62)))
