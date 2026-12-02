@@ -9,11 +9,11 @@ versions and the Play Console link to) and how it went live. Check a change with
 while any tune lacks its source line that build refuses by design, so check an unrelated change with
 `TUNES_DRAFT=1 npm run build` (never in the workflow, where it would publish unsourced tunes).
 
-The home page and the Play listing's pictures (since 2026-12-02, the user's picks from drawings: "A + B" for the store
-pictures, feature graphic 1, home "layout 1"; spec `docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`,
-`site/README.md`, "The home page"): eight store pictures, Listen to me first and the tune books (MusicXML) last, each a two-line caption, the app's screen
-and a round magnifier on its own note colour, drawn by `npm run store-shots` from the app's captures and shown on the
-home page as they are on Play. Listen to me leads the page (hero and three steps); every other screen is a card with
+The home page and the Play listing's pictures follow the user's picks from drawings of 2026-12-02 ("A + B" for the
+store pictures, feature graphic 1, home "layout 1"; spec `docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`,
+`site/README.md`, "The home page"). There are eight store pictures, Listen to me first and the tune books (MusicXML)
+last, each a two-line caption, the app's screen and a round magnifier on its own note colour, drawn by
+`npm run store-shots` from the app's captures and shown on the home page as they are on Play. Listen to me leads the page (hero and three steps); every other screen is a card with
 its picture, one line and the skills it practises. Keep it as simple as it is: low cognitive load is mandatory (the
 user, 2026-12-02). No "free", "best", "new", call to action or emoji in a picture (Play's rules, `test/store.test.ts`);
 the tablet shots stay plain. Accessibility is described, never certified: colour is never the only clue; TalkBack only
@@ -23,11 +23,10 @@ colour is ink, never white. The listing's text, in the same voice, is `docs/rele
 
 The tune library (`/tunes/`) lists `public/musicxml/`; a tune is published only with a `source` line in
 `src/data/tunes.ts` saying why it may be (the build refuses otherwise). Never write a source you cannot
-vouch for: only melodies free to publish, never a method book's own piece or a song still in copyright (the user,
-2026-11-26: the public-domain melodies of The Fife Book's files stay in the book's setting; 40 of its 74 files were
-dropped: its own pieces, the songs in copyright, those whose origin could not be vouched for, and three the app cannot
-open yet). A sourced
-tune must also open in the app: the workflow's `tunes` job runs `LibraryTunesTest`
+vouch for: only melodies free to publish, never a method book's own piece or a song still in copyright. The user's
+ruling of 2026-11-26: the public-domain melodies among The Fife Book's files stay, in the book's setting, and 40 of its
+74 files were dropped (its own pieces, the songs in copyright, those whose origin could not be vouched for, and three
+the app cannot open yet). A sourced tune must also open in the app: the workflow's `tunes` job runs `LibraryTunesTest`
 (`app/src/test/.../data/musicxml/`, which reads `src/data/tunes.ts`) beside the build, and nothing is deployed unless
 both pass; the app's own release workflow runs it too, with the app's unit tests, so a change to the app's reader is
 checked against the library there. Keep `tunes.ts`'s entries as plain object literals: the test reads them.

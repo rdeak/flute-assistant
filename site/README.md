@@ -1,6 +1,6 @@
 # Flute Assistant website
 
-The app's website, **https://flute-assistant.bertlab.hr**: a landing page, the practice guide, the tune library and the
+The app's website, https://flute-assistant.bertlab.hr: a landing page, the practice guide, the tune library and the
 privacy policy, in English (`/`, `/guide/`, `/tunes/`, `/privacy/`) and Croatian (`/hr/`, `/hr/guide/`, `/hr/tunes/`, `/hr/privacy/`). Its one job is to get a family who
 searched for a metronome, a tuner or the flute for beginners to install the app from Google Play; the guide tells the
 parent or the teacher who wants to know more what the child will practise with it.
@@ -48,24 +48,24 @@ Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 2
 
 ## The home page
 
-Since 2026-12-02 (the user's pick of two drawn layouts, "layout 1"; spec
-`../docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`): the calm sky page with white cards, the colour
-carried by the Play listing's own pictures, so the site and the store look like one thing. In order: the hero (Listen
+Since 2026-12-02 the page is a calm sky with white cards, and its colour comes from the Play listing's own pictures, so
+the site and the store look like one thing (the user's pick of two drawn layouts, "layout 1"; spec
+`../docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`). In order: the hero (Listen
 to me's picture; the h1 keeps the assistant as its subject), how Listen to me works in three steps, a card per other
 screen (`src/data/home.ts`: its store picture, one line, the skills it practises in the guide's names, a link to its
 guide card), for parents and flute teachers, accessibility (colour-blind children, TalkBack in part, day, night and
 sideways), the promises as one row of chips, the FAQ and the last button. Low cognitive load is the rule: no section
 grows past a heading, a line and its cards.
 
-- **The pictures are the Play listing's.** `npm run store-shots` draws them from the app's captures
+- The pictures are the Play listing's. `npm run store-shots` draws them from the app's captures
   (`../docs/release/play-listing/captures/`) and the guide's drawn pictures, with headless Chrome (`scripts/chrome.ts`,
   shared with the link-preview cards); `test/store.test.ts` fails when a caption or an input changed since. A caption
   that would need a third line stops the script. Every picture's alt starts with its caption's words
   (`test/home.test.ts`), since the words are part of the picture.
-- **Accessibility is described, not certified.** Colour-blind: every note shows its name, colour is never the only
+- Accessibility is described, not certified. Colour-blind: every note shows its name, colour is never the only
   clue. TalkBack: only what `../docs/superpowers/specs/2026-12-02-talkback-walkthrough.md` backs (names, the speaking
   lines), and what still needs sight. Never "made for blind children", "fully accessible", "high contrast", "WCAG".
-- **The tune library on the home page** (since 2026-12-02): the tunes card (the eighth store picture) counts the library
+- The tune library on the home page (since 2026-12-02): the tunes card (the eighth store picture) counts the library
   with `{count}` from the list, never typed, and links to it beside its guide link; an FAQ answer marks `[[words]]` as a
   link to the library and `[[words|guide]]` as one to the practice guide (`src/i18n/inline.ts`), which the structured data
   and `llms.txt` show as plain words. The parents' card links the guide too, and the FAQ asks "How can I help my child
@@ -103,7 +103,7 @@ of the page); the words are per language (`src/i18n/guide/<lang>.ts`, written to
 words for everything the app names). `test/guide.test.ts` holds that every card has its words in both languages and
 its picture in both, and the grown-ups' corner too.
 
-After the chapters comes **the grown-ups' corner** (`#grown-ups`, since 2026-11-30, the user's ask after not finding how
+After the chapters comes the grown-ups' corner (`#grown-ups`, since 2026-11-30, the user's ask after not finding how
 to open the credits or load a MusicXML file): the credits, behind a long press on the robot, with the app's two ways to
 the web, 🌍 Tune library and 📂 Open a tune file. It is a section of its own, with a pill after the chapters' pills,
 and not a fifteenth card: a grown-up uses it and it practises nothing, so its one card has its own three parts (what's
@@ -111,15 +111,15 @@ in it, why it's hidden, how to use it) and no skills (`corner` in `src/i18n/guid
 `src/data/guide.ts`). Its facts come from `app/.../ui/CLAUDE.md` (the credits) and `data/musicxml/CLAUDE.md` ("Which
 senders work": a file manager may not offer the app, the credits' 📂 is the way in).
 
-- **A view that changes takes its card and its picture with it.** The guide describes the app as its pictures show
+- A view that changes takes its card and its picture with it. The guide describes the app as its pictures show
   it, the same rule as the home page's cards. After a change to a tab, read its chapter beside the app.
-- **Reasons come from the app's own design record** (its `CLAUDE.md` and `DESIGN.md` files: what a teacher asked for,
+- Reasons come from the app's own design record (its `CLAUDE.md` and `DESIGN.md` files: what a teacher asked for,
   what the tests with a child showed, what was left out on purpose). Nobody is named, and a skill is what a view
   practises, never a result promised. A reason is told as what it gives the child, not as the app's history ("two
   earlier versions were tried", "was considered and turned down", "at first the tuner said": rewritten on 2026-11-30).
 - The home page's cards each link to their card of the guide (`screens.more`), and so do Listen to me's steps, the teachers' card, the
   header and the footer. Each chapter ends with a link back to the chapter pills at the top (`#chapters`).
-- **Short parts.** A card's part is at most 300 characters in English and 340 in Croatian (`test/guide.test.ts`, since
+- Short parts: a card's part is at most 300 characters in English and 340 in Croatian (`test/guide.test.ts`, since
   2026-12-02: low cognitive load). Cut a detail a parent meets in the app before cutting a reason.
 - Spacing: every block has the sections' own space above and below; the intro starts as high as the other pages'
   first block, and the closing card gets its space back when it follows a chapter's band. The intro and the cards
@@ -169,8 +169,9 @@ The level (`src/data/tune-facts.ts`): one point each for eighth notes, dotted no
 signature, a pickup, a repeat or an ending, a range wider than a fifth, wider than an octave, and 6/8,
 9/8, 12/8 or 2/2 time; two for sixteenths. 0–1 points is ♪, 2–4 ♪♪, 5 or more ♪♪♪. The length counts
 the notes of the first part as a child plays them, which is what the app writes into a book: repeats, endings and
-D.C. al Fine written out and a tied note once (since 2026-11-27; as written before, which listed London's Burning,
-28 notes all repeated, as short): up to 30 short, up to 55 medium, more long. `tune-facts.ts` walks the repeats as
+D.C. al Fine written out, and a tied note counted once. Up to 30 notes is short, up to 55 medium, more is long. It has
+counted this way since 2026-11-27; before, it counted the notes as written, which listed London's Burning (28 notes,
+all repeated) as short. `tune-facts.ts` walks the repeats as
 the app's `Repeats.order` does; a change to one is a change to the other.
 
 ## Adding a language
@@ -196,64 +197,68 @@ The pages need no change.
 
 ## What not to break
 
-- **`/release/privacy-policy.html` must keep working.** The app's credits up to 1.0.x and the Play
+- `/release/privacy-policy.html` must keep working. The app's credits up to 1.0.x and the Play
   Console link to `rdeak.github.io/flute-assistant/release/privacy-policy.html`, which GitHub
   redirects to the custom domain (later versions show only `flute-assistant.bertlab.hr`). `src/pages/release/privacy-policy.astro` renders the whole
   English policy there (not a redirect), with its canonical on `/privacy/`. Remove it only after the
   Play Console points at `/privacy/` and the old app versions are gone.
-- **Only true facts in the structured data and FAQ.** No rating, review or download count until
+- Only true facts in the structured data and FAQ. No rating, review or download count until
   there are real ones. The words describe the app as the screenshots show it: after
   `tools/play-screenshots.sh` (and its `tablet` and `guide` runs) renews them, run `npm run store-shots`, and read the
   home page's words in `src/i18n/*.ts` and the guide's cards (`src/i18n/guide/*.ts`) against the new shots.
-- **The Play links carry their tags.** `playUrl()` adds `utm_source=website` and
+- The Play links carry their tags. `playUrl()` adds `utm_source=website` and
   `utm_campaign=<lang>-<placement>` (header, hero, cta, qr, guide for the badge under the practice guide, and llms for `/llms.txt`), both as
   parameters and inside `referrer`. The Play Console shows them under Grow users > Store performance
   (filter by UTM source and campaign). Google does not document which of the two forms its reports
   read, so both are sent.
-- **No tracking on the site itself.** The privacy policy's "This website" section says so.
+- No tracking on the site itself. The privacy policy's "This website" section says so.
 
 ## Going live (once)
 
-Done on 2026-11-11, every step: Pages now builds from GitHub Actions (`build_type: workflow`), the Site
-run deployed, and every check below passed; the website is in the Play listing's contact details.
-Step 9, Google: the domain property `bertlab.hr` was already verified (its TXT record is at the
-apex; a TXT record cannot sit beside the subdomain's CNAME), so the sitemap went in there and both
-home pages were sent to Request indexing. Bing: the user's account already had the site `bertlab.hr`,
-which takes subdomains, so the sitemap was submitted there (Sitemaps > Submit sitemap) and the four pages
-through URL Submission; no import from Google and no DNS record was needed. Step 10: the privacy URL was sent
-for review with 2.0.0 on 2026-11-11 (sending it restarted the review that had begun that afternoon). The list stays as the record, and for
-a move to another host. Before the switch, GitHub Pages published the repository's `docs/` folder
-from `main` (the old Jekyll build), and the privacy address lived there. In this order, the address
-never goes dark:
+Every step was done on 2026-11-11. Pages now builds from GitHub Actions (`build_type: workflow`), the Site run
+deployed, every check below passed, and the website is in the Play listing's contact details.
 
-1. **DNS.** At the DNS host of `bertlab.hr`, add a CNAME record: `flute-assistant` pointing to
+- Step 9, Google: the domain property `bertlab.hr` was already verified (its TXT record is at the apex; a TXT record
+  cannot sit beside the subdomain's CNAME), so the sitemap went in there and both home pages were sent to Request
+  indexing.
+- Step 9, Bing: the user's account already had the site `bertlab.hr`, which takes subdomains, so the sitemap was
+  submitted there (Sitemaps > Submit sitemap) and the four pages through URL Submission. Neither an import from Google
+  nor a DNS record was needed.
+- Step 10: the privacy URL was sent for review with 2.0.0 on 2026-11-11 (sending it restarted the review that had
+  begun that afternoon).
+
+The steps stay here as the record, and for a move to another host. Before the switch, GitHub Pages published the
+repository's `docs/` folder from `main` (the old Jekyll build), and the privacy address lived there. Done in this
+order, the address never goes dark:
+
+1. DNS: at the DNS host of `bertlab.hr`, add a CNAME record, `flute-assistant` pointing to
    `rdeak.github.io`.
-2. **Verify the domain** in the GitHub account (profile Settings > Pages > Add a domain:
+2. Verify the domain in the GitHub account (profile Settings > Pages > Add a domain:
    `bertlab.hr`, then the TXT record it shows), so no other GitHub account can claim the name.
-3. **Custom domain, still on the old source.** Repository Settings > Pages > Custom domain:
+3. Set the custom domain while Pages still uses the old source: Repository Settings > Pages > Custom domain:
    `flute-assistant.bertlab.hr`, Save, and wait for the DNS check. The old pages now answer on the
    new domain, and `rdeak.github.io/flute-assistant/...` redirects there.
-4. **Merge to `main`** (this pushes the site and the workflow). Mind `release.yml`: every push to
+4. Merge to `main` (this pushes the site and the workflow). Mind `release.yml`: every push to
    `main` also runs it, and while `fluteAssistant.versionName` has no tag yet that push uploads the
    app to the Play internal track, tags it and publishes a GitHub Release. To launch the site
    first, put only `site/`, `.github/workflows/site.yml`, `.gitignore` and the `docs/` and
    README changes on `main`. The Site run this push starts will likely fail at its deploy step,
-   since Pages is still on the old source: expected, step 6 runs it again.
-5. **Switch the source.** Settings > Pages > Build and deployment > Source: **GitHub Actions**.
-6. **Run the workflow.** Actions > Site > Run workflow (on `main`). Wait for the deploy job. From
+   since Pages is still on the old source. That is expected: step 6 runs it again.
+5. Switch the source: Settings > Pages > Build and deployment > Source: GitHub Actions.
+6. Run the workflow: Actions > Site > Run workflow (on `main`), and wait for the deploy job. From
    now on only the site is served: the other pages GitHub used to build from `docs/` (the release
    notes as HTML) are gone, and the files stay readable in the repository.
-7. **Enforce HTTPS** in Settings > Pages once the certificate is issued.
-8. **Check:**
+7. Enforce HTTPS in Settings > Pages once the certificate is issued.
+8. Check:
    ```sh
    curl -sI https://rdeak.github.io/flute-assistant/release/privacy-policy.html | grep -i location
    curl -s https://flute-assistant.bertlab.hr/release/privacy-policy.html | grep -c "Privacy Policy"
    curl -s https://flute-assistant.bertlab.hr/hr/ | grep -o '<title>[^<]*'
    ```
-9. **Search engines.** Add the domain to Google Search Console (a DNS TXT record) and submit
+9. Search engines: add the domain to Google Search Console (a DNS TXT record) and submit
    `https://flute-assistant.bertlab.hr/sitemap-index.xml`; do the same in Bing Webmaster Tools,
    which also feeds Copilot and ChatGPT search.
-10. **Later, with a release:** set the Play Console's privacy policy URL to
+10. Later, with a release, set the Play Console's privacy policy URL to
     `https://flute-assistant.bertlab.hr/privacy/`, and add the website to the Play listing's
     contact details. Since 2026-11-11 the app's credits show `flute-assistant.bertlab.hr`, so the
     site must be live before a release with them ships.

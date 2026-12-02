@@ -119,7 +119,7 @@ export const guideHr: Guide = {
     which: {
       title: 'Koji? Ime tona koji zvuči',
       does: 'Dijete odsvira bilo koji ton. Štimer ga imenuje, pokaže njegovu kućicu i mjehurić koji lebdi iznad ili ispod nje, a ispod je grif tog tona. Kad ton nije čist, jedan redak kaže na koju stranu malo zakrenuti flautu: „Zakreni flautu malo k sebi“ ili „Zakreni flautu malo od sebe“. Kad se mjehurić smjesti u kućicu, redak kaže „Savršeno!“.',
-      why: 'Kazaljka i broj početniku kažu da nešto nije u redu, ali ne i što učiniti. Zato ovdje nema brojeva, samo smjer i način. Granica za čist ton malo je šira nego na štimeru za profesionalce, jer dječji ton podrhtava.',
+      why: 'Kazaljka i broj početniku kažu da nešto nije u redu, ali ne i što učiniti. Zato štimer nema brojeva: kaže na koju je stranu ton otišao i što promijeniti. Granica za čist ton malo je šira nego na štimeru za profesionalce, jer dječji ton podrhtava.',
       how: 'Posegnite za njim kad neki ton zvuči čudno: je li to uopće ton koji je dijete htjelo odsvirati? Ako štimer imenuje neki drugi ton, pogledajte prste na ekranu Grifovi. Tražite jedan dug, miran ton, blizu mobitela.',
       shotAlt:
         'Prikaz Koji? u štimeru čuje malo prenizak a: mjehurić ispod kućice, strelica prema gore, redak „Zakreni flautu malo od sebe“ i grif za a.',
@@ -135,7 +135,7 @@ export const guideHr: Guide = {
     howtotune: {
       title: 'Kako ugoditi flautu',
       does: 'Četiri kartice sa slikama: „Prvo zagrij flautu“, „Ugodi na a1“ pomicanjem glave flaute unutra ili van za debljinu novčića, „Provjeri svaki ton“ i „Jedan ton još ne štima?“. Kartice se otvaraju dodirom na štimerov redak kad god on govori o glavi flaute ili o zakretanju flaute.',
-      why: 'Kad početnik zna da je ton prenizak, još ne zna što promijeniti na flauti. To pokazuju kartice. Svaka je slika s rečenicom ili dvije, jer ih čita dijete koje drži flautu.',
+      why: 'Kad početnik zna da je ton prenizak, još ne zna što promijeniti na flauti, pa to pokazuju kartice. Svaka je slika s rečenicom ili dvije, jer ih čita dijete koje drži flautu.',
       how: 'Jednom prođite sve četiri kartice, s flautom u ruci. Nakon toga prve dvije postaju rutina prije svakog vježbanja: nekoliko dugih tonova da se flauta zagrije, zatim a.',
       shotAlt:
         'Druga kartica vodiča Kako ugoditi flautu: dva crteža flaute, jedan s glavom gurnutom unutra i jedan s izvučenom, iznad riječi „Ugodi na a1“.',
@@ -151,7 +151,7 @@ export const guideHr: Guide = {
     hear: {
       title: 'Slušaj: od zvuka do papira',
       does: 'Mobitel odsvira kratku frazu i pokaže njezinu prvu notu na crtovlju. Dijete ostatak zapiše po sluhu, notu po notu, istim kliženjem i puštanjem. Tipka sa zvučnikom odsvira frazu ponovno, koliko god puta treba.',
-      why: 'To je isto crtovlje, ali po sluhu. Fraze počinju s dvije note, rastu do četiri kako uspijevaju, a nakon pogreške se opet skrate. Kreću se u sekundama i tercama jer početnik korake čuje mnogo prije skokova.',
+      why: 'Crtovlje i kliženje ista su kao u igri Nađi, a note dolaze po sluhu. Fraze počinju s dvije note, rastu do četiri kako uspijevaju, a nakon pogreške se opet skrate. Kreću se u sekundama i tercama jer početnik korake čuje mnogo prije skokova.',
       how: 'Neka dijete frazu najprije otpjeva, pa je tek onda zapiše. Ponovno slušanje uvijek je dopušteno. U početku u Odaberi ostavite tek nekoliko nota.',
       shotAlt:
         'Igra Slušaj: prva nota fraze na crtovlju, mjesto s upitnikom za sljedeću i tipka sa zvučnikom koja frazu svira ponovno.',
@@ -191,7 +191,7 @@ export const guideHr: Guide = {
       how: 'Kako ga koristiti',
     },
     has: 'Držite prst na robotu na vrhu aplikacije i otvorit će se zasluge, s verzijom aplikacije, adresom ove stranice i dvije tipke. „Knjižnica pjesama“ otvara pjesme s ove stranice u pregledniku, a „Otvori datoteku s pjesmom“ birač datoteka na mobitelu. Pjesma u oba slučaja čeka na polici ekrana Flauta dok se ne dodirne knjiga.',
-    why: 'Dugi pritisak način je ulaska za roditelje, pa s djetetovih ekrana ništa ne vodi izvan aplikacije. Tipka Knjižnica pjesama i adresa stranice jedini su putovi iz aplikacije na internet i svi su ovdje.',
+    why: 'Dugi pritisak način je ulaska za roditelje, pa s djetetovih ekrana ništa ne vodi izvan aplikacije. Tipka Knjižnica pjesama i adresa stranice jedini su putovi iz aplikacije na internet i obje su ovdje.',
     how: 'Tipkom „Knjižnica pjesama“ pronađite nove skladbe: dodirnite pjesmu na stranici, otvorite je aplikacijom Flute Assistant i odaberite knjigu. Datoteku od nastavnika najprije spremite na mobitel, a zatim je odaberite tipkom „Otvori datoteku s pjesmom“: dodir na datoteku u upravitelju datoteka možda uopće neće ponuditi Flute Assistant.',
     shotAlt:
       'Zasluge iznad ekrana Flauta: ime i verzija aplikacije, tipke Knjižnica pjesama i Otvori datoteku s pjesmom, adresa stranice, autorska prava, retci o robotu i zvuku flaute te tipka U redu.',

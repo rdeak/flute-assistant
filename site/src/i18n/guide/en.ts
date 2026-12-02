@@ -118,7 +118,7 @@ export const guideEn: Guide = {
     which: {
       title: 'Which? Name the note being played',
       does: 'Your child plays any note. The tuner names it and floats a bubble above or below the note’s home ring, with its fingering underneath. When the note is off, one line says which way to roll the flute, in or out a little. When the bubble settles into its ring, the line says “Perfect!”.',
-      why: 'A needle and a number tell a beginner that something is wrong, but not what to do about it. So there are no numbers here, only which way and how. The tuner is also a little more generous than a professional one about what counts as in tune, because a child’s sound wobbles.',
+      why: 'A needle and a number tell a beginner that something is wrong, but not what to do about it. So the tuner shows no numbers: it says which way the note is off and what to change. It is also a little more generous than a professional tuner about what counts as in tune, because a child’s sound wobbles.',
       how: 'Reach for it when a note sounds odd: is it even the note your child meant to play? If the tuner names a different one, look the fingers up on the Fingers screen. Ask for one long, steady note, close to the phone.',
       shotAlt:
         'The tuner’s Which? view hearing an A that is a little low: the bubble under its ring, an arrow pointing up, the line “Roll the flute out a little” and A’s fingering.',
@@ -134,7 +134,7 @@ export const guideEn: Guide = {
     howtotune: {
       title: 'How to tune the flute',
       does: 'Four picture cards: warm the flute up first; tune on A by moving the head joint in or out by the thickness of a coin; check each note; and what to do when one note is still off. A tap on the tuner’s line opens them whenever it talks about the head joint or about rolling the flute.',
-      why: 'Knowing a note is low doesn’t tell a beginner what to change on the flute. The cards show it. Each one is a picture with a sentence or two, because the child holding the flute is the one who has to read it.',
+      why: 'Knowing a note is low doesn’t tell a beginner what to change on the flute, so the cards show it. Each one is a picture with a sentence or two, because the child holding the flute is the one who has to read it.',
       how: 'Go through all four cards once, flute in hand. After that, the first two are the routine before every practice: a few long notes to warm the flute, then A.',
       shotAlt:
         'The second card of How to tune: two drawings of a flute, one with the head joint pushed in and one with it pulled out, over the words “Tune on A4”.',
@@ -150,7 +150,7 @@ export const guideEn: Guide = {
     hear: {
       title: 'Hear: from the sound to the page',
       does: 'The phone plays a short phrase and shows its first note on the staff. Your child writes the rest by ear, one note at a time, with the same slide and let go. The loudspeaker button plays the phrase again, as many times as it takes.',
-      why: 'It’s the same staff, played by ear. Phrases start at two notes, grow to four as they come out right, and shrink again after a miss. They move by steps and thirds, because a beginner hears steps long before leaps.',
+      why: 'The staff and the slide are Find’s; the notes come by ear. Phrases start at two notes, grow to four as they come out right, and shrink again after a miss. They move by steps and thirds, because a beginner hears steps long before leaps.',
       how: 'Ask your child to sing the phrase back before writing it down. Playing it again is always allowed. Keep to a few notes in Pick at first.',
       shotAlt:
         'The Hear game: the first note of a phrase on the staff, a slot with a question mark for the next one, and the loudspeaker button that plays the phrase again.',
@@ -190,7 +190,7 @@ export const guideEn: Guide = {
       how: 'How to use it',
     },
     has: 'Press and hold the robot at the top of the app and the credits open, with the app’s version, this website’s address and two buttons. “Tune library” opens this website’s tunes in the browser; “Open a tune file” opens the phone’s file picker. Either way, the tune waits on the Flute shelf for a book.',
-    why: 'A long press is a grown-up’s way in, so nothing on a child’s screens leads out of the app. The Tune library button and the website’s address are the app’s only ways to the web, and they all sit here.',
+    why: 'A long press is a grown-up’s way in, so nothing on a child’s screens leads out of the app. The Tune library button and the website’s address are the app’s only ways to the web, and both sit here.',
     how: 'Use “Tune library” to find new pieces: tap a tune on the page, open it with Flute Assistant and choose a book. For a file from a teacher, save it on the phone first, then pick it with “Open a tune file”: tapping the file in a file manager may not offer Flute Assistant at all.',
     shotAlt:
       'The credits over the Flute screen: the app’s name and version, the Tune library and Open a tune file buttons, the website’s address, the copyright, the lines about the robot and the flute’s sound, and an OK button.',

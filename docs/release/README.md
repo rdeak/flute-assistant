@@ -1,7 +1,7 @@
 # Releasing Flute Assistant
 
 Application id `hr.bertlab.fluteassistant`. Play requires an Android App Bundle (AAB) signed
-with the **upload key**; Google holds the app signing key (Play App Signing).
+with the upload key; Google holds the app signing key (Play App Signing).
 
 ## 1. Version
 
@@ -26,7 +26,7 @@ patch below 100). `tools/release.sh version` prints what CI will use.
 2. `keystore.properties` in the project root (gitignored): `storeFile`, `storePassword`,
    `keyAlias`, `keyPassword`.
 
-Without either, the release build is produced **unsigned** so the project still compiles anywhere.
+Without either, the release build comes out unsigned, so the project still compiles anywhere.
 CI gets the environment variables from repository secrets (section 3).
 
 The upload keystore lives at `keystore/flute-assistant-upload.jks` (PKCS12, RSA 2048, alias
@@ -131,7 +131,7 @@ accepts the same version code twice, so after a Play upload bump the patch versi
 
 ### Play upload from CI
 
-When a release is published, the same run first uploads the bundle to the **internal testing**
+When a release is published, the same run first uploads the bundle to the internal testing
 track. There is no key file: GitHub's identity token is traded for credentials of the service
 account `github-play-upload@flute-assistent-ci.iam.gserviceaccount.com` (Workload Identity
 Federation; Google Cloud warns against downloaded keys, so never use Add key on that account).
@@ -215,11 +215,11 @@ the old address `/release/privacy-policy.html` that older app versions and the P
 
 ## 6. Launcher icon, store graphics and screenshots
 
-The icon is the Android robot playing a flute, with one note in the air, on gold (chosen on
-2026-11-07 from three robot drafts: the head over a flute, this one, and a big head with the flute
-held across it like a grin): one vector picture (`res/drawable/ic_app_art.xml`, also shown in the app's top
+The icon is the Android robot playing a flute, with one note in the air, on gold. It was chosen on
+2026-11-07 from three robot drafts (the head over a flute, this one, and a big head with the flute
+held across it like a grin). It is one vector picture (`res/drawable/ic_app_art.xml`, also shown in the app's top
 bar) inset into a vector adaptive icon (`res/drawable/ic_launcher_*.xml`, with a one-colour version
-for themed icons) plus legacy PNGs for Android 7 (`res/mipmap-*/`). The robot is Google's, modified
+for themed icons), plus legacy PNGs for Android 7 (`res/mipmap-*/`). The robot is Google's, modified
 under CC BY 3.0: the attribution line in `NOTICE` is shown in the app's credits and must stay in
 the Play listing's full description (`play-console.md`).
 `tools/IconGen.java` renders the PNGs and the 512 px Play icon from the same geometry (run it from the
@@ -237,8 +237,8 @@ these are not uploaded. The store pictures, captioned and coloured, are drawn fr
 any visible change before uploading. What is uploaded is exactly `screenshots/`, `screenshots-tablet/` and
 the feature graphic.
 
-The store pictures and the feature graphic (the user's pick of 2026-12-02, spec
-`docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`): eight phone pictures, Listen to me first and the tune books (the tune library and MusicXML files) last, each
+The store pictures and the feature graphic are the user's pick of 2026-12-02 (spec
+`docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`). There are eight phone pictures, Listen to me first and the tune books (the tune library and MusicXML files) last, each
 a two-line caption, the app's screen in a plain outline and a round magnifier on one thing, on its own note colour
 (`site/src/data/store.ts`), and a 1024x500 graphic per language with the icon, a headline and the seven note keys.
 `cd site && npm run store-shots` draws them with headless Chrome into `play-listing/screenshots/<lang>/` and
