@@ -78,7 +78,7 @@ h1 { margin: auto 0; font-size: 62px; line-height: 1.06; font-weight: 900; lette
   <div class="brand"><img src="${icon}" alt="">Flute Assistant</div>
   <h1>${escape(headline)}</h1>
   <ul class="chips">${chips.map((c) => `<li>${escape(c)}</li>`).join('')}</ul>
-  <div class="dots">${['#ff6b6b', '#ffa047', '#ffd93d', '#7bd67b', '#5fd3c8', '#b39ddb', '#f7a1c4']
+  <div class="dots">${['#ff4c4c', '#e06e00', '#b08800', '#00a52c', '#009e9b', '#ab6eff', '#ff39a8'] // the app's Rainbow
     .map((c) => `<span style="background: ${c}"></span>`)
     .join('')}</div>
 </div>

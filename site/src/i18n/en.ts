@@ -136,6 +136,10 @@ export const en: Strings = {
         a: 'It’s made for primary-school children, roughly 6 to 12, who are starting the flute. Older beginners use it too, and so do parents who play along.',
       },
       {
+        q: 'Is it friendly for colour-blind children?',
+        a: 'Yes. Every note shows its name: on the keys, under the staff, in the tuner and in the note games, so a child who sees colours differently never has to tell notes apart by colour. The colours are clear by day and at night, and the notes on the flute’s staff are black and white, as in a music book.',
+      },
+      {
         q: 'Which flute does it work with?',
         a: 'The concert (transverse) flute. The digital flute, the tuner and the fingering chart cover every note from middle C up three octaves. The metronome and the note reading games help any young musician.',
       },

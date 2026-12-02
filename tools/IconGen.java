@@ -24,9 +24,10 @@ public class IconGen {
     static final Color INK = new Color(0x2E2A44);
     /** The Android robot's green, from the brand guidelines. */
     static final Color GREEN = new Color(0x3DDC84);
+    /** The flute's seven dots, the app's note colours C to B: Rainbow since 2026-12-01 (NoteLetterColors). */
     static final Color[] NOTES = {
-        new Color(0xFF6B6B), new Color(0xFFA047), new Color(0xFFD93D), new Color(0x7BD67B),
-        new Color(0x5FD3C8), new Color(0xB39DDB), new Color(0xF7A1C4),
+        new Color(0xFF4C4C), new Color(0xE06E00), new Color(0xB08800), new Color(0x00A52C),
+        new Color(0x009E9B), new Color(0xAB6EFF), new Color(0xFF39A8),
     };
     static final Color PAGE = new Color(0xEAF4FF);
     static final Color TEXT = new Color(0x1F2440);

@@ -22,6 +22,7 @@ Odaberi notu velikom tipkom sa slovom, ili njezinu povisilicu ili snizilicu tipk
 ✨ PO MJERI MALIH RUKU
 • Mobitel i tablet, uspravno ili položeno na stalku za note
 • Dnevni i noćni izgled
+• Prilagođeno i djeci s daltonizmom: svaka nota ima svoje ime, pa boja nikad nije jedini znak
 • Hrvatski i engleski
 • Bez oglasa, bez računa, bez kupnji u aplikaciji
 • Ništa se ne prikuplja: mikrofon samo sluša, ništa se ne sprema i ništa se ne šalje

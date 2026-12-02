@@ -8,9 +8,9 @@
         "Works offline"
       ],
       "inputs": {
-        "docs/release/play-listing/screenshots/en/1-flute.jpg": "c1621b560c8bdb45",
-        "docs/release/play-listing/screenshots/en/2-metronome.jpg": "3d2a5f26f3e17c3b",
-        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+        "docs/release/play-listing/screenshots/en/1-flute.jpg": "33411bb8a01bf92c",
+        "docs/release/play-listing/screenshots/en/2-metronome.jpg": "84b4e0cd4fdb90ca",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
     "guide": {
@@ -21,9 +21,9 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/listen.jpg": "ebb5c8a4e72a8b05",
-        "site/src/assets/guide/en/hold.jpg": "ee06db90f705cb12",
-        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+        "site/src/assets/guide/en/listen.jpg": "ed04eaadf2532383",
+        "site/src/assets/guide/en/hold.jpg": "f25802765f82191d",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
     "tunes": {
@@ -34,9 +34,9 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/books.jpg": "c642d7e79a61e737",
-        "docs/release/play-listing/screenshots/en/1-flute.jpg": "c1621b560c8bdb45",
-        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+        "site/src/assets/guide/en/books.jpg": "8c56b03a9078b978",
+        "docs/release/play-listing/screenshots/en/1-flute.jpg": "33411bb8a01bf92c",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
   },
@@ -49,9 +49,9 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "docs/release/play-listing/screenshots/hr/1-flute.jpg": "758ffcb8570b1448",
-        "docs/release/play-listing/screenshots/hr/2-metronome.jpg": "c36e8d0b28077323",
-        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+        "docs/release/play-listing/screenshots/hr/1-flute.jpg": "f8e1c132dc33bef8",
+        "docs/release/play-listing/screenshots/hr/2-metronome.jpg": "fa376f5d69298751",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
     "guide": {
@@ -62,9 +62,9 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/listen.jpg": "8388d62a2753c673",
-        "site/src/assets/guide/hr/hold.jpg": "dd6b48afe9a8d80e",
-        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+        "site/src/assets/guide/hr/listen.jpg": "344042f91838afe8",
+        "site/src/assets/guide/hr/hold.jpg": "a8e634768130d808",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
     "tunes": {
@@ -75,9 +75,9 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/books.jpg": "4bc6d2f062334332",
-        "docs/release/play-listing/screenshots/hr/1-flute.jpg": "758ffcb8570b1448",
-        "docs/release/play-listing/icon-512.png": "97bc649cc1669f7a"
+        "site/src/assets/guide/hr/books.jpg": "5c6e4f96d4aa7153",
+        "docs/release/play-listing/screenshots/hr/1-flute.jpg": "f8e1c132dc33bef8",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
   }

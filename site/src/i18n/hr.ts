@@ -133,6 +133,10 @@ export const hr: Strings = {
         a: 'Napravljen je za djecu u osnovnoj školi, otprilike od 6 do 12 godina, koja tek počinju svirati flautu. Koriste ga i stariji početnici te roditelji koji sviraju s djecom.',
       },
       {
+        q: 'Je li prilagođeno djeci s daltonizmom?',
+        a: 'Jest. Svaka nota ima svoje ime: na tipkama, ispod crtovlja, u štimeru i u igrama s notama, pa dijete koje drukčije vidi boje nikad ne mora razlikovati note po boji. Boje se dobro vide danju i noću, a note na crtovlju flaute crno-bijele su, kao u knjizi s notama.',
+      },
+      {
         q: 'S kojom flautom radi?',
         a: 'S koncertnom (poprečnom) flautom. Digitalna flauta, štimer i hvatovi pokrivaju sve note od c1 tri oktave naviše. Metronom i igre s notama pomoći će svakom malom glazbeniku.',
       },

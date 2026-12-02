@@ -17,13 +17,18 @@
   --sun: #ffd93d;
   --listen: #1f5fbf;
   --link: #1f5fbf;
-  --note-c: #ff6b6b;
-  --note-d: #ffa047;
-  --note-e: #ffd93d;
-  --note-f: #7bd67b;
-  --note-g: #5fd3c8;
-  --note-a: #b39ddb;
-  --note-b: #f7a1c4;
+  /* The app's note colours, Rainbow since 2026-12-01 (`ui/theme/Color.kt`'s NoteLetterColors): for marks and chips,
+     with the dark text on them 4.6 to 1 and more. */
+  --note-c: #ff4c4c;
+  --note-d: #e06e00;
+  --note-e: #b08800;
+  --note-f: #00a52c;
+  --note-g: #009e9b;
+  --note-a: #ab6eff;
+  --note-b: #ff39a8;
+  /* The hero's two soft glows are background, so they take the app's pale tints of G and E (`FluteColors.noteTints`). */
+  --glow-g: #acf8f5;
+  --glow-e: #fde6af;
   --cta-bg: var(--gold);
   --cta-text: #1f2440;
   --radius-lg: 32px;
@@ -458,7 +463,7 @@ a {
   height: 420px;
   right: -80px;
   top: 0;
-  background: var(--note-g);
+  background: var(--glow-g);
 }
 
 .hero::after {
@@ -466,7 +471,7 @@ a {
   height: 360px;
   left: -120px;
   bottom: -80px;
-  background: var(--note-e);
+  background: var(--glow-e);
 }
 
 @media (prefers-color-scheme: dark) {
