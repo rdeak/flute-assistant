@@ -160,7 +160,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   which said play while a note played then counted for nothing), then nothing while things go right. A remark's line
   ("⬅️ Wait for the tick", "➡️ A little sooner", ⏳'s, ✋'s, ✂️'s, the tuner's "A little lower" or "higher", "👀 Check your
   fingers" over the wanted note's fingering) stays through stars until the next remark or `lineBeats` beats. A guess
-  says "maybe" ("Maybe out of air?", `fadeRatio`); a guess stated as fact is a bug. No fingering under every note, none
+  says "maybe" ("Maybe out of air?", `fadeRatio`); a guess stated as fact is a bug. A screen reader hears each line by
+  itself, without its emoji, "Get ready" as the run's screen comes and every change after it (`AdviceLine` through
+  `AnnouncedLine`, since 2026-12-02, `../CLAUDE.md`, "The one line speaks"): keep it one `AdviceLine` call whose words
+  change (`FluteScreen`'s `lineText`), never one call for the prompt and another for the advice. The shelf's line is
+  said as it comes and as it changes. No fingering under every note, none
   on a phone on its side, none for pitch; the line stays under the fingering (the user, 2026-11-18: "reset to previous
   position").
 - The ended run's one line (`Listening.often`): the first of missed (another note and nothing), late and early that

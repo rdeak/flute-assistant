@@ -38,6 +38,7 @@ import hr.bertlab.fluteassistant.ui.common.MicrophonePermissionCard
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
+import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -470,6 +471,16 @@ class TunerSidewaysTest {
     fun the_head_joint_line_opens_the_guide_on_its_card() {
         show(listening(430.0))
         word("🔧 Push the head joint in a little").performClick()
+        assertEquals(listOf(GuideCard.HEAD_JOINT), opened)
+    }
+
+    /** On its side the line is said to a screen reader and opens the guide from a double-tap, as upright (2026-12-02). */
+    @Test
+    fun on_its_side_the_line_is_said_to_a_screen_reader() {
+        show(listening(430.0))
+        compose.assertAnnounced("🔧 Push the head joint in a little", said = "Push the head joint in a little")
+        compose.onNodeWithContentDescription("Push the head joint in a little", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf(GuideCard.HEAD_JOINT), opened)
     }
 

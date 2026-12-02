@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -96,6 +97,7 @@ import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -1489,6 +1491,40 @@ class FluteScreenTest {
         state.value = state.value.copy(listening = onBeat(1).copy(remark = StepMark.LATE), marks = mapOf(0 to StepMark.LATE))
         compose.onNodeWithText("➡️ A little sooner").assertIsDisplayed()
     }
+
+    /** With a screen reader the running tune's line speaks up by itself, in words without its emoji (2026-12-02). */
+    @Test
+    fun the_running_line_is_said_to_a_screen_reader_without_its_emoji() {
+        show(FluteUiState(score = score(twoNotes), listening = onBeat(0, countIn = true)))
+        compose.assertAnnounced("🪈 Get ready: C4", said = "Get ready: C4")
+        state.value = state.value.copy(listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR))
+        compose.assertAnnounced("📱 Come closer to the phone", said = "Come closer to the phone")
+        state.value = state.value.copy(listening = onBeat(1).copy(finishing = true, often = Often.LATE))
+        compose.assertAnnounced("➡️ Often late. Try a slower speed", said = "Often late. Try a slower speed")
+    }
+
+    /**
+     * Through a run the line is one line whose words change, never a line taken away and another put in its place: a
+     * screen reader is told only of a change to a line it knows (the final review of 2026-12-02 found "Get ready", the
+     * remarks and the ended run's line were two lines, and the ended run's was never said).
+     */
+    @Test
+    fun the_running_line_stays_one_line_through_the_run() {
+        show(FluteUiState(score = score(twoNotes), listening = onBeat(0, countIn = true)))
+        val first = runningLineId()
+        state.value = state.value.copy(listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR))
+        compose.waitForIdle()
+        assertEquals("from Get ready to a remark", first, runningLineId())
+        state.value = state.value.copy(listening = onBeat(1).copy(finishing = true, often = Often.LATE))
+        compose.waitForIdle()
+        assertEquals("from a remark to the ended run's line", first, runningLineId())
+    }
+
+    /** The running line's spoken layer, found by its live region whatever it says. */
+    private fun runningLineId(): Int = compose.onNode(
+        SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+        useUnmergedTree = true,
+    ).fetchSemanticsNode().id
 
     @Test
     fun the_ended_runs_line() {
@@ -3164,6 +3200,13 @@ class FluteScreenTest {
         compose.onNodeWithText("🎵 Tap a book for the new tune").assertIsDisplayed()
         compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
         compose.onNodeWithText("Play").assertDoesNotExist()
+    }
+
+    /** With a screen reader the shelf's line speaks up by itself, in words without its emoji (2026-12-02). */
+    @Test
+    fun a_waiting_tune_s_line_is_said_to_a_screen_reader_without_its_emoji() {
+        show(FluteUiState(incoming = waitingTune))
+        compose.assertAnnounced("🎵 Tap a book for the new tune", said = "Tap a book for the new tune")
     }
 
     @Test

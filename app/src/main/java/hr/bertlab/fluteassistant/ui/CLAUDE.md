@@ -114,6 +114,21 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   Pick), the card with the staff or Hold's balloon. The one
   exception is the user's own: the flute's listening room keeps its line under the fingering (`flute/CLAUDE.md`). A
   new tab or view follows the order; sideways layouts keep their own.
+- **The one line speaks** (since 2026-12-02, the TalkBack walk-through; the user: "yes, start on the announcing lines and
+  talking tuner"; spec `2026-12-02-announcing-lines-design.md`). Every tab's one line goes through `AnnouncedLine`
+  (`ui/common`): the visible text is hidden from the screen reader and a layer over it says the words without the emoji
+  (`spokenWords`: "A little higher", not "up arrow") as a polite live region. A screen reader is told only of a change
+  to a line it already knows, never of a line that comes (Compose sends nothing for a new node; `AnnouncedLineEventsTest`
+  reads the events): so a line stays one call whose words change (the flute's was two branches until the final review,
+  and the ended run's line was never said), and a line whose coming is news is said on arrival (`sayOnArrival`: quiet
+  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), the shelf's and Hold's (the balloon
+  game starting). The tuner, the notes game and a reopened tab say nothing as they come. The tuner holds its whole line
+  a second (`rememberSteady`, `LINE_SAID_AFTER_MS`: its words and its "How to tune" button together), as its advice can
+  flip many times a second; the others change at once. The notes game says "Try again" again for a second miss
+  (`sayAgainFor`). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the flute's
+  `AdviceLine` and the shelf's `ShelfLine`. A new line goes through it, its hiding modifier last on its text (first,
+  the text's node took its outer box and a fit test failed); do not put a live region on a text of its own again.
+  What TalkBack does with all this is for a phone: the ear checklist in `2026-12-02-talkback-walkthrough.md`.
 - **A tab opens another only through `MainScreen`.** The Fingers tab's flute opens its note in the tuner
   (`onTuneNote`, since 2026-11-18): the Fingers tab gets a callback and knows no tuner, and `MainScreen` sets the
   tuner first and then shows it, and keeps the way back for the phone's Back (`TabRoute`, the open tab and its way

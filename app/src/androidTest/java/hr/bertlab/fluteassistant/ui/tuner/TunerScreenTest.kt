@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,6 +38,7 @@ import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 import hr.bertlab.fluteassistant.ui.common.A55Tab
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
+import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -440,11 +442,90 @@ class TunerScreenTest {
         compose.onNodeWithText("👂 Play A4").assertDoesNotExist()
     }
 
+    /** With a screen reader the line speaks up by itself, in words without its emoji (2026-12-02). */
+    @Test
+    fun the_line_is_said_to_a_screen_reader_without_its_emoji() {
+        show(listening(440.0))
+        compose.assertAnnounced("🎉 Perfect!", said = "Perfect!")
+        compose.runOnIdle { locale = Locale("hr") } // the same line: its words change at once
+        compose.assertAnnounced("🎉 Savršeno!", said = "Savršeno!")
+    }
+
+    /** A new line is said once it has held a second, so a note wobbling round "in tune" is not read out at every flip. */
+    @Test
+    fun a_new_line_is_said_once_it_has_held_a_second() {
+        compose.mainClock.autoAdvance = false
+        show(listening(440.0))
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { state = listening(392.0) } // G4 for A4
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithContentDescription("Perfect!", useUnmergedTree = true).assertExists()
+        compose.mainClock.advanceTimeBy(300)
+        compose.assertAnnounced("👀 Check your fingers", said = "Check your fingers")
+    }
+
+    /**
+     * What a screen reader hears and presses are one line: a held "Perfect!" is no button while the line already names a
+     * fix, and the fix's words come with their button (the final review of 2026-12-02: the button followed the line at
+     * once while the words waited a second).
+     */
+    @Test
+    fun the_line_s_button_comes_with_its_words() {
+        compose.mainClock.autoAdvance = false
+        show(listening(440.0))
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { state = listening(430.0) } // the head joint, on A4
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithContentDescription("Perfect!", useUnmergedTree = true)
+            .assert(hasNoClickAction())
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithContentDescription("Push the head joint in a little", useUnmergedTree = true)
+            .assert(hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    }
+
+    /** Round "in tune" the line flickers between a fix and the cheer: not for one frame of it is the layer a button. */
+    @Test
+    fun a_flicker_to_a_fix_never_makes_the_layer_a_button() {
+        compose.mainClock.autoAdvance = false
+        show(listening(440.0))
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { state = listening(430.0) }
+        layerIsNoButton(forMillis = 400)
+        compose.runOnIdle { state = listening(440.0) }
+        layerIsNoButton(forMillis = 1500)
+    }
+
+    /** Frame by frame for [forMillis], the line's spoken layer says "Perfect!" and has no button. */
+    private fun layerIsNoButton(forMillis: Long) {
+        val start = compose.mainClock.currentTime
+        while (compose.mainClock.currentTime - start < forMillis) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithContentDescription("Perfect!", useUnmergedTree = true)
+                .assert(hasNoClickAction())
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+        }
+    }
+
+    /** A screen reader's double-tap on the line opens the guide, as a finger's tap does. */
+    @Test
+    fun a_screen_reader_opens_the_guide_from_the_line() {
+        show(listening(430.0))
+        compose.onNodeWithContentDescription("Push the head joint in a little", useUnmergedTree = true)
+            .assert(SemanticsMatcher("its action is named How to tune") { it.config[SemanticsActions.OnClick].label == "How to tune" })
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf(GuideCard.HEAD_JOINT), opened)
+    }
+
     /** A line that names no fix on the flute opens nothing (Review Focus 2). */
     @Test
     fun a_line_without_a_fix_on_the_flute_is_not_a_button() {
         show(listening(392.0)) // G4 for A4
         compose.onNodeWithText("👀 Check your fingers").assert(hasNoClickAction())
+        compose.onNodeWithContentDescription("Check your fingers", useUnmergedTree = true).assert(hasNoClickAction())
         compose.runOnIdle { state = listening(null) }
         compose.onNodeWithText("👂 Play A4").assert(hasNoClickAction())
         compose.runOnIdle { state = listening(440.0) }

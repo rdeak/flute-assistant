@@ -51,6 +51,7 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
+import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
@@ -1022,6 +1023,22 @@ class FluteSidewaysTest {
             on(each)
             assertTheAnimalIsOnItsStone("Play, $each")
         }
+    }
+
+    /** On its side the running line, the wrapped block, is said to a screen reader as upright (2026-12-02). */
+    @Test
+    fun on_its_side_the_running_line_is_said_to_a_screen_reader() {
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, countIn = true)))
+        compose.assertAnnounced("🪈 Get ready: C4", said = "Get ready: C4")
+        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR)) }
+        compose.assertAnnounced("📱 Come closer to the phone", said = "Come closer to the phone")
+    }
+
+    /** On its side the shelf's line, over the row of books, is said to a screen reader as upright (2026-12-02). */
+    @Test
+    fun on_its_side_the_shelf_s_line_is_said_to_a_screen_reader() {
+        show(FluteUiState(score = score(listOf(note(69, HoldLength.HALF))), books = fiveNoteCookie, incoming = Opened.Refused(Refusal.OFF_THE_FLUTE)))
+        compose.assertAnnounced("🙈 This tune has notes the flute doesn't have", said = "This tune has notes the flute doesn't have")
     }
 
     /**

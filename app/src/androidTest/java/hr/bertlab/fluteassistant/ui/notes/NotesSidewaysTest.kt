@@ -50,6 +50,7 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
+import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import org.junit.Assert.assertEquals
@@ -1090,6 +1091,20 @@ class NotesSidewaysTest {
     private fun balloon(beats: Int = 4) = HoldState(midi = 67, beats = beats, fullMs = beats * 1000.0)
 
     /** The tab on [game] (Hold unless said), Hold's round [round], the microphone allowed; the phone, the language and the text size can change. */
+    /** On its side the game's line, in the question's panel, is said to a screen reader as upright (2026-12-02). */
+    @Test
+    fun on_its_side_the_feedback_line_is_said_to_a_screen_reader() {
+        show(asking())
+        compose.assertAnnounced("👆 Slide, let go", said = "Slide, let go")
+    }
+
+    /** On its side Hold's line, over the fingering, is said to a screen reader as upright (2026-12-02). */
+    @Test
+    fun on_its_side_hold_s_line_is_said_to_a_screen_reader() {
+        showHold()
+        compose.assertAnnounced("🎈 Play and hold", said = "Play and hold")
+    }
+
     private fun showHold(round: HoldState = balloon(), at: Phone = Phone(915, 411), game: NotesRound = asking(67).copy(game = NotesGame.HOLD)) {
         phone = at
         state = mutableStateOf(game)

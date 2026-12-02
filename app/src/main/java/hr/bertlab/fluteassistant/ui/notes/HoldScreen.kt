@@ -19,9 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -32,6 +29,7 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.HoldPhase
 import hr.bertlab.fluteassistant.domain.notes.HoldState
+import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.MicrophonePermissionCard
@@ -57,7 +55,9 @@ internal fun holdFingeringLit(round: HoldState): Boolean = round.phase != HoldPh
  * The tab's one line in Hold, in [FeedbackLine]'s place and sizes: what the round says ([holdLineRes]), or, in the error
  * colour, that the microphone failed, as on the tuner. "That's it!" bounces in. It shrinks to [minFont] before it cuts a
  * word ([WordFloor], the advice line's floor: the longest Croatian line stays whole at twice the text on a 360 dp phone),
- * and a caller short of room breaks it between words ([maxLines]). A polite live region: a screen reader says each new line.
+ * and a caller short of room breaks it between words ([maxLines]). A screen reader hears each new line by itself, without
+ * its emoji ([AnnouncedLine], since 2026-12-02; a polite live region on the text before), and the line as it comes, as
+ * the balloon does: Hold listens only while its balloon is on screen, so the line coming is the game starting.
  */
 @Composable
 internal fun HoldLineText(
@@ -71,20 +71,23 @@ internal fun HoldLineText(
 ) {
     val line = hold.round.line
     val scale = rememberBounce(on = line == HoldLine.DONE && !hold.micFailed)
-    Text(
-        text = stringResource(if (hold.micFailed) R.string.mic_failed else holdLineRes(line)),
-        color = if (hold.micFailed) MaterialTheme.colorScheme.error else Color.Unspecified,
-        style = style,
-        textAlign = TextAlign.Center,
-        maxLines = maxLines,
-        autoSize = TextAutoSize.StepBased(minFontSize = minFont, maxFontSize = maxFont),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
-            .semantics { liveRegion = LiveRegionMode.Polite }
-            .bounce(scale),
-    )
+    val words = stringResource(if (hold.micFailed) R.string.mic_failed else holdLineRes(line))
+    AnnouncedLine(text = words, modifier = modifier, sayOnArrival = true) { hidden ->
+        Text(
+            text = words,
+            color = if (hold.micFailed) MaterialTheme.colorScheme.error else Color.Unspecified,
+            style = style,
+            textAlign = TextAlign.Center,
+            maxLines = maxLines,
+            autoSize = TextAutoSize.StepBased(minFontSize = minFont, maxFontSize = maxFont),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
+                .bounce(scale)
+                .then(hidden),
+        )
+    }
 }
 
 /**

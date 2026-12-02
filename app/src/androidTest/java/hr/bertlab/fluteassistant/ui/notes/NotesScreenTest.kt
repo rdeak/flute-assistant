@@ -80,6 +80,7 @@ import hr.bertlab.fluteassistant.ui.common.BigActionHeight
 import hr.bertlab.fluteassistant.ui.common.LocalReduceMotion
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.holdLineRes
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -1917,6 +1918,53 @@ class NotesScreenTest {
             compose.runOnIdle { hold.value = holding(balloon().copy(line = line)) }
             compose.onNodeWithText(english(holdLineRes(line))).assertIsDisplayed()
         }
+    }
+
+    /** With a screen reader Hold's line speaks up by itself, in words without its emoji (2026-12-02). */
+    @Test
+    fun every_hold_line_is_said_to_a_screen_reader_without_its_emoji() {
+        showHold()
+        val said = mapOf(
+            HoldLine.PLAY to "Play and hold",
+            HoldLine.BREATHE to "Breathe in",
+            HoldLine.STEADY to "Soft and steady",
+            HoldLine.DONE to "That's it!",
+            HoldLine.TOO_SHORT to "Too short, hold longer",
+            HoldLine.OUT_OF_AIR to "Maybe out of air? Big breath first",
+            HoldLine.GENTLER_AIR to "Gentler air",
+            HoldLine.FASTER_AIR to "Faster air",
+            HoldLine.CHECK_FINGERS to "Check your fingers",
+            HoldLine.COME_CLOSER to "Come closer to the phone",
+            HoldLine.CLEAR_NOTE to "Play one long, clear note",
+        )
+        assertEquals("every line has its words here", HoldLine.entries.toSet(), said.keys)
+        HoldLine.entries.forEach { line ->
+            compose.runOnIdle { hold.value = holding(balloon().copy(line = line)) }
+            compose.assertAnnounced(english(holdLineRes(line)), said = said.getValue(line))
+        }
+    }
+
+    /** With a screen reader the game's line speaks up by itself, in words without its emoji (2026-12-02). */
+    @Test
+    fun the_feedback_line_is_said_to_a_screen_reader_without_its_emoji() {
+        show(asking())
+        compose.assertAnnounced("👆 Slide, let go", said = "Slide, let go")
+        compose.runOnIdle { state.value = state.value.copy(solved = true) }
+        compose.assertAnnounced("🎉 That's it!", said = "That's it!")
+    }
+
+    /**
+     * A screen reader answers by a double-tap, with no finger sliding, so a second miss leaves "Try again" on the line:
+     * it goes quiet for a moment and is said again (the final review of 2026-12-02).
+     */
+    @Test
+    fun a_second_miss_says_try_again_again() {
+        show(asking())
+        compose.runOnIdle { state.value = state.value.copy(wrongTaps = setOf(62)) }
+        compose.assertAnnounced("🙈 Try again", said = "Try again")
+        compose.runOnIdle { state.value = state.value.copy(wrongTaps = setOf(62, 64)) }
+        compose.onNodeWithContentDescription("Try again", useUnmergedTree = true).assertDoesNotExist()
+        compose.assertAnnounced("🙈 Try again", said = "Try again")
     }
 
     @Test

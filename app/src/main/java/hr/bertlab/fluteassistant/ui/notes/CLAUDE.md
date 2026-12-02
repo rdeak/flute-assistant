@@ -28,7 +28,9 @@ change that part).
   the card. The keys are the reward: large, in rows of up to five, their colour rising from where
   the round began. Do not add a tile, a streak, an aim or a speed back without the user.
 - For a screen reader the staff's places are named by position ("Staff position N"), never by
-  note, so it does not give the answer away.
+  note, so it does not give the answer away. The feedback line and Hold's line speak by themselves, without their emoji
+  (`AnnouncedLine`, since 2026-12-02, `../CLAUDE.md`, "The one line speaks"): the feedback line when it changes and
+  "Try again" again for each new miss (`sayAgainFor`, the wrong taps), Hold's also as it comes.
 - The three game pills (Find, Hear, Hold) stay on all three screens (asking, choosing notes, the summary). Do not move
   them off the other two to win back height. The one screen without them is Hold's microphone card (2026-11-28).
 - Tapping the chosen pill does nothing. Choosing the other game or switching a note in the picker

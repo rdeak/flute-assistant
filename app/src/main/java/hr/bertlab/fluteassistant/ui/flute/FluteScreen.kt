@@ -549,10 +549,11 @@ private fun TuneAndKeys(
     // of Play (the note carries its raised octave, as its pill does; "Play B4" until 2026-11-28, when it stopped saying play before beat one), or,
     // once the run ended with something often wrong, that one line until Stop (2026-11-27; the old run's speed line,
     // from 2026-11-14, went with it in Task 12); else the advice.
+    // One call whose words change, so a screen reader is told each new line (two calls were two lines, and the one that
+    // came in place of the other was not said: the final review of 2026-12-02).
     val prompt = state.promptMidi?.let { readyPrompt(it) } ?: state.often?.let { oftenLine(it) }
-    val line: @Composable (Boolean) -> Unit = { wrap ->
-        if (prompt != null) AdviceLine(prompt, wrap = wrap) else AdviceLine(state.advice, wrap = wrap)
-    }
+    val lineText = prompt ?: AnnotatedString(state.advice.labelRes()?.let { stringResource(it) }.orEmpty())
+    val line: @Composable (Boolean) -> Unit = { wrap -> AdviceLine(lineText, wrap = wrap) }
     if (sideways) {
         if (running) {
             FluteRunningSideways(tune = tune, line = { line(true) }, onStop = actions.onStop)

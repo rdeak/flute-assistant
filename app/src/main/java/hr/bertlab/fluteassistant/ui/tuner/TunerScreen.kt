@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
+import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -55,6 +56,7 @@ import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.rememberBounce
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.common.quietKeys
+import hr.bertlab.fluteassistant.ui.common.rememberSteady
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
@@ -296,33 +298,52 @@ internal fun StatusLine(
     val scale = rememberBounce(on = line == TunerLine.InTune)
     val guideCard = (line as? TunerLine.Advice)?.advice?.guideCard
     val howToTune = stringResource(R.string.tune_line_how)
-    Text(
-        text = line.words(),
-        color = if (line == TunerLine.MicFailed) MaterialTheme.colorScheme.error else Color.Unspecified,
-        style = style,
-        textAlign = TextAlign.Center,
-        maxLines = maxLines,
-        autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = maxFont),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .then(
-                if (guideCard != null) {
-                    Modifier.clickable(
-                        interactionSource = null,
-                        indication = null,
-                        onClickLabel = howToTune,
-                        role = Role.Button,
-                    ) { onOpenGuide(guideCard) }
-                } else {
-                    Modifier
-                },
-            )
-            // Two lines sit in the middle of their box, as one line would at the top of it.
-            .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
-            .bounce(scale),
-    )
+    val words = line.words()
+    // A screen reader hears the line by itself once it has held a second (since 2026-12-02), and opens the guide from
+    // it: the held line gives both, its words and its card, so what it hears and what it presses change together.
+    val said = rememberSteady(line, LINE_SAID_AFTER_MS)
+    val saidCard = (said as? TunerLine.Advice)?.advice?.guideCard
+    AnnouncedLine(
+        text = said.words(),
+        modifier = modifier,
+        onClick = saidCard?.let { card -> { onOpenGuide(card) } },
+        onClickLabel = howToTune.takeIf { saidCard != null },
+    ) { hidden ->
+        Text(
+            text = words,
+            color = if (line == TunerLine.MicFailed) MaterialTheme.colorScheme.error else Color.Unspecified,
+            style = style,
+            textAlign = TextAlign.Center,
+            maxLines = maxLines,
+            autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = maxFont),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                .then(
+                    if (guideCard != null) {
+                        Modifier.clickable(
+                            interactionSource = null,
+                            indication = null,
+                            onClickLabel = howToTune,
+                            role = Role.Button,
+                        ) { onOpenGuide(guideCard) }
+                    } else {
+                        Modifier
+                    },
+                )
+                // Two lines sit in the middle of their box, as one line would at the top of it.
+                .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
+                .bounce(scale)
+                .then(hidden),
+        )
+    }
 }
+
+/**
+ * How long the tuner's line holds before a screen reader says it (2026-12-02): around "in tune" the advice can change
+ * many times a second, and a second's hold says each settled line once and no flicker.
+ */
+internal const val LINE_SAID_AFTER_MS = 1000L
 
 /** The line's words in the child's language. */
 @Composable

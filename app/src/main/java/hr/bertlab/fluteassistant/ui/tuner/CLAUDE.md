@@ -207,7 +207,11 @@ coloured pictures, and on the A55's 653 dp tab the window ended where the flute 
   another note, and the line says what to do. It was the status line, on top since 2026-11-17 (the user: "move ...
   label to top so it does not overlap with flute"); do not put it back under the flute. The separate advice line under
   the flute went (`AdviceLine` stays for the flute's listening room). It shrinks to `WordFloor`, a floor in dp, so the
-  longest advice stays whole at twice the text on a 360 dp phone.
+  longest advice stays whole at twice the text on a 360 dp phone. A screen reader hears it by itself, without its
+  emoji, once it has held a second (since 2026-12-02, `AnnouncedLine` over `rememberSteady(line, LINE_SAID_AFTER_MS)`,
+  `../CLAUDE.md`, "The one line speaks": the advice can flip many times a second around "in tune", and a flicker is never
+  said); a double-tap on a held line that names a fix opens the guide, as a finger's tap does. The held line gives the
+  words and the button both: never let one follow the line at once and the other a second later.
 - **The window grows** into the room the buttons and the second line left, up to `WINDOW_MAX_SCALE` (1.5, 450 dp
   tall) and no wider than the arrows leave it (`TargetNote`); 382 dp tall on the A55's tab, 16 dp clear of the flute.
   The card's free height goes round the window and the flute, not between them.

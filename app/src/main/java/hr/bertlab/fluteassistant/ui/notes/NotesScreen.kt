@@ -56,6 +56,7 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
+import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -686,19 +687,24 @@ internal fun FeedbackLine(
             else -> R.string.notes_placing
         },
     )
-    Text(
-        text = feedback,
-        style = style,
-        textAlign = TextAlign.Center,
-        maxLines = maxLines,
-        autoSize = TextAutoSize.StepBased(minFontSize = minFont, maxFontSize = maxFont),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            // Two lines sit in the middle of their box, as one line would at the top of it.
-            .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
-            .bounce(scale),
-    )
+    // A screen reader hears each new line by itself, without its emoji (since 2026-12-02), and "Try again" again for
+    // a second miss: answered by a double-tap, with no finger sliding, the line keeps those words.
+    AnnouncedLine(text = feedback, modifier = modifier, sayAgainFor = state.wrongTaps.size) { hidden ->
+        Text(
+            text = feedback,
+            style = style,
+            textAlign = TextAlign.Center,
+            maxLines = maxLines,
+            autoSize = TextAutoSize.StepBased(minFontSize = minFont, maxFontSize = maxFont),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                // Two lines sit in the middle of their box, as one line would at the top of it.
+                .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
+                .bounce(scale)
+                .then(hidden),
+        )
+    }
 }
 
 /** The feedback line's reserved height: one line of the 32 sp headline. */

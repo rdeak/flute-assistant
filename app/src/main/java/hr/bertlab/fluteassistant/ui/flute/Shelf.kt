@@ -38,10 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -51,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Songbook
+import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -247,21 +246,23 @@ fun TuneShelf(
 
 /**
  * The shelf's line ([TuneShelf]): the tabs' line of words (`AdviceLine`'s type), centred, shrunk to fit its box on at
- * most [maxLines] lines, never under the words' floor in dp; announced politely to a screen reader as it appears.
+ * most [maxLines] lines, never under the words' floor in dp; a screen reader hears it by itself, without its emoji, as
+ * it comes with the shelf and as it changes ([AnnouncedLine], since 2026-12-02; a polite live region on the text before,
+ * whose coming Compose did not report to a screen reader).
  */
 @Composable
 private fun ShelfLine(text: String, maxLines: Int, modifier: Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.15.em),
-        color = FluteTheme.colors.mutedText,
-        textAlign = TextAlign.Center,
-        maxLines = maxLines,
-        autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = 22.sp),
-        modifier = modifier
-            .wrapContentHeight()
-            .semantics { liveRegion = LiveRegionMode.Polite },
-    )
+    AnnouncedLine(text = text, modifier = modifier, sayOnArrival = true) { hidden ->
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.15.em),
+            color = FluteTheme.colors.mutedText,
+            textAlign = TextAlign.Center,
+            maxLines = maxLines,
+            autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = 22.sp),
+            modifier = Modifier.wrapContentHeight().then(hidden),
+        )
+    }
 }
 
 private const val BOOKS_IN_A_ROW = 2

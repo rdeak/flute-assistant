@@ -49,7 +49,10 @@ fun AdviceLine(
 
 /**
  * The same line for words that are not one of the advices: the flute's "Get ready: B4" through the count-in of
- * a "Your turn", whose note carries its raised octave. Same place, same look, same wrapping.
+ * a "Your turn", whose note carries its raised octave. Same place, same look, same wrapping. A screen reader hears it
+ * by itself as it comes with a run ("Get ready") and whenever it changes, in words without the emoji ([AnnouncedLine],
+ * since 2026-12-02): a caller keeps it one line through the run, one call whose words change, as two calls are two lines
+ * and the second would come silently.
  */
 @Composable
 fun AdviceLine(
@@ -58,38 +61,45 @@ fun AdviceLine(
     wrap: Boolean = false,
 ) {
     val style = MaterialTheme.typography.bodyLarge
-    if (wrap) {
-        WrappedAdvice(text, style.copy(lineHeight = 1.3.em), WrapMaxFont, modifier)
-        return
+    // A screen reader hears each new line by itself, without its emoji (since 2026-12-02).
+    AnnouncedLine(text = text.text, modifier = modifier, sayOnArrival = true) { hidden ->
+        if (wrap) {
+            WrappedAdvice(text, style.copy(lineHeight = 1.3.em), WrapMaxFont, hidden)
+            return@AnnouncedLine
+        }
+        // The line height follows the size autoSize picks (the style's 28 over 22 at the normal size, so that
+        // size looks as before); in sp it stayed 28 sp, 42 dp at 1.5x, and no advice fitted the 28 dp box
+        // at a large text size. The floor is in dp for the same reason as the wrapped block's.
+        val floor = WordFloor.asTextSize() // the one line was 14 sp once, which is 21 dp at 1.5x
+        Text(
+            text = text,
+            style = style.copy(lineHeight = OneLineHeight),
+            color = FluteTheme.colors.mutedText,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = floor, maxFontSize = 22.sp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                // A line that shrank is shorter than its 28 dp: in the middle of it, as the full-size line is.
+                .wrapContentHeight()
+                .then(hidden),
+        )
     }
-    // The line height follows the size autoSize picks (the style's 28 over 22 at the normal size, so that
-    // size looks as before); in sp it stayed 28 sp, 42 dp at 1.5x, and no advice fitted the 28 dp box
-    // at a large text size. The floor is in dp for the same reason as the wrapped block's.
-    val floor = WordFloor.asTextSize() // the one line was 14 sp once, which is 21 dp at 1.5x
-    Text(
-        text = text,
-        style = style.copy(lineHeight = OneLineHeight),
-        color = FluteTheme.colors.mutedText,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = floor, maxFontSize = 22.sp),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(28.dp)
-            // A line that shrank is shorter than its 28 dp: in the middle of it, as the full-size line is.
-            .wrapContentHeight(),
-    )
 }
 
 /** The wrapped block's text at the most. */
 private val WrapMaxFont = 19.sp
 
-/** [AdviceLine]'s block of up to four lines, no bigger than the biggest size at which every word of it fits a line. */
+/**
+ * [AdviceLine]'s block of up to four lines, no bigger than the biggest size at which every word of it fits a line.
+ * [textModifier] goes on the text itself ([AnnouncedLine]'s, which hides it from a screen reader).
+ */
 @Composable
-private fun WrappedAdvice(text: AnnotatedString, style: TextStyle, maxFont: TextUnit, modifier: Modifier) {
+private fun WrappedAdvice(text: AnnotatedString, style: TextStyle, maxFont: TextUnit, textModifier: Modifier) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         val referenceFont = with(density) { REFERENCE_PX.toSp() }
         val widestWord = remember(text, style, measurer, density) {
             text.text.split(' ')
@@ -107,7 +117,7 @@ private fun WrappedAdvice(text: AnnotatedString, style: TextStyle, maxFont: Text
             textAlign = TextAlign.Center,
             maxLines = 4,
             autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = largest),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(textModifier),
         )
     }
 }
