@@ -15,13 +15,31 @@ import kotlinx.coroutines.flow.StateFlow
  * @property sessionId the playback session (see [MetronomePlayer.start]) this click belongs to,
  * so consumers can discard events still in flight from a session that has already stopped.
  */
-data class BeatEvent(val click: ClickEvent, val audibleAtNanos: Long, val sessionId: Long)
+data class BeatEvent(val click: ClickEvent, val audibleAtNanos: Long, val sessionId: Long) {
 
-/** What the engine is playing right now. */
-data class PlaybackState(val sessionId: Long, val config: MetronomeConfig)
+    /**
+     * How long from [nowNanos] until the click is heard, in ms: what the metronome's light and the flute's animal wait
+     * before they show it. Never more than [MAX_WAIT_MS], so a bogus audio timestamp freezes nothing.
+     */
+    fun msUntilAudible(nowNanos: Long = System.nanoTime()): Long = ((audibleAtNanos - nowNanos) / 1_000_000).coerceIn(0L, MAX_WAIT_MS)
+
+    companion object {
+        const val MAX_WAIT_MS = 1_000L
+    }
+}
+
+/** What the engine is playing right now, and for whom ([owner]). */
+data class PlaybackState(val sessionId: Long, val config: MetronomeConfig, val owner: MetronomePlayer.Owner = MetronomePlayer.Owner.METRONOME)
 
 /** The metronome audio engine. All methods are safe to call from the main thread and never block. */
 interface MetronomePlayer {
+    /**
+     * Who a session ticks for: the metronome tab, or a run (since 2026-11-27): the flute's Listen to me, the count-in
+     * before its Play (since 2026-11-28), a round of the notes tab's Hold. A run's session is its own from its first
+     * click, and the tab shows none of it.
+     */
+    enum class Owner { METRONOME, RUN }
+
     /** Hot stream of clicks as they are scheduled; the UI uses it for the visual indicator. */
     val beatEvents: Flow<BeatEvent>
 
@@ -40,11 +58,18 @@ interface MetronomePlayer {
     val sessionEnded: Flow<Long>
 
     /**
-     * Starts playback from beat 1 with the given settings (just applies them if already playing).
+     * Starts playback from beat 1 with the given settings for [owner] (just applies them if already playing for the
+     * metronome tab and [owner] is the tab). For another owner, or for [Owner.RUN] always, a running session is ended
+     * first ([sessionEnded] says so) and the new one starts from beat 1: a run's tick is its own, from its count-in.
+     * [audible] false: the session is scheduled and reports its clicks as any other, and nothing is heard (Listen to me's
+     * tick switched off, since 2026-11-27).
+     * [sounding]: how many of the session's clicks are heard, counted from its first; the rest are scheduled and reported
+     * as any other and are silent (the count-in before Play, since 2026-11-28, whose tick ends where the tune begins).
+     * Every click, when nothing is said.
      * @return the session id tagged on every [BeatEvent] of this run, or [NO_SESSION] if the
      * engine could not start (for example, audio focus was refused during a phone call).
      */
-    fun start(config: MetronomeConfig): Long
+    fun start(config: MetronomeConfig, owner: Owner = Owner.METRONOME, audible: Boolean = true, sounding: Int = Int.MAX_VALUE): Long
 
     /** Applies new settings without interrupting playback; the next click is re-timed if needed. */
     fun update(config: MetronomeConfig)

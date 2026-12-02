@@ -235,21 +235,21 @@ class SidewaysGeometryTest {
     }
 
     /**
-     * Pick's dots, 3 dp apart, keep 9 dp from each side of the column. The usual five are 11 dp on
-     * both columns; seven letters (all fifteen notes) are 11 on the 116 column and 9 on the 100 one.
+     * Pick's beads (dots with their letters since 2026-12-01), 2 dp apart, keep 9 dp from each side of the column. The
+     * usual five are 12 dp on both columns; seven letters (all fifteen notes) are 12 on the 116 column and 10 on the 100 one.
      */
     @Test
-    fun `seven dots are 11 dp on the 116 column and 9 on the 100 column`() {
-        assertEquals(11f, SidewaysGeometry.pickDotSize(116f, 7), 0f)
-        assertEquals(9f, SidewaysGeometry.pickDotSize(100f, 7), 0f)
+    fun `seven beads are 12 dp on the 116 column and 10 on the 100 column`() {
+        assertEquals(12f, SidewaysGeometry.pickDotSize(116f, 7), 0f)
+        assertEquals(10f, SidewaysGeometry.pickDotSize(100f, 7), 0f)
     }
 
     @Test
-    fun `six or fewer dots are 11 dp on every column`() {
-        assertEquals(11f, SidewaysGeometry.pickDotSize(100f, 6), 0f)
-        assertEquals(11f, SidewaysGeometry.pickDotSize(100f, 5), 0f)
-        assertEquals(11f, SidewaysGeometry.pickDotSize(116f, 1), 0f)
-        assertEquals(11f, SidewaysGeometry.pickDotSize(100f, 1), 0f)
+    fun `six or fewer beads are 12 dp on every column`() {
+        assertEquals(12f, SidewaysGeometry.pickDotSize(100f, 6), 0f)
+        assertEquals(12f, SidewaysGeometry.pickDotSize(100f, 5), 0f)
+        assertEquals(12f, SidewaysGeometry.pickDotSize(116f, 1), 0f)
+        assertEquals(12f, SidewaysGeometry.pickDotSize(100f, 1), 0f)
     }
 
     /** Whatever the size, the dots and their gaps leave 9 dp either side of the column. */
@@ -257,7 +257,7 @@ class SidewaysGeometryTest {
     fun `the dots never come within 9 dp of the column's sides`() {
         listOf(100f, 116f).forEach { column ->
             (1..7).forEach { letters ->
-                val row = letters * SidewaysGeometry.pickDotSize(column, letters) + 3f * (letters - 1)
+                val row = letters * SidewaysGeometry.pickDotSize(column, letters) + SidewaysGeometry.PICK_DOT_GAP * (letters - 1)
                 assertTrue("$letters dots in $column: $row", (column - row) / 2 >= 9f)
             }
         }

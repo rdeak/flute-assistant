@@ -29,7 +29,7 @@ internal fun <R> flagRule(name: String, read: (R) -> Boolean, set: (R, Boolean) 
     RuleField<R>(name, { if (read(it)) "1" else "0" }) { rules, value -> set(rules, value != 0.0) }
 
 /**
- * Every rule of a rules value [R] (the tracker's [NoteOnsetTracker.Rules], the run's `ListenRun.Rules`), in the order a
+ * Every rule of a rules value [R] (the tracker's [NoteOnsetTracker.Rules], the run's `BeatRun.Rules`), in the order a
  * session's line has them. A rule is listed here once, and from that the value renders itself ([fields]) and a replay
  * moves one rule by its name ([with]).
  */

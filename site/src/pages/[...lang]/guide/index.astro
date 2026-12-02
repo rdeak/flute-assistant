@@ -1,0 +1,158 @@
+---
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+// The practice guide (/guide/ and /hr/guide/): for a parent or a teacher, how each view of the app helps a child
+// practise. A chapter per tab, a card per view: its picture and four parts, always in the same order (what your child
+// does, why it works this way, how to use it, what it practises). After the chapters, the grown-ups' corner (the
+// credits, behind a long press on the robot): no tab's view and not a child's, so one card with its own three parts
+// and no skills. The structure is src/data/guide.ts, the words src/i18n/guide/<lang>.ts. A view of the app that
+// changes takes its card and its picture with it.
+import Base from '../../../layouts/Base.astro';
+import PhoneShot from '../../../components/PhoneShot.astro';
+import PlayBadge from '../../../components/PlayBadge.astro';
+import QrCode from '../../../components/QrCode.astro';
+import { language, langPaths, type FeatureId, type Lang } from '../../../i18n';
+import { guideShot, guideCornerShot } from '../../../i18n/media';
+import { chapters, cardSkills, routine } from '../../../data/guide';
+import { featureEmoji } from '../../../data/shots';
+
+export function getStaticPaths() {
+  return langPaths();
+}
+
+const { lang } = Astro.props as { lang: Lang };
+const t = language(lang).strings;
+const g = t.guide;
+const tabName = (id: FeatureId) => t.tabs[id];
+---
+
+<Base lang={lang} page="guide" title={g.meta.title} description={g.meta.description}>
+  <section class="guide-intro">
+    <div class="wrap">
+      <div class="guide-col">
+        <h1>{g.title}</h1>
+        <p class="lead">{g.lead}</p>
+        <nav class="guide-tabs" id="chapters" aria-label={g.nav}>
+          {
+            chapters.map((chapter) => (
+              <a class={`tag feature--${chapter.id}`} href={`#${chapter.id}`}>
+                <span aria-hidden="true">{featureEmoji[chapter.id]}</span> {tabName(chapter.id)}
+              </a>
+            ))
+          }
+          <a class="tag guide-corner" href="#grown-ups">
+            <span aria-hidden="true">🤖</span> {g.corner.nav}
+          </a>
+        </nav>
+        <div class="routine">
+          <h2>{g.routine.title}</h2>
+          <p>{g.routine.lead}</p>
+          <ol>
+            {
+              routine.map((id) => (
+                <li>
+                  <a href={`#${id}`}>{g.cards[id].title}</a>
+                  <span>{g.routine.steps[id]}</span>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {
+    chapters.map((chapter) => (
+      <section class={`guide-chapter feature--${chapter.id}`} id={chapter.id} aria-labelledby={`${chapter.id}-title`}>
+        <div class="wrap">
+          <header class="section-head">
+            <p class="tag">
+              <span aria-hidden="true">{featureEmoji[chapter.id]}</span> {tabName(chapter.id)}
+            </p>
+            <h2 id={`${chapter.id}-title`}>{g.chapters[chapter.id].title}</h2>
+            <p>{g.chapters[chapter.id].lead}</p>
+          </header>
+          <ol class="guide-cards guide-col">
+            {
+              chapter.cards.map((id) => (
+                <li class="guide-card" id={id}>
+                  <PhoneShot src={guideShot(lang, id)} alt={g.cards[id].shotAlt} />
+                  <div class="guide-card__text">
+                    <h3>{g.cards[id].title}</h3>
+                    <dl>
+                      <dt>{g.parts.does}</dt>
+                      <dd>{g.cards[id].does}</dd>
+                      <dt>{g.parts.why}</dt>
+                      <dd>{g.cards[id].why}</dd>
+                      <dt>{g.parts.how}</dt>
+                      <dd>{g.cards[id].how}</dd>
+                      <dt>{g.parts.practises}</dt>
+                      <dd>
+                        <ul class="skills">
+                          {cardSkills[id].map((skill) => <li>{g.skills[skill]}</li>)}
+                        </ul>
+                      </dd>
+                    </dl>
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="guide-back">
+            <a href="#chapters"><span aria-hidden="true">↑</span> {g.toChapters}</a>
+          </p>
+        </div>
+      </section>
+    ))
+  }
+
+  <section class="guide-chapter guide-corner" id="grown-ups" aria-labelledby="grown-ups-title">
+    <div class="wrap">
+      <header class="section-head">
+        <p class="tag">
+          <span aria-hidden="true">🤖</span> {g.corner.nav}
+        </p>
+        <h2 id="grown-ups-title">{g.corner.title}</h2>
+        <p>{g.corner.lead}</p>
+      </header>
+      <div class="guide-cards guide-col">
+        <div class="guide-card" id="credits">
+          <PhoneShot src={guideCornerShot(lang)} alt={g.corner.shotAlt} />
+          <div class="guide-card__text">
+            <h3>{g.corner.card}</h3>
+            <dl>
+              <dt>{g.corner.parts.has}</dt>
+              <dd>{g.corner.has}</dd>
+              <dt>{g.corner.parts.why}</dt>
+              <dd>{g.corner.why}</dd>
+              <dt>{g.corner.parts.how}</dt>
+              <dd>{g.corner.how}</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <p class="guide-back">
+        <a href="#chapters"><span aria-hidden="true">↑</span> {g.toChapters}</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="wrap">
+      <div class="cta__card">
+        <div class="cta__text">
+          <h2 id="cta-title">{g.cta.title}</h2>
+          <p>{g.cta.text}</p>
+          <PlayBadge lang={lang} placement="guide" />
+          <p class="platform">{t.hero.platform}</p>
+        </div>
+        <div class="cta__qr">
+          <QrCode lang={lang} alt={t.cta.qrAlt} />
+          <p>{t.cta.qr}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>

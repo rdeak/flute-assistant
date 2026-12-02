@@ -5,19 +5,45 @@ until 2026-11-10 (and part of the root one until 2026-11-02); `CLAUDE.md` beside
 the rules that must not be broken and says which part of this file to read before changing what.
 It is not loaded by itself: open it when you change the flute.
 
-Read with these names in mind (the refactor of 2026-11-10 moved the rules into `domain/flute` and
+Since 2026-11-26 the tune is a score (spec `docs/superpowers/specs/2026-11-26-musicxml-score-model-design.md`, the
+MusicXML stage; the user's "full refactor"), and what this file says of the press list reads this way. The behaviour
+below did not change, but for the spec's list "What the child sees change": the book's three rules (R1a, R1b, R2); a
+tie is one step (🧽 erases it whole, Play ends it with one note's gap, Your turn judges it as one note before an
+octave slur, a book's cover shows it once); rests side by side are one silence with one 💤; 😮‍💨 on an empty staff,
+or with the first step chosen, does nothing; the cap counts line items.
+
+- `Tune` and its `TuneItem`s (`TuneNote`, `TuneRest`, `TuneBreath`) are a `Score` (`domain/score`) and the line it
+  sounds, `Score.line`: `Sounding(pitch, duration, slurred)`, `Silence(duration)` and `Breath`, always in order
+  (`Line.order`), so a tie run is one `Sounding` and rests side by side one `Silence`. A step is one line item: where
+  this text says the tune keeps a step per press, a tie is one step. `MAX_NOTES` is `ScoreWriter.MAX_ITEMS`.
+- `TuneWriter` is `ScoreWriter` (`domain/edit`), the same rules writing the score; a tie press, or the rest key
+  beside a silence, makes that item longer (`Held.base`).
+- `Bars` is `Engraver` (writing the bars, `domain/engrave`) and `StaffLine` (reading them back for the staff, with
+  `LineMark`, `StepPart`, `Beam`, `SlurArc` and `anchor`); `LineMark.Step.last` and `covers` are gone, a mark is one
+  step. `Joins` is `HeardAsOne` (`domain/flute`), and its arcs are `StaffLine.slurs`.
+- `Tune.playSteps` is `Playback.steps` (`domain/perform`, with `Pulse`); `PlayStep.tied` is gone.
+- A length in half beats, then in sixteenths (`HoldLength.sixteenths`), is a `Duration` (MusicXML's duration, four
+  divisions to the quarter): `.duration` on a `NoteValue`, a `HoldLength`, a line item and a measure;
+  `playingHalfBeat`, `Playing.sixteenth` and `Walk.sixteenth` are `Playing.at` and `Walk.at`.
+- The stored string (`Tune.encode`, `Songbook.encode`, the keys `book_0` to `book_5` and `tune`) is read once, by
+  `LegacyBooks` (`data/books`); a book is a MusicXML file (`SONGBOOK.md`).
+
+Read with these names in mind too (the refactor of 2026-11-10 moved the rules into `domain/flute` and
 grouped the state; the behaviour described below did not change):
 
 - The writing rules (a key held makes a note, the rejoin window `HOLD_REJOIN_MS`, the cap, breath and
   erase) are `TuneWriter`; `FluteViewModel`'s `onKeyPressed` and the rest call it and add the sound,
   the growing over time, the saving and the log.
 - "Your turn" is `ListenRun` (with `REPEAT_ADVICE_FRAMES` and `FINISH_FRAMES`), fed by
-  `FluteViewModel`; the playback's timeline is `Tune.playSteps`.
+  `FluteViewModel`; the playback's timeline is `Tune.playSteps`. (`ListenRun` was removed in Task 12 of 2026-11-27:
+  Your turn is `BeatRun` since that day, "Your turn on the beat".)
 - `FluteUiState` has one part per way the tab can be. Where this text says `heldMidi`, `restHeld` or
   `heldIndex`, that is `held` (a `Held`); `playingIndex` and `playingHalfBeat` are `playing` (a
   `Playing`); `isListening`, `listenIndex`, `wrong`, `hearing`, `heardNow`, `repeatHeld` and
   `finishing` are `listening` (a `Listening`, null when not listening). `litIndex`, `litLetter`,
   `restLit`, `animalIndex`, `waiting`, `advice` and the like are still derived on `FluteUiState`.
+  (`repeatHeld` went with the old run in Task 12 of 2026-11-27, and `waiting`, on `Listening` and on `FluteUiState`,
+  in that task's follow-up the same day: on the beat nothing is waited on.)
 - `FluteContent` takes the state, the metronome's state and one `FluteActions` object.
 - The metronome's tempo and beat have one owner, `MetronomeSettings` (`domain/settings`). Where
   this text says the flute reads them from `SettingsStore.loadMetronomeConfig`, it reads the
@@ -30,10 +56,10 @@ grouped the state; the behaviour described below did not change):
 `Tune` (`domain/flute/`) is the child's tune, a list of `TuneItem`s: `TuneNote(midi, length)`,
 `TuneRest(length)` and `TuneBreath` (both since 2026-11-02: a rest is a silence the child holds
 the rest key for, a breath only a sign for the player, no sound and no time), at most `MAX_NOTES`
-(200, rests and breaths included). Since the canvas of 2026-10-24 a note's `NoteLength` (and a rest's) is how long its key was held,
-snapped to the writing pace (below; the metronome tab's tempo until 2026-11-17): the nearest of an eighth, a quarter,
-a half, a dotted half and a whole
-note (`NoteLength.ofBeats`, split halfway: ¾, 1½, 2½, 3½ beats; longer stays a whole note).
+(200, rests and breaths included). Since the canvas of 2026-10-24 a note's `HoldLength` (and a rest's) is how long its key was held,
+snapped to the writing pace (below; the metronome tab's tempo until 2026-11-17): the nearest of a sixteenth (since
+2026-11-25, "Sixteenths and ties drawn as one note" below), an eighth, a quarter, a half, a dotted half and a whole
+note (`HoldLength.ofBeats`, split halfway: ⅜, ¾, 1½, 2½, 3½ beats; longer stays a whole note).
 Lengths are kept in beats, so the tempo applies only at playback and changing it later keeps
 the rhythm. A hold is counted at the writing pace, `TuneWriter.WRITING_PULSE` (`WRITING_BPM`): 130 quarter notes a
 minute whatever the speed knob and the time signature say, so a quarter is about 460 ms of holding and a whole note
@@ -65,8 +91,60 @@ the metronome state's own, since 2026-11-10: the flute's state keeps no copy, an
 in it sets the metronome's through `openBook()`'s pulse; a bar is `beatsPerBar * 8 / noteValue` half beats of the
 flute's quarter-note beat, so 6/8 holds three quarters): `LineMark.Step` / `Breath` / `BarLine`, a
 bar line after every full bar (the last too), a note or rest that runs past one split there into
-`StepPart`s (the longest lengths that fit, a 2½-beat piece as a half and an eighth) that the staff
-ties (a note) or just splits (a rest); the tune itself is never changed.
+`StepPart`s that the staff ties (a note) or just splits (a rest); the tune itself is never changed.
+Since 2026-11-25 the pieces inside a bar follow the beat as a book writes them (spec
+`2026-11-25-held-note-over-bar-design.md`). The user had written f¹ g¹ a¹ as quick taps (eighths) and h¹ held three
+beats in 4/4, saw "three h1 with legato", and first asked for one long note over the bar line ("when user enter three
+eights and tap one long it should be reflect that one long not split in many small once it don't fit in bar"). Asked to
+judge it as a teacher, Claude answered that a bar line never runs through a note, so a note over one stays tied pieces,
+as every method book writes it, but that what the child did, one key held once, must read as one note. From true-size
+renders the user picked "3": one name per step, the book's split and beams. The rules:
+- A bar's beat groups (`Bars.beatStarts`): every click in x/4 and 2/2; in x/8 every strong or medium click
+  (`TimeSignature.accents`): 6/8 3 + 3, 7/8 2 + 2 + 3, 3/8 one group.
+- The drawn values are `NoteValue`: the five a hold makes and the dotted quarter, which only a split draws. A hold
+  never writes one, the stored string never holds one, and `HoldLength` keeps its five entries (`ofBeats` indexes them).
+- A part off a group's start fills up to the next start with the longest values. A part on a group's start is the
+  longest value that fits, and in x/8 only one that ends inside its group or on a later start, the bar's end counting
+  as one. So the user's h¹ is eighth ⌒ half | eighth (beat 3 shows), a half on beat 2 of 4/4 stays a half, and a half
+  on the beat in 6/8 is a dotted quarter ⌒ eighth.
+- `Bars.beams` joins the eighth pieces of notes that stand one after another in one beat group: a pair a beat in x/4,
+  up to four in 2/2, a group in x/8, a tied note's pieces counted like any other. A rest, a breath, a bar line, a longer
+  piece or the group's end ends a beam, and a lone eighth keeps its flag.
+- Two 4/4 rows of the spec's table (1½ and 2½ beats from a bar's start) cannot be held as one step. They are tested as
+  what reaches a bar's start after a bar line (`BarsTest`).
+
+Sixteenths and ties drawn as one note (2026-11-25; spec `docs/superpowers/specs/2026-11-25-flute-sixteenths-design.md`,
+plan `docs/superpowers/plans/2026-11-25-flute-sixteenths.md`, both local; ledger and renders in
+`.superpowers/sdd/2026-11-25-flute-sixteenths/`). The child's teacher asked for sixteenths. Of a quick tap writing one (A)
+and sixteenths only from an imported page (B), the user picked A: the one rule stays, a length is how long the key was
+held, and the sixteenth/eighth line is ⅜ of a beat at the writing pace, 174 ms (a plain phone tap, about 100 ms, is now a
+sixteenth; an eighth needs a short press; move the line only from a phone test). On approving, the user added that the
+next change converts note writing to MusicXML ("don't reinvent wheel with writings"), meaning standards ("aligning with
+standards so it can produce and consumes music xml files"), and that "all drawing should follow official book approach":
+so the model counts in sixteenths (MusicXML's divisions of four to the quarter), the drawn values are MusicXML's note
+types with a dot, and the beams are written per level as MusicXML's `BeamValue`s; the staff stays the app's own drawing.
+- The stored string keeps half beats; a sixteenth is an eighth's value with a last field `16` (`60:1:16`, `60:1:s:16`,
+  `r:1:16`): every string written before reads and saves byte for byte, an older build reads a sixteenth as an eighth,
+  and a held time in ms from before lengths were snapped never becomes a sixteenth.
+- The split by the beat keeps the book's inner pulse: a piece starting on an odd sixteenth first fills to the next
+  quarter beat in x/4 and 2/2 (a sixteenth then a quarter: dotted eighth ⌒ sixteenth), or to the next eighth in x/8;
+  pieces on the eighth grid split as before, so a tune without sixteenths draws exactly as on 2026-11-25 morning.
+- The first beam joins every note piece shorter than a quarter in a beat group; the second joins neighbouring sixteenths
+  inside a quarter beat (x/4, 2/2) or a group (x/8); a lone sixteenth in a beam gets a hook one head wide, forward at the
+  beam's start, backward at its end, and in between forward on an eighth and backward off it. It hangs a quarter staff
+  space under the first (Bravura's beam spacing). A lone sixteenth has two flags; its rest is its own sign.
+- Your turn's rules are unchanged; a measurement on the synthesized flute (`SixteenthsHearingTest`, table in the ledger)
+  hears eight sixteenths in full at the snail's, the turtle's and the duck's slowest speeds (40, 60, 80), and tongued on
+  changing notes at the rabbit's (100), which a test pins; the table also shows each band's fastest speed; slurred or
+  repeated at the rabbit's and anything at the cheetah's are not: that is the user's to decide on.
+- After the builder check showed that a dotted eighth on the beat could only be written as eighth ⌒ sixteenth, the user
+  said "follow book approach for every note": a tie run, the same note joined by ⌒ one press after another
+  (`Joins.tieRun`), is written as one `LineMark.Step` covering its steps (`last`), its length all of theirs, split as one
+  hold is: eighth ⌒ sixteenth a dotted eighth, quarter ⌒ eighth a dotted quarter, quarter ⌒ quarter on the beat a half,
+  half ⌒ half a whole, a run over a bar line tied pieces with the bar line through its one pill; its sign once. It is
+  lit, held, waited on, marked and read out as one ("C4, 1 and a half beats"). Then "acts as one note": a tap chooses
+  it by its first step, a key, 💤 or 😮‍💨 replaces it whole, 🧽 erases it whole, a tap sounds its whole length. This
+  replaced the rule of the morning that a tie between two presses keeps its two pills.
 
 The stage (the user's canvas of 2026-11-02, boards `Flute*.dc.html`, then changed by the user the
 same evening) holds `TuneStaff`, with the speed knob over its top left (described after this
@@ -74,7 +152,16 @@ paragraph) and the book button under its clef (`SONGBOOK.md`): the staff and, un
 the fingering, its name (`NameRow` / `NamePill`, `StaffGeometry.NAMES_TOP`): a pill in its letter's
 colour as wide as the note's room on the staff less a 3 dp gap, the name in the first beat's room
 under the head, a grey 💤 pill for a rest, no pill for a breath, the bar line drawn through the
-names too, a note's pills tied under them. Each step is one `LazyRow` item holding its notes and
+names too. Since 2026-11-25 (the user's pick "3", above) a step has one pill across all its pieces, the bar lines it
+crosses drawn through it and the name once at its start, so one key held once reads as one note. Until then it had a
+pill per piece, tied under them. A ⌒ tie between two presses kept its two pills and the muted arc between them until
+the evening of the same day; since then it is the one note its run is written as, one pill ("Sixteenths and ties drawn
+as one note" above).
+Eighths in one beat group are beamed (`BeamLayer`, `StaffBeams.kt`, a layer over the row like the slurs, sharing
+`RowLayer`), and a beamed piece draws no flag. The beam is 8 dp thick and hangs from the stems' tops
+(`StaffGeometry.beamLine`). It runs through the higher end's top and slants with its notes by at most a staff space,
+and lies flat at the highest top where a note between would stand above that line. So the group's highest note keeps
+its 50 dp stem, the others grow up to the beam (drawn with it), and nothing reaches higher than today's stems. Each step is one `LazyRow` item holding its notes and
 its names, so they line up and scroll as one (the user: "align note names with the notes, left to
 right"), and the held step's band covers both ("a yellow rectangle covering notes and names at the
 same time"). That replaced, the same evening, a 96 dp single-name bubble and then a separate line
@@ -83,17 +170,41 @@ the state's `shown` field, drawn by nothing since, went on 2026-11-10. A screen 
 each step once ("G4, 2 beats", "Breathe here"). `TuneStaff` draws a real five-line staff from `StaffGeometry` (pure
 Kotlin, in dp: lines 18 apart, three quarters of the canvas's 24, to leave room for the bubble and
 for the stems, a note step 9, `StaffNotes.positionOf` for the height, every stem up on the right
-of the head as the user asked, ledger lines from `StaffNotes.ledgerLinesFor`): the faint treble clef
-(`ui/common/drawTrebleClef`, shared with the notes game) and the time signature fixed at the left,
+of the head as the user asked, ledger lines from `StaffNotes.ledgerLinesFor`): the treble clef (since 2026-11-24 the
+music font's, in full ink at x 0, `ui/common/MusicSymbols`; until then a faint hand-drawn clef, gone from the code since the notes game took the font's the same day)
+and the time signature fixed at the left (its figures centred at x 47.8, halfway between the clef and the notes' row, since the evening of 2026-11-24: at
+x 50 that day a note scrolled to the row's left edge sat 0.2 dp from the 4; 48 before),
 then a `LazyRow` of the `Bars.write` marks, each a `Spacer` that draws itself in a dp-scaled
-`drawBehind` (a step's width is its pieces' `slotWidth`, 29 dp a beat; a bar line 10, a breath 18). Each note is drawn as printed music draws it, all of it in
-its letter's colour (the user's call: "same colour as the note name, shape by the rules"): a
-tilted oval head (`HEAD_TILT`) with a thin ink edge so a yellow e¹ stays visible on white and on
-the yellow ring, no letter in it (the line under it names the note), filled for an eighth (plus a
-flag) and a quarter, a ring for a half and a dotted half (plus a dot, moved up off a line), a wider
-ring and no stem for a whole note; the stem, flag, dot and tie in the note's colour too; a rest is its symbol in `mutedText`
-over its grey 💤 pill; a breath the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
-band across its room, and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
+`drawBehind` (a step's width is its pieces' `slotWidth`, 29 dp a beat; a bar line 10, a breath 18). Each note is drawn as printed music draws it, since
+2026-11-24 in the music font's symbols (`ui/common/MusicSymbols`; spec `2026-11-24-flute-staff-music-symbols-design.md`),
+and since 2026-11-30 wholly in the staff's ink, like paper (spec `2026-11-30-flute-notes-like-paper-design.md`): a filled head
+(sixteenth, eighth, dotted eighth, quarter, dotted quarter), an open head (half, dotted half, whole) with the card in its
+hollow, a stem, an eighth's flag, the dotted eighth's, the dotted quarter's and the dotted half's dot (moved up off a line), the beams, the ties, a
+note's own ♯ ♭ ♮ and the rests are all the theme's text colour, the font's own shapes with no letter's colour and no edge; no
+letter in a head (the line under it names the note); no stem for a whole note; a rest over its grey 💤 pill. A letter's colour
+is its name's: the pill under the note, the heard bubbles, the keys. The look changed five times in a month, each time at the
+user's word. On 2026-11-02: "same colour as the note name, shape by the rules" (tilted ovals, the stem, flag, dot and tie in
+the note's colour, the rests in `mutedText`). On 2026-11-24, the user's pick A2: ink as a book prints it with the letter's
+colour only in the heads, inside a thin ink edge so a yellow e¹ stayed visible. On 2026-11-28, "drop black color completly":
+every part of a note in a stronger shade of its letter's colour, one set by day and one at night (the values are in
+`2026-11-28-flute-notes-own-colour-design.md` and in commit `470ea64`), a beam cut into its notes' colours, and the yellow
+ring below in place of a yellow disc. On 2026-11-30, "like paper", after the user weighed both looks on the app's own
+pictures: the staff is the picture the child's book and her solfeggio lessons show, a coloured head names the letter without
+the line or space being read, and ink reads about 15 to 1 on the card where the shades reached 3.5. The same evening the
+user asked for the current note "with same color as note name and buttons are, keep yellow ring on note number as-is":
+of four drawn at true size (the pill's own colour with or without the staff's ring, a stronger shade with the ring, the
+pill's colour inside an ink edge) the user picked the stronger shade with the ring ("go with c"; spec
+`2026-11-30-flute-current-note-colour-design.md`). So the note in the yellow ring (playing, the animal's, held or chosen)
+has its head, stem, flag, dot, own sign and ties in 28 November's shade of its letter's colour (`FluteColors.litNote`;
+the pill's own yellow E cannot be read on white), the colour going with the ring; its beam, which its neighbours share,
+stays ink, and a current rest or breath is ink in its ring. On 2026-12-01 the user asked for version 2.0.2's colours,
+the notes kept black and white: the note in the ring now takes its letter's own colour, the pill's (`NoteLetterColors`,
+in both themes, as 2.0.2 drew every note), and the stronger shades left the code (git `6a2e839f` has them). The same day
+the user asked for colours "plaful and enaging with good contrast on black and white" and, from the app's own pictures,
+picked Rainbow for every note colour in the app, the pills' and this note's alike (spec
+`2026-12-01-note-colours-rainbow-design.md`): a held or ringed E is gold now and stands out from its yellow. Do not colour
+any other note, change these colours or add a switch for it without the user's word. A breath is the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
+band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and at night 0.2 from the evening of 2026-11-30, the user's "ok" to the app's pictures of both, so the current note's stronger shade of then read about 3 to 1 on it where it read 2; 0.15 since 2026-12-01, the user's "sounds good", so Rainbow's notes read 2.99 to 1 on it where they read 2.61), and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
 head beside it; it grows in place because the held step's length in `tune` is updated as it
 grows. Text on the staff (the time signature, the emoji) is measured at a fixed dp size, so it
 stays in the staff at any font scale. The staff with its names is `TuneStaffHeight` (241 dp, the staff 175) at every tune, so
@@ -109,19 +220,148 @@ stands where Play was; under it the keys keep their least height and the tab scr
 (the emulator's Medium Phone leaves 709), was laid out as a phone too short: the blocks at their least
 gaps, the spare height under the Play row and Stop 100 dp over Play's place. Where the
 drawing differs from the canvas: `.superpowers/design/flute-assistant-screens/README.md`. Sound:
-`FluteTimbre` (`audio/flute/`, the harmonics the tuner's `ReferenceToneSynth` now shares)
-under `SustainedToneSynth`, a phase-continuous oscillator with an attack (30 ms) / sustain /
-release (120 ms) envelope and a retrigger fade (10 ms), so a note on, a note off or a takeover
-never clicks; `AudioTrackFluteTonePlayer` (`FluteTonePlayer`) streams it from an URGENT_AUDIO
-thread like the metronome (float PCM, low latency, media attributes, no audio focus), writing
-silence while nothing is held and every block written in full (`writeFully` in `audio/WriteFully.kt`,
-which the metronome's loop uses too, retried through
-a route rebuild so a sustained tone never skips samples); on `close()` the thread
-(`ToneRenderLoop`, the loop body kept pure Kotlin so the close path is unit-tested) lets a
-sounding note release and plays the track buffer out before it gives the track back, never
+the flute a child picked by ear (since 2026-11-30, built to 2026-12-01): FluidSynth's playing of the flute of a
+soundfont, MuseScore General (MIT; credited in `NOTICE` and in the app's credits, its notice in the app as
+`assets/flute/LICENSE.txt`), with the room FluidSynth's reverb puts it in. How it came to this: the first voice was a
+sine with a soft second and third harmonic (`FluteTimbre`, to 2.0.2). A child heard h1 as wrong in it (its pitch was
+right) and the user asked for flute tones wherever a note plays, so from 2026-11-28 the voice was a recorded flute,
+the University of Iowa's and then Ixox Flute (2026-11-30), each cut and tuned by measure through a dozen listening
+files, and each short of a flute to the ear: on 2026-11-30 the user: "child confirmed play sounds are horrible,
+version 2.0.2 tones were way better than all these attempts". He proposed a soundfont played by FluidSynth. Of one
+pair of files, Twinkle in 2.0.2's tone (A) and in the soundfont's flute (B), the child chose B ("go with B child likes
+it"), heard it over the whole range in Ode to Joy ("she likes ode-B"), and at the gate before the rest was built heard
+the app's own playing of both tunes beside FluidSynth's ("she says it's the same flute"). What to keep from it: the
+voice is judged by the child's ear, on one pair of files, never by a measure (every voice a measure picked lost), and
+a change to the files or the player is held to FluidSynth's own playing (`FluidSynthGoldenTest`) so it cannot drift
+from what she picked without a test saying so. Design and reasons in full:
+`docs/superpowers/specs/2026-11-30-flute-soundfont-voice-design.md` (local); the listening files:
+`.superpowers/listen/flute-soundfont-2026-11-30/` (`-B` FluidSynth's, `-app` the app's).
+
+The app has no FluidSynth in it (the user's "option 1"). `tools/FluteSamples.java` runs FluidSynth 2.6.3 once, on the
+laptop, over the pinned soundfont (its SHA-256 is checked; 40 MB, never committed) with every setting that shapes the
+sound given: thirteen notes (61, 64, 67, 70, 72, 74, 77, 80, 83, 86, 89, 92, 95): a file for each of the soundfont's nine
+recordings, two for the one that serves C5 to E♭5 and four for the top one, which serves C♯6 to C7, so that no note
+is more than a semitone from its file; each rendered with the reverb and without it, at 48 kHz, velocity 100, summed to mono. `notes.txt`
+names the notes each file plays (a semitone up or down at the most), and a note plays from the file that names it,
+never from the nearest, which may be of another recording (`FluteSamples.note`; a note no file names is an
+`IOException`). The tool cuts each render into three parts, in one WAV (16-bit; 4.2 MB in all, and 1.5 MB of steady
+notes beside them, below):
+
+- The start, from 15 ms before the tone. The files of C♯4 and E4 (C4 to F4) take 190 ms and more to come up, and a
+  quick tap is a sixteenth, 125 ms: they start later in their swell, over a 30 ms fade, so every note is within 3 dB
+  of its level in 80 ms (`every note speaks at once`). The child heard this at the gate and found no difference.
+- The held loop, 0.4 to 1.5 s, the earliest whose ends match as well as the best does and whose pitch is the note's,
+  its last 50 ms crossfaded into the 50 ms before it.
+- The room's tail: the room alone after the key is let go (the render with the reverb less the one without), to its
+  last moment 50 dB under the note, 1.3 to 1.9 s. It holds none of the note itself.
+
+The pitch is what the tuner hears: the tool measures with a step-for-step copy of `YinPitchDetector.forFlute` and
+writes the mean, and it takes the slow drift out of each render first (the soundfont's D5 recording sits 10 cents
+lower from its second second on; the 5 Hz waver, which is the flute's, stays, up to 16.5 cents in one of the tuner's
+windows, where the tests allow 18). `SampleVoice` reads a file at the rate that lands it on the pitch asked for at the output's rate, with a
+four-point Hermite interpolation, so a file is resampled once and never corrected: the tuner reads every note within
+1.5 cents on average (`assertEveryNoteInTune`; worst 1.24). `notes.txt` also holds the gain to the loudness of a sine,
+the release's rate (measured on the render without the reverb, about 200 dB a second), the tail's gain, and how loud
+each note's room is against its file's (FluidSynth's reverb answers each note differently: E5's room is 8 dB over
+F5's, from whose file it plays). The level is the app's own, and no voice changed it: a held note at -9.4 dBFS, every
+note as loud as the next.
+
+The steady note (2026-12-01). The soundfont's flutist plays with vibrato, and the soundfont repeats a quarter second
+of it for as long as a note is held: held, a note's loudness moves by 3 dB (c1) to 11 dB (e1) and its pitch by some 20
+cents, four times a second, from half a second in. In a tune it is the flute, and the child chose it so ("tunes sounds
+good now", the user's phone test); the tuner's note lasts two seconds and is what a child tunes to, and there the user
+heard it at once: "it does not produce steady c1 ... it's like have amplitudes". Levelling the note's loudness and
+pitch as it plays was measured and dropped: every overtone swells and fades in its own time (e1's first and second
+against each other), so with the whole level and the pitch flat the overtones still moved by 7 to 13 dB, a tone that
+pulses. So the tool builds the held part anew, into `<midi>-steady.wav` beside each file (`steady` in the tool): the
+file's own start, sample for sample for just under 80 ms after its tone begins, its pitch then brought to the note's;
+from 160 ms a crossing of 60 ms into a held part in which every overtone up to 16 kHz is at exactly its own pitch,
+from the phase it has in the start at that moment (so the two cross with no dip), with the flute's breath (what is
+left of the loop when its overtones are taken out, 29 to 46 dB under the note) at one level. The pitch does not move
+at all. An overtone's level does, gently: it is its mean over the loop and, on that, a part of its own coming and
+going round the loop, the part that moves the whole note by 1 dB (c1 keeps 0.28 of the movement, e1 0.11; its
+seventh overtone, which the flute's own takes from 35 dB under to 2, moves by 4). That is the second thing by ear.
+The first build held every overtone at its mean, quite still (the user's pick on the Mac against 2.0.2's tone: "go
+with B"), and on the phone it was "better, though it sound as boat siren, color of tones is still not spot on":
+nothing was wrong with the colour, which was the loop's own on average, but a low note's overtones held all at once
+at their means are as rich as a horn's, where the flute's come and go; and the Mac's speakers carry c1's lowest tone,
+which the phone's do not, so there the overtones are the note. Of two more, on the phone's own speaker (1: still, and
+softer in colour, 3 dB an overtone; 2: the flute's colour, alive, as above), the user picked 2. Its loop is as long
+as the file's (one round of the overtones' coming and going) to a whole number of periods. It is as loud as the
+file's loop, plays at the file's pitch and gain, and rings the file's room; `notes.txt` gives its loop. Measured in
+the app: its level moves by 0.9 to 1.2 dB on every note, an overtone by 4.2 dB at the most, and the tuner reads
+every window of every note within 0.04 cents (the flute's own: 3 to 11 dB, up to 35 dB, and 16.5 cents); its c1
+matches the file the user picked, each overtone's level within 0.2 dB and its movement within 0.1
+(`.superpowers/listen/tuner-steady-2026-12-01/`, `tuner-2.wav`). `ToneCommand.On(steady = true)` asks for it: the tuner's note and the notes game's
+(`AudioTrackReferenceTonePlayer`, whose test listens to what it plays). The keys and Play never do, and their stream
+does not even read the steady notes, so one that cannot be read never silences a key. A note joined to a steady one
+would be steady too (nothing joins one). The tool stops, with nothing written, if a steady note's level does not
+move by its 1 dB, if its pitch is off, if it steps at its crossing or at its loop's seam, or if it stands over the
+ceiling; `a steady note holds its pitch and moves gently` holds the pitch and the 1 dB in the app (frozen, or wavering
+as the flute's own, it fails); `no click and no dip where a steady note crosses into its steady part` and `no click where a steady note goes
+round its loop` hold the two joins in the app (both fail on a steady note built out of step: tried).
+
+`SustainedToneSynth` plays it as FluidSynth does. A note goes round its loop while its key is held. Let go, it plays on
+down the soundfont's own release while its room comes in (by one less the release, so the room neither doubles nor
+dips), as loud as the note has lately been (its power over some 150 ms, up to twice the held level: a quick tap leaves
+a quiet room, a note let go in its first, louder half second a fuller one), and the room rings out by itself. Two
+copies of a note are never crossfaded into one another (the first draft did, and where they met out of step the level
+fell by 9 dB). A new note starts at once over the rooms that ring, four at the most, the one that has rung longest beyond that
+fading in 20 ms (rooms are counted from when they began to ring: the note at the end of a slur, whose line is older
+than the rooms of the files it left, is the newest of them, where the review of 2026-12-01 found it faded out first;
+and there are sixteen lines, so a line that is fading is never cut where it stands for a key, a palm across every key
+included). A key pressed over a held key lets the held note go with its first 12 dB taken in 15 ms: the short dip that
+tells it from a join ("Legato"), which the soundfont's own release would not make. A glide (a joined note) plays the
+same file on at the new pitch, or brings the next file in from its loop over 30 ms, equal-power, while the old one
+goes, and the room of the file left rings on; a glide asked for while one still crosses over waits for it to end, so
+the file going is never dropped mid-crossfade (Play's shortest step is longer than that; the same review). `hush()` fades everything that sounds in 120 ms (`HUSH_MS`), for where
+the app must be quiet at once: Listen to me's start (`FluteTonePlayer.hush()`: the microphone must not take a room
+for the child) and the player closing; a note's own end never hushes. A note may be given its length
+(`noteOn(…, lengthMs)`): it then lets itself go, to the sample as a key let go would, which is how the tuner's note
+and the notes game's are played. What it renders goes through the metronome's limiter (`audio/SoftLimiter.kt`): a held
+note stays under its knee, 0.9, and is as its file has it; a note over rooms and a glide's two notes never pass full
+scale. Pure Kotlin, nothing allocated while it renders.
+
+`ToneStream` puts it on an output: an URGENT_AUDIO thread like the metronome's (float PCM, low latency, media
+attributes, no audio focus) reads every file before its track opens, takes what is asked of the voice from a
+lock-free queue before each block (`ToneCommand`; the thread's own queue, made as the stream opens, since 2026-12-02:
+with one for the stream a thread that was closing could take the note sent to the stream opened after it, the tab left
+and come back to with a key pressed, and play a blip of it), writes silence while nothing sounds and every block in full
+(`writeFully` in `audio/WriteFully.kt`, which the metronome's loop uses too, retried through a route rebuild so a
+sustained tone never skips samples). `AudioTrackFluteTonePlayer` (`FluteTonePlayer`) keeps one open while the tab
+shows; `AudioTrackReferenceTonePlayer` (the tuner's note and the notes game's) has one that the first note opens and
+that closes itself when it has had nothing to play for two seconds; it reads the files when it is made, off the
+caller's thread (`ToneStream.preload`), so its first note waits only for its track. It logs `tone.track_open`, `tone.track_closed`
+and `tone.error` (`reason=load_failed` when the notes cannot be read), the other stream the same under `reference.`.
+How soon a key is heard is the part of the track's buffer in use: the thread's blocking writes keep it full, so a
+block is heard once all of it has played. Since 2026-12-02 (the review of that day, the user's "ok") a stream uses
+three blocks of it and takes a block more whenever the track ran dry, up to the whole (`audio/BufferTuner`,
+`LowLatencyStream`, the metronome's track the same; `tone.track_open`'s `bufferFrames` against its `capacityFrames`).
+It used the whole before, twice the system's minimum: 7680 frames on the phone the app is tested on, where three blocks
+are 3072. Measured on that phone the same day, with nobody to listen (a rig: the keys' own player, a press timed by the
+clock and its sound by the microphone's, `.superpowers/dsp-phone-check-2026-12-02/`): a key is heard 155 ms after it
+is asked for with three blocks (146 to 164, sixteen presses) and 249 ms with the whole buffer (240 to 261), 93 ms
+sooner. No track ran dry: the keys for 92 s, the metronome for 50 s alone and under the keys and the tuner's note, the
+microphone's engine working beside them, and in the app itself the metronome for 47 s and the flute tab's stream three
+times, every `track_closed` with `underruns=0` and `bufferFrames=3072`. A track that runs dry pops, and no ear has
+listened for one yet: `tone.track_closed` says how often it did (`underruns`) and what the buffer grew to, and
+`BufferTuner.START_BLOCKS` at 8, more than that phone's track holds, is the old delay again.
+On `close()` the thread (`ToneRenderLoop`, the loop body kept pure Kotlin so the close path is unit-tested) hushes
+what sounds and plays the track buffer out before it gives the track back, never
 touches the command queue once retired (when the child leaves the tab and comes straight back the
 successor thread is already serving the keys), and a new `open()` meanwhile starts its own track at
 once, so two tracks overlap for the fade rather than the first press after coming back waiting for it.
+
+Turned down, do not try again without a new reason. By the child's ear: every recorded flute cut by measure (Iowa's
+soft set, a slow "hoo"; Ixox Flute, tongued, "horrible" in a tune). By measurement or licence: Iowa's ff set (d2 to e2
+crack to the upper octave) and its vibrato sets, VSCO 2 CE (12 pitches, slow sustains, noisy low notes), Philharmonia's
+samples (not to be made available as samples). FluidSynth inside the app: the packaged library (`fluidsynth-kmp`
+1.1.1: no pitch bend or controllers, so no ⌒ join; an output of its own; 9.4 MB of native code a phone; one library
+not 16 KB aligned, which Play requires; nothing for the JVM tests) and a build of our own with the NDK (native code in
+the build, 5 to 9 MB). Making the room in the app (FluidSynth's reverb is some 300 lines to port and would have to be
+proven the same; the room cut from FluidSynth's own render cannot differ from it). A file for every note (10 MB, for a
+semitone a soundfont shifts itself).
+
 Turning the phone no longer closes the player: the Activity is not re-created (`configChanges`, see
 "Sideways" below), so only leaving the tab, Home and what still re-creates the Activity do (the language change, and
 a dark mode, text size or display size change in the phone's settings). `FluteViewModel` (Activity-scoped; specs:
@@ -130,7 +370,7 @@ a dark mode, text size or display size change in the phone's settings). `FluteVi
 and closes it in `leaveTab()` (`FluteScreen`'s `LifecycleStartEffect`, so the first press is
 never late and nothing plays off screen; a turn of the phone does neither, and Home or another tab
 still logs `flute.stop reason=leave` for a tune that was running); `onKeyPressed(midi)` sounds the key at once
-and appends it as an eighth (not at the cap, where it only sounds), then grows
+and appends it as a sixteenth (an eighth until 2026-11-25; not at the cap, where it only sounds), then grows
 it while the key stays down at `Tune.growAtMs` (the step's length in `tune`,
 which the staff shows); `onKeyReleased(midi)` silences it and records the length the hold made from
 `MonotonicClock` (`Tune.lengthOf`, the same rule, so the note never changes at lift-off), ignored
@@ -187,7 +427,8 @@ tab's tempo and in its time signature, and the flute now shows and sets both. `S
 ring's knob moved to the staff, where printed music writes the tempo: a `ChunkyButton` in `Sun`,
 `CircleShape`, `SpeedKnobSize` (54 dp) across with a 5 dp shadow, laid by `FluteContent` over `TuneStaff`'s
 box at its top left, `KNOB_LIFT` (8 dp) above the box's top, in the stage's padding
-(`StaffGeometry.knobTop`), clear of the faint clef (the clef's tip is `TOP_LINE_Y - LINE_GAP`, 57 dp,
+(`StaffGeometry.knobTop`), clear of the clef (its tip is `CLEF_TIP_Y`, 65.8 dp since the music font's clef of
+2026-11-24; the drawn clef's stood a space over the top line, 57 dp,
 the signature stands lower still, and `NOTES_CLIP`, also 57 dp, keeps every note, stem, ring and band
 from running under the knob); nothing on the staff moved for it, and it shows on an empty tune too.
 The lift is of 2026-11-10: until then the knob's top was the box's, the rule was that the badge may
@@ -250,6 +491,13 @@ since lengths are kept in beats and the next press and Play read the new pulse. 
 tab with the panel open drops it (`MainScreen` composes only the open tab, so `choosingSpeed` goes
 with `FluteContent`, as the notes picker's does): the child comes back to the tune, and no
 `flute.speed_done` is logged for it.
+
+History since 2026-11-27: this paragraph and the ones after it, up to "Practice and Exam", tell the run that waited
+for each note (`ListenRun`), which no tap starts since then. How Your turn works now is "Your turn on the beat", the
+section after "Log events" below, and what of these paragraphs still holds is listed under "Your turn until
+2026-11-27 (history)" after it. Among what no longer holds: the wait at the head of each note, "a wrong fingering
+still waits", the walk and its phases, "Stop, then play it again", the forgiven repeat, the speed line, and a metronome
+left ticking on its own tab beside the run (a run now ends it).
 
 "Your turn" (since 2026-11-04, spec `docs/superpowers/specs/2026-11-04-flute-your-turn-design.md`,
 the first right-or-wrong outside the notes game, kept the child's by being opt-in, child-paced and
@@ -315,11 +563,15 @@ when the child must see it) stands under the step waited on, and in silence the 
 dots (`ListeningBubble`, the tuner's "…") do, so the child always sees the phone listening and
 what it makes of their sound; the sticky wrong note shows only when nothing sounds. The marks row
 of the waited step is live bubble, else wrong note, else dots; a screen reader hears none of the
-live part. When the step waited on is a written repeat and the note just counted goes on for
+live part. (The waited step went with the old run, in the follow-up to Task 12 of 2026-11-27: its dots, its "play
+this one" and `waiting`. On the beat the live bubble stands under the note whose time it is, and the dots only under
+a step marked "not heard".) When the step waited on is a written repeat and the note just counted goes on for
 `REPEAT_ADVICE_FRAMES` (about a second) with nothing new (`FluteUiState.repeatHeld`), the advice
 line says "Stop, then play it again" (`advice_play_again`, `TunerAdvice.PLAY_AGAIN`, the flute's
 only advice of its own, over the hearing ones), the one case the phone cannot hear turned into a
-tonguing lesson; it goes when the sound stops or a note begins. The check waits for the right
+tonguing lesson; it goes when the sound stops or a note begins. (`repeatHeld`, `advice_play_again` and
+`TunerAdvice.PLAY_AGAIN` went with the old run in Task 12 of 2026-11-27; `BeatRun.Rules.repeatHeldBeats` is the beat
+run's own rule, not this.) The check waits for the right
 note, which is what keeps every mark under its own note. All of this is the pitch, judged at a note's
 onset; a right one is then walked and earned once long enough (the next paragraph). The last note
 earned logs `flute.listen_done` at once but does not end the run at once: `FluteUiState.finishing`
@@ -383,7 +635,7 @@ repeat, over "Check your fingers"; no fingering, the fingers were right; "drži 
 is what shows the moment the note is long enough, so the line says how long, since 2026-11-13: it said "Hold it
 longer" before), or, when the note faded away before it stopped, "😮‍💨 Maybe out of air? Big breath first" / "😮‍💨 Možda
 nema zraka? Udahni" (`TunerAdvice.OUT_OF_AIR`, `Listening.faded`: its last frames before the gap had
-fallen under `ListenRun.FADE_RATIO`, 85%, of its own level; fewer than eight frames walked is no guess, nor is a note that went on into another one, still blown; a guess, so
+fallen under `Fade.RATIO` (`domain/listen/Fade`, shared with the notes tab's Hold since 2026-11-28), 85%, of its own level; fewer than eight frames walked is no guess, nor is a note that went on into another one, still blown; a guess, so
 "maybe"; the Croatian is "Udahni" alone, to fit one line upright on a 360 dp phone at 1.3 times the text size: "Your turn: say why", spec `2026-11-13-flute-your-turn-why-lines-design.md`, the user's ask after the child
 "played it right" and was held back; the recordings of 2026-11-12 and 13 had 42 cuts stopped while strong and 3
 faded), and the
@@ -421,7 +673,7 @@ a note held too briefly; the three runs through the 80 a minute quarter rest lef
 rule, `walkRests`, is 0 for the sessions recorded before it (`Replay.BEFORE`), which passed rests over. Breaths take
 no time, as in Play; holding a note too long is fine, and the time between notes is not judged. A metronome left running on its own tab keeps clicking, and its
 clicks will not line up with the animal's hops, which are timed from the child's note; the two tabs' view models never
-reference each other, so that stays. The pinned sessions of 2026-11-05 and 2026-11-10 earn other marks under the walk and
+reference each other, so that stays (until 2026-11-27: a run on the beat ends a ticking metronome and ticks its own). The pinned sessions of 2026-11-05 and 2026-11-10 earn other marks under the walk and
 were pinned again at the user's "ok" the same day: `17-01-39` and `17-04-38` steps 0 to 5 (they stop on the first half
 note), `19-02-37` (the laptop's speaker) step 0, `17-03-03` unchanged. Tests: `ListenRunTest` (the walk, from "Each note held for its length"), `TuneCheckTest`
 (`earn`, `stumble`), `NoteOnsetTrackerTest` (the lead), `ListenPathTest` (on sound, at 120 and at 40 a minute),
@@ -471,10 +723,12 @@ runs the keys are gone and their room held only the advice line, so a "Your turn
 dots and no word of what to do, and a wrong note showed what came out but not what to do about it (the review of that
 day; the lesson of the Hear game's child test, a waiting screen says what it waits for, had not reached this screen).
 Now, `ListenRoom` in `FluteScreen.kt`: from the start of a run until its first note is judged, right or wrong, the
-line says "🪈 Play B4" / "🪈 Odsviraj h¹" (`flute_play_prompt`, the note with its raised octave as its pill has it;
+line says "🪈 Play B4" / "🪈 Odsviraj h¹" (`flute_play_prompt`; since 2026-11-28 "🪈 Get ready: B4" / "🪈 Pripremi se:
+h¹", `flute_ready_prompt`, "The count-in's stones" below; the note with its raised octave as its pill has it;
 `FluteUiState.promptMidi`; the flute and not the tuner's ear, because the picture shows what the child does), and once
 a note was judged it says nothing, as before: the ring and the dots do, and a line changing under every note would
-pull the eye off the staff. After a wrong note the advice is "👀 Check your fingers" (`Listening.advice` gives
+pull the eye off the staff. (On the beat, since 2026-11-27, it names the first note through the count-in only: "Your
+turn on the beat", "The lines".) After a wrong note the advice is "👀 Check your fingers" (`Listening.advice` gives
 `CHECK_FINGERS` while a wrong note stands, after the microphone's own advices and a held repeat, which keep their
 place), or, from 2026-11-13 until 2026-11-14 (when such a note became the right note blown high, with the tuner's
 "⬇️ A little lower" and no fingering: "Feedback, not stars" below), for a wrong note one semitone above the written one
@@ -482,14 +736,14 @@ that locked within `NEAR_CENTS` (70) of it, "🍃 Maybe too high? Gentler air" /
 (`WrongNote.tooHigh`, gone since, and `TunerAdvice.TOO_HIGH`: the right fingers blown high sound like that, as the sharp flute of 2026-11-13 did on all 30
 of its b's heard as c; a guess, so "maybe"; "gentler air" is the tuner's own phrase; no "too low", since on that
 flute an f-sharp fingered for g came out just under the g and would have blamed the air), and over either stands the fingering of the note that was wanted (`FluteUiState.fingeringMidi`, the tuner's
-`FingeringDiagram`, which moved to `ui/common` for this, as wide as the stage; since 2026-11-17 the flute as the
-player sees it, 72 dp tall at the stage's 372 where the strip was 54), until the right note is played: the
+`FingeringDiagram`, which moved to `ui/common` for this, as wide as the stage; since 2026-11-24 the book-style chart and since 2026-11-25 the teacher's way (`ui/fingers/CLAUDE.md`), both
+61 dp tall at the stage's 372, where the flute of 2026-11-17 was 72 and the strip before it 54), until the right note is played: the
 heard note says what came out, this says how to get the other. Nothing is added while things go right, which is why
 the user chose it over the fingering under every note (the child would read the picture and not the notes). Playing
 the tune back shows nothing there. (On 2026-11-18 the line moved to the top of the room, over the fingering, and the
 user put it back under it the same day.) On a short screen, where the room is not spread by weight, it grows to hold the
 fingering and the tab scrolls. A phone on its side has the line alone, at the top of its column where the advice
-stands (`FluteRunningSideways`'s `prompt`): the column is 116 dp wide and the diagram would be about 23 dp tall (17 with the strip before 2026-11-17), and
+stands (`FluteRunningSideways`'s `prompt`): the column is 116 dp wide and the chart would be about 19 dp tall (23 with the flute of 2026-11-17, 17 with the strip before it), and
 from a music stand's distance its keys could not be read anyway. (From 2026-11-16 to 17 the room also held the
 levels' pair under the prompt, "Practice and Exam".) Tests: `ListenRunTest` (the advice and its order),
 `FluteUiStateTest` (the two values), `FluteScreenTest` ("The room under the stage") and `FluteSidewaysTest` (the line
@@ -593,7 +847,8 @@ the search ended was reported as a period. `TuneCheck` takes a note in any octav
 was taken for the tune's B, two written repeats before it were passed over and the B's walk began with nobody
 playing. Such a dip gives no pitch since that evening (`YinPitchDetector.detect`, step 4; `YinPitchDetectorTest`):
 replayed, that run gives the two notes their full stars back, and no other mark changes in the 72 sessions recorded
-until then. A voice inside the range (twice that evening a low C at about 260 Hz between two notes, each costing a
+until then. In a noisy room it still slipped through, and since 2026-12-02 the dip is followed to its lowest point,
+past the search's end (`ui/tuner/CLAUDE.md`, the detector's step 4). A voice inside the range (twice that evening a low C at about 260 Hz between two notes, each costing a
 right note its full star) is still a pitch and still judged. The tuner does not apply the floor. Tests:
 `NoteOnsetTrackerTest` ("too faint to be the flute at the phone"), `ListenRunTest` (the advice), `ListenPathTest`
 (synthetic room sound before the child plays, with the floor and without). The synthetic tests' notes moved from
@@ -612,7 +867,8 @@ their pick "A" of three moving true-size mockups, `.superpowers/brainstorm/*/con
 B glided steadily with the music, C also let the staff stand still and turn a page at the right
 edge; before, it bounced in place in the marks row under the names). `StaffAnimal` carries
 `FluteUiState.animalIndex`, `animalHalfBeat` (the last click's `playingHalfBeat` in Play, the walk's
-`halfBeat` in Your turn, 0 while it waits at a head), the speed's emoji, the one `rememberBeatFlash` of the tab and `waiting` in Your turn. The
+`halfBeat` in Your turn, 0 while it waits at a head), the speed's emoji, the one `rememberBeatFlash` of the tab and `waiting` in Your turn
+(gone with the old run, 2026-11-27: on the beat the animal never waits, and `StaffAnimal` carries no `waiting`). The
 animal stands over its step's head when the step begins and, on each click inside it, over that
 beat's place (`StaffGeometry.beatX`: the head plus half a beat's room, 14.5 dp, per half beat,
 past a bar line inside a tied note), like the metronome's beat bubbles: a half note is two places
@@ -621,7 +877,9 @@ head; it slides to each new place in `FLASH_DURATION_MS` with `FastOutSlowInEasi
 so it lands as the hop ends, across bar lines and breaths too. In Your turn it walks the note the child
 plays the same way and then goes on to the next, and `ListenRun` says when it hops (`ListenRun.Step.hop`: a click
 inside the note or rest walked, a rest's head, the move to the next note, back to the head of a note played again, never a note beginning
-where it stands; `beatPulse` goes up on each and at the start; "Each note held for its length" above). It is one layer over the `LazyRow`, the size of the knob (`CORNER_BUTTON`), its middle
+where it stands; `beatPulse` goes up on each and at the start; "Each note held for its length" above); since
+2026-11-27 the run's tick moves it instead, a hop on each click as it is heard, as in Play ("Your turn on the
+beat"). It is one layer over the `LazyRow`, the size of the knob (`CORNER_BUTTON`), its middle
 `StaffGeometry.ANIMAL_Y` (27 dp, unscaled like the knob: the knob's middle until the knob was lifted
 8 dp on 2026-11-10, the animal's line staying where its hop keeps inside the box) from the box's top,
 `ANIMAL_SIZE` (24 dp) times the scale tall, placed in `Modifier.offset {}` from the row's
@@ -634,7 +892,9 @@ at every new note (`Bars.anchor`, below), so in a long tune the staff moves unde
 each note and the animal steps on along a long note; and since 2026-11-13 on from there by just enough to keep the
 animal's box in the row (`StaffGeometry.followScroll`, keyed on that amount, so hops inside the row scroll nothing):
 on a whole note after a whole note its last beat lay past a phone's edge (the child's report of 2026-11-12), in Play and
-Your turn alike, and the note before then slides partly out. Under the names a marks row
+Your turn alike, and the note before then slides partly out. Since 2026-11-28 none of that is the running staff's:
+the animal keeps the row's second place and the staff slides to it on every click ("The animal keeps its place", under
+"Your turn on the beat"); the note before the lit one and the follow are the writing staff's alone. Under the names a marks row
 (`StaffGeometry.MARKS_TOP`, 26 dp, in the first beat's room so it stands under the head and the
 name; the staff grew 16 dp for it) holds, per step, the ⭐ it earned (`STAR_EMOJI`, faint at
 `RETRY_STAR_ALPHA` after a retry, both the notes game's) or the heard note's bubble (`HeardBubble`:
@@ -643,7 +903,7 @@ to 14 sp times the scale, the tuner's way of showing another note). Emoji on the
 dp (`Emoji(size = …)`) like the staff's other text. A screen
 reader hears a step's mark after its length ("G4, 1 beat, got it" / "got it after a retry" /
 "play this one" / "heard A4"; `flute_mark_*`, `flute_mark_heard` taking the heard note's
-`noteLabel`, `flute_listen_here`). The staff scrolls (`animateScrollToItem` in `TuneMarks`, keyed
+`noteLabel`, `flute_listen_here`; "play this one" and its string went with the old run's waiting step, 2026-11-27). The staff scrolls (`animateScrollToItem` in `TuneMarks`, keyed
 on the marks so a growing note stays in view) to `Bars.anchor` (`domain/flute/Bars.kt`): since
 2026-11-04 the last note before the lit step, so the note the child just played stays on the
 staff with its star or heard bubble and the lit step is the second thing in view (the user: "last
@@ -651,8 +911,11 @@ played tone (success or fail) should be visible, that makes current tone as 2nd 
 that the lit step itself stood at the left edge and the mark just earned scrolled straight out.
 Rests, breaths and bar lines between the two stay in view with them (a rest between them would
 otherwise hide the star again), the lit step itself is the anchor when no note comes before it,
-and the end of the line when nothing is lit; the same rule holds in Play and under a held key,
-where the list's end clamps the scroll as before. `FluteScreenTest` checks a mid-tune lit note
+and the end of the line when nothing is lit; the same rule held in Play and holds under a held key,
+where the list's end clamps the scroll as before. In a run's count-in (since 2026-11-28) the stones before the tune
+count as notes, and a running row has the end room to scroll them out ("The count-in's stones"); since that evening
+the running staff keeps a beat's room before the animal instead, which for a quarter note is the note just played
+("The animal keeps its place"). `FluteScreenTest` checks a mid-tune lit note
 with the note before it wholly on screen and the one before that not.
 
 The songbook (since 2026-11-04: six tunes, each with its own speed and beat, and the book button and
@@ -678,9 +941,10 @@ staff's left edge, where the note before the lit one stands). Writing: a tap aft
 (which goes on sounding: `onJoin` never ends a held key), waits, the key down in its ring, read as selected, and a
 dashed arc running on from the note; the next note pressed is `TuneNote.joined`. A second tap, 💤, 😮‍💨, 🧽 (which
 cancels and erases nothing), Play, Listen to me, the book, the speed panel and leaving the tab cancel it
-(`flute.join_cancel`); with nothing to join from (an empty tune, after a rest or a breath, the cap) the key is faded. A
+(`flute.join_cancel`); with nothing to join from (an empty tune, after a rest or a breath, the cap) the key is off (a grey key since 2026-12-01, `ui/CLAUDE.md`; faded before). A
 join to the same note is a tie, drawn as a tie at a bar line is and played as one sound, so a dotted quarter can be
-written as a quarter tied to an eighth. Play drops the gap before a joined note and glides into it
+written as a quarter tied to an eighth (since 2026-11-25 drawn as the dotted quarter itself: "Sixteenths and ties drawn
+as one note"). Play drops the gap before a joined note and glides into it
 (`FluteTonePlayer.glide`: the pitch moves phase-continuous, the level held); a key pressed over a held key keeps its
 short dip, since a smooth change there would sound joined without being written joined. The staff draws every arc in
 one layer over the row (`SlurLayer`), placed from the row's layout as the walking animal is; a slur passes under the
@@ -696,7 +960,7 @@ into 0.28 and ✂️; `ListenPathTest`, "a softer joined note after a breath-siz
 logs it (`stopDrop`). A length sign wins the mark over ✂️ and ✂️ over an arrow. The line ranks under ✋ and under the live pitch line while the note sounds, over the marked arrow,
 "Too short" and "Check your fingers". A tie, or a slur to the same letter in another octave (Listen to me hears a letter
 in any octave, so not that step), is one note (`Joins.lastHeardWith`): walked across all its notes on their clicks, the
-animal stepping onto the second (`Joins.placeOf`, which `animalX` draws), its length theirs together, both pills the same mark, no ✂️ inside it (a
+animal stepping onto the second (`Joins.placeOf`, which `animalX` draws), its length theirs together, its steps the same mark (since 2026-11-25 a tie is one note on the staff, with one pill and the mark once), no ✂️ inside it (a
 breath dips like a tongue), never ✋ when it ends the tune. An octave slur broken by a real gap after its first note
 sounded its own length is not "too short" on two notes held their length (the final review): its first note earns its
 own mark and the later one ✂️ with the join line (`ListenRun.breakSlur`, `TuneCheck.earnBroken`), a gap being a tongue;
@@ -738,14 +1002,14 @@ and a 60 ms bounce goes on with the E♭ it wrote; the key's gesture is keyed on
 D fading under a finger when ♯♭ is tapped restarts it (its `finally` would let the key go: two screen tests caught that
 when the gesture was keyed on the face). A signed name is drawn at 18 sp (22 for a white one), whole at 1.3 times the
 text in Croatian on a 360 dp phone. On the staff (Claude's calls, from `staff.html`): a black note sits on its letter's
-place (`FluteNotes.positionOf`) with its own ♯ or ♭, and a white note whose place carried a ♯ or ♭ earlier in the bar
+place (`Pitch.place`) with its own ♯ or ♭, and a white note whose place carried a ♯ or ♭ earlier in the bar
 gets a ♮ (`Bars`, the bar is the one the note's first piece starts in; a rest or a breath changes nothing; the next bar
 starts clean); a signed step is `ACCIDENTAL_ROOM` (10 dp) wider, the sign centred `SIGN_X` (17 dp) left of the head
-(`StaffSigns.kt`), and the pill under it as much wider, so the name with its sign fits. After the final review: the slur
+(the music font's since 2026-11-24, `StaffSigns.kt`'s drawn signs before), and the pill under it as much wider, so the name with its sign fits. After the final review: the slur
 layer counts the room once (a split signed note's later heads stood 10 dp right of where they are drawn, and a slur or tie
 from them hung past the head; since 2026-11-17 the step's drawing, the slur layer and the pills' ties all read one
 `StaffGeometry.layout`, so they cannot part again); a ledger line beside a sign starts a dp right of it (`StaffGeometry.ledgerLeft`; it ran 3 dp
-into C♯4's sharp); and a slur passes under the foot of a sign it reaches (`SIGN_BELOW` 12, with `SIGN_SLUR_AIR` 1.5 rather
+into C♯4's sharp); and a slur passes under the foot of a sign it reaches (`SIGN_BELOW`, 12 then, 15.5 for the font's signs since 2026-11-24, with `SIGN_SLUR_AIR` 1.5 rather
 than a head's 4, so it dips under and does not sag), as one coming down onto F♯ ran through its sharp at every pitch. A
 sign right after the time signature has about 3.4 dp of air before its figure, left as it is. The tracker (the review's first
 finding): a semitone slurred on a flute off its pitch read as drift, G⌒F♯ on a flute 40 cents sharp leaving F♯ unheard
@@ -780,11 +1044,11 @@ since 2026-11-19: they were 32 and 17 for a day, and the user found them "very h
 from the staff ("maybe if we can reduce size of notes lines section little bit"), so the box gave 8 dp; the 8 dp under
 them in their touch area; each names the notes its octave holds, c¹–h¹ c²–h² c³–h³ and c⁴ alone, C4–B4 to C7 in English: they
 showed 1 2 3 4 for an hour, until the user's "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; the name
-shrinks to fit a narrow column), the chosen one yellow and down, a button heard as "Octave 1" (the note names' own
+shrinks to fit a narrow column), the chosen one in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) and down, a button heard as "Octave 1" (the note names' own
 figure, `noteLabelParts`: 4 to 7 in English; not the range, or the pill of c⁴ and the key c⁴ would be one name) and
 selected; seven letter keys, each named for the note
-it writes (`FluteNotes.inOctave(letter, signed, octave)`, which `FluteKeys` asks for each letter), faded where it writes none (D and A
-while ♯♭ waits; in octave 4 all but c⁴, which show d⁴ to h⁴ faded, as the flute's range ends at c⁴; with ♯♭ waiting
+it writes (`FluteNotes.inOctave(letter, signed, octave)`, which `FluteKeys` asks for each letter), off (a grey key, its name in the muted text, since 2026-12-01; faded before) where it writes none (D and A
+while ♯♭ waits; in octave 4 all but c⁴, which show d⁴ to h⁴ off, as the flute's range ends at c⁴; with ♯♭ waiting
 there, all seven); 12 dp; the tools in columns 1 2, 4 5 and 7. A pill acts as the finger goes down
 (`FluteViewModel.onOctave`, `TuneWriter.chooseOctave`, `flute.octave`); the chosen one again does nothing at all (no
 log, the rejoin window stands). The octave starts at 1, is kept while the app is open (another book, Play and Listen
@@ -815,29 +1079,123 @@ recommendation"). Tests: `FluteNotesTest`, `TuneWriterTest`, `FluteUiStateTest`,
 `StaffGeometryTest`, `SidewaysGeometryTest`, `TabletGeometryTest`, `FluteScreenTest`, `FluteSidewaysTest`, and
 `ListenPathTest` (three h³ heard as the same notes two octaves down).
 
-Log events (tag `FA.Flute`): `tone.track_open` (rate, block and
-buffer frames) / `tone.track_closed` (underruns) / `tone.error`, `flute.note` (midi, heldMs,
-length, added: false at the cap, joined: joined to the note before, since 2026-11-16, per note ended), `flute.join`
+Changing a note (2026-11-24; since 2026-11-25 a tie run drawn as one note is chosen, changed and erased whole, and a
+tap sounds its whole length: "Sixteenths and ties drawn as one note" above; spec
+`docs/superpowers/specs/2026-11-24-flute-edit-a-note-design.md`, plan
+`docs/superpowers/plans/2026-11-24-flute-edit-a-note.md`, both local; the look from
+`.superpowers/brainstorm/63487-1795518129/content/selection-look.html`). It came out of a brainstorm about reading a
+photo of a page into a book (feedback: songs are long and typing them note by note is tedious); the camera is parked,
+and this came first because a tune read from a photo will have a few wrong notes, and the sponge only erased from the
+end. Of a check step after a scan, a fix on the flute tab and no fixing, the user picked the flute tab, in their
+words: "tap on note, mark note as selected and change with note user tap, to unselect tap again and selection is gone,
+if note is selected and sponge is tapped remove selected note"; inserting a step in the middle: "not in this feature".
+The rule is `TuneWriter.selected`: `select(index)` chooses a step (the same one again lets it go, another moves the
+choice, nothing while a key is held or off the tune); while one is chosen a key writes in its place instead of at the
+end, at the cap too, its length from the hold at the writing pace as always (so a quick tap makes an eighth, and one
+press fixes a wrong pitch or a wrong length), and the choice ends when that key is let go (the user, the same day: "if
+user tap on notes it should also deselect currently selected note"; the build had kept it for another try): the next
+key writes at the end again, and a wrong hold is fixed by tapping the step again. A bounce of the key, the touch screen
+splitting one hold within `HOLD_REJOIN_MS`, goes on with the step it changed, chosen again while it lasts (`goOn`);
+💤 pressed again later does not go on with the rest it wrote in the middle, as it would with a rest at the end
+(`rejoinable` and `Held.replaces`). 💤 writes a rest there and 😮‍💨 a breath, which ends the choice at once, unless a breath stands beside it (two breaths never stand side by side: `Tune.sanitize` would
+drop the second on the next start, and an erase between two breaths takes the second with it); ♯♭, the octave pills
+and ⌒ apply to the replacement, ⌒ joining it to the step before it (`TuneWriter.canJoin`, which the ⌒ key's off state
+follows, and `joinFrom`, where the dashed waiting arc is drawn from), and a replacement made without ⌒ is not joined.
+While a key is held on the chosen step ⌒ is off and does nothing (`canJoin`'s `held`): the next note is written at
+the end, not after the held one, and a join set then outlived the choice and joined that note to the last step, even
+a rest (the review of 2026-11-24). A key held at the end joins its note to the next, as before.
+Choosing another step, or letting the chosen one go, drops a waiting ⌒ (`flute.join_cancel`, reason select): the note
+it would join from changed. A breath is chosen like a note, its yellow disc behind its face (the final review of the
+build found a breath could not be chosen, and a step turned into a breath stayed chosen with nothing showing it). A note joined
+to a step that is removed, or that becomes a rest or a breath, loses its join (`replaceAt`, `unjoin`); a note in its
+place keeps it. 🧽 removes the chosen step and ends the choice, after a waiting ⌒ or ♯♭ goes first as always; with a
+step chosen it reads "Erase the chosen note" and a press that starts then erases once, never repeating on into the end
+of the tune (`EraseKey`'s `chosen`, decided as the finger goes down). A screen reader hears "selected" on the chosen
+step only, never "not selected" on the others. Play, Listen to me, the book, the speed panel and
+leaving the tab let it go (`FluteViewModel.dropWaiting`, the call that drops a waiting ⌒ and ♯♭; on the listening path
+this is the one change, and nothing in `ListenRun`, `TuneCheck`, `Listening`, `Joins` or `domain/listen` changed);
+it is never saved. The look (the user's pick, A, of three drawn at true size): the step lit as Play and Your turn light
+"this note", the yellow ring on its heads and pills, kept on; a key held on it adds the soft band of writing. Not taken:
+the band kept on as well (selected and held would look the same) and an ink frame round the column. Each step of the
+writing staff takes a tap in its whole box, the staff's height and the step's width (`StaffStep`'s `onTap`); the
+running staff takes none, and the knob and the book button keep theirs. While a step is chosen the staff does not
+follow on by itself (`TuneMarks`' scroll effect is skipped): the chosen step, and a key held on it, would otherwise be
+the lit step it follows, and the staff would jump on every tap. Once the step is let go or erased it stays there still,
+until the next key writes at the end (the tune changes again) or something is lit (a key held, Play, Listen to me):
+the plan had it follow the end again at once, the final review noted that a child fixing several notes of a long tune
+would scroll back each time, and the user chose, the same day, "keep where it is until the next key writes at the
+end" (`TuneMarks`' `LetGoPlace`). A screen reader hears each step as before, "selected" on the chosen one, and can tap it ("Change this
+note", `flute_step_change`). Two more of the user's asks the same day, after trying the build: a tap on the stage
+beside the notes lets the chosen step go ("when user tap on white section with metronom and notes, but does not select
+any note it should deselct currently selected note": the writing stage's own tap, `onStageTapped`, which a note, the
+knob, the book and a drag take before it, and which drops a waiting ⌒ as letting go always does; nothing while a key
+is held, as a tap on a step, since the review of 2026-11-24, `TuneWriter.unselect`: a second finger on the stage ended
+the choice under the held key, and the staff scrolled to that step and then to the end), and a tapped note
+sounds ("when user tap on note it should play that note also": for its written length at the knob's speed, as Play
+would play it; a rest is silence; `soundStep`). A note key takes the voice from a tapped note with no note off, and the
+rest key, the breath key, the sponge, Play, Listen to me and leaving the stage let it go first, so its end never cuts
+what sounds next (`hushTap`; on the listening path this is one call before the run
+starts, nothing in the run, and since 2026-11-30, when a note let go began to ring its room on, `startListening`
+hushes the voice after it, so the microphone hears neither the note nor its room; the breath key and the sponge since the review of 2026-11-24: a note taken out of the tune
+sounded on, a whole note at the knob's slowest for six seconds). A tap while a key is held sounds nothing. Tests: `TuneWriterTest`, `FluteUiStateTest`, `FluteViewModelTest`,
+`FluteScreenTest`.
+
+Log events (tag `FA.Flute`): `tone.track_open` (rate, block,
+buffer and, since 2026-12-02, capacity frames: the buffer is the part of the track's in use) / `tone.track_closed`
+(underruns, and since then the buffer frames it ended with) / `tone.error` (reason; `load_failed` since 2026-11-28, when the
+flute's notes cannot be read), `flute.note` (midi, heldMs,
+length, added: false at the cap, joined: joined to the note before, since 2026-11-16; replaced: it took the place of the
+step chosen on the staff, since 2026-11-24; per note ended), `flute.select` (index: the step chosen on the staff, `none`
+when it is let go; reason: tap; key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the
+touch screen split that key's hold, which goes on with its step chosen again); or play, listen, book, speed or leave
+when that let it go; since 2026-11-24), `flute.join`
 (waiting: true when the ⌒ key set a join, false when its second tap cancelled one or there was nothing to join from;
-since 2026-11-16), `flute.join_cancel` (reason: rest, breath, erase, play, listen, book, speed or leave: a waiting join
-dropped; since 2026-11-16), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its second tap
+since 2026-11-16), `flute.join_cancel` (reason: rest, breath, erase, select (since 2026-11-24), play, listen, book, speed
+or leave: a waiting join dropped; since 2026-11-16), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its second tap
 dropped it; since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed or leave: a waiting sign
 dropped; since 2026-11-17), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in;
-since 2026-11-18), `flute.rest` (heldMs, length, added, per rest
+since 2026-11-18), `flute.rest` (heldMs, length, added, replaced, per rest
 ended), `flute.rejoin` (midi: the note gone on with, E♭ for E's key when the ♯♭ key wrote it; `none` for the rest; gapMs: a key let go of and pressed again within
 `HOLD_REJOIN_MS`, or the rest key at any time, went on with its note or rest, so the `flute.note`
-or `flute.rest` before it was not the end of that step), `flute.breath` (added: false at the cap or right after a breath), `flute.play` (notes,
-rests, bpm, time), `flute.play_done`, `flute.stop`
-(reason: pill, key, erase, leave, speed or book, so every `flute.play` has a closing line), `flute.erase`
-(left), `flute.speed_open` (bpm, time: the metronome's, when the knob opens the panel) and
+or `flute.rest` before it was not the end of that step), `flute.breath` (added: false at the cap or right after a breath; replaced: it took the chosen step's place), `flute.play` (notes,
+rests, bpm, time, and since 2026-11-28 leadIn, the count-in's clicks, and tick, whether they sound), `flute.play_done`, `flute.stop`
+(reason: pill, key, erase, leave, speed, book or file, the last since stage 2: a tune from a file came in or was
+placed; so every `flute.play` has a closing line), `flute.erase`
+(left; selected: the step chosen on the staff was the one erased, since 2026-11-24), `flute.speed_open` (bpm, time: the metronome's, when the knob opens the panel) and
 `flute.speed_done` (bpm, time, when OK closes it; leaving the tab with the panel open logs none);
 for the songbook, `flute.shelf_open` (book: the index of the open one, when the button opens the
 shelf), `flute.book_open` (from, to, notes, bpm, time: `to` is the book opened and `notes` its steps,
 rests and breaths counted, `bpm` and `time` what the metronome was set to, `none` when an empty
 book left it alone) and `flute.shelf_close` (book, when the open book was picked again and nothing
 changed), so every `flute.shelf_open` has a closing line but for a tab left with the shelf open;
+for the book files (since 2026-11-26, `data/books`), `flute.books_converted` (books: how many books an older build
+kept in the settings were written as files, failed: how many could not be; logged when there were old books to
+convert, which is once unless a write failed), `flute.book_unreadable` (book, with the exception: a file that cannot be
+read, taken as an empty book and left in place) and `flute.book_save_failed` (book, with the exception: a write that
+did not land, the old file kept);
+for a file opened with the app (since stage 2, 2026-11-26), `flute.file_open` (type: how the sender labelled it, `none`
+for no type; bytes: how many were read; from `data/musicxml/FileOpener`, never the file's name or address),
+`flute.file_refused` (reason: not_a_tune, not_written_yet, off_the_flute or too_long), `flute.file_placed` (book,
+replaced: whether a tune was written over, notes: its steps, key: the key signature's fifths, pickup: in sixteenths)
+and `flute.file_dropped` (a waiting tune let go: Back, the tab left, a language switch; none for a refusal); and for
+the credits' Tune library button, `flute.library_open` (opened: whether a browser took the page, false on a phone
+with none, since 2026-11-27; logged here as the frame has no tag of its own);
 for Your turn, `flute.listen` (notes: how many there are to check; from 2026-11-16 to 17 also listenLevel, and a
-`flute.level` line), `flute.changed` (index, mark: long; soundedMs,
+`flute.level` line; since 2026-11-27 countIn: the count-in's clicks, run: beat, and tick: whether the run's tick
+sounds), and since 2026-11-27, on the beat ("Your turn on the beat" below): `flute.listen_refused` (reason: tick, the
+player would not start the run's tick, so there is no run; at `w`; since the final review of 2026-11-27 the session is
+already open and closes empty with this line in it), `flute.timing` (source: sound, clock or none, where the clicks'
+time came from; anchorMs: where the count-in's first click is heard on the run's timeline, none when nothing measured
+it; lagMs, since 2026-12-02: how long after the clocks' time the count-in heard the tick, which anchorMs then holds,
+none when it measured nothing; on the first frame after the count-in, and since the final review again whenever the
+source changes, as when the clocks first give a time after the count-in), `flute.given` (index; mark:
+what the step earned, first_try, retry, high, low, short, long, tongued, early, late, other or nothing, or long when
+its mark changed; heard: the note heard for it, for another note the one heard instead; offMs: how far its start was
+from its time's start, the detector's lag taken off (`onsetLagMs`, since the final review), none when the clicks' time
+is not measured; soundedMs: how long it sounded; cents: its pitch off
+the written note; each none when not known; one per mark given or changed) and `flute.tick` (on: the bell in the speed
+panel turned). The old run's, which `ListenRun` wrote until 2026-11-27 (its code was removed in Task 12, 2026-11-27):
+`flute.changed` (index, mark: long; soundedMs,
 writtenMs, cents: a note's mark changed after it was given; since 2026-11-16), `flute.heard` (index, expected,
 heard, fresh: whether the note began after a gap or a stop rather than by a step, verdict: right,
 retry, ignored or wrong, per new note the tracker reports: the pitch, at the onset), `flute.held` (index, heldMs:
@@ -848,7 +1206,7 @@ stopped before that, "⏳ Too short, hold longer"; faded: it had faded away firs
 mark: short when the run moved on, none when it waited, since 2026-11-14),
 `flute.heard` also carries cents (where the note locked, from expected; since 2026-11-13), `flute.repeat_forgiven` (index: a
 written repeat of the note just judged passed over with a faint star because the note after it
-was heard, once per such step),
+was heard, once per such step); and for both,
 `flute.listen_summary` every `ListenRules.SUMMARY_FRAMES` frames and once more at the end (the
 tuner's summary fields plus gate, expected and hearing: the line that says whether a child's tone
 passed the gate at all, and since 2026-11-10, in `faint`, how many frames had a clear pitch but were under the
@@ -856,15 +1214,656 @@ level of a flute at the phone), `flute.hearing` (hearing, levelMean, when it cha
 (stars, retries, when the last note is earned; since 2026-11-14 also high, low and short, the marks of each kind (and
 long and tongued, since 2026-11-16), and
 bpm, pairs, knob and speed: the child's speed, the note pairs it rests on, the knob's, and whether the line about it
-shows), `flute.listen_stop` (reason: pill, key, erase, leave, speed or book, so every `flute.listen` has a closing line;
-over: the run had ended and only its screen with the speed line stood, since 2026-11-14), `flute.listen_error` (message, when
+shows; since 2026-11-27, on the beat, when the run ends by itself after its last note, also early, late, other and
+nothing, and often: missed, late or early, the ended screen's line, none for none, while bpm, pairs, knob and speed
+went with the old run), `flute.listen_stop` (reason: pill, key, erase, leave, speed, book or file, and since 2026-11-27
+tick, the run's tick ended by itself, or silent, the run ended by itself after two bars of nothing, with no
+`flute.listen_done` then; so every `flute.listen` has a closing line;
+over: the run had ended and only its screen with its one line stood, since 2026-11-14), `flute.listen_error` (message, when
 the microphone fails: listening ends cleanly) and `flute.mic` (granted, the phone's answer about the
-microphone on this tab). The engine's `mic.open` / `mic.close` stay under `FA.Tuner`. A debug
+microphone on this tab). The engine's `mic.open` / `mic.close` stay under `FA.Tuner`, and the run's tick's
+`metronome.start` (owner=RUN, audible: whether it sounds) under `FA.Metronome` (`audio/metronome/CLAUDE.md`). A debug
 build adds `session.open` (path: where this run's session folder is) and `session.error`
 (message: a write failed, the session was dropped, the run went on), from the recorder (the `sessions` skill),
-and inside the session log alone `session.reopened` (frame, rate, source: the microphone opened
-again inside one run, which nothing in the app does today; the audio keeps the first opening's
-rate so the rows still line up with it).
+and inside the session log alone `session.reopened` (frame, samples, rate, source: the microphone opened
+again inside one session, which no run does and a Hold round does when Pick is opened in the middle; the audio keeps
+the first opening's rate so the rows still line up with it, and `samples` says where in it the opening begins).
+
+## Your turn on the beat
+
+Since 2026-11-27 (spec `docs/superpowers/specs/2026-11-27-flute-listen-on-the-beat-design.md`, plan
+`docs/superpowers/plans/2026-11-27-flute-listen-on-the-beat.md`, the build's ledger
+`.superpowers/sdd/2026-11-27-flute-listen-on-the-beat/progress.md`, all local). The child's flute teacher, through the
+user: "tempo shouold be driver on listen to me feature on flute tab, so during each section of bar app shoiuld listen
+for a note is it correct or not". Until then the child decided when each note started and the animal waited at its
+head (the user's rules of 2026-11-04 and 2026-11-11, "Your turn until 2026-11-27" below): a wrong fingering held the
+run, and nothing asked the child to keep time. The user said "yes" to the beat leading, in place of the waiting run and
+not beside it, and "go" to how a run goes, and asked at approval whether it was the right call. The answer in the spec,
+as a teacher would give it, is yes: a steady pulse and not stopping at a mistake are the two habits a beginner lacks
+most, and a run that waits trains the opposite (of the 14 runs stopped early on 2026-11-14, six were stopped within
+about three seconds of a wrong mark, and the child played at about 85 a minute whatever the knob said); the school's
+programme sets scales at a quarter = 60 in all six years. What it gives up, the patient first reading of a new tune,
+is answered by a slower speed (the knob goes down to 40) and the app's other ways to find a note: Play, a tap on a
+note, the Fingers tab.
+
+**A run.** A tap on Listen to me (`FluteViewModel.startListening`, its guards as before) lays the tune on the beat
+(`Timetable.of(tune, pulse, startAt)`, `domain/perform/CLAUDE.md`), opens the session with the run's `BeatRun.Setup`,
+and then starts the run's own tick (`MetronomePlayer.start(config, Owner.RUN, audible = tick)`, at the knob's speed and
+beat). The session first since the final review of 2026-11-27, so the tick's `metronome.start` line is in it: the
+build had the player first, so that a refused tick left no empty session, and then no run's session held its tick's
+start. When the player will not start the tick (it is refused the sound, as during a call) there is no run and no
+microphone, and the session closes empty with its `flute.listen_refused reason=tick` line. Else a `BeatRun` is made
+over the same `Setup`, `flute.listen` is logged and the microphone opens. The tick counts the child in for one bar
+(`Timetable.countIn`), the bar's first beat the higher click as on the metronome
+tab; a tune with a pickup is counted in for a bar and then up to the pickup. Through the count-in the animal steps
+over the stones of the lead-in to the tune's first slot (a rest, when the tune opens with one: Play walks it, so nothing
+hops back) and the room says "🪈 Get ready: B4" (since 2026-11-28, "The count-in's stones" below; until then it hopped on
+the spot at that slot and the room said "🪈 Play B4"). Then the tune runs at the knob's speed with the tick going on through it, and the animal walks
+the notes as in Play and never waits. Nothing new is drawn for the metronome (the user: "metronome will behave visual
+same, it will just tick beside existing animation"; overtaken for the count-in on 2026-11-28 by the stones, the user's
+own pick). Rests are walked and not judged, as before. The run ends when the
+last note's sound has ended after the tune's time (`finishing`, at most `finishFrames`, 35, about 1.5 s on; a child a
+whole note behind begins the last note after the tune's time, so the run waits until that note has been heard), by
+itself after `silentBars` (2) bars with no note shown (`flute.listen_stop reason=silent`, with no `flute.listen_done`
+and no line: a child who played nothing has nothing to count; a written rest is not the child's silence and is not
+counted, since the final review of 2026-11-27, where a rest of two bars ended the run and a tune that opens with two
+bars of rest ended before its first note), or at Stop, Back, the speed panel, a book, a tune from
+a file and leaving the tab; each of them stops its tick. A tick that ends by itself (a call takes the sound, headphones
+are pulled out: the player's `sessionEnded`) ends the run as Stop does, reason `tick`; a silent session asks for the
+sound too, so all of this holds with the bell off (the final review put it to the user that a silent session still
+takes the audio focus; the user: "Keep it"). When it has ended the staff is the writing staff again with the
+marks under its notes, and only when the ended run's line speaks does its screen stand, the microphone closed, until
+Stop.
+
+**One tick, the run's own** (`audio/metronome/CLAUDE.md`). It is the metronome's own sound through the metronome's own
+engine, so the app has one tick. The user, at approval: "yes tick metronome, idea is to cover all player needs for
+practice, no additional tools required rather than app, if user gets anoyed by ticks one can turn phone volume". A
+metronome ticking on its tab when a run starts is ended (the player ends any session before a `RUN` one and starts the
+run's from beat one) and does not come back when the run ends. The run's tick never lights the metronome tab
+(`MetronomeViewModel` does not adopt a `RUN` session, and flashes for no session it did not start) and raises no
+notification (`MetronomeService`'s `shownConfig()` shows a `RUN` session as none, so one taking over the tab's ends the
+notification). Its loudness is the phone's, with no volume of its own. Play had no tick until 2026-11-28; since then
+it ticks for its count-in only (the user: "add same count-in from listen in play view also"): a `RUN` session of its
+own of which only the lead-in's clicks sound (`MetronomePlayer.start`'s `sounding`), started with the bell on and
+stopped when its last tick has rung out (`FluteViewModel.countIn`, `TICK_OUT_MS`), at Stop, and when the model is
+cleared. With the bell off, the sound refused or a tick that dies, Play counts in silent by the clock and never stops
+for it. Under the tune itself Play has no tick, as before.
+
+**The bell.** After the plan was written the user asked for a switch: "user may want to play first the tune, than
+listen and if one don't want ticks player needs to reduce volume, than when play again player must increase volume, if
+we add toggle in metronome it will be easier". The phone's volume is Play's too, so it cannot be the tick's switch.
+Where: in the flute's speed panel, the metronome the 🥁 knob opens on the flute tab, where a run's speed and beat are
+set (Claude's call; the user: "your call makes sense"); on the metronome tab it would either silence the metronome
+itself or change another tab from afar. Of three places drawn at true size from the emulator's own captures (A beside
+OK; B the card's top-left corner; C in the ring's opening, which did not fit a 360 × 640 phone without shrinking the
+ring) the user took A at Gate 1 ("go with A"): a round chunky key at OK's height, with OK's depth, left of a shorter OK
+upright, the tab's gap between, and over OK in its column on a phone on its side (`TickBell` in `FluteScreen.kt`;
+`FluteSpeedSideways`, where the bell and OK are one child of the column so it keeps them at its foot). It lives in the
+flute panel's own button slot, so `MetronomeStage`, which the metronome tab shares, is as it was. 🔔 on, 🔕 off, no
+word; a screen reader hears "Tick while you play" / "Otkucaji dok sviraš", a switch, on or off (the two pictures are
+judged by eye, at Gate 2: `Emoji` hides itself from a screen reader, so no test reads them). It is on until switched
+off and kept across starts (`SettingsStore.loadListenTick` / `saveListenTick`, as the notes game's sound switch is;
+`flute.tick`), and it switches Listen to me's tick and nothing else. A run takes it as it stands when it starts; the
+panel cannot be open while a run is on, since opening it ends the run. Off, the engine still runs, silent
+(`audible = false`: `MetronomeRenderer` keeps its clicks' times and writes zeros), so the clicks and the animal's hops
+are those of a run that ticks: the count-in is seen and not heard, the animal is the beat, and everything is judged as
+always. Nothing in the microphone is then taken for a click (`Setup.tickHeard` false: no tick is played, so a sharp
+sound is the room's; the final review of 2026-11-27 found two such sounds a click apart setting the beat), and the
+clocks time the clicks even on Bluetooth.
+
+**The animal hops when the click is heard.** For each click of its session the view model waits until the click is
+heard (`BeatEvent.msUntilAudible`, as the metronome tab holds its flash, and no longer than its `MAX_WAIT_MS`, 1000 ms:
+the wait is the event's own since 2026-11-28, below both tabs, so neither imports the other's), then sets
+`FluteUiState.beatPlace` to `Timetable.placeAt(click)` and adds one to `beatPulse`. So the hop and the tick are one
+moment, as in Play, whatever the microphone's frames are doing: the frames come a hop at a time, 43 ms, and a moment
+after the sound, so an animal moved by them would hop unevenly and behind its tick (the spec's "Settled by the plan").
+A click is numbered from its own bar and beat (`barIndex × beatsPerBar + beatIndex`), not by counting events, so a
+dropped event shifts nothing; a click of a session that has ended moves nothing; past the tune's end the animal stays
+where it is. `animalIndex` and `animalAt` read `beatPlace` while listening (while `listening.onBeat` until the
+follow-up to Task 12 of 2026-11-27, when the field went: every run is on the beat), and since 2026-11-28 nothing
+else: the run began with `beatPlace` empty and its own walk by the frames (`Listening.walk`) standing in until the
+first click was heard, so a click heard more than a bar after the start (a Bluetooth speaker at a quick two in a
+bar; the wait is capped at a second) let the frames walk the animal on and the click then hopped it back. Now the
+view model sets `beatPlace` to `placeAt(0)` as the run begins and the run keeps no walk (the user's "ok" to the
+recommendation; `FluteViewModelTest`, "before a click is heard the animal waits at the first note"). At Gate 2 the pictures showed the
+yellow ring (then the run's own place, by its frames) on D while the animal (the tick's place) still stood over C; the
+user took the recommendation ("yes go with yours suggestions"): on the beat the ring follows the animal, as in Play
+(`FluteUiState.litIndex`). The live bubble of the note heard now still stands under the note whose time it is by the
+frames (`Listening.index`), so it can stand a step from the ring for a moment.
+
+**The count-in's stones.** Since 2026-11-28 (spec `docs/superpowers/specs/2026-11-28-flute-count-in-stones-design.md`,
+plan `docs/superpowers/plans/2026-11-28-flute-count-in-stones.md`, ledger
+`.superpowers/sdd/2026-11-28-flute-count-in-stones/progress.md`, all local). The day after the beat began to lead, the
+user: "child has complained she have had hard time to catch (understand) when she should start to play, she wants be
+first and the app should follow [...] now animal jumps on spot without clue what is going on". Through the count-in the
+animal hopped on the first note, the ring was on that note and the line said "🪈 Play B4": three things saying "play
+now" while a note played then counts for nothing, and nothing showing how many ticks were left (with the bell off,
+no sound either). Asked for more ways to show the count-in, the user watched four at true size, moving and ticking
+(`.superpowers/brainstorm/69723-1795856397/content/count-in-ways.html`: today's, A the tune rolls in, B the animal runs
+up from its drum, C a ring closing round the first note) and took A ("go with A"), approved the design ("approved, go")
+and said "looks great" to thirty pictures of the built screen. Left out before the mockups: a traffic light (it trains
+reacting late, and is colour only), another sound for the count-in (none with the bell off), and the child's own first
+ask, that she starts and the app follows, which is the wait that went on 2026-11-27 at her teacher's word.
+
+What it is. Before the tune's first mark the row has a lead-in: a stone for each click before the first note or rest
+begins (`Timetable.leadIn`: the count-in's bar and, with a pickup, the clicks up to it, counted in written time), each
+with a beat's room (`BEAT_WIDTH`, in 6/8 too, so six stones a beat apart) and standing where a quarter's head would
+(`StaffGeometry.stoneX`). A stone is a flat oval, 17 by 6 dp at rest in the theme's `border`, 1.5 dp under the animal's
+box (`stoneTop`), over the staff's lines. `Timetable.placeAt` answers a stone for those clicks (`Place.stone`), so the
+view model does what it did, and from the run's start the animal stands on the first stone: the first click hops it on
+the spot, each later one a stone on, and beat one onto the first step. A stone fades in the hop's own time as the
+animal leaves it and stays gone (every stone behind the animal, so a dropped click leaves none), so the stones ahead
+are the clicks left. The staff follows with the stones standing in for notes: nothing scrolls on the first two
+stones, then the stone before the animal is kept at the left, and on the tune's first step the last stone's room still
+is, so the row slides one beat a click and the animal stays at the second place while the tune comes to it. (As built
+that morning this was a rule of the lead-in alone, `StaffGeometry.leadKept`, and once a note had come before the
+animal's step the staff went back to `StaffLine.anchor`; the same evening the whole run took the stones' rule,
+`StaffGeometry.runKept`, "The animal keeps its place" below.) Nothing is
+ringed on a stone (`FluteUiState.litIndex`), the line says "🪈 Get ready: B4" / "🪈 Pripremi se: h¹"
+(`flute_ready_prompt`, in `flute_play_prompt`'s place), and on the last stone the breath's face, the breath key's own
+😮‍💨, stands up and to the right of the animal (`LeadBreath`: 16 dp at rest, its middle 20.5 right of and 12 above the
+animal's, moving along with it and not hopping, so its top stays within 3 dp of the box). The breath was Claude's
+proposal, as a wind teacher counts "three, four, breathe, play"; it was on in the mockup and in the design the user
+approved. A screen reader hears nothing for a stone or the breath.
+
+How it is built. The lead-in is the row's start padding and not an item: the slur, beam and animal layers find their
+place by the row's item indexes, and `staffPlace` is shared with the writing staff, so an item before the tune would
+move every index when a run starts and ends. The row therefore scrolls the padding away: `TuneMarks` asks for its
+target item at the lead-in's room, less what is kept of it, plus the follow, which with no lead-in is the follow alone.
+A `LazyRow` stops at its end, and the builder check of the design found that a tune shorter than the row could then
+never scroll its lead-in out; a running row gets as much end room as the tune leaves of the row
+(`StaffGeometry.runEndRoom`), so a tune that fitted the row ends with its first step at its usual place and a longer
+one scrolls as before. The room stays in the row while the run's screen stands (`FluteUiState.stones`), empty after
+the count-in; Play has the same stones and room since it counts in too (2026-11-28, `FluteUiState.stones`), and the
+writing staff has none. The stones are one layer over the row (`LeadStones` in
+`StaffLeadIn.kt`), each placed from the row's own layout by the formula the walking animal uses (`rowPx`, shared since)
+and cut at the row's sides. With a lead-in longer than the row (six stones at 360 dp, a pickup's seven) no step is in
+view at the start, and the layers still have their place because a `LazyRow` lays out its first item even then
+(`FluteScreenTest`, on the emulator too): the first note then comes into view after a tick or two, and the line names
+it from the start. Two things the pictures and the tests taught: the breath's emoji was cut at its foot, since a text
+laid out in a box of its own size clips itself, so it lays out unbounded in its box; and the name pill is 3 dp narrower
+than its step, so a test measures the tune against the animal as differences. Unchanged: `BeatRun`, its rules, the
+tick, the recorder and every time (a recorded session replays the same); the live bubble still stands under the first
+note through the count-in; with a pickup off the beat (an eighth before the bar) the animal goes from the last stone
+to the note on the next bar's one, as it went from the first head before, so that pickup is never stood on or ringed,
+the breath still shows for the half beat in which it is played, and the line goes at the pickup's own time while the
+animal is still on its stone (left so, within the design; nothing the child's tunes have yet).
+
+The final review (a fresh reviewer, 2026-11-28) found three things the tests had not, each then pinned by a failing
+test first. A note tapped to hear it before Listen to me (chosen, then let go) held the staff where it was through the
+whole count-in, the animal and its stones out of the row: the rule that keeps the staff still after a choice read
+"nothing is lit", and on a stone nothing is; it now reads `following`, lit or on a stone. A tune that opens with a rest
+hopped the animal back a place on its first note, just as the child began to play: the last stone was kept only on the
+line's first step; it is kept until a note has come before the animal's step, as a note before a rest is kept in the
+middle of a tune. And a staff made anew by a turn of the phone learns its width a frame late, so a short tune's row
+could not yet scroll to its place and was not asked again: the scroll is asked for again when the row's end room
+changes (`leadEnd`). Not checked by ear or in motion on the emulator, which has no
+sound: the child's own phone is the test.
+
+Tests: `TimetableTest` (`leadIn` in each time signature and with a pickup on and off the beat, a stone a click);
+`StaffGeometryTest` (a stone's place, what the staff keeps, the end room, the stone over the top line at every scale);
+`FluteUiStateTest` and `FluteViewModelTest` (no ring on a stone, a click a stone, no stones off a run);
+`FluteScreenTest` (the tune coming to the animal, a lead-in longer than the row, Stop in the count-in, a step let go or
+still chosen before the run, a tune that opens with a rest, the stones left and the breath, their sizes and places, the
+breath whole, the staff dragged back and brought back by the next note, the words whole in Croatian at twice the text)
+and `FluteSidewaysTest` (the last stone on every phone on its side, the animal at the row's second place and the
+breath inside the card, through a turn and back). A screen test's count-in state with no place of its own is drawn on
+the first stone (`Ticked.kt`).
+
+**The animal keeps its place.** Since the evening of 2026-11-28. The day the stones went in, the user: "child has
+complained that after latest changes it is hard to follow animal, it moves erratic notes in mid tune and she can't
+follow, it should have smooth scroll keeping on screen previous tone and current tone on 2nd place, if previous tone is
+very long, it should show end with notes number". Through the count-in the animal stood at the row's second place and
+the tune came to it a beat a click; from the tune's second note the staff went back to the rule of 2026-11-04, the note
+before the lit one at its left. That rule was made for a run that waited for the child, where the staff moved when she
+played. On the beat it moves by the clock, and measured on a tune of quarters, a half, a whole, two eighths and halves
+(the running staff, a 272 dp row): along a long note the staff stood and the animal walked on 39 dp a click, then the
+staff slid a whole note at once (0, 39, 52, 77, 91 and 168 dp on one click or another) while the animal leapt back (39
+dp, and 129 dp after a whole note), so its place on screen ran from 65 to 245 dp. Besides, the animal slid to its place
+by a tween while the row scrolled by `animateScrollToItem`'s own spring, so even where both went the same way the
+animal swayed against the staff at every click.
+
+What it is. One rule for the running staff, in a run and in Play, from the first stone to the last note: the staff
+keeps a beat's room before the animal's own place at the start of its first place (`StaffGeometry.runKept`: the
+animal's place less `RUN_PLACE`, 43.5 dp at rest, never before the row's start). The animal therefore stands at the
+second place on every click and the staff slides to it: a beat's room a click, and what lies between two beats' places
+(a bar line's 10 dp, a sign's, two eighths' two rooms). The stones' rule of the morning is this rule before the tune's
+first mark, and `leadKept` went. Where the row cannot scroll the animal walks: from the first stone to the second, and
+over the last notes, where the row stops at its end with the tune's end in view as before (a tune that fits the row
+from where its first step stands at its usual place). The staff never follows by the frames: a click moves it, as it
+moves the animal.
+
+One motion (`walkWithStaff`). On a click the animal's place along the row and the row's scroll go by one tween, in the
+hop's own time (`FLASH_DURATION_MS`, `FastOutSlowInEasing`, the animal's slide of before), driven from one frame
+callback inside the row's own `scroll {}`: while the row can scroll the two are the same distance, and the animal does
+not move on screen. Then the row is put where it was asked to stand (`scrollToItem`), which moves nothing when the
+slide was whole and mends a slide begun from a stale layout (a staff made anew by a turn). The distance is counted on
+the pixels the row lays its marks on (`itemStarts`; the animal and the stones stand on them too since, so nothing
+drifts a pixel a step). A click that comes before the last slide ended (Play's sixteenths) goes on from where that
+got to. A slide of more than two rows' widths (a run begun on a staff scrolled far along a long tune) is left to
+`animateScrollToItem`, and the animal stands on its place at once, as it does when it first comes. A finger on the
+row takes the row from the slide: the animal still walks to its place, and the next click brings the staff back (a
+dragged staff stayed until the next note before).
+
+The beat before, whole. The user's rule of 2026-11-04 stands ("last played tone (success or fail) should be visible"),
+and the first build of this cut it: a bar line between the note just played and the animal's note put that note 10 dp
+further left, 5 of them under the row's edge (`FluteScreenTest`'s test of 2026-11-04 caught it, on the first beat of
+a bar). The row shows 5 dp before its first place (`NOTES_START` less `NOTES_CLIP`); past a bar line, a breath or the
+note's own sign the staff keeps as much more as that does not cover (`roomBefore`, `runKept`'s `between`), and the
+animal stands that little further on for the one click: 5 dp past a bar line. Weighed and left: the animal exactly
+still with the note before cut at every bar line; the animal a whole bar line's room further on (twice the nudge, and
+in 2/4 on every other click); the animal 5 dp further right always, which shows a sliver of the pill and the star of
+the note before the last on every other beat.
+
+A long note's end. Of a note longer than a beat only the last beat's room is left at the first place, and its head,
+its name and its mark are under its first beat, out of the row: on the third beat of a whole note the child would see
+no name and no live bubble for the note she is holding, and after it not what it earned. The name in the pill and the
+marks row's cell go along with the part of the step still in view (`StaffGeometry.stuck`, read from the row's layout
+where the step is drawn, `RowSlide`, so a scroll recomposes nothing): they stand at the row's first place while the
+step slides out under them, reach the step's last beat's room and go out with it. Where the name would stand on a bar
+line through its pill (a tied note, on the click past the line) it stands in the beat's room after it. A step a beat
+long has nowhere to go and slides out as it is. The head does not go along: a head is where the note begins. This is
+Claude's reading of "it should show end with notes number" (the name in the pill, c², with what the note earned); the
+user had not seen it when this was written. Only on a running staff: the writing staff's names stay under their heads.
+The lit head's yellow goes out with its head (`StaffGeometry.litShare`, read by the lit step alone where it is drawn):
+the yellow is wider than a head, and the first pictures showed 5 dp of it standing at the row's edge beside the time
+figures on the third beat of every long note, with a dp of a whole note's wider head in it; from half a beat's room out
+neither is drawn.
+
+Not done, by choice: a steady glide between clicks. It needs a place by the frames or a timer between the clicks, which
+went on 2026-11-28 ("do not bring back a place by the frames"), and a glide was one of the three moving mockups of
+2026-11-04 (B) that the user did not pick; a slide a click is what the count-in already did, and what the child could
+follow there.
+
+Tests: `StaffGeometryTest` (the tune above click by click: the animal's place, the beat before at the row's edge, the
+staff never back and never more than two beats and a bar line a click; `roomBefore`; `markAt`; a name that goes along,
+to the note's end, clear of a bar line) and `FluteScreenTest` (the same tune on the screen, the last notes walked to
+the row's end with the animal whole in the row, a whole note's name and star at the first place and then at its end,
+a tune that opens with a rest; and frame by frame with the test clock held, the animal still on screen while the staff
+slides a beat's room over many frames, and going its 5 dp on past a bar line without a step back). Run on the JVM and
+on the emulator, where the pictures of 25 moments were looked at (a whole note beat by beat, the note after it, a tie
+over a bar line, eighths, a black note, Croatian at night, a phone on its side, the row's end; a throwaway `RunShots`
+class, as the count-in's gate pictures were made). The emulator's first run taught the tests one thing: a row composes
+the next step ahead of time on a phone without placing it, so a test that picks a step's name by where it stands must
+ask for placed nodes. In real motion and with sound it was not judged when this was written: that is the child's phone.
+
+**The run's time, and when a click is heard** (the spec's "The clock"). The run's time is its frames' lengths added up
+(`PitchFrame.hopMs`), never a clock, as the old run's was, so the app, the synthetic tests and a replayed session hear a
+run alike. The child plays to the tick they hear and the microphone hears the child a moment later still, so a note is
+judged against when its click was heard on the frames' own timeline, not when it was asked for. The clicks come to the
+run as events beside the frames (`BeatRun.onClick(click, clockMs)`), and a session writes each down with the rows
+before it (`session.click`), so a replay tells it before the same row. Where the count-in's first click is heard (the
+anchor, `BeatRun.anchorMs`) is measured in this order (`BeatRun.Timing`, logged as `flute.timing` and kept as
+`session.timing` on the first frame after the count-in, and again whenever the source changes):
+
+1. `CLOCK`, from the clocks: the click's `audibleAtNanos` (`AudioTrack.getTimestamp`) against the newest frame's
+   `capturedAtNanos` (`AudioRecord.getTimestamp`), so `clockMs` is that frame's end on the run's timeline plus the
+   difference. Every click told with a clock time is a measure of the anchor, through the whole run and not only the
+   count-in, and the anchor is the median of the newest 8 (`CLOCK_MEASURES`), so one wild measure moves nothing. None
+   when the frame has no time of its own, before the run's first frame, and on a Bluetooth output while the tick sounds
+   (`audio/OutputRoute`: A2DP, SCO, LE audio and, since the final review, hearing aids), whose clocks are not to be
+   trusted for when the child hears it. It is the output the app's sound goes to (since the review of 2026-11-30:
+   Android 13 and later say where media is routed; before that, or when the phone does not say, the connected outputs
+   decide, a headset for calls counting only while its link carries sound): asked of every connected output, a watch
+   or a car kit paired for calls set the clocks aside for every click though the tick came from the phone's speaker.
+   Not checked on a phone with a watch paired. With the bell off nothing is played and the beat is the hop on the screen,
+   which the clocks time well, Bluetooth or not. When the clocks first give a time after the count-in (hops with no
+   time of their own until then), the run's timing becomes `CLOCK` there and is told again.
+2. `SOUND`, from the click itself in the microphone's own samples (`PitchFrame.clickAtMs`, `audio/tuner/ClickFinder`),
+   only while the clocks give none: in practice a Bluetooth speaker with the tick sounding. It is looked for only with
+   the tick heard (the bell on) and only in the count-in: during the tune the child's own attacks a click apart would
+   pass for clicks. A frame with `clickAtMs` gives a click heard at the frame's start plus that; two finds a whole
+   number of clicks apart (within a frame) set the anchor, the most of them winning, and a lone stray find (a key's
+   clack, a tap on the table) sets nothing. The same click found twice (its burst over two hops, or the attack beside
+   it in the next frame, which the recorded sessions showed: two finds 20 ms apart set the time from one event) is one
+   click, each counted by its find nearest the others' grid. A found click is numbered by the click told last before
+   it (a click is told as it is queued, before it is heard), else by the whole clicks it follows from the run's start
+   (the final review: the microphone may open after click 0 was heard, and counting from the run's start then
+   numbered a click one low).
+3. `NONE`, with neither (no clock time, as on Bluetooth with the tick sounding or from a recorder that stamps no hop,
+   and no click found in the count-in, as with the volume at nothing): the count-in's first click is taken as heard at
+   the run's start, the animal still walks, everything else is judged as always, and no note is marked early or late.
+   A child is not told they are late by a phone that cannot know.
+
+**The clocks outrank the sound** since the final review of 2026-11-27. The spec put the sound first, as "the only
+measure that is true for every phone, every speaker and every room", and the build did so. The four runs of that
+afternoon on the user's phone (the Mac's synthesized flute, the tick at the phone's own volume; "The old run stays
+until the child's test" below) showed the opposite: the clocks put click 0 at -41, -61, -43 and -47 ms, steady,
+while the anchors the sound took were -81, +76, +51 and +202 ms. In each count-in the finder heard 12 to 20 sharp
+sounds, the real clicks among them only to within about 40 ms, so pairs and triples a click apart came by chance. Measured from the clocks, the Mac flute's
+offsets fit the leads that were used (one beat late, then about -30, -30 and +120 ms), so most of the afternoon's
+"misalignment" was the app trusting strays. Replayed under the fixed rules, all four are timed by the clocks: the run a
+beat late is 31 ➡️ as on the phone, and the three where the phone gave 21, 17 and 15 ⬅️ of 37 give none (35 ⭐; 37 ⭐;
+23 ⭐ and 13 ➡️ where the lead was about 150 ms late). A `soundNearClockMs` rule (the sound kept where it agreed with the clocks)
+was tried and dropped for this. What it costs: a phone whose output and microphone timestamps lie would time a child by
+them (none is known; the A55's agree within 20 ms run to run). The sound is still the one way to time a Bluetooth
+speaker, and there it can still be fooled the same way: the finds a click apart may be room sounds. And a Bluetooth
+run whose count-in clicks go unfound has no time marks at all (the review's ruling, its cost if wrong).
+
+**Where the tick is heard** (since 2026-12-02, the user's "fix the timing and short notes too"). The paragraph above
+took the A55's clocks to be right because they agreed run to run; they are steady and not right. The all-tunes check
+of 2026-12-01 found the phone's own tick in its microphone 68 to 71 ms after the clocks' time, and a flawless player
+read a median 80 ms late against a window of 125; the rig of 2026-12-02 found the same through the app's own click
+finder (69 to 71 ms), and 47 to 48 through the VOICE_RECOGNITION source, so 23 ms of it are MIC's own processing
+(`ui/tuner/CLAUDE.md`, "The microphone's source"). Which clock owes the rest is not known, and does not matter while
+the tick sounds: the child plays on the tick as it is heard, and the microphone says when that is. So the run measures
+it (`BeatRun.tickLagMs`, `lagOf`): in the count-in, the time after the clocks' at which the finds of the most clicks
+agree to within 6 ms, when those are three clicks (`tickLagClicks`); the beat is the clocks' place and that long after.
+The clocks still give the beat (`Timing.CLOCK`), run long; only the sound's place on them is measured, once, before
+the first note.
+
+A count-in alone seldom can. Its first click sounds while the microphone opens and is in no recording, so four clicks
+give three, a bar of three gives two, and one sharp sound of the room in the same hop hides a click (the finder gives
+one find a hop): of the 14 recorded runs with the tick on, the count-in measured in four. So the measure is kept
+(`SettingsStore.loadTickLag`), the phone's own: every run measures by all the clicks it hears, the count-in's and
+those between the child's notes (`heardLagMs`: 10 of the 14 runs, 67.3 to 70.8 ms), the view model saves that when the
+run ends, and the next run is told it (`Setup.tickLagMs`, `session.start`'s `tickLag`).
+
+A remembered measure is not taken blind. Two recorded runs (2026-11-27, 15:56 and 15:57) had the tick on and none of
+it in their sound, 35 and 37 stars by the clocks' beat; with the remembered 69 ms 17 of each became early. A tick that
+is on and not heard (the volume at nothing, headphones) leaves the player the screen, and the stones and the animal
+show the clocks' beat. So a run takes an earlier run's measure only once two of its own count-in's clicks are found
+there, within 6 ms (`confirmed`): of the 10 recorded runs whose count-in held the tick 9 had two (four of them bars of
+three), and of the 4 whose count-in did not, none had a find within 30 ms of it. With that the 14 runs change 3 of
+their 209 marks (a late to a star, a star to early, a nothing to another note): on these runs, mostly not on the beat
+by a beat or more, 70 ms decide little; the gain is a player who is on the tick, as `BeatPathTest`'s "on a phone whose
+clocks say the tick 70 ms early" holds through the real finder.
+
+What it does not do: with the bell off there is no tick to measure and no sound to play to, and the run is as before
+(by the clocks; how much of the 70 ms is the microphone's is the open part: at least MIC's 23). On Bluetooth the sound
+already sets the beat. A time outside -30 to 150 ms after the clocks' is no phone's lateness and not the tick (the
+room's sounds a click apart elsewhere stay strays). Logged: `flute.timing`'s `lagMs`, `session.timing`'s `lag`.
+
+**The click under the microphone.** The spike of 2026-11-27 (`.superpowers/brainstorm/2026-11-27-listen-on-the-beat/`:
+the app's own click mixed into 97 recorded sessions at a quarter to sixteen times the flute's level, heard under the old
+rules) found it never read as a note; with a click on each note's start, which is what playing on the beat means, up
+to 3% of starts were lost, about 7% of marks changed, half of them only the pitch arrow, and a note was known one frame,
+43 ms, later. So the spec asked the run to expect the click, and the build gave it two rules, with the tick heard and
+the clicks' time known. A frame that overlapped a click's first `clickSpanMs` (70 ms, `ClickSynth`'s longer click;
+swept on the recorded sessions with `TickTargetTest`: 45 and 70 lost 15 starts alike, 100 lost 25, 130 lost 41) was
+the click's (`BeatFrame.underClick`) and neither ended a note nor began one: while a note sounded the tracker heard the
+last frame it counted as sound again, and after a frame it did not count it heard nothing (copying the frame before,
+the plan's way and tried first, drew a tongue's stop out into a gap: a tongued slur on the beat lost its ✂️, a restart
+of the same note became ⏳, a child a whole note behind lost the last note; skipping the frames, tried next, lost every
+other frame of a short note). And a note first heard just after a click's frames was taken to have begun with the
+click, which hid its start (`BeatPathTest` without it put the first note 80 ms off).
+
+The final review of 2026-11-27 took both rules out, with `clickSpanMs`, `BeatFrame.underClick` and the session's
+`underClick` column; `ClickFinder` stays, for the sound's time on Bluetooth (above). Every frame is now the child's as it
+came. Measured with the rules off against on: `TickTargetTest` over 114 sessions and 1,420 note starts lost 20 with
+them off (1.41%) and 29 with them on (2.04%); off, 1,382 starts were placed a frame later by the click on them, on,
+1,352 were not moved (the snap). On the afternoon's four phone runs with the real tick (below) the rules lost three or
+four real notes a run to "not heard" (steps 21, 24, 31 and 41 of `2026-11-27_15-57-29`) that the run without them
+hears. A written repeat tongued 40 ms after a tick at the flute's level was the faint ⭐ with the rules, its stop hidden
+under the click, and a ⭐ each without (the reviewer's probe, now `BeatPathTest`'s "a repeat tongued just after the tick
+earns a star each"). And the morning's phone test (the old run, which never had the rules) lost nothing at the user's
+volume. What it costs: a click on a note's start places it a frame later; that is in the detector's lag below, measured
+with and without a tick, so a child exactly on the tick reads at worst a frame late, inside the on-time window.
+
+The spec's target for the tick (`TickTargetTest`: clicks mixed on the note starts of the recorded sessions at four times
+the flute's level, no more than one start in a hundred lost and none moved by more than a frame) was not met: over 97
+sessions, of 1,184 note starts the beat run hears, 15 lost (1.27%), 1,137 moved by no frame, 6 by one and 32 by two to
+seven (the spike with no rules for the click lost 24). The misses are short notes: a note's lock needs three steady
+frames, and the click's echo in the detector's 85 ms window takes the frame after the click's own two, which is the
+detector's limit, and the spec keeps the detector out of this work. So the phone's own tick was the judge (2026-11-27,
+the user: "I don't have player near by, can I plug the phone and you test it for me?"): the user's phone, on the old
+run's debug build, beside the Mac's speaker playing a synthesized flute (book 5, 37 notes at 120 in 4/4), six runs. With
+no tick it heard 36 and 37 of the 37 note starts; with the metronome ticking on its tab at the phone's own volume (3 of
+15, the click barely over the flute) 37 and 37; at 10 of 15 (the click about four times the flute, the microphone
+clipping) 36 and 35. No run showed a frame at the click's pitch: the tick is never read as a note. The user: "go on".
+Its limits: a synthesized flute and not the child, the old run, and the tick not on the notes' starts. At the final
+review the target was not met either way (above), and it was nearer without the rules on both counts.
+
+**The detector's lag** (since the final review of 2026-11-27). The detector places a note's start late: somewhere in
+its first frame, half a frame on average, and its attack. The review found that lag read as the child's: a child 100 ms
+behind was "Often late" at 132 to 160 a minute. Measured through the real path (a throwaway probe, its numbers in
+`lag-probe.txt` in the build's ledger folder: notes on the tick at 80 to 200 a minute, with no tick, with one at the
+flute's level and at four times it), a start on the tick was placed 0 to 56 ms late; the mean of eight was 23 to 28 ms
+at 80 to 160 a minute with no tick (35 at 200), 17 to 26 with the tick at the flute's level, 28 to 36 at four times it
+(a loud tick on a start adds a frame now and then). So `onsetLagMs` (25 ms,
+`BeatRun.ONSET_LAG_MS`) is taken off every heard start, and the on-time window (`onTimeBeats`, `onTimeMinMs`) was left
+as it was. It is one number with the tick heard or not: the loud tick's extra frame stays in the measure, whose means
+differ by under half a frame (if wrong, under a very loud tick some starts on time read about 30 ms late, inside the
+window). `BeatPlay`'s ideal frames have no lag, so `BeatRunTest` runs at `onsetLagMs` 0; `BeatPathTest` checks it on the
+real detector at 80, 132 and 160 a minute, with no tick, at 1x and at 4x ("on the tick the detector's own lag is not
+the child's": every offset within a frame, the mean within half), and that 100 ms behind at 132 earns stars and 200 ms
+behind ➡️. It moves only from a measure, or a sweep of `onsetLagMs` over beat sessions (the `sessions` skill).
+
+**Short notes: the finer frames** (since 2026-12-02, the user's "fix the timing and short notes too"; the measures are
+the all-tunes check's, `.superpowers/listen-check-2026-12-01/findings-2026-12-02.md`). The tracker names a note after
+three frames in a row agree, and a frame reads 43 ms of sound on its own, its first and last shared with the notes
+either side: a sixteenth at 120 a minute, 125 ms, holds two whole frames. Of all tunes' notes under 175 ms two in three
+went unheard (0.8% of those with three whole frames), and a short note between two of one pitch took its neighbours
+with it: the tracker never heard it, kept the first note sounding through it, and the second was "nothing heard" and
+the first too long (Bolero, Mehki snežek).
+
+Listening finer to everything was measured and turned down. A 21 ms stretch read every 10.7 ms with five to agree
+(64 ms of agreeing sound, the median over nine so a note just locked has the majority: with the old median a quicker
+lock named the note before and credited wrong notes) leaves 0.8% of the short notes unheard, wrong notes as before.
+But on the 121 older recorded sessions, a real flute, it finds no more of the tune's notes and twice the stray ones
+(129 to 266), most a semitone above the note they run into: a flute's attack begins sharp and settles, and the rig's
+player has no attacks. So today's listening stays for everything it hears, and the finer one only speaks where it has
+nothing. The engine reads each hop a second time when asked (`TunerEngine.pitchFrames(finer = true)`, Listen to me
+alone; `audio/tuner/FinerFrames`: four frames a hop, each over 43 ms of which the detector reads the newest 21;
+`PitchFrame.finer`), and `BeatRun` holds a second run of itself over the same tune on those frames, its tracker's
+counts of frames times four, five to agree (`NoteOnsetTracker.Rules.finer`, `BeatRun.Rules.fineLock`), on the first
+run's beat (it is told no click). The first run asks it in two places: `decide`, where a note with no heard note, no
+held repeat and no other note in its time takes the finer run's mark and record when that is a note of the tune; and
+`endedByFiner`, where a note is not too long when the finer run heard it end and the note after it begin. Nothing else
+of the finer run is used, so no "another note" comes from it and no note the first listening hears changes.
+
+Measured the same day, the code before and after. All 125 tunes, a flawless player in the app's voice with the tick:
+6,015 of 6,112 notes recognised before and 6,111 after, 5,938 full stars and 6,041, no tune losing a note or a star;
+every fifth note a semitone or a tone off, 4,840 wrong notes: 99.1% not credited before and after (4,798, 4,797). The
+42 recorded beat runs, 492 marks: 4 change, each from nothing heard (two stars, a late, a too short). `BeatRunTest`
+holds the rule on made frames (`BeatPlay(finer = true)`), `SixteenthsHearingTest`'s table shows changing sixteenths
+heard in full up to 130 a minute, tongued or slurred (to 100 tongued before), and what is still lost: a sixteenth of
+45 ms of sound (200 a minute, tongued) and some of one note repeated at 130 (five or six of eight heard). It costs the microphone's thread about
+twice the engine's own frames again (a laptop: 6.2 ms of work a second of sound, and 11.5 more; the tested phone: 17
+to 23, and 33 to 45 more, five to seven hundredths of one core in all). Judge a change to it on both checks; either alone misleads.
+
+**Both on the phone** (2026-12-02, the user's "go, run the phone check"; a rig, with nobody to play:
+`.superpowers/dsp-phone-check-2026-12-02/`, `phone-judged-summary.txt`). Twelve tunes, 775 notes, a flawless player on
+the tick in the app's voice with the tick mixed in, rendered on the laptop, played through the phone's speaker by the
+app's own output stream and taken by the app's engine as Listen to me has it; each tick told with the clocks' time as
+the app tells it; the recordings judged on the laptop by the run as it was that morning and as it is.
+
+| | notes heard | full stars | late | a note's start after the beat (median) | within 60 ms |
+|---|---|---|---|---|---|
+| before | 656 | 574 | 38 | 81.5 ms | 12 in 100 |
+| both, the count-in's own measure | 764 | 695 | 27 | 17.0 ms | 78 in 100 |
+| both, with a measure kept from an earlier run | 764 | 695 | 27 | 12.8 ms | 92 in 100 |
+
+By length: under 175 ms, 26 of 115 heard before and 105 after; 175 to 299 ms, 192 and 215 of 216; longer, 438 and all
+444 (Bolero 39 to 98 of 100, La Mourisque 77 to 100 of 102, Spring 47 to 66 of 71). The tick was found 67.7 to 72.3
+ms after the clocks' time by ten of the twelve count-ins (the rig's microphone was open before the first click, so its
+count-ins had every click; the app's have one fewer) and by all twelve with a measure kept. The late marks that stay
+are E4's and F4's, 24 of the 27: those two notes are named late through the phone's speaker whatever the beat (their
+starts a median 28 ms after it now, 101 before, the slow ones well over 100), which is the open point of 2026-12-01
+and not the clocks'; the other notes' lates went from 12 to 3. The output never ran dry in the seven and a half
+minutes (`underruns=0`, the buffer at three blocks throughout).
+
+**Which note was heard** (the spec's "What a note earns"). The timetable gives each note and rest its time, a slot
+(`Timed`, in clicks from the first click of the tune's first bar; a tie, and notes heard as one, `HeardAsOne`, are one
+slot as long as all of them). A heard note is an onset of the tracker, fresh or by a step, begun its `leadFrames`
+before the onset's frame, as in the old run, and since the final review `onsetLagMs` before that ("The detector's
+lag"). Which written note it is goes first by what note it is: among the note in
+whose time it began, the notes before and after that, and every note whose start lies within `neighbourBeats` (1) of
+where it began (so sixteenths played a little late are late, not another note), it is the written note it is
+(`TuneCheck.isNote`: the letter in any octave, or up to `highCents`, 75, above, the written note blown high) not yet
+taken nor marked, the nearest start winning; a written note takes one heard note, the first, unless a later one begun
+nearer its time takes it from a note heard early (since the final review: "When a step is marked"). Only a note that
+is none of them is another note, for the time it began in: the slot whose start lies within the on-time window of where it
+began, else the one it falls in (a frame's 43 ms had put a wrong note played on d's beat 8 ms into c's time; a right
+note there would be on time for d, so a wrong one is d's too), never a rest's and never in the count-in. So a child
+half a beat or a whole note behind gets ➡️ on each note and not "Check your fingers": the fingers were right, the time
+was not (Claude's call in the spec, the call a teacher would make). In the count-in a heard note can only be a written
+note whose start lies within a beat of where it began, as a rule the first note come early; a note held from deep in
+the count-in, or noodling, earns and costs nothing, and since the final review so does a first note tooted there when
+the first note then comes on its time. A note begun with no gap while another sounds is that note going on when it is
+like it (its letter in any octave, or its written note blown high), unless it is the right letter for a written note
+not yet taken whose time has come, no earlier than the on-time window before it: a written repeat tongued on its time,
+or the next note when it did not lock where the note sounded (a note blown high popping). A child's breath dips like a
+tongued stop, so the same note started again with no gap is that note going on, as before.
+
+**When a step is marked.** When its heard note's sound has ended (in silence, at another note's onset, or at a stop the
+tracker reports), or, with none, at its deadline: the sooner of a beat after its time ends and the end of the next
+slot's time, plus the frames the detector takes to name a note (`lockFrames` + 1; at 200 a minute a note begun 200 ms
+late is named after the plain deadline). So a mark can stand under a note the animal has left, by up to a beat. A note
+heard early for its written note (begun before that note's on-time window opened) waits for the note's own time: it
+is marked only once that window has closed, and a note begun nearer the note's time in between takes it over
+(`BeatRun.takesOver`). The early one is then no written note: another note for the step in whose time it began, and
+nothing in the count-in. With no better one in its time it stays ⬅️. This is the user's word at the final review of
+2026-11-27, "Wait for its own time": the review had found the first note tooted in the count-in taken as the first
+note and marked there, and a wrong note that is the next note's pitch flipping between the two with 50 ms. With
+no note heard for it, a step is another note (`StepMark.OTHER`, with the note begun in its time, `BeatRun.heardInstead`)
+or nothing (`NOTHING`); a written repeat of the note before with no onset of its own, that note sounding on through
+`repeatHeldBeats` (a quarter of a beat) of its time, is the faint ⭐: the phone heard one note. A note still sounding
+when it becomes too long is marked there and then, ✋. The run's end marks every note whose time has begun.
+
+**What a note earns**, one mark a step, the strongest (the spec's order, the two new ones after the lengths): ⏳ or ✋,
+then ⬅️ or ➡️, then ✂️, then ⬆️ or ⬇️, then the faint ⭐, then ⭐. A mark says where the child was; its line says what to do.
+
+- ⏳ (`SHORT`): it ended more than `lengthSlack` (1.5 half beats, three quarters of a beat, the old run's number) before
+  its time ends, and sounded less than its need, its written length less that slack and never more than `maxNeedMs`
+  (3 s).
+- ✋ (`LONG`): it sounded `longSlack` (1.5 half beats) past both its time's end and its own written length from where it
+  began; never the tune's last note, nor a note whose next is a written repeat it may stand for. Reading both ends is
+  the build's (the plan's rules read only the time's end, and then a child a whole beat behind got ✋ on every note and a
+  note a beat early held its full length got ⏳); with both, lateness and earliness are never also told as length, so a
+  note that came late and was held to its time's end is ➡️ and not also ⏳. The one mark that changes once given: to ✋,
+  on the frame the note becomes too long (`Step.given` carries it; `flute.given mark=long`).
+- ⬅️ / ➡️ (`EARLY`, `LATE`, "too early" / "too late"): it began before or after its time by more than `onTimeBeats` (a
+  quarter of a beat), and never by less than `onTimeMinMs` (120 ms; a frame is 43 ms). Never for a correction, and
+  never when the clicks' time is not measured. The arrows are a pair of pairs: up and down for the pitch, left and
+  right for the time, the way the staff runs (the user's okay at approval and at Gate 2).
+- ✂️ (`TONGUED`): written joined to another letter and begun fresh, or after a stop at least `slurStopDrop` (0.25)
+  deep, as before; never after another note or nothing, nor for a correction.
+- ⬆️ / ⬇️ (`HIGH`, `LOW`): the median of its shown frames' cents off the written note, once it has `tuneFrames` (3) of
+  them, beyond `tuneCents` (25). While it sounds the live arrow says so (`Listening.pitch`), moving to another side only
+  after three readings in a row, as before.
+- The faint ⭐ (`RETRY`): another note and then the right one in the same time (a correction: the spec's "as today" wins
+  over the order, so a correction that came late is the faint star, not ➡️), or a written repeat held through.
+- Another note (`OTHER`, "another note"): the heard note's own small bubble in its colour (`HeardBubble`,
+  `state.heardInstead`), the one the row already drew for a wrong note, now kept with the mark after the run. Nothing
+  (`NOTHING`, "not heard"): the grey listening dots the row already drew. The user's pick, as the spec recommended, so
+  no new picture is learned.
+
+Notes heard as one (an octave slur) are one slot and one mark, at the first note's index; the old run marked each of
+them. Sixteenths at 200 a minute (75 ms, under two frames) are below what the tracker hears: it locks on three agreeing
+frames, 128 ms, and `SixteenthsHearingTest` hears none of eight at 200. The plan's two tests of them became eighths at
+200 (150 ms), where 80 ms behind earns stars and 200 ms behind ➡️, and none earns another note; real sixteenths that
+fast earn nothing heard, which the ended run's line answers with "🐢 Try a slower speed".
+
+**The lines.** The line under the staff keeps the old run's words and adds two: "⬅️ Wait for the tick" / "⬅️ Pričekaj
+otkucaj" (`advice_wait_for_tick`, `TunerAdvice.WAIT_FOR_TICK`) for ⬅️ and "➡️ A little sooner" / "➡️ Malo ranije"
+(`advice_sooner`, `SOONER`) for ➡️, after the microphone's own lines and ✋'s and before the live pitch line
+(`Listening.advice`; a step has one remark, so the order matters only against the lines that are not a mark's).
+The old run's line stood until the next note was judged; on the beat that is one beat, too soon to read, so a line now
+stays until the next remark or `lineBeats` (4) beats, whichever comes first, and a ⭐ does not clear it
+(`Listening.remark`). The fingering after another note ("👀 Check your fingers" over the wanted note's fingering,
+`Listening.wrong`) goes by the same rule: it stood "until the right one", and the run no longer waits for the right
+one. "Maybe out of air?" stays for a ⏳ note that faded as it stopped (`fadeRatio`, 0.85). Through the count-in "🪈 Get
+ready: B4" ("🪈 Play B4" until 2026-11-28) names the first note while nothing else has the line, and it goes when the tune begins (`FluteUiState.promptMidi`;
+the old rule, until a note is judged, would never have shown it on the beat, and went in the follow-up to Task 12 of
+2026-11-27). The live bubble of the note heard now stands under the note whose time it is (`Listening.index`), not
+only where an animal waits; since that follow-up nothing waits, and nothing stands there in silence.
+
+**The ended run's line.** "🐢 Slower than the 🐇", the old run's line about the child's own speed, cannot be said on a
+beat that leads. When the run is over by itself after its last note (not by silence, not by Stop), `Listening.often` is
+the first of missed (`OTHER` and `NOTHING` together), late and early whose marks are at least `oftenMin` (3) and at
+least `oftenShare` (a third) of the tune's notes, missed first, since a child who lost the tune needs the slower speed
+most: "🐢 Try a slower speed" / "🐢 Probaj sporije", "➡️ Often late. Try a slower speed" / "➡️ Često kasniš. Probaj
+sporije", "⬅️ Often early. Wait for the tick" / "⬅️ Često žuriš. Pričekaj otkucaj" (`flute_often_*`), in the place the
+speed line had. It is the spec's second safeguard: the line speaks when many notes were missed too, and points at the
+knob. The ended screen stands only with it (`Listening.ended`), the microphone closed and the session ended, until Stop
+or anything else that ends a run (`flute.listen_stop over=true`); with no line the run closes by itself and the marks
+stay. The ended screen shows no note heard: an ended run clears the live bubble and its arrow (`heardNow`, `pitch`),
+which until the final review of 2026-11-27 stood there stale and kept the screen awake. At Gate 2 the emulator's run with nothing played (five quarters, over before two bars of silence) ended with the dots under
+every note and "🐢 Try a slower speed", and the user kept that ("yes go with yours suggestions"). The Croatian is the
+user's and the teacher's to correct. The longest line, "➡️ Često kasniš. Probaj sporije", stays whole at twice the text
+on a 360 dp phone (`FluteScreenTest`).
+
+**The old run stayed until the user's yes, and went in Task 12 (2026-11-27).** Until then `ListenRun`, its tests and the
+recorded sessions of the old run were as they had been, and those sessions replayed as before (the ledger's replay
+baseline, unchanged through the build). The user said yes at Gate 3 on 2026-11-27, after committing the beat run, ahead of
+the child's runs (Task 11 waits for them), and the old run was removed that day. The spec's first safeguard was that the
+waiting run is not taken out until the beat run has passed its test with the child on the phone
+(the plan's Task 11: a tune the child knows at a speed they can keep, on the tick, behind it on purpose and with the
+volume at nothing; then Gate 3, the user's word on whether the beat-led run stays). On a no, one function in
+`FluteViewModel` would have chosen the run (gone with the old run). On 2026-11-27 four runs on the new build with the Mac's synthesized flute timed their
+clicks from their sound every time (set by strays, the final review found: "The clocks outrank the sound" above) and judged
+all 37 notes, but the rig could not put the flute on the tick (adb's tap
+lands 100 to 200 ms differently each time), so whether notes played on the tick come out on time waits for the child
+(the user: "if it is hard to reliable test, let's wait for player, move to next task").
+
+Tests: `TimetableTest`; `BeatRunTest` over `BeatPlay`'s frames (frame k covers [k·hop, (k+1)·hop) from the count-in's
+first click, sounding what holds its midpoint, so a measured start is within half a hop of the true one, and every
+test's value sits more than a frame inside its window, at `onsetLagMs` 0); `ListeningTest`; `ClickFinderTest`;
+`BeatPathTest` (the real detector, `FluteSound`'s notes and `ClickSynth`'s clicks at four times their level, the clicks
+found by `ClickFinder`; since the final review the detector's lag and a repeat tongued just after the tick);
+`MetronomeRendererTest`, `MetronomeViewModelTest` and `MetronomeServiceTest` (the run's tick dark on the tab and in the
+notification, a silent session); `FluteViewModelTest` (the tick for the run, no tick no run, the clocks, Bluetooth, the
+bell, the hop on the heard click, every way a run ends stops its tick, the ended screen only with its line);
+`FluteUiStateTest`; `FluteScreenTest` and `FluteSidewaysTest` (the marks, the lines, the ended line, the bell and its
+fit; the arrows, the bubble heard instead, the dots and the live bubble on the beat are drawing checks of their own that
+start with `needsDevice()`, since an emoji and a bubble have no semantics of their own, their words a JVM test beside
+each); `LabelsTest`; `FileSessionRecorderTest` and `BeatReplayTest` (a beat run recorded and replayed: diff none); and
+by hand `TickTargetTest` (the `sessions` skill).
+
+## Your turn until 2026-11-27 (history)
+
+From 2026-11-04 until 2026-11-27 Your turn was `ListenRun`: the child decided when each note started and the metronome
+how long it lasted (the user's rules of 2026-11-04 and 2026-11-11). The run waited at the head of every note for the
+right one, and a wrong fingering held it; a right note was walked on its clicks while the child played it (`Walk` and
+its five phases, `SOUNDING`, `SHORT`, `CUT`, `DONE` and `REST`) and earned once long enough; a written repeat held on
+asked "Stop, then play it again"; a repeat the phone could not hear was forgiven when the note after it came
+(`flute.repeat_forgiven`); and a finished run at another animal's speed than the knob's said so in one line, "🐢 Slower
+than the 🐇" (`Pace`, `paceMinPairs` 6, `paceOff` 15%), its screen standing until Stop. A metronome left ticking on its
+own tab clicked on beside the run, out of step with the animal. All of it is told, with the child tests each rule came
+from, in the paragraphs from "Your turn" to "Practice and Exam" above.
+
+Since 2026-11-27 nothing starts it: a tap on Listen to me starts the run on the beat, and the old run's events
+(`flute.heard`, `flute.held`, `flute.short`, `flute.changed`, `flute.repeat_forgiven`) are no longer written. Its code
+and its tests stayed, and its recorded sessions replayed as before, until the user's yes (Gate 3, 2026-11-27); in Task 12
+(2026-11-27) `ListenRun`, `Pace`, `Listening.pace` and `repeatHeld`, `TunerAdvice.PLAY_AGAIN`, the walk's `SOUNDING`,
+`SHORT` and `CUT`, the strings `flute_speed_slower`, `flute_speed_faster` and `advice_play_again`, and the old session
+reader's frame table, its replay and the pinned sessions went. In the follow-up the same day, what the old run alone
+reached went too: `Listening.waiting` and `onBeat`, `FluteUiState.waiting` and `promptMidi`'s branch for a run not on
+the beat, `StaffAnimal.waiting`, and the waiting step's look on the staff ("play this one", `flute_listen_here`, the
+dots under a waited step; the dots under a step marked "not heard" stay). What both runs held is pinned on the beat now
+(`BeatRunTest`, `BeatPathTest`, `TuneCheckTest`, `ListeningTest`). The old recordings stay in `sessions/` as sound:
+nothing replays them; `TickTargetTest` still reads their sound and tune, and `tools/session-report.py` draws them.
+
+What of those paragraphs holds on the beat: the onset rules (`NoteOnsetTracker`: the gap, the tongued stop and restart,
+the lead frames), the loudness floor and "Come closer" ("The room is not judged"), the pitch band and the arrows
+(`highCents` 75, `tuneCents` 25, the live arrow's three readings: "Feedback, not stars"), the length numbers
+(`lengthSlack`, `maxNeedMs`, `longSlack`, now read against the note's time as well as its own length), ✂️ and the
+stop's depth ("Legato"), a tie as one note, rests walked and not judged, the fingering and "Check your fingers" after
+another note (now for as long as its line), the room under the stage ("The room under the stage"), the staff that
+follows the animal, Stop and Back, and what cancels on the way in (`dropWaiting`). What went: the wait and with it "a
+wrong fingering waits", the walk and its phases, "Stop, then play it again", the forgiven repeat, the two marks of a
+broken octave slur (`breakSlur`, `earnBroken`), and the line about the child's own speed.
+
+## Key signatures and pickups
+
+Since stage 2 (2026-11-26, spec `docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`, sections 3 and 4) a
+tune can have a key signature and a pickup, as a file from elsewhere may; the keys never write either, so a child's
+own tune has neither and looks and sounds exactly as before (Task 0's renders, pixel for pixel, and the recorded
+sessions, step for step).
+
+The signature is drawn with the music font's ♯ and ♭ after the clef (`drawKeySignature`, `StaffDrawing.kt`), each sign
+centred in its own `KEY_SIGN_ROOM` (10 dp, a note's sign's room), in the order and on the lines and spaces a book
+prints them (`keySigns`: sharps F C G D A E B, flats B E A D G C F, `SHARP_PLACES` and `FLAT_PLACES`), so three sharps
+take 30 dp; `keyRoom`, `notesStart` and `notesClip` move the time figures and the notes right by that room, and nothing
+else on the card moves (the user's word at Gate 1: "go on" on the size and the room). A screen reader hears the key as
+its own node before the time figures (`KeySignatureMark`, "Key signature: 2 sharps").
+Under a key the notes carry their signs by the app's rule counted from the key (`domain/engrave/CLAUDE.md`).
+
+A pickup is a short first bar: its bar line stands where it ends, and the bars after it are full. Play's clicks and
+Your turn's are counted from the bar's start (`Score.startAt`), so the first click after a pickup falls on the next
+bar's one, as a band counts in. A file's repeats are written out before the staff sees them (`domain/score/Repeats`):
+the staff never draws a repeat sign, an ending or a D.C.; stage 3 may.
 
 ## Sideways
 

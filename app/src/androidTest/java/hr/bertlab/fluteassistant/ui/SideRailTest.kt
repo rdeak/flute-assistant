@@ -14,8 +14,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -33,16 +35,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onSiblings
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.ui.common.AppLanguage
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
-import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
-import hr.bertlab.fluteassistant.ui.common.assertWholeWord
+import hr.bertlab.fluteassistant.ui.common.assertTabFits
+import hr.bertlab.fluteassistant.ui.common.assertTabsStandAlike
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -62,6 +66,10 @@ class SideRailTest {
     /** The rail's height once it is on the screen, for a test that changes it ([railIs]); until then [show]'s own. */
     private var railHeight by mutableStateOf<Int?>(null)
 
+    /** The words' language and the text size, [show]'s until a test changes them on the screen. */
+    private var railLocale by mutableStateOf(Locale.ENGLISH)
+    private var railFontScale by mutableStateOf(1f)
+
     private fun show(
         height: Int = 411,
         locale: Locale = Locale.ENGLISH,
@@ -69,9 +77,11 @@ class SideRailTest {
         drumBeating: Boolean = false,
         width: Int = 915,
     ) {
+        railLocale = locale
+        railFontScale = fontScale
         compose.setContent {
-            LocaleProvider(locale) {
-                SidewaysHost(width = width, height = railHeight ?: height, fontScale = fontScale) {
+            LocaleProvider(railLocale) {
+                SidewaysHost(width = width, height = railHeight ?: height, fontScale = railFontScale) {
                     // In a Row as in MainScreen: the host alone would stretch it to its own width.
                     Row {
                         SideRail(
@@ -98,9 +108,9 @@ class SideRailTest {
 
     private fun assertEverythingOnTheRail(height: Int, railWidth: Int) {
         show(height = height)
-        TAB_WORDS.forEach {
-            compose.onNodeWithText(it).assertIsDisplayed()
-            compose.assertWholeWord(it)
+        AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) ->
+            compose.onNodeWithText(word).assertIsDisplayed()
+            compose.assertTabFits(tab, word)
         }
         logo().assertIsDisplayed()
         assertTheFlagAndItsShadowEndInside(height)
@@ -139,14 +149,14 @@ class SideRailTest {
     @Test
     fun words_stay_inside_the_rail_in_croatian_at_large_text() {
         show(height = 360, locale = Locale("hr"), fontScale = 1.5f)
-        TAB_WORDS_HR.forEach { compose.assertWholeWord(it) }
+        AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
         assertTheFlagAndItsShadowEndInside(height = 360, button = "Jezik")
     }
 
     @Test
     fun words_stay_inside_the_rail_in_english_at_large_text() {
         show(height = 360, fontScale = 1.5f)
-        TAB_WORDS.forEach { compose.assertWholeWord(it) }
+        AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
         assertTheFlagAndItsShadowEndInside(height = 360)
     }
 
@@ -158,40 +168,46 @@ class SideRailTest {
     @Test
     fun words_stay_inside_the_rail_in_english_at_the_largest_text() {
         show(height = 360, width = 640, fontScale = 2f)
-        TAB_WORDS.forEach { compose.assertWholeWord(it) }
+        AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
         assertTheFlagAndItsShadowEndInside(height = 360)
     }
 
     @Test
     fun words_stay_inside_the_rail_in_croatian_at_the_largest_text() {
         show(height = 360, width = 640, locale = Locale("hr"), fontScale = 2f)
-        TAB_WORDS_HR.forEach { compose.assertWholeWord(it) }
+        AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
         assertTheFlagAndItsShadowEndInside(height = 360, button = "Jezik")
     }
 
     /**
      * A phone on its side with the display size set larger leaves a window only about 320 dp tall: five tabs' cells
-     * are then about 40 dp, and the words must still stand clear of the open tab's outline (the final review, 2026-11-17).
+     * are then about 40 dp, and the words must still stand whole under their pills (the final review, 2026-11-17; the
+     * open tab's outline, which they had to clear until 2026-11-25, stands round the emoji now).
      */
     @Test
     fun words_stay_inside_the_rail_on_a_window_320_tall() {
         show(height = 320, width = 640)
-        TAB_WORDS.forEach { compose.assertWholeWord(it) }
+        AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
     }
 
     @Test
     fun words_stay_inside_the_rail_on_a_window_320_tall_in_croatian_at_the_largest_text() {
         show(height = 320, width = 640, locale = Locale("hr"), fontScale = 2f)
-        TAB_WORDS_HR.forEach { compose.assertWholeWord(it) }
+        AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
     }
 
     /**
-     * The box of a tab's emoji as it is drawn: `boundsInRoot`, which counts the layer a tab draws a too large emoji
-     * smaller with, as `getUnclippedBoundsInRoot` does not. The emoji has no semantics of its own but its place beside
-     * the word.
+     * The box of a tab's emoji as it is drawn: `boundsInRoot`, which counts the layer a short cell draws it smaller
+     * with, as `getUnclippedBoundsInRoot` does not. The emoji has no semantics of its own but its place in its
+     * tab's pill (since 2026-11-25), the word's sibling.
      */
-    private fun emojiBox(word: String): DpRect {
-        val node = compose.onNodeWithText(word, useUnmergedTree = true).onSiblings()[0].fetchSemanticsNode()
+    private fun emojiBox(word: String): DpRect = drawnBox(compose.onNodeWithText(word, useUnmergedTree = true).onSiblings()[0].onChildren()[0])
+
+    /** The box of a tab's pill as it is drawn, the chosen colour behind the open tab's emoji (2026-11-25; yellow until 2026-12-01). */
+    private fun pillBox(word: String): DpRect = drawnBox(compose.onNodeWithText(word, useUnmergedTree = true).onSiblings()[0])
+
+    private fun drawnBox(interaction: SemanticsNodeInteraction): DpRect {
+        val node = interaction.fetchSemanticsNode()
         val box = node.boundsInRoot
         return with(node.layoutInfo.density) { DpRect(box.left.toDp(), box.top.toDp(), box.right.toDp(), box.bottom.toDp()) }
     }
@@ -205,19 +221,19 @@ class SideRailTest {
 
     /**
      * Each tab fits its emoji to its own cell (since 2026-11-17: the rail used to work the cell out by hand and guess
-     * the lines' heights): the emoji starts under the tab's outline and ends where the word starts, whatever the
-     * window's height and the text size. `assertWholeWord` holds the word's own end.
+     * the lines' heights): the pill around the emoji (since 2026-11-25) starts inside the cell and ends where the word
+     * starts, whatever the window's height and the text size. `assertTabFits` holds the word's own end and the emoji
+     * in its pill.
      */
     private fun assertTheEmojiAndTheWordShareTheCell(height: Int, fontScale: Float = 1f, locale: Locale = Locale.ENGLISH) {
         show(height = height, width = 640, fontScale = fontScale, locale = locale)
-        val words = tabWords(locale)
-        words.forEach { word ->
-            val tab = compose.onNodeWithText(word).getUnclippedBoundsInRoot()
+        AppTab.entries.zip(tabWords(locale)).forEach { (tab, word) ->
+            val cell = compose.onNodeWithText(word).getUnclippedBoundsInRoot()
             val text = compose.onNodeWithText(word, useUnmergedTree = true).getUnclippedBoundsInRoot()
-            val emoji = emojiBox(word)
-            assertTrue("$height tall: $word's emoji starts at ${emoji.top}, its tab's outline ends at ${tab.top + OutlineWidth}", emoji.top >= tab.top + OutlineWidth - 1.dp)
-            assertTrue("$height tall: $word's emoji ends at ${emoji.bottom}, the word starts at ${text.top}", emoji.bottom <= text.top + 1.dp)
-            compose.assertWholeWord(word)
+            val pill = pillBox(word)
+            assertTrue("$height tall: $word's pill starts at ${pill.top}, its cell at ${cell.top}", pill.top >= cell.top - 1.dp)
+            assertTrue("$height tall: $word's pill ends at ${pill.bottom}, the word starts at ${text.top}", pill.bottom <= text.top + 1.dp)
+            compose.assertTabFits(tab, word)
         }
     }
 
@@ -233,6 +249,27 @@ class SideRailTest {
     @Test
     fun the_emoji_and_the_word_share_the_cell_on_a_window_300_tall() = assertTheEmojiAndTheWordShareTheCell(height = 300)
 
+    /**
+     * Every tab stands alike in its cell (2026-11-28, as on the bar): its pill as tall and as low as every other's and
+     * its word on the same line, at every height and text size, though the long words are drawn smaller.
+     */
+    @Test
+    fun every_tab_stands_alike_in_its_cell() {
+        show(width = 640)
+        val misses = mutableListOf<String>()
+        for (height in listOf(300, 320, 360, 411)) for (fontScale in listOf(1f, 2f)) for (locale in listOf(Locale.ENGLISH, Locale("hr"))) {
+            compose.runOnIdle {
+                railHeight = height
+                railFontScale = fontScale
+                railLocale = locale
+            }
+            compose.waitForIdle()
+            runCatching { compose.assertTabsStandAlike(tabWords(locale), case = "$height tall, text $fontScale, ${locale.language}: ") }
+                .onFailure { misses += it.message ?: it.toString() }
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
+    }
+
     /** On a window too short for the rail's cells the emoji gives way to the word. */
     @Test
     fun the_emoji_is_smaller_on_a_window_320_tall() {
@@ -247,8 +284,8 @@ class SideRailTest {
     /**
      * The emoji's size, which nothing held (the review of 2026-11-17: the documents said 20 dp on the 360 dp rail and
      * the rail drew 19). Where a cell has room to spare the emoji is its full size, the taller rail's 24 to the short
-     * rail's 20. On the phones the rail was drawn for the cell leaves it a hair less: no less than nine tenths at 360
-     * (about 19 of the 20) and nineteen twentieths at 411 (about 23.5 of the 24).
+     * rail's 20. On the phones the rail was drawn for the cell leaves it no less than nine tenths at 360 (about 19 of
+     * the 20 in 2026-11) and nineteen twentieths at 411 (about 23.5 of the 24).
      */
     @Test
     fun the_emoji_is_its_size_where_there_is_room_and_a_hair_less_on_the_phones_the_rail_was_drawn_for() {
@@ -270,19 +307,66 @@ class SideRailTest {
     }
 
     /**
+     * At the top of its hop the metronome's drum stands its look's `hop` higher than at rest, unclipped (since
+     * 2026-11-25): its line must stay under the letters of the word above, which stand on their baseline ("Flute" and
+     * "Flauta" have nothing under it). With the bar's 8 dp the short rail's drum reached the bottom of "Flauta" in the
+     * emulator's render, so the rail's hop is smaller.
+     */
+    private fun assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height: Int, look: TabLook, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
+        show(height = height, width = 640, locale = locale, fontScale = fontScale)
+        val words = tabWords(locale)
+        val word = compose.onNodeWithText(words[0], useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        word.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val baseline = with(word.fetchSemanticsNode().layoutInfo.density) { word.getUnclippedBoundsInRoot().top + layouts.single().getLineBaseline(0).toDp() }
+        val top = emojiBox(words[1]).top - look.hop
+        assertTrue("$height tall, ${locale.language} at $fontScale: the drum's line at the top of its hop starts at $top, ${words[0]}'s letters end at $baseline", top >= baseline)
+    }
+
+    @Test
+    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_short_rail() =
+        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 360, look = RailLookShort)
+
+    @Test
+    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_short_rail_in_croatian_at_the_largest_text() =
+        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 360, look = RailLookShort, locale = Locale("hr"), fontScale = 2f)
+
+    @Test
+    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_taller_rail() =
+        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 411, look = RailLook)
+
+    @Test
+    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_taller_rail_in_croatian_at_the_largest_text() =
+        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 411, look = RailLook, locale = Locale("hr"), fontScale = 2f)
+
+    /**
+     * On a window too short for its cells the pill is laid out smaller, not drawn smaller: its outline stays the
+     * 3 dp of every open tab's (a layer that scaled the whole pill drew it 2.3 dp at 320, the review of 2026-11-25).
+     */
+    @Test
+    fun the_pill_is_laid_out_at_the_size_it_is_drawn_on_a_window_320_tall() {
+        show(height = 320, width = 640)
+        TAB_WORDS.forEach { word ->
+            val laidOut = compose.onNodeWithText(word, useUnmergedTree = true).onSiblings()[0].getUnclippedBoundsInRoot()
+            val drawn = pillBox(word)
+            assertEquals("$word's pill is laid out ${laidOut.bottom - laidOut.top} tall, drawn ${drawn.bottom - drawn.top}", (laidOut.bottom - laidOut.top).value, (drawn.bottom - drawn.top).value, 0.5f)
+        }
+    }
+
+    /**
      * Five tabs (since 2026-11-17) leave the taller rail's cells about 55 dp: its larger emoji and word must still fit
      * them at the largest text, in both languages.
      */
     @Test
     fun words_stay_inside_the_taller_rail_at_the_largest_text() {
         show(height = 411, width = 915, fontScale = 2f)
-        TAB_WORDS.forEach { compose.assertWholeWord(it) }
+        AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
     }
 
     @Test
     fun words_stay_inside_the_taller_rail_in_croatian_at_the_largest_text() {
         show(height = 411, width = 915, locale = Locale("hr"), fontScale = 2f)
-        TAB_WORDS_HR.forEach { compose.assertWholeWord(it) }
+        AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
     }
 
     /**

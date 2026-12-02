@@ -35,6 +35,8 @@ object AppIcons {
     }
     val Done: ImageVector by lazy { stroked("done", "M5,12.5l4.5,4.5L19,7.5", 3f) }
     val Close: ImageVector by lazy { stroked("close", "M6,6L18,18M18,6L6,18", 3.5f) }
+    /** ↗ at the end of a button that leaves the app for the browser (the credits' Tune library). */
+    val OpenOutside: ImageVector by lazy { stroked("open_outside", "M6,18L18,6M8.5,6H18V15.5", 3.2f) }
     val Again: ImageVector by lazy {
         stroked("again", "M17,2l3,3 -3,3M4,11V9a4,4 0 0 1 4,-4h12M7,22l-3,-3 3,-3M20,13v2a4,4 0 0 1 -4,4H4", 3f)
     }

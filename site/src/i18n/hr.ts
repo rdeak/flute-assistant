@@ -2,119 +2,164 @@
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
 import type { Strings } from './types';
+// With its extension, so a script or a test run by node alone can import this file.
+import { guideHr } from './guide/hr.ts';
 
 // Croatian. Like the app, what the child does is said to the child (ti: "Drži tipku"); what a
 // parent or teacher decides is said to them (vi: "Preuzmite"). Quotation marks „…“.
 export const hr: Strings = {
   meta: {
-    title: 'Flute Assistant: štimer, metronom i note za male flautiste',
+    title: 'Flute Assistant: štimer, metronom i note za flautu za djecu',
     description:
-      'Besplatna Android aplikacija za djecu koja uče flautu: digitalna flauta, metronom sa životinjama, štimer, igra čitanja nota i hvatovi za flautu. Bez oglasa, radi bez interneta.',
-    ogImageAlt: 'Flute Assistant: Android robot svira flautu.',
+      'Besplatna Android aplikacija koja sluša dijete dok svira flautu. Bez oglasa, radi bez interneta: štimer, metronom sa životinjama, igre s notama i grifovi.',
   },
   skipLink: 'Preskoči na sadržaj',
   languageMenu: 'Jezik',
   getApp: 'Preuzmite',
+  nav: { main: 'Glavna', footer: 'Podnožje' },
   hero: {
-    eyebrow: 'Besplatno za Android',
-    title: 'Aplikacija za flautu za djecu koja tek počinju',
-    lead: 'Odsviraj pjesmicu, drži ritam, ugodi flautu, nauči čitati note i pronađi hvat za svaku notu. Pet velikih, veselih ekrana za djecu u osnovnoj školi, gotovo bez čitanja.',
-    chips: ['Besplatno', 'Bez oglasa', 'Radi bez interneta', 'Hrvatski i engleski'],
+    eyebrow: 'Za djecu koja uče flautu',
+    title: 'Pomoćnik za flautu koji sluša kako vaše dijete svira',
+    lead: 'Dijete svira pjesmicu na svojoj flauti. Flute Assistant ga sluša u ritmu, ispod svake dobre note stavi zvjezdicu, a za ostale pokaže što promijeniti.',
+    chips: ['Besplatno', 'Bez oglasa', 'Radi bez interneta'],
     platform: 'Za Android mobitele i tablete',
-    shotAlt: 'Flute Assistant na tabletu i mobitelu: pjesmica na crtovlju uz šarene tipke s notama i metronomov krug sa životinjama.',
   },
   badgeAlt: 'Preuzmite na Google Playu',
-  features: {
-    title: 'Pet ekrana, jedan prijatelj za flautu',
-    lead: 'Sve što mali flautist treba na satu ili kod kuće, u jednoj aplikaciji.',
+  store: {
+    captions: {
+      listen: ['Ti sviraš,', 'a ja slušam!'],
+      write: ['Napiši pjesmicu.', 'Odsviraj je.'],
+      tuner: ['Vrati notu', 'kući'],
+      hold: ['Drži notu', 'dok balon ne pukne!'],
+      metronome: ['Od puža', 'do geparda'],
+      find: ['Nađi notu', 'na crtovlju'],
+      fingers: ['Grif za', 'svaku notu'],
+      tunes: ['Još pjesama', 'za sviranje'],
+    },
+    alts: {
+      listen:
+        'Ti sviraš, a ja slušam! Poslušaj me pri kraju pjesmice: zvjezdice ispod dobrih nota, strelica ispod note koja je zakasnila i jedna ispod previsoke note te redak „Malo niže“.',
+      write:
+        'Napiši pjesmicu. Odsviraj je. Ekran Flauta: kratka pjesmica na crtovlju s imenima nota, sedam šarenih tipki sa slovima i tipke Odsviraj i Poslušaj me.',
+      tuner:
+        'Vrati notu kući. Štimer čuje malo prenizak a: nota ispod svoje kućice, strelica prema gore i redak „Zakreni flautu malo od sebe“.',
+      hold: 'Drži notu dok balon ne pukne! Igra Drži: balon s oznakom g raste prema punoj veličini, a iznad njega je grif za g.',
+      metronome:
+        'Od puža do geparda. Metronom dok kuca: dobe takta kao mjehurići i krug s pet životinja, namješten na brzinu zeca.',
+      find: 'Nađi notu na crtovlju. Igra Nađi: „Tako je!“ iznad tražene note, pronađene na crtovlju, plamičci za pogotke zaredom i zvjezdice za dosadašnji dio kruga.',
+      fingers:
+        'Grif za svaku notu. Ekran Grifovi: g u tri oktave, svaki na malom crtovlju uz tipke flaute, s ispunjenim tipkama koje treba pritisnuti.',
+      tunes:
+        'Još pjesama za sviranje. Polica sa šest knjiga ispod riječi „Dodirni knjigu za novu pjesmu“: pjesma iz knjižnice pjesama čeka svoju knjigu, a prva knjiga pokazuje note pjesmice koju čuva.',
+    },
+    graphic: ['Sviraš flautu?', 'Ja te slušam!'],
+    graphicAlt: 'Flute Assistant: robot koji svira flautu, riječi Sviraš flautu? Ja te slušam! i sedam tipki s notama od c do h.',
+  },
+  tabs: { flute: 'Flauta', metronome: 'Metronom', tuner: 'Štimer', notes: 'Note', fingers: 'Grifovi' },
+  listen: {
+    title: 'Kako radi „Poslušaj me“',
+    steps: [
+      { title: 'Odbrojavanje', text: 'Životinja prelazi red kamenja, jedan kamen na svaki otkucaj, a onda pjesmica krene.' },
+      { title: 'Sviranje u ritmu', text: 'Pjesmica ide dalje odabranom brzinom i ne staje zbog pogreške.' },
+      {
+        title: 'Što promijeniti',
+        text: 'Zvjezdica znači da je nota bila dobra. Strelica kaže da je došla prerano ili prekasno, ili da je bila previsoka ili preniska, a jedan redak kaže što popraviti.',
+      },
+    ],
+    why: 'Početniku je najteže držati ujednačen ritam i nastaviti nakon pogreške, zato ritam vodi. Znakovi pokazuju put bez ocjene, a ništa se ne sprema ni ne snima.',
+  },
+  screens: {
+    title: 'Svaki ekran, jedan prijatelj za flautu',
+    lead: 'Svaki ekran vježba nešto što mali flautist treba. Pojedinosti su u vodiču za vježbanje.',
+    more: 'Kako pomaže',
+    library: 'Pregledajte knjižnicu pjesama',
+    cards: {
+      write: {
+        title: 'Napiši pjesmicu i odsviraj je',
+        text: 'Drži tipku sa slovom za dugu notu, dodirni je za kratku. Pjesmica se zapiše na pravo crtovlje, a Odsviraj je svira zvukom flaute.',
+      },
+      tuner: {
+        title: 'Vrati notu kući',
+        text: 'Imenuje svaki ton koji odsviraš. Odaberi jedan i dovedi mjehurić u kućicu: jedan redak kaže što promijeniti, bez ijednog broja.',
+      },
+      hold: {
+        title: 'Drži notu dok balon ne pukne',
+        text: 'Odsviraj jednu notu i drži je. Balon raste dok nota traje i pukne nakon punog takta.',
+      },
+      metronome: {
+        title: 'Od puža do geparda',
+        text: 'Pet životinja, od puža do geparda, bira brzinu. Metronom kuca i dok su note otvorene u drugoj aplikaciji.',
+      },
+      find: {
+        title: 'Nađi notu',
+        text: 'Povuci prst do crte ili praznine na kojoj nota stoji. U igri Slušaj zapiši kratku melodiju po sluhu.',
+      },
+      tunes: {
+        title: 'Još pjesama za sviranje',
+        text: 'Naša knjižnica pjesama ima {count}, besplatno, od dječjih pjesmica do božićnih pjesama, po razini i duljini. Otvaraju se u aplikaciji, kao i MusicXML datoteka od nastavnika.',
+      },
+      fingers: {
+        title: 'Grif za svaku notu',
+        text: 'Svaka nota od c1 tri oktave naviše, na tablici tipki koncertne flaute s ispunjenima onima koje treba pritisnuti.',
+      },
+    },
+  },
+  who: {
+    title: 'Za roditelje i nastavnike flaute',
+    parents: {
+      title: 'Roditelji',
+      points: [
+        'Velike tipke i gotovo bez čitanja, pa se dijete samo snalazi.',
+        'Jedan krug igre ili jedno sviranje pjesmice traje nekoliko minuta.',
+        'Nakon sviranja znakovi pokažu kako je prošlo. Bodovi se ne vode.',
+        'Vodič za vježbanje na ovoj stranici pokazuje što vježba svaki ekran i kratki redoslijed vježbanja kod kuće.',
+      ],
+      guide: 'Pročitajte vodič za vježbanje',
+    },
+    teachers: {
+      title: 'Nastavnici flaute',
+      points: [
+        'Odaberite skladbu za ovaj tjedan u besplatnoj knjižnici pjesama, po razini i duljini, ili pošaljite svoju kao MusicXML datoteku.',
+        'Metronom kuca i dok su note otvorene u drugoj aplikaciji.',
+        'Tablica grifova nacrtana je onako kako ih nastavnik crta rukom.',
+      ],
+      guide: 'Pogledajte kako svaki ekran pomaže učeniku vježbati',
+      share: 'Podijelite ovu stranicu',
+      shareText: 'Flute Assistant: besplatna aplikacija za djecu koja tek uče flautu',
+      copied: 'Poveznica je kopirana',
+    },
+  },
+  access: {
+    title: 'Pristupačnost',
     items: [
       {
-        id: 'flute',
-        name: 'Flauta',
-        title: 'Odsviraj, vidi zapisano, poslušaj',
-        text: 'Petnaest šarenih tipki u tri reda i tipka ♯♭ za povisilice i snizilice. Drži tipku da čuješ ton: što je dulje držiš, to je nota dulja. Tipkom ⌒ povežeš dvije note u legato. Tvoja se pjesmica zapisuje na pravo crtovlje, s imenima nota ispod.',
-        points: [
-          'Poslušaj svoju pjesmicu',
-          'Pritisni „Poslušaj me“, odsviraj pjesmicu na svojoj flauti i dobij zvjezdicu za svaku pogođenu notu ili znak što trebaš popraviti',
-          'Šest knjižica čuva šest pjesmica',
-        ],
-        shotAlt: 'Ekran Flauta: kratka pjesmica na crtovlju s imenima nota ispod, petnaest šarenih tipki te tipke ♯♭ i ⌒.',
+        icon: '🎨',
+        title: 'Prilagođen djeci s daltonizmom',
+        text: 'Svaka nota ima svoje ime: na tipkama, ispod crtovlja, na balonima i u štimeru. Boja nikad nije jedini trag.',
       },
       {
-        id: 'metronome',
-        name: 'Metronom',
-        title: 'Od puža do geparda',
-        text: 'Krug za tempo s pet životinja. Povuci životinju po krugu ili dodirni jednu da skočiš na njezinu brzinu. Odaberi od dvije do šest doba u taktu i pokreni.',
-        points: [
-          'Životinja skakuće na svaku dobu koju čuješ',
-          'Kuca i dok su note otvorene u drugoj aplikaciji',
-          'Zaustavljaš ga iz obavijesti',
-        ],
-        shotAlt:
-          'Ekran Metronom: krug za tempo s pužem, kornjačom, patkom, zecom i gepardom, i dobe takta kao mjehurići.',
+        icon: '🔊',
+        title: 'Djelomično prilagođen TalkBacku',
+        text: 'Svaka tipka ima ime, a retci na ekranima Flauta, Štimer i Note postavljeni su da se pročitaju naglas kad se promijene. Za čitanje crtovlja i slika grifova još treba vid.',
       },
       {
-        id: 'tuner',
-        name: 'Štimer',
-        title: 'Vrati notu kući',
-        text: 'Odsviraj ton i gledaj kako lebdi iznad ili ispod svoje kućice. Jedan redak kaže što promijeniti, na primjer da malo zakreneš flautu, puhneš nježnije ili gurneš glavu flaute unutra. Vrati notu kući za „Savršeno!“.',
-        points: [
-          'Ili odaberi notu, dodirni je da je čuješ i pogledaj njezin hvat na crtežu flaute',
-          'Dodirni savjet o flauti za četiri slike o tome kako je ugoditi',
-          'Bez brojeva za čitanje',
-        ],
-        shotAlt: 'Ekran Štimer: nota za ugađanje u svojoj kućici između dvije strelice, a ispod nje flauta s hvatom te note.',
-      },
-      {
-        id: 'notes',
-        name: 'Note',
-        title: 'Nađi notu, zapiši melodiju',
-        text: 'Dvije igre na pravom crtovlju. U igri Nađi pojavi se ime note: povuci prst do njezina mjesta i pusti. U igri Slušaj mobitel odsvira kratku melodiju, a ti je zapisuješ po sluhu, notu po notu.',
-        points: [
-          'Deset nota po krugu, plamičci za pogotke zaredom i pehar na kraju',
-          'Sam biraš koje note vježbaš',
-          'Petnaest nota kroz prve dvije oktave flaute',
-        ],
-        shotAlt: 'Ekran Note: igre Nađi i Slušaj, pronađena nota na crtovlju i zvjezdice za ovaj krug.',
-      },
-      {
-        id: 'fingers',
-        name: 'Hvatovi',
-        title: 'Koji prsti za ovu notu?',
-        text: 'Odaberi notu tipkom sa slovom, ili njezinu povisilicu i snizilicu tipkom ♯♭, i vidi je u svakoj oktavi koju flauta svira: notu na crtovlju, njezino ime i flautu kakvu vidiš dok sviraš, s obojenim tipkama koje pritišćeš. Dodirni flautu da ugodiš tu notu.',
-        points: [
-          'Sve tipke koncertne flaute, i one za trilere',
-          'Sve note od c1 tri oktave naviše',
-          'Lijeva i desna ruka označene na svakoj flauti',
-        ],
-        shotAlt:
-          'Ekran Hvatovi: g u tri oktave, svaki na malom crtovlju uz crtež flaute s obojenim tipkama koje treba pritisnuti, i tipke sa slovima ispod.',
+        icon: '🌙',
+        title: 'Danju, noću i vodoravno',
+        text: 'Noćni izgled za večernje vježbanje, vodoravni raspored za mobitel na stalku za note i zaslon koji se ne gasi dok dijete svira.',
       },
     ],
   },
-  parents: {
-    title: 'Za roditelje: sigurno, jednostavno i besplatno',
-    lead: 'Flute Assistant je napravljen za djecu, pa smo izostavili sve zbog čega bi se roditelji brinuli.',
+  promises: {
+    title: 'Ono važno za roditelje',
     items: [
-      { icon: '🎁', title: 'Besplatno', text: 'Bez kupnje unutar aplikacije i bez pretplate.' },
-      { icon: '🚫', title: 'Bez oglasa', text: 'Ništa za slučajno dodirnuti i nema poveznica izvan aplikacije.' },
-      { icon: '🙂', title: 'Bez računa', text: 'Nema registracije ni lozinke. Dijete otvori aplikaciju i odmah svira.' },
-      {
-        icon: '🔒',
-        title: 'Ništa ne napušta mobitel',
-        text: 'Mikrofon sluša samo u štimeru i kod „Poslušaj me“. Ništa se ne snima i ništa se ne šalje.',
-      },
-      { icon: '📴', title: 'Radi bez interneta', text: 'Internet nije potreban: kod kuće, u glazbenoj školi ili na putu do nje.' },
-      { icon: '🧒', title: 'Za malu djecu', text: 'Oznaka PEGI 3, velike tipke i gotovo bez teksta.' },
+      { icon: '🎁', text: 'Besplatno' },
+      { icon: '🚫', text: 'Bez oglasa' },
+      { icon: '🙂', text: 'Bez računa' },
+      { icon: '🔒', text: 'Ništa se ne snima ni ne šalje' },
+      { icon: '📴', text: 'Radi bez interneta' },
+      { icon: '🧒', text: 'PEGI 3' },
     ],
     privacyLink: 'Pročitajte pravila privatnosti',
-  },
-  teachers: {
-    title: 'Predajete flautu?',
-    text: 'Preporučite Flute Assistant svojim učenicima. Metronom kuca i dok su note otvorene u drugoj aplikaciji, štimer početniku pokazuje kamo treba ići, bez ijednog broja, a hvatovi pokazuju svaku notu na cijeloj koncertnoj flauti.',
-    share: 'Podijelite ovu stranicu',
-    shareText: 'Flute Assistant: besplatna aplikacija za djecu koja tek uče flautu',
-    copied: 'Poveznica je kopirana',
   },
   faq: {
     title: 'Česta pitanja roditelja',
@@ -125,27 +170,51 @@ export const hr: Strings = {
       },
       {
         q: 'Za koju je dob?',
-        a: 'Napravljen je za djecu u osnovnoj školi, otprilike od 6 do 12 godina, koja tek počinju svirati flautu. Koriste ga i stariji početnici te roditelji koji sviraju s djecom.',
+        a: 'Za djecu u osnovnoj školi, otprilike od 6 do 12 godina, koja tek počinju svirati flautu. Koriste ga i stariji početnici.',
+      },
+      {
+        q: 'Kako mogu pomoći djetetu u vježbanju?',
+        a: 'Kratko vježbanje može ići jednim redom: ugađanje na a1, nekoliko dugih tonova u igri Drži, slušanje skladbe tipkom „Odsviraj“, sviranje uz „Poslušaj me“ i na kraju jedan krug igre Nađi. [[Vodič za vježbanje|guide]] prolazi kroz svaki korak i kaže što vježba.',
+      },
+      {
+        q: 'Treba li djetetu prava flauta?',
+        a: 'Za neke ekrane. Pisanje i slušanje pjesmice, igre Nađi i Slušaj, metronom i grifovi rade i bez nje. Štimer, „Poslušaj me“ i igra Drži slušaju pravu flautu.',
       },
       {
         q: 'S kojom flautom radi?',
-        a: 'S koncertnom (poprečnom) flautom. Štimer i hvatovi pokrivaju sve note od c1 tri oktave naviše, a digitalna flauta svira prve dvije. Metronom i igra čitanja nota pomoći će svakom malom glazbeniku.',
+        a: 'S koncertnom (poprečnom) flautom, od c1 tri oktave naviše: toliko pokrivaju digitalna flauta, štimer i grifovi. Metronom radi za bilo koji instrument.',
       },
       {
         q: 'Pokazuje li hvatove za flautu?',
-        a: 'Da. Ekran Hvatovi pokazuje svaku notu od c1 tri oktave naviše na crtežu koncertne flaute, s obojenim tipkama koje treba pritisnuti, a štimer pokazuje hvat note koju ugađate.',
+        a: 'Da. Ekran Grifovi pokazuje svaku notu od c1 tri oktave naviše kao tablicu tipki koncertne flaute, s ispunjenima onima koje treba pritisnuti, a štimer pokazuje grif note koju ugađate.',
+      },
+      {
+        q: 'Je li prilagođen djeci s daltonizmom?',
+        a: 'Jest. Svaka nota ima svoje ime: na tipkama, ispod crtovlja flaute, u štimeru, u igri Nađi i na balonima igre Drži, pa dijete koje drukčije vidi boje nikad ne mora razlikovati note po boji.',
+      },
+      {
+        q: 'Može li ga koristiti slijepo dijete?',
+        a: 'Djelomično. S TalkBackom, Androidovim čitačem zaslona, svaka tipka ima ime, metronom se koristi po sluhu, a retci na ekranima Flauta, Štimer i Note postavljeni su da se pročitaju naglas kad se promijene. Za čitanje crtovlja i slika grifova treba vid, pa su igre s notama i grifovi bez njega teški za korištenje.',
       },
       {
         q: 'Kako se njime ugađa flauta?',
-        a: 'Otvorite Štimer, odaberite a1 u načinu Ugodi i odsvirajte jedan dug, miran a1. Ako lebdi iznad svoje kućice, štimer kaže da malo izvučete glavu flaute; dodirnite taj savjet za četiri slike o ugađanju flaute. Na drugim notama kaže što promijeniti, na primjer da malo zakrenete flautu ili puhnete nježnije. Kad se ton vrati kući, piše „Savršeno!“.',
+        a: 'Otvorite Štimer, odaberite a1 u načinu Ugodi i odsvirajte jedan dug, miran a1. Ako lebdi iznad svoje kućice, štimer kaže da malo izvučete glavu flaute; dodirnite taj savjet za četiri slike o ugađanju flaute. Na drugim notama kaže što promijeniti, na primjer da malo zakrenete flautu. Kad se ton vrati kući, piše „Savršeno!“.',
+      },
+      {
+        q: 'Mogu li dodati svoje pjesme?',
+        a: 'Da, kao MusicXML datoteke (.musicxml ili .mxl). Najlakše je preko [[knjižnice pjesama]] na ovoj stranici: na mobitelu dodirnite pjesmu, otvorite preuzetu datoteku aplikacijom Flute Assistant i odaberite knjigu za nju. Za datoteku od nastavnika držite prst na robotu na vrhu aplikacije, dodirnite „Otvori datoteku s pjesmom“ i odaberite datoteku. Aplikacija prima jednoglasne pjesme, s ključnim predznacima, predtaktom i ponavljanjima, i javlja kad datoteka sadrži nešto što još ne zna zapisati. Nova pjesma zamjenjuje ono što je knjiga čuvala, zato odaberite praznu.',
       },
       {
         q: 'Treba li aplikaciji internet?',
-        a: 'Ne. Sve radi bez interneta i aplikacija se nikad ne spaja na internet.',
+        a: 'Ne. Aplikacija radi bez interneta i sama se nikad ne spaja na njega. Internet treba samo knjižnici pjesama, koja je dio ove stranice.',
       },
       {
         q: 'Zašto traži mikrofon?',
-        a: 'Štimer i „Poslušaj me“ moraju čuti flautu. Zvuk se analizira u memoriji mobitela dok svirate i nikad se ne snima, ne sprema i ne šalje.',
+        a: 'Štimer, „Poslušaj me“ i igra Drži moraju čuti flautu. Zvuk se analizira u memoriji mobitela dok dijete svira i nikad se ne snima, ne sprema i ne šalje.',
+      },
+      {
+        q: 'Postoji li kutak za roditelje?',
+        a: 'Da, namjerno skriven, da s djetetovih ekrana ništa ne vodi izvan aplikacije: držite prst na robotu na vrhu aplikacije. Otvorit će se zasluge, s verzijom aplikacije, poveznicom na ovu stranicu, tipkom za knjižnicu pjesama i tipkom za otvaranje datoteke s pjesmom.',
       },
       {
         q: 'Postoji li verzija za iPhone ili iPad?',
@@ -159,7 +228,7 @@ export const hr: Strings = {
   },
   cta: {
     title: 'Spremni za sviranje?',
-    text: 'Preuzmite Flute Assistant besplatno i odsvirajte prvu pjesmicu još danas.',
+    text: 'Preuzmite Flute Assistant besplatno, a dijete neka odsvira prvu pjesmicu još danas, makar i puževom brzinom.',
     qr: 'Na računalu ste? Skenirajte kod Android mobitelom i otvorit će se Google Play.',
     qrAlt: 'QR kod koji otvara Flute Assistant na Google Playu',
   },
@@ -178,23 +247,49 @@ export const hr: Strings = {
       'Kako Flute Assistant i ova stranica postupaju s podacima: aplikacija ništa ne prikuplja i ništa ne napušta vaš uređaj.',
     back: 'Natrag na Flute Assistant',
   },
+  tunes: {
+    title: 'Knjižnica pjesama',
+    metaTitle: 'Besplatne note za flautu za početnike',
+    description:
+      '{count} za flautu za početnike, besplatno: dječje pjesmice, Oda radosti, adventske i božićne pjesme poput Tihe noći, sve po težini i duljini.',
+    lead: 'Besplatne note za flautu za početnike: dječje pjesmice, narodne pjesme, poznate klasične teme te adventske i božićne pjesme, kao MusicXML datoteke. Dodirnite pjesmu, otvorite je u aplikaciji i odaberite knjigu u kojoj će živjeti.',
+    how: 'Ako mobitel za pjesmu ne ponudi Flute Assistant, u aplikaciji držite prst na robotu, dodirnite „Otvori datoteku s pjesmom“ i odaberite pjesmu u mapi Preuzimanja. „Knjižnica pjesama“ na istom mjestu vraća vas ovamo.',
+    levelLabel: 'Razina',
+    lengthLabel: 'Duljina',
+    all: 'Sve',
+    lengths: ['Kratka', 'Srednja', 'Duga'],
+    levelSpoken: 'Razina {n} od 3',
+    lengthSpoken: ['kratka', 'srednje duljine', 'duga'],
+    noun: { one: 'pjesma', few: 'pjesme', other: 'pjesama' },
+    nounOf: { one: 'pjesme', few: 'pjesme', other: 'pjesama' },
+    countAll: '{total} {noun}',
+    countSome: '{n} od {total} {noun}',
+    jump: 'Skoči na slovo',
+    empty: 'Nijedna pjesma ne odgovara odabiru. Pokušajte „Sve“.',
+  },
+  guide: guideHr,
   suggest: { text: 'Ova stranica postoji i na hrvatskom.', open: 'Otvori na hrvatskom', dismiss: 'Ne, hvala' },
   notFound: {
     title: 'Stranica nije pronađena',
-    text: 'Ova je stranica odletjela kao previsoka nota. Vratimo se.',
+    text: 'Ova je stranica odletjela kao prepuhana nota. Vratimo se kući.',
     home: 'Na početnu stranicu',
   },
   app: {
     description:
-      'Besplatna Android aplikacija za djecu u osnovnoj školi koja uče flautu: digitalna flauta, metronom, štimer za flautu, igra čitanja nota i hvatovi za flautu.',
+      'Besplatna Android aplikacija za djecu u osnovnoj školi koja uče flautu: digitalna flauta, metronom, štimer za flautu, igre čitanja nota i grifovi za flautu.',
     features: [
-      'Digitalna flauta s petnaest tipki, povisilicama, snizilicama i legatom, koja pjesmicu zapisuje na crtovlje',
-      'Poslušaj me: prati pjesmicu odsviranu na pravoj flauti, daje zvjezdicu za svaku pogođenu notu i kaže što popraviti',
+      'Digitalna flauta sa sedam tipki sa slovima i četiri tipke za oktavu, od c1 tri oktave naviše, s povisilicama, snizilicama i legatom, koja pjesmicu zapisuje na crtovlje i svira je zvukom prave flaute',
+      'Poslušaj me: u ritmu sluša pjesmicu odsviranu na pravoj flauti, daje zvjezdicu za svaku pogođenu notu i kaže što popraviti',
       'Metronom s pet životinja za brzinu i od dvije do šest doba u taktu',
-      'Štimer za flautu sa savjetima, hvatovima i uputama za ugađanje, bez brojeva',
-      'Dvije igre čitanja nota na crtovlju s violinskim ključem: Nađi (smjesti notu po imenu) i Slušaj (zapiši kratku melodiju po sluhu)',
-      'Hvatovi za flautu: svaka nota od c1 tri oktave naviše na crtežu koncertne flaute, sa svim tipkama',
+      'Štimer za flautu sa savjetima, grifovima i uputama za ugađanje, bez brojeva',
+      'Tri igre s notama: Nađi (smjesti notu po imenu na crtovlje s violinskim ključem), Slušaj (zapiši kratku melodiju po sluhu) i Drži (drži jedan dug ton na flauti dok balon ne pukne)',
+      'Knjižnica pjesama: besplatne pjesme na stranici koje se otvaraju u aplikaciji; otvaraju se i MusicXML datoteke s mobitela',
+      'Grifovi za flautu: svaka nota od c1 tri oktave naviše, sa svim tipkama koncertne flaute',
+      'Boja nikad nije jedini trag: svaka nota ima svoje ime, za djecu s daltonizmom; djelomično prilagođen TalkBacku (svaka tipka ima ime, retci na ekranima Flauta, Štimer i Note postavljeni su da se pročitaju naglas)',
+      'Zaslon se ne gasi dok dijete svira',
       'Bez oglasa, bez računa, bez prikupljanja podataka, radi bez interneta',
     ],
+    accessibility:
+      'Svaka nota ima svoje ime, pa boja nikad nije jedini trag za djecu s daltonizmom. S TalkBackom svaka tipka ima ime, a retci na ekranima Flauta, Štimer i Note postavljeni su da se pročitaju naglas; za čitanje crtovlja i slika grifova treba vid.',
   },
 };

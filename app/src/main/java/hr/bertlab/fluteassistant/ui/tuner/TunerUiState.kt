@@ -26,7 +26,10 @@ data class TunerUiState(
     /** The note the child chose to tune, as a MIDI number inside [FluteRange]; used in [TunerMode.TARGET]. */
     val targetMidi: Int = FluteRange.DEFAULT_TARGET,
     val mode: TunerMode = TunerMode.IDENTIFY,
-    /** True while the reference tone for [targetMidi] sounds; readings pause so the speaker is not measured. */
+    /**
+     * True while the reference tone for [targetMidi] sounds and until the microphone no longer hears it once it is
+     * hushed (2.9 s in all, `TunerViewModel.REFERENCE_QUIET_MS`); readings pause so the speaker is not measured.
+     */
     val isPlayingReference: Boolean = false,
     /**
      * In [TunerMode.IDENTIFY], the note whose home ring is shown while a note is heard: the
@@ -161,7 +164,8 @@ data class TunerUiState(
     /**
      * Whether a tap on the window plays the chosen note (since 2026-11-18, when the Hear button went): in Tune mode, in
      * silence only. Not while the note already plays, and not while the child plays, as a finger on the bubble would
-     * start the note and blank the reading for its two seconds (the user's call, the same day).
+     * start the note and blank the reading for its two seconds and its room's second and a half (the user's call, the same
+     * day, when it was the two seconds).
      */
     val tapPlaysNote: Boolean
         get() = mode == TunerMode.TARGET && !isPlayingReference && reading == null

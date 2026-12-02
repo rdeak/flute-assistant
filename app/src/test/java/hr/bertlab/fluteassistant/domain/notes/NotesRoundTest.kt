@@ -144,6 +144,19 @@ class NotesRoundTest {
     }
 
     @Test
+    fun `a round opened for hold has the notes and the book and asks nothing of hear`() {
+        val book = NoteProgress(mapOf(60 to 3))
+        val round = NotesRound.open(setOf(60, 62), NotesGame.HOLD, soundOn = false, book, Random(1), previous = null)
+        assertEquals(NotesGame.HOLD, round.game)
+        assertFalse(round.hearing)
+        assertTrue(round.phrase.isEmpty())
+        assertEquals(setOf(60, 62), round.practiceNotes)
+        assertEquals(book, round.progress)
+        assertEquals(book, round.startProgress)
+        assertFalse(round.soundOn)
+    }
+
+    @Test
     fun `a round opens on another note than the one it replaces, and Hear opens with two notes`() {
         val random = Random(1)
         val first = NotesRound.open(setOf(60, 62), NotesGame.FIND, soundOn = false, NoteProgress.EMPTY, random, previous = null)

@@ -1,14 +1,17 @@
 # Flute Assistant
 
 An Android app for primary-school children learning the flute. It has a digital flute, a
-metronome, a chromatic tuner, a note reading game and a fingering chart, in English and Croatian.
+metronome, a chromatic tuner, note reading games and a fingering chart, in English and Croatian.
 
 <p align="center">
-  <img src="docs/release/play-listing/screenshots/en/1-flute.jpg" width="160" alt="Flute tab">
-  <img src="docs/release/play-listing/screenshots/en/2-metronome.jpg" width="160" alt="Metronome tab">
-  <img src="docs/release/play-listing/screenshots/en/3-tuner.jpg" width="160" alt="Tuner tab">
-  <img src="docs/release/play-listing/screenshots/en/4-notes.jpg" width="160" alt="Notes tab">
-  <img src="docs/release/play-listing/screenshots/en/5-fingers.jpg" width="160" alt="Fingers tab">
+  <img src="docs/release/play-listing/screenshots/en/1-listen.jpg" width="120" alt="Play your flute. It listens! (Listen to me)">
+  <img src="docs/release/play-listing/screenshots/en/2-write.jpg" width="120" alt="Write a tune. Hear it back. (Flute tab)">
+  <img src="docs/release/play-listing/screenshots/en/3-tuner.jpg" width="120" alt="Bring the note home (Tuner tab)">
+  <img src="docs/release/play-listing/screenshots/en/4-hold.jpg" width="120" alt="Hold it long. Pop the balloon! (Hold game)">
+  <img src="docs/release/play-listing/screenshots/en/5-metronome.jpg" width="120" alt="From snail to cheetah (Metronome tab)">
+  <img src="docs/release/play-listing/screenshots/en/6-find.jpg" width="120" alt="Find the note on the staff (Find game)">
+  <img src="docs/release/play-listing/screenshots/en/7-fingers.jpg" width="120" alt="Every note's fingering (Fingers tab)">
+  <img src="docs/release/play-listing/screenshots/en/8-tunes.jpg" width="120" alt="More tunes to play (the tune books: the tune library and MusicXML files)">
 </p>
 
 ## What it does
@@ -118,17 +121,34 @@ still finds the note, while the second of two stacked confidence gates discards 
 screen shows nothing. The gate stays at 0.85 until a capture from a phone confirms it. The KDoc on
 `MIN_PROBABILITY` names the log line to read and the change the evidence supports.
 
-## Flute synth
+## Flute sound
 
-`FluteTimbre` supplies the harmonics and `SustainedToneSynth` renders them with a phase-continuous
-oscillator and an envelope: 30 ms attack, 120 ms release and a 10 ms fade when a key is retriggered.
-A key press, a release or a takeover by the next key never clicks. `AudioTrackFluteTonePlayer`
-streams from an `URGENT_AUDIO` thread like the metronome, writing silence while nothing is held and
-every block in full.
+Every note the app plays is the flute of a soundfont, MuseScore General (MIT, credited in `NOTICE` and in the
+app's credits), as FluidSynth plays it, with the room FluidSynth's reverb puts it in: the flute a child picked
+by ear over the app's earlier voices. The app has no FluidSynth in it. `tools/FluteSamples.java` runs
+FluidSynth once on the laptop for thirteen notes, enough that every note of the flute is at most a semitone
+from a file made from the soundfont's own recording of it (nine recordings: one file each, two for one that
+serves four notes, four for the top one, which serves an octave), and cuts each into a start, a loop to hold
+and the room's tail, in `app/src/main/assets/flute`; a note plays from the file that names it. The pitch is measured with the tuner's own detector
+and corrected as the note plays, so the tuner reads every note at 0 cents.
 
-On close, the thread lets a sounding note release and plays out the buffer before it gives the track
-back. A new `open()` meanwhile starts its own track, so after a rotation the first key press does
-not wait for the old one. The render loop is plain Kotlin so this close path is unit-tested.
+`FluteSamples` reads the files and `SustainedToneSynth` plays them. A note goes round its loop for as long
+as a key is held. Let go, it ends down the soundfont's own release while its room comes in and rings on for
+a second and more, under the next notes too (four rooms at the most). A key pressed over a held key dips the
+old note quickly, and a joined note crosses over in 30 ms with no new start. Where the app must be quiet at
+once (the microphone is about to listen, the tab is left) everything fades in 120 ms. The tuner's note and
+the notes game's notes are the same flute, played the same way, but steady: the flute's own held note wavers,
+as its flutist played it, and a note a child tunes to must not, so the tool also writes each file's note with
+every overtone at its exact pitch and its level moving only gently, the whole note by 1 dB (`<midi>-steady.wav`;
+held quite still, a low note sounded like a boat's horn). A press, a release or a takeover never
+clicks. `ToneStream` writes from an `URGENT_AUDIO` thread like the metronome, silence while nothing sounds
+and every block in full.
+
+On close, the thread hushes what sounds and plays out the buffer before it gives the track back. A new
+`open()` meanwhile starts its own track, so after a rotation the first key press does not wait for the old
+one. The render loop is plain Kotlin, and the stream takes its output as an interface, so the close path
+and the stream that closes itself when idle are unit-tested. `FluidSynthGoldenTest` holds the app's playing
+of every note to figures taken from FluidSynth's own.
 
 ## Testing
 
@@ -216,5 +236,7 @@ description of the internals, kept in step with the code.
 Flute Assistant is free software under the [GNU General Public License, version 3 or later](LICENSE),
 with the additional terms in [NOTICE](NOTICE). Anyone who distributes a modified version must share
 its source under the same licence, keep the credit and the link to this repository, and mark it as
-changed. The Nunito font stays under the [SIL Open Font License](docs/licenses/Nunito-OFL.txt).
+changed. The Nunito font stays under the [SIL Open Font License](docs/licenses/Nunito-OFL.txt), and so do the
+staves' music symbols, cut from Steinberg's Bravura and renamed
+([licence](docs/licenses/Bravura-OFL.txt), `tools/cut-music-font.py`).
 Changes are welcome back here: see [CONTRIBUTING](CONTRIBUTING.md).

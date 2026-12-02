@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -95,13 +96,14 @@ fun PracticeNotePicker(
     onToggleSound: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    flown: Set<Int> = emptySet(),
 ) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        NoteRows(selected = selected, onToggle = onToggle, progress = progress)
+        NoteRows(selected = selected, onToggle = onToggle, progress = progress, flown = flown)
         SoundSettingRow(soundOn = soundOn, onToggleSound = onToggleSound)
         BigActionButton(
             icon = AppIcons.Done,
@@ -129,6 +131,7 @@ internal fun NoteRows(
     keyWidth: Dp = NoteKeyWidth,
     keyHeight: Dp = NoteKeyHeight,
     gap: Dp = 4.dp,
+    flown: Set<Int> = emptySet(),
 ) {
     val colors = FluteTheme.colors
     val groupLabel = stringResource(R.string.practice_notes)
@@ -144,6 +147,7 @@ internal fun NoteRows(
                         NoteKey(
                             midi = midi,
                             progress = progress,
+                            flown = midi in flown,
                             width = keyWidth,
                             height = keyHeight,
                             onClick = { onToggle(midi) },
@@ -193,6 +197,8 @@ internal fun NoteKey(
     scale: Float = 1f,
     from: NoteProgress? = null,
     onClick: (() -> Unit)? = null,
+    flown: Boolean = false,
+    flew: Boolean = false,
 ) {
     val colors = FluteTheme.colors
     val shape = keyShape(height)
@@ -225,14 +231,15 @@ internal fun NoteKey(
                 },
         )
         if (oneColor != null) {
-            PillLabel(midi, known = known, color = oneColor, fontSize = labelSize)
+            PillLabel(midi, known = known, flown = flown, color = oneColor, fontSize = labelSize)
         } else {
             // The copy a screen reader and a test find is the tint's; the fill's is a picture only.
-            ClippedToGround(share, onFill = false) { PillLabel(midi, known = known, color = onTint, fontSize = labelSize) }
+            ClippedToGround(share, onFill = false) { PillLabel(midi, known = known, flown = flown, color = onTint, fontSize = labelSize) }
             ClippedToGround(share, onFill = true) { PillLabel(midi, color = onFill, hidden = true, fontSize = labelSize) }
         }
     }
-    val hop = if (grew) Modifier.trophyHop() else Modifier
+    // A key that grew, or got its balloon this round, hops.
+    val hop = if (grew || flew) Modifier.trophyHop() else Modifier
     Box(modifier.size(width = width, height = height).then(hop)) {
         if (onClick != null) {
             ChunkyButton(
@@ -252,10 +259,14 @@ internal fun NoteKey(
             )
         }
         if (known) {
-            Emoji(STAR_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = -NoteKeyOverhang))
+            Emoji(STAR_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = -NoteKeyOverhang).testTag("key_star"))
         }
-        if (grew) {
-            Emoji(SPARKLES_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopStart).offset(x = (-9).dp, y = -NoteKeyOverhang))
+        // The balloon of a note flown for a full bar in Hold (since 2026-11-28) keeps the top-left corner: the key's ✨
+        // is not drawn under it (the spec's default, shown to the user at Gate 1), and the key still hops.
+        if (flown) {
+            Emoji(BALLOON_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopStart).offset(x = (-9).dp, y = -NoteKeyOverhang).testTag("key_balloon"))
+        } else if (grew || flew) {
+            Emoji(SPARKLES_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopStart).offset(x = (-9).dp, y = -NoteKeyOverhang).testTag("key_sparkle"))
         }
     }
 }
@@ -311,7 +322,7 @@ private fun ClippedToGround(share: Float, onFill: Boolean, content: @Composable 
 }
 
 /** The colour of a key's name on [ground]: ink on a bright one, [text] (the theme's) on a dark one. */
-private fun labelOn(ground: Color, text: Color): Color = if (ground.luminance() > LIGHT_GROUND) InkOnFill else text
+internal fun labelOn(ground: Color, text: Color): Color = if (ground.luminance() > LIGHT_GROUND) InkOnFill else text
 
 /** The smallest a word gets in the sideways page's 100 dp column (Pick, Sound): under the app's `WordFloor`, as the column is narrow. */
 internal val ColumnWordFloor = 9.dp
@@ -341,12 +352,14 @@ private fun PillLabel(
     midi: Int,
     muted: Boolean = false,
     known: Boolean = false,
+    flown: Boolean = false,
     color: Color = Color.Unspecified,
     hidden: Boolean = false,
     fontSize: TextUnit = LabelSize,
 ) {
     val label = noteLabel(midi)
-    val description = if (known) stringResource(R.string.note_known, label) else label
+    val named = if (known) stringResource(R.string.note_known, label) else label
+    val description = if (flown) stringResource(R.string.note_flown, named) else named
     Text(
         text = noteText(midi),
         style = MaterialTheme.typography.titleLarge.copy(fontSize = fontSize),
@@ -449,3 +462,6 @@ private fun SoundSwitch(soundOn: Boolean, size: DpSize, knob: Dp, inset: Dp) {
 }
 
 private const val MUTED_EMOJI = "🔇" // speaker, muted
+
+/** The balloon a key wears once its note flew a balloon for a full bar in Hold. */
+internal const val BALLOON_EMOJI = "\uD83C\uDF88" // balloon

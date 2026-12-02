@@ -8,11 +8,11 @@ import org.junit.Test
 import java.io.File
 
 /**
- * A tool that happens to be a test: replays the recorded session named by the `fa.session`
- * system property (the build passes `-Psession=<folder>`, relative to the repository root)
- * and writes `replay.txt` into its folder, plus `sweep.txt` when `-Psweep=<rule>:<v1>,...`
- * is given (`ui/flute/CLAUDE.md`, "Sessions"). Skipped when no session is named; never fails
- * on a diff. Run it with
+ * A tool that happens to be a test: replays the beat run's session named by the `fa.session` system property (the build
+ * passes `-Psession=<folder>`, relative to the repository root) with [BeatReplay] and writes `replay.txt` into its
+ * folder, plus `sweep.txt` when `-Psweep=<rule>:<v1>,...` is given (`ui/flute/CLAUDE.md`, "Sessions"). Skipped when no
+ * session is named; never fails on a diff. A session of the run that waited for each note (recorded until 2026-11-27)
+ * fails with a message: that run and its replay went in Task 12 of 2026-11-27. Run it with
  * `./gradlew :app:testDebugUnitTest --tests '*SessionReplayTest*' -Psession=sessions/<folder>`.
  */
 class SessionReplayTest {
@@ -23,17 +23,16 @@ class SessionReplayTest {
         assumeTrue("no -Psession=<folder> given", path.isNotBlank())
         val dir = File(path)
         require(dir.isDirectory) { "no session folder at $dir" }
-        val session = Session.load(dir)
-        val report = Replay.report(session)
+        check(BeatSession.isBeat(dir)) {
+            "${dir.name} is a session of the run that waited for each note: that run and its replay were removed in Task 12 " +
+                "(2026-11-27); only a beat run (session.start ... run=beat) replays"
+        }
+        val beat = BeatSession.load(dir)
+        val report = BeatReplay.report(beat)
         File(dir, "replay.txt").writeText(report)
         println(report)
-        println("replay written to ${File(dir, "replay.txt")}")
-        val sweep = System.getProperty("fa.sweep").orEmpty()
-        if (sweep.isNotBlank()) {
-            val table = Replay.sweep(session, sweep)
-            File(dir, "sweep.txt").writeText(table)
-            println(table)
-            println("sweep written to ${File(dir, "sweep.txt")}")
+        System.getProperty("fa.sweep").orEmpty().takeIf { it.isNotBlank() }?.let { spec ->
+            File(dir, "sweep.txt").writeText(BeatReplay.sweep(beat, spec).also(::println))
         }
     }
 }

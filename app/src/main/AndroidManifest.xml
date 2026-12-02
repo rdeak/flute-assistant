@@ -32,10 +32,47 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A MusicXML file Android hands the app ("Open with", since stage 2): by MusicXML's own two types. One
+                 MainActivity only (singleTask): a file opened while the app runs reaches the running app, never a
+                 second copy beside it writing the books. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/vnd.recordare.musicxml+xml" />
+                <data android:mimeType="application/vnd.recordare.musicxml" />
+            </intent-filter>
+            <!-- The general types senders use when they do not know MusicXML, only for an address ending in .musicxml
+                 or .mxl: never an arbitrary .xml or .zip. A path pattern needs a host, and stops at the first dot it
+                 meets, so there is one for each count of dots in the path up to four; Android 12 and later read the
+                 suffix, whatever the dots. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:pathPattern=".*\\.musicxml" />
+                <data android:pathPattern=".*\\..*\\.musicxml" />
+                <data android:pathPattern=".*\\..*\\..*\\.musicxml" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.musicxml" />
+                <data android:pathSuffix=".musicxml" tools:targetApi="s" />
+                <data android:pathPattern=".*\\.mxl" />
+                <data android:pathPattern=".*\\..*\\.mxl" />
+                <data android:pathPattern=".*\\..*\\..*\\.mxl" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.mxl" />
+                <data android:pathSuffix=".mxl" tools:targetApi="s" />
             </intent-filter>
         </activity>
 

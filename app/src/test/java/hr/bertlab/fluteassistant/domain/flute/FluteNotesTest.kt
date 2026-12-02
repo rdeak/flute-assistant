@@ -3,32 +3,17 @@
 
 package hr.bertlab.fluteassistant.domain.flute
 
-import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The flute's own notes: every semitone from C4 to C7 (since 2026-11-18), a black note on its letter's place, and what a key writes. */
+/** The flute's own notes: every semitone from C4 to C7 (since 2026-11-18), and what a key writes. A black note's place: `PitchTest`. */
 class FluteNotesTest {
 
     @Test
     fun `the flute has every semitone from c4 to c7, the tuner's range`() {
         assertEquals(60..96, FluteRange.midiRange)
-        assertTrue((60..96).all { FluteNotes.positionOf(it) >= 0 })
-    }
-
-    @Test
-    fun `a black note sits on its letter's place`() {
-        assertEquals(StaffNotes.positionOf(65), FluteNotes.positionOf(66)) // F♯ on F
-        assertEquals(StaffNotes.positionOf(71), FluteNotes.positionOf(70)) // B♭ on B
-        assertEquals(StaffNotes.positionOf(64), FluteNotes.positionOf(63)) // E♭ on E
-        assertEquals(0, FluteNotes.positionOf(61))                         // C♯4 on c1
-        assertEquals(StaffNotes.positionOf(84), FluteNotes.positionOf(84))
-        assertEquals(21, FluteNotes.positionOf(96)) // c4 (C7), five ledger lines over the staff
-        assertEquals(-1, FluteNotes.positionOf(97))
-        assertEquals(-1, FluteNotes.positionOf(59))
     }
 
     // ---- The letter keys and the octave pills (2026-11-18): a key writes its letter's note in the chosen octave ----

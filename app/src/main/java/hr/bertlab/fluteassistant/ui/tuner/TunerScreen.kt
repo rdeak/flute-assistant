@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
+import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -55,7 +55,8 @@ import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.rememberBounce
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
-import hr.bertlab.fluteassistant.ui.theme.FluteColors
+import hr.bertlab.fluteassistant.ui.common.quietKeys
+import hr.bertlab.fluteassistant.ui.common.rememberSteady
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
@@ -224,19 +225,13 @@ private fun TunerMicrophoneCard(state: TunerUiState, actions: TunerActions, modi
 /**
  * The pitch window shrinks to fit a small phone; only below a least height (split screen, a tiny
  * phone) does the tab scroll instead: this much and the fingering's own height, under which the window,
- * at its least (120 dp), would stand on the flute. The fingering fills the stage's inside, the tab less [TabSide] and
- * [StagePadding] either side, and its height follows that width (340:66), so the least height is 395 on a 412 dp
- * phone, where the flute is 66 dp tall, 385 at 360 and 430 in a pane 590 dp wide (measured: the window keeps about
- * 124 dp there).
+ * at its least (120 dp), would stand on the chart. The fingering fills the stage's inside, the tab less [TabSide] and
+ * [StagePadding] either side, and its height follows that width (340:56 since the book-style chart of 2026-11-24), so
+ * the least height is 385 on a 412 dp phone, where the chart is 56 dp tall, 376 at 360 and 414 in a pane 590 dp wide
+ * (measured with the flute's 340:66, 395 / 385 / 430: the window kept about 124 dp there).
  */
 private val TunerMinHeightLessFingering = 329.dp
 
-/**
- * The pressed keys' grey while the right note sounds: halfway from an open key's fill to the muted words, so the fingering
- * stays readable and quiet by day and at night (`border`, the first grey, was nearly an open key's fill at night: the
- * final review of 2026-11-18).
- */
-private fun quietKeys(colors: FluteColors): Color = lerp(colors.raised, colors.mutedText, 0.5f)
 
 /**
  * The upright card's column: 16 dp between the window and the flute, and the card's free height round the two, not
@@ -260,7 +255,7 @@ internal val TunerMode.emoji: String
 
 /**
  * Two chunky pills on top of the tuner, an emoji and a word each: "Which?" names whatever
- * is played, "Tune" measures against the note the child chose. The chosen one is yellow.
+ * is played, "Tune" measures against the note the child chose. The chosen one is in the chosen colour (`FluteColors.chosen`).
  */
 @Composable
 private fun TunerModeChoice(mode: TunerMode, onSelect: (TunerMode) -> Unit) {
@@ -303,33 +298,52 @@ internal fun StatusLine(
     val scale = rememberBounce(on = line == TunerLine.InTune)
     val guideCard = (line as? TunerLine.Advice)?.advice?.guideCard
     val howToTune = stringResource(R.string.tune_line_how)
-    Text(
-        text = line.words(),
-        color = if (line == TunerLine.MicFailed) MaterialTheme.colorScheme.error else Color.Unspecified,
-        style = style,
-        textAlign = TextAlign.Center,
-        maxLines = maxLines,
-        autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = maxFont),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .then(
-                if (guideCard != null) {
-                    Modifier.clickable(
-                        interactionSource = null,
-                        indication = null,
-                        onClickLabel = howToTune,
-                        role = Role.Button,
-                    ) { onOpenGuide(guideCard) }
-                } else {
-                    Modifier
-                },
-            )
-            // Two lines sit in the middle of their box, as one line would at the top of it.
-            .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
-            .bounce(scale),
-    )
+    val words = line.words()
+    // A screen reader hears the line by itself once it has held a second (since 2026-12-02), and opens the guide from
+    // it: the held line gives both, its words and its card, so what it hears and what it presses change together.
+    val said = rememberSteady(line, LINE_SAID_AFTER_MS)
+    val saidCard = (said as? TunerLine.Advice)?.advice?.guideCard
+    AnnouncedLine(
+        text = said.words(),
+        modifier = modifier,
+        onClick = saidCard?.let { card -> { onOpenGuide(card) } },
+        onClickLabel = howToTune.takeIf { saidCard != null },
+    ) { hidden ->
+        Text(
+            text = words,
+            color = if (line == TunerLine.MicFailed) MaterialTheme.colorScheme.error else Color.Unspecified,
+            style = style,
+            textAlign = TextAlign.Center,
+            maxLines = maxLines,
+            autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = maxFont),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                .then(
+                    if (guideCard != null) {
+                        Modifier.clickable(
+                            interactionSource = null,
+                            indication = null,
+                            onClickLabel = howToTune,
+                            role = Role.Button,
+                        ) { onOpenGuide(guideCard) }
+                    } else {
+                        Modifier
+                    },
+                )
+                // Two lines sit in the middle of their box, as one line would at the top of it.
+                .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
+                .bounce(scale)
+                .then(hidden),
+        )
+    }
 }
+
+/**
+ * How long the tuner's line holds before a screen reader says it (2026-12-02): around "in tune" the advice can change
+ * many times a second, and a second's hold says each settled line once and no flicker.
+ */
+internal const val LINE_SAID_AFTER_MS = 1000L
 
 /** The line's words in the child's language. */
 @Composable

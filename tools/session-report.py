@@ -35,9 +35,9 @@ PITCH_GLYPH = {"right": "♪", "retry": "♪"}
 # since 2026-11-14 the right note played off earns a sign in the star's place: too high, too low, let go too early
 # since 2026-11-16 a mark already given may change while the note goes on (the `changed` cell): held too long; in a
 # session of that one day it may also be Exam's mark for the whole note's pitch (the levels went on 2026-11-17)
-STAR_GLYPH = {"FIRST_TRY": "★", "RETRY": "☆", "HIGH": "⬇", "LOW": "⬆", "SHORT": "⏳", "LONG": "✋", "TONGUED": "✂"}
-STAR_COLOR = {"FIRST_TRY": "var(--good)", "RETRY": "var(--warn)", "HIGH": "var(--warn)", "LOW": "var(--warn)", "SHORT": "var(--critical)", "LONG": "var(--warn)", "TONGUED": "var(--warn)"}
-STAR_WORD = {"FIRST_TRY": "a star", "RETRY": "a faint star", "HIGH": "the down arrow, too high", "LOW": "the up arrow, too low", "LONG": "the hand, held too long", "TONGUED": "the scissors, a joined note tongued"}
+STAR_GLYPH = {"FIRST_TRY": "★", "RETRY": "☆", "HIGH": "⬇", "LOW": "⬆", "SHORT": "⏳", "LONG": "✋", "TONGUED": "✂", "EARLY": "⬅", "LATE": "➡", "OTHER": "?", "NOTHING": "·"}
+STAR_COLOR = {"FIRST_TRY": "var(--good)", "RETRY": "var(--warn)", "HIGH": "var(--warn)", "LOW": "var(--warn)", "SHORT": "var(--critical)", "LONG": "var(--warn)", "TONGUED": "var(--warn)", "EARLY": "var(--warn)", "LATE": "var(--warn)", "OTHER": "var(--critical)", "NOTHING": "var(--critical)"}
+STAR_WORD = {"FIRST_TRY": "a star", "RETRY": "a faint star", "HIGH": "the down arrow, too high", "LOW": "the up arrow, too low", "LONG": "the hand, held too long", "TONGUED": "the scissors, a joined note tongued", "EARLY": "the left arrow, too early", "LATE": "the right arrow, too late", "OTHER": "another note", "NOTHING": "nothing heard"}
 PITCH_WORD = {"right": "the right pitch: the note begins", "retry": "the right pitch after a stumble: the note begins"}
 
 
@@ -109,14 +109,27 @@ def marks_of(text):
     return marks
 
 
+# The six lengths a hold makes, by their sixteenths: how the report names a length a header gives as a count.
+HOLD_NAMES = {1: "SIXTEENTH", 2: "EIGHTH", 4: "QUARTER", 8: "HALF", 12: "DOTTED_HALF", 16: "WHOLE"}
+
+
+def length_name(value):
+    """A step's length as the report shows it: a hold's name, as headers before 2026-11-26 write it (`length=QUARTER`),
+    or for a count of sixteenths (`sixteenths=4`, `rest=4` since then) the hold of that many, else the count."""
+    if value.isdigit():
+        n = int(value)
+        return HOLD_NAMES.get(n, "%d sixteenths" % n)
+    return value
+
+
 def tune_items(session):
     items = []
     for i in sorted(session["tune"]):
         f = session["tune"][i]
         if "note" in f:
-            items.append((i, "note", int(f["note"]), f.get("length", "")))
+            items.append((i, "note", int(f["note"]), length_name(f.get("sixteenths", f.get("length", "")))))
         elif "rest" in f:
-            items.append((i, "rest", None, f.get("rest", "")))
+            items.append((i, "rest", None, length_name(f.get("rest", ""))))
         else:
             items.append((i, "breath", None, ""))
     return items
@@ -313,7 +326,7 @@ def build(session, folder):
             y = level_y(r)
             fill = "var(--s1)" if r["onset"] == "fresh" else "var(--surface)"
             w('<circle cx="%.1f" cy="%.1f" r="6" fill="var(--surface)"/><circle cx="%.1f" cy="%.1f" r="4.5" fill="%s" stroke="var(--s1)" stroke-width="2"/>' % (x, y, x, y, fill))
-            v = r["verdict"]
+            v = r.get("verdict")  # a beat run's table has no verdict (since 2026-11-27)
             if v:
                 color = {"right": "var(--good)", "retry": "var(--warn)", "wrong": "var(--critical)"}.get(v, "var(--muted)")
                 glyph = (PITCH_GLYPH if has_walk else {}).get(v, MARK_GLYPH.get(v, v))
@@ -356,6 +369,19 @@ def build(session, folder):
             step, _, mark = r["changed"].partition(":")
             title = "step %s's mark changed: %s" % (step, html.escape(STAR_WORD.get(mark, mark)))
             glyph_at(i, r, STAR_COLOR.get(mark, "var(--muted)"), title, STAR_GLYPH.get(mark, mark), lift=28)
+        # A beat run (Listen to me on the beat, since 2026-11-27): each mark on the frame it was given or changed on (the
+        # `given` cell, `<index>:<MARK>;...`): ⬅ ➡ early and late, ? another note, · nothing heard.
+        for entry in filter(None, (r.get("given") or "").split(";")):
+            step, _, mark = entry.partition(":")
+            title = "step %s: %s" % (step, html.escape(STAR_WORD.get(mark, mark)))
+            glyph_at(i, r, STAR_COLOR.get(mark, "var(--muted)"), title, STAR_GLYPH.get(mark, mark))
+
+    # A beat run's clicks as ticks over the loudness lane, each on the frame it was told to the run before.
+    for (event, f, _) in session["events"]:
+        if event == "session.click" and f.get("frame") is not None:
+            x = x_of(int(f["frame"]))
+            w('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="var(--ink-2)" stroke-width="1.5"><title>click %s, clock %s ms</title></line>'
+              % (x, a_top - 4, x, a_top + 6, html.escape(f.get("click", "")), html.escape(f.get("clock", ""))))
 
     # lane B
     w('<text x="%d" y="%d" fill="var(--ink-2)" font-size="12" font-weight="600">Pitch</text>' % (left, b_top - 8))
@@ -367,7 +393,7 @@ def build(session, folder):
     # expected band per stretch of one waited index
     start, cur = None, None
     for i, r in enumerate(rows):
-        key = (r["waited"], r["expected"]) if r["expected"] else None
+        key = (r.get("waited"), r.get("expected")) if r.get("expected") else None
         if key != cur:
             if cur is not None and cur[1]:
                 m = int(cur[1])
@@ -415,8 +441,8 @@ def build(session, folder):
         strip(start, n, cur)
     labels = [("heardNow", "heard now", lambda r: note_name(int(r["heardNow"])) if r["heardNow"] else ""),
               ("advice", "advice", lambda r: r["advice"].replace("_", " ").lower() if r["advice"] else ""),
-              ("phase", "walk", lambda r: ("step %s +%s %s" % (r["walk"], r["halfBeat"], r["phase"].lower())) if r.get("phase") else ""),
-              ("finishing", "finishing", lambda r: "finishing" if r["finishing"] == "true" else "")]
+              ("phase", "walk (16ths)", lambda r: ("step %s +%s %s" % (r["walk"], walk_sixteenths(r), r["phase"].lower())) if r.get("phase") else ""),
+              ("finishing", "finishing", lambda r: "finishing" if r.get("finishing") == "true" else "")]
     for k, (key, title, text_of) in enumerate(labels):
         y = c_top + strip_h + 4 + k * row_h
         w('<text x="%d" y="%.1f" fill="var(--muted)" font-size="11" text-anchor="end">%s</text>' % (left - 6, y + 13, title))
@@ -458,6 +484,9 @@ def build(session, folder):
             p("<span>%s <b>%s</b></span>" % (k, html.escape(facts[k])))
     if session["pulse"]:
         p("<span>pulse <b>%s at %s</b></span>" % (html.escape(session["pulse"].get("time", "")), html.escape(session["pulse"].get("bpm", ""))))
+        # Where the tune starts in its bar, in sixteenths: only a tune with a pickup has one (since stage 2); none reads as none.
+        if "start" in session["pulse"]:
+            p("<span>start <b>%s sixteenths into the bar</b></span>" % html.escape(session["pulse"]["start"]))
     if session["pin"] is not None:
         p("<span>pin <b>%s</b></span>" % html.escape(session["pin"]))
     p("</div></div>")
@@ -511,6 +540,13 @@ def main(argv):
         f.write(build(session, folder))
     print(out)
     return 0
+
+
+def walk_sixteenths(row):
+    """How far into its step the walk stood, in sixteenths: the `sixteenth` column since 2026-11-25, `halfBeat` before."""
+    if "sixteenth" in row:
+        return row["sixteenth"]
+    return str(int(row["halfBeat"]) * 2) if row.get("halfBeat") else ""
 
 
 if __name__ == "__main__":

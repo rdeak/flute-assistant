@@ -3,9 +3,9 @@
 
 package hr.bertlab.fluteassistant.audio.metronome
 
+import hr.bertlab.fluteassistant.audio.SoftLimiter
 import hr.bertlab.fluteassistant.domain.metronome.BeatStrength
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
-import kotlin.math.abs
 
 /**
  * Turns a [MetronomeConfig] into a continuous stream of PCM blocks.
@@ -18,7 +18,7 @@ import kotlin.math.abs
  * Pure Kotlin: the Android-specific [AudioTrackMetronomePlayer] only moves blocks into an
  * AudioTrack and turns the returned [ClickEvent]s into UI events.
  */
-class MetronomeRenderer(sampleRate: Int) {
+class MetronomeRenderer(sampleRate: Int, private val audible: Boolean = true, private val sounding: Int = Int.MAX_VALUE) {
 
     private class Voice(val samples: FloatArray, val gain: Float, val startFrame: Long) {
         var cursor = 0
@@ -33,6 +33,9 @@ class MetronomeRenderer(sampleRate: Int) {
     private val voices = ArrayList<Voice>(8)
     private var framePosition = 0L
     private var lastConfig: MetronomeConfig? = null
+
+    /** The clicks materialised so far: only the first [sounding] of a session get a voice. */
+    private var clicks = 0
 
     /**
      * Fills all of [out] with the next block of audio. The audio thread calls this for every block and
@@ -57,7 +60,10 @@ class MetronomeRenderer(sampleRate: Int) {
         while (scheduler.nextFrame < blockEnd) {
             val click = scheduler.next(config)
             if (click.frame >= blockStart) {
-                voices += Voice(samplesFor(click.strength), gainFor(click.strength), click.frame)
+                // Told how many clicks sound (Play's count-in, since 2026-11-28), the later ones are scheduled and
+                // reported as always and get no voice: a click already sounding rings out whole, and no stop from
+                // outside has to fall between two clicks.
+                if (clicks++ < sounding) voices += Voice(samplesFor(click.strength), gainFor(click.strength), click.frame)
                 started = (started ?: ArrayList(2)).also { it += click }
             }
         }
@@ -73,7 +79,8 @@ class MetronomeRenderer(sampleRate: Int) {
             if (voice.finished) voices.removeAt(v) else v++
         }
 
-        for (i in out.indices) out[i] = SoftLimiter.limit(out[i] * OUTPUT_GAIN)
+        // A silent session (Listen to me's tick switched off) keeps its clicks' times and sounds none of them.
+        if (audible) for (i in out.indices) out[i] = SoftLimiter.limit(out[i] * OUTPUT_GAIN) else out.fill(0f)
 
         framePosition = blockEnd
         return started ?: emptyList()
@@ -93,23 +100,5 @@ class MetronomeRenderer(sampleRate: Int) {
     private companion object {
         /** How loud the clicks are, in 0..1. Fixed: the app has no volume control, the phone's buttons do that. */
         const val OUTPUT_GAIN = 0.8f
-    }
-}
-
-/**
- * Transparent below [KNEE]; above it the excess is compressed so the output approaches but
- * never reaches 1.0. Single clicks (peak 0.9) pass untouched; stacked clicks are tamed
- * smoothly instead of being flat-topped.
- */
-object SoftLimiter {
-    const val KNEE = 0.9f
-    private const val SLOPE = 10f
-
-    fun limit(sample: Float): Float {
-        val magnitude = abs(sample)
-        if (magnitude <= KNEE) return sample
-        val excess = magnitude - KNEE
-        val limited = KNEE + excess / (1f + excess * SLOPE)
-        return if (sample < 0f) -limited else limited
     }
 }

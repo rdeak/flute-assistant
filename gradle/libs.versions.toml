@@ -1,5 +1,5 @@
 [versions]
-agp = "9.5.2"
+agp = "9.5.3"
 # AGP 9 bundles Kotlin 2.2.10 as a minimum; we upgrade to the current stable release.
 # The Compose compiler plugin must use the same version, so it shares this ref.
 kotlin = "2.4.21"
@@ -18,6 +18,9 @@ junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 # Runs the screen tests on the JVM; see the sourceSets block in app/build.gradle.kts.
 robolectric = "4.17"
+# The XML pull parser Android has built in, for the plain JVM tests of the MusicXML reader (data/musicxml): the
+# JVM has none, and android.jar's copy is a stub there.
+kxml2 = "2.3.0"
 # Leak detection, in a debug build only when asked for: -PleakCanary (see app/build.gradle.kts).
 leakcanary = "2.14"
 
@@ -56,6 +59,7 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+kxml2 = { group = "net.sf.kxml", name = "kxml2", version.ref = "kxml2" }
 leakcanary-android = { group = "com.squareup.leakcanary", name = "leakcanary-android", version.ref = "leakcanary" }
 
 [plugins]

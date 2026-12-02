@@ -129,9 +129,12 @@ class TunerViewModel @Inject constructor(
     }
 
     /**
-     * Sounds the chosen note for [REFERENCE_TONE_MS] at [TONE_VOLUME]. Readings pause meanwhile
-     * (the microphone would otherwise measure the speaker) and start afresh when it ends. Only when a tap on the
-     * window plays the note ([TunerUiState.tapPlaysNote]: Tune mode, in silence); otherwise it does nothing.
+     * Sounds the chosen note for [REFERENCE_TONE_MS] at [TONE_VOLUME]. Readings pause meanwhile (the microphone would
+     * otherwise measure the speaker). At its end the note is hushed, not let ring: the tuner is about to listen, and
+     * the room a note leaves rings out of the speaker for two seconds more, which the microphone reads as a note (a
+     * phone's turns itself up as a sound fades), and now and then as the note an octave up. The readings start afresh
+     * [REFERENCE_QUIET_MS] after the hush. Only when a tap on the window plays the note ([TunerUiState.tapPlaysNote]:
+     * Tune mode, in silence); otherwise it does nothing.
      */
     fun playTargetNote() {
         val current = _state.value
@@ -147,7 +150,8 @@ class TunerViewModel @Inject constructor(
         _state.update { it.copy(isPlayingReference = true, reading = null) }
         playJob = viewModelScope.launch {
             delay(REFERENCE_TONE_MS.toLong())
-            tonePlayer.stop() // the data has played out; release the track rather than leave it registered as playing
+            tonePlayer.stop() // a hush: a tenth of a second's fade, in place of the room
+            delay(REFERENCE_QUIET_MS.toLong())
             readings.reset()
             clearHearing()
             _state.update { it.copy(isPlayingReference = false) }
@@ -286,5 +290,16 @@ class TunerViewModel @Inject constructor(
     companion object {
         /** How long the reference note sounds. */
         const val REFERENCE_TONE_MS = 2000
+
+        /**
+         * How long after the note is hushed the microphone may still hear it: what was already on its way to the
+         * speaker, the hush's own fade (0.12 s) and the tuner's window (0.09 s). On the user's phone the tuner, had it
+         * listened, would have shown the note for up to 0.46 s after the hush (measured on every note, 2026-12-01);
+         * twice that, for a phone whose sound is slower out. Until then (earlier that day) the note rang its room and
+         * the tuner waited 1.5 s for it: on that phone the room was read for 2 s and more, e1's as e2 ("when I played
+         * e1 tuner complaines it e2"), though every note itself is read there as itself. `TonesAgainstTunerTest` holds
+         * both on a phone.
+         */
+        const val REFERENCE_QUIET_MS = 900
     }
 }

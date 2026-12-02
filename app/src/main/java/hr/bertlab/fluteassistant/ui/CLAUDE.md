@@ -36,30 +36,51 @@ root CLAUDE.md, "Kid-friendly UI constraint".
 - The day/night switch never goes through AppCompat's night mode, which would re-create the
   Activity and stop a playing tune: `MainScreen` wraps the frame in `FluteAssistantTheme` itself.
 - Text on a bright fill is `InkOnFill`; a note's colour is `noteColor(midi)`. Everything pressable
-  is a `ChunkyButton` / `Modifier.chunky`; a faded one goes through `fadedUnless` (`Modifier.alpha`
+  is a `ChunkyButton` / `Modifier.chunky`; a key that is off (`ChunkyKey`, the flute's and Fingers' keys) is a crisp
+  grey key, `track` with its whole outline and shadow, its name in the theme's muted text, whole, and an emoji or a
+  picture at 0.45 (since 2026-12-01, the user's "keys B"; do not fade a whole key again); any other faded one goes through `fadedUnless` (`Modifier.alpha`
   cuts the shadow off flat). Emoji that are pictures are sized in dp, so large text does not grow
   them out of their room. The smallest a shrinking word gets is a size in dp too (`Dp.asTextSize()` and `WordFloor`,
   `ui/common/TextFloor.kt`): a floor in sp doubles at the largest text and pushes the word out.
-- The credits stay behind a long press on the logo, with the website's address as plain text (never
-  a link, so a child cannot leave the app), and since 2026-11-11 no privacy or licence lines (the
-  user's call; Play asks for the policy in the app, so a review that flags it starts here, see
-  `DESIGN.md`). Keep them: `NOTICE` section 7(b) needs the author credit and CC BY the robot's line.
-  The one button that does leave the app, the microphone card's Settings, shows only once the phone
-  will not ask again (`tuner/CLAUDE.md`, "Asking for the microphone").
+- The credits stay behind a long press on the logo (a tap was weighed and turned down on 2026-11-28), and since
+  2026-11-11 hold no privacy or licence lines (the user's call; Play asks for the policy
+  in the app, so a review that flags it starts here, see `DESIGN.md`). Keep them: `NOTICE` section 7(b)
+  needs the author credit and CC BY the robot's line; and keep the flute's line (`credits_flute_sound`, since
+  2026-11-30: the sound is the flute of the soundfont MuseScore General, and the line names its three makers and the
+  MIT License; the licence's own condition, its notice in every copy, is met by `assets/flute/LICENSE.txt` in the app
+  and by `NOTICE`, so no licence text comes onto a screen). The website's address is a link since 2026-11-28 (the user: "make
+  web page clickable to open in browser"; plain text before): a tap opens the home page in the app's language
+  (`credits_website_link`, `/` or `/hr/`) through `openInBrowser`, not logged. Since stage 2 (2026-11-26) they hold one button,
+  🌍 Tune library ↗: with the address, the only ways out of the app to the web, to the website's own tunes
+  page in the app's language (`credits_library_url`), opened in the browser (`openInBrowser`) and logged
+  as `flute.library_open` with `opened`, whether a browser took it. Under it, after stage 2's last gate (the user: "add button for loading musicxml files from
+  device", placed in the credits), 📂 Open a tune file opens Android's own file picker (`MainActivity`'s
+  `OpenDocument`, every type, through `pickAnyFile`: on a phone with no picker it does nothing, where the uncaught launch
+  closed the app until 2026-11-27) and the file goes the way a file opened with the app goes. Nothing else in the app links out, and no child's screen leads to it: the
+  long press is a grown-up's (the stage 2 spec, "Teacher Approved and the policies"). The website's practice guide
+  pictures the credits (its grown-ups' corner, `site/src/assets/guide/<lang>/credits.jpg`): a change to them retakes
+  it with `tools/play-screenshots.sh guide credits` and reads the corner's words in `site/src/i18n/guide/<lang>.ts`. The one other button that leaves the app,
+  the microphone card's Settings, shows only once the phone will not ask again (`tuner/CLAUDE.md`,
+  "Asking for the microphone").
+- **A tune opened from a file** (a MusicXML file "opened with" the app, since stage 2) is read by
+  `data/musicxml/FileOpener` and waits in the `TuneInbox`; `MainScreen` then closes the credits and the
+  language list and shows the flute tab (`TabRoute.select`), whose shelf takes it (`flute/CLAUDE.md`).
 - **The phone's Back** is the way back the screen itself shows, wherever one is open: OK on the
   notes picker and the flute's speed panel, a tap on the open book on the shelf, Not now on the
-  flute's microphone card, Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
+  flute's microphone card and on the notes tab's Hold card (since 2026-11-28), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
   tempo wheel first. On the tuner the Fingers tab's flute opened, it goes back to the Fingers tab (since 2026-11-18,
   the user's ask; `MainScreen`'s `BackToTab`, composed before the tab so the guide takes Back first) until a tab is
   chosen on the bar or the rail. With
   nothing open it is the phone's and leaves the app. A new panel gets a `BackHandler` and a test
   with `BackKey` (androidTest): `DESIGN.md`, "The phone's Back".
 - `ValueWheel`'s content description stays on the `LazyColumn` node: the tests scroll it by it.
-- `ModeChoice` is shared by the tuner's modes and the notes tab's games: change it for both (the flute's level used
+- `ModeChoice` is shared by the tuner's two modes and the notes tab's three games (Hold since 2026-11-28): change it for both (the flute's level used
   it from 2026-11-16 until the levels went, 2026-11-17).
-  `FingeringDiagram` (the flute as the player sees it, its numbers in `FingeringGeometry`, since 2026-11-17) is
-  shared by the tuner, the flute's listening room and the Fingers tab, and `AdviceLine` is the flute's (it also takes
-  its "Play B4"; the tuner's one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
+  `FingeringDiagram` (the fingering chart, its numbers in `FingeringGeometry`: since 2026-11-25 the fifteen touch keys as the
+  child's teacher draws them on her sheet, a book's strip on a tube line from 2026-11-24, the whole flute from 2026-11-17) is
+  shared by the tuner, the flute's listening room, the Fingers tab and the notes tab's Hold (since 2026-11-28, with the
+  tuner's `quietKeys`, now beside it), and `AdviceLine` is the flute's (it also takes
+  its "Get ready: B4"; the tuner's one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
   `drawKeyRing`, `SharpFlatPicture`, and the key itself, `ChunkyKey`, with `TapKey`, `SharpFlatKey` and
   `KeyName`) and the staff's signs (`StaffSigns.kt`) are in `ui/common` since 2026-11-17, as the flute's keys and the
   Fingers tab's are the same keys. `ChunkyKey` draws and speaks; each key brings its own gesture in its modifier.
@@ -71,13 +92,43 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   where that is too little, so the rail's emoji sizes are the most and not what a 360 dp rail shows (about 19 of the
   20). Do not work a cell's height out from the bar's paddings again, or guess a line's height: a line is as tall as
   its font makes it, not its `lineHeight` (an emoji's is about 1.37 times its size, where the rail counted 1.2).
+  The open tab's fill (`FluteColors.chosen`, sky by day and light at night since 2026-12-01: yellow means now, the
+  user's "b light, a dark") and outline stand around its emoji only, a pill (`TabLook.pill`), the word under it (the
+  user's pick B of 2026-11-25, after "Metronom" ran into a whole-cell pill's rounded corners and a fix that drew it
+  smaller was turned down): do not put a word inside an outline again, or give a word less room to clear one. On the
+  user's phone (412 dp) the five Croatian words are one size (`TabBarTest`); where a cell is narrow for a word it still
+  gives way (English "Metronome" a tenth at 412, both long words at 360). Every tab lays its pill out, open or not, so opening one moves nothing (`TabBarTest`).
+  Every tab stands on the same lines (2026-11-28, after the user: "position of all tabs labels and images in bottom
+  toolbar are not placed same"): under the pill each cell keeps the line a word takes at its full size, measured
+  (`TAB_WORD_LINE`) and the same in all five, and stands its word on that line's baseline, so a word that gave way is
+  smaller on its neighbours' baseline and its picture stays where theirs are. Do not lay a cell out round its own word's
+  height again: it centred a shorter stack, the picture lower and the word higher (`assertTabsStandAlike`, in `TabBarTest`
+  and `SideRailTest`, compares the five cells; `assertTabFits` looks at one). `assertTabFits`
+  holds word, pill and emoji; `TabBarTest` hosts the bar at its own height, as the Scaffold does (a stretching host
+  hid the bug), and the JVM's fonts pass what the emulator does not, so a change to a tab's sizes is checked there.
 - **One order** (the user, 2026-11-18: "idea is to make all tabs and views with same structure or order of
   elements"). Upright, a tab reads from the top: its choice pills, the line of words saying what to do, the buttons,
   then the card with the content. The tuner: Which?/Tune, its one line, then its card with the window and the flute
   (since the calmer Tune view of 2026-11-18 it has no buttons of its own: the window is Hear and the line opens the
-  guide); the notes tab: Find/Hear, the feedback line, the hero row (flames, the note, Pick), the card with the staff. The one
+  guide); the notes tab: Find/Hear/Hold, the feedback line, the hero row (flames, the note, Pick; Hold's: the fingering and
+  Pick), the card with the staff or Hold's balloon. The one
   exception is the user's own: the flute's listening room keeps its line under the fingering (`flute/CLAUDE.md`). A
   new tab or view follows the order; sideways layouts keep their own.
+- **The one line speaks** (since 2026-12-02, the TalkBack walk-through; the user: "yes, start on the announcing lines and
+  talking tuner"; spec `2026-12-02-announcing-lines-design.md`). Every tab's one line goes through `AnnouncedLine`
+  (`ui/common`): the visible text is hidden from the screen reader and a layer over it says the words without the emoji
+  (`spokenWords`: "A little higher", not "up arrow") as a polite live region. A screen reader is told only of a change
+  to a line it already knows, never of a line that comes (Compose sends nothing for a new node; `AnnouncedLineEventsTest`
+  reads the events): so a line stays one call whose words change (the flute's was two branches until the final review,
+  and the ended run's line was never said), and a line whose coming is news is said on arrival (`sayOnArrival`: quiet
+  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), the shelf's and Hold's (the balloon
+  game starting). The tuner, the notes game and a reopened tab say nothing as they come. The tuner holds its whole line
+  a second (`rememberSteady`, `LINE_SAID_AFTER_MS`: its words and its "How to tune" button together), as its advice can
+  flip many times a second; the others change at once. The notes game says "Try again" again for a second miss
+  (`sayAgainFor`). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the flute's
+  `AdviceLine` and the shelf's `ShelfLine`. A new line goes through it, its hiding modifier last on its text (first,
+  the text's node took its outer box and a fit test failed); do not put a live region on a text of its own again.
+  What TalkBack does with all this is for a phone: the ear checklist in `2026-12-02-talkback-walkthrough.md`.
 - **A tab opens another only through `MainScreen`.** The Fingers tab's flute opens its note in the tuner
   (`onTuneNote`, since 2026-11-18): the Fingers tab gets a callback and knows no tuner, and `MainScreen` sets the
   tuner first and then shows it, and keeps the way back for the phone's Back (`TabRoute`, the open tab and its way

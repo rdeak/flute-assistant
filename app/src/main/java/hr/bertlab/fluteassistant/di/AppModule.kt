@@ -3,14 +3,19 @@
 
 package hr.bertlab.fluteassistant.di
 
+import android.content.Context
 import android.os.SystemClock
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import hr.bertlab.fluteassistant.audio.flute.AudioTrackFluteTonePlayer
+import hr.bertlab.fluteassistant.audio.flute.FluteSamples
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
+import hr.bertlab.fluteassistant.audio.AndroidOutputRoute
+import hr.bertlab.fluteassistant.audio.OutputRoute
 import hr.bertlab.fluteassistant.audio.metronome.AudioTrackMetronomePlayer
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
@@ -18,11 +23,19 @@ import hr.bertlab.fluteassistant.audio.tuner.AudioTrackReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
 import hr.bertlab.fluteassistant.core.MonotonicClock
+import hr.bertlab.fluteassistant.data.books.FileBookStore
 import hr.bertlab.fluteassistant.data.settings.SharedPreferencesSettingsStore
+import hr.bertlab.fluteassistant.domain.flute.BookStore
+import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.playback.BackgroundPlayback
 import hr.bertlab.fluteassistant.playback.ForegroundServiceBackgroundPlayback
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import java.io.File
 import javax.inject.Singleton
 
 /**
@@ -39,6 +52,9 @@ abstract class AppModule {
     abstract fun bindMetronomePlayer(impl: AudioTrackMetronomePlayer): MetronomePlayer
 
     @Binds
+    abstract fun bindOutputRoute(impl: AndroidOutputRoute): OutputRoute
+
+    @Binds
     abstract fun bindTunerEngine(impl: AudioRecordTunerEngine): TunerEngine
 
     @Binds
@@ -51,15 +67,44 @@ abstract class AppModule {
     abstract fun bindSettingsStore(impl: SharedPreferencesSettingsStore): SettingsStore
 
     @Binds
+    abstract fun bindBookStore(impl: FileBookStore): BookStore
+
+    @Binds
     abstract fun bindBackgroundPlayback(impl: ForegroundServiceBackgroundPlayback): BackgroundPlayback
 
     companion object {
+        /** Where the shelf's books are kept: `files/books`, which the backup rules take whole. */
+        @Provides
+        @BooksDir
+        fun provideBooksDir(@ApplicationContext context: Context): File = File(context.filesDir, "books")
+
+        @Provides
+        @IoDispatcher
+        fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+        /** One for the whole app, never cancelled: a save started there is finished whatever the screen does. */
+        @Provides
+        @Singleton
+        @ApplicationScope
+        fun provideApplicationScope(@IoDispatcher io: CoroutineDispatcher): CoroutineScope = CoroutineScope(SupervisorJob() + io)
+
         @Provides
         fun provideMonotonicClock(): MonotonicClock = MonotonicClock { SystemClock.elapsedRealtime() }
+
+        /** The flute's voice (`assets/flute`): one for the whole app, so each note is read once. */
+        @Provides
+        @Singleton
+        fun provideFluteSamples(@ApplicationContext context: Context): FluteSamples =
+            FluteSamples { name -> context.assets.open("${FluteSamples.FOLDER}/$name") }
 
         /** One for the whole app: both tabs that use the tempo and the beat share it. */
         @Provides
         @Singleton
         fun provideMetronomeSettings(store: SettingsStore): MetronomeSettings = MetronomeSettings(store)
+
+        /** What came in from outside and waits for the shelf: one for the whole app (since stage 2). */
+        @Provides
+        @Singleton
+        fun provideTuneInbox(): TuneInbox = TuneInbox()
     }
 }

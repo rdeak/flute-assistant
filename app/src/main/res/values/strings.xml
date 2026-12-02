@@ -26,13 +26,21 @@
     <!-- The day/night switch beside the flag: a moon or a sun, so this name is for a screen reader. -->
     <string name="theme_dark">Dark theme</string>
 
-    <!-- Credits: a long press on the app icon opens them. The address stays plain text, never a link. -->
+    <!-- Credits: a long press on the app icon opens them. Since 2026-11-28 a tap on the address opens the website's
+         home page, in the app's language, in the phone's browser. -->
     <string name="credits_open">Show credits</string>
     <string name="credits_version">Version %1$s</string>
     <string name="credits_website_url" translatable="false">flute-assistant.bertlab.hr</string>
+    <string name="credits_website_link">https://flute-assistant.bertlab.hr/</string>
     <string name="credits_copyright">Copyright © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
+    <string name="credits_flute_sound">The flute\'s sound is the flute of MuseScore General, a soundfont by Frank Wen, Michael Cowgill and S. Christian Collins, used under the MIT License.</string>
     <string name="credits_done">OK</string>
+    <!-- The credits' one button (since stage 2): it opens the website's tune library in the phone's browser -->
+    <string name="credits_library">Tune library</string>
+    <string name="credits_library_url">https://flute-assistant.bertlab.hr/tunes/</string>
+    <!-- The credits' second button (after stage 2's last gate): Android's own file picker, for a MusicXML file on the phone -->
+    <string name="credits_open_file">Open a tune file</string>
 
     <!-- The tempo ring's five speeds, slowest first, each with an animal emoji (ui/metronome/MetronomeUiState.kt) -->
     <string name="band_snail">Snail</string>
@@ -118,12 +126,13 @@
     <string name="advice_faster_air">💨 Faster air</string>
     <string name="advice_gentler_air">🍃 Gentler air</string>
     <string name="advice_check_fingers">👀 Check your fingers</string>
-    <string name="advice_play_again">🔁 Stop, then play it again</string>
     <!-- The hourglass is the note's own mark when it was let go too early (2026-11-14): the line and the mark are one sign.
          The note is already marked and the run has moved on, so the line is for the next notes: no "until the star". -->
     <string name="advice_hold_longer">⏳ Too short, hold longer</string>
     <string name="advice_too_long">✋ Too long, let go sooner</string>
     <string name="advice_join">✂️ Join them, no tongue</string>
+    <string name="advice_wait_for_tick">⬅️ Wait for the tick</string>
+    <string name="advice_sooner">➡️ A little sooner</string>
     <string name="advice_out_of_air">😮‍💨 Maybe out of air? Big breath first</string>
     <string name="mic_permission_title">Can I listen?</string>
     <string name="mic_permission_body">I only listen. Nothing is saved.</string>
@@ -141,7 +150,15 @@
     <!-- The two games, as the pills on top of the notes tab (the emoji is in the word) -->
     <string name="find_note">🔎 Find</string>
     <string name="hear_game">👂 Hear</string>
-    <!-- Accessibility name of the pair of pills -->
+    <string name="hold_game">🎈 Hold</string>
+    <!-- Hold's line (2026-11-28): waiting, while she holds (never 💨, the sign for faster air), between two balloons. -->
+    <string name="hold_play">🎈 Play and hold</string>
+    <string name="hold_steady">🍃 Soft and steady</string>
+    <string name="hold_breathe">😮‍💨 Breathe in</string>
+    <!-- What a screen reader hears of the balloon, and of a key in Pick whose note filled a balloon, a full bar, and popped it. -->
+    <string name="hold_balloon">Balloon for %1$s</string>
+    <string name="note_flown">%1$s, balloon popped</string>
+    <!-- Accessibility name of the game pills -->
     <string name="notes_game">Game</string>
     <!-- The speaker bubble that plays the phrase again; accessibility name only -->
     <string name="hear_again">Hear it again</string>
@@ -185,6 +202,8 @@
          Croatian "Poslušaj me" (since 2026-11-04; it said "Your turn") -->
     <string name="flute_your_turn">Listen to me</string>
     <string name="flute_erase">Erase the last note</string>
+    <string name="flute_erase_chosen">Erase the chosen note</string>
+    <string name="flute_step_change">Change this note</string>
     <string name="flute_keys">Flute keys</string>
     <!-- The yellow animal knob at the staff's top left (its content description; the argument is the speed's animal, e.g. "Rabbit"): a tap opens the metronome's ring in place -->
     <string name="flute_speed_knob">Speed: %1$s, tap to change</string>
@@ -220,6 +239,21 @@
     <string name="flute_breath_here">Breathe here</string>
     <!-- Accessibility name of the time signature after the clef on the staff, e.g. "Time signature 4/4" -->
     <string name="flute_time_signature">Time signature %1$d/%2$d</string>
+    <!-- The line over the shelf after a MusicXML file was opened with the app (since stage 2): a tune waits for a book, or why the file is not taken -->
+    <string name="flute_file_waiting">🎵 Tap a book for the new tune</string>
+    <string name="flute_file_not_a_tune">🙈 The app can\'t read this file</string>
+    <string name="flute_file_not_written">🙈 The app can\'t write this tune yet</string>
+    <string name="flute_file_off_the_flute">🙈 This tune has notes the flute doesn\'t have</string>
+    <string name="flute_file_too_long">🙈 This tune is too long</string>
+    <!-- Accessibility name of the key signature between the clef and the time signature (a tune from a file), e.g. "Key signature: 2 sharps" -->
+    <plurals name="flute_key_sharps">
+        <item quantity="one">Key signature: %1$d sharp</item>
+        <item quantity="other">Key signature: %1$d sharps</item>
+    </plurals>
+    <plurals name="flute_key_flats">
+        <item quantity="one">Key signature: %1$d flat</item>
+        <item quantity="other">Key signature: %1$d flats</item>
+    </plurals>
     <!-- Accessibility name of the tune on the staff; the argument is how many notes it holds -->
     <plurals name="flute_tune_line">
         <item quantity="one">Your tune, %1$d note</item>
@@ -231,6 +265,20 @@
         <item quantity="other">%1$s, %2$d beats</item>
     </plurals>
     <string name="flute_note_half_beat">%1$s, half a beat</string>
+    <string name="flute_note_quarter_beat">%1$s, a quarter of a beat</string>
+    <string name="flute_note_three_quarters_beat">%1$s, three quarters of a beat</string>
+    <plurals name="flute_note_beats_and_quarter">
+        <item quantity="one">%1$s, %2$d and a quarter beats</item>
+        <item quantity="other">%1$s, %2$d and a quarter beats</item>
+    </plurals>
+    <plurals name="flute_note_beats_and_half">
+        <item quantity="one">%1$s, %2$d and a half beats</item>
+        <item quantity="other">%1$s, %2$d and a half beats</item>
+    </plurals>
+    <plurals name="flute_note_beats_and_three_quarters">
+        <item quantity="one">%1$s, %2$d and three quarter beats</item>
+        <item quantity="other">%1$s, %2$d and three quarter beats</item>
+    </plurals>
     <!-- "Your turn": appended to a note's accessibility name on the flute staff while the flute listens or after it did -->
     <string name="flute_mark_first_try">got it</string>
     <string name="flute_mark_retry">got it after a retry</string>
@@ -240,16 +288,21 @@
     <string name="flute_mark_short">let go too early</string>
     <string name="flute_mark_long">held too long</string>
     <string name="flute_mark_tongued">tongued, not joined</string>
+    <string name="flute_mark_early">too early</string>
+    <string name="flute_mark_late">too late</string>
+    <string name="flute_mark_other">another note</string>
+    <string name="flute_mark_nothing">not heard</string>
     <string name="flute_note_joined">%1$s, joined to the note before</string>
     <!-- The wrong note heard for the step; the argument is its name, e.g. "A4" -->
     <string name="flute_mark_heard">heard %1$s</string>
-    <string name="flute_listen_here">play this one</string>
-    <!-- The line under the staff when "Listen to me" starts, until the first note is judged; the argument is the note waited on, e.g. "B4". The flute shows what the child does. -->
-    <string name="flute_play_prompt">🪈 Play %1$s</string>
-    <!-- The line when a finished "Listen to me" was played at another speed than the knob's; the first argument is the
-         animal of the child's speed, the second the knob's, e.g. "🐢 Slower than the 🐇". No past tense: in Croatian it would need the child's gender. -->
-    <string name="flute_speed_slower">%1$s Slower than the %2$s</string>
-    <string name="flute_speed_faster">%1$s Faster than the %2$s</string>
+    <!-- The line under the staff through "Listen to me"'s count-in, before the first note: it says to get ready, never to play (since 2026-11-28). The argument is the tune's first note, e.g. "B4". The flute shows what the child does. -->
+    <string name="flute_ready_prompt">🪈 Get ready: %1$s</string>
+    <!-- The ended run on the beat's one line (since 2026-11-27): what went wrong often. -->
+    <string name="flute_often_late">➡️ Often late. Try a slower speed</string>
+    <string name="flute_often_early">⬅️ Often early. Wait for the tick</string>
+    <string name="flute_often_missed">🐢 Try a slower speed</string>
+    <!-- The speed panel's bell, for a screen reader: Listen to me's tick on or off. -->
+    <string name="flute_tick">Tick while you play</string>
     <!-- Octave naming for noteLabel(): false = scientific pitch notation (C4 is middle C), true = the
          Helmholtz-style names Croatian music schools use (c1 is middle C, c2 above it). -->
     <bool name="note_octaves_helmholtz">false</bool>

@@ -94,7 +94,9 @@ internal fun AppLanguageSwitch(
  * The top bar: the app icon, the open tab's name and, at the end, the day/night switch (a moon
  * by day, a sun by night, [dark] and [onDarkChange]) and then the in-app language switch. The
  * credits and the language list are open or shut as [panels] says: the caller that also shows the
- * rail hands both the same one, so a turn to the rail leaves them as they were.
+ * rail hands both the same one, so a turn to the rail leaves them as they were. The credits' Tune library button hands
+ * its address to [onLibrary] (since stage 2), and its Open a tune file
+ * button calls [onOpenFile].
  */
 @Composable
 internal fun TitleBar(
@@ -102,6 +104,8 @@ internal fun TitleBar(
     dark: Boolean,
     onDarkChange: (Boolean) -> Unit,
     panels: BarPanels = rememberBarPanels(),
+    onLibrary: (url: String) -> Unit = {},
+    onOpenFile: () -> Unit = {},
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -112,7 +116,7 @@ internal fun TitleBar(
             .height(72.dp)
             .padding(horizontal = 20.dp),
     ) {
-        CreditsLogo(isOpen = panels.creditsOpen, onOpenChange = { panels.creditsOpen = it }, modifier = Modifier.size(48.dp))
+        CreditsLogo(isOpen = panels.creditsOpen, onOpenChange = { panels.creditsOpen = it }, onLibrary = onLibrary, onOpenFile = onOpenFile, modifier = Modifier.size(48.dp))
         Spacer(Modifier.width(10.dp))
         Text(
             text = stringResource(tab.labelRes),

@@ -109,6 +109,7 @@ fun LanguageSwitch(
  */
 private val FlagSize = 24.dp
 
+/** The chosen flag's ring stays [Sun]: a ring with no fill or outline (spec `2026-12-01-tick-tints-chosen-design.md`). */
 @Composable
 internal fun FlagChoice(language: AppLanguage, selected: Boolean, onClick: () -> Unit) {
     val colors = FluteTheme.colors

@@ -12,8 +12,6 @@ package hr.bertlab.fluteassistant.domain.listen
  */
 enum class TunerAdvice {
     NONE, COME_CLOSER, CLEAR_NOTE, ROLL_OUT, ROLL_IN, FASTER_AIR, GENTLER_AIR, CHECK_FINGERS,
-    /** The flute's only: a written repeat held on instead of started again. */
-    PLAY_AGAIN,
     /** The flute's only: a note stopped before it was long enough, to be played again (since 2026-11-11). */
     HOLD_LONGER,
     /** The flute's only: a note faded away before it was long enough, a guess that the air ran out. */
@@ -29,6 +27,10 @@ enum class TunerAdvice {
     TOO_LONG,
     /** The flute's only: a note written joined to the one before, started with the tongue (since 2026-11-16). */
     JOIN,
+    /** The flute's only: the right note begun before its time on the beat (since 2026-11-27): wait for the tick. */
+    WAIT_FOR_TICK,
+    /** The flute's only: the right note begun after its time on the beat (since 2026-11-27): a little sooner. */
+    SOONER,
     /** The tuner's only: the tuning note chosen and played flat, so the head joint goes in a little. */
     HEAD_JOINT_IN,
     /** The tuner's only: the tuning note chosen and played sharp, so the head joint comes out a little. */

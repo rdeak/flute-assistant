@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Flute Assistant: a single-module Android app (metronome, chromatic tuner, a note reading
-game, a digital flute and a fingering chart) for primary-school children learning the flute. Package and applicationId are `hr.bertlab.fluteassistant`; the
+game with a long-note game, Hold, beside it, a digital flute and a fingering chart) for primary-school children learning the flute. Package and applicationId are `hr.bertlab.fluteassistant`; the
 project folder keeps the old name FluteTempo. Shipped languages: English (default resources) and
 Croatian (`values-hr`).
 
@@ -28,9 +28,8 @@ Kotlin, Java, Python or shell source file starts with the two-line header (after
 
 Section 7 is why the header is there: the terms, or a pointer to them, must be in the source files.
 The source address is written in `NOTICE` only: the app does not show it (the user dropped it on
-2026-11-05, users do not need it). Since 2026-11-11 the credits show neither the licence nor the
-privacy policy, only the website's address (`credits_website_url`), whose footer leads to the
-policy. The policy's address is the Play Console field, which only changes after a review.
+2026-11-05, users do not need it); what the credits show is in `ui/CLAUDE.md`. The privacy policy's
+address is the Play Console field, which only changes after a review.
 
 ## Commands
 
@@ -70,12 +69,7 @@ signing, Play upload, store graphics and screenshots) is in the `release` skill
 
 ## Website
 
-`site/` is the app's website, flute-assistant.bertlab.hr (Astro, English and Croatian, a landing page
-and the privacy policy), built and published to GitHub Pages by `.github/workflows/site.yml`. It
-reads the privacy policy (`docs/release/privacy-policy*.md`) and the Play screenshots
-(`docs/release/play-listing/`) where they are. `site/README.md` holds the commands, how to add a
-language, what must not break (the old `/release/privacy-policy.html` address that older app
-versions and the Play Console link to) and how it went live. Check a change with `cd site && npm run build`.
+`site/` is the app's website, flute-assistant.bertlab.hr; what to know before changing it is in `site/CLAUDE.md`.
 
 ## Build wiring
 
@@ -89,12 +83,17 @@ Three layers, each a top-level package under `hr.bertlab.fluteassistant` (since 
 rules moved out of the ViewModels):
 
 - `domain/` holds the rules as plain Kotlin with no Android import, a package per feature.
-  `settings/SettingsStore` is the one storage interface, and `settings/MetronomeSettings` the one
+  `settings/SettingsStore` is the one storage interface for settings (and `flute/BookStore` the books', since
+  2026-11-26), and `settings/MetronomeSettings` the one
   owner of the metronome's tempo and beat, which the metronome tab and the flute both read and change
   there and nowhere else. A rule goes here and is tested here, on the JVM, with no dispatcher.
-- `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use: the
-  engines and players, the SharedPreferences store, the foreground service. `di/AppModule` binds
-  them; the logger and the session recorder differ by build type (`SessionModule`).
+  Since 2026-11-26 the flute's tune is a score, MusicXML's structure, with packages by ability: `domain/score` (the
+  score, its line of what sounds and `Duration`), `domain/engrave` (the book's rules), `domain/perform` (Play's
+  timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook).
+- `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
+  a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
+  `domain/flute/OpenedFile` and waiting in the `TuneInbox` for the flute's shelf; spec
+  `docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`; `data/books` the books on the phone); the logger and the session recorder differ by build type (`SessionModule`).
 - `ui/` shows it: one ViewModel per tab, which gives the rules the clock, the sound, the storage
   and the log and holds no rule of its own, and stateless `*Content` composables that take the
   state and the callbacks.
@@ -129,28 +128,31 @@ tab's CLAUDE.md; these rules hold on all of them:
 - Two numbers are meant to be there, keep them: the metronome's tempo figure (also in the flute's
   speed panel) and the time signature's figures on the flute's staff, the one number the user asked
   for on a main screen. The notes game's summary and Your turn show no number, and Your turn has no
-  summary, but for one line about speed when a finished run was played at another animal's speed than
-  the knob's ("🐢 Slower than the 🐇", 2026-11-14, `ui/flute/CLAUDE.md`).
+  summary, but for the ended run's one line when a third of its notes were missed, late or early ("🐢 Try a
+  slower speed", "➡️ Often late. Try a slower speed", "⬅️ Often early. Wait for the tick"; since 2026-11-27,
+  when the beat began to lead Your turn, `ui/flute/CLAUDE.md`; it took the place of the line about speed,
+  "🐢 Slower than the 🐇", of 2026-11-14).
 - The user rejected a wider layout (−/+ beside the ring, a ten-button signature scroller, flags in
   the content area) as too packed: keep the screens this sparse. The one agreed exception is the
   sideways layout (a phone on its side, 2026-11-05; spec
   `docs/superpowers/specs/2026-11-05-landscape-design.md`, `ui/DESIGN.md`): its width goes to size and
   air, not to more things, and the turned-down list below holds there too. A tablet's room goes the
   same way (2026-11-06, `ui/DESIGN.md`, "Tablets"): the tab grows, and nothing is added.
-- Added at the user's request, each told in full, with what must not change, in the file named: a day/night
-  switch in the top bar before the flag, a moon or a sun with no words, part of the frame like the flag and not a
-  control on a tab (2026-11-07, `ui/DESIGN.md`); the tuner's four picture cards on tuning the flute, opened from its
-  one line of words, with no 🔧 How? or 🔊 Hear button (2026-11-14, calmer since 2026-11-18, `ui/tuner/CLAUDE.md`);
-  on the flute (`ui/flute/CLAUDE.md`) the ⌒ join key (2026-11-16, "Legato"), the ♯♭ key (2026-11-17, "Sharps and
-  flats") and c¹ to c⁴ as four octave pills over seven letter keys named for the chosen octave (2026-11-18,
-  "Octaves"): a key writes exactly the note on it and only a pill changes the octave; do not hide the octave figure,
-  work the octave out for the child (the nearest note and ⬇ ⬆) or move the notes over rows (a high-notes key): both
-  were withdrawn after a child and an adult could not find the octave; and the fifth tab, Fingers 🖐️, last in the
-  row, nothing else on it, whose flutes open their note in the tuner's Tune mode (2026-11-17, a teacher's ask,
-  `ui/fingers/CLAUDE.md`).
+- Added at the user's request, each told in full, with what must not change, in its file: the day/night switch
+  (`ui/DESIGN.md`), the tuner's picture cards (`ui/tuner/CLAUDE.md`), the flute's ⌒ and ♯♭ keys, its octave pills
+  and choosing a step to change (`ui/flute/CLAUDE.md`: never hide the octave figure, work the octave out for the
+  child or move the notes over rows; both were withdrawn), the bell in the flute's speed panel that turns Listen to me's
+  tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), the stepping stones of
+  Listen to me's count-in (2026-11-28, `ui/flute/CLAUDE.md`: a stone a tick before the tune, a breath's face on the last
+  one, no number, and nothing that says "play" before beat one), the
+  Fingers tab (`ui/fingers/CLAUDE.md`), and Hold, the notes tab's third game (2026-11-28, `ui/notes/CLAUDE.md`: a
+  balloon that grows while the child holds one note on her flute for a full bar at 60 and then pops, her own idea at
+  her first test; it listens, only while its balloon is on screen; a dropped balloon never pops, and loudness is never
+  judged).
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
-  press on the logo), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
+  press on the logo; since stage 2 they hold the app's ways to the web, a button to the website's tunes page and, since
+  2026-11-28, the address as a link, `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
   the speed knob and the metronome stage it opens in place, and note lengths as a control (lengths
   come only from how long a key is held; the user drew this on 2026-10-24). On 2026-11-17, after a parent
   found the tab packed and could not tell the two levels apart, the user took out Listen to me's levels
@@ -176,7 +178,8 @@ Each subsystem's events are listed beside its code: `ui/tuner/CLAUDE.md` (`FA.Tu
 `audio/metronome/CLAUDE.md` (`FA.Metronome`, `FA.Playback`), `ui/flute/DESIGN.md` (`FA.Flute`),
 `ui/notes/DESIGN.md` (`FA.Notes`) and `ui/fingers/CLAUDE.md` (`FA.Fingers`). A debug build also
 keeps every "Your turn" run on the phone (the audio, a per-frame table and the run's log lines
-aligned to it) for replay on the laptop: the `sessions` skill.
+aligned to it), and since 2026-11-28 every Hold round in a `-hold` folder of its own, twenty of each kind, for replay on
+the laptop: the `sessions` skill.
 
 ```sh
 adb logcat -s FA.Tuner FA.Metronome FA.Playback FA.Flute FA.Notes FA.Fingers   # everything structured, debug build
@@ -187,8 +190,9 @@ adb logcat -v time -s FA.Tuner | grep tuner.summary     # one line a second: did
 ## Testing conventions
 
 A rule is tested where it lives, in `domain`, as a plain JVM test with no dispatcher and no fake
-(`TuneWriterTest`, `ListenRunTest`, `NotesRoundTest`). Other unit tests use hand-written fakes from
-`app/src/test/.../fakes/Fakes.kt`; there is no mocking library. ViewModel tests cover the wiring (the
+(`ScoreWriterTest`, `EngraverTest`, `BeatRunTest`, `NotesRoundTest`). Other unit tests use hand-written fakes from
+`app/src/test/.../fakes/Fakes.kt` (`FakeLogger` from `app/src/androidTest/.../fakes`, where the emulator's tests see it
+too); there is no mocking library. ViewModel tests cover the wiring (the
 sound, the waits, the saving, the log lines): they run under `StandardTestDispatcher` with
 `Dispatchers.setMain` and drive time with `advanceTimeBy` / `advanceUntilIdle`. The screen tests (`app/src/androidTest`,
 run on the JVM and on the emulator, "Commands") cover the `*Content` composables, the

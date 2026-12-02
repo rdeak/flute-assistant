@@ -3,8 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui
 
-import hr.bertlab.fluteassistant.domain.fingers.FingerPick
-import hr.bertlab.fluteassistant.ui.fingers.FingersContent
 import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -29,18 +27,20 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.fingers.FingerPick
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.rest
+import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
-import hr.bertlab.fluteassistant.ui.tuner.GuideCard
-import hr.bertlab.fluteassistant.ui.tuner.TunerActions
-import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.TabletHost
 import hr.bertlab.fluteassistant.ui.common.TabletSize
+import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.fingers.FingersContent
 import hr.bertlab.fluteassistant.ui.flute.FluteActions
 import hr.bertlab.fluteassistant.ui.flute.FluteContent
 import hr.bertlab.fluteassistant.ui.flute.FluteUiState
@@ -49,6 +49,8 @@ import hr.bertlab.fluteassistant.ui.metronome.MetronomeContent
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.notes.NotesActions
 import hr.bertlab.fluteassistant.ui.notes.NotesContent
+import hr.bertlab.fluteassistant.ui.tuner.GuideCard
+import hr.bertlab.fluteassistant.ui.tuner.TunerActions
 import hr.bertlab.fluteassistant.ui.tuner.TunerContent
 import hr.bertlab.fluteassistant.ui.tuner.TunerUiState
 import hr.bertlab.fluteassistant.ui.tuner.listening
@@ -74,7 +76,7 @@ class TabletFitTest {
     private var textScale by mutableStateOf(1f)
     private var locale by mutableStateOf(Locale.ENGLISH)
 
-    private val tune = listOf(60, 60, 67, 67, 69, 69, 67).map { TuneNote(it, NoteLength.QUARTER) }
+    private val tune = listOf(60, 60, 67, 67, 69, 69, 67).map { note(it, HoldLength.QUARTER) }
 
     /**
      * Shows [screen], [opens] what it needs open once, and holds it to every size, text scale and
@@ -172,22 +174,22 @@ class TabletFitTest {
     private val asking = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60)
 
     @Test
-    fun flute_writing_fits() = assertFitsEverywhere { Flute(FluteUiState(tune = tune)) }
+    fun flute_writing_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune))) }
 
     @Test
-    fun a_running_tune_fits() = assertFitsEverywhere { Flute(FluteUiState(tune = tune, playing = Playing(0))) }
+    fun a_running_tune_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune), playing = Playing(0))) }
 
     @Test
     fun the_speed_panel_fits() = assertFitsEverywhere(
         opens = { compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick() },
         stays = R.string.fewer_beats,
-    ) { Flute(FluteUiState(tune = tune)) }
+    ) { Flute(FluteUiState(score = score(tune))) }
 
     @Test
     fun the_shelf_fits() = assertFitsEverywhere(
         opens = { compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick() },
         stays = R.string.book_cookie,
-    ) { Flute(FluteUiState(tune = tune)) }
+    ) { Flute(FluteUiState(score = score(tune))) }
 
     @Test
     fun the_metronome_at_rest_fits() = assertFitsEverywhere { Metronome(MetronomeUiState()) }

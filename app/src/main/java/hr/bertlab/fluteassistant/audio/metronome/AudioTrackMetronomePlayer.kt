@@ -18,7 +18,9 @@ import android.os.Process
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import hr.bertlab.fluteassistant.audio.LowLatencyStream
+import hr.bertlab.fluteassistant.audio.NANOS_PER_SECOND
 import hr.bertlab.fluteassistant.audio.mediaPlaybackAttributes
+import hr.bertlab.fluteassistant.audio.nanosAt
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
@@ -109,9 +111,16 @@ class AudioTrackMetronomePlayer @Inject constructor(
     }
 
     @Synchronized
-    override fun start(config: MetronomeConfig): Long {
+    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean, sounding: Int): Long {
+        thread?.let { running ->
+            // The tab's start while the tab ticks applies the settings; anything else ends that session first.
+            if (owner == MetronomePlayer.Owner.METRONOME && running.owner == MetronomePlayer.Owner.METRONOME) {
+                update(config)
+                return running.sessionId
+            }
+            stop()
+        }
         update(config)
-        thread?.let { return it.sessionId }
 
         if (!requestAudioFocus()) {
             logger.w(LogTags.METRONOME, "metronome.error", "reason" to "focus_refused")
@@ -122,10 +131,11 @@ class AudioTrackMetronomePlayer @Inject constructor(
         val session = ++sessionCounter
         logger.i(
             LogTags.METRONOME, "metronome.start",
-            "session" to session, "bpm" to config.bpm, "signature" to config.timeSignature,
+            "session" to session, "bpm" to config.bpm, "signature" to config.timeSignature, "owner" to owner, "audible" to audible,
+            "sounding" to sounding.takeIf { it != Int.MAX_VALUE },
         )
-        thread = RenderThread(session).also { it.start() }
-        _playback.value = PlaybackState(session, config)
+        thread = RenderThread(session, owner, audible, sounding).also { it.start() }
+        _playback.value = PlaybackState(session, config, owner)
         return session
     }
 
@@ -198,7 +208,12 @@ class AudioTrackMetronomePlayer @Inject constructor(
         noisyReceiverRegistered = true
     }
 
-    private inner class RenderThread(val sessionId: Long) : Thread("MetronomeAudio-$sessionId") {
+    private inner class RenderThread(
+        val sessionId: Long,
+        val owner: MetronomePlayer.Owner,
+        private val audible: Boolean,
+        private val sounding: Int,
+    ) : Thread("MetronomeAudio-$sessionId") {
 
         @Volatile
         var running = true
@@ -219,9 +234,10 @@ class AudioTrackMetronomePlayer @Inject constructor(
                     LogTags.METRONOME, "metronome.track_open",
                     "session" to sessionId, "rate" to stream.sampleRate,
                     "blockFrames" to stream.blockFrames, "bufferFrames" to stream.bufferFrames,
+                    "capacityFrames" to stream.capacityFrames,
                 )
 
-                val renderer = MetronomeRenderer(stream.sampleRate) // synthesises its clicks now, not on the first beat
+                val renderer = MetronomeRenderer(stream.sampleRate, audible, sounding) // synthesises its clicks now, not on the first beat
                 val timestamp = AudioTimestamp()
 
                 track.play()
@@ -230,7 +246,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
                     block = FloatArray(stream.blockFrames),
                     config = { config.get() },
                     write = { block, offset, count ->
-                        track.write(block, offset, count, AudioTrack.WRITE_BLOCKING).also { if (it in 0 until count) shortWrites++ }
+                        stream.write(block, offset, count).also { if (it in 0 until count) shortWrites++ }
                     },
                     onClicks = { publish(it, stream, timestamp) },
                 )
@@ -244,6 +260,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
                     logger.d(
                         LogTags.METRONOME, "metronome.track_closed",
                         "session" to sessionId, "underruns" to it.track.underrunCount, "shortWrites" to shortWrites,
+                        "bufferFrames" to it.bufferFrames,
                     )
                     it.close()
                 }
@@ -259,7 +276,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
             for (event in events) {
                 val audibleAt = if (hasTimestamp) {
                     // Map the event's frame onto the wall clock using the last known DAC position.
-                    ts.nanoTime + (event.frame - ts.framePosition) * NANOS_PER_SECOND / sampleRate
+                    ts.nanosAt(event.frame, sampleRate)
                 } else {
                     // Before the first timestamp is available: head position plus a rough
                     // output-latency allowance (half the track buffer).
@@ -271,7 +288,4 @@ class AudioTrackMetronomePlayer @Inject constructor(
         }
     }
 
-    private companion object {
-        const val NANOS_PER_SECOND = 1_000_000_000L
-    }
 }

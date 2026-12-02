@@ -35,13 +35,25 @@ notes persist through `SettingsStore.savePracticeNotes` (`practice_notes`, a str
 a found note can be switched off (`toggleSound`, `SettingsStore.saveNoteSound`, a switch row
 under the picker's rows); `resetRound()` (also what Again on the summary calls) throws the round away and is
 called by the tab bar when the tab is left, and `stopSound()` when the screen is disposed (it means "the screen went away" now, see Hear), so
-the tuner's microphone does not hear the tone. A `Random` is passed through an internal
+the tuner's microphone does not hear the tone. Since 2026-12-01 a note is played as the flute tab plays a key
+(`ReferenceTonePlayer` on a stream, `ui/tuner/CLAUDE.md`; the flute's steady note, as the tuner's: 0.9 s reaches into the
+flute's own waver, and a note to tell by ear should hold its pitch): it lets itself go when its length is over and its room rings
+on for a second and more, under the next note too, so nothing is stopped at a note's or a phrase's own end, and
+`tonePlayer.stop()` is a hush, a tenth of a second's fade of the note and the rooms, only where silence is wanted:
+a fresh round (a game switch, which is how Hold's balloon comes up with its microphone, a note switched in the picker,
+a reset), the sound switched off, the screen gone (`NotesViewModel.silence`). A fresh round and the sound switch hush
+only behind `tonePending` (a note this game started and has not silenced), so they never hush the tuner's note on the
+shared player; the screen going (`stopSound`) hushes whatever sounds, which then can only be this game's. A `Random` is passed through an internal
 secondary constructor for deterministic tests. `NoteStaff` draws the staff on a Canvas
 (it takes all the height left in the stage and sizes the places from it; it shows the staff
 and its two neighbouring spaces, d1 to g2, plus the ledger-line places c1, a2, h2, c3 only as
 far as a chosen note needs them, `StaffNotes.visiblePositions`, their ledger lines dashed; every
-place a full-width band, the spaces tinted, the lines thick; a small, faint hand-built clef whose
-curl sits on the G line; one note column in the middle of the width, clear of a right-handed
+place a full-width band, the spaces tinted, the lines thick; a faint clef whose curl sits on the G
+line (since 2026-11-24 the music font's, `ui/common/MusicSymbols`, as tall as the hand-built one it replaced and drawn at
+0.3 as it is solid, and smaller only on a staff so tall for its width that it would reach the four-note phrase's
+second slot, and drawn as its outline path since Android 7 to 8.1 drop a glyph that tall from their glyph cache; each found or placed note is the font's filled head in its letter's colour with an ink edge, about the
+drawn oval's size, the user's pick B; spec `2026-11-24-notes-staff-music-symbols-design.md`, sizes in `NoteStaffSymbols`;
+the see-through note under a finger stays a drawn dashed oval of the head's size); one note column in the middle of the width, clear of a right-handed
 finger sliding on the right, after the user rejected a two-column split; Hear's phrase columns
 are another thing, answered one after the other). The child answers by touch and slide: a finger down shows a see-through note
 on the nearest place and turns its band yellow (`placing`, hoisted to `NotesContent` for the
@@ -100,13 +112,14 @@ new mode and for the note game to be gamified more, and from three drawn places 
 of the tab, the tuner's own pattern. The mockups are `.superpowers/brainstorm/11082-1794036686/content/notes-modes-v2.html`
 (local only, drawn at true size from `NoteStaff`'s formula).
 
-- `NotesGame` (`domain/notes/`) is FIND or HEAR, stored by name (`notes_game`; never rename an entry; an unknown name
-  reads as Find, the default). The pills are `ui/common/ModeChoice`, lifted from the tuner's `TunerModeChoice` so both
-  tabs share one: 64 dp tall, 12 apart, 5 under, the chosen one yellow (`Sun`), a "Game" group for a screen reader. The
+- `NotesGame` (`domain/notes/`) is FIND, HEAR or, since 2026-11-28, HOLD ("Hold", below), stored by name (`notes_game`;
+  never rename an entry; an unknown name reads as Find, the default; Hold is stored only once the microphone is allowed). The pills are `ui/common/ModeChoice`, lifted from the tuner's `TunerModeChoice` so both
+  tabs share one: 64 dp tall, 12 apart, 5 under, the chosen one in `FluteColors.chosen` (`Sun` until 2026-12-01), a "Game" group for a screen reader. The
   emoji is inside the word (`find_note`, `hear_game`), so `emojiOf` gives "" and the pill draws the word alone. The word
   shrinks to fit at large text (`autoSize`, floor 12 dp) rather than end in an ellipsis: "👂 Slušaj" was cut short at
   twice the text on a 360 dp phone (fixed in the fix wave of 2026-11-07, for the tuner's pills as well);
-  `the_game_pills_keep_their_words_whole_at_twice_the_text` (and `_in_croatian`) pin it at 360 and 411 dp wide.
+  `the_game_pills_keep_their_words_whole_at_twice_the_text` (and `_in_croatian`) pin it at 360 and 411 dp wide, with the
+  third pill, "🎈 Hold" / "🎈 Drži", since 2026-11-28 (99 dp each on a 360 dp phone).
 - **The pills stay on all three screens** (asking, choosing notes, the summary), as the tuner's do, so the frame never
   rearranges and a child can pick the other game straight from the summary. That is why the picker's title and the
   summary's headline sit in the 76 dp hero row. Do not move them off the other two screens to win back height.
@@ -231,10 +244,10 @@ given notes do not count.
   `phraseId` counts on across rounds and games, so a fresh round's phrase is always new. Pinned by
   `a_phrase_is_asked_for_only_while_the_staff_is_on_screen` (`NotesScreenTest`) and
   `a_turn_does_not_ask_for_the_phrase_again` (`NotesSidewaysTest`).
-- **`stopSound()` now means "the screen went away"** (ruled 2026-11-07). It cancels the playback and releases the player.
+- **`stopSound()` now means "the screen went away"** (ruled 2026-11-07). It cancels the playback and silences the player (a hush since 2026-12-01).
   If a playback was cut, it then either advances a phrase just answered (the playback was its feedback, so otherwise a
   disposed screen would leave `solved` stuck for good) or, for a phrase only being heard, forgets `heardId` so it
-  plays again on return. Every other site calls the private `releasePlayer()`. Guarded by the playback being active,
+  plays again on return. Every other site that wants silence calls the private `silence()` (through `cutSound()`, or the sound switch). Guarded by the playback being active,
   so Find never advances twice.
   `toggleSound` does not cut a playing phrase, as the phrase sounds with Sound off. `hearAgain()` plays the phrase on
   screen from the start; a tap on the bubble mid-playback restarts it.
@@ -248,6 +261,72 @@ given notes do not count.
   `notes.phrase` and `notes.round` lines of a run ("Logging").
 - For a screen reader the staff in Hear is "Staff, press where the next note goes and let go"
   (`staff_description_hear`); the places stay "Staff position N", never the note.
+
+## Hold
+
+Since 2026-11-28; spec `docs/superpowers/specs/2026-11-27-notes-hold-balloon-design.md` (the user's picks, what was turned
+down and why, the findings from the recorded sessions; its last section, "What the build ruled", lists every call made
+while building), plan `docs/superpowers/plans/2026-11-28-notes-hold-balloon.md`. The user asked for a game that makes "playing
+full bar single note" playful; a balloon in the note's colour grows while the child holds one note on her real flute and
+pops when full. Mockups at true size: `.superpowers/brainstorm/12662-1795816528/content/` (local only).
+
+- **The rules** are one class, `domain/notes/HoldGame`, frames in and an immutable `HoldState` out, its numbers one
+  `HoldRules` value (`fields()` for a session's log, `with` for a sweep), its time the frames' own. One beat is 1000 ms; every
+  balloon asks a full bar, four beats (`HoldRules.beats`), a retry too; a round is five balloons; every balloon filled
+  gives its note a 🎈 for good (`hold_flown`). Until the child's first test (2026-11-28) a balloon asked 2 to 4 beats, a
+  staircase kept as `hold_beats`; she reached four in her third round and filled all five there, and the user: "full bar
+  should be same as 60". The key `hold_beats` is no longer read or written; a phone keeps its old value, unused.
+- **One unbroken stretch.** A stretch starts on the frame the tracker reports the balloon's note beginning, its own octave
+  or the semitone above locked within 75 cents (`TuneCheck.HIGH_CENTS`), and grows while the note sounds; the tracker's
+  same-note restart (a tongue, a breath's dip) goes on; a drift to the semitone above or below goes on (tuning is not
+  judged; the final review). A note still sounding from before the balloon appeared never grows it, and is no wrong note
+  for it either (no bubble, no hint, until it stops or changes: the final review); one begun while the last pops
+  grows the next from the frame it appears.
+  A balloon that grew and lost its note drops; a wrong note before anything grew is no drop.
+- **The line** (`HoldLine`, words through `holdLineRes`): Play and hold, Soft and steady while she holds (never 💨, the
+  sign for faster air), Breathe in for two seconds after a flight, That's it!; after a drop the cause for two seconds: too
+  short, out of air (a fade into silence, `Fade` judged before the note's last `fadeTail` = 2 frames, the window's and the
+  room's: a cut note in a lively room sank there too, `HoldPathTest`), gentler air (the octave above, or pushed), faster
+  air (below), check your fingers (another note); a wrong note heard while nothing grows says the same and stays two
+  seconds after it ends. The tuner's two lines for sound with no note replace Play and Breathe.
+- **Pushed** (the user's idea, the numbers from the recordings): three counted frames in a row 0.075 of level (4.5 dB)
+  louder and 5 cents sharper than the note began (the median of its counted frames 4 to 9); a remark only, the balloon
+  trembles and keeps growing; it ends after three that fail either.
+- **The view model** (`NotesViewModel`) keeps a `HoldGame` beside `NotesRound` (which keeps the notes, the book and the
+  game for Hold too) and gives it: the microphone (`engine.pitchFrames()`, only while Hold is the game, the permission
+  given and the balloon on screen: not under the picker, on the summary or with the tab left); the tick (a
+  `MetronomePlayer` session for `Owner.RUN` at 60 from the note's start, stopped at once on a drop, and after a flight once
+  the click after the last beat has sounded plus 150 ms, or when the let-go ends; a refused start is not asked again;
+  starting it ends a drum left clicking on the metronome tab); the saving; the log; a seed for each round's own random,
+  so a kept round replays its notes. Hold keeps the phone awake only while it hears a note (`HoldUiState.isBusy`, as the
+  tuner), so a phone left on a stand sleeps and the microphone closes with it (the final review). Leaving the tab with
+  Hold not allowed goes back to the game remembered, as Not now does; a Hold remembered starts allowed (it was stored only
+  once the microphone was), and the pill tells the view model what the phone says before it shows Hold. Hold is remembered as the tab's game only once the microphone is allowed; Not now
+  goes back to the game remembered (to Find when Hold itself was remembered and the microphone was taken away since).
+- **Upright**: the three pills; the line in the feedback line's place; the hero row is the fingering of the balloon's note
+  (`FingeringDiagram`, lit in the note's colour, grey with `quietKeys` while the right note sounds) left of Pick; the
+  card (padded 0: the picture keeps 30 dp over a full balloon and its knot 46 dp over the card's foot) holds `HoldStage`;
+  under it `BalloonRow`, five places, a filled balloon at the whole of its place (0.62 or 0.8 for two or three beats, a
+  length the game no longer asks, kept for a sweep of `beats`), pale (0.4) after a second try, with its note's letter in
+  its middle since 2026-12-01 (ink, 12 of the place's 28 units, letter and no octave; spec
+  `2026-12-01-letters-on-balloons-and-beads-design.md`: to a red-green colour-blind child C, D, E and F were like
+  mustard balloons). Without the permission the shared microphone card takes the whole tab, no pills, its Not
+  now the phone's Back too. `HoldGeometry` has every number.
+- **The balloon** (`HoldStage`): the peg, a dashed ring a beat (the last in the words' colour, ink by day and light at
+  night: Gate 1's render), the rings she filled in the note's colour (after a drop at most the retry's beats less one, so
+  its outline shows), the balloon with its name growing with it, another note heard as the tuner's bubble beside it. It
+  eases toward its size while growing; full, it swells a little for a tenth of a second (`POP_AT`) and pops: eight ink
+  strokes flash out round it and twenty pieces of confetti, in its colour, a paler tint and ink, burst from its skin,
+  fall and fade over the rest of the let-go (the child's idea at her first test, 2026-11-28; it rose out of the card with
+  two ✨ until then). A dropped balloon shrinks with a wobble and never pops, so a pop is always the prize; a pushed one
+  trembles. With the phone's "remove animations" (`ui/common/Motion.kt`) the size follows the state and the rest jumps
+  or is left out: a full balloon is gone at once, with no confetti. No sound: the app has no sound effects, and the
+  microphone is open. A screen reader hears one node, "Balloon for G4". The stage exposes what it
+  draws (`BalloonDrawn`) for the tests.
+- **The summary** is the tab's own for either round (`SummaryOf`): the trophy says the first tries of five, the headline
+  goes by the share (`headlineFor(score, of)`), the keys asked, Again. A key whose note has its balloon wears 🎈 over its
+  top-left corner (the user's "a" at Gate 1, 2026-11-28: no ✨ under it, the key still hops), in every game's picker and
+  summary, and says "G4, balloon popped". Hold adds nothing to the sticker book.
 
 ## The sticker book
 
@@ -266,7 +345,8 @@ screen, a path across rounds, auto-unlocking notes, daily streaks, mixing Find a
   at once on each change, and read as leniently as `practice_notes`: an entry that is not `midi:count` or whose midi is
   not on the staff is dropped, a count is clamped to 0..8.
 - **The picker's chosen keys** are `NoteKey` (44 x 50): the tint is the ground (`noteTint` in `ui/common/Labels.kt`,
-  the letter colour at 0.3 over the card colour, so it follows the theme) and the letter colour fills the key from the
+  the letter's candy tint, `FluteColors.noteTints`, a light pastel of its hue by day and a deep one at night, since
+  2026-12-01, the user's "tints B"; the letter colour at 0.3 over the card colour before, dusty with the Rainbow colours) and the letter colour fills the key from the
   bottom to count / 8 of its height. At 8 the key is solid and wears a ⭐ (14 dp, sized in dp as a picture, so large
   text does not grow it past the room kept over a key) over its top-right corner, described
   "C4, learned" (`note_known`). The star hangs outside the outline, so whatever holds a `NoteKey` must not clip it. An
@@ -283,7 +363,14 @@ screen, a path across rounds, auto-unlocking notes, daily streaks, mixing Find a
   Pinned by `a_half_learned_key_keeps_its_whole_name_in_dark_mode` and `a_half_learned_key_is_ink_all_over_in_light_mode`
   (pixels of the name above and below the edge).
 - **Pick's dots** (`letterDotColors`, `LetterDots`): one per letter among the chosen notes, solid in the letter's colour
-  when every chosen note of that letter is known and the pale tint otherwise, so the row is the book's spine.
+  when every chosen note of that letter is known and the pale tint otherwise, so the row is the book's spine. Beads
+  with their letter since 2026-12-01 (the user's pick A, spec `2026-12-01-letters-on-balloons-and-beads-design.md`):
+  with the Rainbow colours every letter stands at one lightness, and a red-green colour-blind child saw two greys, so
+  each bead carries its letter (C to B, H in Croatian) at 2/3 of the bead in dp, ink on a solid bead and on a tint the
+  picker's keys' colour (`labelOn`), hidden from a screen reader. Upright 12 dp, 2 apart, in the same 60 x 116 dp
+  button (10 and 3 before); 11 for six letters and 10 for seven (`uprightBeadSize`), as the final review found seven
+  12 dp beads running 3 dp into the button's rounded ends at twice the text, where the word pushes the row down into
+  the curve.
 - **The summary is one message** (2026-11-10, the user's "4C" of three drawn options: A as it was, B without the
   duplicates, C this; the page is https://claude.ai/artifact/PbsKoRyeJvf17VzucDwKDz). The card holds the trophy, the
   keys of the notes asked and Again, and nothing else. Until then it also held its own row of ten stars and three
@@ -348,8 +435,13 @@ true-size drawings and the emulator shots of the built screens are in
 `.superpowers/sdd/2026-11-07-notes-hear-and-sticker-book/task-11-drawings/`, local only). `NotesContent` keeps
 `choosingNotes` above the branch, so the picker stays open when the phone turns, and then, when `LocalSideways`, hands
 over to `NotesSideways` (`NotesSideways.kt`). The phone is in the hand here, not on a stand. One layout, three screens,
-and **the two game pills head the right column on all three** (`GamePillsSideways`: two `SidewaysPlainButton`s with
-no emoji, the word alone, a "Game" group for a screen reader):
+and **the game pills head the right column on all three** (`GamePillsSideways`: `SidewaysPlainButton`s with
+no emoji, the word alone, a "Game" group for a screen reader). Since Hold (2026-11-28, the user's "w": three word
+buttons) they are three, 30 dp tall and 6 apart on every phone (44 and 8 at 400 dp tall or more before), and under 400 dp
+tall the round's places are 23 dp and 4 apart (28 and 7 above), Find's and Hear's ten in two columns and Hold's five in
+one; `NotesSidewaysTest` pins the column at 360 and 411 tall for all three games. Hold's question sideways is
+`HoldSideways` ("Hold"): no panel, the card from the rail to the column with the balloon on the left and the line over the
+fingering (205 to 340 dp) on the right, the balloon at 1.2, 1.1 and 0.84 of its size at 915 x 411, 800 x 360 and 640 x 360.
 
 - **Playing.** From the left: the rail; a 124 dp panel on the page with the bubble (108 dp: the note in Find, the
   speaker in Hear, which waits while a finger is `placing`), the streak and the feedback line (each in a fixed slot, so
@@ -399,8 +491,9 @@ no emoji, the word alone, a "Game" group for a screen reader):
   gaps are 10 dp when the keys take two rows (16 otherwise), and the headline is the column's one weighted child,
   measured last, so its `autoSize` takes the height the keys leave and the keys keep theirs.
 - Pick has its letter dots on both the question and the summary, so it is one button on both; the summary
-  mockup drew it without. The dots are 11 dp; seven of them (all fifteen notes) shrink to 9 on the 100 dp
-  column, so that the row keeps 9 dp from the button's outline (`SidewaysGeometry.pickDotSize`).
+  mockup drew it without. The dots are 12 dp, 2 apart (11 and 3 until the letters, 2026-12-01); seven of them (all
+  fifteen notes) shrink to 10 on the 100 dp column, so that the row keeps 9 dp from the button's outline
+  (`SidewaysGeometry.pickDotSize`).
 - For an adb or `uiautomator` driven check: the bounds of the "Staff position N" nodes are not the drawn
   bands (the lowest and the top one carry the staff's margins and are taller, upright too), so a tap at a node's centre can land in the
   next place, and at 360 dp tall the e1 place sat on the line between two nodes and was never hit. Tap the
@@ -421,6 +514,12 @@ Tag `LogTags.NOTES`, through `Logger` like the others (root CLAUDE.md, "Logging 
   playing, so the id tells phrases apart but does not by itself say which ones sounded.
 - `notes.round` (`game`, `notes`: how many notes are chosen, `score`, `bestStreak`, `millis`) at `d`, when a round ends.
 - `notes.known` (`midi`) at `i`, the one time a note reaches 8.
+- Hold (since 2026-11-28): `notes.hold` (`action` `open` or `close`, `reason` on close: `left`, `picker`, `summary`,
+  `error`) at `i`, the microphone opening and closing; `notes.balloon` (`midi`, `beats` asked, `heldMs`, `end`: `flown`,
+  `short`, `out_of_air`, `octave_up`, `octave_down`, `other_note` (`BalloonEnd`), `retry`, `pushedMs`; `stair` too until
+  the climb went, 2026-11-28) at `d`, a balloon popped (`flown`, the word kept) or dropped; `notes.hold_round` (`notes`:
+  how many are chosen, `score`: first tries, `flown`: the notes that got their balloon this round) at `d`; `notes.hold_error` (`message`) at `w`, the microphone failing.
+  A debug build also keeps each Hold round, audio and all (the `sessions` skill).
 
 To read a child's Hear run: `adb logcat -v time -s FA.Notes`, then put each `notes.phrase` beside what the child did.
 That is how the pace and the staircase get settled.
@@ -432,6 +531,11 @@ Igra, the pills' group), `hear_again` (Hear it again / Poslušaj opet, the speak
 👂 Slušaj, the line while a phrase sounds), `staff_description_hear`, `note_known` (%1$s, learned / %1$s, naučena) and
 `your_notes` (Your notes / Tvoje note, the summary's keys) and, since 2026-11-09, `hear_prompt` (❓ Find the next note /
 ❓ Nađi sljedeću notu, the line while a phrase waits for the child). `find_note` ("🔎 Find" / "🔎 Nađi") is now the pill's word.
+Since 2026-11-28 (Hold): `hold_game` (🎈 Hold / 🎈 Drži), `hold_play` (🎈 Play and hold / 🎈 Sviraj i drži), `hold_steady`
+(🍃 Soft and steady / 🍃 Nježno i mirno), `hold_breathe` (😮‍💨 Breathe in / 😮‍💨 Udahni), `hold_balloon` (Balloon for %1$s /
+Balon za %1$s, the stage to a screen reader) and `note_flown` (%1$s, balloon flown / %1$s, balon je poletio, a key); Hold
+reuses `notes_correct`, the advice lines, `mic_failed`, `summary_stars` and the headlines. The Croatian is Claude's,
+for the user to correct.
 "Slušaj" is the tuner's own word for Hear, so the Croatian stays one vocabulary; a screen reader therefore hears it
 twice while a phrase plays, the pill and the line (accepted).
 
@@ -464,7 +568,8 @@ Recorded so nobody "fixes" them blindly; each was seen and left.
   at 31 dp places on a 360 dp staff). Since 2026-11-09 the stub is cut to the slot's half width, at most 0.42 of a
   column step (the cap this entry once proposed was 0.45), and clipped to the capsule, so it is smaller now; it may
   still touch on a narrow staff.
-- A known key's star meets the next key's sparkle in the 6 dp gap between summary keys (both hang 9 dp over the corner).
+- A known key's star meets the next key's sparkle, or since 2026-11-28 its 🎈, in the gap between summary keys (both hang
+  9 dp over the corner; seen at Gate 1 of Hold and left).
 - The burst replays when the picker is closed at an unchanged streak of five.
 - The picker's seven 44 dp keys (332 dp) overflow a 360 dp phone's 288 dp stage. That predates this work (the
   2026-10-24 redraw) and is not fixed here.
@@ -472,7 +577,8 @@ Recorded so nobody "fixes" them blindly; each was seen and left.
 
 ## Tests
 
-JVM: `PhrasesTest`, `NoteProgressTest`, `NoteStaffColumnsTest`, `LetterDotsTest`, `RoundSummaryFitTest` (the trophy
+JVM: `PhrasesTest`, `NoteProgressTest`, `NoteStaffColumnsTest`, `NoteStaffSymbolsTest` (the clef's and a head's size),
+`LetterDotsTest`, `RoundSummaryFitTest` (the trophy
 giving way, the keys' size and rows), and the Hear and progress cases in `NotesViewModelTest` (staircase, last phrase cut, game
 switch, playback gate, progress and its saving, the phrase log's id). Instrumented: `NotesScreenTest` (pills and their
 words at twice the text, speaker bubble, when a phrase is asked for, the feedback line's order, the place let go when
@@ -480,15 +586,29 @@ the question goes or the staff locks, a cancelled touch answering nothing, picke
 summary keys and its fit at 713, 650 and 623 dp, the hero row's words at twice the text in both languages at 411 and
 360 dp wide, the burst, Hear's slots, the lighting of the note sounding and the prompt, and Find's bare staff). The
 slot, miss, outline, stub, halo, lighting, finger-and-❓ and Find tests read the staff's pixels by its own formula
-(`StaffPixels`), in the light theme except the night-outline test, which is dark:
+(`StaffPixels`), in the light theme except the night-outline test and the found note's night twin, which are dark:
 `the_note_to_find_has_a_slot_and_later_notes_fainter_ones`,
 `a_miss_takes_the_question_marks_off_the_slots_and_keeps_the_capsules`,
 `the_slot_of_the_note_to_find_has_a_bright_outline_at_night`, `the_far_places_stub_stays_inside_the_slot` (it looks at
 the stub's start, where a dashed line always has a dash, since the other end can fall in a gap),
 `the_note_sounding_lights_up`, `the_playback_after_the_last_note_lights_the_found_note`,
 `the_halo_stops_at_the_next_capsule`, `the_halo_is_a_whole_pitch_where_there_is_room`,
-`the_question_mark_gives_way_to_the_finger` and `find_draws_its_slot_until_its_note_is_found` (it was `find_draws_no_slot_no_question_mark_and_no_halo` until Find got its slot on 2026-11-10). The prompt tests read
+`the_question_mark_gives_way_to_the_finger`, `a_found_note_is_its_letters_colour_with_an_ink_edge` and its
+`_at_night` twin (the music font's head, 2026-11-24) and `find_draws_its_slot_until_its_note_is_found` (it was `find_draws_no_slot_no_question_mark_and_no_halo` until Find got its slot on 2026-11-10). The prompt tests read
 the text, not the pixels. Also instrumented: `NotesSidewaysTest` (the column at 360 and 411 tall, the pills on all three screens, the keys in the card, a turn not asking for the phrase again, the Hear prompt whole in the panel),
 `LabelsTest` (the pills' words in both languages) and `SharedPreferencesSettingsStoreTest` (the game and the book, read
-leniently). A test of a fit compares `getUnclippedBoundsInRoot()` with the room: `assertIsDisplayed` does not prove
+leniently). Hold (2026-11-28): `FadeTest` (the shared fade), `HoldGameTest` (one stretch, a full bar every time and the round,
+pushed, out of air, unclear sound: every rule from hand-made frames), `HoldPathTest` (the real detector over synthetic
+flute: four beats with breath noise fly, the tick's click neither ends nor pushes a note, three beats of four drop, a
+fade says out of air and a cut note in a lively room does not, a swell is pushed and a steady note never, a voice grows
+nothing), `HoldGeometryTest`, `RoundSummaryFitTest`'s headline by share, the Hold cases of `NotesViewModelTest` (the
+permission and the stored game, the microphone only with the permission and the balloon on screen, the tick and its
+stop, the saving, the log, the recording and its seed), `NotesScreenTest` (three pills, the line, the hero row, the card
+without the microphone, the balloon inside its card at 623 dp, what the stage draws and its motion, the summary and the
+key's 🎈, the beads' letters, hidden from a screen reader, and their room inside Pick's rounded ends at twice the text
+since 2026-12-01; the fingering's light, the row's pale place, a flown balloon's letter, the balloon's size and the
+outline at night need a device),
+`NotesSidewaysTest` (three buttons whole, the column for all three games, the places' sizes, Hold's card, balloon,
+chart and line, nothing scrolling at 360 tall), and `FileSessionRecorderTest` / `HoldReplayTest` (testDebug: a kept round,
+twenty of each kind, a round replaying to the same balloons, every pulled `-hold` round). A test of a fit compares `getUnclippedBoundsInRoot()` with the room: `assertIsDisplayed` does not prove
 one (`../DESIGN.md`, "Tests").

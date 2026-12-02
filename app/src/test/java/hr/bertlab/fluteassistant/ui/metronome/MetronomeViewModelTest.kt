@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.ui.metronome
 import androidx.lifecycle.ViewModelStore
 import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
 import hr.bertlab.fluteassistant.audio.metronome.ClickEvent
+import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.domain.metronome.BeatStrength
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
@@ -72,7 +73,7 @@ class MetronomeViewModelTest {
 
         vm.togglePlayback()
         assertTrue(vm.state.value.isPlaying)
-        assertEquals(100, player.started?.bpm)
+        assertEquals(100, player.started.last().config.bpm)
 
         vm.togglePlayback()
         assertFalse(vm.state.value.isPlaying)
@@ -275,5 +276,52 @@ class MetronomeViewModelTest {
         vm.setBpm(90)
         advanceUntilIdle() // the settings' own notice of the same change arrives: nothing more to do
         assertEquals(listOf(90), player.updates.map { it.bpm })
+    }
+
+    // ---- A run of the flute's Listen to me ticks on the same engine (2026-11-27) ----
+
+    @Test
+    fun `a run's tick does not light the tab`() = runTest(dispatcher) {
+        val vm = createViewModel()
+        runCurrent()
+        player.start(MetronomeConfig(), MetronomePlayer.Owner.RUN)
+        runCurrent()
+        assertFalse(vm.state.value.isPlaying)
+        player.events.emit(beat(0, BeatStrength.STRONG))
+        advanceUntilIdle()
+        assertEquals(-1, vm.state.value.currentBeat)
+        assertEquals(0, vm.state.value.beatPulse)
+    }
+
+    @Test
+    fun `a run takes a ticking metronome over and the tab shows stopped`() = runTest(dispatcher) {
+        val vm = createViewModel()
+        runCurrent()
+        vm.togglePlayback()
+        assertTrue(vm.state.value.isPlaying)
+        player.start(MetronomeConfig(), MetronomePlayer.Owner.RUN)
+        runCurrent()
+        assertFalse(vm.state.value.isPlaying)
+        assertEquals(-1, vm.state.value.currentBeat)
+    }
+
+    @Test
+    fun `a view model made while a run ticks does not adopt it`() = runTest(dispatcher) {
+        player.start(MetronomeConfig(bpm = 150), MetronomePlayer.Owner.RUN)
+        val vm = createViewModel()
+        runCurrent()
+        assertFalse(vm.state.value.isPlaying)
+        player.events.emit(beat(0, BeatStrength.STRONG))
+        advanceUntilIdle()
+        assertEquals(0, vm.state.value.beatPulse)
+    }
+
+    @Test
+    fun `the metronome tab's own playback is always heard`() = runTest(dispatcher) {
+        // The bell switches the flute's ticks only: Listen to me's (since 2026-11-27) and the count-in's before Play.
+        settings.listenTick = false
+        val vm = createViewModel()
+        vm.togglePlayback()
+        assertTrue(player.started.single().audible)
     }
 }

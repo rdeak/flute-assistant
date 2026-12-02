@@ -3,18 +3,21 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import hr.bertlab.fluteassistant.domain.flute.FluteNotes
-import hr.bertlab.fluteassistant.domain.flute.LineMark
-import hr.bertlab.fluteassistant.domain.flute.NoteLength
-import hr.bertlab.fluteassistant.domain.flute.StepPart
-import hr.bertlab.fluteassistant.domain.flute.TuneItem
-import hr.bertlab.fluteassistant.domain.flute.TuneNote
+import hr.bertlab.fluteassistant.domain.engrave.LineMark
+import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.Letter
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.tuner.Accidental
+import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
-import hr.bertlab.fluteassistant.ui.common.TREBLE_CLEF_TIP_X
-import hr.bertlab.fluteassistant.ui.common.TREBLE_CLEF_TIP_Y
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * Where [TuneStaff] draws everything, in dp. The canvas of 2026-11-02 drew the staff with lines
@@ -60,8 +63,8 @@ internal object StaffGeometry {
 
     /**
      * The names under the staff (the user, 2026-11-02: "align note names with the notes, left to
-     * right"): a pill per piece in the same room as its note on the staff, [NAMES_GAP] under it, so
-     * notes and names scroll as one; [TOTAL_HEIGHT] is the staff and its names together.
+     * right"): a pill per step in the same room as its notes on the staff (a pill per piece until 2026-11-25), [NAMES_GAP]
+     * under it, so notes and names scroll as one; [TOTAL_HEIGHT] is the staff and its names together.
      */
     const val NAMES_GAP = 14f
     const val NAMES_TOP = HEIGHT + NAMES_GAP
@@ -96,14 +99,14 @@ internal object StaffGeometry {
      * c³ (a black note counts by its letter's place), [HIGH_ROOM] at c⁴; none with no note above c³. With its room the
      * highest note stands where c³ stands with none.
      */
-    fun roomOver(tune: List<TuneItem>): Float {
-        val top = tune.filterIsInstance<TuneNote>().maxOfOrNull { FluteNotes.positionOf(it.midi) } ?: return 0f
+    fun roomOver(tune: List<LineItem>): Float {
+        val top = tune.filterIsInstance<Sounding>().maxOfOrNull { it.pitch.place } ?: return 0f
         return ((top - C3_PLACE) * STEP).coerceIn(0f, HIGH_ROOM)
     }
 
     /**
      * The staff's box upright while the child writes (since 2026-11-18): [TOTAL_HEIGHT] and what the tab's height has to
-     * [spare] over its least, up to [HIGH_ROOM]: 300 on a Galaxy A55, whose tab has 43 dp to spare, 320 from 63 dp.
+     * [spare] over its least, up to [HIGH_ROOM]: 292 on a Galaxy A55, whose tab has 35 dp to spare, 320 from 63 dp.
      */
     fun uprightBox(spare: Float): Float = TOTAL_HEIGHT + spare.coerceIn(0f, HIGH_ROOM)
 
@@ -141,7 +144,7 @@ internal object StaffGeometry {
         return Fit(scale, room)
     }
 
-    /** A tie between two pills of one note: [PILL_TIE_GAP] under them, dipping [PILL_TIE_DIP]. */
+    /** The muted arc under the pills of two joined steps (a slur, a tie by ⌒): [PILL_TIE_GAP] under them, dipping [PILL_TIE_DIP]. */
     const val PILL_TIE_GAP = 4f
     const val PILL_TIE_DIP = 5f
 
@@ -151,21 +154,46 @@ internal object StaffGeometry {
     /** Whether [position] is on a line (a ledger line too) rather than in a space: a dot moves up off it. */
     fun onLine(position: Int): Boolean = position % 2 == 0
 
-    /** The treble clef's unit (one space), drawn from the top line as the canvas placed it. */
-    const val CLEF_X = 4f
-    const val CLEF_UNIT = LINE_GAP
-    const val CLEF_STROKE = 0.14f
-    const val CLEF_ALPHA = 0.45f
+    /**
+     * The staff's symbols come from the music font (since 2026-11-24; spec `2026-11-24-flute-staff-music-symbols-design.md`,
+     * part 3): a SMuFL em is four line gaps, and each symbol is drawn at a share of it that keeps today's room, so the
+     * animal, the slurs, the rings, the knob and the book keep their numbers. The sizes these give are `MusicSymbols`'
+     * (Bravura 1.482's, in staff spaces) times [LINE_GAP] times the share.
+     */
+    const val EM = 4 * LINE_GAP
+    const val HEAD_SHARE = 0.9f
+    const val WHOLE_SHARE = 0.7f
+    const val FLAG_SHARE = 0.45f
+    const val REST_SHARE = 0.65f
+    const val SIGN_SHARE = 0.6f
+    const val DOT_SHARE = 1f
+    const val CLEF_SHARE = 0.8f
+    const val BREATH_SHARE = 0.4f
 
     /**
-     * The lowest control point of `drawTrebleClef`'s hook (5.12 units under the top line): a bound
-     * the clef's stroke never passes, so the book button may stand under it.
+     * The half and the whole rest, short blocks: at this share 15.3 dp wide, the width drawn before the font (15); at
+     * [REST_SHARE] they would be 13 dp, at the em's full size 20 (the final review: then a dotted half rest's dot touched it).
      */
-    const val CLEF_BOTTOM = TOP_LINE_Y + 5.12f * CLEF_UNIT
+    const val REST_BLOCK_SHARE = 0.75f
 
-    /** The clef's tip, its highest point and the nearest it comes to the speed knob: a space over the top line. */
-    const val CLEF_TIP_X = CLEF_X + TREBLE_CLEF_TIP_X * CLEF_UNIT
-    const val CLEF_TIP_Y = TOP_LINE_Y + TREBLE_CLEF_TIP_Y * CLEF_UNIT
+    /** A dotted half rest's dot, right of the rest's centre, a space up. */
+    const val REST_DOT_X = 13.5f
+
+    /** The G line, the second from the bottom: the clef's baseline. */
+    const val G_LINE_Y = TOP_LINE_Y + 3 * LINE_GAP
+
+    /** The clef, from the staff's left edge (4 dp in until 2026-11-24: the font's clef is wider). */
+    const val CLEF_X = 0f
+
+    /** The clef's foot, its lowest point: the book button stands under it. */
+    const val CLEF_BOTTOM = G_LINE_Y + MusicSymbols.CLEF_DROP * LINE_GAP * CLEF_SHARE
+
+    /** The clef's tip, its highest point and the nearest it comes to the speed knob. */
+    const val CLEF_TIP_X = CLEF_X + MusicSymbols.CLEF_TOP_X * LINE_GAP * CLEF_SHARE
+    const val CLEF_TIP_Y = G_LINE_Y - MusicSymbols.CLEF_RISE * LINE_GAP * CLEF_SHARE
+
+    /** The clef's right edge: the time signature keeps clear of it. */
+    const val CLEF_RIGHT = CLEF_X + MusicSymbols.CLEF_WIDTH * LINE_GAP * CLEF_SHARE
 
     /**
      * The buttons in the staff's left corner (since 2026-11-04): the round speed knob at the top
@@ -222,7 +250,7 @@ internal object StaffGeometry {
         val badgeMiddle = CORNER_BUTTON + KNOB_BADGE_OVERHANG - badge
         val toShadow = hypot(tipX - knob, tipY - (top + CORNER_SHADOW + knob)) - knob
         val toBadge = hypot(tipX - badgeMiddle, tipY - (top + badgeMiddle)) - badge
-        return minOf(toShadow, toBadge) - CLEF_STROKE * CLEF_UNIT * scale / 2
+        return minOf(toShadow, toBadge)
     }
 
     /**
@@ -252,7 +280,7 @@ internal object StaffGeometry {
      */
     fun animalY(scale: Float): Float {
         val half = ANIMAL_SIZE * scale / 2
-        val headTop = (yOf(C3_PLACE) - HEAD_RY - 0.25f - HEAD_EDGE) * scale // the head's tilt adds a quarter dp
+        val headTop = (yOf(C3_PLACE) - HEAD_RY - 0.25f - HEAD_AIR) * scale // the head's tilt adds 0.25 to its half height
         return if (ANIMAL_Y + half - headTop <= ANIMAL_COVER) ANIMAL_Y else half + HOP
     }
 
@@ -262,16 +290,76 @@ internal object StaffGeometry {
     /** Where the book button's top is at [scale] (1 at rest, [RunningStaffScale] while the tune runs): centred on the names' pills. */
     fun bookButtonTop(scale: Float, room: Float = 0f): Float = (NAMES_TOP + room + PILL_HEIGHT / 2) * scale - BOOK_BUTTON_HEIGHT / 2
 
-    /** The time signature's figures: centred at this x, each across two spaces of the staff. */
-    const val SIGNATURE_X = 48f
-    const val SIGNATURE_TOP_Y = TOP_LINE_Y + LINE_GAP
-    const val SIGNATURE_BOTTOM_Y = TOP_LINE_Y + LINE_GAP * 3
-    const val SIGNATURE_SIZE = 24f
-
     /** Where the first step starts; the notes scroll in from [NOTES_CLIP] so a ring is never cut. */
     const val NOTES_START = 62f
     const val NOTES_CLIP = 57f
     const val NOTES_END_PADDING = 4f
+
+    /**
+     * The time signature's figures: centred at this x, each across two spaces of the staff. Halfway between the clef's
+     * right edge and the notes' row (47.8; 50 for a day, where a note scrolled to the row's left edge sat 0.2 dp from the
+     * 4; 48 before 2026-11-24), so the widest figure has 2.3 dp of air each side.
+     */
+    const val SIGNATURE_X = (CLEF_RIGHT + NOTES_CLIP) / 2
+    const val SIGNATURE_TOP_Y = TOP_LINE_Y + LINE_GAP
+    const val SIGNATURE_BOTTOM_Y = TOP_LINE_Y + LINE_GAP * 3
+    const val SIGNATURE_SIZE = 24f
+
+    /**
+     * Half the widest single figure's ink at [SIGNATURE_SIZE] (Nunito Bold, measured: centred at 50 its ink ended at
+     * 56.8): the figures keep left of [NOTES_CLIP]. A two-figure signature (12/8) reaches about 4 dp under the notes'
+     * row and cannot move left without meeting the clef: a known case.
+     */
+    const val SIGNATURE_FIGURE_HALF = 0.285f * SIGNATURE_SIZE
+
+    /**
+     * The room a sign takes before a note's head (since 2026-11-16, sharps and flats): a step with a sign
+     * ([LineMark.Step.sign], ♯ ♭ or ♮) is this much wider, everything in it after the sign moved right by it, so the sign
+     * never touches the note before. The sign's centre stands [SIGN_X] left of its head's centre, [SIGN_HALF_WIDTH] either side.
+     */
+    const val ACCIDENTAL_ROOM = 10f
+    const val SIGN_X = 17f
+    const val SIGN_HALF_WIDTH = 5.5f
+
+    /**
+     * The key signature (since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`, "The staff"): between the clef and
+     * the time figures, as a book prints it, each sign [KEY_SIGN_ROOM] wide, a note's sign's room ([ACCIDENTAL_ROOM]).
+     * The time figures and the notes' row stand right of it by its room ([keyRoom]); nothing else moves, and with no key
+     * signature every number here stands.
+     */
+    const val KEY_SIGN_ROOM = ACCIDENTAL_ROOM
+
+    /** How much wider the staff's left part is for [key]'s signs: a sign's room each, 30 dp for three. */
+    fun keyRoom(key: KeySignature): Float = key.letters.size * KEY_SIGN_ROOM
+
+    /** Where the first step starts under [key]: [NOTES_START] and the signature's room. */
+    fun notesStart(key: KeySignature): Float = NOTES_START + keyRoom(key)
+
+    /** Where the notes' row is clipped under [key]: [NOTES_CLIP] and the signature's room. */
+    fun notesClip(key: KeySignature): Float = NOTES_CLIP + keyRoom(key)
+
+    /** Where the time figures stand under [key]: [SIGNATURE_X] and the signature's room. */
+    fun signatureX(key: KeySignature): Float = SIGNATURE_X + keyRoom(key)
+
+    /** One sign of a key signature: centred at [x], on the staff's [place] (0 = c¹, as a pitch's), a [sign]. */
+    data class KeySign(val x: Float, val place: Int, val sign: Accidental)
+
+    /**
+     * [key]'s signs in the order they are written, each in its room after the clef: sharps on F, C, G, D, A, E, B
+     * (the top line, the third space, the space over the staff, ...), flats on B, E, A, D, G, C, F (the middle line, the
+     * top space, ...), as treble clef books place them.
+     */
+    fun keySigns(key: KeySignature): List<KeySign> {
+        val sharp = key.fifths > 0
+        val places = if (sharp) SHARP_PLACES else FLAT_PLACES
+        return key.letters.mapIndexed { index, letter ->
+            KeySign(CLEF_RIGHT + KEY_SIGN_ROOM * (index + 0.5f), places.getValue(letter), if (sharp) Accidental.SHARP else Accidental.FLAT)
+        }
+    }
+
+    /** Where a treble clef book writes each letter's sharp and flat of a key signature (0 = c¹). */
+    private val SHARP_PLACES = mapOf(Letter.F to 10, Letter.C to 7, Letter.G to 11, Letter.D to 8, Letter.A to 5, Letter.E to 9, Letter.B to 6)
+    private val FLAT_PLACES = mapOf(Letter.B to 6, Letter.E to 9, Letter.A to 5, Letter.D to 8, Letter.G to 4, Letter.C to 7, Letter.F to 3)
 
     /**
      * The room after the last step: [NOTES_END_PADDING], and while the tune runs also what the arrow beside a live bubble
@@ -283,7 +371,14 @@ internal object StaffGeometry {
     /** Space per beat, as the canvas drew it; an eighth gets a quarter's, as half of it would crowd the heads. */
     const val BEAT_WIDTH = 29f
 
-    fun slotWidth(length: NoteLength): Float = maxOf(BEAT_WIDTH * length.halfBeats / 2f, BEAT_WIDTH)
+    /**
+     * A drawn value's room: a beat's ([BEAT_WIDTH]) per quarter, never less than a beat, and a dotted value never less than
+     * [DOTTED_ROOM], so its dot keeps clear of what follows (the final review of 2026-11-25: a dotted eighth's dot ran
+     * into a bar line after it and into the next note's sharp).
+     */
+    fun slotWidth(length: NoteValue): Float =
+        maxOf(BEAT_WIDTH * (length.duration / Duration.SIXTEENTH) / 4f, BEAT_WIDTH, if (length.dotted) DOTTED_ROOM else 0f)
+
 
     /** A bar line's room, the line in its middle. */
     const val BAR_SLOT = 10f
@@ -299,16 +394,10 @@ internal object StaffGeometry {
     }
 
     /**
-     * The room a sign takes before a note's head (since 2026-11-16, sharps and flats): a step with a sign
-     * ([LineMark.Step.sign], ♯ ♭ or ♮) is this much wider, everything in it after the sign moved right by it, so the sign
-     * never touches the note before. The sign's centre stands [SIGN_X] left of its head's centre, [SIGN_HALF_WIDTH] either side.
+     * How far under its head's centre a sign's ink reaches: the font's sharp at [SIGN_SHARE] hangs 15.03 under its line,
+     * the natural 14.5 (12 when the signs were drawn by hand, until 2026-11-24), and a little air.
      */
-    const val ACCIDENTAL_ROOM = 10f
-    const val SIGN_X = 17f
-    const val SIGN_HALF_WIDTH = 5.5f
-
-    /** How far under its head's centre a sign's ink reaches: the sharp's and the natural's right stem, 11, and its cap. */
-    const val SIGN_BELOW = 12f
+    const val SIGN_BELOW = 15.5f
 
     /** The air a slur keeps under a sign's foot (a head's is [SLUR_CLEAR]): less, so a slur onto a sign does not sag. */
     const val SIGN_SLUR_AIR = 1.5f
@@ -324,16 +413,29 @@ internal object StaffGeometry {
     }
 
     /**
+     * Where each of [lineMarks] starts along the row, in dp at rest, as the row lays its items out at [scale] on a screen
+     * of [density]: each item is its [markWidth] at [scale] in whole pixels (`Dp.roundToPx`), so these are the running
+     * sums of those pixels, back in dp at rest, one more than the marks (the last is the row's end). The layers over the
+     * row (the slurs, the beams) stand on them, so a beam meets its stems at any scale (the final review of 2026-11-25:
+     * from the sums in dp a beam drifted 4 px off its stems after 8 steps on the running staff, on the user's phone).
+     */
+    fun itemStarts(lineMarks: List<LineMark>, scale: Float, density: Float): List<Float> {
+        val px = scale * density
+        return lineMarks.runningFold(0) { sum, mark -> sum + (markWidth(mark) * scale * density).roundToInt() }.map { it / px }
+    }
+
+    /**
      * Where the pieces of one step stand, in dp from the step's left: the room its sign takes before the first head
      * ([signRoom], none without a sign), the step's whole [width], each piece's head centre ([heads]), the middle of each
-     * piece's name pill ([pills]) and the middle of each bar line inside the step ([bars]).
+     * piece's share of the step's one name pill ([pills], which only the muted arcs under the pills read) and the middle
+     * of each bar line inside the step ([bars]).
      */
     class StepLayout(val signRoom: Float, val width: Float, val heads: List<Float>, val pills: List<Float>, val bars: List<Float>)
 
     /**
-     * The layout of [mark]: the one place that knows a sign's room stands before the first head, makes that piece's
-     * pill as much wider and moves everything after it right. The staff's drawing, the slurs over it and the ties
-     * under its pills all read it, so they cannot part.
+     * The layout of [mark]: the one place that knows a sign's room stands before the first head, makes the first
+     * piece's share of the pill as much wider and moves everything after it right. The staff's drawing, the slurs and
+     * beams over it and the arcs under its pill all read it, so they cannot part.
      */
     fun layout(mark: LineMark.Step): StepLayout {
         val heads = mutableListOf<Float>()
@@ -357,24 +459,25 @@ internal object StaffGeometry {
     }
 
     /**
-     * Where the running animal stands, from the left of a step written as [parts], [halfBeat] half
-     * beats into it: over the head at 0, then half a beat's room ([BEAT_WIDTH] / 2) further for each
-     * half beat, as each beat of a piece has its own room, so on every click it lands on a new place
+     * Where the running animal stands, from the left of a step written as [parts], [at]
+     * into it: over the head at its start, then a quarter of a beat's room ([BEAT_WIDTH] / 4) further for each
+     * sixteenth, as each beat of a piece has its own room, so on every click it lands on a new place
      * (a half note's second beat 29 dp on, a quarter's second click in 6/8 at the edge of its room),
-     * passing over a bar line inside a tied note. An eighth's room is a quarter's, but it lasts half a
-     * beat, so it only ever has its head. Past the step's end it stays on its last piece's head.
+     * passing over a bar line inside a tied note. An eighth's room is a quarter's but it lasts half a beat: a click
+     * lands only on its head, and a sixteenth into it (2026-11-25) is a quarter of the room on. Past the step's end it
+     * stays on its last piece's head.
      */
-    fun beatX(parts: List<StepPart>, halfBeat: Int): Float {
+    fun beatX(parts: List<StepPart>, at: Duration): Float {
         var x = 0f
-        var left = halfBeat
+        var left = at
         var lastHead = HEAD_X
         for (part in parts) {
             when (part) {
                 LineMark.BarLine -> x += BAR_SLOT
                 is StepPart.Length -> {
-                    if (left < part.length.halfBeats) return x + HEAD_X + left * BEAT_WIDTH / 2
+                    if (left < part.length.duration) return x + HEAD_X + (left / Duration.SIXTEENTH) * BEAT_WIDTH / 4
                     lastHead = x + HEAD_X
-                    left -= part.length.halfBeats
+                    left -= part.length.duration
                     x += slotWidth(part.length)
                 }
             }
@@ -384,39 +487,201 @@ internal object StaffGeometry {
 
     /**
      * How far past the mark the staff keeps at its left ([anchorStart], dp at rest from the row's first mark) the
-     * row must scroll, in dp on screen, for the walking animal over [animalX] (the same measure) to stand inside a
-     * row [rowWidth] dp wide drawn at [scale], its whole box ([CORNER_BUTTON]) in view; 0 when it is in view already.
-     * A whole note's last beat after a whole note lies past a phone's edge: the staff follows by just that much, and
-     * the note before stays as far in view as it can.
+     * row must scroll, in dp on screen, for the head a held key grows at [heldX] (the same measure) to stand inside a
+     * row [rowWidth] dp wide drawn at [scale], with half the knob's box ([CORNER_BUTTON]) of room after it; 0 when it
+     * is in view already. The writing staff's alone since 2026-11-28: while the tune runs the animal has its own place
+     * in the row ([runKept]). (From 2026-11-13 it kept the walking animal in the row: a whole note's last beat after a
+     * whole note lay past a phone's edge.)
      */
-    fun followScroll(anchorStart: Float, animalX: Float, rowWidth: Float, scale: Float): Float {
-        val middle = (NOTES_START - NOTES_CLIP) * scale + (animalX - anchorStart) * scale
+    fun followScroll(anchorStart: Float, heldX: Float, rowWidth: Float, scale: Float): Float {
+        val middle = (NOTES_START - NOTES_CLIP) * scale + (heldX - anchorStart) * scale
         return maxOf(0f, middle + CORNER_BUTTON / 2 - rowWidth)
+    }
+
+    // ---- While the tune runs (since 2026-11-28): the animal keeps the row's second place and the staff comes to it ----
+
+    /**
+     * What the staff keeps at the start of its first place while the tune runs, in a run and in Play, in dp at rest
+     * from the row's first mark: a beat's room before the animal's own place ([animalX], the same measure; negative on
+     * a stone of a lead-in of [leadIn]), so the animal stands at the second place ([RUN_PLACE]) on every click and the
+     * staff slides to it: a quarter note just played is whole at the first place with what it earned, and of a longer
+     * one its last beat's room (its name and its mark go along to it, [stuck]). Never before the row's start: on the
+     * first stone, or the first note with no lead-in, the animal is at the first place and steps to the second. The
+     * row stops at its end, and there the animal walks on over the last notes.
+     *
+     * [between]: the room of what stands between the animal's place and the beat's room before it (a bar line, a
+     * breath, the note's own sign). The row shows [NOTES_START] - [NOTES_CLIP] before its first place, which takes the
+     * first 5 dp of it; by what is over the staff keeps that much more, so the beat before is still whole in the row
+     * (the user's rule of 2026-11-04, "last played tone (success or fail) should be visible") and the animal stands
+     * that little further on for the click: 5 dp past a bar line.
+     *
+     * Since 2026-11-28, the child's report ("hard to follow animal, it moves erratic notes in mid tune") and the user's
+     * rule ("smooth scroll keeping on screen previous tone and current tone on 2nd place, if previous tone is very
+     * long, it should show end"). Until then the staff kept the note before the lit one (`StaffLine.anchor`, still the
+     * writing staff's): it stood still along a long note while the animal walked on, then slid a whole note at once
+     * while the animal leapt back. The count-in's stones had this rule from the start (`leadKept`, now this).
+     */
+    fun runKept(animalX: Float, leadIn: Int, between: Float = 0f): Float =
+        maxOf(-leadRoom(leadIn), animalX - RUN_PLACE - maxOf(0f, between - (NOTES_START - NOTES_CLIP)))
+
+    /**
+     * How much of its yellow a lit head keeps on a running staff, 0 to 1, with its middle at [headX] in a step whose
+     * start has [slid] out past the start of the row's first place (both in dp at rest): all of it while the middle is
+     * in the first place or after, less as it slides on, none half a beat's room out, where the head itself has just
+     * gone under the row's edge. The yellow, the ring (a disc until later on 2026-11-28), is wider than the head
+     * ([LIT_RADIUS]): left whole, 5 dp of the disc stood at the row's edge beside the time figures for a beat, on the third
+     * beat of every long note (the emulator's pictures of 2026-11-28). At none the lit head is not drawn either
+     * (`drawStep`): a whole note's head is a dp wider than the row's cut allows.
+     */
+    fun litShare(headX: Float, slid: Float): Float = ((headX - slid) / HEAD_X + 1f).coerceIn(0f, 1f)
+
+    /**
+     * Which mark's room [x] lies in, in dp at rest from the row's first mark ([starts]: where each mark starts, one
+     * more than the marks): the first mark's for a place in the lead-in before it, the last's past the row's end.
+     */
+    fun markAt(starts: List<Float>, x: Float): Int = starts.indexOfLast { it <= x }.coerceIn(0, maxOf(0, starts.size - 2))
+
+    /**
+     * How far right of their own place a step's name and its mark stand, in dp at rest, when the step's start has
+     * [slid] that far out past the start of the row's first place (0 or less: it has not): they go along, so a long
+     * note that is sliding out shows its name, and what it earned, in the part of it still in view, up to its last
+     * beat's room (the user, 2026-11-28: "if previous tone is very long, it should show end with notes number"), and
+     * then go out with it. A step a beat long has nowhere to go, and slides out as it is. The name keeps half a beat's
+     * room ([HEAD_X]) clear of a bar line through its pill: where it would stand on one it stands in the beat's room
+     * after it.
+     */
+    fun stuck(layout: StepLayout, slid: Float): Float {
+        val room = BEAT_WIDTH + layout.signRoom
+        val most = layout.width - room
+        if (slid <= 0f || most <= 0f) return 0f
+        var x = minOf(slid, most)
+        for (bar in layout.bars) {
+            val after = bar + BAR_SLOT / 2 + HEAD_X - room / 2 // the name in the beat's room after the bar line
+            if (x + room / 2 > bar - HEAD_X && x < after) x = after
+        }
+        return minOf(x, most)
+    }
+
+    // ---- The lead-in of a run on the beat (since 2026-11-28): a stone a click before the tune ----
+
+    /** A stone of the lead-in: a flat oval the animal lands on, [STONE_GAP] under the animal's box. */
+    const val STONE_WIDTH = 17f
+    const val STONE_HEIGHT = 6f
+    const val STONE_GAP = 1.5f
+
+    /**
+     * The breath's face beside the animal on the lead-in's last stone: its size, and its middle from the animal's
+     * ([BREATH_DX] right, [BREATH_DY] up), so its top stays within 3 dp of the box's top at every scale the staff runs at.
+     */
+    const val BREATH_SIZE = 16f
+    const val BREATH_DX = 20.5f
+    const val BREATH_DY = -12f
+
+    /** The lead-in's room before the row's first mark: a beat's ([BEAT_WIDTH]) a stone, in every time signature. */
+    fun leadRoom(leadIn: Int): Float = leadIn * BEAT_WIDTH
+
+    /**
+     * The middle of stone [stone] of [leadIn] (the first is 0) along the row, in dp at rest from the row's first mark:
+     * negative, where a quarter note's head would stand in the stone's room, so the last stone is a beat's room before
+     * the first step and every hop of the lead-in is as long as one between two quarter notes.
+     */
+    fun stoneX(stone: Int, leadIn: Int): Float = (stone - leadIn) * BEAT_WIDTH + HEAD_X
+
+    /** A stone's top from the box's top, in dp on screen, with the staff drawn at [scale]: at the animal's feet ([animalY]). */
+    fun stoneTop(scale: Float): Float = animalY(scale) + (ANIMAL_SIZE / 2 + STONE_GAP) * scale
+
+    /**
+     * A running row's end room, in dp on screen: [endPadding]'s, and with a lead-in of [leadIn] stones as much as lets
+     * the row scroll the lead-in out whole (a `LazyRow` stops at its end): what a tune [tuneWidth] wide at rest leaves
+     * of a row [rowWidth] wide on screen, so a tune that fitted the row ends with its first step at its usual place and
+     * no further, and a longer tune scrolls as before. Before the row is measured ([rowWidth] 0), [endPadding]'s.
+     */
+    fun runEndRoom(leadIn: Int, rowWidth: Float, tuneWidth: Float, scale: Float): Float {
+        val today = endPadding(running = true) * scale
+        if (leadIn == 0 || rowWidth <= 0f) return today
+        return maxOf(today, rowWidth - (NOTES_START - NOTES_CLIP + tuneWidth) * scale)
     }
 
     /** A note head's centre from the start of its slot. */
     const val HEAD_X = 14.5f
 
     /**
-     * A head as printed music draws it: an oval about a space tall, tilted [HEAD_TILT] degrees, in the
-     * note's letter colour (the user, 2026-11-02: each note in its name's colour, its shape by the rules
-     * of notation), filled for an eighth and a quarter, a ring [OPEN_RING] thick for a half and a
-     * dotted half, a wider ring for a whole note; a thin [HEAD_EDGE] in the outline colour keeps a
-     * yellow e on white, or on the yellow ring of the lit note, in sight.
+     * Where the animal stands while the tune runs ([runKept]), from the start of the row's first place, in dp at rest:
+     * over the head a quarter note at the second place has, a beat's room ([BEAT_WIDTH]) after the first.
      */
-    const val HEAD_RX = 9.6f
-    const val HEAD_RY = 7.6f
-    const val HEAD_TILT = -20f
-    const val HEAD_EDGE = 1.25f
-    const val OPEN_RING = 3f
-    const val WHOLE_RX = 11f
-    const val WHOLE_RY = 8f
+    const val RUN_PLACE = BEAT_WIDTH + HEAD_X
 
-    /** The stem, always up on the right of the head, in the note's colour: from inside the head to [STEM_REACH] above its centre. */
-    const val STEM_X = 8.5f
+    /**
+     * A head's half sizes, the music font's at its share (since 2026-11-24): a black or half head 19.1 x 16.2 dp at
+     * [HEAD_SHARE], the size of the tilted oval drawn before, so the animal, the slurs, the ties, the rings and the ledger
+     * lines keep their numbers; a whole head at [WHOLE_SHARE], today's width. Every head, filled or open, is the font's
+     * symbol in the staff's ink with nothing round it and nothing in an open one's hollow (since 2026-11-30; in its
+     * note's colour for two days before; `StaffDrawing`).
+     */
+    const val HEAD_RX = MusicSymbols.NOTE_WIDTH * LINE_GAP * HEAD_SHARE / 2
+    const val HEAD_RY = MusicSymbols.NOTE_HALF_HEIGHT * LINE_GAP * HEAD_SHARE
+    const val WHOLE_RX = MusicSymbols.WHOLE_WIDTH * LINE_GAP * WHOLE_SHARE / 2
+    const val WHOLE_RY = MusicSymbols.NOTE_HALF_HEIGHT * LINE_GAP * WHOLE_SHARE
+
+    /**
+     * The air the rules keep round a head, over its half sizes: the width of the ink edge a filled head had until
+     * 2026-11-28, kept when the edge went, so the animal's line and the other numbers tuned with it stand.
+     */
+    const val HEAD_AIR = 1.25f
+
+    /** The stem, always up on the right of the head, in the staff's ink as the head is: from inside the head to [STEM_REACH] above its centre. */
+    const val STEM_WIDTH = 2f
+    const val STEM_X = HEAD_RX - STEM_WIDTH / 2
     const val STEM_START = 1f
     const val STEM_REACH = 50f
-    const val STEM_WIDTH = 2f
+
+    /** How far right of its head's centre an eighth's flag reaches: from its stem's left edge, the font's flag at its share. */
+    const val FLAG_RIGHT = STEM_X - STEM_WIDTH / 2 + MusicSymbols.FLAG_WIDTH * LINE_GAP * FLAG_SHARE
+
+    /** How far right of its head's centre a sixteenth's flags reach (since 2026-11-25), as [FLAG_RIGHT]. */
+    const val FLAG_SIXTEENTH_RIGHT = STEM_X - STEM_WIDTH / 2 + MusicSymbols.FLAG_SIXTEENTH_WIDTH * LINE_GAP * FLAG_SHARE
+
+    /**
+     * The beam joining eighths, and since the sixteenths of the same day every note piece shorter than a quarter
+     * (the user's pick "3"; spec `2026-11-25-held-note-over-bar-design.md`):
+     * hanging [BEAM_THICKNESS] down from its line through the stems' tops, about half a staff space as in the render the
+     * user picked, and slanting at most [BEAM_MAX_SLANT] from end to end ([beamLine]).
+     */
+    const val BEAM_THICKNESS = 8f
+    const val BEAM_MAX_SLANT = LINE_GAP
+
+    /**
+     * The second beam over sixteenths (since 2026-11-25, spec `2026-11-25-flute-sixteenths-design.md`): it hangs under the
+     * first, [BEAM_GAP] below it (Bravura's own spacing between beams, `engravingDefaults.beamSpacing`, a quarter of a staff
+     * space), along the same line ([secondBeamTop]); a lone sixteenth's hook is [BEAM_HOOK] long, one head wide.
+     */
+    const val BEAM_GAP = 0.25f * LINE_GAP
+    const val BEAM_HOOK = 2 * HEAD_RX
+
+    /** The second beam's top edge at [x], under the first beam's [line]. */
+    fun secondBeamTop(line: BeamLine, x: Float): Float = line.yAt(x) + BEAM_THICKNESS + BEAM_GAP
+
+    /** A beam's top edge, from ([x0], [y0]) at its first stem to ([x1], [y1]) at its last, in dp. */
+    data class BeamLine(val x0: Float, val y0: Float, val x1: Float, val y1: Float) {
+        fun yAt(x: Float): Float = if (x1 == x0) y0 else y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    }
+
+    /**
+     * The beam over [stems] (each stem's x and today's top, [STEM_REACH] over its head, left to right, two or more), as a
+     * book lays it: through the higher end's top, slanting towards the other end as its notes do but by at most
+     * [BEAM_MAX_SLANT]; flat at the group's highest top where a stem between would otherwise stand above it. So the
+     * group's highest note keeps today's stem, every other stem grows up to the beam, and nothing reaches higher than
+     * today's stems do (the room over the staff, [OVERFLOW_TOP], holds).
+     */
+    fun beamLine(stems: List<Pair<Float, Float>>): BeamLine {
+        val (x0, top0) = stems.first()
+        val (x1, top1) = stems.last()
+        val slant = (top1 - top0).coerceIn(-BEAM_MAX_SLANT, BEAM_MAX_SLANT)
+        val sloped = if (top0 <= top1) BeamLine(x0, top0, x1, top0 + slant) else BeamLine(x0, top1 - slant, x1, top1)
+        if (stems.all { (x, top) -> top >= sloped.yAt(x) - 0.001f }) return sloped
+        val highest = stems.minOf { it.second }
+        return BeamLine(x0, highest, x1, highest)
+    }
 
     /** Half the length of a ledger line. */
     const val LEDGER_HALF = 14.5f
@@ -430,17 +695,46 @@ internal object StaffGeometry {
 
     /** A dotted half's dot, right of the head. */
     const val DOT_X = 16.5f
-    const val DOT_RADIUS = 2.75f
+    const val DOT_RADIUS = MusicSymbols.DOT_WIDTH * LINE_GAP * DOT_SHARE / 2
 
-    /** The yellow behind the lit note's head, and behind a lit rest. */
-    const val LIT_RADIUS = 15f
+    /**
+     * A dotted value's least room ([slotWidth]): to its dot's right edge, and 2.5 dp on (4.6 dp then stay to a sharp on
+     * the next note; the final review of 2026-11-25).
+     */
+    const val DOTTED_ROOM = HEAD_X + DOT_X + DOT_RADIUS + 2.5f
+
+    /**
+     * Where a lit or chosen rest's ring ([REST_LIT_RADIUS]) is centred: on the middle line, but a sixteenth rest's on the
+     * rest itself, which hangs lower (the final review of 2026-11-25, when the yellow was a disc: at night the rest's foot
+     * fell off it into the dark), and a whole rest's on its block, which hangs from the line above (the final review of
+     * 2026-11-28: the ring ran across the block, and at night white on yellow was lost). A half rest's block, sitting on
+     * the middle line, stands inside a ring there.
+     */
+    fun restLitY(length: NoteValue): Float = when (length) {
+        NoteValue.SIXTEENTH ->
+            MIDDLE_LINE_Y + (MusicSymbols.REST_SIXTEENTH_DROP - MusicSymbols.REST_SIXTEENTH_RISE) / 2 * LINE_GAP * REST_SHARE
+        NoteValue.WHOLE ->
+            MIDDLE_LINE_Y - LINE_GAP + (MusicSymbols.REST_WHOLE_DROP - MusicSymbols.REST_WHOLE_RISE) / 2 * LINE_GAP * REST_BLOCK_SHARE
+        else -> MIDDLE_LINE_Y
+    }
+
+    /**
+     * The yellow ring round the playing or chosen step, [LIT_RING_WIDTH] wide (since 2026-11-28; a yellow disc before):
+     * its outer edge this far from a head's centre, a chosen breath's face too, and [REST_LIT_RADIUS] from a rest's. The
+     * ring holds a black or half head with 2 dp of card between them and a whole one with 1, and ends short of the next
+     * step.
+     */
+    const val LIT_RADIUS = 16f
+    const val LIT_RING_WIDTH = 4f
     const val REST_LIT_RADIUS = 16.5f
 
-    /** The soft band behind the step still growing under a finger: its notes on the staff and its names under it. */
+    /**
+     * The soft band behind the step still growing under a finger: its notes on the staff and its names under it. Its
+     * colour is the theme's (`FluteColors.heldBand`, weaker at night since the evening of 2026-11-30).
+     */
     const val BAND_TOP = TOP_LINE_Y - 6f
     const val BAND_BOTTOM = NAMES_TOP + PILL_HEIGHT + 6f
     const val BAND_RADIUS = 9f
-    const val BAND_ALPHA = 0.35f
 
     /** A tie, always under the heads: from [TIE_INSET] inside each head, [TIE_START] below its centre, curving to [TIE_CONTROL]. */
     const val TIE_INSET = 4.5f
@@ -540,7 +834,7 @@ internal object StaffGeometry {
      */
     fun noteExtent(position: Int): ClosedFloatingPointRange<Float> {
         val y = yOf(position)
-        val ring = maxOf(LIT_RADIUS, WHOLE_RY + HEAD_EDGE)
+        val ring = LIT_RADIUS
         val stem = STEM_REACH + STEM_WIDTH / 2
         val ledgers = StaffNotes.ledgerLinesFor(position).map(::yOf)
         return minOf(y - maxOf(ring, stem), ledgers.minOrNull() ?: y)..maxOf(y + maxOf(ring, TIE_LOW), ledgers.maxOrNull() ?: y)

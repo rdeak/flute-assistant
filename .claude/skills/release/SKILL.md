@@ -24,7 +24,13 @@ production stay manual. Release signing reads the
 gitignored `keystore.properties`; without either the release build is produced unsigned. Never
 read or print the keystore password. Release builds use whole-app R8 (a package-scoped
 optimisation crashed at startup inside androidx.startup). Process, Play Console answers and the
-Secrets Manager backup recipe are in `docs/release/`. Launcher PNGs and store graphics come from
-`java -Djava.awt.headless=true tools/IconGen.java /tmp/icons`. Store screenshots (one per tab, en and hr,
-padded to 9:16) come from `tools/play-screenshots.sh` with the emulator up and a debug APK built;
-`tools/play-screenshots.sh tablet` writes the shots for the tablet slots into `screenshots-tablet/`.
+Secrets Manager backup recipe are in `docs/release/`. Launcher PNGs and the Play icon come from
+`java -Djava.awt.headless=true tools/IconGen.java /tmp/icons`. Raw phone captures (one per tab, en and hr,
+padded to 9:16, not uploaded) come from `tools/play-screenshots.sh` into `play-listing/captures/` with the emulator
+up and a debug APK built, and the uploaded store pictures and feature graphic are drawn from them by `cd site && npm run store-shots` into
+`play-listing/screenshots/` and `play-listing/feature-graphic/` (upload the listing when the version it shows reaches
+production);
+`tools/play-screenshots.sh tablet` writes the shots for the tablet slots into `screenshots-tablet/` (then
+`tools/guide-shots/draw.sh tablet` adds Listen to me and Hold to lead the 7-inch slot), and
+`tools/play-screenshots.sh guide` the website guide's own pictures (`site/README.md`, "The guide's pictures": after a
+run, read the site's words against the new shots).

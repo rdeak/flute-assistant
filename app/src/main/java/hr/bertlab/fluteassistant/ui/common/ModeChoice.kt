@@ -22,11 +22,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
-import hr.bertlab.fluteassistant.ui.theme.Sun
 
 /**
  * Chunky pills on top of a tab, side by side and as wide as each other, one per entry: an
- * emoji and a word, the chosen one yellow. The tuner's two modes and the notes tab's two games
+ * emoji and a word, the chosen one in the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before). The tuner's two modes and the notes tab's two games
  * share it, so the pair looks the same on both. A screen reader hears the group as
  * [groupLabel] and each pill as a selectable choice.
  *
@@ -62,7 +61,7 @@ fun <T> ModeChoice(
             ChunkyButton(
                 onClick = { onSelect(entry) },
                 selected = isSelected,
-                color = if (isSelected) Sun else FluteTheme.colors.raised,
+                color = if (isSelected) FluteTheme.colors.chosen else FluteTheme.colors.raised,
                 depth = 5.dp,
                 modifier = Modifier
                     .weight(1f)
@@ -84,7 +83,7 @@ fun <T> ModeChoice(
 
 /**
  * [ModeChoice] on a phone on its side: the same choices stacked in the page's column, each a [SidewaysPlainButton]
- * [height] tall with [gap] between them, the chosen one yellow. Each tab gives its own sizes (the tuner's are tall
+ * [height] tall with [gap] between them, the chosen one in the chosen colour. Each tab gives its own sizes (the tuner's are tall
  * and [big], the notes tab's low, and both are lower on a short phone).
  */
 @Composable

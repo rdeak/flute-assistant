@@ -17,13 +17,18 @@
   --sun: #ffd93d;
   --listen: #1f5fbf;
   --link: #1f5fbf;
-  --note-c: #ff6b6b;
-  --note-d: #ffa047;
-  --note-e: #ffd93d;
-  --note-f: #7bd67b;
-  --note-g: #5fd3c8;
-  --note-a: #b39ddb;
-  --note-b: #f7a1c4;
+  /* The app's note colours, Rainbow since 2026-12-01 (`ui/theme/Color.kt`'s NoteLetterColors): for marks and chips,
+     with the dark text on them 4.6 to 1 and more. */
+  --note-c: #ff4c4c;
+  --note-d: #e06e00;
+  --note-e: #b08800;
+  --note-f: #00a52c;
+  --note-g: #009e9b;
+  --note-a: #ab6eff;
+  --note-b: #ff39a8;
+  /* The hero's two soft glows are background, so they take the app's pale tints of G and E (`FluteColors.noteTints`). */
+  --glow-g: #acf8f5;
+  --glow-e: #fde6af;
   --cta-bg: var(--gold);
   --cta-text: #1f2440;
   --radius-lg: 32px;
@@ -124,14 +129,20 @@ a {
   text-decoration-thickness: 2px;
 }
 
-:focus-visible {
+/* The focus ring; a filter pill's radio is hidden, so its label wears the ring for it. */
+:focus-visible,
+.pick-input:focus-visible + .pick {
   outline: 3px solid var(--listen);
   outline-offset: 3px;
+}
+
+:focus-visible {
   border-radius: 8px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :focus-visible {
+  :focus-visible,
+  .pick-input:focus-visible + .pick {
     outline-color: var(--sun);
   }
 }
@@ -273,6 +284,66 @@ a {
   }
 }
 
+/* The links to the guide and the tune library: in the sticky row from 900 px, below it in a row of
+   their own that scrolls away (Header.astro). The current page's link is underlined in sun yellow. */
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  background: var(--track);
+}
+
+.site-nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-color: var(--sun);
+  text-decoration-thickness: 5px;
+  text-underline-offset: 8px;
+}
+
+.site-nav--wide {
+  display: none;
+  margin-left: auto;
+}
+
+/* The header's own line under the row, so the landing page's tinted hero starts at a line, as it did under the header. */
+.site-nav-row {
+  border-bottom: 2px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.site-nav-row .site-nav {
+  padding-block: 2px;
+  padding-inline: calc(var(--gutter) - 12px);
+}
+
+.site-nav-row a {
+  min-height: 40px;
+}
+
+@media (min-width: 900px) {
+  .site-nav--wide {
+    display: flex;
+  }
+  .site-nav-row {
+    display: none;
+  }
+}
+
 .lang-menu {
   position: relative;
 }
@@ -392,7 +463,7 @@ a {
   height: 420px;
   right: -80px;
   top: 0;
-  background: var(--note-g);
+  background: var(--glow-g);
 }
 
 .hero::after {
@@ -400,7 +471,7 @@ a {
   height: 360px;
   left: -120px;
   bottom: -80px;
-  background: var(--note-e);
+  background: var(--glow-e);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -502,93 +573,6 @@ a {
   font-weight: 900;
 }
 
-/* The hero's devices: the flute sideways on a tablet, the metronome on a phone in front of it. */
-.hero__visual {
-  position: relative;
-  width: 100%;
-  max-width: 560px;
-  margin-inline: auto;
-  padding: 0 9% 14% 0;
-}
-
-.tablet {
-  margin: 0;
-  padding: 10px;
-  border-radius: 30px;
-  background: #1f2440;
-  box-shadow:
-    0 0 0 3px #3e4670,
-    0 28px 56px -20px rgba(31, 36, 64, 0.5);
-  transform: rotate(-2deg);
-}
-
-.tablet picture,
-.tablet img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 21px;
-}
-
-.hero__notes span {
-  position: absolute;
-  z-index: -1;
-  font-size: clamp(2rem, 4vw, 3.2rem);
-  font-weight: 900;
-  animation: float 6s ease-in-out infinite;
-}
-
-.hero__notes span:nth-child(1) {
-  color: var(--note-c);
-  right: 6%;
-  top: 14%;
-}
-
-.hero__notes span:nth-child(2) {
-  color: var(--note-d);
-  right: 34%;
-  top: 6%;
-  animation-delay: -1.5s;
-}
-
-.hero__notes span:nth-child(3) {
-  color: var(--note-f);
-  right: 2%;
-  bottom: 22%;
-  animation-delay: -3s;
-}
-
-.hero__notes span:nth-child(4) {
-  color: var(--note-a);
-  left: 4%;
-  top: 8%;
-  animation-delay: -4.5s;
-}
-
-.hero__notes span:nth-child(5) {
-  color: var(--note-b);
-  right: 38%;
-  bottom: 6%;
-  animation-delay: -2s;
-}
-
-@media (max-width: 699px) {
-  .hero__notes span:nth-child(2),
-  .hero__notes span:nth-child(4) {
-    display: none;
-  }
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-6deg);
-  }
-  50% {
-    transform: translateY(-14px) rotate(6deg);
-  }
-}
-
 /* A screenshot in a drawn phone */
 .phone {
   margin: 0;
@@ -609,21 +593,6 @@ a {
   border-radius: 31px;
 }
 
-.phone--hero {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 32%;
-  padding: 5px;
-  border-radius: 24px;
-  transform: rotate(5deg);
-}
-
-.phone--hero picture,
-.phone--hero img {
-  border-radius: 19px;
-}
-
 /* Sections */
 section {
   padding-block: clamp(48px, 8vw, 96px);
@@ -640,63 +609,27 @@ section {
   font-size: 1.2rem;
 }
 
-/* The five tabs */
-.features {
-  background: var(--card);
-  border-block: 2px solid var(--border);
-}
-
-.feature-list {
-  display: grid;
-  gap: clamp(56px, 9vw, 112px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.feature {
-  display: grid;
-  gap: 28px;
-  justify-items: center;
-  align-items: center;
-}
-
-.feature__text {
-  max-width: 34em;
-}
-
-@media (min-width: 860px) {
-  .feature {
-    grid-template-columns: 1fr 1fr;
-    gap: 64px;
-  }
-  .feature__text {
-    justify-self: end;
-  }
-  .feature:nth-child(even) .feature__text {
-    order: 2;
-    justify-self: start;
-  }
-}
-
+/* Each tab's colour, the guide's chapter pills and accents: its Play picture's colour (src/data/store.ts), so the site
+   and the listing match. Ink on each (4.6 to 1); the Flute chapter takes Write's red, since ink on Listen's blue is
+   2.5 to 1. */
 .feature--flute {
-  --accent: var(--note-g);
-}
-
-.feature--metronome {
-  --accent: var(--note-d);
-}
-
-.feature--tuner {
-  --accent: var(--note-a);
-}
-
-.feature--notes {
   --accent: var(--note-c);
 }
 
-.feature--fingers {
+.feature--metronome {
   --accent: var(--note-f);
+}
+
+.feature--tuner {
+  --accent: var(--note-d);
+}
+
+.feature--notes {
+  --accent: var(--note-g);
+}
+
+.feature--fingers {
+  --accent: var(--note-a);
 }
 
 .tag {
@@ -711,145 +644,6 @@ section {
   font-weight: 850;
 }
 
-.ticks {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-}
-
-.ticks li {
-  position: relative;
-  padding-left: 38px;
-  font-weight: 650;
-}
-
-.ticks li::before {
-  content: '★';
-  position: absolute;
-  left: 0;
-  top: 0.05em;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #1f2440;
-  font-size: 0.9rem;
-}
-
-/* Parents */
-.trust {
-  display: grid;
-  gap: 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-}
-
-.trust li {
-  padding: 24px;
-  border-radius: var(--radius);
-  background: var(--card);
-  border: 2px solid var(--border);
-}
-
-/* On a phone the six cards would be a long scroll: the icon goes beside the words. */
-@media (max-width: 599px) {
-  .trust {
-    gap: 12px;
-  }
-  .trust li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 16px;
-    align-items: start;
-    padding: 18px;
-  }
-  .trust__icon {
-    grid-row: span 2;
-  }
-  .trust li h3 {
-    margin-top: 2px;
-  }
-}
-
-.trust h3 {
-  margin-block: 14px 6px;
-}
-
-.trust p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.trust__icon {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  font-size: 1.7rem;
-  background: var(--note-e);
-}
-
-.trust li:nth-child(2) .trust__icon {
-  background: var(--note-c);
-}
-
-.trust li:nth-child(3) .trust__icon {
-  background: var(--note-g);
-}
-
-.trust li:nth-child(4) .trust__icon {
-  background: var(--note-a);
-}
-
-.trust li:nth-child(5) .trust__icon {
-  background: var(--note-f);
-}
-
-.trust li:nth-child(6) .trust__icon {
-  background: var(--note-b);
-}
-
-.parents__more {
-  margin: 28px 0 0;
-  text-align: center;
-  font-weight: 800;
-}
-
-/* Teachers */
-.teachers {
-  padding-block: 0;
-}
-
-.band {
-  display: grid;
-  gap: 20px;
-  align-items: center;
-  padding: clamp(24px, 4vw, 40px);
-  border-radius: var(--radius-lg);
-  border: 3px solid var(--outline);
-  background: var(--card);
-  box-shadow: 0 6px 0 var(--outline);
-}
-
-.band p {
-  margin: 0;
-  color: var(--muted);
-}
-
-@media (min-width: 860px) {
-  .band {
-    grid-template-columns: 1fr auto;
-    gap: 40px;
-  }
-}
-
 .share {
   display: flex;
   flex-direction: column;
@@ -861,6 +655,214 @@ section {
   min-height: 0;
   font-weight: 700;
   color: var(--muted);
+}
+
+/* The home page (layout 1, the user's pick of 2026-12-02): the sky page and white cards; the colour comes from the
+   Play listing's pictures. Numbers and chips on a note colour are ink (4.7 to 1 and more), never white. */
+.listen,
+.screens,
+.who,
+.access,
+.promises {
+  padding-block: clamp(36px, 6vw, 64px);
+}
+
+.section-title {
+  max-width: 760px;
+  margin: 0 auto clamp(28px, 4vw, 44px);
+  text-align: center;
+}
+
+.store-shot {
+  margin: 0;
+}
+
+.store-shot picture,
+.store-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 22px;
+  box-shadow: 0 8px 0 rgba(31, 36, 64, 0.22);
+}
+
+.hero__shot {
+  width: min(78vw, 340px);
+  justify-self: center;
+}
+
+.steps,
+.screen-cards,
+.access__list {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.steps__item,
+.screen-card,
+.who__card,
+.access__card {
+  padding: 22px 24px;
+  border: 3px solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 6px 0 var(--outline);
+}
+
+.steps__item--1 {
+  --accent: var(--note-c);
+}
+
+.steps__item--2 {
+  --accent: var(--note-d);
+}
+
+.steps__item--3 {
+  --accent: var(--note-f);
+}
+
+.steps__num {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--outline);
+  border-radius: 50%;
+  background: var(--accent);
+  color: #1f2440;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.steps h3,
+.access__card h3 {
+  margin: 12px 0 6px;
+}
+
+.steps p,
+.screen-card p,
+.access__card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.listen__why {
+  max-width: 760px;
+  margin: 28px auto 0;
+  color: var(--muted);
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.listen__why a,
+.screen-card__more,
+.who__more,
+.promises__more {
+  font-weight: 800;
+}
+
+/* A centred wrapping row, so the seventh card sits in the middle of its row rather than alone at the left. */
+.screen-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 26px;
+}
+
+.screen-cards > li {
+  flex: 0 1 320px;
+}
+
+.screen-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 18px 22px;
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.screen-card .store-shot {
+  width: min(100%, 230px);
+  margin-bottom: 10px;
+}
+
+.screen-card h3 {
+  margin: 0;
+}
+
+.screen-card .skills {
+  justify-content: center;
+}
+
+.screen-card .skills li {
+  border-color: var(--border);
+  background: var(--track);
+  color: var(--text);
+}
+
+p.screen-card__more {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.who__grid {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.who__card {
+  padding: 24px 28px;
+  border-radius: var(--radius-lg);
+}
+
+.who__card h3 {
+  margin: 0 0 10px;
+}
+
+.who__card ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.who__more {
+  margin: 18px 0 14px;
+}
+
+.access__icon {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.promise-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.promise-chips li {
+  padding: 8px 18px;
+  border: 3px solid var(--outline);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 850;
+}
+
+.promises__more {
+  margin: 22px 0 0;
+  text-align: center;
 }
 
 /* FAQ */
@@ -1021,6 +1023,280 @@ section {
   color: var(--note-a);
 }
 
+/* The tune library. The filters' :has() rules are written with the page (src/data/library.ts);
+   what is here holds for every tune list. The alphabet's columns and rows come from the page
+   (--abc-cols, --abc-rows; -wide from 700 px), so a jumped-to letter lands under the sticky band. */
+.tunes {
+  padding-block: clamp(32px, 6vw, 72px);
+  --abc-top: 70px;
+  /* Where a jumped-to letter or a focused tune stops: under the header, the band's rows of 36 px
+     with 4 px between, its padding and border, and air. */
+  --under-band: calc(var(--abc-top) + var(--abc-rows, 2) * 40px + 26px);
+}
+
+.tunes h1 {
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 2.8rem);
+}
+
+.tunes__how {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.filters {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 10px;
+}
+
+.filter {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.filter__label {
+  float: left;
+  width: 4.6em;
+  padding: 0;
+  margin-top: 8px;
+  font-weight: 800;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.filter__picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pick {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.pick:hover {
+  border-color: var(--outline);
+}
+
+.pick-input:checked + .pick {
+  background: var(--sun);
+  border-color: var(--outline);
+  color: #1f2440;
+}
+
+/* After .pick, so it wins: Croatian's four length pills fit one row at 360 px. */
+@media (max-width: 440px) {
+  .filter__label {
+    float: none;
+    margin: 0 0 4px;
+  }
+  .filter__picks {
+    gap: 6px;
+  }
+  .pick {
+    padding-inline: 11px;
+  }
+}
+
+.tunes__count {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.count {
+  display: none;
+}
+
+/* A browser without :has() shows every tune: the filters would do nothing there. */
+@supports not selector(:has(*)) {
+  .filters,
+  .tunes__count {
+    display: none;
+  }
+}
+
+.abc {
+  position: sticky;
+  top: var(--abc-top);
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(var(--abc-cols, 13), 1fr);
+  gap: 4px;
+  margin: 10px calc(-1 * var(--gutter)) 0;
+  padding: 10px var(--gutter);
+  background: color-mix(in srgb, var(--page) 97%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 2px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.abc a,
+.abc span {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 10px;
+  font-weight: 900;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+
+.abc a {
+  background: var(--card);
+  border: 2px solid var(--border);
+  color: var(--text);
+}
+
+.abc a:hover {
+  border-color: var(--outline);
+}
+
+.abc span {
+  color: color-mix(in srgb, var(--muted) 40%, transparent);
+}
+
+/* A letter's faded twin, shown by the filters in place of a link that would lead nowhere. */
+.abc .abc__off {
+  display: none;
+}
+
+.letter {
+  padding-block: 22px 4px;
+}
+
+.letter,
+.tune {
+  scroll-margin-top: var(--under-band);
+  scroll-margin-bottom: 16px;
+}
+
+@media (min-width: 700px) {
+  .abc {
+    grid-template-columns: repeat(var(--abc-cols-wide, 26), 1fr);
+  }
+  .tunes {
+    --under-band: calc(var(--abc-top) + var(--abc-rows-wide, 1) * 40px + 26px);
+  }
+}
+
+/* A phone on its side: the letters scroll away with the filters, or they would take half the screen. */
+@media (max-height: 480px) {
+  .abc {
+    position: static;
+  }
+  .tunes {
+    --under-band: calc(var(--abc-top) + 16px);
+  }
+}
+
+.letter__head {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 0 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #1f2440;
+  font-size: 1.6rem;
+}
+
+.tune-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.tune {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 20px;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 2px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.tune:hover {
+  border-color: var(--outline);
+}
+
+.tune__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.tune__lv {
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  color: color-mix(in srgb, var(--muted) 35%, transparent);
+  white-space: nowrap;
+}
+
+.tune__lv .on {
+  color: var(--text);
+}
+
+.tune__ln {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.tune__ln i {
+  width: 10px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--track);
+  border: 1.5px solid var(--border);
+}
+
+.tune__ln i.on {
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.tune__get {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sun);
+  color: #1f2440;
+  font-weight: 900;
+  border: 2px solid var(--outline);
+}
+
+.tunes__empty {
+  display: none;
+  margin-top: 24px;
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+
 /* Footer */
 .site-footer {
   padding-block: 40px 48px;
@@ -1086,4 +1362,185 @@ section {
 .site-footer__legal {
   font-size: 0.85rem;
   max-width: 60em;
+}
+
+/* The practice guide (/guide/): a chapter per tab, a card per view. Its first block starts as high
+   as the other pages' (.tunes, .prose) and every block ends with the sections' own space. */
+.guide-intro {
+  padding-block: clamp(32px, 6vw, 72px) clamp(48px, 8vw, 96px);
+}
+
+/* One column for the intro and the cards (a card is 300 px of picture, 56 px of gap and 36em of
+   text), so the title, the chapter pills, the routine and the pictures start at one left edge. */
+.guide-col {
+  max-width: 1004px;
+  margin-inline: auto;
+}
+
+.guide-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+  scroll-margin-top: 96px;
+}
+
+.guide-tabs a {
+  text-decoration: none;
+}
+
+.routine {
+  max-width: 720px;
+  margin-top: 32px;
+  padding: clamp(20px, 4vw, 32px);
+  border: 3px solid var(--outline);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--outline);
+}
+
+.routine h2 {
+  margin: 0 0 6px;
+  font-size: 1.4rem;
+}
+
+.routine p {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+
+.routine ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.routine li a {
+  font-weight: 800;
+}
+
+.routine li span {
+  display: block;
+  color: var(--muted);
+}
+
+.guide-chapter {
+  scroll-margin-top: 72px;
+}
+
+/* The grown-ups' corner after the chapters (its pill and its section): a note colour no tab uses. */
+.guide-corner {
+  --accent: var(--note-b);
+}
+
+/* A chapter's tab name stands in its section head, whose paragraphs are muted and larger: the tag keeps its own ink. */
+.section-head .tag {
+  color: #1f2440;
+  font-size: 1rem;
+}
+
+.guide-chapter:nth-of-type(even) {
+  background: var(--card);
+  border-block: 2px solid var(--border);
+}
+
+/* Closer than the chapters are to each other, so a chapter's cards read as one group. */
+.guide-cards {
+  display: grid;
+  gap: clamp(40px, 6vw, 64px);
+  margin-block: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The landing page's last card follows the FAQ on the page's own colour and needs no space above;
+   here it follows a chapter's band. */
+.guide-chapter + .cta {
+  padding-top: clamp(48px, 8vw, 96px);
+}
+
+.guide-back {
+  margin: clamp(32px, 5vw, 48px) 0 0;
+  text-align: center;
+  font-weight: 800;
+}
+
+.guide-card {
+  display: grid;
+  gap: 28px;
+  justify-items: center;
+  align-items: start;
+  scroll-margin-top: 88px;
+}
+
+.guide-card__text {
+  max-width: 36em;
+}
+
+.guide-card h3 {
+  margin-top: 0;
+}
+
+.guide-card dl {
+  margin: 0;
+}
+
+/* A part's label: the page's ink and a dot in the chapter's colour, for the eye scanning a card. */
+.guide-card dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 0.95rem;
+  font-weight: 850;
+}
+
+.guide-card dt::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--outline);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.guide-card dd {
+  margin: 2px 0 0;
+}
+
+@media (min-width: 860px) {
+  .guide-card {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 56px;
+    justify-items: start;
+  }
+}
+
+/* Where the whole phone fits under the header, it stays beside its text while a long card scrolls. */
+@media (min-width: 860px) and (min-height: 660px) {
+  .guide-card > .phone {
+    position: sticky;
+    top: 94px;
+  }
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skills li {
+  padding: 3px 14px;
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1f2440;
+  font-size: 0.95rem;
+  font-weight: 800;
 }

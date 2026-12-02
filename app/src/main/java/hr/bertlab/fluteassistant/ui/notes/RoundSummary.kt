@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.notes.HoldState
+import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BigActionButton
@@ -54,9 +56,35 @@ import hr.bertlab.fluteassistant.ui.theme.ActionGo
  * aim in stars, the speed as an animal): the same stars twice in two orders, the aim a third way of
  * saying them, and a slow animal under "Great job!".
  */
+/**
+ * What a round's summary shows, of either kind of round (since 2026-11-28, when Hold came): the first tries [score] of
+ * [of], the notes [asked], the sticker book now ([progress]) and as the round began ([startProgress]), the notes that grew
+ * in it ([grew]), the notes that keep a balloon ([flown]) and those that got it this round ([flew]).
+ */
+internal data class SummaryOf(
+    val score: Int,
+    val of: Int,
+    val asked: Set<Int>,
+    val progress: NoteProgress,
+    val startProgress: NoteProgress,
+    val grew: Set<Int>,
+    val flown: Set<Int>,
+    val flew: Set<Int>,
+) {
+    val perfect: Boolean get() = score == of
+}
+
+/** Find's or Hear's round as its summary shows it, with the notes that keep a balloon from Hold ([flown]). */
+internal fun NotesRound.summary(flown: Set<Int>): SummaryOf =
+    SummaryOf(score, NotesRound.ROUND_LENGTH, askedThisRound, progress, startProgress, grewThisRound, flown, emptySet())
+
+/** Hold's round as its summary shows it: the sticker book ([progress]) as it stands, untouched by this game. */
+internal fun HoldState.summary(progress: NoteProgress): SummaryOf =
+    SummaryOf(score, flights.size, asked, progress, progress, emptySet(), flown, flewThisRound)
+
 @Composable
-fun RoundSummary(state: NotesRound, onPlayAgain: () -> Unit, modifier: Modifier = Modifier) {
-    val rows = summaryKeyRows(state.askedThisRound.sorted())
+internal fun RoundSummary(state: SummaryOf, onPlayAgain: () -> Unit, modifier: Modifier = Modifier) {
+    val rows = summaryKeyRows(state.asked.sorted())
     // Pictures, in dp, as the trophy's room is worked out without them: the trophy is always the taller.
     BoxWithConstraints(modifier) {
         // The keys take the size the width gives them; the trophy gives way to the room that leaves; only below its floor does the summary scroll.
@@ -152,8 +180,8 @@ private fun summaryKeysHeight(rows: Int, keyHeight: Dp): Dp =
  * first time: 8 of 10", which no other part of the summary says since the card's stars went.
  */
 @Composable
-internal fun Trophy(state: NotesRound, fontSize: Int, modifier: Modifier = Modifier) {
-    val description = stringResource(R.string.summary_stars, state.score, NotesRound.ROUND_LENGTH)
+internal fun Trophy(state: SummaryOf, fontSize: Int, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.summary_stars, state.score, state.of)
     Box(modifier.testTag("trophy").clearAndSetSemantics { contentDescription = description }) {
         Emoji(TROPHY_EMOJI, fontSize = fontSize, modifier = Modifier.trophyHop(big = state.perfect))
     }
@@ -214,8 +242,8 @@ internal fun summaryKeySize(width: Dp, perRow: Int): DpSize {
  * key's size (upright, which fits the trophy round them) draws [SummaryKeyRows].
  */
 @Composable
-internal fun SummaryKeys(state: NotesRound, modifier: Modifier = Modifier) {
-    val rows = summaryKeyRows(state.askedThisRound.sorted())
+internal fun SummaryKeys(state: SummaryOf, modifier: Modifier = Modifier) {
+    val rows = summaryKeyRows(state.asked.sorted())
     if (rows.isEmpty()) return
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         SummaryKeyRows(state, rows, summaryKeySize(maxWidth, rows.maxOf { it.size }))
@@ -224,9 +252,16 @@ internal fun SummaryKeys(state: NotesRound, modifier: Modifier = Modifier) {
 
 /** [SummaryKeys]' rows, each key [key] large. */
 @Composable
-private fun SummaryKeyRows(state: NotesRound, rows: List<List<Int>>, key: DpSize) {
-    val grown = rows.flatten().filter { it in state.grewThisRound }.map { noteLabel(it) }
-    val description = (listOf(stringResource(R.string.your_notes)) + grown).joinToString(", ")
+private fun SummaryKeyRows(state: SummaryOf, rows: List<List<Int>>, key: DpSize) {
+    // The notes that grew, and those that got their balloon this round, by name.
+    val named = rows.flatten().mapNotNull { midi ->
+        when (midi) {
+            in state.flew -> stringResource(R.string.note_flown, noteLabel(midi))
+            in state.grew -> noteLabel(midi)
+            else -> null
+        }
+    }
+    val description = (listOf(stringResource(R.string.your_notes)) + named).joinToString(", ")
     Column(
         verticalArrangement = Arrangement.spacedBy(KeyRowGap),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -243,7 +278,9 @@ private fun SummaryKeyRows(state: NotesRound, rows: List<List<Int>>, key: DpSize
                         height = key.height,
                         scale = key.height / NoteKeyHeight,
                         from = state.startProgress,
-                        grew = midi in state.grewThisRound,
+                        grew = midi in state.grew,
+                        flown = midi in state.flown,
+                        flew = midi in state.flew,
                     )
                 }
             }
@@ -251,12 +288,15 @@ private fun SummaryKeyRows(state: NotesRound, rows: List<List<Int>>, key: DpSize
     }
 }
 
-/** The headline beside the picker button once the round is over; it grows with the score. */
+/**
+ * The headline beside the picker button once the round is over; it grows with the share of the round right first time
+ * ([score] of [of]): from 0.9, 0.7 and 0.4, as 9, 7 and 4 of Find's ten were, so Hold's five say all, four, two or three.
+ */
 @StringRes
-fun headlineFor(score: Int): Int = when {
-    score >= 9 -> R.string.round_amazing
-    score >= 7 -> R.string.round_great
-    score >= 4 -> R.string.round_good
+fun headlineFor(score: Int, of: Int): Int = when {
+    score * 10 >= of * 9 -> R.string.round_amazing
+    score * 10 >= of * 7 -> R.string.round_great
+    score * 10 >= of * 4 -> R.string.round_good
     else -> R.string.round_keep_going
 }
 

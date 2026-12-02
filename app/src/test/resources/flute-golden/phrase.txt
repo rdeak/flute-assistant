@@ -1,0 +1,2 @@
+# G4, C5 and D5, a note every 500 ms, each let go after 420 ms: the level of every 100 ms over 2.5 s, in dB against the loudest.
+-6.9 -2.5 -1.4 -0.3 -5.1 -5.3 -2.3 -0.4 -0.7 -4.6 -5.0 -1.8 -0.1 0.0 -3.2 -20.3 -21.3 -22.3 -24.7 -32.4 -32.4 -34.4 -36.0 -36.7 -40.3

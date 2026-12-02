@@ -4,12 +4,15 @@
   "type": "module",
   "license": "GPL-3.0-or-later",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test": "node --test test/*.test.ts",
+    "og-cards": "node scripts/og-cards.ts",
+    "store-shots": "node scripts/store-shots.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.4",

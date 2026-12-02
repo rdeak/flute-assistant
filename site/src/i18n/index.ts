@@ -13,7 +13,7 @@ import type { Strings } from './types';
 import badgeEn from '../assets/badges/google-play-en.png';
 import badgeHr from '../assets/badges/google-play-hr.png';
 
-export type { Strings, Feature, FeatureId } from './types';
+export type { Strings, FeatureId, Guide, GuideCard } from './types';
 
 export interface Language {
   code: string;
@@ -43,12 +43,12 @@ export function language(code: Lang): Language {
 }
 
 /** The pages each language has. */
-export type Page = 'home' | 'privacy';
+export type Page = 'home' | 'privacy' | 'tunes' | 'guide';
 
-/** Site-relative path of a page in a language: '/', '/hr/', '/privacy/', '/hr/privacy/'. */
+/** Site-relative path of a page in a language: '/', '/hr/', '/privacy/', '/hr/privacy/', '/tunes/', '/hr/tunes/', '/guide/', '/hr/guide/'. */
 export function pagePath(lang: Lang, page: Page): string {
   const prefix = lang === defaultLang ? '/' : `/${lang}/`;
-  return page === 'home' ? prefix : `${prefix}privacy/`;
+  return page === 'home' ? prefix : `${prefix}${page}/`;
 }
 
 /** getStaticPaths for a page that exists in every language: the default language at the root. */
@@ -63,9 +63,9 @@ export const PACKAGE_ID = 'hr.bertlab.fluteassistant';
 
 /**
  * Where a Play link sits, so the Play Console can tell which one brought a visit; `llms` is the
- * link in /llms.txt, the one an AI assistant quotes.
+ * link in /llms.txt, the one an AI assistant quotes; `guide` the badge under the practice guide.
  */
-export type Placement = 'header' | 'hero' | 'cta' | 'qr' | 'llms';
+export type Placement = 'header' | 'hero' | 'cta' | 'qr' | 'llms' | 'guide';
 
 /**
  * The Play listing, tagged with where the visit came from (utm_source=website,

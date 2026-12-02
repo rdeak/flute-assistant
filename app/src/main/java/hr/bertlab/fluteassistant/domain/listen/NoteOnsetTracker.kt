@@ -76,6 +76,18 @@ class NoteOnsetTracker(
         /** These rules with the one named [name] set to [value] (rounded for a frame count); an unknown name is refused. */
         fun with(name: String, value: Double): Rules = TABLE.with(this, name, value)
 
+        /**
+         * These rules for frames [factor] times as many a second (`audio/tuner/FinerFrames`: four to a hop): every count
+         * of frames times [factor], but [lock] frames to agree for a note, and the median that names it over twice that
+         * less one, so that a note that has just locked has the majority of the window (with a longer median a quicker
+         * lock still names the note before, and credited a wrong note: the trace of 2026-12-02).
+         */
+        fun finer(factor: Int, lock: Int): Rules = copy(
+            lockFrames = lock, smoothing = 2 * lock - 1, switchFrames = switchFrames * factor, holdFrames = holdFrames * factor,
+            onsetGapFrames = onsetGapFrames * factor, recentFrames = recentFrames * factor, attackFrames = attackFrames * factor,
+            restartFrames = restartFrames * factor, floorRise = floorRise / factor,
+        )
+
         companion object {
             /** Every rule once, in declaration order: a new rule is a constructor parameter and a line here. */
             private val TABLE = RuleTable<Rules>(
@@ -170,8 +182,7 @@ class NoteOnsetTracker(
     /** The levels of the last [RECENT_FRAMES] counted frames of the sounding note: what a stop must fall under. */
     private val recentLevels = ArrayDeque<Float>()
     /** Counted frames since the sounding note began (0 between notes); a stop in its first ones is its attack. */
-    var framesSinceOnset = 0
-        private set
+    private var framesSinceOnset = 0
     /**
      * The newest frames in a row that a note beginning now may have begun in, oldest first: each counted frame's
      * frequency, and null for a frame the gate missed while nothing sounded (a breathy blink inside a note that
@@ -401,9 +412,9 @@ class NoteOnsetTracker(
          * How far under the note's recent level the quietest stretch of a hop must fall to be a
          * stop: 0.12, about 7 dB; a tongued stop falls 10 dB or more even with the room ringing on.
          * A child's breath can dip about as far for a moment inside a held note, which this hears as
-         * a stop and a restart: the flute's walk does not cut a note on it
-         * (`ListenRun.Rules.restartCuts`), and a higher value would lose the 40 ms tongue in a lively
-         * room (`ListenPathTest`; `ui/flute/DESIGN.md`, "The first runs with the walk").
+         * a stop and a restart: "Your turn" hears its own note started again with no gap as that note
+         * going on (`BeatRun`), and a higher value would lose the 40 ms tongue in a lively room
+         * (`BeatPathTest`; `ui/flute/DESIGN.md`, "The first runs with the walk").
          */
         const val STOP_DROP = 0.12f
 

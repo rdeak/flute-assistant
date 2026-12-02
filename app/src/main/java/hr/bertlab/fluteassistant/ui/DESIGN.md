@@ -22,9 +22,39 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   sits beside it as the tab the speed knob opens; before that the order was just the build order,
   never a decision; Play screenshots follow the same order; the fingering chart came last on 2026-11-17, a
   teacher's ask, so the four a child knew stayed where they were). With five the bar's cells are 73 dp wide on a
-  412 dp phone and 62 on a 360 one: its emoji (28), its word (14, growing to 1.3 times at most) and the word's
-  floor (9) are in dp and its line height relative, the rail's rules, as a floor of 10 sp cut "Metronome" at
-  360 dp and at a little larger text. All ViewModels are
+  412 dp phone and 62 on a 360 one: its emoji (26, 28 until 2026-11-25), its word (14, growing to 1.3 times at most)
+  and the word's floor (9) are in dp and its line height relative, the rail's rules, as a floor of 10 sp cut
+  "Metronome" at 360 dp and at a little larger text. The open tab's fill (the chosen colour) and its ink outline stand around its emoji
+  only, a 60 x 40 dp pill with round ends, the word 3 dp under it in the same ink as every tab's and at the same size
+  where its cell has room: on the user's phone (412 dp) all five Croatian words, `TabBarTest`; English "Metronome" is
+  a tenth smaller there, and a 360 dp phone shrinks both long words, as a word's size gives way to its cell (since
+  2026-11-25, the user's pick B from true-size renders of the app's own code: "go with b"). Until then the whole cell
+  was the pill, the word stood low in it where the 22 dp corners curve in, and the longest word ran into the outline:
+  "Metronom" on a 412 dp phone, "Metronome", and at large text any word grown to fill its cell (the user: "metronom
+  in croatian looks different when selected than all other tabs"). A first fix that day gave the word 10 dp either
+  side and a floor of 8; it cleared the corners but drew Metronom smaller than the rest ("I don't like how metronom
+  look now"), and no room, floor and corner kept every word full size (a throwaway probe over the three). The
+  options shown were A (tabs closer, corners 18: Metronom full size but under 1 dp from the outline), B and C (every
+  word 12.5). Every tab lays its pill out, open or not, so opening one moves nothing; the press shows on the pill, the
+  whole cell is the button. The five tabs stand on the same lines (2026-11-28; the user: "position of all tabs labels
+  and images in bottom toolbar are not placed same"): each cell centred its own picture and word, so a word that gave
+  way to its cell made a shorter stack: on the emulator at 412 dp, English "Metronome" stood 1 px higher than its
+  neighbours with its drum 2 px lower, and at 1.3 times the text 2 px higher with the drum 9 px lower; where the cell
+  was short its pill came out larger too (`TabBarTest`'s first run, on the JVM). Now every cell keeps, under its pill,
+  the line a word takes at its full size, measured once for all five (`TAB_WORD_LINE`), and stands its word on that
+  line's baseline; the pill's size comes from that line too (`assertTabsStandAlike`). On the user's phone in Croatian
+  at normal text nothing moved: its five words are one size there. The words' gaps are not equal (the long words leave
+  less room between them) because the cells are: the pictures keep an even step and every tab is as wide a target, and
+  the pill every cell lays out is wider than most words, so cells sized by their words would barely differ. The user
+  kept equal cells on 2026-11-28 ("keep"): do not size the tabs by their words. The pill is laid out at the size it is drawn, so its outline is 3 dp on a short window too, no wider than its cell
+  (320 dp phones), and its emoji is drawn to fit it, never squeezed (`drawnToFit`; the JVM's emoji stand taller than
+  the pill); a press shows on the pill from its centre (`showPressesOnPill`). The pill stays still while the drum hops, and does not clip it: the 8 dp hop lifts the
+  drum over the pill's top, where a clip cut its sticks off in the first renders (`the_drum_hops_whole_out_of_its_pill`). On
+  the rail it hops 5 dp (`RailHop`): with the bar's 8 its sticks reached the letters of the tab above on the short
+  rail (`the_drum_at_the_top_of_its_hop_stays_under_the_word_above_*`). `assertTabFits` holds a tab: its word whole, inside the cell and under the pill, the pill
+  inside the cell, the emoji inside the pill. `TabBarTest` hosts the bar at its own height, as the Scaffold does (a
+  host that stretched its cells to 78 dp had hidden the corners), and reports every miss at once. The JVM's fonts
+  are not a phone's: the emulator judges a size. All ViewModels are
   Activity-scoped so state and playback survive tab switches and that re-creation; a turn of the
   phone re-creates nothing (`configChanges` in the manifest, "Sideways" below);
   the one exception is the game's round, which the tab bar resets (`NotesViewModel.resetRound`)
@@ -53,8 +83,8 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   AppCompat's night mode, which would re-create the Activity and stop a playing tune. `SystemBarsFollowTheme`
   (`ui/common/SystemBars.kt`) calls `enableEdgeToEdge` again with the app's answer, so the phone's bar icons
   match the app and not the phone. The rail has no theme switch: the short rail (360 dp) has no spare height
-  (another 38 dp button would take the tabs from about 60 to 49 dp, and at large text the words would stand on
-  the open tab's outline), and sideways is for playing, not settings; a child turns the phone upright to
+  (another 38 dp button would take the tabs from about 60 to 49 dp, and at large text the words would be squeezed
+  under the pills; until 2026-11-25 onto the open tab's outline), and sideways is for playing, not settings; a child turns the phone upright to
   change it. `ThemeSwitchTest` covers the button and its place before the flag.
 - Each screen is split into a stateful `MetronomeScreen` / `TunerScreen` / `NotesScreen` /
   `FluteScreen` (ViewModel, permissions, lifecycle) and a stateless `MetronomeContent` /
@@ -64,13 +94,22 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
 - The look comes from the Claude Design canvas (see `.superpowers/design/flute-assistant-screens/`):
   white cards (`Stage`) on sky blue, or navy in dark mode, with dynamic colour off; the tokens that
   change with the theme are `FluteColors` (read through `FluteTheme.colors`), the bright fills that
-  never change are `Sun` (yellow = chosen), `Go` (the Sound switch), `Stop` and `NoteLetterColors`, one per letter,
-  which `noteColor(midi)` applies wherever a note appears (a sharp takes the letter below, a flat the letter above:
+  never change are `Sun` (yellow = now: the current note's ring and band, a pressed key's ring, the sounding beat, the
+  current balloon, the stars, the speed knobs; and three pictures, not states, kept yellow as builder's calls: the
+  language list's ring round the chosen flag, the microphone card's disc and the tuning guide's flute head; until 2026-12-01 also what was chosen, which is `FluteColors.chosen`
+  since, sky by day and a light pill at night, the user's "b light, a dark", spec `2026-12-01-tick-tints-chosen-design.md`),
+  `Go` (the Sound switch), `Stop` and `NoteLetterColors`, one per letter
+  (Rainbow since 2026-12-01, the user's pick: full-strength colours that read on the white card and the night's, beside
+  the night's staff lines and under their black names, E a gold and no longer `Sun`; the pastels before; spec
+  `2026-12-01-note-colours-rainbow-design.md`), which `noteColor(midi)` applies wherever a note is named (not to the notes on the flute's staff, which are ink like paper
+  since 2026-11-30 but for the current one, in its letter's colour, `FluteColors.litNote` (since 2026-12-01),
+  `flute/DESIGN.md`; a sharp takes the letter below, a flat the letter above:
 `NoteSpelling`, C♯ E♭ F♯ G♯ B♭ since 2026-11-16). Text on a
   bright fill is always `InkOnFill`, with one exception (2026-11-07): the notes tab's keys (picker and summary) sit on `noteTint`
-  (`ui/common/Labels.kt`, the letter colour at 0.3 over the card colour), which in dark mode is a dark surface and
+  (`ui/common/Labels.kt`, the letter's candy tint, `FluteColors.noteTints`, since 2026-12-01; the letter colour at 0.3
+  over the card colour before), which in dark mode is a dark surface and
   not a bright fill, so a key's label takes `colors.text` there (`NoteKey`, `ui/notes/DESIGN.md`). Everything pressable is a `ChunkyButton` / `Modifier.chunky`
-  (thick ink outline, solid shadow, sinks 3 dp when pressed; a faded one goes through `fadedUnless`, as `Modifier.alpha` cuts the shadow off flat); big actions are `BigActionButton`,
+  (thick ink outline, solid shadow, sinks 3 dp when pressed; a faded one goes through `fadedUnless`, as `Modifier.alpha` cuts the shadow off flat, but a key: an off key is a crisp grey key since 2026-12-01, `track` with its outline and shadow whole, its name in the muted text (about 6 to 1 on the grey in both themes) and an emoji or a picture at 0.45, as the whole key at 45 percent showed its Rainbow colour muddy through the card at night; spec `2026-12-01-speed-ring-and-off-keys-design.md`); big actions are `BigActionButton`,
   the one place with white on colour: a drawn icon and the word in `OnAction` on `ActionGo` (deep
   green: Play, OK, Again, Yes), `ActionStop` (deep red: Stop) or `ActionListen` (deep blue: the
   flute's Your turn), for contrast (canvas, 2026-10-24); the flute's Play and Your turn stack the
@@ -80,9 +119,12 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   `Stop` in dark but `ActionStop` with `OnAction` on it in light, as the coral is 2:1 on white; the tempo wheel's
   neighbours keep `NEIGHBOUR_ALPHA` (0.75) of the muted text, as 0.45 was 2:1. Left as the canvas drew them, on
   purpose: the pale `border` (1.3 to 1.5:1, only on things that cannot be pressed, bar the microphone card's quiet
-  pill), the `track` and `staffSpace` fills, the tempo bands, the ghosted clef and the note-coloured ring (the
-  note's name is inside it). Open: a chosen `ModeChoice` / sideways pill / open book is `Sun` against white
-  (1.38:1) with the same outline, so the state is carried by the fill alone.
+  pill), the `track` and `staffSpace` fills, the tempo bands (one sky blue since 2026-12-01, deeper as it gets faster,
+  the user's "ring A": the pastel rainbow before was a second rainbow beside the notes', its red the C's and Stop's),
+  the ghosted clef and the note-coloured ring (the
+  note's name is inside it). A chosen `ModeChoice` / sideways pill / open book is `FluteColors.chosen` (since
+  2026-12-01; `Sun` before, 1.38:1 on white): 1.44:1 from a plain white pill by day, with the same outline, so by day
+  the state is carried by the fill alone, and 10.8:1 at night.
   The font is Nunito (three static weights in `res/font`, licence in `docs/licenses/`); the canvas
   used Fredoka, which has no č, ć or đ. Icons are emoji (`Emoji`, hidden from accessibility), plus
   the chevrons, arrows and tick of the tuner and the big buttons' play, stop, done, again and
@@ -102,23 +144,50 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   below the least height `MetronomeStageColumn` keeps).
 - The credits (`ui/common/Credits.kt`, the user's call on 2026-11-05): a long press on the app icon
   (`CreditsLogo`, in the top bar or at the top of the rail) opens a `Dialog` with the version, the
-  website's address (`credits_website_url`, flute-assistant.bertlab.hr), the copyright and the
-  Android robot's line, and no repository address (the user's call: users do not need it). On
+  website's address (`credits_website_url`, flute-assistant.bertlab.hr), the copyright, the
+  Android robot's line and, since 2026-11-30, the flute's (`credits_flute_sound`, the user's "add credit line", first
+  for Ixox Flute, CC BY 4.0, and since the voice became a soundfont's flute the same day for MuseScore General and its
+  makers, Frank Wen, Michael Cowgill and S. Christian Collins, MIT; a line of words like the robot's, no link), and no repository address (the user's call: users do not need it). On
   2026-11-11 the user dropped the privacy policy's address and the whole licence part (the GPL line
   and its address): the website's footer leads to the policy. Play asks to find the policy inside
   the app; the user chose the website's address over it, so if a Play review flags the policy,
   look here first. A visible entry was drawn and turned
   down the same day as more load than it is worth. Nothing on screen shows it can, and a tap does
   nothing, so the main screens stay as sparse as ever; a screen reader is offered the long press as
-  an action. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the robot's CC BY line
-  must be shown, and it is the only place the app names the website. The address stays plain text,
-  never a link, so a child cannot leave the app. It is not a main screen, so its numbers are fine.
+  an action. On 2026-11-28 the user weighed a tap and kept the long press: a tap would put the Tune
+  library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the flute's line names the makers of its sound (their MIT notice itself is in the app as `assets/flute/LICENSE.txt`), the robot's CC BY line
+  must be shown, and it is the only place the app names the website. The address was plain text, never a link, until
+  2026-11-28, when the user asked: "make web page clickable to open in browser". Now it is underlined in the text
+  colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`, `/` or `/hr/`) the
+  way Tune library opens its page. It is not logged: `CreditsLogo` opens it itself, because `MainScreen`, which logs the
+  library's, was being edited by another session that day. Since stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
+  credits") it holds one button: 🌍 Tune library ↗ (one of the two rows described under "The look" below), which opens the website's tunes page, `/tunes/` or `/hr/tunes/` as
+  the app's language is, in the phone's browser in a task of its own (`ui/common/Browser.kt`); the credits stay open
+  under it and Back comes back to them. With the address it is the one way to the web, behind a long press no child's screen shows,
+  to the user's own page only; `MainScreen` logs `flute.library_open` through the flute's view model (the frame has
+  no tag), with `opened`, whether a browser took the page: on a phone with none the button does nothing and the line
+  says so (the review of 2026-11-27; it claimed an opening before). If a Teacher Approved review ever objects to it, it is one string and this one button to take out. Under
+  it, after the stage's last gate (the user's ask and pick, 2026-11-26), a second pill of the same look, 📂 Open a tune
+  file, with no ↗ as it does not leave the app: it opens Android's own file picker (`ActivityResultContracts
+  .OpenDocument` with every type, as a phone may label a MusicXML file anything; the check refuses what is not a
+  tune), registered in `MainActivity` and handed down as `onOpenFile`; the chosen file is read by `FileOpener` and
+  waits on the shelf like any file opened with the app. Picking puts the app away for a moment: `FileOpener.forget`
+  runs, and the file read after it is the newest, so it is offered. It is
+  not a main screen, so its numbers are fine.
   Its strings are read before the `Dialog`, whose own window `LocaleProvider` does not reach. It stays
   open across a turn (the open state lives in `MainScreen`, see below), and it scrolls on a short window.
+  The look since 2026-11-28 (the user said "buttons look off": the Croatian "Otvori datoteku s pjesmom" spilled out of
+  its pill. They picked version A of three true-size mockups; spec `2026-11-28-credits-tidy-design.md`): a
+  `CreditsCard` as wide as a tab's column (the window less 20 dp a side, at most 372 dp, so a tablet or a phone on its
+  side keeps the phone's size). From the top: the logo at 72 dp, the name and the version; the two buttons as
+  `track`-filled rows at least 60 dp tall, their emoji lined up at the start, the words on one line shrinking to
+  `WordFloor`, and a drawn ↗ (`AppIcons.OpenOutside`) on the library's; then the small print above OK: the address
+  as a link (underlined, in the text colour), then the copyright, the robot's line and the flute's in `mutedText`. `CreditsTest` holds the width, and every word whole at 360 dp
+  and twice the text in both languages.
 - `ui/common/ValueWheel` is the snapping three-row drum behind the metronome's `TempoWheel`. Its
   content description stays on the `LazyColumn` node: the UI tests scroll it with
   `performScrollToIndex`.
-- `ui/common/ModeChoice` is the pair of chunky pills on top of a tab (64 dp, 12 apart, the chosen one yellow, a
+- `ui/common/ModeChoice` is the pair of chunky pills on top of a tab (64 dp, 12 apart, the chosen one in the chosen colour, a
   selectable group for a screen reader), lifted from the tuner's `TunerModeChoice` on 2026-11-07 and shared by the
   tuner's two modes and the notes tab's two games. Change it for both.
 
@@ -138,7 +207,9 @@ under the tab bar). Each panel that takes a tab's place takes Back as its own wa
   user: "go back from tuner to fingering when user land on tuner from fingering"). `MainScreen` keeps the way back
   (`TabRoute.back`) and takes Back with `BackToTab`, composed before the tab, so an open guide closes first; a tab
   chosen on the bar or the rail forgets it (`TabRouteTest`, `BackToTabTest`);
-- the language list and the credits are a popup and a dialog and always closed on Back.
+- the language list and the credits are a popup and a dialog and always closed on Back. A tune opened from a file
+  closes both too and shows the flute tab, through `TabRoute.select`, so a way back to the Fingers tab is forgotten
+  (since stage 2; `MainScreen`'s `LaunchedEffect` on the inbox).
 
 With nothing open Back is the phone's: it leaves the app, as before, and a running metronome plays on. The tuner
 takes none but for its guide and the way back to the Fingers tab (its microphone card has no way back: the tab is the microphone). The handlers stand above each
@@ -177,10 +248,10 @@ the tuner and the flute's Your turn must read from arm's length and need no tap 
   and border) although the border takes no layout room, so the real inset is 32: upright's `FitsHeight`
   counts the same 38, and the spare 6 dp gives c3's stem its room.
 - **The frame.** `SideRail` replaces `TitleBar` and `TabBar`: from the top the logo (`CreditsLogo`, its
-  long press opens the credits), the five tabs as emoji over word in `AppTab` order with the open one a
-  yellow pill (`TabItem`, shared with the tab bar), and the flag (`AppLanguageSwitch`). It never
+  long press opens the credits), the five tabs as emoji over word in `AppTab` order with the open one's
+  emoji in a pill of the chosen colour (`TabItem`, shared with the tab bar; the whole tab was the pill until 2026-11-25), and the flag (`AppLanguageSwitch`). It never
   rearranges, not even when a tune starts. The drum hops on every beat as in the tab bar, and a screen
-  reader still hears "Playing". There is no title: the yellow tab says which is open, and a screen reader
+  reader still hears "Playing". There is no title: the open tab's pill says which is open, and a screen reader
   hears it as the selected tab. The rail's words may shrink to 7 dp (the bar's floor is 9 dp) because
   "Metronome" was cut short at large text and a cut word is worse than a small one. The rail's sizes are
   in dp where the text size would break a cell: the floor and the emoji over the word do not grow with the text (a
@@ -190,15 +261,16 @@ the tuner and the flute's Your turn must read from arm's length and need no tap 
   short rail's emoji is 20 dp at the most and its word does not grow (`RailLookShort`, `wordGrowth` 1.0), the taller
   rail's emoji is 24 at the most and its word grows to 1.1 times (`RailLook`), the most `SideRailTest` passed with at
   twice the text. Each tab fits its emoji to its own cell (`TabItem`, since the review of 2026-11-17): it measures
-  its word, which keeps its size, and draws the emoji in what the word and the outline leave, through a layer's
-  scale, down to 0.6 of its size (12 dp of the 20), so the word keeps clear of the outline at any height. An emoji's
+  its word, which keeps its size, and draws the emoji in what the word leaves (in its pill since 2026-11-25: 52 x 36
+  dp on the taller rail, 46 x 30 on the short one, both drawn smaller together), through a layer's scale, down to 0.6
+  of its size (12 dp of the 20), so the word keeps clear of the pill at any height. An emoji's
   line is about 1.37 times its size on a phone (the emulator, 2026-11-17), and so the 360 dp rail draws its emoji at
-  about 19 dp and the 411 dp rail at about 23.5; a window shorter than the rail was drawn for (a phone on its side
+  about 19 dp and the 411 dp rail at about 23.5 (`SideRailTest` holds nine tenths and nineteen twentieths); a window shorter than the rail was drawn for (a phone on its side
   with the display size set larger, about 320 dp) draws it smaller still. Until then the rail worked the cell's
   height out by hand from its paddings and gaps, counted an emoji's line as 1.2 times its size and the cell's other
   needs as 24 dp (`RailCellRoom`), and cut the size to a whole number of sp: the documents said 20 at 360, the rail
   drew 19, and five tabs' numbers would have had to be searched again for a sixth. The bar's tabs fit themselves the
-  same way, though its 66 dp never asks them to. The language list
+  same way; at twice the text its 66 dp are just enough (40 for the pill, 3, and the grown word's 22.75). The language list
   opens beside the rail (`LanguageSwitch.listOffset`): above the flag it would cover the tabs. A camera
   cutout: the rail's background runs under the one on its side and its contents stand clear, and the tab's
   box clears the one on the other (`EndCutout`); sideways `Scaffold` gets `WindowInsets.systemBars` rather

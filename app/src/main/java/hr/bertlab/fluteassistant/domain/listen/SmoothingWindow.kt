@@ -20,6 +20,9 @@ internal class SmoothingWindow(private val size: Int = ListenRules.SMOOTHING_WIN
 
     fun clear() = recent.clear()
 
+    /** True while it holds no frequency: [median] has nothing to give. */
+    val isEmpty: Boolean get() = recent.isEmpty()
+
     /** True once the last [frames] frequencies agree within [cents]. */
     fun isSteady(frames: Int = ListenRules.LOCK_FRAMES, cents: Double = ListenRules.LOCK_CENTS): Boolean {
         if (recent.size < frames) return false

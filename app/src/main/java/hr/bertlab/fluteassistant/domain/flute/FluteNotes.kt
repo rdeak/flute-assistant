@@ -13,16 +13,13 @@ import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
  * keys are seven letters and the four octaves as pills over them (since 2026-11-18; spec
  * `2026-11-18-flute-every-octave-design.md`, Revision 3): a letter writes its note in the chosen octave ([inOctave]),
  * its black note while the ♯♭ key waits. The notes game keeps its fifteen white notes ([StaffNotes]); the flute's tune
- * and its staff use this list. A black note sits on its letter's staff place.
+ * and its staff use this list. A black note sits on its letter's staff place (`Pitch.place`).
  */
 object FluteNotes {
     private const val LOWEST = FluteRange.LOWEST_MIDI
 
     /** The octaves the pills offer: 1 (c¹ to h¹) to 4, where only c⁴ is a note of the flute. */
     val OCTAVES: IntRange = 1..4
-
-    /** The staff place of [midi] (0 = c¹, [NoteSpelling.placeOf]): its letter's; −1 when the flute has no such note. */
-    fun positionOf(midi: Int): Int = if (midi in FluteRange.midiRange) NoteSpelling.placeOf(midi) else -1
 
     /**
      * The white note of the letter key [letter] (0 = C to 6 = B) in [octave], whether the flute has it or not: the name

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,8 +40,14 @@ import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 // The marks' row under the names: what a step earned in "Your turn", the note heard instead, and the bubble while the
 // phone listens.
 
-/** The picture a mark is drawn with; a retry's star is the first try's, drawn faint ([RETRY_STAR_ALPHA]). */
-private val StepMark.emoji: String
+/** A step's room in the marks' row, a beat's, for the tests to see where what it earned stands. */
+internal const val MARK_ROW_TAG = "staff_mark_row"
+
+/**
+ * The picture a mark is drawn with; a retry's star is the first try's, drawn faint ([RETRY_STAR_ALPHA]). Another note and
+ * nothing have none of their own: the heard note's bubble and the listening dots stand for them.
+ */
+private val StepMark.emoji: String?
     get() = when (this) {
         StepMark.FIRST_TRY, StepMark.RETRY -> STAR_EMOJI
         StepMark.HIGH -> HIGH_EMOJI
@@ -48,6 +55,9 @@ private val StepMark.emoji: String
         StepMark.SHORT -> SHORT_EMOJI
         StepMark.LONG -> LONG_EMOJI
         StepMark.TONGUED -> TONGUED_EMOJI
+        StepMark.EARLY -> EARLY_EMOJI
+        StepMark.LATE -> LATE_EMOJI
+        StepMark.OTHER, StepMark.NOTHING -> null
     }
 
 /** What a screen reader says a step earned. */
@@ -61,24 +71,36 @@ internal val StepMark.spoken: Int
         StepMark.SHORT -> R.string.flute_mark_short
         StepMark.LONG -> R.string.flute_mark_long
         StepMark.TONGUED -> R.string.flute_mark_tongued
+        StepMark.EARLY -> R.string.flute_mark_early
+        StepMark.LATE -> R.string.flute_mark_late
+        StepMark.OTHER -> R.string.flute_mark_other
+        StepMark.NOTHING -> R.string.flute_mark_nothing
     }
 
 /**
  * The marks row of one step, in the first beat's room so what stands there stands under the head
- * and the name: under the step waited on, the note the phone hears right now ([heardNow]) as a
- * bubble, else the wrong note [heard] for it as a bubble, else, while [waiting] in silence, the
- * grey listening dots; otherwise the star the step earned ([mark], faint after a retry) or, since
- * 2026-11-14, the sign in its place for the right note played off (too high, too low, let go too
- * early), else nothing. A note sounding off its pitch ([pitch]) has its arrow just right of its
- * bubble, over the next step's marks room, which is empty then; the bubble does not move. Sized in
- * dp like the staff's other text, so large text never pushes it out of the row.
+ * and the name: under the note whose time it is, the note the phone hears right now ([heardNow]) as a
+ * bubble, else the wrong note [heard] for it as a bubble; otherwise the star the step earned ([mark], faint after a
+ * retry) or, since 2026-11-14, the sign in its place for the right note played off (too high, too low, let go too
+ * early), since 2026-11-27 ⬅️ or ➡️ for one begun before or after its time, the bubble of the note
+ * heard [instead] for one marked "another note", and the grey listening dots for one "not heard", else nothing. (The
+ * dots under a step the animal waited on in silence went with the run that waited, 2026-11-27.) A note sounding off its
+ * pitch ([pitch]) has its arrow just right of its bubble, over the next step's marks room, which is empty then; the
+ * bubble does not move. Sized in dp like the staff's other text, so large text never pushes it out of the row.
  */
 @Composable
-internal fun MarkRow(mark: StepMark?, heard: Int?, heardNow: Int?, pitch: Pitch?, waiting: Boolean, modifier: Modifier = Modifier) {
+internal fun MarkRow(
+    mark: StepMark?,
+    heard: Int?,
+    heardNow: Int?,
+    pitch: Pitch?,
+    modifier: Modifier = Modifier,
+    instead: Int? = null,
+) {
     val s = LocalStaffScale.current
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.size((StaffGeometry.BEAT_WIDTH * s).dp, (StaffGeometry.MARKS_HEIGHT * s).dp),
+        modifier = modifier.size((StaffGeometry.BEAT_WIDTH * s).dp, (StaffGeometry.MARKS_HEIGHT * s).dp).testTag(MARK_ROW_TAG),
     ) {
         when {
             heardNow != null -> {
@@ -86,21 +108,24 @@ internal fun MarkRow(mark: StepMark?, heard: Int?, heardNow: Int?, pitch: Pitch?
                 if (pitch != null) PitchArrow(pitch)
             }
             heard != null -> HeardBubble(heard)
-            waiting -> ListeningBubble()
-            mark != null -> Emoji(
-                mark.emoji,
-                size = (StaffGeometry.MARK_SIZE * s).dp,
-                modifier = if (mark == StepMark.RETRY) Modifier.alpha(RETRY_STAR_ALPHA) else Modifier,
-            )
+            mark == StepMark.OTHER && instead != null -> HeardBubble(instead)
+            mark == StepMark.NOTHING -> ListeningBubble()
+            mark != null -> mark.emoji?.let { emoji ->
+                Emoji(
+                    emoji,
+                    size = (StaffGeometry.MARK_SIZE * s).dp,
+                    modifier = if (mark == StepMark.RETRY) Modifier.alpha(RETRY_STAR_ALPHA) else Modifier,
+                )
+            }
         }
     }
 }
 
 /**
- * A note heard for a step, under it in the marks row: the note the phone hears right now while
- * the animal waits over the step (the child sees the phone listening, and what it makes of their
- * sound, before anything is judged), or the wrong note last heard for it, left until the next
- * note is judged so there is time to read it: a round bubble as tall as the marks row, filled in
+ * A note heard for a step, under it in the marks row: the note the phone hears right now under
+ * the note whose time it is (the child sees the phone listening, and what it makes of their
+ * sound, before anything is judged), or the wrong note last heard for it, left while its line
+ * stands so there is time to read it: a round bubble as tall as the marks row, filled in
  * the heard letter's colour with its name, the way the tuner shows another note under the home
  * ring. The child reads "written G, heard A" from the pill and the bubble. Chosen on 2026-11-04
  * over the ❌ (which said nothing about what came out) and over the names in green (which doubled
@@ -145,16 +170,20 @@ private fun PitchArrow(pitch: Pitch) {
     val s = LocalStaffScale.current
     val x = StaffGeometry.PITCH_ARROW_X
     Emoji(
-        pitch.mark.emoji, // the arrow the note will earn if it stays there
+        // The arrow the note will earn if it stays there.
+        when (pitch) {
+            Pitch.HIGH -> HIGH_EMOJI
+            Pitch.LOW -> LOW_EMOJI
+        },
         size = (StaffGeometry.PITCH_ARROW_SIZE * s).dp,
         modifier = Modifier.offset(x = (x * s).dp),
     )
 }
 
 /**
- * The phone listening and hearing nothing yet, under the step the animal waits over: the
- * [HeardBubble]'s shape in grey with "…", the tuner's home ring in silence, so the child sees the
- * phone is listening even before a sound reaches it.
+ * The phone listened and heard nothing, under a step marked [StepMark.NOTHING]: the [HeardBubble]'s shape in grey with
+ * "…", the tuner's home ring in silence. (Until 2026-11-27 it also stood under the step the old run's animal waited
+ * over in silence; that went with that run.)
  */
 @Composable
 private fun ListeningBubble() {
@@ -175,3 +204,7 @@ private const val SHORT_EMOJI = "⏳" // hourglass: hold it longer
 /** The sign of a note held past its written length (since 2026-11-16, the user's pick "3A"), drawn as the others. */
 private const val LONG_EMOJI = "✋" // raised hand: let go sooner
 private const val TONGUED_EMOJI = "✂️" // scissors: a joined note started with the tongue (since 2026-11-16)
+
+/** The signs of the right note begun before or after its time (since 2026-11-27, the beat run): left and right, the way the staff runs. */
+private const val EARLY_EMOJI = "⬅️" // left arrow: wait for the tick
+private const val LATE_EMOJI = "➡️" // right arrow: a little sooner

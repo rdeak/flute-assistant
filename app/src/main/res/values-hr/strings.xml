@@ -4,7 +4,7 @@
     <string name="tab_tuner">Štimer</string>
     <string name="tab_notes">Note</string>
     <string name="tab_flute">Flauta</string>
-    <string name="tab_fingers">Hvatovi</string>
+    <string name="tab_fingers">Grifovi</string>
     <!-- The metronome tab's state for a screen reader while the drum beats -->
     <string name="tab_metronome_playing">Svira</string>
 
@@ -22,12 +22,18 @@
 
     <string name="theme_dark">Tamna tema</string>
 
-    <!-- Credits: a long press on the app icon opens them. The address stays plain text, never a link. -->
+    <!-- Credits: a long press on the app icon opens them. Since 2026-11-28 a tap on the address opens the website's
+         home page, in the app's language, in the phone's browser. -->
     <string name="credits_open">Prikaži zasluge</string>
     <string name="credits_version">Verzija %1$s</string>
+    <string name="credits_website_link">https://flute-assistant.bertlab.hr/hr/</string>
     <string name="credits_copyright">Autorska prava © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">Android robot preuzet je ili izmijenjen iz djela koje je stvorio i podijelio Google te se koristi u skladu s uvjetima licencije Creative Commons 3.0 Attribution.</string>
+    <string name="credits_flute_sound">Zvuk flaute je flauta iz zbirke zvukova MuseScore General, čiji su autori Frank Wen, Michael Cowgill i S. Christian Collins, korištena u skladu s uvjetima licencije MIT.</string>
     <string name="credits_done">U redu</string>
+    <string name="credits_library">Knjižnica pjesama</string>
+    <string name="credits_library_url">https://flute-assistant.bertlab.hr/hr/tunes/</string>
+    <string name="credits_open_file">Otvori datoteku s pjesmom</string>
 
     <string name="band_snail">Puž</string>
     <string name="band_turtle">Kornjača</string>
@@ -71,7 +77,7 @@
     <string name="tune_guide_one_note_off_title">🔄 Jedan ton još ne štima?</string>
     <string name="tune_guide_one_note_off_text">Ne pomiči više glavu flaute. Zakreni cijelu flautu malo, kako kaže štimer.</string>
     <string name="listen_status">🔊 Slušaj</string>
-    <string name="fingering_for">Hvat za %1$s</string>
+    <string name="fingering_for">Grif za %1$s</string>
     <!-- The Fingers tab (2026-11-17): the hands named round the flute in each note's row -->
     <string name="hand_left">Lijeva ruka</string>
     <string name="hand_right">Desna ruka</string>
@@ -98,10 +104,11 @@
     <string name="advice_faster_air">💨 Brži zrak</string>
     <string name="advice_gentler_air">🍃 Nježniji zrak</string>
     <string name="advice_check_fingers">👀 Provjeri prste</string>
-    <string name="advice_play_again">🔁 Stani, pa odsviraj opet</string>
     <string name="advice_hold_longer">⏳ Prekratko, drži dulje</string>
     <string name="advice_too_long">✋ Predugo, pusti ranije</string>
     <string name="advice_join">✂️ Poveži ih, bez jezika</string>
+    <string name="advice_wait_for_tick">⬅️ Pričekaj otkucaj</string>
+    <string name="advice_sooner">➡️ Malo ranije</string>
     <string name="advice_out_of_air">😮‍💨 Možda nema zraka? Udahni</string>
     <string name="mic_permission_title">Smijem li slušati?</string>
     <string name="mic_permission_body">Samo slušam. Ništa se ne sprema.</string>
@@ -115,6 +122,12 @@
     <string name="notes_placing">👆 Povuci i pusti</string>
     <string name="find_note">🔎 Nađi</string>
     <string name="hear_game">👂 Slušaj</string>
+    <string name="hold_game">🎈 Drži</string>
+    <string name="hold_play">🎈 Sviraj i drži</string>
+    <string name="hold_steady">🍃 Nježno i mirno</string>
+    <string name="hold_breathe">😮‍💨 Udahni</string>
+    <string name="hold_balloon">Balon za %1$s</string>
+    <string name="note_flown">%1$s, balon je puknuo</string>
     <string name="notes_game">Igra</string>
     <string name="hear_again">Poslušaj opet</string>
     <string name="notes_listening">👂 Slušaj</string>
@@ -151,6 +164,8 @@
     <string name="flute_play">Odsviraj</string>
     <string name="flute_your_turn">Poslušaj me</string>
     <string name="flute_erase">Obriši zadnju notu</string>
+    <string name="flute_erase_chosen">Obriši odabranu notu</string>
+    <string name="flute_step_change">Promijeni ovu notu</string>
     <string name="flute_keys">Tipke flaute</string>
     <string name="flute_speed_knob">Brzina: %1$s, dodirni za promjenu</string>
     <string name="speed_done">U redu</string>
@@ -177,6 +192,21 @@
     <string name="flute_breath">Udahni</string>
     <string name="flute_breath_here">Ovdje udahni</string>
     <string name="flute_time_signature">Mjera %1$d/%2$d</string>
+    <string name="flute_file_waiting">🎵 Dodirni knjigu za novu pjesmu</string>
+    <string name="flute_file_not_a_tune">🙈 Aplikacija ne može pročitati ovu datoteku</string>
+    <string name="flute_file_not_written">🙈 Aplikacija još ne zna zapisati ovu pjesmu</string>
+    <string name="flute_file_off_the_flute">🙈 Ova pjesma ima note koje flauta nema</string>
+    <string name="flute_file_too_long">🙈 Ova je pjesma preduga</string>
+    <plurals name="flute_key_sharps">
+        <item quantity="one">Predznaci: %1$d povisilica</item>
+        <item quantity="few">Predznaci: %1$d povisilice</item>
+        <item quantity="other">Predznaci: %1$d povisilica</item>
+    </plurals>
+    <plurals name="flute_key_flats">
+        <item quantity="one">Predznaci: %1$d snizilica</item>
+        <item quantity="few">Predznaci: %1$d snizilice</item>
+        <item quantity="other">Predznaci: %1$d snizilica</item>
+    </plurals>
     <plurals name="flute_tune_line">
         <item quantity="one">Tvoja pjesmica, %1$d nota</item>
         <item quantity="few">Tvoja pjesmica, %1$d note</item>
@@ -189,6 +219,23 @@
         <item quantity="other">%1$s, %2$d doba</item>
     </plurals>
     <string name="flute_note_half_beat">%1$s, pola dobe</string>
+    <string name="flute_note_quarter_beat">%1$s, četvrtina dobe</string>
+    <string name="flute_note_three_quarters_beat">%1$s, tri četvrtine dobe</string>
+    <plurals name="flute_note_beats_and_quarter">
+        <item quantity="one">%1$s, %2$d i četvrt dobe</item>
+        <item quantity="few">%1$s, %2$d i četvrt dobe</item>
+        <item quantity="other">%1$s, %2$d i četvrt dobe</item>
+    </plurals>
+    <plurals name="flute_note_beats_and_half">
+        <item quantity="one">%1$s, %2$d i pol dobe</item>
+        <item quantity="few">%1$s, %2$d i pol dobe</item>
+        <item quantity="other">%1$s, %2$d i pol dobe</item>
+    </plurals>
+    <plurals name="flute_note_beats_and_three_quarters">
+        <item quantity="one">%1$s, %2$d i tri četvrtine dobe</item>
+        <item quantity="few">%1$s, %2$d i tri četvrtine dobe</item>
+        <item quantity="other">%1$s, %2$d i tri četvrtine dobe</item>
+    </plurals>
     <string name="flute_mark_first_try">pogodak</string>
     <string name="flute_mark_retry">pogodak iz drugog puta</string>
     <string name="flute_mark_high">previsoko</string>
@@ -196,12 +243,17 @@
     <string name="flute_mark_short">prekratko</string>
     <string name="flute_mark_long">predugo</string>
     <string name="flute_mark_tongued">jezikom, nije spojeno</string>
+    <string name="flute_mark_early">prerano</string>
+    <string name="flute_mark_late">prekasno</string>
+    <string name="flute_mark_other">druga nota</string>
+    <string name="flute_mark_nothing">nije se čulo</string>
     <string name="flute_note_joined">%1$s, spojeno s notom prije</string>
     <string name="flute_mark_heard">čujem %1$s</string>
-    <string name="flute_listen_here">sviraj ovu</string>
-    <string name="flute_play_prompt">🪈 Odsviraj %1$s</string>
-    <string name="flute_speed_slower">%1$s Sporije od %2$s</string>
-    <string name="flute_speed_faster">%1$s Brže od %2$s</string>
+    <string name="flute_ready_prompt">🪈 Pripremi se: %1$s</string>
+    <string name="flute_often_late">➡️ Često kasniš. Probaj sporije</string>
+    <string name="flute_often_early">⬅️ Često žuriš. Pričekaj otkucaj</string>
+    <string name="flute_often_missed">🐢 Probaj sporije</string>
+    <string name="flute_tick">Otkucaji dok sviraš</string>
     <!-- Croatian music schools name octaves c1, c2, c3 (jednocrtna, dvocrtna, trocrtna), with
          the one-lined octave starting at middle C -->
     <bool name="note_octaves_helmholtz">true</bool>

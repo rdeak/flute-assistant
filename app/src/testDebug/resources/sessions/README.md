@@ -6,13 +6,13 @@ can be pinned here as a regression test: copy its folder in, keeping `audio.wav`
 `session.log` (`frames.csv` may stay), and add one line to `session.log` saying what the run
 should earn, for example
 
-    pin marks=0:FIRST_TRY,1:FIRST_TRY,2:RETRY
+    pin marks=0:FIRST_TRY,1:FIRST_TRY,2:LATE
 
-`RecordedSessionsTest` (`./gradlew :app:testDebugUnitTest --tests '*RecordedSessionsTest*'`)
-replays every folder here through the real detector, tracker and check and fails when the marks
-differ from the pin; a folder without a pin line, or one that cannot be replayed (no
-`session.log`, no `audio.wav`, a file that does not read), fails by its name too. Open `replay.txt` after
-`-Psession=app/src/testDebug/resources/sessions/<folder>` to see why.
+Nothing replays this folder today. The pins of the run that waited for each note, and
+`RecordedSessionsTest`, which replayed them, were removed with that run in Task 12 (2026-11-27).
+Pins of runs on the beat (`run=beat` on the `session.start` line) come with the child's runs on the
+phone (the plan's Task 11, Step 4), with the test that replays them through `BeatReplay`; until
+then `BeatSession` reads a pin line and `SessionReplayTest` prints it (the `sessions` skill).
 
 Privacy: the audio is a child's playing and this repository is public, so the folder's
 `.gitignore` keeps every session out of git. A pinned session lives on the laptop that pulled

@@ -12,41 +12,44 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasNoClickAction
-import hr.bertlab.fluteassistant.ui.common.needsDevice
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import hr.bertlab.fluteassistant.ui.common.assertWhole
-import hr.bertlab.fluteassistant.ui.common.isNear
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasNoClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.listen.Hearing
+import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
-import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.ui.common.A55Tab
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
+import hr.bertlab.fluteassistant.ui.common.assertAnnounced
+import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.isNear
+import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.Locale
 
 @RunWith(AndroidJUnit4::class)
 class TunerScreenTest {
@@ -203,6 +206,17 @@ class TunerScreenTest {
         show(listening(440.0, targetMidi = 69))
         compose.onNodeWithText("🎉 Perfect!").assertIsDisplayed()
         compose.onNodeWithContentDescription("Your sound is A4, in its home ring. In tune").assertIsDisplayed()
+    }
+
+    /** The in-tune tick's disc is Play's deep green (since 2026-12-01, "tick B"), apart from an F's own green bubble. */
+    @Test
+    fun the_in_tune_tick_is_plays_deep_green() {
+        needsDevice()
+        show(listening(NoteMath.midiToFrequency(65), targetMidi = 65))
+        val window = compose.onNodeWithContentDescription("Your sound is F4, in its home ring. In tune").captureToImage().toPixelMap()
+        val deep = (0 until window.width step 2).flatMap { x -> (0 until window.height step 2).map { y -> window[x, y] } }
+            .count { it.isNear(ActionGo, 0.03f) }
+        assertTrue("the tick's disc is Play's deep green ($deep pixels)", deep > 20)
     }
 
     @Test
@@ -428,11 +442,90 @@ class TunerScreenTest {
         compose.onNodeWithText("👂 Play A4").assertDoesNotExist()
     }
 
+    /** With a screen reader the line speaks up by itself, in words without its emoji (2026-12-02). */
+    @Test
+    fun the_line_is_said_to_a_screen_reader_without_its_emoji() {
+        show(listening(440.0))
+        compose.assertAnnounced("🎉 Perfect!", said = "Perfect!")
+        compose.runOnIdle { locale = Locale("hr") } // the same line: its words change at once
+        compose.assertAnnounced("🎉 Savršeno!", said = "Savršeno!")
+    }
+
+    /** A new line is said once it has held a second, so a note wobbling round "in tune" is not read out at every flip. */
+    @Test
+    fun a_new_line_is_said_once_it_has_held_a_second() {
+        compose.mainClock.autoAdvance = false
+        show(listening(440.0))
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { state = listening(392.0) } // G4 for A4
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithContentDescription("Perfect!", useUnmergedTree = true).assertExists()
+        compose.mainClock.advanceTimeBy(300)
+        compose.assertAnnounced("👀 Check your fingers", said = "Check your fingers")
+    }
+
+    /**
+     * What a screen reader hears and presses are one line: a held "Perfect!" is no button while the line already names a
+     * fix, and the fix's words come with their button (the final review of 2026-12-02: the button followed the line at
+     * once while the words waited a second).
+     */
+    @Test
+    fun the_line_s_button_comes_with_its_words() {
+        compose.mainClock.autoAdvance = false
+        show(listening(440.0))
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { state = listening(430.0) } // the head joint, on A4
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithContentDescription("Perfect!", useUnmergedTree = true)
+            .assert(hasNoClickAction())
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithContentDescription("Push the head joint in a little", useUnmergedTree = true)
+            .assert(hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    }
+
+    /** Round "in tune" the line flickers between a fix and the cheer: not for one frame of it is the layer a button. */
+    @Test
+    fun a_flicker_to_a_fix_never_makes_the_layer_a_button() {
+        compose.mainClock.autoAdvance = false
+        show(listening(440.0))
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { state = listening(430.0) }
+        layerIsNoButton(forMillis = 400)
+        compose.runOnIdle { state = listening(440.0) }
+        layerIsNoButton(forMillis = 1500)
+    }
+
+    /** Frame by frame for [forMillis], the line's spoken layer says "Perfect!" and has no button. */
+    private fun layerIsNoButton(forMillis: Long) {
+        val start = compose.mainClock.currentTime
+        while (compose.mainClock.currentTime - start < forMillis) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onNodeWithContentDescription("Perfect!", useUnmergedTree = true)
+                .assert(hasNoClickAction())
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+        }
+    }
+
+    /** A screen reader's double-tap on the line opens the guide, as a finger's tap does. */
+    @Test
+    fun a_screen_reader_opens_the_guide_from_the_line() {
+        show(listening(430.0))
+        compose.onNodeWithContentDescription("Push the head joint in a little", useUnmergedTree = true)
+            .assert(SemanticsMatcher("its action is named How to tune") { it.config[SemanticsActions.OnClick].label == "How to tune" })
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf(GuideCard.HEAD_JOINT), opened)
+    }
+
     /** A line that names no fix on the flute opens nothing (Review Focus 2). */
     @Test
     fun a_line_without_a_fix_on_the_flute_is_not_a_button() {
         show(listening(392.0)) // G4 for A4
         compose.onNodeWithText("👀 Check your fingers").assert(hasNoClickAction())
+        compose.onNodeWithContentDescription("Check your fingers", useUnmergedTree = true).assert(hasNoClickAction())
         compose.runOnIdle { state = listening(null) }
         compose.onNodeWithText("👂 Play A4").assert(hasNoClickAction())
         compose.runOnIdle { state = listening(440.0) }
@@ -494,30 +587,30 @@ class TunerScreenTest {
         assertTrue("the window ends at ${window.bottom}, the fingering starts at ${fingering.top}", window.bottom <= fingering.top + 1.dp)
     }
 
-    /** A tab a little shorter than the tuner needs (395 dp on a 411 dp phone) scrolls, so the window keeps its least. */
+    /** A tab a little shorter than the tuner needs (385 dp on a 411 dp phone) scrolls, so the window keeps its least. */
     @Test
     fun on_a_tab_just_short_of_the_tuner_the_window_keeps_its_least() {
-        assertTheWindowClearOfTheFlute(DpSize(411.dp, 390.dp))
+        assertTheWindowClearOfTheFlute(DpSize(411.dp, 380.dp))
         compose.onAllNodes(hasScrollAction()).assertCountEquals(1)
     }
 
     /**
      * The fingering's height follows the stage's width, so the least height does too (the review of 2026-11-17: it was
-     * one number, right only for a 412 dp phone). A wider and short tab, a pane 590 dp wide whose flute is 100 dp tall,
-     * scrolls at a height a 412 dp phone still fits (it needs 430 dp).
+     * one number, right only for a 412 dp phone). A wider and short tab, a pane 590 dp wide whose chart is 85 dp tall,
+     * scrolls at a height a 412 dp phone still fits (it needs 414 dp).
      */
     @Test
     fun on_a_wide_tab_just_short_of_the_tuner_the_window_keeps_its_least() {
-        assertTheWindowClearOfTheFlute(DpSize(590.dp, 425.dp))
+        assertTheWindowClearOfTheFlute(DpSize(590.dp, 410.dp))
         compose.onAllNodes(hasScrollAction()).assertCountEquals(1)
         val fingering = compose.onNodeWithContentDescription("Fingering for A4").getUnclippedBoundsInRoot()
-        assertEquals("the flute fills the stage and is 340:66", 100.5f, (fingering.bottom - fingering.top).value, 1.5f)
+        assertEquals("the chart fills the stage and is 340:56", 85.3f, (fingering.bottom - fingering.top).value, 1.5f)
     }
 
-    /** A narrow phone's flute is lower, so its tab fits at a height where a 411 dp phone's scrolls: nothing scrolls at 360 x 390. */
+    /** A narrow phone's chart is lower, so its tab fits at a height where a 411 dp phone's scrolls: nothing scrolls at 360 x 380. */
     @Test
     fun a_narrow_tab_fits_where_a_wider_one_scrolls() {
-        assertTheWindowClearOfTheFlute(DpSize(360.dp, 390.dp))
+        assertTheWindowClearOfTheFlute(DpSize(360.dp, 380.dp))
         compose.onAllNodes(hasScrollAction()).assertCountEquals(0)
     }
 
@@ -545,7 +638,7 @@ class TunerScreenTest {
         val prompt = compose.onNodeWithText("👂 Odsviraj a1").getUnclippedBoundsInRoot()
         val card = compose.onNodeWithTag(TUNER_STAGE_TAG).getUnclippedBoundsInRoot()
         val window = compose.onNodeWithContentDescription("Kućica za a1, još ništa ne čujem").getUnclippedBoundsInRoot()
-        val flute = compose.onNodeWithContentDescription("Hvat za a1").getUnclippedBoundsInRoot()
+        val flute = compose.onNodeWithContentDescription("Grif za a1").getUnclippedBoundsInRoot()
         assertTrue("the pill ends at ${pill.bottom}, the prompt starts at ${prompt.top}", pill.bottom <= prompt.top)
         assertTrue("the prompt ends at ${prompt.bottom}, the card starts at ${card.top}", prompt.bottom <= card.top)
         assertTrue("the card starts at ${card.top}, the window at ${window.top}", card.top <= window.top)

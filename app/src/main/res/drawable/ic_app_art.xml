@@ -60,25 +60,25 @@
             android:strokeLineJoin="round"
             android:pathData="M-150,-20 H150 A20,20 0 0 1 150,20 H-150 A20,20 0 0 1 -150,-20 Z" />
         <path
-            android:fillColor="#FFFF6B6B"
+            android:fillColor="#FFFF4C4C"
             android:pathData="M-87,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
         <path
-            android:fillColor="#FFFFA047"
+            android:fillColor="#FFE06E00"
             android:pathData="M-61,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
         <path
-            android:fillColor="#FFFFD93D"
+            android:fillColor="#FFB08800"
             android:pathData="M-35,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
         <path
-            android:fillColor="#FF7BD67B"
+            android:fillColor="#FF00A52C"
             android:pathData="M-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
         <path
-            android:fillColor="#FF5FD3C8"
+            android:fillColor="#FF009E9B"
             android:pathData="M17,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
         <path
-            android:fillColor="#FFB39DDB"
+            android:fillColor="#FFAB6EFF"
             android:pathData="M43,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
         <path
-            android:fillColor="#FFF7A1C4"
+            android:fillColor="#FFFF39A8"
             android:pathData="M69,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
         <!-- Hands -->
         <path

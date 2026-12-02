@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,26 +16,34 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import hr.bertlab.fluteassistant.R
-import hr.bertlab.fluteassistant.domain.flute.Pace
+import hr.bertlab.fluteassistant.domain.flute.Often
+import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.metronome.tempoBand
 import hr.bertlab.fluteassistant.ui.common.AdviceLine
@@ -42,6 +51,8 @@ import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
 import hr.bertlab.fluteassistant.ui.common.BigActionButton
 import hr.bertlab.fluteassistant.ui.common.BigActionHeight
+import hr.bertlab.fluteassistant.ui.common.ChunkyButton
+import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.KeyGap
 import hr.bertlab.fluteassistant.ui.common.KeyHeight
@@ -56,6 +67,7 @@ import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
+import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
@@ -105,6 +117,8 @@ fun FluteScreen(
             onSign = viewModel::onSign,
             onOctave = viewModel::onOctave,
             onEraseLast = viewModel::eraseLast,
+            onStepTapped = viewModel::onStepTapped,
+            onStageTapped = viewModel::onStageTapped,
             onTogglePlayback = viewModel::togglePlayback,
             onYourTurn = { if (mic.isGranted()) viewModel.startListening() else mic.request() },
             onStop = viewModel::stopRun,
@@ -112,8 +126,11 @@ fun FluteScreen(
             onTimeSignatureChange = viewModel::setTimeSignature,
             onSpeedOpen = viewModel::openSpeed,
             onSpeedDone = viewModel::closeSpeed,
+            onTick = viewModel::setTick,
             onShelfOpen = viewModel::openShelf,
             onBookChosen = viewModel::openBook,
+            onPlace = viewModel::placeIncoming,
+            onDropIncoming = viewModel::dropIncoming,
             onRequestMic = mic.request,
             onOpenSettings = mic.openSettings,
             onMicDismiss = viewModel::dismissMic,
@@ -142,6 +159,10 @@ class FluteActions(
     /** An octave pill, 1 to 4: the letter keys write in that octave (since 2026-11-18). */
     val onOctave: (Int) -> Unit = {},
     val onEraseLast: () -> Unit = {},
+    /** A tap on a step of the writing staff, its index: it is chosen for the keys to change, or let go (since 2026-11-24). */
+    val onStepTapped: (Int) -> Unit = {},
+    /** A tap on the stage beside the notes: the chosen step is let go (since 2026-11-24). */
+    val onStageTapped: () -> Unit = {},
     /** Play. */
     val onTogglePlayback: () -> Unit = {},
     /** "Your turn"; the stateful entry asks for the microphone first if need be. */
@@ -154,9 +175,17 @@ class FluteActions(
     /** The speed knob was tapped, and OK on the panel it opens. */
     val onSpeedOpen: () -> Unit = {},
     val onSpeedDone: () -> Unit = {},
+    /** The speed panel's bell (since 2026-11-27): the tick on or off, Listen to me's and the count-in's before Play. */
+    val onTick: (Boolean) -> Unit = {},
     /** The book button was tapped, and a book of the shelf picked (its index). */
     val onShelfOpen: () -> Unit = {},
     val onBookChosen: (Int) -> Unit = {},
+    /**
+     * Something from a file waits on the shelf (since stage 2): a tap on a book (its index), which takes a waiting tune
+     * and after a refusal only opens, and Back, which gives it up.
+     */
+    val onPlace: (Int) -> Unit = {},
+    val onDropIncoming: () -> Unit = {},
     /** The microphone card, while [FluteUiState.micDenied]: Yes, Settings and Not now. */
     val onRequestMic: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
@@ -188,7 +217,7 @@ private val FitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaffHeight)
  * metronome's animal for the tempo in [metronome], where printed music writes the tempo, and under
  * the clef, beside the names, the [BookButton], the sweet of the open book ([FluteUiState.openBook]),
  * whose tap is [FluteActions.onShelfOpen]; then [FluteKeys]: the octave pills, the seven letter keys and the tools'
- * row with the erase key ([FluteActions.onEraseLast], faded while the tune is empty) at its end, taking the height
+ * row with the erase key ([FluteActions.onEraseLast], off, a grey key, while the tune is empty) at its end, taking the height
  * left, and the Play row: two big buttons sharing its width, each stacking its icon over its
  * word, "Play" (green, [FluteActions.onTogglePlayback], faded while the tune is empty) and "Your turn" (blue,
  * [FluteActions.onYourTurn], faded while the tune holds no note). On an ordinary phone held
@@ -196,12 +225,12 @@ private val FitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaffHeight)
  * and the whole screen scrolls.
  *
  * While the tune runs ([FluteUiState.isRunning]: Play, or Your turn with the microphone open, or a
- * Your turn that ended with its speed line, the microphone closed, until Stop) the
+ * Your turn that ended with its one line, the microphone closed, until Stop) the
  * keys and the sponge go away and the staff is drawn a third bigger ([RunningStaffScale]; a tune above c³ a little
  * less, [StaffGeometry.runningScale], with only the room its highest note needs), so it
  * reads from a music stand at arm's length, with the knob's animal walking the staff at the knob's
- * height ([StaffAnimal]: over the playing step, hopping on to each beat's place on each click, or
- * waiting over the step the child is to play), the knob itself empty and inert, and the book button faded and inert,
+ * height ([StaffAnimal]: over the playing step, or in Your turn where the run's tick put it, hopping on to each beat's
+ * place on each click), the knob itself empty and inert, and the book button faded and inert,
  * still showing its sweet, which does not walk the staff; between the stage and the bottom
  * row the tuner's advice line speaks only while the sound stays unclear, and the bottom row is one
  * wide red Stop ([FluteActions.onStop]) where Play was, so the thumb finds it. The marks stay when the run
@@ -216,10 +245,15 @@ private val FitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaffHeight)
  * below the metronome's own least height ([MetronomeStageColumn]).
  *
  * A tap on the book button ([FluteActions.onShelfOpen]) swaps the stage, the keys and the Play row, in place,
- * for the [TuneShelf]: the six books ([FluteUiState.shelf]), the open one's cover yellow. One tap
+ * for the [TuneShelf]: the six books ([FluteUiState.shelf]), the open one's cover in the chosen colour (`FluteColors.chosen`). One tap
  * on a book closes the shelf and is [FluteActions.onBookChosen] with its index, the open book's too (which
  * changes nothing). Unlike the speed panel there is no OK. An open shelf survives rotation as the panel does. Its three rows share the height and scroll only
  * below [ShelfMinHeight]; on its side the six books stand in one row, which never scrolls.
+ *
+ * What came in from a file opened with the app ([FluteUiState.incoming], since stage 2) takes the tab before all of
+ * that: the [TuneShelf] with a line over the books. A tap on a book is [FluteActions.onPlace] and Back
+ * [FluteActions.onDropIncoming], whatever waits: with a tune, every book takes it and Back gives it up; after a refusal
+ * a tap opens that book as always and Back closes the shelf, both letting the refusal go. The panels open under it close.
  *
  * On a phone on its side ([LocalSideways]) the same pieces stand side by side: [FluteWritingSideways],
  * [FluteRunningSideways] and [FluteSpeedSideways]. Both choices are kept above the branch, so a panel
@@ -239,12 +273,31 @@ fun FluteContent(
     // Kept here, above the four screens and the turn, so a panel stays open when the phone turns.
     var choosingSpeed by rememberSaveable { mutableStateOf(false) }
     var choosingBook by rememberSaveable { mutableStateOf(false) }
+    val incoming = state.incoming
+    // What came in takes the shelf's place over any panel; once it is dealt with, the tune and the keys come back.
+    LaunchedEffect(incoming != null) {
+        if (incoming != null) {
+            choosingSpeed = false
+            choosingBook = false
+        }
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         when {
+            incoming != null -> ShelfPanel(
+                state = state,
+                tabHeight = maxHeight,
+                line = when (incoming) {
+                    is Opened.Tune -> stringResource(R.string.flute_file_waiting)
+                    is Opened.Refused -> stringResource(incoming.reason.labelRes())
+                },
+                onBack = actions.onDropIncoming,
+                onChoose = actions.onPlace,
+            )
             state.micDenied -> MicrophoneCard(state.micBlocked, actions)
             choosingSpeed -> SpeedPanel(
                 metronome = metronome,
+                tick = state.tick,
                 actions = actions,
                 tabHeight = maxHeight,
                 onDone = {
@@ -291,9 +344,14 @@ private fun MicrophoneCard(blocked: Boolean, actions: FluteActions) {
     )
 }
 
-/** The metronome's own stage in the tab's place, with one big OK ([onDone]) as the way back. */
+/**
+ * The metronome's own stage in the tab's place, with one big OK ([onDone]) as the way back, and beside it (on its side,
+ * over it) the bell that turns the tick on and off, Listen to me's and since 2026-11-28 the count-in's before Play
+ * ([tick], [FluteActions.onTick]; since 2026-11-27, the
+ * user's pick A at Gate 1): the button row is the flute panel's own, and the stage the metronome tab shares is as it was.
+ */
 @Composable
-private fun SpeedPanel(metronome: MetronomeUiState, actions: FluteActions, tabHeight: Dp, onDone: () -> Unit) {
+private fun SpeedPanel(metronome: MetronomeUiState, tick: Boolean, actions: FluteActions, tabHeight: Dp, onDone: () -> Unit) {
     val wheel = rememberTempoWheelState()
     // Back is OK; an open wheel closes first (the later handler is asked first).
     BackHandler(onBack = onDone)
@@ -304,36 +362,59 @@ private fun SpeedPanel(metronome: MetronomeUiState, actions: FluteActions, tabHe
             wheel = wheel,
             onBpmChange = actions.onBpmChange,
             onTimeSignatureChange = actions.onTimeSignatureChange,
+            tick = tick,
+            onTick = actions.onTick,
             onDone = onDone,
             modifier = Modifier.closesTempoWheel(wheel),
         )
     } else {
         MetronomeStageColumn(metronome, wheel, tabHeight, actions.onBpmChange, actions.onTimeSignatureChange) {
-            BigActionButton(
-                icon = AppIcons.Done,
-                text = stringResource(R.string.speed_done),
-                color = ActionGo,
-                onClick = onDone,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(TabGap),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+            ) {
+                TickBell(on = tick, onChange = actions.onTick)
+                BigActionButton(
+                    icon = AppIcons.Done,
+                    text = stringResource(R.string.speed_done),
+                    color = ActionGo,
+                    onClick = onDone,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
 
-/** The six books in the tab's place; a tap on one ([onChoose]) is the way back, the open one changing nothing. */
+/**
+ * The six books in the tab's place; a tap on one ([onChoose]) is the way back, the open one changing nothing. With a
+ * [line] (a file opened with the app, since stage 2) it stands over the books, and Back is [onBack].
+ */
 @Composable
-private fun ShelfPanel(state: FluteUiState, tabHeight: Dp, onChoose: (Int) -> Unit) {
+private fun ShelfPanel(
+    state: FluteUiState,
+    tabHeight: Dp,
+    onChoose: (Int) -> Unit,
+    line: String? = null,
     // Back is a tap on the open book: the shelf closes and nothing changes.
-    BackHandler { onChoose(state.openBook) }
+    onBack: () -> Unit = { onChoose(state.openBook) },
+) {
+    BackHandler(onBack = onBack)
+    val lineGap = if (tabHeight < ShelfLineTightTab) ShelfLineGapTight else ShelfLineGap
+    val minHeight = if (line == null) ShelfMinHeight else shelfWithLineMinHeight(lineGap)
     TuneShelf(
         books = state.shelf,
         openBook = state.openBook,
         onChoose = onChoose,
+        line = line,
+        lineGap = lineGap,
         modifier = if (LocalSideways.current) {
             // One row of six in the whole window less the margins: nothing scrolls, and there is no column.
             Modifier.fillMaxSize().padding(SidewaysGeometry.MARGIN.dp)
         } else {
-            Modifier.fitOrScroll(fits = tabHeight >= ShelfMinHeight, minHeight = ShelfMinHeight).padding(TabPadding)
+            Modifier.fitOrScroll(fits = tabHeight >= minHeight, minHeight = minHeight).padding(TabPadding)
         },
     )
 }
@@ -369,13 +450,13 @@ private fun TuneAndKeys(
     val staffPlace = rememberLazyListState()
     // The room a tune that goes above c³ needs over the staff (since 2026-11-18), worked out once per tune: while
     // listening the state changes on every microphone frame.
-    val needed = remember(state.tune) { StaffGeometry.roomOver(state.tune) }
+    val needed = remember(state.score) { StaffGeometry.roomOver(state.tune) }
     val staff = StaffGeometry.fit(running, sideways, zoom, tabHeight.value, needed, uprightStaffBox)
     // The walking animal's hop: it hops only on the staff, so only while the tune runs.
     val flash = rememberBeatFlash(state.beatPulse, running)
     val animal = if (running) {
         state.animalIndex?.let {
-            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, waiting = state.waiting, halfBeat = state.animalHalfBeat)
+            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, at = state.animalAt, stone = state.animalStone)
         }
     } else {
         null
@@ -384,17 +465,20 @@ private fun TuneAndKeys(
     val tune: @Composable (Modifier) -> Unit = { tuneModifier ->
         Box(tuneModifier.fillMaxWidth()) {
             TuneStaff(
-                tune = state.tune,
+                score = state.score,
                 litIndex = state.litIndex,
                 heldIndex = state.heldIndex,
-                timeSignature = metronome.config.timeSignature,
                 marks = state.marks,
+                heardInstead = state.heardInstead,
                 animal = animal,
                 listening = state.listening,
                 scale = staff.scale,
                 listState = staffPlace,
                 joinWaiting = state.joinWaiting,
                 room = staff.room,
+                selectedIndex = state.selected,
+                onStepTap = actions.onStepTapped.takeUnless { running },
+                leadIn = state.stones,
             )
             SpeedKnob(
                 bpm = metronome.config.bpm,
@@ -414,6 +498,10 @@ private fun TuneAndKeys(
             )
         }
     }
+    // A tap on the stage beside the notes lets the chosen step go (since 2026-11-24); a note, the knob and the book take
+    // their own taps first, and a drag scrolls the staff. The running stage takes none.
+    val currentOnStage by rememberUpdatedState(actions.onStageTapped)
+    val stageTap = if (running) Modifier else Modifier.pointerInput(Unit) { detectTapGestures(onTap = { currentOnStage() }) }
     val keys: @Composable (Modifier, Dp, Dp) -> Unit = { keysModifier, keyHeight, keyGap ->
         FluteKeys(
             octave = state.octave,
@@ -421,6 +509,7 @@ private fun TuneAndKeys(
             litLetter = state.litLetter,
             restLit = state.restLit,
             eraseEnabled = !state.isEmpty,
+            eraseChosen = state.selected != null,
             joinWaiting = state.joinWaiting,
             joinEnabled = state.canJoin,
             actions = actions,
@@ -456,18 +545,20 @@ private fun TuneAndKeys(
             )
         }
     }
-    // The one line while the tune runs: "Play B4" until the first note of a "Your turn" is judged (the note carries its
-    // raised octave, as its pill does), or, once a run ended at another animal's speed than the knob's, that one line
-    // until Stop (2026-11-14); else the advice.
-    val prompt = state.promptMidi?.let { playPrompt(it) } ?: state.pace?.let { speedLine(it) }
-    val line: @Composable (Boolean) -> Unit = { wrap ->
-        if (prompt != null) AdviceLine(prompt, wrap = wrap) else AdviceLine(state.advice, wrap = wrap)
-    }
+    // The one line while the tune runs: "Get ready: B4" through the count-in of a "Your turn" and, since 2026-11-28,
+    // of Play (the note carries its raised octave, as its pill does; "Play B4" until 2026-11-28, when it stopped saying play before beat one), or,
+    // once the run ended with something often wrong, that one line until Stop (2026-11-27; the old run's speed line,
+    // from 2026-11-14, went with it in Task 12); else the advice.
+    // One call whose words change, so a screen reader is told each new line (two calls were two lines, and the one that
+    // came in place of the other was not said: the final review of 2026-12-02).
+    val prompt = state.promptMidi?.let { readyPrompt(it) } ?: state.often?.let { oftenLine(it) }
+    val lineText = prompt ?: AnnotatedString(state.advice.labelRes()?.let { stringResource(it) }.orEmpty())
+    val line: @Composable (Boolean) -> Unit = { wrap -> AdviceLine(lineText, wrap = wrap) }
     if (sideways) {
         if (running) {
             FluteRunningSideways(tune = tune, line = { line(true) }, onStop = actions.onStop)
         } else {
-            FluteWritingSideways(tune = tune, keys = keys, buttons = playRow)
+            FluteWritingSideways(tune = tune, keys = keys, buttons = playRow, stageModifier = stageTap)
         }
         return
     }
@@ -479,7 +570,7 @@ private fun TuneAndKeys(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TabGap),
     ) {
-        Stage(modifier = Modifier.fillMaxWidth()) {
+        Stage(modifier = Modifier.fillMaxWidth().then(stageTap)) {
             tune(Modifier)
         }
         if (running) {
@@ -516,8 +607,8 @@ private fun TuneAndKeys(
 
 /**
  * The room under the stage while the tune runs, where the keys were (the user's "3C" of 2026-11-10, picked from
- * drawn options). While things go right it holds one line and nothing else: "Play B4", from the start
- * of a "Your turn" until its first note is judged, and the advice when there is some ([line], which the caller
+ * drawn options). While things go right it holds one line and nothing else: "Get ready: B4", through the count-in
+ * of a "Your turn", and the advice when there is some ([line], which the caller
  * builds once for both layouts). After a wrong note it shows
  * how the note that was wanted is fingered ([FluteUiState.fingeringMidi], the tuner's own diagram) over "Check
  * your fingers", until the right note is played: the heard note under the step says what came out, this says
@@ -534,16 +625,48 @@ private fun ListenRoom(fingeringMidi: Int?, line: @Composable () -> Unit) {
     }
 }
 
-/** "🐢 Slower than the 🐇": the child's animal first, the knob's second (2026-11-14). */
+/** The ended run on the beat's one line: what went wrong [often], and what to try (2026-11-27). */
 @Composable
-private fun speedLine(pace: Pace): AnnotatedString = AnnotatedString(
-    stringResource(if (pace.slower) R.string.flute_speed_slower else R.string.flute_speed_faster, pace.child.emoji, pace.knob.emoji),
+private fun oftenLine(often: Often): AnnotatedString = AnnotatedString(
+    stringResource(
+        when (often) {
+            Often.LATE -> R.string.flute_often_late
+            Often.EARLY -> R.string.flute_often_early
+            Often.MISSED -> R.string.flute_often_missed
+        },
+    ),
 )
 
-/** "Play B4" for the note [midi], the words from `flute_play_prompt` and the note with its raised octave ([noteText]). */
+/**
+ * The speed panel's bell (since 2026-11-27, the user's pick A at Gate 1): the tick on (🔔) or off (🔕), Listen to me's
+ * and since 2026-11-28 the count-in's before Play, and no word; a screen reader hears "Tick while you play", a switch, on or off. A round key as tall as OK, with OK's depth.
+ */
 @Composable
-private fun playPrompt(midi: Int): AnnotatedString {
-    val words = LocalResources.current.getString(R.string.flute_play_prompt).split(NOTE_PLACE, limit = 2)
+internal fun TickBell(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.flute_tick)
+    ChunkyButton(
+        onClick = { onChange(!on) },
+        checked = on,
+        role = Role.Switch,
+        depth = BIG_ACTION_DEPTH.dp,
+        modifier = modifier
+            .size(BigActionHeight)
+            .semantics { contentDescription = label },
+    ) {
+        Emoji(if (on) BELL else BELL_OFF, size = BellSize)
+    }
+}
+
+private const val BELL = "🔔" // bell: the tick sounds
+private const val BELL_OFF = "🔕" // bell with a slash: the tick is silent, the animal still hops
+
+/** The bell's picture: as big in its key as the drawn icons in Play's. */
+private val BellSize = 40.dp
+
+/** "Get ready: B4" for the note [midi], the words from `flute_ready_prompt` and the note with its raised octave ([noteText]). */
+@Composable
+private fun readyPrompt(midi: Int): AnnotatedString {
+    val words = LocalResources.current.getString(R.string.flute_ready_prompt).split(NOTE_PLACE, limit = 2)
     val note = noteText(midi)
     return buildAnnotatedString {
         append(words[0])
@@ -552,7 +675,7 @@ private fun playPrompt(midi: Int): AnnotatedString {
     }
 }
 
-/** Where the note goes in `flute_play_prompt`, read unformatted. */
+/** Where the note goes in `flute_ready_prompt`, read unformatted. */
 private const val NOTE_PLACE = "%1\$s"
 
 /** The room between the fingering and the line under it. */

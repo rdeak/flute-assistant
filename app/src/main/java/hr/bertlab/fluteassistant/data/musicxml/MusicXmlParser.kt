@@ -1,0 +1,616 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.data.musicxml
+
+import hr.bertlab.fluteassistant.domain.engrave.Engraver
+import hr.bertlab.fluteassistant.domain.flute.Gap
+import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.BarSigns
+import hr.bertlab.fluteassistant.domain.score.BeamValue
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Letter
+import hr.bertlab.fluteassistant.domain.score.Measure
+import hr.bertlab.fluteassistant.domain.score.Note
+import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.domain.score.Pitched
+import hr.bertlab.fluteassistant.domain.score.Repeats
+import hr.bertlab.fluteassistant.domain.score.Rest
+import hr.bertlab.fluteassistant.domain.score.click
+import hr.bertlab.fluteassistant.domain.tuner.Accidental
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserException
+import org.xmlpull.v1.XmlPullParserFactory
+import java.util.IdentityHashMap
+import kotlin.math.roundToInt
+
+/**
+ * What one pass over a MusicXML text found (since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`, "Reading and
+ * the check"): the [root] element's name, how many [parts], the line's [measures] as the file wrote them (in the file's
+ * order) and the [silences] the parser itself wrote into one, by the measure itself and not by what it holds (two
+ * measures that hold the same may differ in it; a measure with none has no entry), the first [time] signature (null
+ * when there is none or the metronome has not that one), the first key signature's [fifths], whether the first measure
+ * is marked `implicit`, the file's [tempo] in clicks a minute (null with none) and what the line could not hold
+ * ([gaps]). The books' reader ([MusicXmlReader]) and an opened file's
+ * ([MusicXmlFile]) both read through it and make of it what each needs.
+ */
+internal class Parsed(
+    val root: String?,
+    val parts: Int,
+    val measures: List<Measure>,
+    val silences: Map<Measure, List<MadeSilence>>,
+    /** Each measure's signs that send the player elsewhere, one a measure (since Task 7: repeats are walked by the caller). */
+    val signs: List<BarSigns>,
+    val time: TimeSignature?,
+    val fifths: Int?,
+    val firstImplicit: Boolean,
+    val tempo: Int?,
+    val gaps: Set<Gap>,
+)
+
+/**
+ * A silence the parser wrote into a measure for a whole-bar rest or a `forward`: its rests are the [count] notes from
+ * [at] in the measure, and it is [length] long. Split as if the measure began its bar, which is all the parser knows;
+ * where a measure really stands (a pickup at its bar's end) only the laid-out tune tells, and [MusicXmlParser.placed]
+ * then writes it again from there. Where it begins in the measure is not kept: it is where the notes kept before it
+ * end, which the file's own time is not when a note before it was left out.
+ */
+internal class MadeSilence(val at: Int, val count: Int, val length: Duration)
+
+/**
+ * Reads one line of music out of a MusicXML text, with Android's own pull parser (on the JVM, kxml2, the same parser):
+ * namespaces off, a DOCTYPE read past and nothing fetched. The line is the first `part`'s first staff (`staff` absent or
+ * 1) and the first voice met there; `backup` and `forward` move a cursor through the bar, so another voice never lands
+ * in the line, and time the line's voice leaves empty before its next note (a `forward`, a cue note left out) is a
+ * silence written as the app writes rests. Of notes joined by `chord` the highest is kept; grace and cue notes are left
+ * out. A note's value is its `type` and dots, or with no type its `duration` over the `divisions` in force; a whole-bar
+ * rest is a silence as long as the bar. A value none of the eight, a `time-modification`, an octave outside 0..9 or an
+ * `alter` outside −2..2 is [Gap.VALUE] and that note is not kept; a time the metronome has not, or a later one that
+ * differs, [Gap.BEAT]; a later key that differs, [Gap.KEY]; more than [MusicXmlParser.parse]'s `maxNotes` kept, [Gap.LONG]
+ * and reading stops. Kept of a note's marks: ties, slurs (numbered ones, one inside or over another, as the one slur
+ * from the first start to the last stop), breath marks, signs and beams. The speed is the `metronome` mark in whatever
+ * note it counts, told in clicks, else `sound tempo`. Each measure's
+ * [BarSigns]: `repeat` and `ending` in its bar lines (an ending runs on until its stop), D.C. and Fine from `sound` or
+ * from `words` that say so, and a jump from D.S., a segno or a coda in either. Every other element is read past, and no
+ * word of the file is kept.
+ */
+internal object MusicXmlParser {
+    /**
+     * The deepest an element may stand: a MusicXML file's stand about ten deep. The parser grows its stack a few places at
+     * a time, so a file nested half a million deep would cost it minutes; past this the reader stops (since stage 2).
+     */
+    const val MAX_DEPTH = 64
+
+    /** A pull parser that reads past a DOCTYPE and fetches nothing. */
+    fun newParser(): XmlPullParser = XmlPullParserFactory.newInstance().apply {
+        isNamespaceAware = false
+        isValidating = false
+    }.newPullParser()
+
+    /** One pass over [parser]'s input, which it must have; throws whatever the parser throws. */
+    fun parse(parser: XmlPullParser, maxNotes: Int = Int.MAX_VALUE): Parsed = Walk(parser, maxNotes).run()
+
+    /**
+     * The pickup of a tune whose bars are [measures] in bars [bar] long (since stage 2): the first measure's length when it
+     * is marked `implicit` ([firstImplicit]), or when it is shorter than a bar and another follows it; else none.
+     */
+    fun pickupOf(measures: List<Measure>, firstImplicit: Boolean, bar: Duration): Duration {
+        val first = measures.firstOrNull() ?: return Duration.ZERO
+        return if (firstImplicit || (first.duration < bar && measures.size > 1)) first.duration else Duration.ZERO
+    }
+
+    /**
+     * [measure] with the silences the parser wrote into it ([made]) written again as the app writes rests in a measure
+     * that begins [startAt] into a bar of [time] (the review of 2026-11-27): three eighths of rest in a 4/4 pickup are
+     * an eighth and a quarter, so beat 4 shows, not the dotted quarter they are from a bar's start. A breath mark on
+     * one stays on its last rest. The measure is as long as it was, and must end within the bar. A silence stands where
+     * the notes kept before it end (the review of 2026-11-28), so it ends within the bar too: by the file's own time,
+     * which runs on through a note left out (a triplet) or written shorter than the time it takes, one in a pickup
+     * began at or past its bar's end, and writing it never ended.
+     */
+    fun placed(measure: Measure, made: List<MadeSilence>, startAt: Duration, time: TimeSignature): Measure {
+        val notes = measure.notes.toMutableList()
+        for (silence in made.asReversed()) { // from the end, so the places before it stay
+            val old = notes.subList(silence.at, silence.at + silence.count)
+            val breath = old.last().breath
+            old.clear()
+            val from = startAt + Measure(notes.take(silence.at)).duration
+            notes.addAll(silence.at, restsOf(from, silence.length, time, breath))
+        }
+        return Measure(notes)
+    }
+
+    /** Calls [action] at the start of every element inside [name], the parser standing on [name]'s start, until its end. */
+    inline fun forEachChild(parser: XmlPullParser, name: String, action: () -> Unit) {
+        val depth = parser.depth
+        while (true) {
+            when (parser.next()) {
+                XmlPullParser.END_DOCUMENT -> return
+                XmlPullParser.END_TAG -> if (parser.depth == depth && parser.name == name) return
+                XmlPullParser.START_TAG -> {
+                    checkDepth(parser)
+                    action()
+                }
+            }
+        }
+    }
+
+    /** Throws when [parser] stands deeper than [MAX_DEPTH]. */
+    fun checkDepth(parser: XmlPullParser) {
+        if (parser.depth > MAX_DEPTH) throw XmlPullParserException("nested more than $MAX_DEPTH deep")
+    }
+}
+
+/** A silence [length] long that begins [from] into a bar of [time], as the app writes its rests; the last with a breath mark when [breath]. */
+private fun restsOf(from: Duration, length: Duration, time: TimeSignature, breath: Boolean): List<Note> {
+    val rests = Engraver.rests(from, length, time).map { Rest(it) }
+    return if (breath && rests.isNotEmpty()) rests.dropLast(1) + rests.last().copy(breath = true) else rests
+}
+
+/** A number, or none for text that is not one or is not finite (`NaN`, `INF`). */
+private fun String.number(): Double? = trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+
+/** A `metronome` mark: the note it counts ([unit], null for one that is none of the app's eight values) and how many of them a minute. */
+private class Metronome(val unit: NoteValue?, val perMinute: Double?)
+
+/** The voice of a note or a `forward` that names none: MusicXML's first. */
+private const val DEFAULT_VOICE = "1"
+
+/** One `note` element as written, before it is placed in the line: filled as the element is read (`readNote`). */
+private class RawNote {
+    var chord = false
+    var grace = false
+    var cue = false
+    var rest = false
+    var measureRest = false
+    var letter: Letter? = null
+    var alter: String? = null
+    var octave: String? = null
+    var duration: Long? = null
+    var type: String? = null
+    var dots = 0
+    var timeModification = false
+    var staff: Int? = null
+    var voice = DEFAULT_VOICE
+    var tieStart = false
+    var tieStop = false
+
+    /** The numbers of the slurs that start and that stop on it (a `slur` with no number is the first). */
+    val slurStarts = mutableSetOf<Int>()
+    val slurStops = mutableSetOf<Int>()
+    var breath = false
+    var accidental: Accidental? = null
+
+    /** Its `beam` elements by their number. */
+    val beamLevels = mutableMapOf<Int, BeamValue>()
+
+    /** Its beams from the first level on: none without a first, and a second only with one. */
+    val beams: List<BeamValue> get() = beamLevels[1]?.let { listOfNotNull(it, beamLevels[2]) }.orEmpty()
+}
+
+/** One pass's state: see [MusicXmlParser]. Times are counted in the file's own divisions until they are written. */
+private class Walk(private val parser: XmlPullParser, private val maxNotes: Int) {
+    private var root: String? = null
+    private var parts = 0
+    private var inPart = false
+    private val measures = mutableListOf<Measure>()
+    private val signs = mutableListOf<BarSigns>()
+    private val silences = IdentityHashMap<Measure, List<MadeSilence>>()
+    private var notes: MutableList<Note>? = null // the measure being read
+    private var made = mutableListOf<MadeSilence>() // the silences written into it so far
+    private var bar = BarSigns() // its signs so far
+    private var openEnding: Set<Int>? = null // the ending a measure is in until its stop
+    private var time: TimeSignature? = null
+    private var timeSeen = false
+    private var fifths: Int? = null
+    private var fifthsSeen = false
+    private var firstImplicit = false
+    private var metronome: Metronome? = null
+    private var soundTempo: Double? = null
+    private val gaps = mutableSetOf<Gap>()
+    private var divisions = 1L
+    private var cursor = 0L // where the next note begins, from the measure's start
+    private var lineEnd = 0L // where the line's last note ends
+    private var lastStart = 0L // where the last note that was not a chord's began: a chord's notes begin there too
+    private var lineVoice: String? = null // the first voice met on the line's staff; none before its first note
+    private var anchor: Int? = null // the line note a following chord's notes stand on, its index in [notes]
+    private val openSlurs = mutableSetOf<Int>() // the numbers of the line's slurs open now ([slurs])
+    private var kept = 0
+    private var stopped = false
+
+    fun run(): Parsed {
+        while (!stopped && parser.next() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    MusicXmlParser.checkDepth(parser)
+                    start()
+                }
+                XmlPullParser.END_TAG -> end()
+            }
+        }
+        if (stopped) notes?.let { ended(it) }
+        if (time == null) gaps += Gap.BEAT
+        return Parsed(root, parts, measures, silences, signs, time, fifths, firstImplicit, tempo(), gaps)
+    }
+
+    private fun start() {
+        if (root == null) root = parser.name
+        when {
+            parser.name == "part" -> inPart = ++parts == 1
+            !inPart -> Unit
+            parser.name == "measure" -> {
+                // Past the most bars a tune is played through, reading stops (the final review of stage 2): no file
+                // holds the walk of its repeats, or memory, with hundreds of thousands of empty measures.
+                if (measures.size > Repeats.MAX_BARS) {
+                    gaps += Gap.LONG
+                    stopped = true
+                    return
+                }
+                if (measures.isEmpty() && notes == null) firstImplicit = parser.getAttributeValue(null, "implicit") == "yes"
+                notes = mutableListOf()
+                made = mutableListOf()
+                bar = BarSigns(endings = openEnding.orEmpty())
+                cursor = 0L
+                lineEnd = 0L
+                lastStart = 0L
+                anchor = null
+            }
+            parser.name == "attributes" -> readAttributes()
+            parser.name == "note" -> place(readNote())
+            parser.name == "backup" -> cursor -= readDuration("backup").first
+            parser.name == "forward" -> forward()
+            parser.name == "metronome" && metronome == null -> metronome = readMetronome()
+            parser.name == "sound" -> sound()
+            parser.name == "repeat" -> repeat()
+            parser.name == "ending" -> ending()
+            parser.name == "segno" || parser.name == "coda" -> bar = bar.copy(jump = true)
+            parser.name == "words" -> words(parser.nextText())
+        }
+    }
+
+    /** A `sound`: the first speed, and D.C., Fine and the jumps it plays. */
+    private fun sound() {
+        if (soundTempo == null) soundTempo = parser.getAttributeValue(null, "tempo")?.number()
+        fun has(name: String) = parser.getAttributeValue(null, name) != null
+        if (parser.getAttributeValue(null, "dacapo") == "yes") bar = bar.copy(daCapo = true)
+        if (has("fine")) bar = bar.copy(fine = true)
+        if (has("dalsegno") || has("segno") || has("coda") || has("tocoda")) bar = bar.copy(jump = true)
+    }
+
+    /** A bar line's `repeat`: a start, or an end played as often as `times` says (twice with none). */
+    private fun repeat() = when (parser.getAttributeValue(null, "direction")) {
+        "forward" -> bar = bar.copy(repeatStart = true)
+        "backward" -> bar = bar.copy(repeatEnd = (parser.getAttributeValue(null, "times")?.trim()?.toIntOrNull() ?: 2).coerceAtLeast(1))
+        else -> Unit
+    }
+
+    /** A bar line's `ending`: its numbers (`1`, `1, 2`) start an ending this measure is in, and one that stops ends with it. */
+    private fun ending() {
+        val numbers = parser.getAttributeValue(null, "number").orEmpty().split(',', ' ')
+            .mapNotNull { it.trim().toIntOrNull()?.takeIf { number -> number in 1..MAX_ENDING } }.toSet()
+        bar = bar.copy(endings = bar.endings + numbers)
+        openEnding = if (parser.getAttributeValue(null, "type") == "start") numbers else null
+    }
+
+    /** Words that say D.C. or Fine, or a jump (D.S., Coda); the words themselves are not kept. */
+    private fun words(text: String) {
+        val said = text.trim().lowercase()
+        when {
+            said.startsWith("d.s") || said.startsWith("dal segno") || "coda" in said -> bar = bar.copy(jump = true)
+            said.startsWith("d.c") || said.startsWith("da capo") -> bar = bar.copy(daCapo = true)
+            said == "fine" -> bar = bar.copy(fine = true)
+        }
+    }
+
+    private fun end() {
+        when {
+            !inPart -> Unit
+            parser.name == "measure" -> {
+                notes?.let { ended(it) }
+                notes = null
+            }
+            parser.name == "part" -> inPart = false
+        }
+    }
+
+    /**
+     * The speed in clicks a minute: the `metronome` mark, whatever note it counts, told in the time's clicks (a dotted
+     * quarter at 60 in 6/8 is 180 eighths; since the review of 2026-11-30, before which only a mark in the click itself
+     * was read); with no mark, no number in it or a note the app does not write, `sound tempo` (quarters a minute).
+     */
+    private fun tempo(): Int? {
+        val beat = time ?: TimeSignature.FOUR_FOUR
+        val unit = metronome?.unit
+        val perMinute = metronome?.perMinute
+        val marked = if (unit != null && perMinute != null) perMinute * unit.duration.divisions / beat.click.divisions else null
+        return (marked ?: soundTempo?.let { it * beat.noteValue / 4 })?.roundToInt()
+    }
+
+    private fun readAttributes() = MusicXmlParser.forEachChild(parser, "attributes") {
+        when (parser.name) {
+            "divisions" -> parser.nextText().number()?.toLong()?.takeIf { it > 0 }?.let { divisions = it }
+            "fifths" -> {
+                val read = parser.nextText().trim().toIntOrNull()
+                if (!fifthsSeen) {
+                    fifths = read
+                    fifthsSeen = true
+                } else if (read != fifths) {
+                    gaps += Gap.KEY
+                }
+            }
+            "time" -> {
+                val read = readTime()
+                if (!timeSeen) {
+                    time = read
+                    timeSeen = true
+                } else if (read != time) {
+                    gaps += Gap.BEAT
+                }
+            }
+        }
+    }
+
+    /** The time signature in `time`, or null when the metronome has none like it. */
+    private fun readTime(): TimeSignature? {
+        var beats: Int? = null
+        var beatType: Int? = null
+        MusicXmlParser.forEachChild(parser, "time") {
+            when (parser.name) {
+                "beats" -> beats = parser.nextText().trim().toIntOrNull()
+                "beat-type" -> beatType = parser.nextText().trim().toIntOrNull()
+            }
+        }
+        return TimeSignature.entries.firstOrNull { it.beatsPerBar == beats && it.noteValue == beatType }
+    }
+
+    private fun readMetronome(): Metronome {
+        var unit = ""
+        var dots = 0
+        var perMinute: Double? = null
+        MusicXmlParser.forEachChild(parser, "metronome") {
+            when (parser.name) {
+                "beat-unit" -> unit = parser.nextText().trim()
+                "beat-unit-dot" -> dots++
+                "per-minute" -> perMinute = parser.nextText().number()
+            }
+        }
+        return Metronome(MusicXmlNames.valueOf(unit, dots), perMinute)
+    }
+
+    /** A `backup`'s or `forward`'s duration (none: 0) and voice (none: the first). */
+    private fun readDuration(name: String): Pair<Long, String> {
+        var duration = 0L
+        var voice: String? = null
+        MusicXmlParser.forEachChild(parser, name) {
+            when (parser.name) {
+                "duration" -> duration = durationOf(parser.nextText()) ?: 0L
+                "voice" -> voice = parser.nextText().trim()
+            }
+        }
+        return duration to (voice ?: DEFAULT_VOICE)
+    }
+
+    /** A `forward` moves the cursor on; in the line's voice the time it skips is the line's silence at once. */
+    private fun forward() {
+        val (duration, voice) = readDuration("forward")
+        cursor += duration
+        if (voice == lineVoice && cursor > lineEnd && notes != null) silence(lineEnd, cursor)
+    }
+
+    /** A duration in divisions: a whole number of them, none for anything else (a huge number too). */
+    private fun durationOf(text: String): Long? = text.number()?.takeIf { it >= 0 && it <= MAX_DIVISIONS && it % 1.0 == 0.0 }?.toLong()
+
+    private fun readNote(): RawNote {
+        val note = RawNote()
+        MusicXmlParser.forEachChild(parser, "note") {
+            when (parser.name) {
+                "chord" -> note.chord = true
+                "grace" -> note.grace = true
+                "cue" -> note.cue = true
+                "rest" -> {
+                    note.rest = true
+                    note.measureRest = parser.getAttributeValue(null, "measure") == "yes"
+                }
+                "step" -> {
+                    val step = parser.nextText().trim()
+                    note.letter = Letter.entries.firstOrNull { it.name == step }
+                }
+                "alter" -> note.alter = parser.nextText()
+                "octave" -> note.octave = parser.nextText()
+                "duration" -> note.duration = durationOf(parser.nextText())
+                "type" -> note.type = parser.nextText().trim()
+                "dot" -> note.dots++
+                "time-modification" -> note.timeModification = true
+                "staff" -> note.staff = parser.nextText().trim().toIntOrNull()
+                "voice" -> note.voice = parser.nextText().trim()
+                "tie", "tied" -> when (parser.getAttributeValue(null, "type")) {
+                    "start" -> note.tieStart = true
+                    "stop" -> note.tieStop = true
+                }
+                "slur" -> {
+                    val number = parser.getAttributeValue(null, "number")?.trim()?.toIntOrNull() ?: 1
+                    when (parser.getAttributeValue(null, "type")) {
+                        "start" -> note.slurStarts += number
+                        "stop" -> note.slurStops += number
+                    }
+                }
+                "accidental" -> note.accidental = MusicXmlNames.accidentalOf(parser.nextText().trim())
+                "beam" -> {
+                    val number = parser.getAttributeValue(null, "number")?.toIntOrNull() ?: 1
+                    MusicXmlNames.beamOf(parser.nextText().trim())?.let { note.beamLevels[number] = it }
+                }
+                "breath-mark" -> note.breath = true
+            }
+        }
+        return note
+    }
+
+    /** Puts [raw] in the line, or leaves it out, and moves the cursor past it. */
+    private fun place(raw: RawNote) {
+        if (raw.grace) return // a grace note takes no time
+        val start = if (raw.chord) lastStart else cursor
+        if (!raw.chord) {
+            lastStart = cursor
+            cursor += raw.duration ?: 0L
+        }
+        if (raw.staff != null && raw.staff != 1) return
+        if (lineVoice == null) lineVoice = raw.voice
+        if (raw.voice != lineVoice || raw.cue) return
+        val notes = notes ?: return
+        if (raw.chord) return chordNote(raw, notes)
+        anchor = null
+        if (start < lineEnd) {
+            gaps += Gap.VALUE // two notes at once in one voice
+            return
+        }
+        if (start > lineEnd) silence(lineEnd, start)
+        lineEnd = start + (raw.duration ?: 0L)
+        val time = time
+        val wholeBar = wholeBar(raw)
+        if (wholeBar != null && time != null) return keepSilence(Duration.ZERO, wholeBar, time, raw.breath)
+        val written = written(raw)
+        if (written == null) {
+            gaps += Gap.VALUE
+            return
+        }
+        keep(written)
+        if (written is Pitched) anchor = notes.lastIndex
+    }
+
+    /** A chord's later note: the highest of the chord is kept, with the slurs and breath of all of them. */
+    private fun chordNote(raw: RawNote, notes: MutableList<Note>) {
+        val at = anchor ?: return
+        val base = notes[at] as? Pitched ?: return
+        val pitch = pitchOf(raw) ?: return
+        val (slurStop, slurStart) = slurs(raw)
+        val marks = base.copy(slurStart = base.slurStart || slurStart, slurStop = base.slurStop || slurStop, breath = base.breath || raw.breath)
+        notes[at] = if (pitch.midi > base.pitch.midi) {
+            marks.copy(pitch = pitch, tieStart = raw.tieStart, tieStop = raw.tieStop, accidental = raw.accidental)
+        } else {
+            marks
+        }
+        if (marks.breath) openSlurs.clear() // the chord's breath ends them, whichever of its notes carries it or a slur
+    }
+
+    /**
+     * [raw]'s slurs as the line holds them, one at a time: whether the last open slur stops on it, and whether one starts
+     * with none open. A file numbers its slurs, and one may lie inside another or run over another's end (the review of
+     * 2026-11-30: with one flag for all of them the inner slur's stop ended the outer one, whose last note was then
+     * tongued): the open ones are counted by number, a note's stops before its starts, so they come out as the one slur
+     * from the first start to the last stop. A rest and a breath end them all ([keep]), as the line reads slurs.
+     */
+    private fun slurs(raw: RawNote): Pair<Boolean, Boolean> {
+        val wasOpen = openSlurs.isNotEmpty()
+        openSlurs -= raw.slurStops
+        val stop = wasOpen && openSlurs.isEmpty()
+        val start = openSlurs.isEmpty() && raw.slurStarts.isNotEmpty()
+        openSlurs += raw.slurStarts
+        return stop to start
+    }
+
+    /**
+     * How long the silence is when [raw] is a whole-bar rest, else null: as long as its bar, or as its own duration in a
+     * shorter bar (the flute resting through another part's pickup): the time it takes is the time it says.
+     */
+    private fun wholeBar(raw: RawNote): Duration? {
+        val bar = Engraver.bar(time ?: return null)
+        val length = raw.duration?.let(::lengthOf)
+        if (raw.timeModification || !raw.rest || !(raw.measureRest || (raw.type == null && length == bar))) return null
+        return if (raw.measureRest && length != null && length > Duration.ZERO && length < bar) length else bar
+    }
+
+    /** The written note [raw] is (a whole-bar rest is [wholeBar]'s); null for what the line cannot hold. */
+    private fun written(raw: RawNote): Note? {
+        if (raw.timeModification) return null
+        val length = raw.duration?.let(::lengthOf)
+        val type = raw.type
+        val value = if (type != null) {
+            MusicXmlNames.valueOf(type, raw.dots)
+        } else {
+            length?.let { d -> NoteValue.entries.firstOrNull { it.duration == d } }
+        } ?: return null
+        if (raw.rest) return Rest(value, raw.breath)
+        val pitch = pitchOf(raw) ?: return null
+        val (slurStop, slurStart) = slurs(raw)
+        return Pitched(pitch, value, raw.tieStop, raw.tieStart, slurStop, slurStart, raw.beams, raw.accidental, raw.breath)
+    }
+
+    /** The pitch [raw] is written at: a letter, an octave 0 to 9, an alter −2 to 2 (one that is not a number is none); null otherwise. */
+    private fun pitchOf(raw: RawNote): Pitch? {
+        val letter = raw.letter ?: return null
+        val octave = raw.octave?.trim()?.toIntOrNull()?.takeIf { it in 0..9 } ?: return null
+        val alter = raw.alter?.number() ?: 0.0
+        if (alter % 1.0 != 0.0 || alter !in -2.0..2.0) return null
+        return Pitch(letter, alter.toInt(), octave)
+    }
+
+    /** The silence in the line from [from] to [to] in this measure, as the app writes rests. */
+    private fun silence(from: Long, to: Long) {
+        val time = time
+        val start = lengthOf(from)
+        val length = lengthOf(to - from)
+        if (time == null || start == null || length == null || start + length > Engraver.bar(time)) {
+            gaps += Gap.VALUE
+        } else {
+            keepSilence(start, length, time)
+        }
+        lineEnd = to
+    }
+
+    /**
+     * Keeps a silence [length] long that begins [from] into this measure, as the app writes rests in a bar the measure
+     * begins, and notes it down ([MadeSilence]) for when the measure's place in its bar is known.
+     */
+    private fun keepSilence(from: Duration, length: Duration, time: TimeSignature, breath: Boolean = false) {
+        val notes = notes ?: return
+        val at = notes.size
+        restsOf(from, length, time, breath).forEach(::keep)
+        if (!stopped && notes.size > at) made += MadeSilence(at, notes.size - at, length)
+    }
+
+    /**
+     * [fileDivisions] of the file's as a written length, or null when they are not a whole number of sixteenths, are
+     * less than none, or are longer than [MAX_SIXTEENTHS] (no bar and no note is): what is checked here cannot wrap
+     * round an Int, so a sum of lengths is never negative and a silence never asks for millions of rests.
+     */
+    private fun lengthOf(fileDivisions: Long): Duration? {
+        if (fileDivisions < 0) return null
+        val scaled = fileDivisions * Duration.PER_QUARTER
+        if (scaled % divisions != 0L) return null
+        val sixteenths = scaled / divisions
+        return if (sixteenths > MAX_SIXTEENTHS) null else Duration(sixteenths.toInt())
+    }
+
+    /** Keeps [note] in the measure, or stops reading when the line already holds `maxNotes`. A rest and a breath end every open slur ([slurs]). */
+    private fun keep(note: Note) {
+        if (stopped) return
+        if (kept == maxNotes) {
+            gaps += Gap.LONG
+            stopped = true
+            return
+        }
+        notes?.add(note)
+        kept++
+        if (note is Rest || note.breath) openSlurs.clear()
+    }
+
+    /** The measure read, with its signs. */
+    private fun ended(notes: List<Note>) {
+        val measure = Measure(notes)
+        measures += measure
+        signs += bar
+        if (made.isNotEmpty()) silences[measure] = made
+    }
+
+    private companion object {
+        /** The most divisions a duration may be read as: far past any bar, far under where a sum could overflow. */
+        const val MAX_DIVISIONS = 1e9
+
+        /** The longest length read, in sixteenths: sixteen whole notes, past any bar or note the app writes. */
+        const val MAX_SIXTEENTHS = 256L
+
+        /** The highest ending number kept: a page prints a few; a larger number is not one. */
+        const val MAX_ENDING = 99
+    }
+}

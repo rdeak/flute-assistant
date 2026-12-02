@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -25,6 +26,7 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysActionButton
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
 import hr.bertlab.fluteassistant.ui.common.Stage
+import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeStageSideways
@@ -60,6 +62,7 @@ internal fun FluteWritingSideways(
     keys: @Composable (Modifier, Dp, Dp) -> Unit,
     buttons: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
+    stageModifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val margin = SidewaysGeometry.MARGIN.dp
@@ -79,7 +82,8 @@ internal fun FluteWritingSideways(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .then(stageModifier),
             ) {
                 tune(Modifier)
             }
@@ -107,7 +111,7 @@ internal fun FluteWritingSideways(
  * two buttons are gone, the card widens to the right column, and the column holds the advice at its
  * top and Stop low on the right, in Listen to me's corner, under the thumb that started the run.
  * [tune] comes drawn at `SidewaysGeometry.runningStaffScale`. [line] is the one line of words, the advice or
- * "Play B4" before the first note of a "Your turn" is judged, which the caller builds for both layouts. The fingering a wrong note brings upright
+ * "Get ready: B4" through the count-in of a "Your turn", which the caller builds for both layouts. The fingering a wrong note brings upright
  * does not show here: the column is 116 dp wide and the diagram would be about 23 dp tall; its line,
  * "Check your fingers", is one of the advices and does.
  */
@@ -146,18 +150,24 @@ internal fun FluteSpeedSideways(
     wheel: TempoWheelState,
     onBpmChange: (Int) -> Unit,
     onTimeSignatureChange: (TimeSignature) -> Unit,
+    tick: Boolean,
+    onTick: (Boolean) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SidewaysPage(
         modifier = modifier,
         column = {
-            SidewaysActionButton(
-                icon = AppIcons.Done,
-                text = stringResource(R.string.speed_done),
-                color = ActionGo,
-                onClick = onDone,
-            )
+            // One child, so the column keeps it at its foot: the bell over OK (since 2026-11-27, the user's pick A).
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(TabGap)) {
+                TickBell(on = tick, onChange = onTick)
+                SidewaysActionButton(
+                    icon = AppIcons.Done,
+                    text = stringResource(R.string.speed_done),
+                    color = ActionGo,
+                    onClick = onDone,
+                )
+            }
         },
     ) { card ->
         MetronomeStageSideways(metronome, wheel, onBpmChange, onTimeSignatureChange, card)

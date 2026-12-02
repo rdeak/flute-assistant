@@ -1,11 +1,12 @@
 # Play Console answers for Flute Assistant
 
 Facts the answers rest on: the app is made for primary-school children learning the flute and
-runs entirely on the device. It has five tabs: a digital flute, a metronome, a tuner, a note
-reading game and a fingering chart. The microphone is used only while the Tuner tab is open and
-while the flute tab listens after its "Listen to me" button is pressed; audio is analysed in
-memory for pitch and never stored, logged or transmitted. The metronome and the note reading game
-only play sound, and the fingering chart neither plays nor listens.
+runs entirely on the device. It has five tabs: a digital flute, a metronome, a tuner, three note
+games and a fingering chart. The microphone is used only while the Tuner tab is open, while the
+flute tab listens after its "Listen to me" button is pressed, and while the balloon of Hold, the
+third note game, is on screen; audio is analysed in memory for pitch and never stored, logged or
+transmitted. The metronome and the note games Find and Hear only play sound, and the fingering
+chart neither plays nor listens.
 There is no account, no network access, no analytics, no ads, no SDK that collects data.
 Settings and the child's tunes are stored locally on the device.
 
@@ -17,9 +18,9 @@ Settings and the child's tunes are stored locally on the device.
 | Short description | `play-listing/text/<lang>/short-description.txt` |
 | Full description | `play-listing/text/<lang>/full-description.txt` |
 | App icon | `play-listing/icon-512.png` (512x512) |
-| Feature graphic | `play-listing/feature-graphic-1024x500.png` (subtitle "Flute, metronome, tuner, notes and fingers", text in `tools/IconGen.java`) |
-| Screenshots | `play-listing/screenshots/en/` and `hr/`: one per tab, 1080x1920 JPEG (9:16, the ratio Play asks for), made by `tools/play-screenshots.sh` on the emulator |
-| Tablet screenshots | `play-listing/screenshots-tablet/7-inch/<lang>/` (1296x2304) for the 7-inch tablet slot and `10-inch/<lang>/` (2880x1620) for the 10-inch slot: one per tab, made by `tools/play-screenshots.sh tablet`, uploaded by hand |
+| Feature graphic | `play-listing/feature-graphic/<lang>.jpg`, 1024x500, one per language: the icon, "Flute practice that listens" / "Sviraš flautu? Ja te slušam!" and the seven note keys on Listen to me's blue (since 2026-12-02; drawn by `cd site && npm run store-shots`, words in `site/src/i18n/<lang>.ts` `store.graphic`) |
+| Screenshots | `play-listing/screenshots/en/` and `hr/`: eight store pictures, 1080x1920 JPEG (9:16, Play's most), Listen to me first and the tune books last, each a caption, the app's screen and a magnifier on one note colour (since 2026-12-02; drawn by `cd site && npm run store-shots` from the emulator's captures in `captures/` and the guide's drawn pictures). No "free", "best", "new" or call to action in a picture (Play's preview-asset rules) |
+| Tablet screenshots | `play-listing/screenshots-tablet/7-inch/<lang>/` (1296x2304) for the 7-inch tablet slot and `10-inch/<lang>/` (2880x1620) for the 10-inch slot: one per tab, made by `tools/play-screenshots.sh tablet`; the 7-inch slot is led by Listen to me and Hold (`0a-`, `0b-`, from `tools/guide-shots/draw.sh tablet`). Plain, with no added words (Play's large-screen rule). Uploaded by hand |
 | Category | App, **Education** (Store settings; this table said Music & Audio until 2026-11-11, the console never did). Tags: Education, Music & audio, Music instrument, Primary education ("Audio recorder" removed on 2026-11-11: a release build records nothing) |
 | Languages | English (default) and Croatian; the UI follows the system language and Android 13+ per-app language settings. The Croatian listing translation takes the `text/hr/` words and the `hr/` screenshots so Croatian users see the listing in their language. |
 | Contact email | Required; shown publicly |
@@ -49,16 +50,21 @@ No login or restricted parts. **All functionality is available without special a
 ### Content rating (IARC questionnaire)
 Category: **Utility, Productivity, Communication, or Other**. Answer No to every content
 question (violence, sexuality, language, controlled substances, gambling, user interaction,
-location sharing, purchases). Expected rating: Everyone / PEGI 3.
+location sharing, purchases). Expected rating: Everyone / PEGI 3. The answers stand since stage 2 (2026-11-26):
+the credits' address link and Tune library button open the app's own website, a tune opened from a file is only notes the flute plays, and
+nothing passes from one user to another, so there is still no user interaction to declare.
 
 ### Target audience and content
 Target age groups: **6-8 and 9-12** (add 13-15 and 16-17 if you also want to reach older
 students; adding 18+ makes it a "mixed audience" app). The app is designed for children, so
-the **Families policy applies**: it already has no ads, no data collection, no social features
-and no links out of the app, which is what the policy checks. Complete the Families
-self-certification in the Target audience section and keep the privacy policy linked.
+the Families policy applies. It already has no ads, no data collection and no social features. The policy also checks
+the ways out of the app, and there are two, both in the credits behind the long press on the logo (no child's screen
+shows them) and both to the app's own website: the Tune library button, to its tunes page (since stage 2, 2026-11-26),
+and the website's address as a link (since 2026-11-28). The credits' Open a tune file opens Android's own file picker
+and stays on the device. Complete the Families self-certification in the Target audience section and keep the privacy
+policy linked.
 
-The Kids tab on Google Play shows only **Teacher Approved** apps. There is no form and no category
+The Kids tab on Google Play shows only Teacher Approved apps. There is no form and no category
 for it: teachers and children's media specialists rate apps that follow the Families policy and
 target children (design, appeal, enrichment, age-appropriateness, ads and purchases), and Google
 picks which apps they rate and when. The status is under Policy and programs > Programs > Teacher
@@ -81,6 +87,12 @@ app not declared for under-13s are a rejection reason, so keep the audience and 
   Uninstalling removes everything.
 
 Resulting public label: "No data collected" and "No data shared with third parties".
+
+These answers stand since stage 2 (2026-11-26): a MusicXML file opened with the app is read on the device and only its
+tune is kept in a book, nothing is sent, and the app still has no internet permission; the credits' link and button
+hand the website's address to the browser. The reasons, with Google's own words on Teacher Approved: the stage 2 spec
+(`docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`, "Teacher Approved and the policies"). If a review
+objects to the Tune library button, it is one string and one line of the credits to take out.
 
 ### Government apps
 **No.**
@@ -114,13 +126,14 @@ Not requested. **No.**
 
 | Permission | Why |
 |---|---|
-| `RECORD_AUDIO` | Chromatic tuner and the flute's "Listen to me" (runtime permission, requested when the Tuner tab opens or when "Listen to me" is first pressed) |
+| `RECORD_AUDIO` | Chromatic tuner, the flute's "Listen to me" and the Hold note game (runtime permission, requested when the Tuner tab opens, when "Listen to me" is first pressed, or from Hold's microphone card when Hold is chosen) |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Metronome keeps playing in the background |
 | `POST_NOTIFICATIONS` | Playback notification with Stop (runtime permission on Android 13+) |
 
 None of these needs a separate sensitive-permission declaration form, apart from the
-foreground service type above. The Notes tab needs no permission: it only plays tones through
-the speaker. The Flute tab plays tones too and needs `RECORD_AUDIO` only for "Listen to me".
+foreground service type above. In the Notes tab, Find and Hear need no permission (they only play
+tones through the speaker) and Hold needs `RECORD_AUDIO`. The Flute tab plays tones too and needs
+`RECORD_AUDIO` only for "Listen to me".
 
 ## Testing requirement for newer personal developer accounts
 

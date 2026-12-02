@@ -164,7 +164,9 @@ data class NotesRound(
         /**
          * A fresh round of [game] over [notes]. [previous] is the round it replaces, null at the
          * start: the new one does not open with its note, or its phrase's first note, again, and
-         * the phrase counter goes on from it. Hear opens with two notes, the first given.
+         * the phrase counter goes on from it. Hear opens with two notes, the first given. Hold's
+         * rules are its own ([HoldGame]): its round here is one nobody taps, opened as Find's,
+         * kept for what the tab shares (the chosen notes, the sticker book, the sound, the game).
          */
         fun open(
             notes: Set<Int>,
@@ -175,11 +177,12 @@ data class NotesRound(
             previous: NotesRound?,
         ): NotesRound {
             val phraseId = previous?.phraseId ?: 0
-            if (game == NotesGame.FIND) {
+            if (game != NotesGame.HEAR) {
                 return NotesRound(
                     practiceNotes = notes,
                     currentMidi = Phrases.anyBut(notes, avoid = previous?.currentMidi, random),
                     soundOn = soundOn,
+                    game = game,
                     phraseId = phraseId,
                     progress = progress,
                     startProgress = progress,

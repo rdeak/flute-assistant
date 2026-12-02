@@ -58,6 +58,7 @@ import hr.bertlab.fluteassistant.ui.common.KeyDepth
 import hr.bertlab.fluteassistant.ui.common.KeyGap
 import hr.bertlab.fluteassistant.ui.common.KeyHeight
 import hr.bertlab.fluteassistant.ui.common.KeyName
+import hr.bertlab.fluteassistant.ui.common.LocalKeyNameColor
 import hr.bertlab.fluteassistant.ui.common.SharpFlatKey
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TapKey
@@ -69,7 +70,6 @@ import hr.bertlab.fluteassistant.ui.common.noteLabelParts
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
-import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -113,12 +113,12 @@ private const val EraseRepeatMs = 120L
 
 /**
  * The flute's keys (since 2026-11-18; spec `2026-11-18-flute-every-octave-design.md`, Revision 3): the four octaves as
- * pills ([OctavePills]: c¹–h¹, c²–h², c³–h³, c⁴), the chosen one ([octave]) yellow; under them the seven letter keys, C to B, each in its
+ * pills ([OctavePills]: c¹–h¹, c²–h², c³–h³, c⁴), the chosen one ([octave]) in the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before); under them the seven letter keys, C to B, each in its
  * letter's colour and named for the note it writes in that octave ([FluteNotes.inOctave]: c¹, d³; its black note while
- * [signWaiting]; faded where it writes none: D and A then, and all of octave 4 but c⁴); and under those the tools in
- * columns 1 2, 4 5 and 7: ♯♭ ([SharpFlatKey], [FluteActions.onSign]), ⌒ (down while [joinWaiting], faded unless
- * [joinEnabled]), 💤 (held like a note key, sunk while [restLit]), 😮‍💨, and 🧽 (repeating while held, faded unless
- * [eraseEnabled]). The key of [litLetter] sinks onto its shadow inside a yellow ring.
+ * [signWaiting]; off, a grey key, where it writes none: D and A then, and all of octave 4 but c⁴); and under those the tools in
+ * columns 1 2, 4 5 and 7: ♯♭ ([SharpFlatKey], [FluteActions.onSign]), ⌒ (down while [joinWaiting], off unless
+ * [joinEnabled]), 💤 (held like a note key, sunk while [restLit]), 😮‍💨, and 🧽 (repeating while held, off unless
+ * [eraseEnabled]; while [eraseChosen], a step chosen on the staff, it erases that one step once, since 2026-11-24). The key of [litLetter] sinks onto its shadow inside a yellow ring.
  *
  * A finger down on a letter calls [FluteActions.onKeyPressed] with the letter (0 = C to 6 = B) at once, and the finger
  * lifting, or sliding off, calls [FluteActions.onKeyReleased]; sliding onto another key does not press it, so every note
@@ -136,6 +136,7 @@ fun FluteKeys(
     litLetter: Int?,
     restLit: Boolean,
     eraseEnabled: Boolean,
+    eraseChosen: Boolean,
     joinWaiting: Boolean,
     joinEnabled: Boolean,
     actions: FluteActions,
@@ -191,7 +192,7 @@ fun FluteKeys(
                 )
                 BreathKey(onBreath = actions.onBreath, modifier = key)
                 Spacer(key)
-                EraseKey(enabled = eraseEnabled, onErase = actions.onEraseLast, modifier = key)
+                EraseKey(enabled = eraseEnabled, chosen = eraseChosen, onErase = actions.onEraseLast, modifier = key)
             }
         }
     }
@@ -200,7 +201,7 @@ fun FluteKeys(
 /**
  * The four octaves as pills over the letter keys (since 2026-11-18): each names the notes its octave holds, c¹–h¹,
  * c²–h², c³–h³ and c⁴ alone (the user: "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; C4–B4 to C7 in
- * English), the chosen one ([octave]) yellow and down. A pill acts as the finger goes down ([onOctave]); its touch area
+ * English), the chosen one ([octave]) in the chosen colour and down. A pill acts as the finger goes down ([onOctave]); its touch area
  * takes the room under it. A screen reader hears "Octave" and the octave's figure, so the pill of c⁴ and the key c⁴
  * are not one name.
  */
@@ -249,7 +250,7 @@ private fun OctavePill(name: AnnotatedString, figure: String, chosen: Boolean, o
             modifier = Modifier
                 .fillMaxWidth()
                 .height(PillHeight)
-                .chunky(PillShape, if (chosen) Sun else colors.raised, colors.outline, PillDepth, pressed = chosen),
+                .chunky(PillShape, if (chosen) colors.chosen else colors.raised, colors.outline, PillDepth, pressed = chosen),
         ) {
             Text(
                 name,
@@ -283,7 +284,7 @@ private fun RestKey(
 /**
  * The join key (since 2026-11-16): a plain key with the slur it draws, the staff's own crescent. A finger going down
  * joins the next note to the last one, or cancels a join waiting ([FluteActions.onJoin]); while one waits the key stays
- * down in its yellow ring and a screen reader hears it selected. Faded and inert with nothing to join from.
+ * down in its yellow ring and a screen reader hears it selected. Off (a grey key) and inert with nothing to join from.
  */
 @Composable
 private fun JoinKey(waiting: Boolean, enabled: Boolean, onJoin: () -> Unit, modifier: Modifier = Modifier) {
@@ -320,14 +321,17 @@ private fun BreathKey(onBreath: () -> Unit, modifier: Modifier = Modifier) {
 /**
  * The erase key: a plain key with a sponge that erases the last step as the finger goes down and
  * keeps erasing while it stays, so a long line is cleared by holding; it sinks while held, like the
- * breath key. Faded and inert while [enabled] is false; the gesture is attached only while it is
- * enabled, so a hold that empties the tune stops repeating and lets the key up at once.
+ * breath key. Off (a grey key) and inert while [enabled] is false; the gesture is attached only while it is
+ * enabled, so a hold that empties the tune stops repeating and lets the key up at once. While a step is
+ * [chosen] on the staff (since 2026-11-24) it is "Erase the chosen note", and a press that starts then
+ * erases that step once and does not repeat on into the end of the tune.
  */
 @Composable
-private fun EraseKey(enabled: Boolean, onErase: () -> Unit, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.flute_erase)
+private fun EraseKey(enabled: Boolean, chosen: Boolean, onErase: () -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(if (chosen) R.string.flute_erase_chosen else R.string.flute_erase)
     val scope = rememberCoroutineScope()
     val currentOnErase by rememberUpdatedState(onErase)
+    val currentChosen by rememberUpdatedState(chosen)
     var pressed by remember { mutableStateOf(false) }
     ToolKey(
         label = label,
@@ -340,8 +344,9 @@ private fun EraseKey(enabled: Boolean, onErase: () -> Unit, modifier: Modifier =
                     detectTapGestures(
                         onPress = {
                             pressed = true
+                            val once = currentChosen // decided as the finger goes down
                             currentOnErase()
-                            val repeat = scope.launch {
+                            val repeat = if (once) null else scope.launch {
                                 delay(EraseRepeatDelayMs)
                                 while (isActive) {
                                     currentOnErase()
@@ -352,7 +357,7 @@ private fun EraseKey(enabled: Boolean, onErase: () -> Unit, modifier: Modifier =
                                 tryAwaitRelease()
                             } finally {
                                 pressed = false
-                                repeat.cancel()
+                                repeat?.cancel()
                             }
                         },
                     )
@@ -391,7 +396,7 @@ private fun Modifier.heldGesture(key: Any?, onDown: () -> Unit, onUp: () -> Unit
 
 /**
  * A plain (not a note's colour) key showing [content] (an emoji, [ToolEmoji]), named [label] for a screen reader; sunk
- * in a yellow ring while [pressed]; faded, and refusing [onActivate], while [enabled] is false ([ChunkyKey]).
+ * in a yellow ring while [pressed]; off (a grey key), and refusing [onActivate], while [enabled] is false ([ChunkyKey]).
  */
 @Composable
 private fun ToolKey(
@@ -412,7 +417,7 @@ private fun ToolEmoji(emoji: String) = Emoji(emoji, size = ToolEmojiSize)
 /**
  * A letter key (since 2026-11-18), 0 = C to 6 = B, in its letter's colour, named for the note it writes ([note]: c¹,
  * d³, or its black note while the ♯♭ key waits). Where it writes none (D and A while the sign waits, and all of octave
- * 4 but c⁴) it is faded, heard as disabled, and shows the name of its white note there ([white]: d⁴). It always reports
+ * 4 but c⁴) it is off (a grey key, its name in the muted text), heard as disabled, and shows the name of its white note there ([white]: d⁴). It always reports
  * [letter], and its gesture is keyed on that alone: the name changes under a finger when a press spends the sign and
  * when a pill is tapped while the key is held, and neither may restart the gesture (whose `finally` would let the key
  * go). The view model ignores a press of a key that writes nothing.
@@ -434,13 +439,14 @@ private fun FluteKey(
         down = lit,
         onActivate = { onActivate(letter) },
         enabled = note != null,
+        offFadesContent = false, // only its name, which an off key shows in the muted text, whole
         modifier = modifier.heldGesture(letter, onDown = { onPress(letter) }, onUp = { onRelease(letter) }),
     ) {
         if (note != null && note != white) {
             // A signed name is longer ("gis¹", "C♯⁴"): it shrinks to fit on one line.
             KeyName(noteText(note), maxSize = 22.sp)
         } else {
-            Text(noteText(note ?: white), style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp), color = InkOnFill, maxLines = 1)
+            Text(noteText(note ?: white), style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp), color = LocalKeyNameColor.current, maxLines = 1)
         }
     }
 }

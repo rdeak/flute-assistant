@@ -6,75 +6,74 @@ package hr.bertlab.fluteassistant.ui.common
 import hr.bertlab.fluteassistant.domain.tuner.FluteKey
 
 /**
- * Where everything in [FingeringDiagram] stands, in design units of a [WIDTH] x [HEIGHT] picture: the flute seen
- * from above by the player, the head joint on the left (spec `2026-11-17-fingers-tab-design.md`, part 2, the user's
- * pick "B, the flute itself"). Keys on the far side of the flute (the G sharp lever, the side B flat lever, the two
- * trill keys) stand above the tube; the thumb's keys and the foot's below it. Plain numbers, so the JVM tests pin them.
+ * Where everything in [FingeringDiagram] stands, in design units of a [WIDTH] x [HEIGHT] picture: the fingering chart
+ * as the child's teacher draws it on her sheet (spec `2026-11-25-fingering-chart-teachers-way-design.md`, the user's
+ * pick "A, the teacher's way"). The head end is on the left and there is no tube: the six finger keys in a row, the
+ * thumb key one oval cut in two right under the first finger, G sharp a small drop by the third, a wide gap, the side B
+ * flat lever and the two trill keys as ticks in the right hand's row, E flat an upright oval hanging after the third
+ * finger, and the C sharp roller stacked under the C roller (her cis1 row fills the lower loop). All fifteen keys a finger touches are drawn. Plain numbers,
+ * so the JVM tests pin them. From 2026-11-24 to 2026-11-25 the chart was a strip on a tube line, and from 2026-11-17 the
+ * whole flute before that.
  */
 internal object FingeringGeometry {
     const val WIDTH = 340f
-    const val HEIGHT = 66f
+    const val HEIGHT = 56f
 
-    /** The tube's centre line. */
-    const val CENTRE_Y = 31f
+    /** The finger keys' row (not the picture's middle: the thumb key hangs under it). */
+    const val ROW_Y = 22f
 
-    /** The tube: from [TUBE_LEFT] to [TUBE_RIGHT], [TUBE_THICKNESS] thick, with round ends. */
-    const val TUBE_LEFT = 2f
-    const val TUBE_RIGHT = 338f
-    const val TUBE_THICKNESS = 14f
+    /**
+     * How a key is drawn: a rounded rectangle, an oval, or one half of an oval. A half's box is the half's own; its
+     * straight edge is the box's right side for [LEFT_HALF] and its left side for [RIGHT_HALF], and its curve is half an
+     * ellipse centred on the middle of that edge, of radii the box's width and half its height.
+     */
+    enum class Shape { ROUNDED, OVAL, LEFT_HALF, RIGHT_HALF }
 
-    /** The two joints, where the head joint meets the body and the body the foot: 5 wide and 18 tall. */
-    val JOINTS = listOf(29f, 274f)
-    const val JOINT_WIDTH = 5f
-    const val JOINT_HEIGHT = 18f
-
-    /** The lip plate, an ellipse with its hole. */
-    val LIP_PLATE = Spot(15f, CENTRE_Y, 20f, 19f, round = true)
-    val LIP_HOLE = Spot(15f, CENTRE_Y, 9f, 6f, round = true)
-
-    /** A key or a cup: its centre, its size, how far it is turned (degrees, clockwise) and whether it is round. */
+    /** A key: the centre of its box, the box's size, how far it is turned (degrees, clockwise) and its [Shape]. */
     data class Spot(
         val x: Float,
         val y: Float,
         val width: Float,
         val height: Float,
         val turn: Float = 0f,
-        val round: Boolean = false,
+        val shape: Shape = Shape.ROUNDED,
     )
 
-    private fun cup(x: Float, radius: Float) = Spot(x, CENTRE_Y, radius * 2, radius * 2, round = true)
+    private fun fingerKey(x: Float) = Spot(x, ROW_Y, 26f, 26f, shape = Shape.OVAL)
 
-    /** The fifteen keys a finger touches. */
+    /** A tick in the right hand's row: the side B flat lever and the two trill keys, as the sheet draws the trill keys. */
+    private fun tick(x: Float) = Spot(x, ROW_Y + 4f, 6f, 15f)
+
+    /**
+     * The fifteen keys a finger touches, in the order they are drawn (`strip_a()` in the mockup,
+     * `.superpowers/brainstorm/6964-1795595271/gen_teacher.py`, local, not in the repository). The thumb's B flat half comes before its B half, so a
+     * pressed B's ink line wins the straight edge they share (B flat is never pressed).
+     */
     val KEYS: Map<FluteKey, Spot> = mapOf(
-        FluteKey.THUMB_B_FLAT to Spot(72f, CENTRE_Y + 23f, 12f, 19f),
-        FluteKey.THUMB to Spot(89f, CENTRE_Y + 23f, 16f, 17f),
-        FluteKey.L1 to cup(66f, 10.5f),
-        FluteKey.L2 to cup(112f, 10.5f),
-        FluteKey.L3 to cup(136f, 10.5f),
-        FluteKey.G_SHARP to Spot(158f, CENTRE_Y - 22f, 21f, 12f, turn = -10f),
-        FluteKey.B_FLAT_LEVER to Spot(190f, CENTRE_Y - 20f, 8f, 14f),
-        FluteKey.R1 to cup(205f, 10.5f),
-        FluteKey.D_TRILL to Spot(219f, CENTRE_Y - 20f, 8f, 14f),
-        FluteKey.R2 to cup(233f, 10.5f),
-        FluteKey.D_SHARP_TRILL to Spot(247f, CENTRE_Y - 20f, 8f, 14f),
-        FluteKey.R3 to cup(261f, 10.5f),
-        FluteKey.E_FLAT to Spot(288f, CENTRE_Y + 21f, 19f, 12f, turn = 12f),
-        FluteKey.C_SHARP to Spot(307f, CENTRE_Y + 23f, 13f, 13f),
-        FluteKey.LOW_C to Spot(324f, CENTRE_Y + 23f, 13f, 13f, round = true),
+        FluteKey.THUMB_B_FLAT to Spot(22.5f, ROW_Y + 24f, 15f, 12f, shape = Shape.LEFT_HALF),
+        FluteKey.THUMB to Spot(37.5f, ROW_Y + 24f, 15f, 12f, shape = Shape.RIGHT_HALF),
+        FluteKey.L1 to fingerKey(30f),
+        FluteKey.L2 to fingerKey(74f),
+        FluteKey.L3 to fingerKey(118f),
+        FluteKey.G_SHARP to Spot(140f, ROW_Y - 13f, 11f, 16f, turn = 35f, shape = Shape.OVAL),
+        FluteKey.B_FLAT_LEVER to tick(160f),
+        FluteKey.R1 to fingerKey(182f),
+        FluteKey.D_TRILL to tick(204f),
+        FluteKey.R2 to fingerKey(226f),
+        FluteKey.D_SHARP_TRILL to tick(248f),
+        FluteKey.R3 to fingerKey(270f),
+        FluteKey.E_FLAT to Spot(295f, ROW_Y + 8f, 12f, 24f, shape = Shape.OVAL),
+        FluteKey.C_SHARP to Spot(317f, ROW_Y + 10f, 16f, 10f, shape = Shape.OVAL),
+        FluteKey.LOW_C to Spot(317f, ROW_Y - 5f, 16f, 10f, shape = Shape.OVAL),
     )
 
-    /** The seven cups no finger rests on, drawn faintly so a child can count along the real flute. */
-    val IDLE_CUPS: List<Spot> = listOf(cup(45f, 6f)) + listOf(89f, 160f, 181f, 290f, 308f, 326f).map { cup(it, 7.5f) }
-
-    /** A short arm from the tube ([x1], [y1]) out to a key that stands off it ([x2], [y2]). */
-    data class Arm(val x1: Float, val y1: Float, val x2: Float, val y2: Float)
-
-    /** The arms, drawn under the keys. */
-    val ARMS: List<Arm> = listOf(
-        Arm(160f, CENTRE_Y - 8f, 158f, CENTRE_Y - 18f), // G sharp
-        Arm(76f, CENTRE_Y + 8f, 74f, CENTRE_Y + 16f), // the thumb's B flat lever
-        Arm(87f, CENTRE_Y + 8f, 89f, CENTRE_Y + 16f), // the thumb's B key
-    ) + listOf(190f, 219f, 247f).map { Arm(it, CENTRE_Y - 8f, it, CENTRE_Y - 14f) } // the side lever and the trill keys
+    /**
+     * Where the Fingers tab brackets each hand under the chart: the left hand's keys (the thumb key to the G sharp
+     * lever) and the right hand's (the side B flat lever to the rollers), 8 apart so the brackets' round ends stay
+     * clear of each other on a 360 dp phone. The names stand inside these.
+     */
+    val LEFT_HAND_SPAN: ClosedFloatingPointRange<Float> = 8f..148f
+    val RIGHT_HAND_SPAN: ClosedFloatingPointRange<Float> = 156f..334f
 }
 
 /** Width over height of [FingeringDiagram]. */

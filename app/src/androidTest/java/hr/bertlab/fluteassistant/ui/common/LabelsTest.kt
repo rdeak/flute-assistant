@@ -11,10 +11,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.playback.summary
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
@@ -88,6 +91,35 @@ class LabelsTest {
         assertEquals("👂 Slušaj", resources(Locale("hr")).getString(NotesGame.HEAR.labelRes()))
     }
 
+    /** Hold's words (2026-11-28): the pill, its three lines of its own, and what a screen reader hears of a balloon. */
+    @Test
+    fun the_hold_words_exist_in_both_languages() {
+        val en = resources(Locale.ENGLISH)
+        val hr = resources(Locale("hr"))
+        assertEquals("🎈 Hold", en.getString(NotesGame.HOLD.labelRes()))
+        assertEquals("🎈 Drži", hr.getString(NotesGame.HOLD.labelRes()))
+        assertEquals(
+            listOf("🎈 Play and hold", "🍃 Soft and steady", "😮‍💨 Breathe in"),
+            listOf(HoldLine.PLAY, HoldLine.STEADY, HoldLine.BREATHE).map { en.getString(holdLineRes(it)) },
+        )
+        assertEquals(
+            listOf("🎈 Sviraj i drži", "🍃 Nježno i mirno", "😮‍💨 Udahni"),
+            listOf(HoldLine.PLAY, HoldLine.STEADY, HoldLine.BREATHE).map { hr.getString(holdLineRes(it)) },
+        )
+        assertEquals("Balloon for G4", en.getString(R.string.hold_balloon, "G4"))
+        assertEquals("Balon za g1", hr.getString(R.string.hold_balloon, "g1"))
+        assertEquals("G4, balloon popped", en.getString(R.string.note_flown, "G4"))
+        assertEquals("g1, balon je puknuo", hr.getString(R.string.note_flown, "g1"))
+        // The tuner's and Listen to me's words where they say the same, and 💨 never while she holds.
+        assertEquals(R.string.notes_correct, holdLineRes(HoldLine.DONE))
+        assertEquals(R.string.advice_out_of_air, holdLineRes(HoldLine.OUT_OF_AIR))
+        assertFalse("💨" in en.getString(holdLineRes(HoldLine.STEADY)))
+        HoldLine.entries.forEach { line ->
+            assertTrue("$line in English", en.getString(holdLineRes(line)).isNotBlank())
+            assertTrue("$line in Croatian", hr.getString(holdLineRes(line)).isNotBlank())
+        }
+    }
+
     @Test
     fun other_system_languages_fall_back_to_english() {
         assertEquals("🔎 Find", resources(Locale.GERMAN).getString(NotesGame.FIND.labelRes()))
@@ -101,10 +133,6 @@ class LabelsTest {
         val hr = resources(Locale("hr"))
         assertEquals("⏳ Too short, hold longer", en.getString(R.string.advice_hold_longer))
         assertEquals("⏳ Prekratko, drži dulje", hr.getString(R.string.advice_hold_longer))
-        assertEquals("🐢 Slower than the 🐇", en.getString(R.string.flute_speed_slower, "🐢", "🐇"))
-        assertEquals("🐢 Sporije od 🐇", hr.getString(R.string.flute_speed_slower, "🐢", "🐇"))
-        assertEquals("🐇 Faster than the 🐢", en.getString(R.string.flute_speed_faster, "🐇", "🐢"))
-        assertEquals("🐇 Brže od 🐢", hr.getString(R.string.flute_speed_faster, "🐇", "🐢"))
         val marks = listOf(R.string.flute_mark_high, R.string.flute_mark_low, R.string.flute_mark_short)
         assertEquals(listOf("too high", "too low", "let go too early"), marks.map(en::getString))
         assertEquals(listOf("previsoko", "prenisko", "prekratko"), marks.map(hr::getString))
@@ -118,6 +146,16 @@ class LabelsTest {
         val hr = resources(Locale("hr"))
         assertEquals("✂️ Join them, no tongue", en.getString(TunerAdvice.JOIN.labelRes()!!))
         assertEquals("✂️ Poveži ih, bez jezika", hr.getString(TunerAdvice.JOIN.labelRes()!!))
+    }
+
+    @Test
+    fun the_beat_lines_read_in_both_languages() {
+        val en = resources(Locale.ENGLISH)
+        val hr = resources(Locale("hr"))
+        assertEquals("⬅️ Wait for the tick", en.getString(TunerAdvice.WAIT_FOR_TICK.labelRes()!!))
+        assertEquals("⬅️ Pričekaj otkucaj", hr.getString(TunerAdvice.WAIT_FOR_TICK.labelRes()!!))
+        assertEquals("➡️ A little sooner", en.getString(TunerAdvice.SOONER.labelRes()!!))
+        assertEquals("➡️ Malo ranije", hr.getString(TunerAdvice.SOONER.labelRes()!!))
     }
 
     @Test

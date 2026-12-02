@@ -1,0 +1,508 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.domain.edit
+
+import hr.bertlab.fluteassistant.domain.engrave.Engraver
+import hr.bertlab.fluteassistant.domain.flute.FluteNotes
+import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Playback
+import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Line
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Silence
+import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
+
+/**
+ * The key under a finger: the note it wrote and sounds ([midi]), or null for the rest key, where its note or silence sits
+ * in the line ([index]; null at the cap, where a press sounds but is not added), and the letter key itself ([key], 0 = C
+ * to 6 = B, since 2026-11-18; by default the note's own letter, E's for an E♭). The key stays the same when the octave
+ * pills rename it under the finger. [replaces]: its step took the place of the one chosen on the staff (since 2026-11-24).
+ * [base]: the length its note or silence had before this hold (since 2026-11-26): a tie press, or the rest key beside a
+ * silence, makes that item longer, by the hold's length added to it.
+ */
+data class Held(
+    val midi: Int?,
+    val index: Int?,
+    val key: Int? = midi?.let(NoteSpelling::letterOf),
+    val replaces: Boolean = false,
+    val base: Duration = Duration.ZERO,
+) {
+    /** Whether the key is the rest key. */
+    val isRest: Boolean get() = midi == null
+}
+
+/**
+ * Writes the child's tune, a [score], as the keys go down and up; [tune] is its line, what sounds, and a step is a line
+ * item (since 2026-11-26, the MusicXML stage; spec `2026-11-26-musicxml-score-model-design.md`: `TuneWriter` wrote a
+ * press list). A key pressed adds a sixteenth (an eighth until 2026-11-25; a note, or a silence for the rest key), which
+ * [grow]s while the key stays down and takes the length the whole hold made when it is let go ([release],
+ * [HoldLength.of]). A press while another key is held ends that one first: the newest press wins. At [MAX_ITEMS] a key is
+ * held but nothing is added.
+ *
+ * A key let go of and pressed again goes on with the same note or silence instead of adding one, as long as nothing else
+ * happened in between ([forget], a breath, an erase, another book): a note key within [HOLD_REJOIN_MS], counted from the
+ * press that began it, gap included; the rest key however long the pause, and past the window from the length its
+ * silence has, the pause not counted (more of the rest key is only more of the same silence).
+ *
+ * The ⌒ key (since 2026-11-16, [join]) joins the next note pressed to the last one, a slur, or a tie when it is the same
+ * note: one tap per pair, nothing left switched on. A key held counts, its note being the last step. While a join waits,
+ * a second tap, the rest key, a breath, another book and [dropWaiting] drop it, and [erase] drops it first and erases
+ * nothing. A join ends the window in which a key let go of goes on with its note, as a breath does.
+ *
+ * A hold is counted at [WRITING_PULSE], 130 a minute, whatever the speed knob says (since 2026-11-17, the user: "set max
+ * tempo 200 just when child type notes and want to set duration, is just for note duration"; 130 since 2026-11-23): a
+ * whole note takes 1.6 s of holding at any speed. The knob sets how fast Play plays and how long Listen to me asks a note
+ * to last.
+ *
+ * The ♯♭ key (since 2026-11-17, [sign]) makes the next note key pressed write its letter's black note
+ * ([FluteNotes.inOctave], [writes]): one tap per note, as the join. While it waits D and A write nothing (a press of one
+ * changes nothing, not even a held key); a note key spends it, the rest key and a breath leave it, a second tap, [erase],
+ * another book and [dropWaiting] drop it. A key held is known by its letter ([Held.key]), so a key let go of and pressed
+ * again goes on with the note it wrote, signed or not.
+ *
+ * The keys are seven letters, and the four octaves are pills over them (since 2026-11-18, [chooseOctave]): a letter
+ * writes its note in the chosen octave ([octave], [FluteNotes.inOctave]), which stays until another pill is tapped. A
+ * key is its letter, so a key held when the octave changes keeps its note; a pill ends the rejoin window and drops no
+ * waiting join or sign. In octave 4 only c⁴ writes.
+ *
+ * A step can be chosen on the staff (since 2026-11-24, [select]; spec `2026-11-24-flute-edit-a-note-design.md`): while
+ * one is [selected], a key writes in its place instead of at the end, at the cap too, its length from the hold as
+ * always, and the choice ends when that key is let go (a bounce of the key goes on with it, chosen again); the rest key
+ * writes a silence there, the breath key a breath (which ends the choice at once), and a waiting sign, octave and join
+ * apply to it (the join to the step before it, [canJoin]). [erase] removes the chosen step and ends the choice. A note
+ * joined to a step that is removed, or that becomes a silence or a breath, is no longer joined. The same step tapped
+ * again lets it go; a tap while a key is held changes nothing, on a step or beside them ([unselect]), and the ⌒ key does
+ * nothing while that key is changing the chosen step: the next note is written at the end, not after the held one.
+ *
+ * What the score changed on 2026-11-26 (the spec's "The keys"):
+ * 1. A tie is one note: ⌒ and then the same note makes the last note longer by the new hold ([Held.base]); the key held
+ *    is that note, growing. Nothing is added to the line.
+ * 2. [erase] with nothing chosen erases the last item of the line whole, a tied note too (the user, 2026-11-26).
+ * 3. Rests side by side are one silence, chosen, changed and erased whole: the rest key on a line that ends in a silence
+ *    always makes it longer, by the hold, which goes on where the rule above lets the rest key go on and starts at a
+ *    sixteenth otherwise. A silence can be any length; a hold still makes one of its six.
+ * 4. A breath belongs to the item before it: [breath] does nothing on an empty staff and never takes the first step's
+ *    place.
+ * 5. The cap counts line items: a rest press that only makes the last silence longer adds none and is taken at the cap.
+ *
+ * A pickup (since stage 2) is the first bar's length, and never longer than the line ([Engraver.write]). A key held in
+ * place of a chosen step is written under the pickup the tune had when it went down ([pickupAtPress]): the sixteenth it
+ * begins as does not shorten the pickup for good, only the length the hold has made when the key is let go can.
+ *
+ * After every change the line is put in order ([Line.order]: slurred neighbours of one pitch are one note, silences side
+ * by side one silence, a breath beside a breath is dropped, a note after a silence or a breath is not slurred), and the
+ * score is written again only from the bar the change reaches back to ([Engraver.replace]). Pure Kotlin and clock-free:
+ * the view model passes the time of every press and release, and does the sounding, the growing over time, the saving
+ * and the logging.
+ */
+class ScoreWriter(score: Score = Score()) {
+
+    /** The tune as the page prints it. */
+    var score: Score = score
+        private set
+
+    /** What sounds, in order: the score's line, whose indexes are the steps. */
+    val tune: List<LineItem> get() = score.line.items
+
+    /** The key held now; null when none. */
+    var held: Held? = null
+        private set
+
+    /** The next note pressed will be joined to the last one ([join]). */
+    var joinWaiting: Boolean = false
+        private set
+
+    /** The next note key pressed will write its letter's black note ([sign]). */
+    var signWaiting: Boolean = false
+        private set
+
+    /** The step chosen on the staff for the keys to change ([select], since 2026-11-24); null when none. Never saved. */
+    var selected: Int? = null
+        private set
+
+    /** The octave the letter keys write in, 1 to 4 ([chooseOctave], since 2026-11-18). Kept until another is chosen, through another book too. */
+    var octave: Int = 1
+        private set
+
+    /**
+     * A hold that ended: the key ([midi], null for the rest), how long it was held, the length that made, whether it is
+     * in the tune, whether its press joined its note to the one before ([joined], since 2026-11-16), and whether it took
+     * the place of the step chosen on the staff ([replaced], since 2026-11-24).
+     */
+    data class Ended(
+        val midi: Int?,
+        val heldMs: Long,
+        val length: HoldLength,
+        val added: Boolean,
+        val joined: Boolean = false,
+        val replaced: Boolean = false,
+    )
+
+    /**
+     * What a press did: [ended] is the key that was held until it; [rejoinGapMs] says the press went on with the key let
+     * go of that long ago (null: a new note or silence); [elapsedMs] is how far into its hold the key now is, which is
+     * where its growing goes on from; [dropped] is the waiting join the rest key dropped (a note key spends a join and a
+     * sign, it drops neither).
+     */
+    data class Press(val ended: Ended?, val rejoinGapMs: Long?, val elapsedMs: Long, val dropped: Dropped = Dropped())
+
+    /** What waited for the next note key and was dropped unused: a [join], a [sign]. */
+    data class Dropped(val join: Boolean = false, val sign: Boolean = false) {
+        val any: Boolean get() = join || sign
+    }
+
+    /**
+     * What a tap of the breath key did: whether a breath was [added], the waiting join it [dropped] (a sign stays), and
+     * whether the breath took the chosen step's place ([replaced]).
+     */
+    data class BreathTap(val added: Boolean, val dropped: Dropped, val replaced: Boolean = false)
+
+    /**
+     * What a tap of the erase key did: it [dropped] what waited and erased nothing, or it [erased] a step (false:
+     * refused), the chosen one when [selected], else the last.
+     */
+    data class Erase(val dropped: Dropped, val erased: Boolean, val selected: Boolean = false)
+
+    /** The key the finger let go of last, while a press of it may still go on with its hold; [joined]: its press spent a join. */
+    private data class LetGo(val key: Held, val pressedAt: Long, val at: Long, val length: HoldLength, val joined: Boolean)
+
+    private var pressedAt = 0L
+    private var letGo: LetGo? = null
+
+    /** Whether the held key's press spent a waiting join ([Ended.joined]). */
+    private var heldJoined = false
+
+    /**
+     * The pickup the tune had when the held key went down: the pickup its hold is written under ([write]). A key goes
+     * down as a sixteenth, so a key changing a chosen step can leave the line shorter than the pickup for a moment; the
+     * pickup is then as long as the line, and comes back as the hold grows (the review of 2026-11-27: it stayed a
+     * sixteenth, and the note held was drawn tied over a bar line that was never there). What the hold has made when
+     * the key is let go is what counts, a bounce of the key ([goOn]) being the same hold.
+     */
+    private var pickupAtPress = Duration.ZERO
+
+    /** The note a press of the letter key [key] writes now: its own in the chosen octave, or its black note while the sign waits (null: none). */
+    fun writes(key: Int): Int? = FluteNotes.inOctave(key, signWaiting, octave)
+
+    /**
+     * Whether a press of the letter key [key] at [now] would be taken: a key that writes a note now ([writes]), or the
+     * key let go of a moment ago, whose hold a press goes on with even when it writes nothing now (D held, ♯♭ tapped,
+     * the touch screen splitting the hold; the final review of 2026-11-17).
+     */
+    fun takes(key: Int, now: Long): Boolean = rejoinable(key, now) != null || writes(key) != null
+
+    /**
+     * The letter key [key] (null: the rest key) went down at [now]. Null, and nothing changes, for a note key that is not
+     * taken ([takes]).
+     */
+    fun press(key: Int?, now: Long): Press? {
+        // Asked before a held key is ended: a press over a held key is a new note.
+        rejoinable(key, now)?.let { return goOn(it, now) }
+        val midi = if (key == null) null else writes(key) ?: return null
+        val ended = release(now)
+        letGo = null
+        pickupAtPress = score.pickup
+        // The rest key cancels a waiting join (a slur does not run over a rest); a note key spends it, and a waiting
+        // sign, on the note it adds.
+        val joined = joinWaiting && midi != null
+        val dropped = Dropped(join = joinWaiting && midi == null)
+        joinWaiting = false
+        if (midi != null) signWaiting = false
+        pressedAt = now
+        heldJoined = joined
+        // The shortest length, a sixteenth since 2026-11-25: the hold grows it from there. Put in order, it may go on
+        // with the item before it (a tie, a silence) or after it (a note or a silence written beside its like).
+        val item: LineItem = if (midi == null) Silence(Duration.SIXTEENTH) else Sounding(Pitch.of(midi), Duration.SIXTEENTH, slurred = joined)
+        val at = selected
+        val ordered = Line.order(if (at != null) tune.toMutableList().also { it[at] = item } else tune + item)
+        if (at == null && ordered.items.size > MAX_ITEMS) {
+            held = Held(midi, index = null, key = key)
+            return Press(ended, rejoinGapMs = null, elapsedMs = 0, dropped)
+        }
+        val index = ordered.at[at ?: ordered.at.lastIndex]
+        held = Held(midi, index, key, replaces = at != null, base = ordered.items[index].duration - item.duration)
+        if (at != null) selected = index
+        write(ordered.items)
+        return Press(ended, rejoinGapMs = null, elapsedMs = 0, dropped)
+    }
+
+    /**
+     * The key let go of ([again]) is down again at [now], and its hold goes on, signed or not. A touch screen can report
+     * one hold as several (its palm rejection cancelling a flat finger and starting it over, or a bounce): within the
+     * window the gap counts as held. Longer ago (only the rest key gets here) the pause was not silence the child asked
+     * for. No key is held here ([rejoinable]), so none ends. A waiting join and sign stay for the next note, but the
+     * rest key cancels the join, as it does on a new press.
+     */
+    private fun goOn(again: LetGo, now: Long): Press {
+        letGo = null
+        val rest = again.key.midi == null
+        val dropped = Dropped(join = joinWaiting && rest)
+        if (rest) joinWaiting = false
+        val gap = now - again.at
+        val elapsed = if (gap <= HOLD_REJOIN_MS) now - again.pressedAt else Playback.durationMs(again.length.duration, WRITING_PULSE)
+        pressedAt = now - elapsed
+        held = again.key
+        heldJoined = again.joined
+        if (again.key.replaces) selected = again.key.index // the hold that changed the chosen step goes on
+        grow(HoldLength.of(elapsed, WRITING_PULSE))
+        return Press(ended = null, rejoinGapMs = gap, elapsedMs = elapsed, dropped)
+    }
+
+    /** The held key's note or silence reached [length], added to its [Held.base]; nothing changes at the cap, where it was not added. */
+    fun grow(length: HoldLength) {
+        val key = held ?: return
+        val index = key.index ?: return
+        val duration = key.base + length.duration
+        val resized = when (val item = tune[index]) {
+            is Sounding -> item.copy(duration = duration)
+            is Silence -> Silence(duration)
+            Breath -> return
+        }
+        if (resized != tune[index]) write(tune.toMutableList().also { it[index] = resized })
+    }
+
+    /**
+     * The held key was let go at [now]: its note or silence takes the length [heldMs] makes (by default the time since
+     * its press), and a press of the same key may go on with it. Null when no key is held.
+     */
+    fun release(now: Long, heldMs: Long = (now - pressedAt).coerceAtLeast(0)): Ended? {
+        val key = held ?: return null
+        val length = HoldLength.of(heldMs, WRITING_PULSE)
+        grow(length)
+        held = null
+        if (key.replaces) selected = null // the key that changed the chosen step lets the choice go
+        letGo = LetGo(key, pressedAt, at = now, length = length, joined = heldJoined)
+        return Ended(key.midi, heldMs, length, added = key.index != null, joined = heldJoined && key.index != null, replaced = key.replaces)
+    }
+
+    /**
+     * A tap on the step at [index] of the staff: it is chosen for the keys to change, or let go when it was the chosen
+     * one; another step moves the choice there. A step not in the tune, or a tap while a key is held, changes nothing.
+     * Says the chosen step after it. A waiting sign stays, a waiting join is dropped (the note it would join from is
+     * another now), and the rejoin window ends. A tied note is one step (since 2026-11-26).
+     */
+    fun select(index: Int): Int? {
+        if (held != null || index !in tune.indices) return selected
+        selected = if (index == selected) null else index
+        joinWaiting = false // the note it would join from ([joinFrom]) is another now
+        forget()
+        return selected
+    }
+
+    /**
+     * Lets the chosen step go (a tap on the stage beside the notes, Play, Listen to me, the book, the speed panel, leaving
+     * the tab); says whether one was chosen. The rejoin window ends with it, so the rest key does not go on with a silence
+     * written in the middle, and a waiting join is dropped, as by [select]: the note it would join from changed.
+     * Nothing while a key is held, as [select]: the key changing the chosen step lets the choice go itself ([release]).
+     */
+    fun unselect(): Boolean = (held == null && selected != null).also {
+        if (it) {
+            selected = null
+            joinWaiting = false
+            forget()
+        }
+    }
+
+    /** Something other than the finger acted on the tune: no press goes on with the key let go of before. */
+    fun forget() {
+        letGo = null
+    }
+
+    /**
+     * A tap of the ⌒ key: while a join waits it is cancelled (false); with nothing to join from ([canJoin]: the last
+     * step, or the one before the chosen step; never while a key is held on the chosen step) nothing changes (false);
+     * else the next note pressed will be joined to that note (true), and the rejoin window ends. Choosing another step
+     * drops it ([select]).
+     */
+    fun join(): Boolean {
+        if (joinWaiting || !canJoin(tune, selected, held)) {
+            joinWaiting = false
+            return false
+        }
+        joinWaiting = true
+        forget()
+        return true
+    }
+
+    /** Drops a waiting join; says whether one waited. */
+    private fun cancelJoin(): Boolean = joinWaiting.also { joinWaiting = false }
+
+    /**
+     * A tap of the ♯♭ key: the next note key pressed writes its letter's black note (true), or a second tap drops it
+     * (false). It never ends a held key, and it ends the rejoin window, as the join does.
+     */
+    fun sign(): Boolean {
+        signWaiting = !signWaiting
+        forget()
+        return signWaiting
+    }
+
+    /** Drops a waiting sign; says whether one waited. */
+    private fun cancelSign(): Boolean = signWaiting.also { signWaiting = false }
+
+    /**
+     * A tap of an octave pill: the letter keys write in [octave] from now on (true); the chosen one again, or one the
+     * pills do not have, changes nothing at all (false). It never ends a held key, which is known by its letter
+     * ([Held.key]), drops no waiting join or sign, and ends the rejoin window, as the sign does: the same key again
+     * writes its new note.
+     */
+    fun chooseOctave(octave: Int): Boolean {
+        if (octave == this.octave || octave !in FluteNotes.OCTAVES) return false
+        this.octave = octave
+        forget()
+        return true
+    }
+
+    /**
+     * Marks a breath after the last step, unless the tune is empty (a breath belongs to the item before it), at the cap
+     * or ends in one already, and drops a waiting join (a breath in the middle of a slur would contradict it); a waiting
+     * sign stays for the next note key. With a step chosen the breath takes its place instead, unless it is a breath
+     * already, a breath stands beside it, or it is the first step: two breaths never stand side by side.
+     */
+    fun breath(): BreathTap {
+        val dropped = Dropped(join = cancelJoin())
+        letGo = null
+        selected?.let { at ->
+            val beside = tune.getOrNull(at - 1) == Breath || tune.getOrNull(at + 1) == Breath
+            val replaced = at > 0 && tune[at] != Breath && !beside
+            if (replaced) {
+                write(Line.order(tune.toMutableList().also { it[at] = Breath }).items)
+                selected = null
+            }
+            return BreathTap(added = replaced, dropped, replaced = replaced)
+        }
+        val added = tune.isNotEmpty() && tune.size < MAX_ITEMS && tune.last() != Breath
+        if (added) write(tune + Breath)
+        return BreathTap(added, dropped)
+    }
+
+    /**
+     * Drops the chosen step, and the choice with it, or else the last step whole, a tied note too (since 2026-11-26, the
+     * user); refused while a key is held or the tune is empty. A waiting join or sign goes first: both dropped, nothing
+     * erased.
+     */
+    fun erase(): Erase {
+        val dropped = dropWaiting()
+        if (dropped.any || held != null || tune.isEmpty()) return Erase(dropped, erased = false)
+        letGo = null // the step let go of last may be the one erased
+        val at = selected ?: run {
+            write(tune.dropLast(1))
+            return Erase(dropped, erased = true)
+        }
+        val items = tune.toMutableList()
+        items.removeAt(at)
+        // The note after it was joined to the step removed: it is joined no more.
+        (items.getOrNull(at) as? Sounding)?.let { if (it.slurred) items[at] = it.copy(slurred = false) }
+        write(Line.order(items).items)
+        selected = null
+        return Erase(dropped, erased = true, selected = true)
+    }
+
+    /**
+     * Drops a waiting join and a waiting sign, for what takes the tab from the keys (Play, Listen to me, the book, the
+     * speed panel, leaving the tab); says what waited.
+     */
+    fun dropWaiting(): Dropped = Dropped(join = cancelJoin(), sign = cancelSign())
+
+    /** Another book's [score] takes this one's place. */
+    fun open(score: Score) {
+        this.score = score
+        selected = null
+        forget()
+        dropWaiting()
+    }
+
+    /**
+     * The score written again in [time] (the metronome's beat changed while the book is open): the line, the chosen
+     * step and what waits stay, and the key signature and the pickup (since stage 2; [Engraver.write] drops a pickup
+     * that is not shorter than the new bar). Refused while a key is held, and for the time it already has; says whether
+     * it wrote. The rest key may still go on with its silence after it ([goOn]), under the pickup the new beat left.
+     */
+    fun retime(time: TimeSignature): Boolean {
+        if (held != null || time == score.time) return false
+        score = Engraver.write(tune, time, score.tempo, score.key, score.pickup)
+        pickupAtPress = score.pickup
+        return true
+    }
+
+    /**
+     * The line, in order, is now [items]: the score is written again from the bar the change reaches back to. A line now
+     * empty is a plain tune again (since stage 2): the key signature and the pickup go with the last step, so the next
+     * key starts a tune of its own. While a key is held the pickup is the one it went down under ([pickupAtPress]), as
+     * far as the line reaches: where the line was shorter than it a moment ago, the whole tune is written under it again.
+     */
+    private fun write(items: List<LineItem>) {
+        score = when {
+            items.isEmpty() -> Score(score.time, score.tempo)
+            held != null && score.pickup != pickupAtPress -> Engraver.write(items, score.time, score.tempo, score.key, pickupAtPress)
+            else -> Engraver.replace(score, items)
+        }
+    }
+
+    /** The hold a press of the key [key] at [now] goes on with: see the class comment; null for a new note or silence. */
+    private fun rejoinable(key: Int?, now: Long): LetGo? {
+        val last = letGo ?: return null
+        if (last.key.key != key || held != null) return null
+        // The rest key goes on with its silence however long the pause, but not with one written in place of a chosen
+        // step: pressed again there, it writes anew, as a note key does.
+        val inTime = (key == null && !last.key.replaces) || now - last.at <= HOLD_REJOIN_MS
+        return if (inTime) last else null
+    }
+
+    companion object {
+        /**
+         * The pace a held key is counted at, in quarter notes a minute whatever the time signature: 130 since
+         * 2026-11-23 (the user: "reduce speed of adding notes to 130, just adding notes, not metronome"; 200, the ring's
+         * fastest, from 2026-11-17), so a quarter is about 460 ms of holding and a whole note 1.6 s. Writing only: it is
+         * shown nowhere and never reaches the metronome. The line between a sixteenth and an eighth is at 174 ms (since
+         * 2026-11-25), between an eighth and a quarter at 347 ms; `flute.note`'s `heldMs` shows where a child's taps
+         * fall, and the number changes only at the user's word or from that.
+         */
+        const val WRITING_BPM: Int = 130
+
+        /** [WRITING_BPM] as the pulse [HoldLength.of] and [HoldLength.growAtMs] count a hold in. */
+        val WRITING_PULSE: Pulse = Pulse(WRITING_BPM, TimeSignature.FOUR_FOUR)
+
+        /** How long a key a screen reader activates is held for: one beat of the writing pace, a quarter note or rest. */
+        val TAP_MS: Long = Playback.durationMs(HoldLength.QUARTER.duration, WRITING_PULSE)
+
+        /**
+         * A note key let go of and pressed again within this long is one hold, not two notes. A touch screen can report
+         * one hold as several: its palm rejection cancels a flat finger and starts it over, or the contact bounces, a few
+         * frames apart. A child's quickest deliberate repeat of a note takes well over 100 ms, and Android itself takes an
+         * up and a down under 40 ms (`ViewConfiguration.getDoubleTapMinTime`) for jitter rather than a second tap. The rest
+         * key is not bound by it: within it a hold's gap counts as held, past it the silence goes on from the length it has.
+         */
+        const val HOLD_REJOIN_MS = 60L
+
+        /** Far beyond what a child makes on purpose: the line's items, silences and breaths too. A press at the cap sounds but is not added. */
+        const val MAX_ITEMS = 200
+
+        /**
+         * Whether the ⌒ key has a note to join the next one to: with no step chosen, the last step is a note and the
+         * tune is not full; with one ([selected]), the step before it is a note. Never while the key [held] is changing
+         * the chosen step ([Held.replaces]): the next note is written at the end, not after the held one (the review of
+         * 2026-11-24).
+         */
+        fun canJoin(items: List<LineItem>, selected: Int?, held: Held? = null): Boolean = when {
+            held?.replaces == true -> false
+            selected == null -> items.lastOrNull() is Sounding && items.size < MAX_ITEMS
+            else -> joinFrom(items, selected) != null
+        }
+
+        /**
+         * The note a waiting ⌒ joins the next note to: the last step with no step chosen, the step before the chosen one
+         * with one ([selected]); null when that step is not a note. The staff draws the waiting arc from it.
+         */
+        fun joinFrom(items: List<LineItem>, selected: Int?): Int? {
+            val from = if (selected == null) items.lastIndex else selected - 1
+            return from.takeIf { items.getOrNull(it) is Sounding }
+        }
+    }
+}

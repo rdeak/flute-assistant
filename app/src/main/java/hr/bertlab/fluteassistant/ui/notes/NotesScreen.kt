@@ -41,17 +41,22 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
+import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -60,6 +65,7 @@ import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SPEAKER_EMOJI
 import hr.bertlab.fluteassistant.ui.common.Stage
+import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.asTextSize
@@ -67,9 +73,12 @@ import hr.bertlab.fluteassistant.ui.common.bounce
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.common.rememberBounce
+import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.common.tintOf
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
 /**
  * Stateful entry point: wires the ViewModel to the stateless [NotesContent] and tells it when the
@@ -77,28 +86,52 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
  * it), a phrase cut while it played back as an answer's feedback moves on, and one cut while being
  * heard plays again when the screen comes back. [NotesContent] asks for a Hear phrase as it comes on
  * screen (the ViewModel plays each once), so nothing sounds while the tab is away or the picker is open.
+ *
+ * Hold ([hold], since 2026-11-28) listens: while it is the game the view model learns what the phone says of the
+ * microphone as the screen shows and on every start of it (a grant made in Settings meanwhile), and the microphone is
+ * open only while the balloon is on screen ([HoldUiState.onScreen], which [NotesContent] reports) with the permission
+ * and the screen started.
  */
 @Composable
 fun NotesScreen(
     state: NotesRound,
+    hold: HoldUiState,
     viewModel: NotesViewModel,
     modifier: Modifier = Modifier,
 ) {
     DisposableEffect(Unit) {
         onDispose { viewModel.stopSound() }
     }
-    val actions = remember(viewModel) {
+    val mic = rememberMicrophonePermission(viewModel::onHoldPermissionAnswer)
+    val holding = state.game == NotesGame.HOLD
+    LifecycleStartEffect(holding) {
+        if (holding) viewModel.onHoldPermission(mic.isGranted())
+        onStopOrDispose { }
+    }
+    LifecycleStartEffect(hold.onScreen, hold.permissionGranted) {
+        if (hold.onScreen && hold.permissionGranted) viewModel.startHolding()
+        onStopOrDispose { viewModel.stopHolding() }
+    }
+    val actions = remember(viewModel, mic) {
         NotesActions(
             onNoteTapped = viewModel::onNoteTapped,
             onPlayAgain = viewModel::resetRound,
             onTogglePracticeNote = viewModel::togglePracticeNote,
             onToggleSound = viewModel::toggleSound,
-            onSetGame = viewModel::setGame,
+            onSetGame = { game ->
+                // What the phone says first, so Hold's first frame is the balloon or the card, not the card for a frame.
+                if (game == NotesGame.HOLD) viewModel.onHoldPermission(mic.isGranted())
+                viewModel.setGame(game)
+            },
             onHearAgain = viewModel::hearAgain,
             onPhraseShown = viewModel::onPhraseShown,
+            onRequestMicrophone = mic.request,
+            onOpenSettings = mic.openSettings,
+            onMicrophoneNotNow = viewModel::onHoldNotNow,
+            onHoldOnScreen = viewModel::onHoldOnScreen,
         )
     }
-    NotesContent(state = state, actions = actions, modifier = modifier)
+    NotesContent(state = state, actions = actions, modifier = modifier, hold = hold)
 }
 
 /**
@@ -113,12 +146,18 @@ class NotesActions(
     /** A note of the picker, and its Sound switch. */
     val onTogglePracticeNote: (Int) -> Unit = {},
     val onToggleSound: () -> Unit = {},
-    /** One of the two game pills. */
+    /** One of the three game pills. */
     val onSetGame: (NotesGame) -> Unit = {},
     /** Hear's speaker bubble. */
     val onHearAgain: () -> Unit = {},
     /** A Hear phrase came on screen and wants playing (the view model plays each once). */
     val onPhraseShown: () -> Unit = {},
+    /** Hold's microphone card: Yes, Settings (given to the card only once the phone will not ask again) and Not now. */
+    val onRequestMicrophone: () -> Unit = {},
+    val onOpenSettings: () -> Unit = {},
+    val onMicrophoneNotNow: () -> Unit = {},
+    /** Hold's balloon came on screen (true) or left it, for the picker, the summary or another game (false). */
+    val onHoldOnScreen: (Boolean) -> Unit = {},
 )
 
 /** Which of the tab's three screens is up. The picker is opened over either of the others and wins. */
@@ -141,7 +180,13 @@ fun NotesContent(
     state: NotesRound,
     actions: NotesActions,
     modifier: Modifier = Modifier,
+    hold: HoldUiState? = null,
 ) {
+    // Hold's round, while Hold is the game: its own state, beside the tab's round, which keeps the notes and the book.
+    val holding = hold?.takeIf { state.game == NotesGame.HOLD }
+    // The notes that keep their balloon, on every game's keys: it is one picker and one book.
+    val flown = hold?.round?.flown.orEmpty()
+    val summary = holding?.round?.summary(state.progress) ?: state.summary(flown)
     // Kept above the branch, so the picker stays open when the phone turns.
     var choosingNotes by rememberSaveable { mutableStateOf(false) }
 
@@ -158,8 +203,22 @@ fun NotesContent(
     // Which of the three screens is up, said once for both layouts: the picker wins over the summary.
     val view = when {
         choosingNotes -> NotesView.PICKER
-        state.roundOver -> NotesView.SUMMARY
+        holding?.round?.roundOver ?: state.roundOver -> NotesView.SUMMARY
         else -> NotesView.QUESTION
+    }
+
+    // Hold's balloon is on screen only as the question: the view model's microphone is open for it and closed under the
+    // picker, on the summary and in another game. Above the sideways branch too, so a turn neither closes nor opens it.
+    val balloonShown = holding != null && view == NotesView.QUESTION
+    LaunchedEffect(balloonShown) { actions.onHoldOnScreen(balloonShown) }
+    DisposableEffect(Unit) {
+        onDispose { actions.onHoldOnScreen(false) }
+    }
+
+    // Without the microphone Hold's card takes the whole tab, upright and on its side, as the flute's does: no pills.
+    if (holding != null && !holding.permissionGranted) {
+        HoldMicrophoneCard(holding, actions, modifier)
+        return
     }
 
     // A phone on its side has its own layout ([NotesSideways]): the same screens, arranged for the width.
@@ -171,6 +230,9 @@ fun NotesContent(
             onChosen = { choosingNotes = false },
             actions = actions,
             modifier = modifier,
+            summary = summary,
+            flown = flown,
+            hold = holding,
         )
         return
     }
@@ -193,18 +255,27 @@ fun NotesContent(
             // What to do, right under the game pills and over the buttons, while a note is asked for (since 2026-11-18, the
             // user: "move ... below buttons find and hear"; it stood under the staff): every tab keeps one order, the words
             // first, the buttons under them, the content last. The picker and the summary have no such line.
-            if (view == NotesView.QUESTION) FeedbackLine(state = state, placing = placing)
-            HeroRow(
-                state = state,
-                view = view,
-                placing = placing,
-                onChoose = { choosingNotes = true },
-                onHearAgain = actions.onHearAgain,
-            )
+            if (view == NotesView.QUESTION) {
+                if (holding != null) HoldLineText(holding) else FeedbackLine(state = state, placing = placing)
+            }
+            if (holding != null && view == NotesView.QUESTION) {
+                HoldHeroRow(holding) { PickButton(state.practiceNotes, state.progress) { choosingNotes = true } }
+            } else {
+                HeroRow(
+                    state = state,
+                    summary = summary,
+                    view = view,
+                    placing = placing,
+                    onChoose = { choosingNotes = true },
+                    onHearAgain = actions.onHearAgain,
+                )
+            }
             Stage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
+                // Hold's picture keeps its own room over the balloon and under its knot (the mockups' card).
+                padding = if (holding != null && view == NotesView.QUESTION) 0.dp else StagePadding,
             ) {
                 when (view) {
                     NotesView.PICKER -> PracticeNotePicker(
@@ -217,25 +288,46 @@ fun NotesContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
+                        flown = flown,
                     )
                     NotesView.SUMMARY -> RoundSummary(
-                        state = state,
+                        state = summary,
                         onPlayAgain = actions.onPlayAgain,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
                     )
-                    NotesView.QUESTION -> Question(
-                        state = state,
-                        placing = placing,
-                        onPlacingChange = { placing = it },
-                        onNoteTapped = actions.onNoteTapped,
-                    )
+                    NotesView.QUESTION -> if (holding != null) {
+                        BoxWithConstraints(
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                        ) {
+                            HoldStage(
+                                round = holding.round,
+                                scale = HoldGeometry.uprightScale(maxWidth.value, maxHeight.value),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag("hold_stage"),
+                            )
+                        }
+                    } else {
+                        Question(
+                            state = state,
+                            placing = placing,
+                            onPlacingChange = { placing = it },
+                            onNoteTapped = actions.onNoteTapped,
+                        )
+                    }
                 }
             }
             // The round's stars last, under whatever is on screen: how far the round has come and
             // how many notes are left, read after the answer rather than before it.
-            RoundProgress(results = state.results, roundOver = state.roundOver)
+            if (holding != null) {
+                BalloonRow(flights = holding.round.flights, roundOver = holding.round.roundOver)
+            } else {
+                RoundProgress(results = state.results, roundOver = state.roundOver)
+            }
         }
     }
 }
@@ -247,7 +339,7 @@ fun NotesContent(
  */
 private val NotesMinHeight = 623.dp
 
-private val HeroRowHeight = 76.dp
+internal val HeroRowHeight = 76.dp
 private val HeroSideWidth = 116.dp
 
 /** The floor of the Pick word, in dp as a floor in sp doubles at the largest text size. */
@@ -275,6 +367,7 @@ private val HeadlineFloor = 11.sp
 @Composable
 private fun HeroRow(
     state: NotesRound,
+    summary: SummaryOf,
     view: NotesView,
     placing: Int?,
     onChoose: () -> Unit,
@@ -301,7 +394,7 @@ private fun HeroRow(
             }
             NotesView.SUMMARY -> {
                 Text(
-                    text = stringResource(headlineFor(state.score)),
+                    text = stringResource(headlineFor(summary.score, summary.of)),
                     style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp),
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = HeadlineFloor, maxFontSize = 28.sp),
@@ -319,8 +412,8 @@ private fun HeroRow(
 }
 
 /**
- * The two games as the tuner's two modes are shown, pills on top of the tab ([ModeChoice]), the
- * chosen one yellow. The emoji is in each word (`find_note`, `hear_game`), so none is drawn apart.
+ * The three games as the tuner's two modes are shown, pills on top of the tab ([ModeChoice]), the
+ * chosen one in the chosen colour (`FluteColors.chosen`). The emoji is in each word (`find_note`, `hear_game`, `hold_game`), so none is drawn apart.
  */
 @Composable
 private fun GamePills(game: NotesGame, onSetGame: (NotesGame) -> Unit) {
@@ -390,8 +483,9 @@ internal fun StreakFlames(streak: Int, modifier: Modifier = Modifier) {
 }
 
 /**
- * "🎒 Pick" over a dot in the colour of each letter among the chosen notes, solid for a letter whose
- * chosen notes are all known ([progress]) and pale otherwise. As on the sideways button,
+ * "🎒 Pick" over a bead with its letter in the colour of each letter among the chosen notes ([LetterDots], sized by
+ * [uprightBeadSize]), solid for a letter whose chosen notes are all known ([progress]) and pale otherwise. As on the
+ * sideways button,
  * the backpack is in dp, as a picture, and the word keeps 6 dp from the outline and shrinks to fit the
  * rest, so large text neither splits "Odaberi" nor pushes the row off the button.
  */
@@ -423,9 +517,21 @@ private fun PickButton(practiceNotes: Set<Int>, progress: NoteProgress, onChoose
                     modifier = Modifier.weight(1f, fill = false).heightIn(max = PickWordHeight),
                 )
             }
-            LetterDots(practiceNotes, progress)
+            LetterDots(practiceNotes, progress, size = uprightBeadSize(letterDotColors(practiceNotes, progress).size))
         }
     }
+}
+
+/**
+ * Upright Pick's bead for [letters] letters: 12 dp, 11 for six and 10 for seven, so the end beads stay inside the
+ * button's rounded ends at twice the text, where the word grows and pushes the row down into the curve (the final review
+ * of 2026-12-01: seven 12 dp beads ran 3 dp into the outline). The sideways button has its own rule
+ * (`SidewaysGeometry.pickDotSize`).
+ */
+internal fun uprightBeadSize(letters: Int): Dp = when {
+    letters >= 7 -> 10.dp
+    letters == 6 -> 11.dp
+    else -> 12.dp
 }
 
 /**
@@ -437,32 +543,55 @@ internal fun letterDotColors(practiceNotes: Set<Int>, progress: NoteProgress): L
     practiceNotes.sorted().groupBy { noteColor(it) }.map { (color, notes) -> color to notes.all(progress::isKnown) }
 
 /**
- * A dot of [size] for each letter among [practiceNotes], [gap] apart, lowest first: what the Pick
- * button says about the chosen notes without a word. A dot is the letter's colour once every chosen
- * note of it is known ([progress]) and its pale tint before. Tagged so a test can find it, as the button's
- * own semantics swallow it.
+ * A bead of [size] for each letter among [practiceNotes], [gap] apart, lowest first: what the Pick
+ * button says about the chosen notes. A bead is the letter's colour once every chosen note of it is
+ * known ([progress]) and its pale tint before, with its letter in the middle (since 2026-12-01, the
+ * user's pick A; spec `2026-12-01-letters-on-balloons-and-beads-design.md`: a colour-blind child reads
+ * the letter where the colours look alike; dots of 10 dp, 3 apart, before). The letter is 2/3 of the
+ * bead in dp, so large text cannot push it out, ink on a solid bead and on a tint the picker's keys'
+ * colour ([labelOn]); a picture, so hidden from a screen reader, which hears the button's name. Tagged
+ * so a test can find it, as the button's own semantics swallow it.
  */
 @Composable
 internal fun LetterDots(
     practiceNotes: Set<Int>,
     progress: NoteProgress,
     modifier: Modifier = Modifier,
-    size: Dp = 10.dp,
-    gap: Dp = 3.dp,
+    size: Dp = 12.dp,
+    gap: Dp = 2.dp,
 ) {
     val dots = letterDotColors(practiceNotes, progress)
+    val names = practiceNotes.sorted().groupBy { noteColor(it) }.map { (_, notes) -> noteName(notes.first()) }
+    val letterSize = (size * 2 / 3).asTextSize()
+    val letterStyle = TextStyle(
+        fontSize = letterSize,
+        lineHeight = letterSize,
+        fontWeight = FontWeight.Black,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+    )
+    val text = FluteTheme.colors.text
     Row(
         horizontalArrangement = Arrangement.spacedBy(gap),
         modifier = modifier.testTag("pick_dots"),
     ) {
-        dots.forEach { (color, known) ->
+        dots.forEachIndexed { index, (color, known) ->
+            val ground = if (known) color else tintOf(color)
             Box(
-                Modifier
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
                     .size(size)
                     .clip(CircleShape)
-                    .background(if (known) color else tintOf(color))
+                    .background(ground)
                     .border(1.5.dp, FluteTheme.colors.outline, CircleShape),
-            )
+            ) {
+                Text(
+                    names[index],
+                    style = letterStyle,
+                    color = if (known) InkOnFill else labelOn(ground, text),
+                    maxLines = 1,
+                    modifier = Modifier.semantics { hideFromAccessibility() },
+                )
+            }
         }
     }
 }
@@ -558,23 +687,28 @@ internal fun FeedbackLine(
             else -> R.string.notes_placing
         },
     )
-    Text(
-        text = feedback,
-        style = style,
-        textAlign = TextAlign.Center,
-        maxLines = maxLines,
-        autoSize = TextAutoSize.StepBased(minFontSize = minFont, maxFontSize = maxFont),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            // Two lines sit in the middle of their box, as one line would at the top of it.
-            .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
-            .bounce(scale),
-    )
+    // A screen reader hears each new line by itself, without its emoji (since 2026-12-02), and "Try again" again for
+    // a second miss: answered by a double-tap, with no finger sliding, the line keeps those words.
+    AnnouncedLine(text = feedback, modifier = modifier, sayAgainFor = state.wrongTaps.size) { hidden ->
+        Text(
+            text = feedback,
+            style = style,
+            textAlign = TextAlign.Center,
+            maxLines = maxLines,
+            autoSize = TextAutoSize.StepBased(minFontSize = minFont, maxFontSize = maxFont),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                // Two lines sit in the middle of their box, as one line would at the top of it.
+                .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
+                .bounce(scale)
+                .then(hidden),
+        )
+    }
 }
 
 /** The feedback line's reserved height: one line of the 32 sp headline. */
-private val FeedbackLineHeight = 40.dp
+internal val FeedbackLineHeight = 40.dp
 
 /**
  * How small the upright feedback line may shrink to keep to its one line. 11 sp is its own number: it equals

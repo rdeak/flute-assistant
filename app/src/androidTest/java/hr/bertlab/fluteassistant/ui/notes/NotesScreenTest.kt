@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -24,9 +25,12 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -38,8 +42,11 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -59,28 +66,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.domain.notes.Flight
+import hr.bertlab.fluteassistant.domain.notes.HoldLine
+import hr.bertlab.fluteassistant.domain.notes.HoldPhase
+import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
-import hr.bertlab.fluteassistant.ui.common.BigActionHeight
 import hr.bertlab.fluteassistant.ui.common.BackKey
+import hr.bertlab.fluteassistant.ui.common.BigActionHeight
+import hr.bertlab.fluteassistant.ui.common.LocalReduceMotion
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
-import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.common.assertAnnounced
+import hr.bertlab.fluteassistant.ui.common.holdLineRes
+import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
+import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 @RunWith(AndroidJUnit4::class)
 class NotesScreenTest {
@@ -180,7 +200,13 @@ class NotesScreenTest {
      * room: the test's own window is the whole emulator, with none of the bars a phone's tab has to share its
      * height with. At [fontScale] and in [locale] when a test asks.
      */
-    private fun showInWindow(size: DpSize, initial: NotesRound, fontScale: Float = 1f, locale: Locale = Locale.ENGLISH) {
+    private fun showInWindow(
+        size: DpSize,
+        initial: NotesRound,
+        fontScale: Float = 1f,
+        locale: Locale = Locale.ENGLISH,
+        actions: NotesActions = NotesActions(),
+    ) {
         state = mutableStateOf(initial)
         window = mutableStateOf(size)
         compose.setContent {
@@ -188,10 +214,37 @@ class NotesScreenTest {
                 DeviceConfigurationOverride.ForcedSize(window.value) then DeviceConfigurationOverride.FontScale(fontScale),
             ) {
                 LocaleProvider(locale) {
-                    NotesContent(state = state.value, actions = NotesActions())
+                    NotesContent(state = state.value, actions = actions)
                 }
             }
         }
+    }
+
+    /**
+     * The staff's places follow its size (a split screen, a window dragged, a foldable): after the window changes
+     * height a touch still answers the place under it. The touch's block lives on through the change, so it must
+     * not keep the height it began with (the review of 2026-11-24: a touch then answered another place, a miss).
+     */
+    @Test
+    fun a_touch_answers_the_place_under_it_after_the_staff_changes_height() {
+        showInWindow(DpSize(411.dp, 800.dp), asking(62), actions = NotesActions(onNoteTapped = { tapped += it }))
+        val staff = compose.onNodeWithContentDescription(staffDescription)
+        fun touch(place: Int) {
+            val top = staff.fetchSemanticsNode().boundsInRoot.top
+            val middle = compose.onNodeWithContentDescription("Staff position $place").fetchSemanticsNode().boundsInRoot.center.y
+            staff.performTouchInput {
+                down(Offset(width / 4f, middle - top))
+                up()
+            }
+        }
+        touch(2) // d4, and the touch's block has begun
+        val tall = staff.fetchSemanticsNode().boundsInRoot.height
+        compose.runOnIdle { window.value = DpSize(411.dp, 640.dp) }
+        compose.waitForIdle()
+        val short = staff.fetchSemanticsNode().boundsInRoot.height
+        assertTrue("the staff should be far shorter now: $tall then $short", short < tall * 0.8f)
+        touch(5) // g4
+        assertEquals(listOf(62, 67), tapped)
     }
 
     private fun layoutOf(word: String): TextLayoutResult {
@@ -224,6 +277,37 @@ class NotesScreenTest {
         assertTrue("$says, the backpack starts ${backpack.left - pick.left} inside Pick", (backpack.left - pick.left).value >= least)
         assertTrue("$says, the dots end ${pick.bottom - dots.bottom} inside Pick", pick.bottom - dots.bottom >= OutlineWidth)
     }
+
+    /**
+     * All seven letters (all fifteen notes): the end beads stay inside Pick's rounded ends, inside the outline, at this
+     * [fontScale] (the final review of 2026-12-01: seven 12 dp beads ran 3 dp into the outline at twice the text, as the
+     * word grows and pushes the row down into the curve). The face is the button's whole 116 x 60; its ends are half
+     * circles of 30, the outline drawn inside them.
+     */
+    private fun assertTheEndBeadsClearTheOutline(fontScale: Float, notes: Set<Int> = StaffNotes.ALL.toSet()) {
+        showAtTextSize(fontScale, Locale.ENGLISH, asking().copy(practiceNotes = notes))
+        val pick = compose.onNodeWithContentDescription("Choose notes").getBoundsInRoot()
+        val row = tagged("pick_dots")
+        val bead = row.height.value
+        val radius = pick.height.value / 2
+        val inside = radius - OutlineWidth.value + 1f / compose.density.density // a pixel for rounding
+        val cy = (row.top.value + row.bottom.value) / 2 - pick.top.value
+        val first = row.left.value - pick.left.value + bead / 2
+        val last = row.right.value - pick.left.value - bead / 2
+        for ((cx, dx) in listOf(first to maxOf(0f, radius - first), last to maxOf(0f, last - (pick.width.value - radius)))) {
+            val reach = hypot(dx, cy - radius) + bead / 2
+            assertTrue("at $fontScale x the bead at $cx reaches $reach from its end's centre, the outline's inside is $inside", reach <= inside)
+        }
+    }
+
+    @Test
+    fun seven_beads_clear_picks_rounded_ends_at_normal_text() = assertTheEndBeadsClearTheOutline(1f)
+
+    @Test
+    fun seven_beads_clear_picks_rounded_ends_at_twice_the_text() = assertTheEndBeadsClearTheOutline(2f)
+
+    @Test
+    fun six_beads_clear_picks_rounded_ends_at_twice_the_text() = assertTheEndBeadsClearTheOutline(2f, setOf(60, 62, 64, 65, 67, 69))
 
     @Test
     fun the_pick_button_holds_at_normal_text() = assertThePickButtonHolds(1f, Locale("hr"), "Odaberi", "Odaberi note")
@@ -562,11 +646,12 @@ class NotesScreenTest {
     }
 
     @Test
-    fun the_game_pills_keep_their_words_whole_at_twice_the_text() = assertThePillWordsHold(Locale.ENGLISH, listOf("🔎 Find", "👂 Hear"))
+    fun the_game_pills_keep_their_words_whole_at_twice_the_text() =
+        assertThePillWordsHold(Locale.ENGLISH, listOf("🔎 Find", "👂 Hear", "🎈 Hold"))
 
     @Test
     fun the_game_pills_keep_their_words_whole_at_twice_the_text_in_croatian() =
-        assertThePillWordsHold(Locale("hr"), listOf("🔎 Nađi", "👂 Slušaj"))
+        assertThePillWordsHold(Locale("hr"), listOf("🔎 Nađi", "👂 Slušaj", "🎈 Drži"))
 
     @Test
     fun the_feedback_line_says_listen_while_the_phrase_plays() {
@@ -641,6 +726,12 @@ class NotesScreenTest {
 
         val width = image.width
 
+        /** The pixels at [column] of the width, from [near] to [far] pitches over the middle of [position]'s place. */
+        fun columnAbove(column: Float, position: Int, near: Float, far: Float): List<Color> {
+            val x = (image.width * column).toInt()
+            return (middleOf(position, -far).toInt()..middleOf(position, -near).toInt()).map { image[x, it] }
+        }
+
         /** Whether any pixel with x in [xs], from [top] to [bottom] pitches from the staff's top, is [match]. */
         fun anyIn(xs: IntRange, top: Float, bottom: Float, match: (Color) -> Boolean): Boolean =
             (((top * pitch).toInt())..((bottom * pitch).toInt())).any { y -> xs.any { x -> match(image[x, y]) } }
@@ -673,7 +764,8 @@ class NotesScreenTest {
      * What a child sees of the note still to find (the first child test, 2026-11-09: "why first one is marked and
      * second is not"): E F G A with the E given is a pale yellow capsule in the second column, from the staff's top
      * place to its bottom one, with a ❓ in it, and fainter ones, no fill and a pale ❓, for the notes after it. The spot
-     * sampled is the white half of the B line's place, clear of the line, the ❓ and every head.
+     * sampled is the white half of the D line's place (8), clear of the line, the ❓ and every head; in the given note's
+     * column it is the F line's place (10), over the clef, which lies under the first column (Hear's notes pass over it).
      */
     @Test
     fun the_note_to_find_has_a_slot_and_later_notes_fainter_ones() {
@@ -684,7 +776,7 @@ class NotesScreenTest {
         assertFalse("the staff there is plain: $bare", isYellowish(bare))
 
         assertTrue("inside the slot of the note to find: ${staff.at(0.42f, 8, 0.3f)}", isYellowish(staff.at(0.42f, 8, 0.3f)))
-        assertEquals("the given note's column, away from its head, is the plain staff", bare, staff.at(0.26f, 8, 0.3f))
+        assertEquals("the given note's column, away from its head and the clef, is the plain staff", bare, staff.at(0.26f, 10, 0.3f))
         assertEquals("inside a later slot there is no fill", bare, staff.at(0.74f, 8, 0.3f))
 
         // From the staff's top place to its bottom one, and no further: the margins above and below stay plain.
@@ -866,7 +958,7 @@ class NotesScreenTest {
         assertEquals("blue inside the near edge: $near, the far edge $far", far.blue, near.blue, 0.03f)
         assertTrue("the slot has its pale yellow there: $far", isYellowish(far))
 
-        assertTrue("the halo still shows round the F: ${staff.at(0.26f, 3, dy = -0.5f)}", isYellowish(staff.at(0.26f, 3, dy = -0.5f)))
+        assertTrue("the halo still shows round the F, over its head", staff.columnAbove(0.26f, 3, 0.5f, 0.7f).any(::isYellowish))
     }
 
     /**
@@ -915,6 +1007,73 @@ class NotesScreenTest {
         compose.runOnIdle { state.value = done.copy(sounding = null) }
         compose.waitForIdle()
         assertFalse("the halo goes out with the sound: ${halo()}", isYellowish(halo()))
+    }
+
+    /**
+     * A found note is the music font's filled head (since 2026-11-24, the user's pick B): its letter's colour with an ink
+     * edge, which keeps an E in sight on the yellow bands and halo (E a yellow until 2026-12-01, a gold since), by day and
+     * at night.
+     */
+    @Test
+    fun a_found_note_is_its_letters_colour_with_an_ink_edge() = assertFoundNoteLook(dark = false)
+
+    @Test
+    fun a_found_note_is_its_letters_colour_with_an_ink_edge_at_night() = assertFoundNoteLook(dark = true)
+
+    private fun assertFoundNoteLook(dark: Boolean) {
+        needsDevice()
+        show(asking(64).copy(solved = true), dark = dark)
+        val outline = if (dark) DarkFluteColors.outline else LightFluteColors.outline
+        val staff = staffPixels(staffDescription)
+        assertTrue("dark $dark: the head is E's colour", staff.at(0.5f, 2).isNear(NoteLetterColors[2], 0.08f))
+        assertTrue("dark $dark: an ink edge over the head", staff.columnAbove(0.5f, 2, 0.3f, 0.65f).any { it.isNear(outline, 0.08f) })
+    }
+
+    /**
+     * An E sounding on its yellow halo (the plan's first review focus, when E was yellow; a gold since 2026-12-01): up the
+     * column from its middle, E's colour,
+     * then the ink edge, then the halo's yellow, so the head stays apart from the halo, by day and at night. Hear's
+     * given E with the phrase playing and the E sounding.
+     */
+    @Test
+    fun a_sounding_e_keeps_its_ink_edge_on_the_halo() = assertEOnHalo(dark = false)
+
+    @Test
+    fun a_sounding_e_keeps_its_ink_edge_on_the_halo_at_night() = assertEOnHalo(dark = true)
+
+    private fun assertEOnHalo(dark: Boolean) {
+        needsDevice()
+        show(asking(65).copy(game = NotesGame.HEAR, phrase = listOf(64, 65), placed = 1, sounding = 0, phrasePlaying = true), dark = dark)
+        val outline = if (dark) DarkFluteColors.outline else LightFluteColors.outline
+        val staff = staffPixels()
+        val column = phraseColumns(2)[0]
+        assertTrue("dark $dark: the head is E's colour", staff.at(column, 2).isNear(NoteLetterColors[2], 0.08f))
+        assertTrue("dark $dark: an ink edge over the head", staff.columnAbove(column, 2, 0.3f, 0.65f).any { it.isNear(outline, 0.08f) })
+        assertTrue("dark $dark: the halo's yellow over the edge", staff.columnAbove(column, 2, 0.55f, 0.75f).any(::isYellowish))
+    }
+
+    /**
+     * The clef is the music font's, faint (since 2026-11-24): somewhere left of the first column it is the muted ink at
+     * 0.3 over the bare staff, and nowhere there, off the lines, is it the muted ink at full strength.
+     */
+    @Test
+    fun the_clef_is_drawn_faint() {
+        needsDevice()
+        show(asking(67))
+        val staff = staffPixels(staffDescription)
+        val muted = LightFluteColors.mutedText
+        val bare = staff.at(0.9f, 8, 0.3f)
+        val faint = Color(
+            bare.red * 0.7f + muted.red * 0.3f, bare.green * 0.7f + muted.green * 0.3f, bare.blue * 0.7f + muted.blue * 0.3f,
+        )
+        val lines = StaffNotes.LINE_POSITIONS.map { staff.middleOf(it) }
+        val pixels = (0 until (staff.width * 0.25f).toInt()).flatMap { x ->
+            (staff.middleOf(10).toInt()..staff.middleOf(0).toInt())
+                .filter { y -> lines.none { abs(it - y) < 0.12f * staff.pitch } }
+                .map { y -> staff[x, y] }
+        }
+        assertTrue("the clef's faint ink is there", pixels.count { it.isNear(faint, 0.03f) } > 20)
+        assertTrue("nothing there is the muted ink at full strength", pixels.none { it.isNear(muted, 0.1f) })
     }
 
     /**
@@ -1518,6 +1677,14 @@ class NotesScreenTest {
         val top = key[key.width / 2, (key.height * 0.15f).toInt()]
         assertEquals("near the bottom the key is D's colour", d.toArgb(), bottom.toArgb())
         assertTrue("near the top the key is only tinted: green ${top.green} against D's ${d.green}", top.green - d.green > 0.1f)
+        assertTrue("its tint is D's candy tint (since 2026-12-01), is $top", top.isNear(LightFluteColors.noteTints[1], 0.02f))
+    }
+
+    /** At night a chosen pill is light (`FluteColors.chosen`), and its word is ink on it, as by day (since 2026-12-01). */
+    @Test
+    fun the_chosen_game_pills_word_is_ink_at_night() {
+        show(asking(60), dark = true)
+        assertEquals(InkOnFill, layoutOf("🔎 Find").layoutInput.style.color)
     }
 
     /**
@@ -1584,13 +1751,63 @@ class NotesScreenTest {
         val dots = compose.onNodeWithTag("pick_dots", useUnmergedTree = true).captureToImage().toPixelMap()
         val dot = dots.height // a dot is as tall as the row and as wide
         val pitch = (dots.width - dot) / 4f // five dots, four gaps
-        val first = dots[dot / 2, dot / 2]
-        val second = dots[(pitch + dot / 2).toInt(), dot / 2]
+        // Its letter stands in a bead's middle since 2026-12-01: the bead's own colour is the commonest inside its outline.
+        fun commonest(cx: Float): Color {
+            val cy = dot / 2f
+            val r = dot / 2f - 2 * compose.density.density
+            val counts = mutableMapOf<Int, Int>()
+            for (x in (cx - r).toInt()..(cx + r).toInt()) for (y in (cy - r).toInt()..(cy + r).toInt()) {
+                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) dots[x, y].toArgb().let { counts[it] = (counts[it] ?: 0) + 1 }
+            }
+            return Color(counts.maxBy { it.value }.key)
+        }
+        val first = commonest(dot / 2f)
+        val second = commonest(pitch + dot / 2f)
         val c = NoteLetterColors[0]
         val d = NoteLetterColors[1]
         assertEquals("C is learned, so its dot is solid", c.toArgb(), first.toArgb())
         assertTrue("D is not, so its dot is paler: green ${second.green} against D's ${d.green}", second.green - d.green > 0.1f)
+        assertEquals("and its pale bead is D's candy tint (since 2026-12-01)", LightFluteColors.noteTints[1].toArgb(), second.toArgb())
     }
+
+    /** The chosen game's pill is the chosen colour, not yellow (since 2026-12-01, "b light, a dark": yellow means now). */
+    @Test
+    fun the_chosen_game_pill_is_the_chosen_colour() {
+        needsDevice()
+        show(asking(60))
+        val pill = compose.onNodeWithText("🔎 Find").captureToImage().toPixelMap()
+        val fill = pill[pill.width / 2, (pill.height * 0.15f).toInt()] // above the word, inside the outline
+        assertTrue("Find's pill is the chosen colour, is $fill", fill.isNear(LightFluteColors.chosen, 0.03f))
+    }
+
+    @Test
+    fun the_pick_beads_show_their_letters() {
+        show(asking(60)) // c1 to g1: five letters
+        assertEquals(listOf("C", "D", "E", "F", "G"), beadLetters())
+    }
+
+    /** The letters are a picture: a screen reader hears the button's name, "Choose notes", and no letter. */
+    @Test
+    fun the_pick_beads_letters_are_hidden_from_a_screen_reader() {
+        show(asking(60))
+        val letters = compose.onAllNodes(hasAnyAncestor(hasTestTag("pick_dots")) and hasText("", substring = true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertEquals(5, letters.size)
+        letters.forEach { node ->
+            assertTrue("${node.config.getOrNull(SemanticsProperties.Text)} is hidden", SemanticsProperties.HideFromAccessibility in node.config)
+        }
+    }
+
+    @Test
+    fun the_pick_beads_show_their_letters_in_croatian() {
+        show(asking(60).copy(practiceNotes = setOf(60, 62, 64, 65, 67, 69, 71)), Locale("hr"))
+        assertEquals(listOf("C", "D", "E", "F", "G", "A", "H"), beadLetters())
+    }
+
+    /** The letters on Pick's beads, low to high (since 2026-12-01: a colour-blind child reads the letter, not the colour). */
+    private fun beadLetters(): List<String> =
+        compose.onAllNodes(hasAnyAncestor(hasTestTag("pick_dots")), useUnmergedTree = true).fetchSemanticsNodes()
+            .mapNotNull { node -> node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") }
 
     @Test
     fun croatian_names_and_copy() {
@@ -1604,5 +1821,510 @@ class NotesScreenTest {
         compose.onNodeWithText("Koje note?").assertIsDisplayed()
         compose.onNodeWithText("Zvuk").assertIsOn()
         compose.onNodeWithText("U redu").assertIsDisplayed()
+    }
+
+    // ---- Hold (2026-11-28): three pills, the line, the hero row, the microphone card ----
+
+    private lateinit var hold: MutableState<HoldUiState>
+    private val holdOnScreen = mutableListOf<Boolean>()
+    private var microphoneRequests = 0
+    private var settingsOpened = 0
+    private var notNow = 0
+
+    /** A balloon of [midi] asking two beats, waiting. */
+    private fun balloon(midi: Int = 67) = HoldState(midi = midi, beats = 2, fullMs = 2000.0)
+
+    /** Hold as the screen gets it, the microphone allowed unless [granted] says otherwise. */
+    private fun holding(round: HoldState = balloon(), granted: Boolean = true, blocked: Boolean = false, failed: Boolean = false) =
+        HoldUiState(round, permissionGranted = granted, micBlocked = blocked, micFailed = failed)
+
+    /** The tab on Hold with [initial], in a window of [size] at [fontScale] in [locale]. */
+    private fun showHold(
+        initial: HoldUiState = holding(),
+        locale: Locale = Locale.ENGLISH,
+        size: DpSize = DpSize(411.dp, 800.dp),
+        fontScale: Float = 1f,
+        dark: Boolean = false,
+    ) {
+        state = mutableStateOf(asking().copy(game = NotesGame.HOLD))
+        hold = mutableStateOf(initial)
+        window = mutableStateOf(size)
+        compose.setContent {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.ForcedSize(window.value) then DeviceConfigurationOverride.FontScale(fontScale),
+            ) {
+                LocaleProvider(locale) {
+                    back.Watch()
+                    val content = @Composable {
+                        NotesContent(
+                            state = state.value,
+                            actions = NotesActions(
+                                onSetGame = { games += it },
+                                onRequestMicrophone = { microphoneRequests++ },
+                                onOpenSettings = { settingsOpened++ },
+                                onMicrophoneNotNow = { notNow++ },
+                                onHoldOnScreen = { holdOnScreen += it },
+                            ),
+                            hold = hold.value,
+                        )
+                    }
+                    if (dark) FluteAssistantTheme(darkTheme = true, content = content) else content()
+                }
+            }
+        }
+    }
+
+    private fun english(res: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(res)
+
+    @Test
+    fun the_three_game_pills_stand_in_one_row() {
+        show(asking())
+        val pills = listOf("🔎 Find", "👂 Hear", "🎈 Hold").map { compose.onNodeWithText(it).getBoundsInRoot() }
+        pills.forEach { pill ->
+            assertTrue("$pill is as wide as ${pills[0]}", abs((pill.width - pills[0].width).value) <= 1f)
+            assertTrue("$pill stands level with ${pills[0]}", abs((pill.top - pills[0].top).value) <= 1f)
+        }
+        assertTrue(pills[0].right <= pills[1].left && pills[1].right <= pills[2].left)
+    }
+
+    @Test
+    fun the_hold_pill_asks_for_hold() {
+        show(asking())
+        compose.onNodeWithText("🎈 Hold").performClick()
+        assertEquals(listOf(NotesGame.HOLD), games)
+    }
+
+    @Test
+    fun hold_shows_its_line_the_fingering_and_pick() {
+        showHold()
+        compose.onNodeWithText("🎈 Play and hold").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Fingering for G4").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Choose notes").assertIsDisplayed()
+        compose.onNodeWithText("🎈 Hold").assertIsSelected()
+    }
+
+    @Test
+    fun hold_has_no_flames_no_bubble_and_no_staff() {
+        showHold()
+        compose.onNodeWithContentDescription(staffDescription).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Hear it again").assertDoesNotExist()
+        compose.onAllNodes(hasContentDescription("Streak", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun every_hold_line_has_its_words() {
+        showHold()
+        HoldLine.entries.forEach { line ->
+            compose.runOnIdle { hold.value = holding(balloon().copy(line = line)) }
+            compose.onNodeWithText(english(holdLineRes(line))).assertIsDisplayed()
+        }
+    }
+
+    /** With a screen reader Hold's line speaks up by itself, in words without its emoji (2026-12-02). */
+    @Test
+    fun every_hold_line_is_said_to_a_screen_reader_without_its_emoji() {
+        showHold()
+        val said = mapOf(
+            HoldLine.PLAY to "Play and hold",
+            HoldLine.BREATHE to "Breathe in",
+            HoldLine.STEADY to "Soft and steady",
+            HoldLine.DONE to "That's it!",
+            HoldLine.TOO_SHORT to "Too short, hold longer",
+            HoldLine.OUT_OF_AIR to "Maybe out of air? Big breath first",
+            HoldLine.GENTLER_AIR to "Gentler air",
+            HoldLine.FASTER_AIR to "Faster air",
+            HoldLine.CHECK_FINGERS to "Check your fingers",
+            HoldLine.COME_CLOSER to "Come closer to the phone",
+            HoldLine.CLEAR_NOTE to "Play one long, clear note",
+        )
+        assertEquals("every line has its words here", HoldLine.entries.toSet(), said.keys)
+        HoldLine.entries.forEach { line ->
+            compose.runOnIdle { hold.value = holding(balloon().copy(line = line)) }
+            compose.assertAnnounced(english(holdLineRes(line)), said = said.getValue(line))
+        }
+    }
+
+    /** With a screen reader the game's line speaks up by itself, in words without its emoji (2026-12-02). */
+    @Test
+    fun the_feedback_line_is_said_to_a_screen_reader_without_its_emoji() {
+        show(asking())
+        compose.assertAnnounced("👆 Slide, let go", said = "Slide, let go")
+        compose.runOnIdle { state.value = state.value.copy(solved = true) }
+        compose.assertAnnounced("🎉 That's it!", said = "That's it!")
+    }
+
+    /**
+     * A screen reader answers by a double-tap, with no finger sliding, so a second miss leaves "Try again" on the line:
+     * it goes quiet for a moment and is said again (the final review of 2026-12-02).
+     */
+    @Test
+    fun a_second_miss_says_try_again_again() {
+        show(asking())
+        compose.runOnIdle { state.value = state.value.copy(wrongTaps = setOf(62)) }
+        compose.assertAnnounced("🙈 Try again", said = "Try again")
+        compose.runOnIdle { state.value = state.value.copy(wrongTaps = setOf(62, 64)) }
+        compose.onNodeWithContentDescription("Try again", useUnmergedTree = true).assertDoesNotExist()
+        compose.assertAnnounced("🙈 Try again", said = "Try again")
+    }
+
+    @Test
+    fun the_longest_hold_line_stays_whole_at_twice_the_text_in_croatian_on_360_dp() {
+        val words = "😮‍💨 Možda nema zraka? Udahni"
+        showHold(holding(balloon().copy(line = HoldLine.OUT_OF_AIR)), Locale("hr"), DpSize(360.dp, 800.dp), fontScale = 2f)
+        val layout = layoutOf(words)
+        assertEquals("one line", 1, layout.lineCount)
+        assertFalse("cut short", layout.isLineEllipsized(0))
+        assertTrue("wider than its ${layout.size.width} px", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
+    }
+
+    @Test
+    fun a_failed_microphone_says_so_on_the_line() {
+        showHold(holding(failed = true))
+        compose.onNodeWithText("I can't listen right now.").assertIsDisplayed()
+        compose.onNodeWithText("🎈 Play and hold").assertDoesNotExist()
+    }
+
+    @Test
+    fun without_the_microphone_the_card_takes_the_tab() {
+        showHold(holding(granted = false))
+        compose.onNodeWithText("Can I listen?").assertIsDisplayed()
+        compose.onNodeWithText("🎈 Hold").assertDoesNotExist()
+        compose.onNodeWithText("🎈 Play and hold").assertDoesNotExist()
+        compose.onNodeWithText("Yes").performClick()
+        assertEquals(1, microphoneRequests)
+        compose.onNodeWithText("Not now").performClick()
+        assertEquals(1, notNow)
+        back.press(compose)
+        assertEquals("the phone's Back is Not now", 2, notNow)
+    }
+
+    @Test
+    fun the_card_shows_settings_only_when_blocked() {
+        showHold(holding(granted = false))
+        compose.onNodeWithText("Settings").assertDoesNotExist()
+        compose.runOnIdle { hold.value = holding(granted = false, blocked = true) }
+        compose.onNodeWithText("Settings").performClick()
+        assertEquals(1, settingsOpened)
+    }
+
+    @Test
+    fun the_fingering_is_lit_before_the_note_and_quiet_while_it_sounds() {
+        needsDevice()
+        showHold()
+        fun lit(): Boolean {
+            val image = compose.onNodeWithContentDescription("Fingering for G4").captureToImage().toPixelMap()
+            val g = noteColor(67)
+            return (0 until image.width).any { x -> (0 until image.height).any { y -> image[x, y].isNear(g, 0.08f) } }
+        }
+        assertTrue("lit in G's colour while it waits", lit())
+        compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.GROWING, line = HoldLine.STEADY)) }
+        compose.waitForIdle()
+        assertFalse("quiet while G sounds", lit())
+        compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.WAITING, heard = 69, line = HoldLine.CHECK_FINGERS)) }
+        compose.waitForIdle()
+        assertTrue("lit again on another note", lit())
+    }
+
+    @Test
+    fun hold_is_on_screen_only_as_a_question() {
+        showHold()
+        compose.waitForIdle()
+        assertEquals(true, holdOnScreen.last())
+        compose.onNodeWithContentDescription("Choose notes").performClick()
+        compose.waitForIdle()
+        assertEquals("under the picker", false, holdOnScreen.last())
+        back.press(compose)
+        assertEquals(true, holdOnScreen.last())
+        compose.runOnIdle { hold.value = holding(balloon().copy(roundOver = true)) }
+        compose.waitForIdle()
+        assertEquals("on the summary", false, holdOnScreen.last())
+    }
+
+    @Test
+    fun find_is_never_holds_screen() {
+        showHold()
+        compose.runOnIdle { state.value = asking() }
+        compose.waitForIdle()
+        assertEquals(false, holdOnScreen.last())
+        compose.onNodeWithContentDescription(staffDescription).assertIsDisplayed()
+    }
+
+    // ---- Hold (2026-11-28): the balloon and the round's row ----
+
+    private fun drawn(): BalloonDrawn = compose.onNode(SemanticsMatcher.keyIsDefined(BalloonDrawnKey)).fetchSemanticsNode().config[BalloonDrawnKey]
+
+    @Test
+    fun the_balloon_stands_inside_its_card_at_the_tabs_least_height() {
+        showHold(holding(balloon().copy(beats = 4, fullMs = 4000.0)), size = DpSize(411.dp, 623.dp))
+        val stage = tagged("hold_stage")
+        val (w, h) = stage.width.value to stage.height.value
+        val scale = HoldGeometry.uprightScale(w, h)
+        val ring = HoldGeometry.ring(w, h, scale, 4.0)
+        assertTrue("the full ring $ring stands in the stage, $w x $h", ring.left >= 0f && ring.top >= 0f && ring.right <= w && ring.bottom <= h)
+        assertTrue("and is not small: $scale", scale > 0.6f)
+    }
+
+    @Test
+    fun the_stage_names_its_note_and_no_number() {
+        showHold(holding(balloon().copy(phase = HoldPhase.GROWING, heldMs = 1500.0, line = HoldLine.STEADY)))
+        compose.onNodeWithContentDescription("Balloon for G4").assertIsDisplayed()
+        val said = compose.onAllNodes(SemanticsMatcher.keyIsDefined(ContentDescription), useUnmergedTree = true)
+            .fetchSemanticsNodes().flatMap { it.config[ContentDescription] }
+            .filterNot { it.startsWith("Round progress") } // the round's places, as the stars' are
+        said.forEach { words -> assertFalse("\"$words\" says a number", words.replace("G4", "").any(Char::isDigit)) }
+    }
+
+    @Test
+    fun the_heard_note_shows_beside_the_balloon() {
+        showHold(holding(balloon().copy(heard = 69, line = HoldLine.CHECK_FINGERS)))
+        val bubble = compose.onNodeWithContentDescription("A4").getBoundsInRoot()
+        val stage = tagged("hold_stage")
+        assertTrue("$bubble in $stage", bubble.left >= stage.left && bubble.right <= stage.right && bubble.top >= stage.top && bubble.bottom <= stage.bottom)
+    }
+
+    /**
+     * A flown balloon carries its letter (since 2026-12-01: to a red-green colour-blind child C, D, E and F are like
+     * mustard balloons). Five 28 dp places, 6 apart, centred in the row; the first balloon's body is centred 14 dp in and
+     * 11 dp under the place's top, which stands 2 dp down the 32 dp row. Within 3 dp of that middle, clear of the
+     * outline: the letter's ink.
+     */
+    @Test
+    fun a_flown_balloon_carries_its_letter() {
+        needsDevice()
+        showHold(holding(balloon().copy(flights = listOf(Flight(64, 4, true)))))
+        val row = compose.onNodeWithContentDescription("Round progress, 1 of 5 notes").captureToImage().toPixelMap()
+        val d = compose.density.density
+        val left = (row.width - (5 * 28 + 4 * 6) * d) / 2
+        val cx = left + 14 * d
+        val cy = (2 + 11) * d
+        val ink = (-3..3).flatMap { dx -> (-3..3).map { dy -> row[(cx + dx * d).toInt(), (cy + dy * d).toInt()] } }
+            .count { it.isNear(InkOnFill, 0.1f) }
+        assertTrue("the E balloon's middle has its letter's ink ($ink pixels)", ink > 0)
+    }
+
+    @Test
+    fun the_row_holds_five_places() {
+        showHold(holding(balloon().copy(flights = listOf(Flight(60, 2, true), Flight(62, 3, false)))))
+        compose.onNodeWithContentDescription("Round progress, 2 of 5 notes").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Round progress, 0 of 10 notes").assertDoesNotExist()
+    }
+
+    @Test
+    fun a_second_try_s_place_is_pale() {
+        needsDevice()
+        showHold(holding(balloon().copy(flights = listOf(Flight(60, 4, true), Flight(60, 4, false)))))
+        val row = compose.onNodeWithContentDescription("Round progress, 2 of 5 notes")
+        val bounds = row.getBoundsInRoot()
+        val image = row.captureToImage().toPixelMap()
+        val density = image.width / bounds.width.value
+        val first = bounds.width.value / 2 - (5 * 28f + 4 * 6f) / 2 + 14f
+        // On the body's middle line 5.5 dp left of its middle: between the letter there since 2026-12-01 (about 3.6 dp of
+        // ink either side) and the outline's inside (7.5 dp).
+        fun at(place: Int) = image[((first + place * 34f - 5.5f) * density).roundToInt(), ((bounds.height.value / 2 - 3f) * density).roundToInt()]
+        assertTrue("the first try in C's colour: ${at(0)}", at(0).isNear(noteColor(60), 0.08f))
+        assertTrue("the second try paler: ${at(1)}", at(1).luminance() > at(0).luminance() + 0.1f)
+    }
+
+    @Test
+    fun a_growing_balloon_is_larger_than_a_waiting_one() {
+        needsDevice()
+        showHold()
+        fun width(): Int {
+            val stage = compose.onNodeWithTag("hold_stage")
+            val image = stage.captureToImage().toPixelMap()
+            val density = image.width / stage.getBoundsInRoot().width.value
+            val y = image.height - ((HoldGeometry.KNOT_RISE + 40f) * density).roundToInt()
+            return (0 until image.width).count { image[it, y].isNear(noteColor(67), 0.08f) }
+        }
+        val waiting = width()
+        compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.GROWING, heldMs = 1500.0, line = HoldLine.STEADY)) }
+        compose.waitForIdle()
+        assertTrue("growing ${width()} px, waiting $waiting", width() > waiting + 40)
+    }
+
+    @Test
+    fun the_balloon_eases_toward_its_size() {
+        showHold()
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.GROWING, heldMs = 1500.0, line = HoldLine.STEADY)) }
+        // With the clock held, a change reaches the composition once it is applied (`waitForIdle`) and frames pass.
+        compose.waitForIdle()
+        // The effect starts on one frame and the easing on the next: five frames are under a tenth of a second.
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        assertTrue("on its way: ${drawn().beats}", drawn().beats > 0f && drawn().beats < 1.5f)
+        compose.mainClock.advanceTimeBy(1000)
+        assertEquals(1.5f, drawn().beats, 0.01f)
+    }
+
+    @Test
+    fun remove_animations_keeps_the_size_and_drops_the_rest() {
+        state = mutableStateOf(asking().copy(game = NotesGame.HOLD))
+        hold = mutableStateOf(holding(balloon().copy(phase = HoldPhase.GROWING, heldMs = 1500.0, line = HoldLine.STEADY, pushed = true)))
+        compose.setContent {
+            CompositionLocalProvider(LocalReduceMotion provides true) {
+                LocaleProvider(Locale.ENGLISH) { NotesContent(state = state.value, actions = NotesActions(), hold = hold.value) }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("the size follows the state at once", 1.5f, drawn().beats, 0f)
+        assertEquals("no tremble", 0f, drawn().shake, 0f)
+        compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.FLOWN, heldMs = 2000.0, line = HoldLine.DONE)) }
+        compose.waitForIdle()
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("popped at once", 1f, drawn().pop, 0f)
+        assertFalse("the balloon is gone", drawn().whole)
+        assertFalse("no confetti", drawn().confetti)
+        compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.DROPPED, heldMs = 1500.0, line = HoldLine.TOO_SHORT, retry = true)) }
+        compose.waitForIdle()
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("small at once", 0f, drawn().beats, 0f)
+        assertEquals("no wobble", 0f, drawn().turn, 0f)
+    }
+
+    /** The child's idea at her first test (2026-11-28): a full balloon pops, into confetti in its colour. */
+    @Test
+    fun a_full_balloon_swells_and_pops_into_confetti() {
+        showHold(holding(balloon().copy(phase = HoldPhase.GROWING, heldMs = 1900.0, line = HoldLine.STEADY)))
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.FLOWN, heldMs = 2000.0, line = HoldLine.DONE)) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(48)
+        assertTrue("it swells first: ${drawn()}", drawn().whole && drawn().pop > 0f)
+        compose.mainClock.advanceTimeBy(450)
+        assertFalse("popped: ${drawn()}", drawn().whole)
+        assertTrue(drawn().confetti)
+    }
+
+    @Test
+    fun a_dropped_balloon_never_pops() {
+        showHold(holding(balloon().copy(phase = HoldPhase.GROWING, heldMs = 1500.0, line = HoldLine.STEADY)))
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { hold.value = holding(balloon().copy(phase = HoldPhase.DROPPED, heldMs = 1500.0, line = HoldLine.TOO_SHORT, retry = true)) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        assertTrue("whole: ${drawn()}", drawn().whole)
+        assertEquals(0f, drawn().pop, 0f)
+        assertFalse(drawn().confetti)
+    }
+
+    @Test
+    fun after_a_drop_the_rings_she_filled_stay_lit_and_the_outline_shows() {
+        // Two and a half beats of three, then the retry asks two: the ring of one beat is lit, the goal's outline stays ink.
+        showHold(holding(balloon().copy(phase = HoldPhase.DROPPED, heldMs = 2500.0, line = HoldLine.TOO_SHORT, retry = true)))
+        assertEquals(1, drawn().lit)
+    }
+
+    // ---- Hold (2026-11-28): the summary and the key's balloon ----
+
+    /** A Hold round over: five balloons over C4 D4 E4 F4 G4, the first [score] at the first try. */
+    private fun holdOver(score: Int = 4, flown: Set<Int> = emptySet(), flew: Set<Int> = emptySet()) = balloon().copy(
+        phase = HoldPhase.FLOWN,
+        heldMs = 2000.0,
+        line = HoldLine.DONE,
+        roundOver = true,
+        flights = listOf(60, 62, 64, 65, 67).mapIndexed { i, midi -> Flight(midi, 2 + i % 3, firstTry = i < score) },
+        flown = flown,
+        flewThisRound = flew,
+    )
+
+    @Test
+    fun holds_summary_is_the_trophy_the_keys_asked_and_again() {
+        showHold(holding(holdOver()))
+        compose.onNodeWithTag("trophy", useUnmergedTree = true).assertExists()
+        compose.onNode(hasContentDescription("Your notes", substring = true)).assertIsDisplayed()
+        compose.onNodeWithText("Again").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Balloon for G4").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Round progress, 5 of 5 notes").assertIsDisplayed()
+        compose.onNodeWithText("🎈 Hold").assertIsSelected()
+    }
+
+    @Test
+    fun holds_trophy_says_the_first_tries_of_five() {
+        showHold(holding(holdOver(score = 4)))
+        compose.onNodeWithContentDescription("Right first time: 4 of 5").assertExists()
+        compose.onNodeWithText("🌟 Great job!", substring = true, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun a_key_that_flew_wears_a_balloon_and_says_so() {
+        showHold(holding(balloon().copy(flown = setOf(67))))
+        compose.onNodeWithContentDescription("Choose notes").performClick()
+        compose.onNodeWithContentDescription("G4, balloon popped").assertExists()
+        compose.onNodeWithContentDescription("C4").assertExists()
+        back.press(compose)
+        compose.runOnIdle { hold.value = holding(holdOver(flown = setOf(67), flew = setOf(67))) }
+        compose.onNode(hasContentDescription("G4, balloon popped", substring = true)).assertExists()
+    }
+
+    @Test
+    fun the_keys_balloon_is_not_clipped() {
+        showHold(holding(balloon().copy(flown = setOf(60))))
+        compose.onNodeWithContentDescription("Choose notes").performClick()
+        val key = compose.onNodeWithContentDescription("C4, balloon popped").getBoundsInRoot()
+        val balloon = compose.onNodeWithTag("key_balloon", useUnmergedTree = true)
+        val drawn = balloon.getUnclippedBoundsInRoot()
+        val shown = balloon.getBoundsInRoot()
+        assertTrue("it hangs over the key's top-left corner: $drawn, the key $key", drawn.left < key.left && drawn.top < key.top)
+        assertTrue("nothing clips it: shown $shown, drawn $drawn", abs((shown.height - drawn.height).value) < 0.5f && abs((shown.width - drawn.width).value) < 0.5f)
+    }
+
+    @Test
+    fun the_star_and_the_balloon_stand_on_different_corners() {
+        showHold(holding(balloon().copy(flown = setOf(60))))
+        compose.runOnIdle { state.value = state.value.copy(progress = NoteProgress(mapOf(60 to 8))) }
+        compose.onNodeWithContentDescription("Choose notes").performClick()
+        val key = compose.onNodeWithContentDescription("C4, learned, balloon popped").getBoundsInRoot()
+        val star = compose.onNodeWithTag("key_star", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val balloon = compose.onNodeWithTag("key_balloon", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("the balloon on the left: $balloon, the key $key", balloon.right < (key.left + key.right) / 2)
+        assertTrue("the star on the right: $star, the key $key", star.left > (key.left + key.right) / 2)
+    }
+
+    @Test
+    fun a_key_wearing_its_balloon_hops_without_the_sparkle() {
+        showHold(holding(holdOver(flown = setOf(67), flew = setOf(67))))
+        compose.onNodeWithTag("key_balloon", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("key_sparkle", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /** At night the outline to fill is drawn in the night's words colour: ink on the night card would all but vanish (Gate 1's render). */
+    @Test
+    fun the_outline_to_fill_shows_at_night() {
+        needsDevice()
+        showHold(holding(balloon().copy(beats = 4, fullMs = 4000.0)), dark = true)
+        val stage = compose.onNodeWithTag("hold_stage")
+        val bounds = stage.getBoundsInRoot()
+        val image = stage.captureToImage().toPixelMap()
+        val density = image.width / bounds.width.value
+        val (w, h) = bounds.width.value to bounds.height.value
+        val ring = HoldGeometry.ring(w, h, HoldGeometry.uprightScale(w, h), 4.0)
+        val y = (ring.top * density).roundToInt()
+        val light = (((w / 2 - 40f) * density).roundToInt()..((w / 2 + 40f) * density).roundToInt()).any { x ->
+            (y - 4..y + 4).any { image[x, it].luminance() > 0.6f }
+        }
+        assertTrue("the full ring's top is light at night", light)
+    }
+
+    /** The review's (2026-11-28): the longest English line and Croatian "clear note" whole at twice the text on 360 dp too. */
+    @Test
+    fun the_other_long_hold_lines_stay_whole_at_twice_the_text_on_360_dp() {
+        showHold(holding(balloon().copy(line = HoldLine.OUT_OF_AIR)), Locale.ENGLISH, DpSize(360.dp, 800.dp), fontScale = 2f)
+        listOf("😮‍💨 Maybe out of air? Big breath first").forEach { words ->
+            val layout = layoutOf(words)
+            assertEquals("$words: one line", 1, layout.lineCount)
+            assertFalse("$words: cut short", layout.isLineEllipsized(0))
+            assertTrue("$words: wider than its room", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
+        }
+    }
+
+    @Test
+    fun croatians_clear_note_line_stays_whole_at_twice_the_text_on_360_dp() {
+        showHold(holding(balloon().copy(line = HoldLine.CLEAR_NOTE)), Locale("hr"), DpSize(360.dp, 800.dp), fontScale = 2f)
+        val words = "🎵 Odsviraj jedan dug, čist ton"
+        val layout = layoutOf(words)
+        assertEquals("$words: one line", 1, layout.lineCount)
+        assertFalse("$words: cut short", layout.isLineEllipsized(0))
+        assertTrue("$words: wider than its room", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
     }
 }

@@ -4,7 +4,18 @@
 package hr.bertlab.fluteassistant.ui.notes
 
 import hr.bertlab.fluteassistant.audio.TONE_VOLUME
+import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
+import hr.bertlab.fluteassistant.audio.metronome.ClickEvent
+import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.core.log.LogTags
+import hr.bertlab.fluteassistant.domain.listen.PitchFrame
+import hr.bertlab.fluteassistant.domain.metronome.BeatStrength
+import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.notes.HoldFrames.quiet
+import hr.bertlab.fluteassistant.domain.notes.HoldFrames.tone
+import hr.bertlab.fluteassistant.domain.notes.HoldPhase
+import hr.bertlab.fluteassistant.domain.notes.HoldRules
+import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
@@ -12,14 +23,19 @@ import hr.bertlab.fluteassistant.domain.notes.Phrases
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.fakes.FakeClock
+import hr.bertlab.fluteassistant.fakes.FakeHoldRecorder
 import hr.bertlab.fluteassistant.fakes.FakeLogger
+import hr.bertlab.fluteassistant.fakes.FakeMetronomePlayer
 import hr.bertlab.fluteassistant.fakes.FakeReferenceTonePlayer
 import hr.bertlab.fluteassistant.fakes.FakeSettingsStore
+import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -43,6 +59,9 @@ class NotesViewModelTest {
     private val tonePlayer = FakeReferenceTonePlayer()
     private val clock = FakeClock(now = 10_000L)
     private val logger = FakeLogger()
+    private val engine = FakeTunerEngine()
+    private val player = FakeMetronomePlayer()
+    private val recorder = FakeHoldRecorder()
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -50,7 +69,7 @@ class NotesViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(seed: Int = 1) = NotesViewModel(settings, tonePlayer, clock, logger, Random(seed))
+    private fun viewModel(seed: Int = 1) = NotesViewModel(settings, tonePlayer, clock, logger, engine, player, recorder, Random(seed))
 
     /** A view model on the Hear game, its first phrase on the staff. */
     private fun hearing(seed: Int = 1) = viewModel(seed).also { it.setGame(NotesGame.HEAR) }
@@ -112,7 +131,7 @@ class NotesViewModelTest {
         advanceTimeBy(NotesViewModel.FEEDBACK_MS + 1L)
         assertFalse(vm.state.value.solved)
         assertTrue(vm.state.value.wrongTaps.isEmpty())
-        assertEquals(1, tonePlayer.stopCount)
+        assertEquals("the note lets itself go and its room rings on: nothing is stopped", 0, tonePlayer.stopCount)
         assertNotEquals(asked, vm.current)
         assertTrue(vm.current in StaffNotes.DEFAULT_PRACTICE)
     }
@@ -695,7 +714,7 @@ class NotesViewModelTest {
         advanceTimeBy(2)
         assertFalse(vm.state.value.phrasePlaying)
         assertEquals(tonesOf(phrase), tonePlayer.played)
-        assertEquals(1, tonePlayer.stopCount)
+        assertEquals("the last note's room rings on", 0, tonePlayer.stopCount)
     }
 
     @Test
@@ -724,7 +743,7 @@ class NotesViewModelTest {
         advanceTimeBy(vm.playbackMillis + 1)
         assertEquals(tonesOf(phrase + phrase), tonePlayer.played)
         assertFalse(vm.state.value.phrasePlaying)
-        assertEquals(2, tonePlayer.stopCount)
+        assertEquals(0, tonePlayer.stopCount)
     }
 
     @Test
@@ -807,7 +826,7 @@ class NotesViewModelTest {
         assertEquals(first.phraseId + 1, vm.state.value.phraseId)
         assertFalse(vm.state.value.phrasePlaying)
         assertFalse(vm.state.value.solved)
-        assertEquals(1, tonePlayer.stopCount)
+        assertEquals(0, tonePlayer.stopCount)
     }
 
     @Test
@@ -910,7 +929,7 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun `a placed note is released after its length without locking the staff`() = runTest(dispatcher) {
+    fun `a placed note sounds its length and rings on, and the staff is never locked`() = runTest(dispatcher) {
         val vm = hearing()
         answerPhrase(vm) // the next phrase has three notes
         val phrase = vm.state.value.phrase
@@ -931,14 +950,12 @@ class NotesViewModelTest {
         assertFalse(vm.state.value.phrasePlaying)
         assertEquals(stops, tonePlayer.stopCount)
 
-        advanceTimeBy(NotesViewModel.NOTE_MS - 1L)
+        advanceTimeBy(NotesViewModel.NOTE_MS + 1L) // the note has let itself go: its room rings on
         assertEquals(stops, tonePlayer.stopCount)
-        advanceTimeBy(2)
-        assertEquals(stops + 1, tonePlayer.stopCount)
     }
 
     @Test
-    fun `a placed note's release does not cut the phrase that follows it`() = runTest(dispatcher) {
+    fun `nothing cuts the phrase that follows a placed note, nor its last note's room`() = runTest(dispatcher) {
         val vm = hearing()
         answerPhrase(vm)
         val phrase = vm.state.value.phrase
@@ -947,13 +964,46 @@ class NotesViewModelTest {
         vm.onNoteTapped(vm.current) // the last note, soon after: the phrase plays
         val stops = tonePlayer.stopCount
 
-        advanceTimeBy(NotesViewModel.NOTE_MS + 50L) // where the placed note's release would have fallen
+        advanceTimeBy(NotesViewModel.NOTE_MS + 50L) // past the placed note's own end
         assertEquals(stops, tonePlayer.stopCount)
         assertTrue(vm.state.value.phrasePlaying)
 
         advanceTimeBy(vm.playbackMillis)
-        assertEquals(stops + 1, tonePlayer.stopCount)
+        assertEquals(stops, tonePlayer.stopCount)
         assertFalse(vm.state.value.phrasePlaying)
+    }
+
+    /** A note's room rings a second and more past its end: wherever silence is wanted, it is hushed with the note. */
+    @Test
+    fun `a game switch hushes the room of a note that has ended`() = runTest(dispatcher) {
+        val vm = viewModel()
+        answerRight(vm) // Find's note is over, its room rings
+        assertEquals(0, tonePlayer.stopCount)
+        vm.setGame(NotesGame.HEAR)
+        assertEquals(1, tonePlayer.stopCount)
+        vm.setGame(NotesGame.FIND) // nothing of this game's sounds now: the shared player is left alone
+        assertEquals(1, tonePlayer.stopCount)
+    }
+
+    @Test
+    fun `Hold's balloon comes up in silence`() = runTest(dispatcher) {
+        val vm = hearing()
+        vm.onPhraseShown()
+        advanceTimeBy(vm.shownMillis + 1) // the phrase is over, its last note's room rings
+        assertEquals(0, tonePlayer.stopCount)
+        vm.setGame(NotesGame.HOLD) // its microphone must not hear the room
+        assertEquals(1, tonePlayer.stopCount)
+    }
+
+    @Test
+    fun `the sound switched off hushes the room of a found note`() = runTest(dispatcher) {
+        val vm = viewModel()
+        answerRight(vm)
+        vm.toggleSound()
+        assertEquals(1, tonePlayer.stopCount)
+        vm.toggleSound()
+        vm.toggleSound() // nothing has sounded since
+        assertEquals(1, tonePlayer.stopCount)
     }
 
     @Test
@@ -1022,7 +1072,7 @@ class NotesViewModelTest {
         assertFalse(vm.state.value.phrasePlaying)
         assertNull(vm.state.value.sounding)
         assertEquals(vm.shownMillis, testScheduler.currentTime - started)
-        assertEquals(1, tonePlayer.stopCount)
+        assertEquals(0, tonePlayer.stopCount)
     }
 
     @Test
@@ -1343,9 +1393,423 @@ class NotesViewModelTest {
         assertEquals(tonesOf(phrase.subList(1, 3)), tonePlayer.played.drop(heard)) // both NOTE_MS long
         assertEquals(stops, tonePlayer.stopCount)
 
-        advanceTimeBy(NotesViewModel.NOTE_MS - 1L) // past where the first note's release would have fallen (800 ms in)
+        advanceTimeBy(NotesViewModel.NOTE_MS + 1L) // both notes are over, their rooms ring on
         assertEquals(stops, tonePlayer.stopCount)
-        advanceTimeBy(2) // the second note's own release, NOTE_MS after its tap
-        assertEquals(stops + 1, tonePlayer.stopCount)
+    }
+
+    // ---- Hold (2026-11-28): the microphone, the tick, the saving and the log ----
+
+    /** A view model on Hold, the microphone allowed and open. */
+    private fun TestScope.holding(): NotesViewModel {
+        return viewModel().apply {
+            setGame(NotesGame.HOLD)
+            onHoldPermission(true)
+            startHolding()
+            runCurrent()
+        }
+    }
+
+    private val NotesViewModel.balloon: HoldState get() = hold.value.round
+
+    /** The microphone hears [frames], one at a time. */
+    private fun TestScope.hear(frames: List<PitchFrame>) = frames.forEach {
+        engine.frames.tryEmit(it)
+        runCurrent()
+    }
+
+    /** The balloon's note held past its length: it flies. */
+    private fun TestScope.fly(vm: NotesViewModel) {
+        hear(tone(vm.balloon.midi, vm.balloon.fullMs + 400.0))
+        assertEquals("flown", HoldPhase.FLOWN, vm.balloon.phase)
+    }
+
+    /** [fly], and quiet until the next balloon is up (or the round is over). */
+    private fun TestScope.flyAndWait(vm: NotesViewModel) {
+        fly(vm)
+        hear(quiet(HoldRules().letGoMs + 300.0))
+    }
+
+    /** The balloon's note held a second and a half, then quiet: it drops. */
+    private fun TestScope.drop(vm: NotesViewModel) {
+        hear(tone(vm.balloon.midi, 1500.0) + quiet(400.0))
+        assertEquals("dropped", HoldPhase.DROPPED, vm.balloon.phase)
+    }
+
+    /** Click [n] of the newest tick, heard now. */
+    private fun TestScope.tick(n: Int) {
+        player.events.tryEmit(BeatEvent(ClickEvent(n * 48_000L, BeatStrength.WEAK, n % 4, n / 4L), audibleAtNanos = 0L, sessionId = player.lastSession))
+        runCurrent()
+    }
+
+    @Test
+    fun `hold is shown at once and saved only once the microphone is allowed`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.setGame(NotesGame.HOLD)
+        assertEquals(NotesGame.HOLD, vm.state.value.game)
+        assertEquals(NotesGame.FIND, settings.notesGame)
+        vm.onHoldPermission(true)
+        assertEquals(NotesGame.HOLD, settings.notesGame)
+    }
+
+    @Test
+    fun `a yes to the phone's question saves hold`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.setGame(NotesGame.HOLD)
+        vm.onHoldPermissionAnswer(granted = true, canAskAgain = true)
+        assertTrue(vm.hold.value.permissionGranted)
+        assertEquals(NotesGame.HOLD, settings.notesGame)
+    }
+
+    @Test
+    fun `a no leaves the game remembered as it was`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.setGame(NotesGame.HOLD)
+        vm.onHoldPermissionAnswer(granted = false, canAskAgain = true)
+        assertEquals(NotesGame.FIND, settings.notesGame)
+        assertFalse(vm.hold.value.micBlocked)
+        assertFalse(vm.hold.value.permissionGranted)
+    }
+
+    @Test
+    fun `a phone that will not ask again is blocked`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.setGame(NotesGame.HOLD)
+        vm.onHoldPermissionAnswer(granted = false, canAskAgain = false)
+        assertTrue(vm.hold.value.micBlocked)
+        vm.onHoldPermission(true)
+        assertFalse("allowed in Settings, it is no longer blocked", vm.hold.value.micBlocked)
+    }
+
+    @Test
+    fun `not now goes back to the game remembered`() = runTest(dispatcher) {
+        settings.notesGame = NotesGame.HEAR
+        val vm = viewModel()
+        val heard = vm.state.value.phraseId
+        vm.setGame(NotesGame.HOLD)
+        vm.onHoldNotNow()
+        assertEquals(NotesGame.HEAR, vm.state.value.game)
+        assertTrue("a fresh round", vm.state.value.phraseId > heard)
+        assertEquals(NotesGame.HEAR, settings.notesGame)
+    }
+
+    @Test
+    fun `not now on a hold remembered whose microphone was taken away goes to find, remembered`() = runTest(dispatcher) {
+        settings.notesGame = NotesGame.HOLD
+        val vm = viewModel()
+        assertEquals(NotesGame.HOLD, vm.state.value.game)
+        vm.onHoldPermission(false)
+        vm.onHoldNotNow()
+        assertEquals(NotesGame.FIND, vm.state.value.game)
+        assertEquals(NotesGame.FIND, settings.notesGame)
+    }
+
+    @Test
+    fun `the microphone opens only with the permission`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.setGame(NotesGame.HOLD)
+        vm.startHolding()
+        runCurrent()
+        assertEquals(0, engine.subscriptions)
+        vm.onHoldPermission(true)
+        vm.startHolding()
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+        assertTrue(vm.hold.value.listening)
+        vm.startHolding()
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+    }
+
+    @Test
+    fun `it closes when the balloon leaves the screen`() = runTest(dispatcher) {
+        val vm = holding()
+        vm.onHoldOnScreen(true)
+        vm.onHoldOnScreen(false)
+        runCurrent()
+        assertFalse(vm.hold.value.listening)
+        assertFalse(vm.hold.value.onScreen)
+        val close = logger.events("notes.hold").last()
+        assertEquals("close", close["action"])
+        assertEquals("picker", close["reason"])
+    }
+
+    @Test
+    fun `it closes when the tab is left or the app goes away`() = runTest(dispatcher) {
+        val vm = holding()
+        vm.stopHolding()
+        runCurrent()
+        assertFalse(vm.hold.value.listening)
+        assertEquals(listOf("open", "close"), logger.events("notes.hold").map { it["action"] })
+        assertEquals("left", logger.events("notes.hold").last()["reason"])
+        vm.startHolding()
+        runCurrent()
+        vm.stopSound()
+        runCurrent()
+        assertFalse("stopSound closes it too", vm.hold.value.listening)
+    }
+
+    @Test
+    fun `frames reach the game`() = runTest(dispatcher) {
+        val vm = holding()
+        hear(tone(vm.balloon.midi, 1200.0))
+        assertEquals(HoldPhase.GROWING, vm.balloon.phase)
+    }
+
+    @Test
+    fun `the tick starts with the note and is a run's`() = runTest(dispatcher) {
+        val vm = holding()
+        hear(tone(vm.balloon.midi, 600.0))
+        assertEquals(listOf(FakeMetronomePlayer.Started(MetronomeConfig(60), MetronomePlayer.Owner.RUN, true)), player.started)
+    }
+
+    @Test
+    fun `the tick stops at once on a drop`() = runTest(dispatcher) {
+        val vm = holding()
+        drop(vm)
+        assertEquals(1, player.stopCount)
+        assertNull(player.playback.value)
+    }
+
+    @Test
+    fun `the tick stops once the click that follows the last beat has sounded`() = runTest(dispatcher) {
+        val vm = holding()
+        fly(vm)
+        (0..3).forEach { tick(it) } // a full bar: four beats
+        advanceTimeBy(500)
+        assertEquals(0, player.stopCount)
+        tick(4)
+        advanceTimeBy(NotesViewModel.TICK_TAIL_MS - 1)
+        assertEquals(0, player.stopCount)
+        advanceTimeBy(2)
+        assertEquals(1, player.stopCount)
+        hear(quiet(HoldRules().letGoMs + 300.0))
+        assertEquals("stopped once", 1, player.stopCount)
+    }
+
+    @Test
+    fun `it stops by itself if that click never comes`() = runTest(dispatcher) {
+        val vm = holding()
+        fly(vm)
+        hear(quiet(800.0))
+        assertEquals(0, player.stopCount)
+        hear(quiet(HoldRules().letGoMs))
+        assertEquals(1, player.stopCount)
+    }
+
+    @Test
+    fun `a tick that cannot start is not asked for again`() = runTest(dispatcher) {
+        player.refuseStart = true
+        val vm = holding()
+        fly(vm)
+        assertEquals(1, player.attempts)
+    }
+
+    @Test
+    fun `a drum left clicking ends at her first note`() = runTest(dispatcher) {
+        player.start(MetronomeConfig(100), MetronomePlayer.Owner.METRONOME)
+        val vm = holding()
+        hear(tone(vm.balloon.midi, 600.0))
+        assertEquals(MetronomePlayer.Owner.RUN, player.started.last().owner)
+        assertEquals(MetronomePlayer.Owner.RUN, player.playback.value?.owner)
+    }
+
+    @Test
+    fun `a balloon filled is saved on its note at once`() = runTest(dispatcher) {
+        val vm = holding()
+        val note = vm.balloon.midi
+        fly(vm)
+        assertTrue(note in settings.holdFlown)
+    }
+
+    @Test
+    fun `every balloon asks a full bar, after a drop too`() = runTest(dispatcher) {
+        val vm = holding()
+        assertEquals(4, vm.balloon.beats)
+        drop(vm)
+        assertEquals(4, vm.balloon.beats)
+    }
+
+    @Test
+    fun `a new round starts with other notes`() = runTest(dispatcher) {
+        val vm = holding()
+        fly(vm)
+        val flown = vm.balloon.midi
+        vm.resetRound()
+        assertEquals(4, vm.balloon.beats)
+        assertTrue(vm.balloon.flights.isEmpty())
+        assertNotEquals(flown, vm.balloon.midi)
+    }
+
+    @Test
+    fun `switching a note in the picker starts a fresh hold round`() = runTest(dispatcher) {
+        val vm = holding()
+        fly(vm)
+        vm.togglePracticeNote(72)
+        assertTrue(vm.balloon.flights.isEmpty())
+        assertTrue(vm.balloon.midi in vm.state.value.practiceNotes)
+        assertEquals(HoldPhase.WAITING, vm.balloon.phase)
+    }
+
+    @Test
+    fun `a failing microphone says so and stops`() = runTest(dispatcher) {
+        engine.flowOverride = flow { throw SecurityException("no microphone") }
+        val vm = viewModel()
+        vm.setGame(NotesGame.HOLD)
+        vm.onHoldPermission(true)
+        vm.startHolding()
+        runCurrent()
+        assertTrue(vm.hold.value.micFailed)
+        assertFalse(vm.hold.value.listening)
+        assertEquals(1, logger.events("notes.hold_error").size)
+        assertEquals("error", logger.events("notes.hold").last()["reason"])
+    }
+
+    @Test
+    fun `a balloon and a round are logged`() = runTest(dispatcher) {
+        val vm = holding()
+        drop(vm)
+        val dropped = logger.events("notes.balloon").single()
+        assertEquals("short", dropped["end"])
+        assertEquals("a full bar", 4, dropped["beats"])
+        assertEquals(false, dropped["retry"])
+        assertEquals(LogTags.NOTES, dropped.tag)
+        hear(quiet(600.0))
+        repeat(5) { flyAndWait(vm) }
+        val balloons = logger.events("notes.balloon")
+        assertEquals(6, balloons.size)
+        assertEquals(listOf("flown"), balloons.drop(1).map { it["end"] }.distinct())
+        assertEquals(true, balloons[1]["retry"])
+        val round = logger.events("notes.hold_round").single()
+        assertEquals(4, round["score"])
+        assertTrue(vm.balloon.roundOver)
+        assertFalse("the microphone closes on the summary", vm.hold.value.listening)
+        assertEquals("summary", logger.events("notes.hold").last()["reason"])
+    }
+
+    @Test
+    fun `find and hear never open the microphone`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onHoldPermission(true)
+        vm.startHolding()
+        answerRight(vm)
+        vm.setGame(NotesGame.HEAR)
+        vm.onPhraseShown()
+        advanceUntilIdle()
+        vm.startHolding()
+        runCurrent()
+        assertEquals(0, engine.subscriptions)
+    }
+
+    @Test
+    fun `hold adds nothing to the sticker book`() = runTest(dispatcher) {
+        val vm = holding()
+        val book = vm.state.value.progress
+        repeat(5) { flyAndWait(vm) }
+        assertEquals(NoteProgress.EMPTY, settings.noteProgress)
+        assertEquals(book, vm.state.value.progress)
+    }
+
+    @Test
+    fun `a permission taken away closes the microphone and shows the card again`() = runTest(dispatcher) {
+        val vm = holding()
+        vm.onHoldPermission(false)
+        runCurrent()
+        assertFalse(vm.hold.value.listening)
+        assertFalse(vm.hold.value.permissionGranted)
+    }
+
+    @Test
+    fun `a round that is over does not open the microphone again`() = runTest(dispatcher) {
+        val vm = holding()
+        repeat(5) { flyAndWait(vm) }
+        vm.startHolding()
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+    }
+
+    // ---- Hold's rounds recorded (debug builds, 2026-11-28) ----
+
+    @Test
+    fun `a round is recorded from its first listening to its end`() = runTest(dispatcher) {
+        val vm = holding()
+        val started = recorder.started.single()
+        assertEquals(vm.state.value.practiceNotes, started.notes)
+        vm.stopHolding()
+        vm.startHolding()
+        runCurrent()
+        assertEquals("one round, one recording: opening again goes on with it", 1, recorder.started.size)
+        repeat(5) { flyAndWait(vm) }
+        assertTrue(recorder.frames.isNotEmpty())
+        assertEquals(vm.balloon, recorder.frames.last())
+        assertTrue(recorder.ended.single().roundOver)
+    }
+
+    @Test
+    fun `a round thrown away is ended`() = runTest(dispatcher) {
+        val vm = holding()
+        hear(tone(vm.balloon.midi, 600.0))
+        vm.resetRound()
+        assertEquals(1, recorder.ended.size)
+        assertEquals(HoldPhase.GROWING, recorder.ended.single().phase)
+        vm.resetRound()
+        assertEquals("a round never listened to is not recorded", 1, recorder.ended.size)
+    }
+
+    @Test
+    fun `a recorded round replays its notes from its seed`() = runTest(dispatcher) {
+        val vm = holding()
+        val first = vm.balloon.midi
+        val started = recorder.started.single()
+        val again = hr.bertlab.fluteassistant.domain.notes.HoldGame(started.notes, emptySet(), Random(started.seed), previous = started.previous)
+        assertEquals(first, again.state.midi)
+    }
+
+    // ---- Fixes of the final review (2026-11-28) ----
+
+    @Test
+    fun `a round left for another game is ended`() = runTest(dispatcher) {
+        val vm = holding()
+        hear(tone(vm.balloon.midi, 600.0))
+        vm.setGame(NotesGame.FIND)
+        assertEquals(1, recorder.ended.size)
+    }
+
+    @Test
+    fun `leaving the tab with hold not allowed goes back to the game remembered`() = runTest(dispatcher) {
+        settings.notesGame = NotesGame.HEAR
+        val vm = viewModel()
+        vm.setGame(NotesGame.HOLD)
+        vm.onHoldPermissionAnswer(granted = false, canAskAgain = true)
+        vm.resetRound()
+        assertEquals(NotesGame.HEAR, vm.state.value.game)
+    }
+
+    @Test
+    fun `again on hold's summary stays on hold`() = runTest(dispatcher) {
+        val vm = holding()
+        repeat(5) { flyAndWait(vm) }
+        vm.resetRound()
+        assertEquals(NotesGame.HOLD, vm.state.value.game)
+        assertTrue(vm.balloon.flights.isEmpty())
+    }
+
+    @Test
+    fun `a hold remembered starts allowed until the phone says otherwise`() = runTest(dispatcher) {
+        settings.notesGame = NotesGame.HOLD
+        assertTrue("Hold is stored only once the microphone was allowed", viewModel().hold.value.permissionGranted)
+        settings.notesGame = NotesGame.FIND
+        assertFalse(viewModel().hold.value.permissionGranted)
+    }
+
+    @Test
+    fun `a microphone that fails at once is closed`() = runTest {
+        Dispatchers.setMain(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler))
+        engine.flowOverride = flow { throw SecurityException("no microphone") }
+        val vm = viewModel()
+        vm.setGame(NotesGame.HOLD)
+        vm.onHoldPermission(true)
+        vm.startHolding()
+        assertTrue(vm.hold.value.micFailed)
+        assertFalse(vm.hold.value.listening)
     }
 }

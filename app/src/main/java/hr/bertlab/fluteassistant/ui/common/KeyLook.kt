@@ -13,10 +13,13 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -112,7 +115,12 @@ private val KeyNameFloor = 10.dp
 /**
  * A key: [content] on a [color] face in the keys' shape, named [label] for a screen reader, which presses it through
  * [onActivate]. It is sunk in the yellow ring while [down]. While not [enabled] it refuses [onActivate], is heard as
- * disabled and is faded, unless it is down: a key that still sounds or waits is not. [selected] is
+ * disabled and is off, unless it is down: a key that still sounds or waits is not. An off key is a crisp grey key (the
+ * theme's `track`, its whole outline and shadow) with its name in the theme's muted text, whole ([LocalKeyNameColor],
+ * about 6 to 1 on the grey in both themes), and an emoji or a picture faded to [OFF_CONTENT_ALPHA] unless
+ * [offFadesContent] is false, as a letter key's, which shows only its name (since 2026-12-01, the user's "keys B": a grey
+ * key with a muted name; spec `2026-12-01-speed-ring-and-off-keys-design.md`). Until then the whole key faded to 45
+ * percent, its colour seen through the card, muddy with the Rainbow fills at night. [selected] is
  * said only when given, so a screen reader does not hear "not selected" on every other key. A button and never a radio
  * button: a selected radio button cannot be pressed again with a screen reader, and a waiting or chosen key must be.
  *
@@ -128,12 +136,14 @@ internal fun ChunkyKey(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     selected: Boolean? = null,
+    offFadesContent: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val off = !enabled && !down
+    val colors = FluteTheme.colors
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .fadedUnless(enabled || down, KeyDepth)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = label
@@ -145,16 +155,30 @@ internal fun ChunkyKey(
                 }
             }
             .drawBehind { if (down) drawKeyRing() }
-            .chunky(KeyShape, color, FluteTheme.colors.outline, KeyDepth, pressed = down),
+            .chunky(KeyShape, if (off) colors.track else color, colors.outline, KeyDepth, pressed = down),
     ) {
-        content()
+        CompositionLocalProvider(LocalKeyNameColor provides if (off) colors.mutedText else InkOnFill) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.alpha(if (off && offFadesContent) OFF_CONTENT_ALPHA else 1f),
+            ) { content() }
+        }
     }
 }
+
+/** How much of an off key's emoji or picture shows, inside its crisp grey key: the old fade's 45 percent. */
+private const val OFF_CONTENT_ALPHA = 0.45f
+
+/**
+ * The colour of a key's name ([KeyName], and a letter key's own plain name): ink on a bright fill, and the theme's muted
+ * text on an off key's grey, where ink is lost at night. Provided by [ChunkyKey].
+ */
+internal val LocalKeyNameColor = compositionLocalOf { InkOnFill }
 
 /**
  * A key that acts as the finger goes down ([onTap]) and stays down in its yellow ring while [down], where a screen
  * reader hears it selected: the flute's ⌒ key and the ♯♭ key of both tabs while they wait for the next note key, and
- * a letter key of the Fingers tab while its note is the chosen one. A plain key unless given a [color]. Faded and
+ * a letter key of the Fingers tab while its note is the chosen one. A plain key unless given a [color]. Off (a grey key, [ChunkyKey]) and
  * inert while not [enabled], unless it is down: a second tap must still let it up.
  */
 @Composable
@@ -165,6 +189,7 @@ internal fun TapKey(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     color: Color = FluteTheme.colors.raised,
+    offFadesContent: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val currentOnTap by rememberUpdatedState(onTap)
@@ -175,6 +200,7 @@ internal fun TapKey(
         down = down,
         onActivate = { currentOnTap() },
         enabled = active,
+        offFadesContent = offFadesContent,
         // Selected while it is down; nothing said otherwise, so a screen reader does not hear "not selected" on every visit.
         selected = if (down) true else null,
         modifier = modifier.then(
@@ -208,7 +234,7 @@ internal fun KeyName(name: AnnotatedString, maxSize: TextUnit) {
     Text(
         name,
         style = MaterialTheme.typography.titleLarge,
-        color = InkOnFill,
+        color = LocalKeyNameColor.current,
         maxLines = 1,
         autoSize = TextAutoSize.StepBased(minFontSize = KeyNameFloor.asTextSize(), maxFontSize = maxSize),
         modifier = Modifier.padding(horizontal = OutlineWidth),

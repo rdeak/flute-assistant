@@ -7,6 +7,12 @@ owner for the book being left and then updates the owner with the opened book's 
 `FluteScreen` no longer holds the metronome's ViewModel, `openBook` returns nothing, and there is no
 order for the screen to keep. Read "`FluteScreen` ... calls `MetronomeViewModel.setBpm`" below that way.
 
+Since 2026-11-26 a book is a score (spec `docs/superpowers/specs/2026-11-26-musicxml-score-model-design.md`): `Book`
+holds a `Score`, which carries the tune with its own tempo and time signature, the `Shelf` type is gone (the view model
+keeps the books and the open index), and the books are MusicXML files ("Storage" below, as it is now). Read
+`List<TuneItem>` as the score's line and `MAX_NOTES` as `ScoreWriter.MAX_ITEMS`. A cover's notes are the line's first
+five notes, so a tied note shows once (the user at the gate of 2026-11-26: "Once").
+
 Moved out of this folder's CLAUDE.md on 2026-11-05 to keep that file short; read it before changing
 books, the shelf, the book button or their storage.
 
@@ -52,7 +58,16 @@ open, the staff blank and the button showing its sweet; there is no other way to
 all six full the child wipes one to reuse it. After a restart the stored open book is opened and its
 speed and beat are already the metronome's, so nothing needs applying.
 
-Storage is `SettingsStore.loadShelf`, `saveBook(index, book)` and `saveOpenBook(index)`
+Storage since 2026-11-26 (spec, "Storage and the one-time conversion"; `data/books/CLAUDE.md`): `BookStore`, made
+by `FileBookStore`, keeps each book as `files/books/book_<index>.musicxml` (`data/musicxml`'s text), an empty book as
+no file, and `SettingsStore.saveOpenBook` keeps `open_book`. A save starts at once, outlives the screen and lands whole
+or not at all; a file that cannot be read is an empty book left in place. The first start of a build with files
+converts what the settings held (`LegacyBooks`, the decoders below, frozen): each book that is not empty and has no
+file is written, and each book's key (`book_0` to `book_5`; `tune` with book 0) goes once its file is there, book by
+book; a book whose write failed keeps its key and shows its tune all the same; a file already there is never written
+over. The migration from the single tune keeps its rule: decided by `open_book` alone.
+
+Until 2026-11-26 storage was `SettingsStore.loadShelf`, `saveBook(index, book)` and `saveOpenBook(index)`
 (`SharedPreferencesSettingsStore`): each book is one string `"<bpm>;<time signature name>;<tune>"`
 (`Songbook.encode` / `decode`, the tune in `Tune.encode`'s format, which has no `;`) under `book_0` to
 `book_5`, and `open_book` is the open index. Reading is lenient, so a damaged book never loses the
@@ -77,14 +92,14 @@ spine and 12 at the edge), `StaffGeometry.CORNER_BUTTON` (54 dp) wide with its p
 cover 48) and `BOOK_BUTTON_HEIGHT` (64 dp) tall, with the knob's 5 dp shadow, the open book's sweet
 at 26 dp (in dp, as on the shelf, so a large font scale cannot push it off the cover) and no label
 (the tune is on the staff beside it; five note bubbles would be 5 dp dots at this size). The cover is
-`Sun`, as the open book's is on the shelf (in dark mode too: `Sun` never changes), so the child sees
-on the staff the very book they picked, and it pairs with the yellow speed knob one corner up: the
-knob says how fast, the book under it says which tune. It replaced a round white button the same
+the chosen colour (`FluteColors.chosen`, sky by day and light at night), as the open book's is on the shelf, so the
+child sees on the staff the very book they picked; it sits under the speed knob one corner up: the
+knob says how fast, the book under it says which tune. Until 2026-12-01 it was `Sun`, the knob's yellow twin. It replaced a round white button the same
 day (white then because it was "not chosen"; the user's "same book" overrode that). It stands at
 the staff's bottom left, under the clef, beside the names row, at
 `StaffGeometry.bookButtonTop`: centred on the names' pills (`NAMES_TOP + PILL_HEIGHT / 2`), in the
-column left of `NOTES_CLIP` (57 dp) that is empty from under the clef (`CLEF_BOTTOM`, 167 dp, the
-hook's lowest control point, a bound the stroke never passes) down to the bottom of the marks row
+column left of `NOTES_CLIP` (57 dp) that is empty from under the clef (`CLEF_BOTTOM`, 166.9 dp since 2026-11-24, the
+music font's clef's foot; 167 for the drawn clef's hook before) down to the bottom of the marks row
 (`TOTAL_HEIGHT`, 257 dp), so nothing moves and nothing is covered (`StaffGeometryTest` checks it at
 both scales). At `RunningStaffScale` the cell grows and the button does not; only its position
 follows the scaled geometry. It shows on an empty tune too, and while the tune runs it stays, faded
@@ -116,13 +131,14 @@ paper) showing past its right edge, the sweet large in the middle and under it a
 the tune's first five notes (`Book.coverNotes`, rests and breaths skipped) as small `NoteBubble`s in
 their letters' colours, the label always five bubbles wide so every label is the same size (the
 bubbles shrink on a 360 dp phone, where five of 22 dp do not fit; sideways the label is as many bubbles as
-fit). The open book's cover is `Sun`,
+fit). The open book's cover is `FluteColors.chosen` (`Sun` until 2026-12-01),
 the others `colors.raised`, and dark mode follows `FluteColors` as every other card. An empty book
 has its sweet whole, as every book, and a blank label in a dashed, pale outline (`dashedBorder` in `colors.border`,
 the app's sign for an empty place: the staff's hint, an unchosen note; since 2026-11-10, from the review of that day:
 its sweet was faded before, and faded is how a button that cannot be pressed looks everywhere else, Play on an empty
 tune, the sponge, while an empty book is the very one to tap for a second tune; `an_empty_book_shows_its_sweet_whole`
-and `an_empty_books_label_is_dashed` pin it on the emulator); there is no number and no word anywhere on the shelf. One tap
+and `an_empty_books_label_is_dashed` pin it on the emulator); there is no number and no word anywhere on the shelf but
+the one line over it while a tune from a file waits ("A tune that waits", below). One tap
 on a book is `onChoose(index)`, which closes the shelf and, in `FluteScreen`, calls `openBook`
 (which gives the metronome the book's speed and beat itself); the open book's tap only closes it, and so does the phone's Back (`ui/DESIGN.md`, "The phone's Back"); there is no OK,
 and a stray tap loses nothing, since
@@ -136,6 +152,22 @@ gaps and the column's 20 dp), so it fits a 360 x 640 dp phone with large text an
 that. A screen reader hears each cover as one node, "Cookie, 3 notes" (`flute_book_notes`, the
 note-count plural), "Cupcake, empty" or "Lollipop, open now", and the bubbles on it stay silent
 (the wording was chosen in the same brainstorm and approved by the user).
+
+A tune that waits (since stage 2, 2026-11-26, spec `docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`,
+"The shelf"): a MusicXML file opened with the app (`data/musicxml/CLAUDE.md`) is checked and put in the `TuneInbox`;
+the frame shows the flute tab (`ui/CLAUDE.md`), and while `FluteUiState.incoming` is set the shelf stands in the
+stage's place with one line over the books (`ShelfPanel(line = …)`, `ShelfLine`): "🎵 Tap a book for the new tune",
+or why the tune cannot come in ("🙈 The app can't read this file", "🙈 The app can't write this tune yet", "🙈 This
+tune has notes the flute doesn't have", "🙈 This tune is too long"; `Refusal.labelRes` in `ui/common/Labels.kt`),
+`bodyLarge` in the muted ink, centred, shrinking to `WordFloor` and a polite live region. Upright it takes 48 dp and
+16 dp of air (12 on a tab under 500 dp, where the books keep 110 dp, `BookMinHeightWithLine`); sideways it stands in
+the air over the row on one line (`SidewaysLineAir`), and the books keep their height. With a tune waiting, a tap on
+a book places it there (`placeIncoming`): the book being left is saved first, the chosen book's tune is written over
+with no question (the user's call: a child can type it again, and asking is another screen), the metronome takes the
+tune's speed (on the knob's ring) and beat, and the book opens. With a refusal, a tap on a book (`placeIncoming`
+again: the screen hands every tap on) only opens it and the refusal goes. Back, leaving the tab or switching the language lets it go (`dropIncoming`, `flute.file_dropped` for a
+tune). The speed panel and the shelf the button opened close when a tune comes in. Nothing from the file is shown as
+words: no title, no name. Logged: `flute.file_placed` (book, replaced, notes, key, pickup) and `flute.file_dropped`.
 
 Sideways (2026-11-05, spec `docs/superpowers/specs/2026-11-05-landscape-design.md`, "The shelf of tunes"):
 the six books stand side by side in one row, like a real shelf, with no right column, as tapping a book is
