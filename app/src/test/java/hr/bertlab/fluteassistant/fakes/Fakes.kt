@@ -118,8 +118,12 @@ class FakeTunerEngine : TunerEngine {
     var flowOverride: Flow<PitchFrame>? = null
     var subscriptions = 0
 
-    override fun pitchFrames(): Flow<PitchFrame> {
+    /** Whether each collection asked for the finer frames too, in order. */
+    val finerAsked = mutableListOf<Boolean>()
+
+    override fun pitchFrames(finer: Boolean): Flow<PitchFrame> {
         subscriptions++
+        finerAsked += finer
         return flowOverride ?: frames
     }
 }
@@ -202,6 +206,8 @@ class FakeSettingsStore(
     var noteSound: Boolean = true,
     /** Whether Listen to me ticks: the bell's switch. */
     var listenTick: Boolean = true,
+    /** How late this phone hears its own tick, as a run measured it; null: none has. */
+    var tickLag: Double? = null,
     /** Which book is open; null: no shelf was ever stored. */
     var openBook: Int? = 0,
     var theme: ThemeChoice = ThemeChoice.SYSTEM,
@@ -221,6 +227,8 @@ class FakeSettingsStore(
     override fun savePracticeNotes(notes: Set<Int>) { practiceNotes = notes }
     override fun loadListenTick() = listenTick
     override fun saveListenTick(on: Boolean) { listenTick = on }
+    override fun loadTickLag() = tickLag
+    override fun saveTickLag(ms: Double) { tickLag = ms }
     override fun loadNoteSound() = noteSound
     override fun saveNoteSound(enabled: Boolean) { noteSound = enabled }
     override fun loadNotesGame() = notesGame
@@ -266,6 +274,7 @@ class FakeListenRecorder : ListenRecorder {
     val clicks = mutableListOf<Pair<Int, Double?>>()
     val beatFrames = mutableListOf<BeatFrame>()
     val timings = mutableListOf<BeatRun.Timing>()
+    val lags = mutableListOf<Double?>()
 
     override fun start(setup: BeatRun.Setup) {
         onStart()
@@ -280,8 +289,9 @@ class FakeListenRecorder : ListenRecorder {
         beatFrames += frame
     }
 
-    override fun timing(timing: BeatRun.Timing) {
+    override fun timing(timing: BeatRun.Timing, lagMs: Double?) {
         timings += timing
+        lags += lagMs
     }
 }
 

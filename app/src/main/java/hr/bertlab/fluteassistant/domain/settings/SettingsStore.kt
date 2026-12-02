@@ -31,6 +31,13 @@ interface SettingsStore {
     /** Whether Listen to me ticks (since 2026-11-27, the bell in the flute's speed panel): true until it is switched off. */
     fun loadListenTick(): Boolean
     fun saveListenTick(on: Boolean)
+    /**
+     * How long after its clocks' time this phone's microphone hears its own tick, in ms, as a run of Listen to me last
+     * measured it (since 2026-12-02, `BeatRun.heardLagMs`); null until one has. The phone's own, so it is kept across
+     * the app's starts: a run whose count-in cannot measure it starts from this.
+     */
+    fun loadTickLag(): Double?
+    fun saveTickLag(ms: Double)
     /** Which game the notes tab shows; [NotesGame.FIND] until the other one is chosen. */
     fun loadNotesGame(): NotesGame
     fun saveNotesGame(game: NotesGame)

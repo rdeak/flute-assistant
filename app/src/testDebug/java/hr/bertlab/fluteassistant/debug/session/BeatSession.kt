@@ -87,6 +87,7 @@ class BeatSession(
             val setup = BeatRun.Setup(
                 items, Timetable.of(items, pulse, startAt), tracker, start["floor"]?.takeUnless { it == "none" }?.toFloat(), run,
                 tickHeard = start["tick"] != "false",
+                tickLagMs = start["tickLag"]?.takeUnless { it == "none" }?.toDouble(),
             )
             val audio = WavFile.read(File(dir, FileSessionRecorder.AUDIO))
             return BeatSession(dir, setup, audio, clicks, rows(File(dir, FileSessionRecorder.FRAMES), audio.sampleRate), events, ended, pin)

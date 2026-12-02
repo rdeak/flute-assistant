@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.audio.tuner.AudioRecordTunerEngine
 import hr.bertlab.fluteassistant.audio.tuner.ClickFinder
+import hr.bertlab.fluteassistant.audio.tuner.FinerFrames
 import hr.bertlab.fluteassistant.audio.tuner.FrameLevels
 import hr.bertlab.fluteassistant.audio.tuner.YinPitchDetector
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
@@ -38,6 +39,7 @@ object ListenPath {
         val window = AudioRecordTunerEngine.WINDOW_SIZE
         val hop = AudioRecordTunerEngine.HOP_SIZE
         val detector = YinPitchDetector.forFlute(rate, bufferSize = window)
+        val finer = FinerFrames(rate) // as Listen to me asks the engine for them
         val w = FloatArray(window)
         val frames = mutableListOf<PitchFrame>()
         var pos = 0
@@ -48,7 +50,7 @@ object ListenPath {
             val estimate = detector.detect(w)
             frames += PitchFrame(
                 estimate?.frequency, estimate?.probability ?: 0.0, FrameLevels.level(w), FrameLevels.minLevel(w, hop),
-                PitchFrame.hopMsAt(rate), clickAtMs = finder?.find(w, hop),
+                PitchFrame.hopMsAt(rate), clickAtMs = finder?.find(w, hop), finer = finer.of(w, hop),
             )
         }
         return Frames(rate, frames)
@@ -101,7 +103,7 @@ object ListenPath {
             recorder?.frame(step.row)
             if (recorder != null && !step.listening.countIn && told != run.timing) {
                 told = run.timing
-                recorder.timing(run.timing)
+                recorder.timing(run.timing, run.tickLagMs)
             }
             if (run.isOver) break
         }

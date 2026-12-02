@@ -35,7 +35,8 @@ class BeatPathTest {
     /**
      * A beat run over [tune] at [bpm] (after a pickup [startAt]), the child playing [played] on the clicks as heard, each
      * heard [latencyMs] after it is due; with [tick], the clicks sound at four times the flute's level. The clocks say
-     * right when a click is heard.
+     * right when a click is heard, or [clocksEarlyMs] before it is (a phone's clocks and its microphone, each with a
+     * delay of its own).
      */
     private fun run(
         tune: List<LineItem>,
@@ -48,6 +49,7 @@ class BeatPathTest {
         lateMs: Double = 0.0,
         tickLevel: Float = 4f,
         rules: BeatRun.Rules = BeatRun.Rules(),
+        clocksEarlyMs: Double = 0.0,
     ): BeatRun {
         val pulse = Pulse(bpm)
         val timetable = Timetable.of(tune, pulse, startAt)
@@ -58,7 +60,9 @@ class BeatPathTest {
         val flute = FluteSound.render(FluteSound.timed(notes, totalMs))
         val samples = if (tick) FluteSound.withTicks(flute, pulse, latencyMs, level(flute, notes) * tickLevel / 4) else flute
         val frames = if (tick) ListenPath.framesWithClicks(samples, rate) else ListenPath.frames(samples, rate)
-        return ListenPath.runBeat(frames, tune, timetable, clockMs = { it * pulse.clickMs + latencyMs }, rules = rules, tickHeard = tick, steps = steps)
+        return ListenPath.runBeat(
+            frames, tune, timetable, clockMs = { it * pulse.clickMs + latencyMs - clocksEarlyMs }, rules = rules, tickHeard = tick, steps = steps,
+        )
     }
 
     /** The flute's level: the 99th percentile of |sample| while its notes sound. */
@@ -82,6 +86,26 @@ class BeatPathTest {
             assertTrue("$bpm a minute, tick $tick at ${level}x: $offs", offs.all { abs(it) < PitchFrame.DEFAULT_HOP_MS })
             assertTrue("$bpm a minute, tick $tick at ${level}x: the mean ${offs.average()}", abs(offs.average()) < PitchFrame.DEFAULT_HOP_MS / 2)
         }
+    }
+
+    // The phone the app is tested on hears its own tick 70 ms after its clocks say it sounds (2026-12-01, and again on
+    // 2026-12-02 through the app's own click finder: 69 to 71 ms). A child on the tick was read 70 ms late; the count-in
+    // now measures the tick's place from the tick itself, through the real finder.
+    @Test
+    fun `on a phone whose clocks say the tick 70 ms early, a child on the tick is on the beat`() {
+        for (bpm in listOf(80, 132)) for (level in listOf(1f, 4f)) {
+            val steps = mutableListOf<BeatRun.Step>()
+            val run = run(scale, scalePlayed(), bpm = bpm, tickLevel = level, steps = steps, clocksEarlyMs = 70.0)
+            assertEquals("$bpm a minute, the tick at ${level}x", 70.0, run.tickLagMs ?: Double.NaN, 2.0)
+            val offs = steps.flatMap { it.given }.map { it.offMs!! }
+            assertTrue("$bpm a minute, the tick at ${level}x: $offs", offs.all { abs(it) < PitchFrame.DEFAULT_HOP_MS })
+            assertEquals((0..7).associateWith { StepMark.FIRST_TRY }, run.marks)
+        }
+        // With the bell off there is no tick to measure: the clocks alone, as before, and the same playing reads 70 ms late.
+        val steps = mutableListOf<BeatRun.Step>()
+        val unheard = run(scale, scalePlayed(), tick = false, steps = steps, clocksEarlyMs = 70.0)
+        assertEquals(null, unheard.tickLagMs)
+        assertEquals(70.0, steps.flatMap { it.given }.map { it.offMs!! }.average(), PitchFrame.DEFAULT_HOP_MS / 2)
     }
 
     @Test

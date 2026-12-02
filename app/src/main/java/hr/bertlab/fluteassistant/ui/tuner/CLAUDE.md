@@ -3,7 +3,7 @@
 Loaded when working in this folder; moved here from the root CLAUDE.md on 2026-11-02 so it is read only when needed.
 
 `AudioRecordTunerEngine` exposes a cold `Flow<PitchFrame>`: collecting opens the microphone
-(UNPROCESSED source when available, 4096-sample window advanced by 2048, on Dispatchers.IO,
+(UNPROCESSED source when available and MIC when not, "The microphone's source" below; 4096-sample window advanced by 2048, on Dispatchers.IO,
 whose channel buffers the frames rather than conflating them: since the night of 2026-11-04 the
 flute's "Your turn" counts frames, a gap being two in a row, and a busy main thread must delay a
 frame, never lose one; the tuner processes every frame too, cheaply) and cancelling releases it; it
@@ -26,6 +26,20 @@ of a period longer than the range, and until then the end of the search was repo
 period, so a voice at 230 to 246 Hz read as a steady low B (246.15 Hz at 48 kHz) and "Your turn",
 which takes a note in any octave, took talk for the tune's B (`ui/flute/DESIGN.md`, "The room is
 not judged"). A real dip that bottoms out on the last lag is still a pitch.
+Since the review of 2026-12-02 the threshold step (step 4) takes the first stretch of lags under the threshold, looked
+for from the shortest lag there is, and the lowest point of that whole stretch, read on past the search's end while it
+runs; a lowest point outside the search is no pitch. It walked down from the first lag under the threshold and stopped
+at the first rise before, as YIN is written, and that had three faults. On a low note the dip is some twenty lags wide
+and breath puts small rises on its near side, so the walk stopped short: c1 to e1 read sharp (c1 exactly in tune, 8 to
+18 cents through the tuner's rules, all on the sharp side), with a probability read short of the bottom too, under the
+gate. A tone above the range was never looked at and came out as its own second multiple, a flute note an octave lower
+and sure of it (every tone from 2510 to 4780 Hz at 48 kHz: a whistle, an alarm). And in noise the guard of 2026-11-14
+missed again, as the walk had stopped before the lag it looked at (a 244 Hz voice in a room's hiss, a low B on one
+frame in nine; one in fifty now, never two in a row, which is the hiss at the search's very edge). On the 196 recorded
+sessions, 92,736 frames: 91 frames move, every one flatter and onto the note played (from up to a semitone sharp), 17
+more pass the gate, 14 over the gate become no pitch (squeaks above the range, and one such low B), and no mark of the
+40 beat runs and no balloon of the 35 Hold rounds changes. Check a change to it the same way: the old detector's class
+against the new one's over every `sessions/*/audio.wav`, then the replays' marks.
 It reads the newest half of the window (since 2026-11-10; `differenceAt` sums over the stretch
 that ends on the window's last sample), so a frame's pitch and its `minLevel` describe the same
 hop: it read the oldest half before and heard every note one frame, 43 ms, late, which the
@@ -33,6 +47,9 @@ phone's recorded sessions of 2026-11-05 showed (60 of 66 notes moved a frame or 
 mark changed; a comparison with TarsosDSP's YIN and McLeod on the same sessions found nothing
 else worth having, so the library was turned down). `YinPitchDetectorTest` pins both ends: a note
 that began inside the newest hop is heard, and a frame whose newest hop is silent has no pitch.
+A read that gives less than a hop moves the window by what it gave, and the frame's `minLevel` is looked for in that
+much (since 2026-12-02; over a whole hop's length before, so a stop the frame before had heard was heard again;
+`AudioRecordTunerEngineFramesTest`, on the JVM, where Robolectric's recorder reads what the test hands it).
 `ReadingTracker` (`domain/listen`, the tuner's reading rules since 2026-11-23; `TunerViewModel` feeds it every frame
 and mirrors its reading and identified note into the state) gates on probability (`MIN_PROBABILITY` 0.85 on top of YIN's own 0.2
 threshold: two stacked confidence gates whose combined cliff sits at about 9 dB breath-noise
@@ -102,7 +119,14 @@ of the speaker for 2 s and more, the phone's microphone turns itself up as a sou
 tail as a note, e♭1's and e1's partly an octave up (a phone's speaker carries little of their lowest tone). The notes
 themselves are right: `TonesAgainstTunerTest` plays every one on a phone while the tuner's engine listens (every
 tone and every key of the flute is shown as itself; once the tuner listens again it shows nothing; it would have
-shown the hushed note for 0.46 s at the most). It is asked for by hand, on a phone, never through Gradle's connected
+shown the hushed note for 0.46 s at the most). On 2026-12-02 its keys' part failed on the phone for one key, and
+not from that day's changes: g2's own note, as the keys play it, was shown on 0 to 2 of its 21 frames (the test asks
+five) and g♯2's on 14, on the build of the day before as on the new one, and at full media volume g2 was shown as g3 on
+7 frames. The detector reads it an octave up part of each waver, before the review's changes and after them frame for
+frame alike (the phone's speaker gives that note's octave more than its ground tone as it wavers); the tones' part and
+the listening-again part passed (every tone on 19 of 21 frames or more, nothing shown once the tuner listens again,
+the hushed note shown 0.48 s at the most). Open: it passed the day before, so the phone's place or the room is the
+first thing to look at; nothing in the app listens to its own keys. It is asked for by hand, on a phone, never through Gradle's connected
 task on a phone that is used (that uninstalls the app): its KDoc says how. The notes game's notes still ring their
 rooms: nothing listens there but Hold, which hushes first. Its log: `reference.track_open`, `reference.track_closed` and
 `reference.error` (reasons `load_failed`, `track_uninitialised`, `write_failed`, `exception`). It does nothing unless a tap on the window plays the note
@@ -167,12 +191,43 @@ Log events (tag `FA.Tuner`): `mic.open` (source, rate, buffer), `mic.close`, `tu
 `ListenRules.SUMMARY_FRAMES` frames (counts per decision, `faint` among them since 2026-11-10 and always 0 here, as only the flute's tracker decides it; pMin/pMax/pMean against `gate`,
 levelMean, reading, target, mode, hearing), `tuner.reading` when the shown note changes,
 `tuner.hearing` (hearing, levelMean) when it changes, `tuner.target`, `tuner.mode`,
-`tuner.reference`, `tuner.error`, `reference.track_open` (rate, block and buffer frames) and `reference.track_closed`
-(underruns) since 2026-12-01, when the note began to play on a stream, `reference.error` (reason `track_uninitialised`,
+`tuner.reference`, `tuner.error`, `reference.track_open` (rate, block, buffer and capacity frames) and `reference.track_closed`
+(underruns, the buffer frames it ended with; `ui/flute/DESIGN.md` on the buffer in use) since 2026-12-01, when the note began to play on a stream, `reference.error` (reason `track_uninitialised`,
 `write_failed`, `exception`, which took `build_failed`'s place then, or
 `load_failed` when the flute's notes cannot be read, since 2026-11-28), `tuner.guide` (action `open`, `page` or `close`; `page`,
 the card's index; `via` `line` on open, the line being its one way in since 2026-11-18, and `ok`, `close`, `back`
 or `fingers` on close: a flute tapped on the Fingers tab, `TunerViewModel.tune`).
+
+## The microphone's source
+
+A phone with no UNPROCESSED source is heard through MIC (`AudioRecordTunerEngine.FALLBACK_SOURCE`), which its maker
+shapes with gain control and noise suppression. The phone the app is tested on is such a phone: every one of its logged
+openings says `source=MIC unprocessedSupported=false`, and every level rule was set on its MIC (`MIN_LEVEL`, the gap's
+and the fade's ratios, the room's floor, `SOUND_LEVEL` and `CLOSE_LEVEL`, Hold's push).
+
+VOICE_RECOGNITION, which Android's compatibility rules require to have both off by default (CDD 5.4.2), was tried on
+that phone on 2026-12-02 (the review of that day, the user's "ok" to try it and then "can you perform requested check
+by yourself"; no flute, so the app's own players through the phone's speaker and flute notes from the laptop's, each
+recorded through both sources turn about, twice; rig, recordings and tables in
+`.superpowers/dsp-phone-check-2026-12-02/`). It stays MIC, and the word is not to be changed alone:
+
+- **Quieter.** The tuner's own notes come in at -14 to -16 dBFS through MIC (level 0.73 to 0.76) and at -18 to -23
+  through VOICE_RECOGNITION (0.61 to 0.69); the laptop's notes, at a distance, 10 to 12 dB quieter (its loudest 0.49
+  through MIC, 0.29 to 0.32 through the other). MIC's gain is the phone's own and follows the room, so the two are
+  not one step apart.
+- **What that costs with the rules as they stand.** The frames the child's 162 recorded runs count as her note lie at
+  0.73 (the middle), a quarter under 0.63, one in twenty under 0.49. Six dB quieter, 13 in a hundred of them would fall
+  under Listen to me's floor (`MIN_LEVEL`, 0.45) and not be judged; 11 dB quieter, 25.
+- **The room is left in.** MIC's silence is -75 to -85 dBFS, the other's -62 to -72: the room itself. A quiet note is
+  lost in it some 10 dB sooner: of the laptop's notes 18 dB under its loudest, MIC read every frame and the other 10 to
+  16 of 17; at 24 dB under, MIC nearly all and the other 7 of 17. At a note's usual loudness both read every frame.
+- **For it: the tick.** The phone's own tick reaches MIC 69 to 71 ms after the clocks' time (the figure of
+  `ui/flute/DESIGN.md`, "The clocks outrank the sound") and VOICE_RECOGNITION 47 to 48 ms after: 23 ms of that
+  lateness are MIC's own processing. And its levels are the sound's own, the same from one minute to the next.
+
+So a change is that word together with every level rule set again on a flute's levels through it (a child's playing
+recorded through it: `session.audio` names a recording's source), and the tuner's reach in a quiet room weighed
+against the 23 ms. `AudioRecordTunerEngineFramesTest` holds the choice on the JVM.
 
 ## The tab on screen
 

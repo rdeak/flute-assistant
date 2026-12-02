@@ -9,6 +9,7 @@ import hr.bertlab.fluteassistant.audio.LowLatencyStream
 import hr.bertlab.fluteassistant.audio.writeFully
 import hr.bertlab.fluteassistant.core.log.Logger
 import java.io.IOException
+import java.util.Queue
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /** Where a [ToneStream] plays: a streaming track on a phone ([TrackToneOutput]), a counter in the tests. */
@@ -17,7 +18,12 @@ internal interface ToneOutput {
 
     /** What the thread renders at a time. */
     val blockFrames: Int
+
+    /** How much of its buffer the output uses now: what stands between a block and its sound. */
     val bufferFrames: Int
+
+    /** The most its buffer can hold: what a closing stream plays out. */
+    val capacityFrames: Int
 
     /** False when the system gave an output that cannot play. */
     val isInitialised: Boolean
@@ -37,13 +43,13 @@ internal class TrackToneOutput private constructor(private val stream: LowLatenc
     override val sampleRate: Int get() = stream.sampleRate
     override val blockFrames: Int get() = stream.blockFrames
     override val bufferFrames: Int get() = stream.bufferFrames
+    override val capacityFrames: Int get() = stream.capacityFrames
     override val isInitialised: Boolean get() = stream.isInitialised
     override val underruns: Int get() = stream.track.underrunCount
 
     override fun play() = stream.track.play()
 
-    override fun write(block: FloatArray, offset: Int, count: Int): Int =
-        stream.track.write(block, offset, count, AudioTrack.WRITE_BLOCKING)
+    override fun write(block: FloatArray, offset: Int, count: Int): Int = stream.write(block, offset, count)
 
     override fun close() = stream.close()
 
@@ -70,7 +76,8 @@ internal class TrackToneOutput private constructor(private val stream: LowLatenc
  * On [close] the thread hushes what sounds and plays the output's buffer out before it gives the output back
  * ([ToneRenderLoop]), so closing fades rather than clicks; the caller never waits for that, and a new [open] meanwhile
  * (the child leaves the flute's tab and comes straight back; a turn of the phone does not close it) starts its own
- * output at once rather than waiting for the fade, so the two overlap for a fraction of a second. Every block is
+ * output at once rather than waiting for the fade, with a queue of its own ([newQueue]), so the two overlap for a
+ * fraction of a second and a note sent to the new one is the new one's. Every block is
  * written in full ([writeFully]), even through a route rebuild.
  *
  * With [steadyNotes] it reads the files' steady notes too, before its output opens, as it reads the files: for the
@@ -81,8 +88,9 @@ internal class TrackToneOutput private constructor(private val stream: LowLatenc
  * next note opens it again (the tuner's note and the notes game's: they come now and then, and an open output that
  * writes silence keeps the phone's audio awake).
  *
- * Logs under [tag], its events named after [event]: `<event>.track_open` (rate, block and buffer frames),
- * `<event>.track_closed` (underruns) and every failure as `<event>.error` (`load_failed` when the flute's notes cannot
+ * Logs under [tag], its events named after [event]: `<event>.track_open` (rate, block, buffer and capacity frames: the
+ * buffer is the part of the track's in use, `audio/BufferTuner`), `<event>.track_closed` (underruns, and the buffer
+ * frames it ended with) and every failure as `<event>.error` (`load_failed` when the flute's notes cannot
  * be read, `track_uninitialised`, `write_failed`, `exception`).
  */
 internal class ToneStream(
@@ -93,12 +101,12 @@ internal class ToneStream(
     private val threadName: String,
     private val idleCloseMs: Int? = null,
     private val steadyNotes: Boolean = false,
+    private val newQueue: () -> Queue<ToneCommand> = { ConcurrentLinkedQueue() },
     private val openOutput: () -> ToneOutput = TrackToneOutput::open,
 ) {
-    private val commands = ConcurrentLinkedQueue<ToneCommand>()
-
     // Guarded by synchronized(this). A thread is held here only while it is meant to run: close(),
-    // a stream closing itself and the thread's own exit all clear it.
+    // a stream closing itself and the thread's own exit all clear it. What is asked of the voice is queued for the
+    // thread held here and for no other: each has a queue of its own.
     private var thread: RenderThread? = null
 
     /** True from [open], or the first note, until [close] or until it closed itself. */
@@ -118,8 +126,7 @@ internal class ToneStream(
     @Synchronized
     fun open() {
         if (thread != null) return
-        commands.clear()
-        thread = RenderThread().also { it.start() }
+        thread = RenderThread(newQueue()).also { it.start() }
     }
 
     /**
@@ -129,11 +136,8 @@ internal class ToneStream(
      */
     @Synchronized
     fun send(command: ToneCommand) {
-        when (command) {
-            is ToneCommand.On, is ToneCommand.Glide -> open()
-            ToneCommand.Off, ToneCommand.Hush -> if (thread == null) return
-        }
-        commands.add(command)
+        if (command is ToneCommand.On || command is ToneCommand.Glide) open()
+        thread?.commands?.add(command) // no thread: an end of a sound where nothing sounds
     }
 
     /** Silences the voice and releases the output; idempotent. */
@@ -147,7 +151,7 @@ internal class ToneStream(
     /** A stream with nothing to play closes itself, unless something was asked of it meanwhile. */
     @Synchronized
     private fun closeIfIdle(idle: RenderThread) {
-        if (thread !== idle || commands.isNotEmpty()) return
+        if (thread !== idle || idle.commands.isNotEmpty()) return
         idle.running = false
         thread = null
     }
@@ -158,7 +162,13 @@ internal class ToneStream(
         if (thread === exited) thread = null
     }
 
-    private inner class RenderThread : Thread(threadName) {
+    /**
+     * A render thread and what is asked of it, [commands]: its own, made as the stream opens, so a thread that is
+     * closing never takes a note sent to the one opened after it. With one queue for the stream it could (until
+     * 2026-12-02): it sees that it still runs, the stream is closed, opened and sent a note, and only then does it
+     * reach for the queue, plays the note on the output it is closing and hushes it.
+     */
+    private inner class RenderThread(val commands: Queue<ToneCommand>) : Thread(threadName) {
 
         @Volatile
         var running = true
@@ -180,10 +190,12 @@ internal class ToneStream(
                 logger.d(
                     tag, "$event.track_open",
                     "rate" to sampleRate, "blockFrames" to output.blockFrames, "bufferFrames" to output.bufferFrames,
+                    "capacityFrames" to output.capacityFrames,
                 )
 
+                // The silent tail is as long as the buffer can come to: it may have grown by the time the stream closes.
                 val loop = ToneRenderLoop(
-                    SustainedToneSynth(sampleRate, samples), commands, sampleRate, output.blockFrames, output.bufferFrames,
+                    SustainedToneSynth(sampleRate, samples), commands, sampleRate, output.blockFrames, output.capacityFrames,
                 )
 
                 output.play()
@@ -206,7 +218,7 @@ internal class ToneStream(
                 logger.w(tag, "$event.error", "reason" to "exception", "message" to e.message, error = e)
             } finally {
                 output?.let {
-                    logger.d(tag, "$event.track_closed", "underruns" to it.underruns)
+                    logger.d(tag, "$event.track_closed", "underruns" to it.underruns, "bufferFrames" to it.bufferFrames)
                     it.close()
                 }
                 onThreadExited(this)

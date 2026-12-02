@@ -234,6 +234,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
                     LogTags.METRONOME, "metronome.track_open",
                     "session" to sessionId, "rate" to stream.sampleRate,
                     "blockFrames" to stream.blockFrames, "bufferFrames" to stream.bufferFrames,
+                    "capacityFrames" to stream.capacityFrames,
                 )
 
                 val renderer = MetronomeRenderer(stream.sampleRate, audible, sounding) // synthesises its clicks now, not on the first beat
@@ -245,7 +246,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
                     block = FloatArray(stream.blockFrames),
                     config = { config.get() },
                     write = { block, offset, count ->
-                        track.write(block, offset, count, AudioTrack.WRITE_BLOCKING).also { if (it in 0 until count) shortWrites++ }
+                        stream.write(block, offset, count).also { if (it in 0 until count) shortWrites++ }
                     },
                     onClicks = { publish(it, stream, timestamp) },
                 )
@@ -259,6 +260,7 @@ class AudioTrackMetronomePlayer @Inject constructor(
                     logger.d(
                         LogTags.METRONOME, "metronome.track_closed",
                         "session" to sessionId, "underruns" to it.track.underrunCount, "shortWrites" to shortWrites,
+                        "bufferFrames" to it.bufferFrames,
                     )
                     it.close()
                 }

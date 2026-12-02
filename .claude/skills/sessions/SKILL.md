@@ -90,16 +90,19 @@ so the synthetic `BeatPathTest` and `SixteenthsHearingTest`, the replay and the 
 Since 2026-11-27 "Your turn" runs on the beat (`BeatRun`, `ui/flute/CLAUDE.md`; `ui/flute/DESIGN.md`, "Your turn on
 the beat"), and its session is of its own kind, in the same folder and the same three files:
 
-- `session.log`: `session.start` ends with `run=beat` and `tick=<true|false>` (the bell: whether the run's tick
-  sounded); `session.rules` holds the tracker's rules and then `BeatRun.Rules`'s (`onTimeBeats`, `onTimeMinMs`,
+- `session.log`: `session.start` ends with `run=beat`, `tick=<true|false>` (the bell: whether the run's tick
+  sounded) and, since 2026-12-02, `tickLag=<ms|none>` (what the run was told of how late the phone hears its tick, an
+  earlier run's measure; a session with none starts from nothing, as every one recorded before);
+  `session.rules` holds the tracker's rules and then `BeatRun.Rules`'s (`onTimeBeats`, `onTimeMinMs`,
   `lengthSlack`, `maxNeedMs`, `longSlack`, `tuneCents`, `tuneFrames`, `highCents`, `slurStopDrop`, `fadeRatio`,
   `lineBeats`, `silentBars`, `oftenShare`, `oftenMin`, `finishFrames`, `neighbourBeats`, `repeatHeldBeats`,
-  `onsetLagMs`); `session.pulse` has `bpm`, `time`, `countIn` (the count-in's clicks) and `start=` (a pickup's place
+  `onsetLagMs`, and since 2026-12-02 `tickLagClicks` and `fineLock`); `session.pulse` has `bpm`, `time`, `countIn` (the count-in's clicks) and `start=` (a pickup's place
   in sixteenths) only when not zero; `session.tune` as for the old run; `session.audio`; then
   `session.click click=<n> clock=<ms|none> frame=<rows written before it>` for every click told to the run, in order
   with the frames (`clock` is where the clocks put it on the run's timeline, `none` when they could not: the hop had no
   time, it came before the first frame, or the sound went to Bluetooth with the tick on); `session.timing
-  source=sound|clock|none` on the first frame after the count-in, and again whenever the source changes (since the
+  source=sound|clock|none lag=<ms|none>` (`lag`, since 2026-12-02: how long after the clocks' time the count-in heard
+  the tick) on the first frame after the count-in, and again whenever the source changes (since the
   final review: the clocks may first give a time later); the app's log lines as for the old run (`flute.given`,
   `flute.timing`, `flute.listen_done` and the rest); `session.end` with the marks.
 - `frames.csv`: `frame,ms,f,p,level,minLevel,click,decision,sounding,onset,slot,heardNow,advice,hearing,floor,given`
@@ -112,6 +115,21 @@ the beat"), and its session is of its own kind, in the same folder and the same 
   Their replay is today's run (the clocks first, no click rules, `onsetLagMs` at today's 25: there is no `Replay.BEFORE`
   for beat sessions): the rows of all four differ from the phone's, and the marks of three (the fourth, a beat late,
   is late as on the phone); the build's ledger (`final-replays.txt`) has the four under the fixed rules.
+- Sessions recorded before the review of 2026-12-02 were heard by the detector and the click finder of their day, and
+  a replay is today's: the click finder's rise went from 2.5 to six times that day (`audio/tuner/CLAUDE.md`), so the
+  `click` cell differs on many rows of every one of them (the phone's table holds its chance finds, some six a second),
+  and the detector's step 4 changed (`ui/tuner/CLAUDE.md`), a row or two in six of the 40 runs. `diff:` is no check
+  of such a session; its marks are: none of the 40 runs' and no balloon of the 35 Hold rounds changed. A session
+  recorded by a build from that day on replays to `diff: none` again.
+- Since 2026-12-02 a replay also listens to the finer frames (it frames them from the audio as the engine does) and
+  measures where the tick is heard, as today's run does: of the 42 beat runs recorded before, 4 of 492 marks differ
+  for the first (each a nothing heard that is a credit now) and, for the second, the runs whose count-in holds three
+  clicks alike (four of the 14 with the tick on) stand some 69 ms later. `-Psweep=fineLock=0,5` and
+  `-Psweep=tickLagClicks=0,3` show a run with and without each.
+- A session says which microphone source it was heard through: `session.audio source=`, `MIC` on the tested phone.
+  `VOICE_RECOGNITION` was tried there on 2026-12-02 and not taken (`ui/tuner/CLAUDE.md`, "The microphone's source": the
+  same sound 6 to 11 dB quieter). Should a source ever change, the two are not one loudness: do not sweep a level rule
+  over sessions of both.
 
 `SessionReplayTest` (the same command) replays a folder whose start line says `run=beat` (`BeatSession.isBeat`) with
 `BeatSession.load` and `BeatReplay`: the audio framed as the engine frames it, the clicks found in the sound again
@@ -119,7 +137,8 @@ the beat"), and its session is of its own kind, in the same folder and the same 
 `frame=` names, under the rules the session names (each set on today's defaults, and `tickHeard` from `tick=`), up to
 the phone's last row. `replay.txt` says `session: <folder> run=beat bpm= time= rows= clicks= tick=`, then `diff: none`
 or `diff: first=<frame> count=<n>` with up to five rows, phone against replay (the decision, sounding, onset, slot,
-the click to a hundredth of a ms, and given are compared), then `replay:` with `timing=` and `marks=`,
+the click to a hundredth of a ms, and given are compared), then `replay:` with `timing=`, `lag=` (where the replay's
+beat stood after the clocks', `BeatRun.tickLagMs`), `heard=` (what its sound says of that for the next run) and `marks=`,
 `phone:` with the marks it ended with, and a `pin:` when the log has one. A sweep on a beat session names one of
 `BeatRun.Rules` with `=`, not `:` (`-Psweep=onTimeBeats=0.2,0.25,0.3`; the tracker's rules are refused there) and
 writes `sweep.txt`, a line per value: `<rule>=<v> timing=<source> marks=...`. The detector's lag (`onsetLagMs`, 25 ms

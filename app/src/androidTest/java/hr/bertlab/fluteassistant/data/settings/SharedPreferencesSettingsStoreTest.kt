@@ -153,6 +153,14 @@ class SharedPreferencesSettingsStoreTest {
         assertEquals("HOLD", raw.getString("notes_game", null))
     }
 
+    /** How late this phone hears its own tick (since 2026-12-02): nothing until a run measured it, then kept across starts. */
+    @Test
+    fun the_ticks_lateness_is_kept_once_a_run_measured_it() {
+        assertNull(store().loadTickLag())
+        store().saveTickLag(69.25)
+        assertEquals(69.25, store().loadTickLag()!!, 1e-3)
+    }
+
     /** Listen to me's tick (since 2026-11-27): on until it is switched off, and kept across starts. */
     @Test
     fun the_tick_is_on_until_it_is_switched_off_and_stays_off() {

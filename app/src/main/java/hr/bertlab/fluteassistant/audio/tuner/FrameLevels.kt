@@ -28,6 +28,9 @@ object FrameLevels {
 
     fun level(window: FloatArray): Float = toLevel(rms(window, 0, window.size))
 
+    /** The level of [window] from [from] up to, not including, [to]. */
+    fun level(window: FloatArray, from: Int, to: Int): Float = toLevel(rms(window, from, to))
+
     /**
      * The lowest level of any [STRETCH] (stepped by [BLOCK]) inside the last [hop] samples of
      * [window]; the window's [level] when the hop holds no whole stretch.

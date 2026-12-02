@@ -124,8 +124,9 @@ import kotlin.math.roundToLong
  * listening on the beat (since 2026-11-27), `flute.listen` (notes; countIn: the count-in's clicks; run: beat; tick: whether
  * the run's tick sounds), `flute.listen_refused` (reason: tick, the player would not start the run's tick; at `w`),
  * `flute.timing` (source: sound, clock or none, where the clicks' time came from; anchorMs: where the count-in's first
- * click is heard on the run's timeline, none when nothing measured it; after the count-in, and again whenever the source
- * changes, since the final review of 2026-11-27), `flute.given` (index,
+ * click is heard on the run's timeline, none when nothing measured it; lagMs, since 2026-12-02: how long after the
+ * clocks' time the count-in heard the tick, which anchorMs then holds, none when it measured nothing; after the
+ * count-in, and again whenever the source changes, since the final review of 2026-11-27), `flute.given` (index,
  * mark: what the step earned, or long when its mark changed; heard: the note heard for it; offMs: how far its start was
  * from its time's; soundedMs; cents; each none when not known), `flute.tick` (on: the speed panel's switch for the
  * tick turned); the old run's `flute.heard`, `flute.held`, `flute.short`, `flute.changed` and `flute.repeat_forgiven`,
@@ -579,7 +580,9 @@ class FluteViewModel @Inject constructor(
         val pulse = pulse()
         val tick = _state.value.tick
         val timetable = Timetable.of(writer.tune, pulse, writer.score.startAt)
-        val setup = BeatRun.Setup(writer.tune, timetable, floor = roomFloor, tickHeard = tick)
+        // What an earlier run measured of how late this phone hears its tick: where this run's beat is until its own
+        // count-in measures it (it often cannot: its first click is never in the sound).
+        val setup = BeatRun.Setup(writer.tune, timetable, floor = roomFloor, tickHeard = tick, tickLagMs = settings.loadTickLag())
         // The session first, so the tick's metronome.start line is in it (the final review); a refused tick closes it empty.
         recorder.start(setup) // the same value the run has: the session writes down what ran
         val session = player.start(MetronomeConfig(pulse.bpm, pulse.timeSignature), MetronomePlayer.Owner.RUN, audible = tick)
@@ -676,7 +679,7 @@ class FluteViewModel @Inject constructor(
             // counts frames, a gap being two in a row, and the main thread is busiest right
             // after a judged note, when the staff scrolls and the animal hops, which is just
             // when the next note's gap frames arrive.
-            engine.pitchFrames().collect(::onBeatFrame)
+            engine.pitchFrames(finer = true).collect(::onBeatFrame) // the finer frames: a short note is heard by them
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -856,6 +859,8 @@ class FluteViewModel @Inject constructor(
             beatRun = null // first: the end of its own tick is then no run's
             recorder.end(running.run.marks)
             roomFloor = running.run.floor ?: roomFloor
+            // What the run heard of its own tick, for the runs after it; a run that heard too little changes nothing.
+            running.run.heardLagMs?.let(settings::saveTickLag)
             stopTick(running.session)
         }
         if (!keepScreen) _state.update { it.copy(listening = null) }
@@ -891,8 +896,11 @@ class FluteViewModel @Inject constructor(
         // The timing is told when the count-in is over, and again whenever it changes (the clocks may come later).
         if (!listening.countIn && running.told != run.timing) {
             running.told = run.timing
-            recorder.timing(run.timing)
-            logger.d(LogTags.FLUTE, "flute.timing", "source" to run.timing.name.lowercase(), "anchorMs" to run.anchorMs)
+            recorder.timing(run.timing, run.tickLagMs)
+            logger.d(
+                LogTags.FLUTE, "flute.timing",
+                "source" to run.timing.name.lowercase(), "anchorMs" to run.anchorMs, "lagMs" to run.tickLagMs,
+            )
         }
         if (step.done) {
             if (step.silent) logger.d(LogTags.FLUTE, "flute.listen_stop", "reason" to "silent", "over" to false)

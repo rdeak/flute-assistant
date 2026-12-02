@@ -27,9 +27,9 @@ internal sealed interface ToneCommand {
  * [running] it applies the queued commands and renders the next block into [block]; once it is
  * not, it hushes what sounds (a note and the rooms that ring: bounded), then writes one track buffer's worth of
  * silence so the end of the fade is played out rather than flushed with the track, and then
- * says it is done. A retired loop never touches the queue: that belongs to whichever loop is
- * running now (when the child leaves the tab and comes straight back, the successor is already
- * serving the keys; a turn of the phone does not close the player). [idleMs] is for a stream that
+ * says it is done. A retired loop never touches the queue, and the queue is the loop's own:
+ * when the child leaves the tab and comes straight back, the successor is already serving the
+ * keys from another (`ToneStream`; a turn of the phone does not close the player). [idleMs] is for a stream that
  * closes itself when it has nothing to play ([ToneStream]).
  */
 internal class ToneRenderLoop(

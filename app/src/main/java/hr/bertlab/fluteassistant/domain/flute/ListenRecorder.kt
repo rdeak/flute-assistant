@@ -19,7 +19,8 @@ interface ListenRecorder {
     fun start(setup: BeatRun.Setup)
     fun click(click: Int, clockMs: Double?)
     fun frame(frame: BeatFrame)
-    fun timing(timing: BeatRun.Timing)
+    /** Where the clicks' time came from, and with the clocks how long after their time the count-in heard the tick ([BeatRun.tickLagMs]). */
+    fun timing(timing: BeatRun.Timing, lagMs: Double?)
     fun end(marks: Map<Int, StepMark>)
 
     /** Keeps nothing: the release build's recorder. */
@@ -27,7 +28,7 @@ interface ListenRecorder {
         override fun start(setup: BeatRun.Setup) = Unit
         override fun click(click: Int, clockMs: Double?) = Unit
         override fun frame(frame: BeatFrame) = Unit
-        override fun timing(timing: BeatRun.Timing) = Unit
+        override fun timing(timing: BeatRun.Timing, lagMs: Double?) = Unit
         override fun end(marks: Map<Int, StepMark>) = Unit
     }
 }

@@ -12,6 +12,7 @@ import hr.bertlab.fluteassistant.domain.listen.TestFrames.framesFor
 import hr.bertlab.fluteassistant.domain.listen.TestFrames.pitched
 import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.LineItem
@@ -454,6 +455,201 @@ class BeatRunTest {
         assertEquals(BeatRun.Timing.CLOCK, run.timing)
         assertEquals(0.0, run.anchorMs!!, 1e-6)
         assertEquals(stars, run.marks)
+    }
+
+    // ---- Where the tick is heard, with the clocks (2026-12-02) ----
+
+    // The clocks say when a click sounds; the microphone hears it a steady time after that, the phone's own (the phone the
+    // app is tested on: 68 to 71 ms, a click to a millisecond, over days). A child playing on the tick was that late.
+    // The count-in measures it: here the clicks are heard 100 ms after the clocks' time and the child plays on them.
+    @Test
+    fun `the tick heard a steady time after the clocks' is where the beat is`() {
+        val late = 0.1
+        val onTheTick = BeatPlay(*quarters, found = 100.0)
+            .sound(60, late, 1 + late).sound(62, 1 + late, 2 + late).sound(64, 2 + late, 3 + late).play()
+        assertEquals("the clocks still give the beat", BeatRun.Timing.CLOCK, onTheTick.timing)
+        assertEquals(100.0, onTheTick.tickLagMs!!, 1e-6)
+        assertEquals(100.0, onTheTick.anchorMs!!, 1e-6)
+        assertEquals(stars, onTheTick.marks)
+        // A note is early or late by where the tick is heard: 0.2 of a beat after it is on time, 0.3 by the clocks alone.
+        val behind = { play: BeatPlay -> play.sound(60, late, 1 + late).sound(62, 1.2 + late, 2 + late).sound(64, 2 + late, 3 + late).play() }
+        assertEquals(stars, behind(BeatPlay(*quarters, found = 100.0)).marks)
+        assertEquals("the same playing with nothing heard of the tick", StepMark.LATE, behind(BeatPlay(*quarters)).marks[1])
+    }
+
+    @Test
+    fun `two clicks heard alike are not yet a measure`() {
+        val run = BeatPlay(*quarters, finds = listOf(100.0, 1100.0)).play(until = 1.0)
+        assertNull(run.tickLagMs)
+        assertEquals(0.0, run.anchorMs!!, 1e-6)
+    }
+
+    @Test
+    fun `sharp sounds at no steady time after the clicks measure nothing`() {
+        val run = BeatPlay(*quarters, finds = listOf(30.0, 1100.0, 2060.0, 3140.0)).play(until = 1.0)
+        assertNull(run.tickLagMs)
+        assertEquals(0.0, run.anchorMs!!, 1e-6)
+    }
+
+    @Test
+    fun `strays among the clicks do not spoil the measure`() {
+        val run = BeatPlay(*quarters, finds = listOf(100.0, 640.0, 1101.0, 1500.0, 2099.0, 2777.0, 3100.0)).play(until = 1.0)
+        assertEquals(100.0, run.tickLagMs!!, 1.0)
+    }
+
+    @Test
+    fun `a click found twice counts once`() {
+        // Two clicks, one of them found again a few ms on: still two clicks, not three.
+        assertNull(BeatPlay(*quarters, finds = listOf(100.0, 1100.0, 1103.0)).play(until = 1.0).tickLagMs)
+    }
+
+    @Test
+    fun `sounds further after the clicks than a phone is late are not the tick`() {
+        assertNull(BeatPlay(*quarters, found = 400.0).play(until = 1.0).tickLagMs)
+    }
+
+    @Test
+    fun `with the bell off nothing found is the tick`() {
+        val run = BeatPlay(*quarters, found = 100.0).play(until = 1.0) { it.copy(tickHeard = false) }
+        assertNull(run.tickLagMs)
+        assertEquals(0.0, run.anchorMs!!, 1e-6)
+    }
+
+    @Test
+    fun `the measure can be turned off, a rule like the others`() {
+        val run = BeatPlay(*quarters, found = 100.0).play(until = 1.0) { it.copy(run = it.run.with("tickLagClicks", 0.0)) }
+        assertNull(run.tickLagMs)
+        assertEquals(0.0, run.anchorMs!!, 1e-6)
+    }
+
+    // The count-in's first click sounds while the microphone opens and is never in its sound (every recorded run): a
+    // count-in of four has three clicks to measure by, one of three has two, and one sharp sound of the room can hide a
+    // click (of the 14 recorded runs with the tick on, the count-in alone measured in four). So a run starts from what an
+    // earlier run on this phone measured, and measures by every click it hears, for the next.
+    @Test
+    fun `a run takes what an earlier run measured once its count-in hears the tick there`() {
+        // Two of the count-in's clicks, found where the earlier run heard them: not a measure of their own (that takes
+        // three), but the tick is heard, and there.
+        val late = 0.1
+        val run = BeatPlay(*quarters, finds = listOf(1099.0, 2101.0))
+            .sound(60, late, 1 + late).sound(62, 1 + late, 2 + late).sound(64, 2 + late, 3 + late).play { it.copy(tickLagMs = 100.0) }
+        assertEquals(100.0, run.tickLagMs!!, 1.5)
+        assertEquals(100.0, run.anchorMs!!, 1.5)
+        assertEquals(stars, run.marks)
+    }
+
+    // Two recorded runs had the tick on and none of it in their sound (the phone's volume at nothing, or headphones): the
+    // player went by the screen, on the clocks' beat, and an earlier run's measure would have made half their stars early.
+    @Test
+    fun `what an earlier run measured is not the beat where this run's count-in does not hear the tick there`() {
+        val unheard = BeatPlay(*quarters, finds = emptyList()).sound(60, 0.0, 1.0).sound(62, 1.0, 2.0).sound(64, 2.0, 3.0)
+            .play { it.copy(tickLagMs = 100.0) }
+        assertNull(unheard.tickLagMs)
+        assertEquals(0.0, unheard.anchorMs!!, 1e-6)
+        assertEquals(stars, unheard.marks)
+        assertNull("one click there may be the room's", BeatPlay(*quarters, finds = listOf(1100.0)).play(until = 1.0) { it.copy(tickLagMs = 100.0) }.tickLagMs)
+        assertNull("two clicks elsewhere are not the tick", BeatPlay(*quarters, finds = listOf(1130.0, 2130.0)).play(until = 1.0) { it.copy(tickLagMs = 100.0) }.tickLagMs)
+    }
+
+    @Test
+    fun `the count-in's own measure outranks an earlier run's`() {
+        val run = BeatPlay(*quarters, found = 100.0).play(until = 1.0) { it.copy(tickLagMs = 60.0) }
+        assertEquals(100.0, run.tickLagMs!!, 1e-6)
+    }
+
+    @Test
+    fun `with the bell off an earlier run's measure is not the beat`() {
+        val run = BeatPlay(*quarters).play(until = 1.0) { it.copy(tickLagMs = 100.0, tickHeard = false) }
+        assertNull(run.tickLagMs)
+        assertEquals(0.0, run.anchorMs!!, 1e-6)
+    }
+
+    @Test
+    fun `a run measures by every click it hears, for the next run`() {
+        // A bar of three counts in; its first click is not in the sound, so the count-in hears two: no measure for this
+        // run. Two more are heard in the tune's first bar: four clicks alike, a measure for the next.
+        val bars = arrayOf(n(60, 4), n(62, 4), n(64, 4), n(60, 4), n(62, 4), n(64, 4))
+        val run = BeatPlay(*bars, time = TimeSignature.THREE_FOUR, finds = listOf(1100.0, 2100.0, 3100.0, 4100.0)).play()
+        assertNull("the count-in heard two clicks", run.tickLagMs)
+        assertEquals(0.0, run.anchorMs!!, 1e-6)
+        assertEquals(100.0, run.heardLagMs!!, 1e-6)
+    }
+
+    @Test
+    fun `sharp sounds all through a run are no measure for the next`() {
+        val strays = listOf(140.0, 1020.0, 1630.0, 2075.0, 2410.0, 3111.0, 3980.0, 4460.0, 5033.0, 5790.0, 6151.0)
+        assertNull(BeatPlay(*Array(8) { n(60 + it % 5, 4) }, finds = strays).sound(60, 0.0, 7.5).play().heardLagMs)
+    }
+
+    @Test
+    fun `with the measure turned off a run measures nothing for the next either`() {
+        val run = BeatPlay(*quarters, found = 100.0).play { it.copy(run = it.run.with("tickLagClicks", 0.0)) }
+        assertNull(run.heardLagMs)
+    }
+
+    // ---- Short notes: the finer frames (2026-12-02) ----
+
+    // A note is named after three frames in a row agree, and a frame reads 43 ms on its own: a sixteenth at 120 a minute,
+    // 125 ms, holds two whole ones. Of all tunes' notes under 175 ms two in three went unheard (2026-12-01). The engine
+    // reads each hop a second time, four frames to it, and a second listening runs on those beside the first: it speaks
+    // only for a note the first would mark "nothing heard".
+
+    /** Four sixteenths at 60 a minute (each 250 ms of the beat), each played for 80 ms from its time: two frames at the most. */
+    private val sixteenths = arrayOf(n(60, 1), n(62, 1), n(64, 1), n(65, 1))
+    private fun shortPlayed(play: BeatPlay) = play.sound(60, 0.0, 0.08).sound(62, 0.25, 0.33).sound(64, 0.5, 0.58).sound(65, 0.75, 0.83)
+
+    @Test
+    fun `notes too short for three frames are heard by the finer frames`() {
+        val fourStars = (0..3).associateWith { StepMark.FIRST_TRY }
+        assertEquals(fourStars, shortPlayed(BeatPlay(*sixteenths, finer = true)).play().marks)
+        // Without them, as before: none is heard.
+        assertEquals((0..3).associateWith { StepMark.NOTHING }, shortPlayed(BeatPlay(*sixteenths)).play().marks)
+    }
+
+    @Test
+    fun `the finer frames give no star to a short note nobody played, nor to a wrong one`() {
+        val run = BeatPlay(*sixteenths, finer = true).sound(60, 0.0, 0.08).sound(63, 0.25, 0.33).sound(65, 0.75, 0.83).play()
+        assertEquals(StepMark.FIRST_TRY, run.marks[0])
+        assertEquals("a wrong note there: not credited, and no other note is made of it", StepMark.NOTHING, run.marks[1])
+        assertEquals("nobody played it", StepMark.NOTHING, run.marks[2])
+        assertEquals(StepMark.FIRST_TRY, run.marks[3])
+        assertTrue(run.heardInstead.isEmpty())
+    }
+
+    @Test
+    fun `a note the first listening hears keeps its mark, whatever the finer frames make of it`() {
+        // Quarters, the second a tone off: another note by the first listening, and it stays so.
+        val run = BeatPlay(*quarters, finer = true).sound(60, 0.0, 0.9).sound(64, 1.0, 1.9).sound(64, 2.0, 2.9).play()
+        assertEquals(mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.OTHER, 2 to StepMark.FIRST_TRY), run.marks)
+        // And the same playing gets the same marks with the finer frames as without them.
+        val late = { play: BeatPlay -> play.sound(60, 0.0, 0.9).sound(62, 1.3, 1.9).sound(64, 2.0, 2.9).play().marks }
+        assertEquals(late(BeatPlay(*quarters)), late(BeatPlay(*quarters, finer = true)))
+    }
+
+    // The knock-on (Bolero, Mehki snežek): a short note between two of one pitch. The first listening never hears the
+    // short one, takes the note after it for the first going on, and marks the first too long and the other two nothing
+    // heard. The finer frames hear all three; the first is then not too long either.
+    @Test
+    fun `a short note between two of one pitch is heard, and the notes round it keep their stars`() {
+        val tune = arrayOf(n(60, 4), n(62, 1), n(60, 4))
+        // Slurred: no tongue's silence either side of the short note, the sound goes on through it.
+        val played = { play: BeatPlay ->
+            play.sound(60, 0.0, 1.0).sound(62, 1.0, 1.08, tongued = false).sound(60, 1.08, 2.2, tongued = false).play().marks
+        }
+        assertEquals(mapOf(0 to StepMark.LONG, 1 to StepMark.NOTHING, 2 to StepMark.NOTHING), played(BeatPlay(*tune)))
+        assertEquals((0..2).associateWith { StepMark.FIRST_TRY }, played(BeatPlay(*tune, finer = true)))
+    }
+
+    @Test
+    fun `a note really held too long is too long with the finer frames too`() {
+        val run = BeatPlay(*quarters, finer = true).sound(60, 0.0, 1.9).sound(64, 2.0, 2.9).play()
+        assertEquals(StepMark.LONG, run.marks[0])
+    }
+
+    @Test
+    fun `the finer listening can be turned off, a rule like the others`() {
+        val run = shortPlayed(BeatPlay(*sixteenths, finer = true)).play { it.copy(run = it.run.with("fineLock", 0.0)) }
+        assertEquals((0..3).associateWith { StepMark.NOTHING }, run.marks)
     }
 
     @Test

@@ -17,8 +17,22 @@ import kotlin.math.abs
  */
 object BeatReplay {
 
-    /** What a replay gave: its rows, its marks and where its clicks' time came from. */
-    class Replayed(val rows: List<BeatFrame>, val marks: Map<Int, StepMark>, val timing: BeatRun.Timing)
+    /**
+     * What a replay gave: its rows, its marks, where its clicks' time came from, how long after the clocks' time its beat
+     * stood ([lagMs], `BeatRun.tickLagMs`) and what its own sound said of that for the next run ([heardLagMs]).
+     */
+    class Replayed(
+        val rows: List<BeatFrame>,
+        val marks: Map<Int, StepMark>,
+        val timing: BeatRun.Timing,
+        val lagMs: Double? = null,
+        val heardLagMs: Double? = null,
+    ) {
+        /** `timing=<source> lag=<ms|none> heard=<ms|none>`. */
+        val timed: String get() = "timing=${timing.name.lowercase(Locale.ROOT)} lag=${ms(lagMs)} heard=${ms(heardLagMs)}"
+
+        private fun ms(value: Double?) = value?.let { String.format(Locale.ROOT, "%.1f", it) } ?: "none"
+    }
 
     fun replay(session: BeatSession, rules: BeatRun.Rules = session.setup.run): Replayed {
         val frames = ListenPath.framesWithClicks(session.audio.samples, session.audio.sampleRate).frames
@@ -33,7 +47,7 @@ object BeatReplay {
             }
             rows += run.onFrame(frame).row
         }
-        return Replayed(rows, run.marks, run.timing)
+        return Replayed(rows, run.marks, run.timing, run.tickLagMs, run.heardLagMs)
     }
 
     /** The replay under [rules] against the phone's rows and marks, as `replay.txt` holds it (`replay-all.sh` reads it). */
@@ -51,7 +65,7 @@ object BeatReplay {
             out.appendLine("  frame ${i + 1}: phone ${cells(session.rows[i])} replay ${replayed.rows.getOrNull(i)?.let(::cells) ?: "none"}")
         }
         out.appendLine("replay:")
-        out.appendLine("  timing=${replayed.timing.name.lowercase(Locale.ROOT)} marks=${Session.spell(replayed.marks)}")
+        out.appendLine("  ${replayed.timed} marks=${Session.spell(replayed.marks)}")
         out.appendLine("phone:")
         out.appendLine("  marks=${session.ended?.let(Session::spell) ?: "none"}")
         session.pin?.let { out.appendLine("pin:\n  marks=${Session.spell(it)}") }
@@ -64,7 +78,7 @@ object BeatReplay {
         require(name in BeatRun.Rules.NAMES) { "no beat run rule named $name" }
         return spec.substringAfter('=').split(',').joinToString("\n", postfix = "\n") { value ->
             val replayed = replay(session, session.setup.run.with(name, value.toDouble()))
-            "$name=$value timing=${replayed.timing.name.lowercase(Locale.ROOT)} marks=${Session.spell(replayed.marks)}"
+            "$name=$value ${replayed.timed} marks=${Session.spell(replayed.marks)}"
         }
     }
 

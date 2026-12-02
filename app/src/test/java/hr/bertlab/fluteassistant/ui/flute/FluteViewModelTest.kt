@@ -1834,6 +1834,8 @@ class FluteViewModelTest {
         val none = logger.events("flute.timing").single()
         assertEquals("none", none["source"])
         assertNull(none["anchorMs"])
+        assertTrue("the line says what the count-in measured of the tick, here nothing", "lagMs" in none.fields && none["lagMs"] == null)
+        assertEquals(listOf<Double?>(null), recorder.lags)
         listeningViewModel()
         val captured = System.nanoTime()
         emit(capturedAt(captured))
@@ -1844,6 +1846,55 @@ class FluteViewModelTest {
         val clock = logger.events("flute.timing").last()
         assertEquals("clock", clock["source"])
         assertEquals(PitchFrame.DEFAULT_HOP_MS + 20.0, clock["anchorMs"] as Double, 1e-9)
+    }
+
+    @Test
+    fun `Listen to me asks the microphone for the finer frames its short notes are heard by`() = runTest(dispatcher) {
+        listeningViewModel()
+        assertEquals(listOf(true), engine.finerAsked)
+    }
+
+    // How late this phone hears its own tick (2026-12-02): a run starts from what earlier runs measured, and what it
+    // hears of its own tick is kept for the next, across the app's starts.
+    @Test
+    fun `a run starts from what this phone's earlier runs measured of its tick`() = runTest(dispatcher) {
+        settings.tickLag = 69.0
+        listeningViewModel()
+        assertEquals(69.0, recorder.beatStarted.single().tickLagMs)
+        settings.tickLag = null
+        listeningViewModel()
+        assertNull(recorder.beatStarted.last().tickLagMs)
+    }
+
+    @Test
+    fun `what a run hears of its own tick is kept for the next run`() = runTest(dispatcher) {
+        val vm = listeningViewModel()
+        val began = System.nanoTime()
+        // Every frame says when it was taken, so the clocks place each click; each click is found 70 ms after that.
+        fun frameTo(ms: Double, clickAt: Double?) = silent.copy(capturedAtNanos = began + (ms * 1e6).toLong(), clickAtMs = clickAt)
+        for (n in 1..6) {
+            val clockMs = n * 500.0 // where the clocks put click n on the run's timeline
+            while (heardMs + PitchFrame.DEFAULT_HOP_MS <= clockMs) emit(frameTo(heardMs + PitchFrame.DEFAULT_HOP_MS, null))
+            player.events.tryEmit(click(n).copy(audibleAtNanos = began + (clockMs * 1e6).toLong()))
+            runCurrent()
+            val foundMs = clockMs + 70
+            while (heardMs + PitchFrame.DEFAULT_HOP_MS <= foundMs) emit(frameTo(heardMs + PitchFrame.DEFAULT_HOP_MS, null))
+            emit(frameTo(heardMs + PitchFrame.DEFAULT_HOP_MS, foundMs - heardMs))
+        }
+        assertNull("nothing is kept while the run goes on", settings.tickLag)
+        vm.stopRun()
+        runCurrent()
+        assertEquals(70.0, settings.tickLag!!, 0.5)
+    }
+
+    @Test
+    fun `a run that heard no tick keeps what was measured before`() = runTest(dispatcher) {
+        settings.tickLag = 69.0
+        val vm = listeningViewModel()
+        until(at(6.0), null)
+        vm.stopRun()
+        runCurrent()
+        assertEquals(69.0, settings.tickLag)
     }
 
     @Test

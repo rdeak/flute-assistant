@@ -63,6 +63,10 @@ class SharedPreferencesSettingsStore @Inject constructor(
 
     override fun saveListenTick(on: Boolean) = prefs.edit { putBoolean(KEY_LISTEN_TICK, on) }
 
+    override fun loadTickLag(): Double? = if (prefs.contains(KEY_TICK_LAG)) prefs.getFloat(KEY_TICK_LAG, 0f).toDouble() else null
+
+    override fun saveTickLag(ms: Double) = prefs.edit { putFloat(KEY_TICK_LAG, ms.toFloat()) }
+
     override fun loadNotesGame(): NotesGame =
         enumOrDefault(prefs.getString(KEY_NOTES_GAME, null), NotesGame.FIND)
 
@@ -114,6 +118,7 @@ class SharedPreferencesSettingsStore @Inject constructor(
         const val KEY_PRACTICE_NOTES = "practice_notes"
         const val KEY_NOTE_SOUND = "note_sound"
         const val KEY_LISTEN_TICK = "listen_tick"
+        const val KEY_TICK_LAG = "tick_lag_ms"
         const val KEY_NOTES_GAME = "notes_game"
         const val KEY_NOTE_PROGRESS = "note_progress"
         const val KEY_HOLD_FLOWN = "hold_flown"

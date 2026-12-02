@@ -76,6 +76,18 @@ class NoteOnsetTracker(
         /** These rules with the one named [name] set to [value] (rounded for a frame count); an unknown name is refused. */
         fun with(name: String, value: Double): Rules = TABLE.with(this, name, value)
 
+        /**
+         * These rules for frames [factor] times as many a second (`audio/tuner/FinerFrames`: four to a hop): every count
+         * of frames times [factor], but [lock] frames to agree for a note, and the median that names it over twice that
+         * less one, so that a note that has just locked has the majority of the window (with a longer median a quicker
+         * lock still names the note before, and credited a wrong note: the trace of 2026-12-02).
+         */
+        fun finer(factor: Int, lock: Int): Rules = copy(
+            lockFrames = lock, smoothing = 2 * lock - 1, switchFrames = switchFrames * factor, holdFrames = holdFrames * factor,
+            onsetGapFrames = onsetGapFrames * factor, recentFrames = recentFrames * factor, attackFrames = attackFrames * factor,
+            restartFrames = restartFrames * factor, floorRise = floorRise / factor,
+        )
+
         companion object {
             /** Every rule once, in declaration order: a new rule is a constructor parameter and a line here. */
             private val TABLE = RuleTable<Rules>(

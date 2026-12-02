@@ -50,4 +50,14 @@ the flute's Play, a `RUN` session of which only the first `sounding` clicks are 
 
 Log events (tag `FA.Metronome`, `FA.Playback`): Metronome: `metronome.start` (session, bpm, signature, and since
 2026-11-27 owner, METRONOME or RUN, and audible, true or false) / `stop` / `ended` / `focus_lost` / `noisy` /
-`track_open` / `track_closed` (underruns, shortWrites) / `error`; playback: `playback.error`.
+`track_open` (session, rate, block, buffer and, since 2026-12-02, capacity frames) / `track_closed` (underruns,
+shortWrites, and since then the buffer frames it ended with) / `error`; playback: `playback.error`.
+
+Since 2026-12-02 the track's buffer is not all in use (`audio/BufferTuner`, `LowLatencyStream.write`, which the loop
+writes through): three blocks at first, a block more whenever the track ran dry, up to the whole, and what one stream
+grew to the next starts with. A blocking write keeps the buffer full, so a tempo change, a start and a stop were heard
+the whole buffer late, 160 ms on the phone the app is tested on, and are heard 64 ms late with three blocks. The
+clicks' own times do not move: they are counted in frames and their `audibleAtNanos` comes from the track's timestamp;
+only the guess before the first timestamp (half the buffer in use) is shorter. On that phone, the same day: no
+underrun in 50 s of a rig's ticking nor in 47 s of the app's own (`metronome.track_closed underruns=0 shortWrites=0
+bufferFrames=3072`), and the keys' sound 93 ms sooner; `ui/flute/DESIGN.md` has the measure and the way back.

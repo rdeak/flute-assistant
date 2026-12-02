@@ -324,13 +324,28 @@ scale. Pure Kotlin, nothing allocated while it renders.
 
 `ToneStream` puts it on an output: an URGENT_AUDIO thread like the metronome's (float PCM, low latency, media
 attributes, no audio focus) reads every file before its track opens, takes what is asked of the voice from a
-lock-free queue before each block (`ToneCommand`), writes silence while nothing sounds and every block in full
+lock-free queue before each block (`ToneCommand`; the thread's own queue, made as the stream opens, since 2026-12-02:
+with one for the stream a thread that was closing could take the note sent to the stream opened after it, the tab left
+and come back to with a key pressed, and play a blip of it), writes silence while nothing sounds and every block in full
 (`writeFully` in `audio/WriteFully.kt`, which the metronome's loop uses too, retried through a route rebuild so a
 sustained tone never skips samples). `AudioTrackFluteTonePlayer` (`FluteTonePlayer`) keeps one open while the tab
 shows; `AudioTrackReferenceTonePlayer` (the tuner's note and the notes game's) has one that the first note opens and
 that closes itself when it has had nothing to play for two seconds; it reads the files when it is made, off the
 caller's thread (`ToneStream.preload`), so its first note waits only for its track. It logs `tone.track_open`, `tone.track_closed`
 and `tone.error` (`reason=load_failed` when the notes cannot be read), the other stream the same under `reference.`.
+How soon a key is heard is the part of the track's buffer in use: the thread's blocking writes keep it full, so a
+block is heard once all of it has played. Since 2026-12-02 (the review of that day, the user's "ok") a stream uses
+three blocks of it and takes a block more whenever the track ran dry, up to the whole (`audio/BufferTuner`,
+`LowLatencyStream`, the metronome's track the same; `tone.track_open`'s `bufferFrames` against its `capacityFrames`).
+It used the whole before, twice the system's minimum: 7680 frames on the phone the app is tested on, where three blocks
+are 3072. Measured on that phone the same day, with nobody to listen (a rig: the keys' own player, a press timed by the
+clock and its sound by the microphone's, `.superpowers/dsp-phone-check-2026-12-02/`): a key is heard 155 ms after it
+is asked for with three blocks (146 to 164, sixteen presses) and 249 ms with the whole buffer (240 to 261), 93 ms
+sooner. No track ran dry: the keys for 92 s, the metronome for 50 s alone and under the keys and the tuner's note, the
+microphone's engine working beside them, and in the app itself the metronome for 47 s and the flute tab's stream three
+times, every `track_closed` with `underruns=0` and `bufferFrames=3072`. A track that runs dry pops, and no ear has
+listened for one yet: `tone.track_closed` says how often it did (`underruns`) and what the buffer grew to, and
+`BufferTuner.START_BLOCKS` at 8, more than that phone's track holds, is the old delay again.
 On `close()` the thread (`ToneRenderLoop`, the loop body kept pure Kotlin so the close path is unit-tested) hushes
 what sounds and plays the track buffer out before it gives the track back, never
 touches the command queue once retired (when the child leaves the tab and comes straight back the
@@ -832,7 +847,8 @@ the search ended was reported as a period. `TuneCheck` takes a note in any octav
 was taken for the tune's B, two written repeats before it were passed over and the B's walk began with nobody
 playing. Such a dip gives no pitch since that evening (`YinPitchDetector.detect`, step 4; `YinPitchDetectorTest`):
 replayed, that run gives the two notes their full stars back, and no other mark changes in the 72 sessions recorded
-until then. A voice inside the range (twice that evening a low C at about 260 Hz between two notes, each costing a
+until then. In a noisy room it still slipped through, and since 2026-12-02 the dip is followed to its lowest point,
+past the search's end (`ui/tuner/CLAUDE.md`, the detector's step 4). A voice inside the range (twice that evening a low C at about 260 Hz between two notes, each costing a
 right note its full star) is still a pitch and still judged. The tuner does not apply the floor. Tests:
 `NoteOnsetTrackerTest` ("too faint to be the flute at the phone"), `ListenRunTest` (the advice), `ListenPathTest`
 (synthetic room sound before the child plays, with the floor and without). The synthetic tests' notes moved from
@@ -1124,8 +1140,9 @@ hushes the voice after it, so the microphone hears neither the note nor its room
 sounded on, a whole note at the knob's slowest for six seconds). A tap while a key is held sounds nothing. Tests: `TuneWriterTest`, `FluteUiStateTest`, `FluteViewModelTest`,
 `FluteScreenTest`.
 
-Log events (tag `FA.Flute`): `tone.track_open` (rate, block and
-buffer frames) / `tone.track_closed` (underruns) / `tone.error` (reason; `load_failed` since 2026-11-28, when the
+Log events (tag `FA.Flute`): `tone.track_open` (rate, block,
+buffer and, since 2026-12-02, capacity frames: the buffer is the part of the track's in use) / `tone.track_closed`
+(underruns, and since then the buffer frames it ended with) / `tone.error` (reason; `load_failed` since 2026-11-28, when the
 flute's notes cannot be read), `flute.note` (midi, heldMs,
 length, added: false at the cap, joined: joined to the note before, since 2026-11-16; replaced: it took the place of the
 step chosen on the staff, since 2026-11-24; per note ended), `flute.select` (index: the step chosen on the staff, `none`
@@ -1169,8 +1186,9 @@ sounds), and since 2026-11-27, on the beat ("Your turn on the beat" below): `flu
 player would not start the run's tick, so there is no run; at `w`; since the final review of 2026-11-27 the session is
 already open and closes empty with this line in it), `flute.timing` (source: sound, clock or none, where the clicks'
 time came from; anchorMs: where the count-in's first click is heard on the run's timeline, none when nothing measured
-it; on the first frame after the count-in, and since the final review again whenever the source changes, as when the
-clocks first give a time after the count-in), `flute.given` (index; mark:
+it; lagMs, since 2026-12-02: how long after the clocks' time the count-in heard the tick, which anchorMs then holds,
+none when it measured nothing; on the first frame after the count-in, and since the final review again whenever the
+source changes, as when the clocks first give a time after the count-in), `flute.given` (index; mark:
 what the step earned, first_try, retry, high, low, short, long, tongued, early, late, other or nothing, or long when
 its mark changed; heard: the note heard for it, for another note the one heard instead; offMs: how far its start was
 from its time's start, the detector's lag taken off (`onsetLagMs`, since the final review), none when the clicks' time
@@ -1522,6 +1540,40 @@ them (none is known; the A55's agree within 20 ms run to run). The sound is stil
 speaker, and there it can still be fooled the same way: the finds a click apart may be room sounds. And a Bluetooth
 run whose count-in clicks go unfound has no time marks at all (the review's ruling, its cost if wrong).
 
+**Where the tick is heard** (since 2026-12-02, the user's "fix the timing and short notes too"). The paragraph above
+took the A55's clocks to be right because they agreed run to run; they are steady and not right. The all-tunes check
+of 2026-12-01 found the phone's own tick in its microphone 68 to 71 ms after the clocks' time, and a flawless player
+read a median 80 ms late against a window of 125; the rig of 2026-12-02 found the same through the app's own click
+finder (69 to 71 ms), and 47 to 48 through the VOICE_RECOGNITION source, so 23 ms of it are MIC's own processing
+(`ui/tuner/CLAUDE.md`, "The microphone's source"). Which clock owes the rest is not known, and does not matter while
+the tick sounds: the child plays on the tick as it is heard, and the microphone says when that is. So the run measures
+it (`BeatRun.tickLagMs`, `lagOf`): in the count-in, the time after the clocks' at which the finds of the most clicks
+agree to within 6 ms, when those are three clicks (`tickLagClicks`); the beat is the clocks' place and that long after.
+The clocks still give the beat (`Timing.CLOCK`), run long; only the sound's place on them is measured, once, before
+the first note.
+
+A count-in alone seldom can. Its first click sounds while the microphone opens and is in no recording, so four clicks
+give three, a bar of three gives two, and one sharp sound of the room in the same hop hides a click (the finder gives
+one find a hop): of the 14 recorded runs with the tick on, the count-in measured in four. So the measure is kept
+(`SettingsStore.loadTickLag`), the phone's own: every run measures by all the clicks it hears, the count-in's and
+those between the child's notes (`heardLagMs`: 10 of the 14 runs, 67.3 to 70.8 ms), the view model saves that when the
+run ends, and the next run is told it (`Setup.tickLagMs`, `session.start`'s `tickLag`).
+
+A remembered measure is not taken blind. Two recorded runs (2026-11-27, 15:56 and 15:57) had the tick on and none of
+it in their sound, 35 and 37 stars by the clocks' beat; with the remembered 69 ms 17 of each became early. A tick that
+is on and not heard (the volume at nothing, headphones) leaves the player the screen, and the stones and the animal
+show the clocks' beat. So a run takes an earlier run's measure only once two of its own count-in's clicks are found
+there, within 6 ms (`confirmed`): of the 10 recorded runs whose count-in held the tick 9 had two (four of them bars of
+three), and of the 4 whose count-in did not, none had a find within 30 ms of it. With that the 14 runs change 3 of
+their 209 marks (a late to a star, a star to early, a nothing to another note): on these runs, mostly not on the beat
+by a beat or more, 70 ms decide little; the gain is a player who is on the tick, as `BeatPathTest`'s "on a phone whose
+clocks say the tick 70 ms early" holds through the real finder.
+
+What it does not do: with the bell off there is no tick to measure and no sound to play to, and the run is as before
+(by the clocks; how much of the 70 ms is the microphone's is the open part: at least MIC's 23). On Bluetooth the sound
+already sets the beat. A time outside -30 to 150 ms after the clocks' is no phone's lateness and not the tick (the
+room's sounds a click apart elsewhere stay strays). Logged: `flute.timing`'s `lagMs`, `session.timing`'s `lag`.
+
 **The click under the microphone.** The spike of 2026-11-27 (`.superpowers/brainstorm/2026-11-27-listen-on-the-beat/`:
 the app's own click mixed into 97 recorded sessions at a quarter to sixteen times the flute's level, heard under the old
 rules) found it never read as a note; with a click on each note's start, which is what playing on the beat means, up
@@ -1576,6 +1628,60 @@ window). `BeatPlay`'s ideal frames have no lag, so `BeatRunTest` runs at `onsetL
 real detector at 80, 132 and 160 a minute, with no tick, at 1x and at 4x ("on the tick the detector's own lag is not
 the child's": every offset within a frame, the mean within half), and that 100 ms behind at 132 earns stars and 200 ms
 behind ➡️. It moves only from a measure, or a sweep of `onsetLagMs` over beat sessions (the `sessions` skill).
+
+**Short notes: the finer frames** (since 2026-12-02, the user's "fix the timing and short notes too"; the measures are
+the all-tunes check's, `.superpowers/listen-check-2026-12-01/findings-2026-12-02.md`). The tracker names a note after
+three frames in a row agree, and a frame reads 43 ms of sound on its own, its first and last shared with the notes
+either side: a sixteenth at 120 a minute, 125 ms, holds two whole frames. Of all tunes' notes under 175 ms two in three
+went unheard (0.8% of those with three whole frames), and a short note between two of one pitch took its neighbours
+with it: the tracker never heard it, kept the first note sounding through it, and the second was "nothing heard" and
+the first too long (Bolero, Mehki snežek).
+
+Listening finer to everything was measured and turned down. A 21 ms stretch read every 10.7 ms with five to agree
+(64 ms of agreeing sound, the median over nine so a note just locked has the majority: with the old median a quicker
+lock named the note before and credited wrong notes) leaves 0.8% of the short notes unheard, wrong notes as before.
+But on the 121 older recorded sessions, a real flute, it finds no more of the tune's notes and twice the stray ones
+(129 to 266), most a semitone above the note they run into: a flute's attack begins sharp and settles, and the rig's
+player has no attacks. So today's listening stays for everything it hears, and the finer one only speaks where it has
+nothing. The engine reads each hop a second time when asked (`TunerEngine.pitchFrames(finer = true)`, Listen to me
+alone; `audio/tuner/FinerFrames`: four frames a hop, each over 43 ms of which the detector reads the newest 21;
+`PitchFrame.finer`), and `BeatRun` holds a second run of itself over the same tune on those frames, its tracker's
+counts of frames times four, five to agree (`NoteOnsetTracker.Rules.finer`, `BeatRun.Rules.fineLock`), on the first
+run's beat (it is told no click). The first run asks it in two places: `decide`, where a note with no heard note, no
+held repeat and no other note in its time takes the finer run's mark and record when that is a note of the tune; and
+`endedByFiner`, where a note is not too long when the finer run heard it end and the note after it begin. Nothing else
+of the finer run is used, so no "another note" comes from it and no note the first listening hears changes.
+
+Measured the same day, the code before and after. All 125 tunes, a flawless player in the app's voice with the tick:
+6,015 of 6,112 notes recognised before and 6,111 after, 5,938 full stars and 6,041, no tune losing a note or a star;
+every fifth note a semitone or a tone off, 4,840 wrong notes: 99.1% not credited before and after (4,798, 4,797). The
+42 recorded beat runs, 492 marks: 4 change, each from nothing heard (two stars, a late, a too short). `BeatRunTest`
+holds the rule on made frames (`BeatPlay(finer = true)`), `SixteenthsHearingTest`'s table shows changing sixteenths
+heard in full up to 130 a minute, tongued or slurred (to 100 tongued before), and what is still lost: a sixteenth of
+45 ms of sound (200 a minute, tongued) and some of one note repeated at 130 (five or six of eight heard). It costs the microphone's thread about
+twice the engine's own frames again (a laptop: 6.2 ms of work a second of sound, and 11.5 more; the tested phone: 17
+to 23, and 33 to 45 more, five to seven hundredths of one core in all). Judge a change to it on both checks; either alone misleads.
+
+**Both on the phone** (2026-12-02, the user's "go, run the phone check"; a rig, with nobody to play:
+`.superpowers/dsp-phone-check-2026-12-02/`, `phone-judged-summary.txt`). Twelve tunes, 775 notes, a flawless player on
+the tick in the app's voice with the tick mixed in, rendered on the laptop, played through the phone's speaker by the
+app's own output stream and taken by the app's engine as Listen to me has it; each tick told with the clocks' time as
+the app tells it; the recordings judged on the laptop by the run as it was that morning and as it is.
+
+| | notes heard | full stars | late | a note's start after the beat (median) | within 60 ms |
+|---|---|---|---|---|---|
+| before | 656 | 574 | 38 | 81.5 ms | 12 in 100 |
+| both, the count-in's own measure | 764 | 695 | 27 | 17.0 ms | 78 in 100 |
+| both, with a measure kept from an earlier run | 764 | 695 | 27 | 12.8 ms | 92 in 100 |
+
+By length: under 175 ms, 26 of 115 heard before and 105 after; 175 to 299 ms, 192 and 215 of 216; longer, 438 and all
+444 (Bolero 39 to 98 of 100, La Mourisque 77 to 100 of 102, Spring 47 to 66 of 71). The tick was found 67.7 to 72.3
+ms after the clocks' time by ten of the twelve count-ins (the rig's microphone was open before the first click, so its
+count-ins had every click; the app's have one fewer) and by all twelve with a measure kept. The late marks that stay
+are E4's and F4's, 24 of the 27: those two notes are named late through the phone's speaker whatever the beat (their
+starts a median 28 ms after it now, 101 before, the slow ones well over 100), which is the open point of 2026-12-01
+and not the clocks'; the other notes' lates went from 12 to 3. The output never ran dry in the seven and a half
+minutes (`underruns=0`, the buffer at three blocks throughout).
 
 **Which note was heard** (the spec's "What a note earns"). The timetable gives each note and rest its time, a slot
 (`Timed`, in clicks from the first click of the tune's first bar; a tie, and notes heard as one, `HeardAsOne`, are one

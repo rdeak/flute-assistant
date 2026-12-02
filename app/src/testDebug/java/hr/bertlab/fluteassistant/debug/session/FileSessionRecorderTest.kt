@@ -108,7 +108,7 @@ class FileSessionRecorderTest {
         r.end(emptyMap())
         val lines = lines(sessions().single())
         val start = lines[0]
-        assertTrue(start, start.startsWith("session.start at=") && start.endsWith(" app=1.0.2 code=1 device=\"Google Pixel 7\" sdk=34 floor=0.2345 run=beat tick=true"))
+        assertTrue(start, start.startsWith("session.start at=") && start.endsWith(" app=1.0.2 code=1 device=\"Google Pixel 7\" sdk=34 floor=0.2345 run=beat tick=true tickLag=none"))
         // ISO 8601 with the phone's offset; at +00:00 (a CI runner, a phone in Lisbon) SimpleDateFormat writes Z.
         assertTrue(start, Regex("""session\.start at=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2}) .*""").matches(start))
         val rules = lines[1].removePrefix("session.rules ").split(' ').associate { it.substringBefore('=') to it.substringAfter('=') }
@@ -419,11 +419,11 @@ class FileSessionRecorderTest {
         val r = recorder()
         r.start(beatSetup)
         r.click(0, null)
-        r.timing(BeatRun.Timing.NONE)
+        r.timing(BeatRun.Timing.NONE, null)
         r.end(emptyMap())
         val log = lines(sessions().single())
         assertTrue(log.contains("session.click click=0 clock=none frame=0"))
-        assertTrue(log.contains("session.timing source=none"))
+        assertTrue(log.contains("session.timing source=none lag=none"))
     }
 
     @Test

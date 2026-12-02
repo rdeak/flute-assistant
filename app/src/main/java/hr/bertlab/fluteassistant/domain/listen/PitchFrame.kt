@@ -19,6 +19,9 @@ package hr.bertlab.fluteassistant.domain.listen
  * frame's window shows; null for none. Listen to me's count-in times the clicks by it.
  * @property capturedAtNanos `System.nanoTime`'s clock at the hop's last sample (since 2026-11-27); null when the
  * recorder cannot say.
+ * @property finer the same hop read a second time, four frames to it, each over a shorter window (since 2026-12-02,
+ * `audio/tuner/FinerFrames`), their hops adding up to [hopMs]; null when the engine was not asked for them. Listen to
+ * me hears a short note by them (`BeatRun`).
  */
 data class PitchFrame(
     val frequency: Double?,
@@ -28,6 +31,7 @@ data class PitchFrame(
     val hopMs: Double = DEFAULT_HOP_MS,
     val clickAtMs: Double? = null,
     val capturedAtNanos: Long? = null,
+    val finer: List<PitchFrame>? = null,
 ) {
     companion object {
         /** Samples the engine reads, and advances its window by, per frame (`AudioRecordTunerEngine.HOP_SIZE`). */

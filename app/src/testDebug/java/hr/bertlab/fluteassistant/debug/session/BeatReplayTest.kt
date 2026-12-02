@@ -40,7 +40,7 @@ class BeatReplayTest {
      * the flute's level: recorded through the recorder as the app records a run (the engine's samples hop by hop, each
      * click told before its frame with the clocks' time, the timing once the count-in is over).
      */
-    private fun record(latencyMs: Double = 120.0) {
+    private fun record(latencyMs: Double = 120.0, tickLagMs: Double? = null) {
         val timetable = Timetable.of(tune, pulse)
         val notes = tune.mapIndexed { i, item ->
             FluteSound.Played(item.midi, (timetable.msAt(i.toDouble()) + latencyMs).toInt(), (0.85 * pulse.clickMs).toInt())
@@ -48,7 +48,7 @@ class BeatReplayTest {
         val flute = FluteSound.render(FluteSound.timed(notes, (timetable.msAt(8.0) + latencyMs).toInt()))
         val level = flute.map { abs(it) }.sorted()[(flute.size * 0.99).toInt()]
         val samples = FluteSound.withTicks(flute, pulse, latencyMs, level)
-        val setup = BeatRun.Setup(tune, timetable)
+        val setup = BeatRun.Setup(tune, timetable, tickLagMs = tickLagMs)
         val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
         recorder.start(setup)
         recorder.opened(rate, "MIC")
@@ -70,6 +70,27 @@ class BeatReplayTest {
         val report = BeatReplay.report(BeatSession.load(dir))
         assertTrue(report, report.lines().any { it.startsWith("diff: none") })
         assertTrue(report, report.contains("marks=0:FIRST_TRY,1:FIRST_TRY,2:FIRST_TRY,3:FIRST_TRY"))
+    }
+
+    // What an earlier run measured of the tick's lateness is part of what a run ran under (2026-12-02): a session writes
+    // it down and a replay starts from it, as the phone did.
+    @Test
+    fun `a session says what its run was told of the tick's lateness, and a replay starts from it`() {
+        record(tickLagMs = 69.3)
+        val dir = sessions().single()
+        val start = File(dir, FileSessionRecorder.LOG).readLines().first { it.startsWith("session.start") }
+        assertTrue(start, start.endsWith(" tickLag=69.30"))
+        assertEquals(69.3, BeatSession.load(dir).setup.tickLagMs!!, 0.01)
+        val report = BeatReplay.report(BeatSession.load(dir))
+        assertTrue(report, report.lines().any { it.startsWith("diff: none") })
+    }
+
+    @Test
+    fun `a session whose run was told nothing of it says none`() {
+        record()
+        val dir = sessions().single()
+        assertTrue(File(dir, FileSessionRecorder.LOG).readLines().first { it.startsWith("session.start") }.endsWith(" tickLag=none"))
+        assertEquals(null, BeatSession.load(dir).setup.tickLagMs)
     }
 
     /**

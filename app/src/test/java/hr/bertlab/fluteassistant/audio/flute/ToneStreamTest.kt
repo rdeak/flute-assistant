@@ -10,6 +10,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.Queue
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Semaphore
@@ -55,6 +57,7 @@ class ToneStreamTest {
         override val sampleRate = RATE
         override val blockFrames = BLOCK
         override val bufferFrames = 4 * BLOCK
+        override val capacityFrames = 4 * BLOCK
         override val underruns = 0
         val closed = CountDownLatch(1)
 
@@ -102,8 +105,10 @@ class ToneStreamTest {
         initialised: Boolean = true,
         samples: FluteSamples = appFluteSamples,
         steadyNotes: Boolean = false,
+        newQueue: () -> Queue<ToneCommand> = { ConcurrentLinkedQueue() },
     ): ToneStream = ToneStream(
         logger, samples, "TEST", event = "reference", threadName = "ToneStreamTest", idleCloseMs = idleCloseMs, steadyNotes = steadyNotes,
+        newQueue = newQueue,
     ) {
         if (failures > 0) {
             failures--
@@ -309,6 +314,45 @@ class ToneStreamTest {
         await("the stream that could not read its notes is closed") { !tuner.isOpen }
         assertEquals("load_failed", logger.events("reference.error").single()["reason"])
         assertEquals(1, outputs.size)
+    }
+
+    /**
+     * A queue whose first reader stops as it reaches for it, until [resume]: where a render thread stands between seeing
+     * that it still runs and taking what is queued.
+     */
+    private class HeldQueue : ConcurrentLinkedQueue<ToneCommand>() {
+        val reached = CountDownLatch(1)
+        val resume = CountDownLatch(1)
+
+        override fun poll(): ToneCommand? {
+            if (reached.count > 0) {
+                reached.countDown()
+                resume.await(WAIT_S, TimeUnit.SECONDS)
+            }
+            return super.poll()
+        }
+    }
+
+    // The child leaves the flute's tab and comes straight back with a key pressed. The thread that is closing had seen,
+    // a moment before, that it still ran, and was reaching for its queue: with one queue for the stream it took the new
+    // note there, played it on the output it was closing and hushed it, and the new thread never saw it (the review of
+    // 2026-12-02: a blip instead of the held note). Each thread has its own queue now, made as it opens.
+    @Test
+    fun `a note sent to a stream opened again is not taken by the thread that is closing`() {
+        val held = HeldQueue()
+        val queues = ArrayDeque<Queue<ToneCommand>>(listOf(held))
+        val stream = stream(idleCloseMs = null, newQueue = { queues.removeFirstOrNull() ?: ConcurrentLinkedQueue() })
+        stream.open()
+        assertTrue("the first thread reaches for its queue", held.reached.await(WAIT_S, TimeUnit.SECONDS))
+
+        stream.close()
+        stream.open()
+        stream.send(ToneCommand.On(440.0, 0.5f))
+        held.resume.countDown()
+        gate.open()
+
+        assertEquals("the note never sounds on the output that was closing", 0L, closedOutput(0).loud)
+        await("the note sounds on the stream it was sent to") { outputs.size == 2 && outputs[1].loud > RATE / 10 }
     }
 
     private companion object {

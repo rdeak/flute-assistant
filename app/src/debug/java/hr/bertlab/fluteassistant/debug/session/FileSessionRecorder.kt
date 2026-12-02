@@ -83,7 +83,8 @@ class FileSessionRecorder(
     private var session: Session? = null
 
     /**
-     * A beat run (since 2026-11-27): the start line says `run=beat` and whether the tick sounds (`tick`), the rules are the
+     * A beat run (since 2026-11-27): the start line says `run=beat`, whether the tick sounds (`tick`) and, since 2026-12-02,
+     * what the run was told of how late the phone hears its tick (`tickLag`, in ms, none for nothing), the rules are the
      * tracker's and [BeatRun.Rules], the pulse line gives the count-in's clicks (`countIn`), and the frame table is
      * [BEAT_HEADER]'s.
      */
@@ -92,6 +93,7 @@ class FileSessionRecorder(
         note(
             s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
             "sdk" to facts.sdk, "floor" to setup.floor?.let { level(it) }, "run" to "beat", "tick" to setup.tickHeard,
+            "tickLag" to setup.tickLagMs,
         )
         note(s, "session.rules", *(setup.rules.fields() + setup.run.fields()).toTypedArray())
         val pulse = setup.timetable.pulse
@@ -114,9 +116,9 @@ class FileSessionRecorder(
     }
 
     /** Where the beat run's clicks were timed from, once the count-in was over. */
-    override fun timing(timing: BeatRun.Timing) = guarded {
+    override fun timing(timing: BeatRun.Timing, lagMs: Double?) = guarded {
         val s = session ?: return@guarded
-        note(s, "session.timing", "source" to timing.name.lowercase(Locale.ROOT))
+        note(s, "session.timing", "source" to timing.name.lowercase(Locale.ROOT), "lag" to lagMs)
     }
 
     override fun frame(frame: BeatFrame) = guarded {

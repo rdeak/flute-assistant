@@ -32,14 +32,18 @@ import kotlin.math.roundToInt
  * time ([Setup.timetable]). Fed two things: the microphone's frames ([onFrame]) and the metronome's clicks ([onClick]).
  *
  * The run's time is the sum of its frames' hops, so the app, a test and a replay of a session hear a run alike. When a
- * click is heard on that timeline is measured, not assumed ([timing]); with no measure the count-in's first click is
+ * click is heard on that timeline is measured, not assumed ([timing], and with the clocks [tickLagMs]); with no measure the count-in's first click is
  * taken to be heard at the run's start, and no note is marked early or late. Plain Kotlin, no clock.
  */
-class BeatRun(val setup: Setup) {
+class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
+
+    constructor(setup: Setup) : this(setup, listensFiner = true)
 
     /**
      * Everything a run runs under; the view model gives the same value to the run and to the recorder. [tickHeard]: the
-     * run's tick sounds (the bell on), so a click found in the count-in's sound may be the tick's; off, none is.
+     * run's tick sounds (the bell on), so a click found in the run's sound may be the tick's; off, none is. [tickLagMs]:
+     * how long after the clocks' time this phone's microphone hears the tick, as an earlier run measured it
+     * ([BeatRun.heardLagMs]); null when none has. It is the run's only once its own count-in hears the tick there.
      */
     data class Setup(
         val tune: List<LineItem>,
@@ -48,6 +52,7 @@ class BeatRun(val setup: Setup) {
         val floor: Float? = null,
         val run: Rules = Rules(),
         val tickHeard: Boolean = true,
+        val tickLagMs: Double? = null,
     )
 
     /**
@@ -73,12 +78,17 @@ class BeatRun(val setup: Setup) {
         val neighbourBeats: Double = NEIGHBOUR_BEATS,
         val repeatHeldBeats: Double = REPEAT_HELD_BEATS,
         val onsetLagMs: Double = ONSET_LAG_MS,
+        val tickLagClicks: Int = TICK_LAG_CLICKS,
+        val fineLock: Int = FINE_LOCK,
     ) {
         /** Name and value of every rule, in the order a session's `session.rules` line has them after the tracker's. */
         fun fields(): List<Pair<String, String>> = TABLE.fields(this)
 
         /** These rules with the one named [name] set to [value] (rounded for a count); an unknown name is refused. */
         fun with(name: String, value: Double): Rules = TABLE.with(this, name, value)
+
+        /** These rules for the finer listening, its frames [factor] times as many a second: the counts of frames times [factor], and no finer listening of its own. */
+        fun finer(factor: Int): Rules = copy(tuneFrames = tuneFrames * factor, finishFrames = finishFrames * factor, fineLock = 0)
 
         companion object {
             private val TABLE = RuleTable<Rules>(
@@ -100,6 +110,8 @@ class BeatRun(val setup: Setup) {
                 numberRule("neighbourBeats", { it.neighbourBeats }) { r, v -> r.copy(neighbourBeats = v) },
                 numberRule("repeatHeldBeats", { it.repeatHeldBeats }) { r, v -> r.copy(repeatHeldBeats = v) },
                 numberRule("onsetLagMs", { it.onsetLagMs }) { r, v -> r.copy(onsetLagMs = v) },
+                countRule("tickLagClicks", { it.tickLagClicks }) { r, v -> r.copy(tickLagClicks = v) },
+                countRule("fineLock", { it.fineLock }) { r, v -> r.copy(fineLock = v) },
             )
 
             /** The names [with] knows. */
@@ -140,6 +152,22 @@ class BeatRun(val setup: Setup) {
     private val tracker = NoteOnsetTracker(setup.rules, setup.floor)
     private val hearingTracker = HearingTracker()
 
+    /**
+     * The finer listening beside this one (since 2026-12-02): a run of its own over the same tune on the frames' finer
+     * frames ([PitchFrame.finer], four to a hop), [Rules.fineLock] of them to agree for a note (64 ms of agreeing sound,
+     * where three of this run's frames are 128). It speaks only where this run has nothing ([decide], [endedByFiner]);
+     * null for the finer run itself and with the rule at 0. A note is named after three frames in a row agree and a frame
+     * reads 43 ms on its own, so a note under 175 ms seldom is: two in three of all tunes' went unheard, and with these
+     * one in a hundred. Listening finer to everything was measured too and turned down: on a real flute it hears a
+     * note's attack, a semitone sharp before it settles, as a note of its own (twice the stray notes on the recorded
+     * runs). So today's listening stays for all it hears.
+     */
+    private val finer: BeatRun? = if (listensFiner && setup.run.fineLock > 0) {
+        BeatRun(setup.copy(rules = setup.rules.finer(FINER_FRAMES, setup.run.fineLock), run = setup.run.finer(FINER_FRAMES)), listensFiner = false)
+    } else {
+        null
+    }
+
     /** The note slots, in order: the notes a heard note can be; [noteOf], each by its index in the tune. */
     private val notes: List<Timed> = timetable.slots.filter { it.item is Sounding }
     private val noteOf: Map<Int, Timed> = notes.associateBy { it.index }
@@ -154,13 +182,36 @@ class BeatRun(val setup: Setup) {
     var nowMs = 0.0
         private set
 
-    /** Where on the run's clock the count-in's first click is heard, by [timing]; null until a click is measured (`flute.timing`). */
+    /**
+     * Where on the run's clock the count-in's first click is heard, by [timing] (with the clocks: where they put it and
+     * [tickLagMs] after); null until a click is measured (`flute.timing`).
+     */
     var anchorMs: Double? = null
         private set
 
     /** Where the clicks' time comes from. */
     var timing = Timing.NONE
         private set
+
+    /**
+     * How long after the clocks' time the microphone hears the tick, in ms, by this run's count-in: measured there from
+     * [Rules.tickLagClicks] clicks ([lagOf]), or what an earlier run measured on this phone ([Setup.tickLagMs]) once
+     * [TICK_LAG_CONFIRM_CLICKS] of the count-in's clicks are found there ([confirmed]). Null with neither, and always
+     * with the bell off or the measure turned off: the beat is then where the clocks put it. A tick that is on and not
+     * in the sound (the phone's volume at nothing, headphones) moves nothing: the player goes by the screen then, which
+     * shows the clocks' beat (two such recorded runs, all stars, would have had half of them early).
+     */
+    var tickLagMs: Double? = null
+        private set
+
+    /**
+     * What this run's own sound says of it, by every click found from its start to now, the count-in's and those between
+     * the child's notes: for the next run on this phone ([Setup.tickLagMs]). Null when too few clicks were heard alike,
+     * and with no clocks. The count-in's first click sounds while the microphone opens and is never in the sound, so a
+     * count-in of four has three clicks to measure by and one of three has two, and a sharp sound of the room can hide
+     * one: of the 14 recorded runs with the tick on, the count-in alone measured in four.
+     */
+    val heardLagMs: Double? get() = clockAnchorMs?.let { lagOf(it, everyFind) }
 
     /** The end of the last frame the tracker showed a note on; null before the first. */
     private var lastShownMs: Double? = null
@@ -169,6 +220,9 @@ class BeatRun(val setup: Setup) {
     private var framesFinishing = 0
 
     private val given = mutableMapOf<Int, StepMark>()
+
+    /** The newest record of each step's mark, as its [Step] gave it: what the run this one listens finer for takes over ([decide]). */
+    private val records = mutableMapOf<Int, Given>()
 
     /** What each step earned so far, by its index in the tune. */
     val marks: Map<Int, StepMark> get() = given
@@ -241,6 +295,9 @@ class BeatRun(val setup: Setup) {
     /** The clicks found in the count-in's sound, on the run's clock. */
     private val found = mutableListOf<Double>()
 
+    /** Every click found in the run's sound with the tick heard, the count-in's and after it: what [heardLagMs] measures by. */
+    private val everyFind = mutableListOf<Double>()
+
     /** Where a note first heard on this frame began, for its [Step]; null when none did. */
     private var began: Double? = null
 
@@ -295,7 +352,10 @@ class BeatRun(val setup: Setup) {
      */
     private fun settle() {
         clockAnchorMs?.let { clock ->
-            anchorMs = clock
+            // Measured while the count-in lasts and kept from then on: the clocks go on saying where the clicks are, and
+            // the tick is heard that long after.
+            if (listening.countIn) tickLagMs = lagOf(clock, found) ?: confirmed(clock) ?: tickLagMs
+            anchorMs = clock + (tickLagMs ?: 0.0)
             timing = Timing.CLOCK
             return
         }
@@ -307,6 +367,46 @@ class BeatRun(val setup: Setup) {
         anchorMs = anchorOf(sound)
         timing = Timing.SOUND
     }
+
+    /**
+     * How long after the clocks' time the microphone hears the tick, by the clicks found in the sound ([finds], on the
+     * run's clock), the clocks putting click 0 at [clock]: the time after its click that the finds of the most clicks
+     * share, to within [TICK_LAG_SPREAD_MS], when those are at least [Rules.tickLagClicks] clicks; null with no such
+     * agreement. A phone's clocks say when a click leaves and when a sample came, each to a
+     * constant of its own, and the two do not cancel: on the phone the app is tested on the tick is found 68 to 71 ms
+     * after the clocks' time, run after run, a click to a millisecond (2026-12-01 and 2026-12-02; 23 ms of it are the
+     * microphone's own processing), so a child playing on the tick was read that late. The tick itself says how late,
+     * on any phone. Only a time a phone can be late by counts ([TICK_LAG_MIN_MS] to [TICK_LAG_MAX_MS]): the room's
+     * sounds a click apart elsewhere are not the tick ([settle]). A click found twice is one click.
+     */
+    private fun lagOf(clock: Double, finds: List<Double>): Double? {
+        val need = run.tickLagClicks
+        if (need <= 0) return null
+        val heard = afterClicks(clock, finds)
+        val alike = heard.map { (_, lag) -> heard.filter { it.second >= lag && it.second <= lag + TICK_LAG_SPREAD_MS }.distinctBy { it.first } }
+            .maxByOrNull { it.size } ?: return null
+        return if (alike.size >= need) median(alike.map { it.second }) else null
+    }
+
+    /**
+     * What an earlier run measured ([Setup.tickLagMs]), as this run's count-in hears it: where [TICK_LAG_CONFIRM_CLICKS]
+     * of its clicks are found within [TICK_LAG_SPREAD_MS] of that time after the clocks'; null when they are not, or no
+     * run measured. The count-in's first click is never in the sound and a sharp sound can hide another, so a count-in
+     * seldom has the three clicks a measure of its own takes (a bar of three never), but two there say the tick is heard,
+     * and there: of the 10 recorded runs whose count-in held the tick, 9 had two (4 of them a bar of three), and of the 4
+     * whose count-in did not, none had a find within 30 ms of it.
+     */
+    private fun confirmed(clock: Double): Double? {
+        val before = setup.tickLagMs?.takeIf { run.tickLagClicks > 0 } ?: return null
+        val there = afterClicks(clock, found).filter { abs(it.second - before) <= TICK_LAG_SPREAD_MS }.distinctBy { it.first }
+        return if (there.size >= TICK_LAG_CONFIRM_CLICKS) median(there.map { it.second }) else null
+    }
+
+    /** Each of [finds] with its click by the clocks (click 0 at [clock]) and how long after that click it is, where a phone can be that late. */
+    private fun afterClicks(clock: Double, finds: List<Double>): List<Pair<Int, Double>> = finds.map { at ->
+        val click = floor((at - clock - TICK_LAG_MIN_MS) / pulse.clickMs).toInt()
+        click to at - clock - click * pulse.clickMs
+    }.filter { it.second <= TICK_LAG_MAX_MS }
 
     /**
      * Where click 0 is heard, by the clicks found in [group]: each numbered by the click told last before it (a click is
@@ -327,8 +427,17 @@ class BeatRun(val setup: Setup) {
         val fromMs = nowMs
         nowMs += frame.hopMs
         hopMs = frame.hopMs
-        // A click is looked for only where one sounds: with the bell off nothing found in the sound is the tick.
-        if (listening.countIn && setup.tickHeard) frame.clickAtMs?.let { heardClick(fromMs + it) }
+        // A click is looked for only where one sounds: with the bell off nothing found in the sound is the tick. The
+        // count-in's set the beat; all of them say how late this phone hears its tick, for the next run.
+        if (setup.tickHeard) frame.clickAtMs?.let {
+            everyFind += fromMs + it
+            if (listening.countIn) heardClick(fromMs + it)
+        }
+        // The finer listening hears the hop first, on this run's beat: what it made of a note is known when this run decides.
+        finer?.let { fine ->
+            fine.follow(anchorMs, timing)
+            frame.finer?.forEach(fine::onFrame)
+        }
         // Every frame is the child's as it came, a click in it too: the tracker is not fooled by the tick (the final review of
         // 2026-11-27 and its measures: frames under a click copied or skipped lost more note starts than they saved, and hid
         // a tongued repeat's stop).
@@ -368,7 +477,8 @@ class BeatRun(val setup: Setup) {
         if (silent) isOver = true
         // The run's end decides every note whose time has begun; ended by itself after its last note, it may have a line.
         if (isOver && !wasOver) {
-            notes.filter { it.start <= clicks + EPSILON && it.index !in given }.forEach { decide(it, changes) }
+            finer?.decideBegun(clicks, mutableListOf())
+            decideBegun(clicks, changes)
             if (!silent) often()?.let { listening = listening.withoutLine().copy(often = it) }
         }
         place(clicks)
@@ -380,6 +490,17 @@ class BeatRun(val setup: Setup) {
             advice = listening.advice, hearing = listening.hearing, given = changes.map { MarkChange(it.index, it.mark) },
         )
         return Step(row, listening, changes, done = isOver && !wasOver, silent = silent, hearingMean = hearingMean, began = began)
+    }
+
+    /** Every note whose time has begun by [clicks] and has no mark yet gets one now: the run's end. */
+    private fun decideBegun(clicks: Double, changes: MutableList<Given>) {
+        notes.filter { it.start <= clicks + EPSILON && it.index !in given }.forEach { decide(it, changes) }
+    }
+
+    /** The beat of the run this one listens finer for: this run is told no click and finds none. */
+    private fun follow(anchor: Double?, source: Timing) {
+        anchorMs = anchor
+        timing = source
     }
 
     /**
@@ -444,13 +565,26 @@ class BeatRun(val setup: Setup) {
         val index = heard.written ?: return
         if (heard.long) return
         val note = noteOf.getValue(index)
-        if (!isTooLong(note, heard)) return
+        if (!isTooLong(note, heard) || endedByFiner(note)) return
         heard.long = true
         if (index !in given) return decide(note, changes)
         if (given[index] == StepMark.LONG) return
         given[index] = StepMark.LONG
-        changes += given(note, heard, StepMark.LONG)
+        changes += given(note, heard, StepMark.LONG).also { records[index] = it }
         speak(index, StepMark.LONG, heard)
+    }
+
+    /**
+     * Whether the finer listening heard [note] end and the note after it begin: it is then not too long, though this
+     * run hears it go on. That is the short note between two of one pitch (X, a sixteenth, X): this run never hears the
+     * short one and takes the second X for the first going on, the first marked too long (Bolero, Mehki snežek).
+     */
+    private fun endedByFiner(note: Timed): Boolean {
+        val fine = finer ?: return false
+        val mark = fine.given[note.index] ?: return false
+        if (mark == StepMark.LONG || mark == StepMark.NOTHING || mark == StepMark.OTHER) return false
+        val next = beside(note, 1)?.takeIf { it.item is Sounding } ?: return false
+        return next.index in fine.taken
     }
 
     /** Whether [heard] has sounded too long for [note] (see [tooLong]). */
@@ -605,19 +739,27 @@ class BeatRun(val setup: Setup) {
     /**
      * [note] gets its mark: with a heard note, how it was timed (a correction is the faint star and never early or late);
      * with none, the faint star for a repeat held on ([heldRepeat]), else another note when one began in its time, else
-     * nothing.
+     * what the finer listening heard for it ([finer]: its mark and its record, when that is a note of the tune and not
+     * another note nor nothing), else nothing.
      */
     private fun decide(note: Timed, changes: MutableList<Given>) {
         val index = note.index
         val heard = taken[index]
+        var byFiner: Given? = null
         val mark = when {
             heard != null -> heardMark(note, heard)
             heldRepeat(note) -> StepMark.RETRY
             index in others -> StepMark.OTHER
-            else -> StepMark.NOTHING
+            else -> finer?.records?.get(index)?.takeIf { it.mark != StepMark.NOTHING && it.mark != StepMark.OTHER }
+                ?.also { byFiner = it }?.mark ?: StepMark.NOTHING
         }
         given[index] = mark
-        changes += if (heard != null) given(note, heard, mark) else Given(index, mark, heldFor[index]?.midi ?: others[index], null, null, null)
+        val record = when {
+            heard != null -> given(note, heard, mark)
+            else -> byFiner ?: Given(index, mark, heldFor[index]?.midi ?: others[index], null, null, null)
+        }
+        changes += record
+        records[index] = record
         speak(index, mark, heard)
     }
 
@@ -629,7 +771,7 @@ class BeatRun(val setup: Setup) {
         val corrects = note.index in corrected
         return when {
             isTooShort(note, heard) -> StepMark.SHORT
-            heard.long || isTooLong(note, heard) -> StepMark.LONG
+            (heard.long || isTooLong(note, heard)) && !endedByFiner(note) -> StepMark.LONG
             else -> timeMark(offMs(note, heard).takeUnless { corrects })
                 ?: StepMark.TONGUED.takeIf { isTongued(note, heard, corrects) }
                 ?: pitchMark(heard)
@@ -840,6 +982,30 @@ class BeatRun(val setup: Setup) {
 
         /** How many of the clocks' newest measures of the beat [clockAnchorMs] is the median of. */
         private const val CLOCK_MEASURES = 8
+
+        /**
+         * Finer frames that must agree for the finer listening to name a note ([finer]); 0 listens to none. Five are 64 ms
+         * of agreeing sound. Measured on all 125 tunes on 2026-12-02 (a flawless player, then every fifth note wrong): with
+         * five, 0.8% of the notes under 175 ms unheard (66.6% without), with six 2.7%, with eight 11.1%; wrong notes not
+         * credited 99.1% with each.
+         */
+        const val FINE_LOCK = 5
+
+        /** Finer frames to a hop, as the engine reads them (`audio/tuner/FinerFrames`). */
+        private const val FINER_FRAMES = 4
+
+        /** Clicks of the count-in that must be heard the same time after the clocks' for that time to be the tick's ([lagOf]); 0 measures nothing. */
+        const val TICK_LAG_CLICKS = 3
+
+        /** How far apart, in ms, the clicks' times after the clocks' may lie and be one time: the tested phone's lie within 4, a click found to 1.5. */
+        private const val TICK_LAG_SPREAD_MS = 6.0
+
+        /** Clicks of the count-in found where an earlier run heard the tick, for that to be this run's beat ([confirmed]). */
+        private const val TICK_LAG_CONFIRM_CLICKS = 2
+
+        /** The times after the clocks' a phone's tick can be heard at, in ms: from a little before (clocks that say late) to twice the tested phone's 70. */
+        private const val TICK_LAG_MIN_MS = -30.0
+        private const val TICK_LAG_MAX_MS = 150.0
     }
 }
 

@@ -140,6 +140,29 @@ change that part). The songbook is in `SONGBOOK.md`.
 - Every heard start is placed `onsetLagMs` (25 ms) earlier: the detector's own lag, measured, which is not the child's
   (`DESIGN.md`, "The detector's lag"). It moves only from a measure or a sweep of `onsetLagMs`; the on-time window was
   left as it was.
+- **Where the tick is heard** (since 2026-12-02, the user's "fix the timing"; `DESIGN.md`, "Where the tick is heard").
+  With the clocks, the beat is where the microphone hears the tick, not where the clocks say it sounds: on the tested
+  phone 68 to 71 ms later, and a child on the tick was read that late. `BeatRun.tickLagMs` is that time, set in the
+  count-in only: measured there from three clicks found the same time after the clocks' (`tickLagClicks`), or what an
+  earlier run measured (`Setup.tickLagMs`, kept in `SettingsStore.loadTickLag`) once two of the count-in's clicks are
+  found there. Every run measures by all the clicks it hears, for the next (`BeatRun.heardLagMs`, saved when the run
+  ends). What must hold: nothing moves with the bell off, on Bluetooth (the sound sets the beat there), or with the
+  tick on and not in the count-in's sound (the phone's volume at nothing, headphones: the player goes by the screen,
+  which shows the clocks' beat; two such recorded runs, all stars, had half of them early when an earlier measure was
+  taken unconfirmed); a time outside -30 to 150 ms after the clocks' is not the tick; and it is never a number the
+  app ships or a setting: the tick says it, on any phone. The stones and the animal still go by the clocks.
+- **Short notes are heard by the finer frames** (since 2026-12-02, the user's "fix ... short notes"; `DESIGN.md`,
+  "Short notes: the finer frames"). The engine, asked (`pitchFrames(finer = true)`, Listen to me alone), reads each hop
+  a second time, four frames to it (`audio/tuner/FinerFrames`, `PitchFrame.finer`), and a second `BeatRun` inside the
+  first listens to those (`fineLock` 5 of them to agree, 64 ms). It speaks in two places only: a note the first
+  listening would mark "nothing heard" takes the finer one's mark, when that is a note of the tune (never another note,
+  never nothing); and a note is not too long when the finer one heard it end and the next begin (a short note between
+  two of one pitch). Do not let it judge what the first listening hears: listening finer to everything was measured
+  and finds twice the stray notes on a real flute, whose attacks begin a semitone sharp. Judge any change to it on both
+  the all-tunes check and the recorded runs (either alone misleads): today 6,111 of 6,112 notes recognised (6,015
+  before), wrong notes not credited 99.1% as before, and 4 of the 492 recorded marks changed, each from nothing heard.
+  On the phone the same day (twelve tunes, a flawless player through its speaker; `DESIGN.md`, "Both on the phone"):
+  764 of 775 notes heard where 656 were, and a note's start a median 13 to 17 ms after the beat where it was 81.
 - The bell (the user's pick A at Gate 1): in the speed panel a round key left of a shorter OK, over OK on its side
   (`TickBell`, in the flute panel's own button slot, never in the shared `MetronomeStage`); 🔔 on, 🔕 off, no word; "Tick
   while you play", a switch, to a screen reader. On until switched off and kept (`loadListenTick`, `flute.tick`), taken
@@ -207,7 +230,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   `lengthSlack` and `longSlack` 1.5 half beats, `maxNeedMs` 3000, `tuneCents` 25, `tuneFrames` 3, `highCents` 75,
   `slurStopDrop` 0.25, `fadeRatio` 0.85, `lineBeats` 4, `silentBars` 2, `oftenShare` 1/3, `oftenMin` 3, `finishFrames`
   35, `neighbourBeats` 1, `repeatHeldBeats` 0.25, `onsetLagMs` 25 (the detector's lag, taken off every heard start;
-  `clickSpanMs` went with the click rules on 2026-11-27). Each changes only from recorded sessions
+  `clickSpanMs` went with the click rules on 2026-11-27), and since 2026-12-02 `tickLagClicks` 3 and `fineLock` 5 (each
+  turns its listening off at 0). Each changes only from recorded sessions
   (`BeatReplay.sweep`, the `sessions` skill), as a ruling; a new one is a parameter, a `session.rules` field and a sweep.
   One set (the user, 2026-11-17: "remove exam / practice, keep just rules from practice and remove exam logic
   completely"): do not bring a level, a badge or a view that explains one back.

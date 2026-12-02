@@ -19,7 +19,9 @@ import kotlin.math.max
  *
  * Call [find] for every window in turn: it remembers how much it has heard, so the zeros a first window starts with are
  * never a baseline, and each call looks at the onsets in its own span, [LOOK] blocks back from the window's end, so a
- * click is found once however the hops fall.
+ * click is found once however the hops fall. A burst is taken from its first block that rises, whichever call's span
+ * that block is in, and its other blocks with it (since 2026-12-02: a call that met the burst at a later block gave
+ * a later first sample, and so found again, inside its own span, a click the call before had found).
  */
 class ClickFinder(private val sampleRate: Int) {
     /** Samples heard so far, up to a window's length: all it is needed for (it never runs past, however long the flow). */
@@ -39,19 +41,32 @@ class ClickFinder(private val sampleRate: Int) {
         // This call's span of onsets: the hop, moved back by the look-ahead its fall needs.
         val from = end - hop - LOOK * BLOCK
         val to = end - LOOK * BLOCK
-        for (b in BASE until blocks - LOOK) {
+        // Every burst the window holds, from its first block that rises: that block gives the click's first sample, and
+        // the burst's other blocks (which rise too, and would give a later one) are passed over with it, in this span
+        // or not. So a burst begun in the call before's span is not found again here from a block further on.
+        var b = BASE
+        while (b < blocks - LOOK) {
             val start = first + b * BLOCK
-            if (start + BLOCK < from || start >= to) continue
-            if (start - BASE * BLOCK < unheard) continue
-            val base = (b - BASE until b).sumOf { power[it] } / BASE
-            if ((power[b] + power[b + 1]) / 2 < RISE * base + FLOOR) continue
-            val peak = maxOf(power[b], power[b + 1])
-            if (power[b + LOOK] - base > DECAY * (peak - base)) continue
-            val onset = onset(window, start)
-            if (onset < from || onset >= to) continue // another call's to find
-            return (onset - (end - hop)) * 1000.0 / sampleRate
+            if (start >= to) break
+            if (start - BASE * BLOCK >= unheard && burstBegins(power, b)) {
+                val onset = onset(window, start)
+                if (onset in from until to) return (onset - (end - hop)) * 1000.0 / sampleRate
+                b += LOOK // another call's to find
+            } else {
+                b++
+            }
         }
         return null
+    }
+
+    /** Whether a burst begins at block [b] of [power]: it rises over the blocks before it and has died away [LOOK] on. */
+    private fun burstBegins(power: DoubleArray, b: Int): Boolean {
+        var base = 0.0
+        for (i in b - BASE until b) base += power[i]
+        base /= BASE
+        if ((power[b] + power[b + 1]) / 2 < RISE * base + FLOOR) return false
+        val peak = maxOf(power[b], power[b + 1])
+        return power[b + LOOK] - base <= DECAY * (peak - base)
     }
 
     /** The mean power of the second difference over the [BLOCK] samples from [from]. */
@@ -83,8 +98,18 @@ class ClickFinder(private val sampleRate: Int) {
         /** Blocks after an onset by which a click's burst has died away: 10.7 ms. */
         const val LOOK = 16
 
-        /** How many times its baseline the burst's power must rise, over two blocks. */
-        const val RISE = 2.5
+        /**
+         * How many times its baseline the burst's power must rise, over two blocks. It was 2.5 until 2026-12-02, which
+         * a steady hiss reaches by chance (35 clicks in ten minutes of white noise, at any level: two blocks are 64
+         * samples, and their power strays that far) and the phone's own runs far more often: six finds a second with
+         * no tick sounding, three in four of them under six times. Four is past what a steady hiss does; the phone's
+         * tick, heard by its own microphone, rises twenty times and more nine times in ten, up to a thousand (the
+         * runs of 2026-11-27 to 2026-11-30: of 404 clicks told, 123 have a find over six times where the tick is
+         * heard and 127 over four, the four between as many as chance puts there), and a click at a note's own level
+         * under it seventy. What it costs: in a room's noise a click is found from about a seventieth of full scale,
+         * not a hundredth, which rose three times, no more than the hiss.
+         */
+        const val RISE = 6.0
 
         /** The share of its rise the burst may keep [LOOK] blocks on. */
         const val DECAY = 0.5

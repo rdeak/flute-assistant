@@ -120,6 +120,91 @@ class YinPitchDetectorTest {
         assertNotNull(flute.detect(sine(440.0, amplitude = 0.01))) // about -43 dBFS: a soft note
     }
 
+    /**
+     * A window of [freq] with the overtones [shares] give it (each the amplitude of one, the first first), a new phase
+     * and new noise every time. [noise] is the noise's sigma: breath-like, heavier at the top (the first difference of
+     * white noise), or [white], a room's hiss.
+     */
+    private fun noisy(
+        freq: Double,
+        noise: Double,
+        random: java.util.Random,
+        shares: DoubleArray = LOW_FLUTE,
+        white: Boolean = false,
+    ): FloatArray {
+        val phase = random.nextDouble() * 2 * PI
+        var before = random.nextGaussian()
+        return FloatArray(4096) { i ->
+            val angle = 2 * PI * freq * i / sampleRate + phase
+            var v = 0.0
+            for (k in 1..shares.size) v += shares[k - 1] * sin(k * angle + k)
+            val now = random.nextGaussian()
+            val heard = if (white) now else (now - before) * 0.7071
+            before = now
+            (v + noise * heard).toFloat()
+        }
+    }
+
+    // On a low note the dip of the difference is some twenty lags wide, and breath puts small rises on its near side.
+    // A walk that stops at the first rise stops short of the bottom: a period too short, the note read sharp, and the
+    // probability read there, under the tuner's gate (the review of 2026-12-02: c1 exactly in tune read 8 to 18 cents
+    // sharp through the tuner's rules, all of it on the sharp side). The whole dip's lowest point is the period.
+    @Test
+    fun `a breathy low note is not read sharp`() {
+        val flute = YinPitchDetector.forFlute(sampleRate)
+        for (midi in listOf(60, 62, 64)) {
+            val note = 440.0 * Math.pow(2.0, (midi - 69) / 12.0)
+            val random = java.util.Random(midi * 7L)
+            val cents = (1..400).mapNotNull { flute.detect(noisy(note, noise = 0.06, random)) }
+                .filter { it.probability >= 0.85 } // the tuner's gate
+                .map { 1200.0 * kotlin.math.log2(it.frequency / note) }
+            assertTrue("midi $midi: only ${cents.size} of 400 frames over the gate", cents.size >= 100)
+            assertEquals("midi $midi: the mean of ${cents.size} frames, in cents", 0.0, cents.average(), 2.0)
+        }
+    }
+
+    // The low end's guard of 2026-11-14 looked one lag past the search and only at the lag the walk stopped on, so in
+    // noise, where the walk stops short, a voice a little under the range was the range's lowest note again (the review
+    // of 2026-12-02: 244 Hz in a room's hiss, a low B on one frame in nine). The dip is followed to its end now, past
+    // the search, and its lowest point there is no pitch. What is left is the hiss itself at the very edge: 244 Hz is
+    // 15 cents under the search's end, and a frame in fifty reads that far off; the tuner wants three in a row.
+    @Test
+    fun `flute detector gives no pitch for a voice just under its range in a noisy room`() {
+        val flute = YinPitchDetector.forFlute(sampleRate)
+        for ((voice, most) in listOf(236.0 to 0, 240.0 to 0, 243.0 to 0, 244.0 to 10)) {
+            val random = java.util.Random((voice * 10).toLong())
+            val heard = (1..400).mapNotNull { flute.detect(noisy(voice, noise = 0.04, random, shares = VOICE, white = true)) }
+                .count { it.probability >= 0.85 }
+            assertTrue("$voice Hz: $heard of 400 frames read as a note, $most at the most", heard <= most)
+        }
+    }
+
+    // A period shorter than the range was never looked at: the search began at the range's shortest lag, found the
+    // second multiple of the period there and gave it as the pitch, an octave low and sure of it (the review of
+    // 2026-12-02: every tone from 2510 to 4780 Hz at 48 kHz, a whistle or an alarm, shown as a flute note).
+    @Test
+    fun `flute detector gives no pitch for a sound above its range`() {
+        for (rate in listOf(48_000, 44_100)) {
+            val flute = YinPitchDetector.forFlute(rate)
+            val heard = listOf(2400.0, 2600.0, 3000.0, 3520.0, 4000.0, 4500.0, 5000.0, 6000.0, 7000.0).mapNotNull { tone ->
+                val buffer = FloatArray(4096) { i -> (0.5 * sin(2 * PI * tone * i / rate)).toFloat() }
+                flute.detect(buffer)?.let { "$tone Hz at $rate read as ${it.frequency} Hz" }
+            }
+            assertEquals(emptyList<String>(), heard)
+        }
+    }
+
+    @Test
+    fun `flute detector still hears the highest flute note played sharp`() {
+        for (rate in listOf(48_000, 44_100)) {
+            val flute = YinPitchDetector.forFlute(rate)
+            val c7HalfSharp = 2154.3 // C7 fifty cents high
+            val estimate = flute.detect(FloatArray(4096) { i -> (0.5 * sin(2 * PI * c7HalfSharp * i / rate)).toFloat() })
+            assertNotNull("at $rate", estimate)
+            assertEquals(c7HalfSharp, estimate!!.frequency, 3.0)
+        }
+    }
+
     // The engine appends every hop at the end of the window, so the newest sound has the highest
     // indices. The detector follows that end: the listening rules count frames, and a pitch read
     // from the oldest samples shows every note one frame (43 ms) late.
@@ -142,5 +227,13 @@ class YinPitchDetectorTest {
     fun `a frame whose newest hop is silent has no pitch`() {
         val flute = YinPitchDetector.forFlute(sampleRate)
         assertNull(flute.detect(toneIn(from = 0, to = 2000))) // stopped 44 ms ago
+    }
+
+    private companion object {
+        /** A low flute note: the amplitude of its first three overtones. */
+        val LOW_FLUTE = doubleArrayOf(0.2, 0.1, 0.04)
+
+        /** A held vowel: eight overtones, each the first's amplitude over its number. */
+        val VOICE = DoubleArray(8) { 0.12 / (it + 1) }
     }
 }
