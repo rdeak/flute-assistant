@@ -3,8 +3,8 @@
 
 import type { FeatureId } from '../i18n/types';
 
-/** The Play listing's screenshot of each tab, as tools/play-screenshots.sh names it (no extension). */
-export const storeShotFile: Record<FeatureId, string> = {
+/** The app's raw capture of each tab (docs/release/play-listing/captures/<lang>/), as tools/play-screenshots.sh names it (no extension). */
+export const captureFile: Record<FeatureId, string> = {
   flute: '1-flute',
   metronome: '2-metronome',
   tuner: '3-tuner',

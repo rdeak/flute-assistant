@@ -1,30 +1,40 @@
-Flute practice that feels like play! 🎶
+Flute practice that listens! 🎶
 
-Flute Assistant is a cheerful practice buddy for children who are learning the flute. Big colourful buttons, friendly animals, yummy sweets and almost nothing to read, so kids find their own way around. Five little helpers live inside:
+Flute Assistant is a cheerful practice buddy for children learning the flute. Your child presses "Listen to me" and plays a tune on their own flute while the app listens on the beat, with a star under every right note and a sign for the others that says what to change. Writing and playing back tunes, the Find and Hear games, the metronome and the fingering chart work without a flute too.
 
-🎼 FLUTE: MAKE UP YOUR OWN TUNES
-Tap or hold the colourful keys and your tune appears on a real music staff, note by note. Hold a key longer for a longer note. Tap ♯♭ for a sharp or a flat, and ⌒ to join two notes into a slur. Press Play to hear it, then press "Listen to me" and play it on your own flute: the app listens and marks every note you get right. Wrong note? It shows you the fingering, so you can try again. Keep six tunes in six little books: a lollipop, a cookie, a cupcake, a donut, an ice cream and a candy.
+🎤 LISTEN TO ME: PLAY IT ON YOUR FLUTE
+Stepping stones count you in, then the tune sets off at your speed and doesn't stop for mistakes. A star means the note was right. An arrow says it came early or late, or was too high or too low, and one line says what to fix. When many notes were off, the run ends with a hint such as "Try a slower speed". Start at snail speed and work up to the cheetah. Once the beat is steady, the bell in the speed panel turns the tick off.
 
-🥁 METRONOME: KEEP THE BEAT WITH ANIMALS
-Slow as a snail or fast as a cheetah? Drag the animal around the ring to pick a speed and watch it hop on every beat. The click keeps going while you read your sheet music in another app.
+🎼 FLUTE: WRITE YOUR OWN TUNES
+Hold a colourful key for a long note, tap it for a short one, and your tune appears on a real staff. Four pills choose the octave, ♯♭ makes a sharp or a flat, ⌒ joins two notes, and there are keys for a rest and a breath. A long note held past a bar line is tied over it, as a music book writes it, and you can tap a written note to change or erase it. Press Play to hear your tune in a flute's sound. Six little books, each with a sweet on its cover, keep your tunes.
 
-🎯 TUNER: BRING YOUR NOTE HOME
-Play a note and watch it float above or below its home ring. Arrows and one friendly tip, like "Faster air" or "Roll the flute in a little", help you bring it home for a big "Perfect!". Tap a tip about the flute for four pictures on how to tune it. Not sure how a note goes? Pick it, tap it to hear it and see its fingering.
+🎶 MORE TUNES TO PLAY
+Free tunes wait in the tune library on our website, from nursery rhymes to Christmas carols. A teacher can send a piece as a MusicXML file, with its key signature, pickup bar and repeats. To open a file or the tune library, a grown-up can press and hold the robot at the top of the app.
 
-🎵 NOTES: TWO GAMES FOR READING MUSIC
-Find: a note name pops up, and you slide your finger to its place on the staff.
-Hear: the app plays a few notes, and you find them on the staff by ear.
-Every note you learn fills its key with colour, and a full key wins a star. Collect flames for notes in a row and a trophy at the end of each round.
+🥁 METRONOME: FROM SNAIL TO CHEETAH
+Drag the animal round the ring to pick a speed, choose two to six beats in a bar, and watch the animal hop on every beat. The first beat of each bar sounds higher. The tick keeps going while your sheet music is open in another app, and you can stop it from the notification.
+
+🎯 TUNER: BRING THE NOTE HOME
+The tuner names any note you play. Or pick a note, tap it to hear it, then play it and steer the bubble into its ring. One line says what to change, like "Roll the flute in a little", and a big "Perfect!" tells you it's home. Four picture cards show how to tune the flute.
+
+🎵 NOTES: THREE GAMES
+Find: a note's name pops up, and you slide to its place on the staff.
+Hear: the app plays a few notes, and you write them down by ear.
+Hold: play one long note and a balloon grows until it pops!
+Collect flames for notes in a row and a trophy at the end of each round, and pick which notes to practise.
 
 🖐️ FINGERS: WHICH FINGERS FOR THIS NOTE?
-Pick a note with the big letter keys, or its sharp or flat with ♯♭, and see it in every octave your flute can play. Each one shows the note on the staff, its name and the flute just as you see it when you play, with the keys to press filled in. Every key of the flute is there, for the left hand and the right. Tap a flute to tune that note.
+Pick a note and see it in every octave your flute can play, drawn the way a teacher draws fingerings, with the keys to press filled in. Every key of the concert flute is there, the trill keys too, for the left hand and the right. Tap a flute to tune that note.
 
 ✨ MADE FOR SMALL HANDS
-• Phones and tablets, upright or sideways on a music stand
-• A day look and a night look
+• The screen stays awake while you play, so nothing goes dark on the music stand
+• Phones and tablets, upright or sideways on a music stand, with a day look and a night look
 • Friendly for colour-blind children: every note shows its name, so colour is never the only clue
+• Partly ready for TalkBack: every button has a name, and the lines on the Flute, Tuner and Notes screens are set to be read out (reading the staff and the fingering pictures still needs sight)
 • English and Croatian
-• No ads, no account, no in-app purchases
+• Works offline, with no ads, no account and no in-app purchases
 • Nothing is collected: the microphone only listens, and nothing is saved or sent
+
+For parents and teachers, the practice guide on our website shows how each screen helps: flute-assistant.bertlab.hr/guide/
 
 The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.

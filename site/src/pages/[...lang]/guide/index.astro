@@ -12,7 +12,7 @@ import Base from '../../../layouts/Base.astro';
 import PhoneShot from '../../../components/PhoneShot.astro';
 import PlayBadge from '../../../components/PlayBadge.astro';
 import QrCode from '../../../components/QrCode.astro';
-import { language, langPaths, type Lang } from '../../../i18n';
+import { language, langPaths, type FeatureId, type Lang } from '../../../i18n';
 import { guideShot, guideCornerShot } from '../../../i18n/media';
 import { chapters, cardSkills, routine } from '../../../data/guide';
 import { featureEmoji } from '../../../data/shots';
@@ -24,7 +24,7 @@ export function getStaticPaths() {
 const { lang } = Astro.props as { lang: Lang };
 const t = language(lang).strings;
 const g = t.guide;
-const tabName = (id: string) => t.features.items.find((f) => f.id === id)?.name ?? id;
+const tabName = (id: FeatureId) => t.tabs[id];
 ---
 
 <Base lang={lang} page="guide" title={g.meta.title} description={g.meta.description}>

@@ -24,8 +24,8 @@ interface OgCard {
 }
 
 export const ogCards: Record<OgPage, OgCard> = {
-  // The hero's heading and the hero's two tabs.
-  home: { headline: (t) => t.hero.title, shots: ['write', 'ring'] },
+  // The hero's heading, Listen to me (the hero's picture since 2026-12-02) and a tune written on the staff.
+  home: { headline: (t) => t.hero.title, shots: ['listen', 'write'] },
   // Listen to me's stars and Hold's balloon: the two views where a child's own playing is heard.
   guide: { headline: (t) => t.guide.title, shots: ['listen', 'hold'] },
   // The shelf where a downloaded tune waits for its book, and a tune on the staff.

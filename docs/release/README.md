@@ -222,22 +222,41 @@ bar) inset into a vector adaptive icon (`res/drawable/ic_launcher_*.xml`, with a
 for themed icons) plus legacy PNGs for Android 7 (`res/mipmap-*/`). The robot is Google's, modified
 under CC BY 3.0: the attribution line in `NOTICE` is shown in the app's credits and must stay in
 the Play listing's full description (`play-console.md`).
-`tools/IconGen.java` renders the PNGs, the 512 px Play icon and the 1024x500 feature graphic from
-the same geometry (run it from the repository root: the feature graphic uses the app's Nunito):
+`tools/IconGen.java` renders the PNGs and the 512 px Play icon from the same geometry (run it from the
+repository root; since 2026-12-02 the feature graphic is drawn with the store pictures, below):
 
 ```sh
 java -Djava.awt.headless=true tools/IconGen.java /tmp/icons
 ```
 
-Phone screenshots come from the emulator: with the AVD running (`-no-audio`, see CLAUDE.md) and
-a debug APK built, `tools/play-screenshots.sh` drives the five tabs in English and Croatian and
-writes one 1080x1920 JPEG per tab (Play asks for 9:16) into `docs/release/play-listing/screenshots/`.
-Re-run it after any visible change before uploading.
+Phone screenshots are drawn from the app's own captures (since 2026-12-02). With the AVD running
+(`-no-audio`, see CLAUDE.md) and a debug APK built, `tools/play-screenshots.sh` drives the five tabs in
+English and Croatian and writes one raw 1080x1920 JPEG per tab into `docs/release/play-listing/captures/`:
+these are not uploaded. The store pictures, captioned and coloured, are drawn from them by
+`cd site && npm run store-shots` into `docs/release/play-listing/screenshots/` (see below). Re-run both after
+any visible change before uploading. What is uploaded is exactly `screenshots/`, `screenshots-tablet/` and
+the feature graphic.
+
+The store pictures and the feature graphic (the user's pick of 2026-12-02, spec
+`docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`): eight phone pictures, Listen to me first and the tune books (the tune library and MusicXML files) last, each
+a two-line caption, the app's screen in a plain outline and a round magnifier on one thing, on its own note colour
+(`site/src/data/store.ts`), and a 1024x500 graphic per language with the icon, a headline and the seven note keys.
+`cd site && npm run store-shots` draws them with headless Chrome into `play-listing/screenshots/<lang>/` and
+`play-listing/feature-graphic/<lang>.jpg` and records what it drew in `play-listing/store.json`; `npm test` fails when
+a caption or a capture changed since. The captions follow Play's preview-asset rules: at most two short lines (under
+20% of the picture), no "free", "best", "#1", "new" or call to action, no emoji (`site/test/store.test.ts`). The
+website's home page shows the same pictures.
+
+When to upload: the 2.1.0 listing (these pictures, the feature graphic and `text/<lang>/` with `whats-new-2.1.0.txt`)
+shows Listen to me on the beat, Hold and the Rainbow keys, which 2.0.2 does not have. Upload it by hand when 2.1.0 is
+promoted to production, not before. The website goes live with the merge to `main` (the user's call, 2026-12-02), so
+it is a step ahead of production for the days of Google's review.
 
 Tablet screenshots come from the same script: `tools/play-screenshots.sh tablet` fakes a tablet on the
 phone AVD at exactly Play's ratios, so nothing is padded, and writes five shots per language into
 `docs/release/play-listing/screenshots-tablet/`: `7-inch/<lang>/` (upright, 1296x2304) and `10-inch/<lang>/`
-(sideways, 2880x1620). Play asks for at least
+(sideways, 2880x1620). Then `tools/guide-shots/draw.sh tablet` draws Listen to me and Hold at the 7-inch size into
+`7-inch/<lang>/0a-listen.jpg` and `0b-hold.jpg`, which lead that slot. Play asks for at least
 4 per tablet slot, 9:16 or 16:9, and no added text. Nothing uploads the listing: in Play Console open the
 store listing of each language, put `7-inch/` in the 7-inch tablet slot and `10-inch/` in the 10-inch slot,
 save, and send it for review. No Google page read on 2026-11-06 says tablet shots raise ranking.

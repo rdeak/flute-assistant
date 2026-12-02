@@ -49,11 +49,11 @@ const preview = card
   ? { src: card, format: 'jpg', type: 'image/jpeg', width: OG_WIDTH, height: OG_HEIGHT, alt: ogAlt(t, cardPage) }
   : {
       src: featureGraphic,
-      format: 'png',
-      type: 'image/png',
+      format: 'jpg',
+      type: 'image/jpeg',
       width: featureGraphic.width,
       height: featureGraphic.height,
-      alt: t.meta.ogImageAlt,
+      alt: t.store.graphicAlt,
     };
 
 const [favicon, appleTouch, ogImage] = await Promise.all([

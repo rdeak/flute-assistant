@@ -3,18 +3,22 @@
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
 // The landing page, one per language (/ and /hr/). Its one job: a family that searched for a
-// metronome, a tuner or the flute for beginners installs the app. The child looks at the pictures,
-// the parent reads the trust points; every section ends near a way to Google Play.
+// metronome, a tuner or the flute for beginners installs the app. Layout 1 of 2026-12-02 (the user's pick): the calm
+// sky page, the colour carried by the Play listing's own pictures. Listen to me first (the hero and its three steps),
+// then a card per other screen, parents and teachers, made for every child, the promises, questions and a last button.
+// Every section is short: low cognitive load is the rule (CLAUDE.md).
 import Base from '../../layouts/Base.astro';
-import PhoneShot from '../../components/PhoneShot.astro';
+import StoreShot from '../../components/StoreShot.astro';
 import PlayBadge from '../../components/PlayBadge.astro';
 import QrCode from '../../components/QrCode.astro';
 import ShareButton from '../../components/ShareButton.astro';
 import StructuredData from '../../components/StructuredData.astro';
-import { Picture } from 'astro:assets';
 import { language, langPaths, pagePath, type Lang } from '../../i18n';
-import { screenshot, tabletScreenshot } from '../../i18n/media';
-import { featureEmoji } from '../../data/shots';
+import { storeShot } from '../../i18n/media';
+import { homeCards } from '../../data/home';
+import { entries } from '../../data/tunes';
+import { countText } from '../../data/library';
+import { inlineParts } from '../../i18n/inline';
 
 export function getStaticPaths() {
   return langPaths();
@@ -24,15 +28,15 @@ const { lang } = Astro.props as { lang: Lang };
 const t = language(lang).strings;
 const pageUrl = new URL(pagePath(lang, 'home'), Astro.site).href;
 const guidePath = pagePath(lang, 'guide');
+const tunesPath = pagePath(lang, 'tunes');
+// The library's count from its list, never typed (site/CLAUDE.md), as the tune library and llms.txt count it.
+const cardText = (text: string) => text.replace('{count}', countText(t.tunes, lang, entries.length));
 ---
 
 <Base lang={lang} page="home" title={t.meta.title} description={t.meta.description}>
   <StructuredData slot="head" lang={lang} />
 
   <section class="hero">
-    <div class="hero__notes" aria-hidden="true">
-      <span>♪</span><span>♫</span><span>♩</span><span>♬</span><span>♪</span>
-    </div>
     <div class="wrap hero__grid">
       <div class="hero__text">
         <p class="eyebrow"><span class="eyebrow__dot"></span>{t.hero.eyebrow}</p>
@@ -46,91 +50,131 @@ const guidePath = pagePath(lang, 'guide');
           {t.hero.chips.map((chip) => <li>{chip}</li>)}
         </ul>
       </div>
-      <div class="hero__visual" role="img" aria-label={t.hero.shotAlt}>
-        <figure class="tablet">
-          <Picture
-            src={tabletScreenshot(lang, 'flute')}
-            alt=""
-            formats={['avif', 'webp']}
-            widths={[480, 720, 960, 1440]}
-            sizes="(min-width: 900px) 520px, 88vw"
-            loading="eager"
-            fetchpriority="high"
-          />
-        </figure>
-        <PhoneShot
-          src={screenshot(lang, 'metronome')}
-          alt=""
-          eager
-          sizes="(min-width: 900px) 170px, 30vw"
-          class="phone--hero"
-        />
-      </div>
+      <StoreShot
+        class="hero__shot"
+        src={storeShot(lang, 'listen')}
+        alt={t.store.alts.listen}
+        eager
+        sizes="(min-width: 900px) 340px, min(78vw, 340px)"
+      />
     </div>
   </section>
 
-  <section class="features" aria-labelledby="features-title">
+  <section class="listen" aria-labelledby="listen-title">
     <div class="wrap">
-      <header class="section-head">
-        <h2 id="features-title">{t.features.title}</h2>
-        <p>{t.features.lead}</p>
-      </header>
-      <ol class="feature-list">
+      <h2 id="listen-title" class="section-title">{t.listen.title}</h2>
+      <ol class="steps">
         {
-          t.features.items.map((f) => (
-            <li class={`feature feature--${f.id}`} id={f.id}>
-              <div class="feature__text">
-                <p class="tag">
-                  <span aria-hidden="true">{featureEmoji[f.id]}</span> {f.name}
-                </p>
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
-                <ul class="ticks">
-                  {f.points.map((p) => <li>{p}</li>)}
-                </ul>
-                <p class="feature__more">
-                  <a href={`${guidePath}#${f.id}`}>{t.features.more} →</a>
-                </p>
-              </div>
-              <PhoneShot src={screenshot(lang, f.id)} alt={f.shotAlt} />
+          t.listen.steps.map((step, i) => (
+            <li class={`steps__item steps__item--${i + 1}`}>
+              <span class="steps__num" aria-hidden="true">{i + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
             </li>
           ))
         }
       </ol>
+      <p class="listen__why">
+        {t.listen.why}{' '}
+        <a href={`${guidePath}#listen`}>
+          {t.screens.more}<span class="sr-only">: {t.listen.title}</span> →
+        </a>
+      </p>
     </div>
   </section>
 
-  <section class="parents" aria-labelledby="parents-title">
+  <section class="screens" aria-labelledby="screens-title">
     <div class="wrap">
       <header class="section-head">
-        <h2 id="parents-title">{t.parents.title}</h2>
-        <p>{t.parents.lead}</p>
+        <h2 id="screens-title">{t.screens.title}</h2>
+        <p>{t.screens.lead}</p>
       </header>
-      <ul class="trust">
+      <ul class="screen-cards">
         {
-          t.parents.items.map((item) => (
-            <li>
-              <span class="trust__icon" aria-hidden="true">{item.icon}</span>
+          homeCards.map((card) => (
+            <li class="screen-card" id={card.id}>
+              <StoreShot
+                src={storeShot(lang, card.shot)}
+                alt={t.store.alts[card.shot]}
+                sizes="(min-width: 1000px) 230px, (min-width: 600px) 40vw, min(78vw, 300px)"
+              />
+              <h3>{t.screens.cards[card.id].title}</h3>
+              <p>{cardText(t.screens.cards[card.id].text)}</p>
+              <ul class="skills" aria-label={t.guide.parts.practises}>
+                {card.skills.map((skill) => <li>{t.guide.skills[skill]}</li>)}
+              </ul>
+              <p class="screen-card__more">
+                {card.library && (
+                  <>
+                    <a href={tunesPath}>{t.screens.library} →</a>
+                    <br />
+                  </>
+                )}
+                <a href={`${guidePath}#${card.guide}`}>
+                  {t.screens.more}<span class="sr-only">: {t.screens.cards[card.id].title}</span> →
+                </a>
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="who" aria-labelledby="who-title">
+    <div class="wrap">
+      <h2 id="who-title" class="section-title">{t.who.title}</h2>
+      <div class="who__grid">
+        <div class="who__card">
+          <h3><span aria-hidden="true">👪</span> {t.who.parents.title}</h3>
+          <ul>{t.who.parents.points.map((point) => <li>{point}</li>)}</ul>
+          <p class="who__more"><a href={guidePath}>{t.who.parents.guide} →</a></p>
+        </div>
+        <div class="who__card">
+          <h3><span aria-hidden="true">🎼</span> {t.who.teachers.title}</h3>
+          <ul>{t.who.teachers.points.map((point) => <li>{point}</li>)}</ul>
+          <p class="who__more"><a href={guidePath}>{t.who.teachers.guide} →</a></p>
+          <ShareButton
+            label={t.who.teachers.share}
+            text={t.who.teachers.shareText}
+            copied={t.who.teachers.copied}
+            url={pageUrl}
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="access" aria-labelledby="access-title">
+    <div class="wrap">
+      <h2 id="access-title" class="section-title">{t.access.title}</h2>
+      <ul class="access__list">
+        {
+          t.access.items.map((item) => (
+            <li class="access__card">
+              <span class="access__icon" aria-hidden="true">{item.icon}</span>
               <h3>{item.title}</h3>
               <p>{item.text}</p>
             </li>
           ))
         }
       </ul>
-      <p class="parents__more"><a href={pagePath(lang, 'privacy')}>{t.parents.privacyLink} →</a></p>
     </div>
   </section>
 
-  <section class="teachers" aria-labelledby="teachers-title">
+  <section class="promises" aria-labelledby="promises-title">
     <div class="wrap">
-      <div class="band">
-        <div>
-          <h2 id="teachers-title">{t.teachers.title}</h2>
-          <p>{t.teachers.text}</p>
-          <p><a href={guidePath}>{t.teachers.guide} →</a></p>
-        </div>
-        <ShareButton label={t.teachers.share} text={t.teachers.shareText} copied={t.teachers.copied} url={pageUrl} />
-      </div>
+      <h2 id="promises-title" class="section-title">{t.promises.title}</h2>
+      <ul class="promise-chips">
+        {
+          t.promises.items.map((item) => (
+            <li>
+              <span aria-hidden="true">{item.icon}</span> {item.text}
+            </li>
+          ))
+        }
+      </ul>
+      <p class="promises__more"><a href={pagePath(lang, 'privacy')}>{t.promises.privacyLink} →</a></p>
     </div>
   </section>
 
@@ -142,7 +186,11 @@ const guidePath = pagePath(lang, 'guide');
           t.faq.items.map((item, i) => (
             <details open={i === 0}>
               <summary>{item.q}</summary>
-              <p>{item.a}</p>
+              <p>
+                {inlineParts(item.a).map((part) =>
+                  part.link ? <a href={part.link === 'guide' ? guidePath : tunesPath}>{part.text}</a> : part.text,
+                )}
+              </p>
             </details>
           ))
         }

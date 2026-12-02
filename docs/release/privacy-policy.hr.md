@@ -1,9 +1,9 @@
 # Pravila privatnosti za Flute Assistant
 
-Posljednja izmjena: 26. studenoga 2026.
+Posljednja izmjena: 2. prosinca 2026.
 
-Flute Assistant („aplikacija“) je metronom, štimer, igra čitanja nota, digitalna flauta i
-tablica hvatova za Android, napravljena za djecu koja uče svirati flautu, a objavljuje je
+Flute Assistant („aplikacija“) je metronom, štimer, igre čitanja nota, digitalna flauta i
+tablica grifova za Android, napravljena za djecu koja uče svirati flautu, a objavljuje je
 bertlab. Ova pravila objašnjavaju što aplikacija radi s podacima na vašem uređaju.
 
 Ovo je prijevod. Mjerodavna je [engleska verzija](/privacy/).
@@ -12,36 +12,41 @@ Ovo je prijevod. Mjerodavna je [engleska verzija](/privacy/).
 
 Aplikacija ne prikuplja, ne sprema, ne dijeli i ne šalje nikakve osobne podatke. Nema korisničke
 račune, analitiku ni oglase i ne koristi internet. U zaslugama, koje se otvaraju dugim pritiskom na
-logotip aplikacije, nalazi se jedna tipka koja u vašem pregledniku otvara stranicu s pjesmama na web
-stranici aplikacije: stranicu učitava preglednik, a ne aplikacija.
+logotip aplikacije, jedini su putovi na web: adresa web stranice i tipka „Knjižnica pjesama“, koje
+otvaraju web stranicu aplikacije u vašem pregledniku (stranicu učitava preglednik, a ne
+aplikacija). Tipka „Otvori datoteku s pjesmom“ u zaslugama otvara Androidov birač datoteka i
+ostaje na uređaju.
 
 ## Mikrofon
 
-Dvije mogućnosti koriste mikrofon, obje da prepoznaju visinu tona koji svirate na flauti: štimer
-i tipka „Poslušaj me“ na digitalnoj flauti, koja prati vašu pjesmicu notu po notu dok je svirate.
-Zvuk se analizira u stvarnom vremenu, samo u memoriji uređaja. Nikad se ne snima, ne sprema i ne
-šalje nikamo. Mikrofon je uključen samo dok je otvorena kartica Štimer ili dok digitalna flauta
-sluša nakon što ste pritisnuli „Poslušaj me“, i samo dok je aplikacija na ekranu. Android traži
-dopuštenje kad ga jedna od njih prvi put zatreba, a možete ga u svakom trenutku povući u
-postavkama Androida. Metronom i igra čitanja nota ne koriste mikrofon; oni samo puštaju zvuk.
-Tablica hvatova ne pušta zvuk i ne sluša.
+Tri mogućnosti koriste mikrofon, sve da prepoznaju visinu tona koji svirate na flauti: štimer;
+tipka „Poslušaj me“ na digitalnoj flauti, koja sluša vašu pjesmicu notu po notu, u ritmu, dok je
+svirate; i Drži, igra s notama u kojoj balon raste dok držite jedan dugi ton. Zvuk se analizira u
+stvarnom vremenu, samo u memoriji uređaja. Nikad se ne snima, ne sprema i ne šalje nikamo. Mikrofon
+je uključen samo dok je otvorena kartica Štimer, dok digitalna flauta sluša nakon što ste
+pritisnuli „Poslušaj me“ ili dok je balon igre Drži na ekranu, i samo dok je aplikacija na ekranu.
+Android traži dopuštenje kad ga jedna od njih prvi put zatreba, a možete ga u svakom trenutku
+povući u postavkama Androida. Metronom i igre s notama Nađi i Slušaj ne koriste mikrofon; oni samo
+puštaju zvuk. Tablica grifova ne pušta zvuk i ne sluša.
 
 ## Podaci spremljeni na uređaju
 
 Vaše se postavke spremaju lokalno, u privatnu pohranu aplikacije, da budu tu i sljedeći put kad
 otvorite aplikaciju: tempo metronoma i broj doba u taktu; način rada štimera i nota koju ste
-odabrali za ugađanje; u igri čitanja note koje ste odabrali za vježbu, koja je od njezine dvije igre
-otvorena, treba li pronađena nota zazvučati i koliko dobro znate svaku notu; pjesmice u šest
-knjižica digitalne flaute, svaka sa svojim tempom i brojem doba u taktu, i koja je knjižica
-otvorena; dnevni ili noćni izgled te jezik koji ste odabrali. Zvjezdice koje daje „Poslušaj me“ ne
+odabrali za ugađanje; u igrama s notama note koje ste odabrali za vježbu, koja je od tri igre
+otvorena, treba li pronađena nota zazvučati, koliko dobro znate svaku notu i kojih su nota baloni u
+igri Drži odletjeli; pjesmice u šest knjiga digitalne flaute, svaka sa svojim tempom i brojem doba u
+taktu, i koja je knjiga otvorena; svira li „Poslušaj me“ otkucaje i koliko kasno ovaj uređaj svira
+otkucaj, što aplikacija mjeri da bi znala je li nota došla na dobu; dnevni ili noćni izgled te jezik
+koji ste odabrali. Zvjezdice koje daje „Poslušaj me“ ne
 spremaju se. Ništa od toga ne otkriva tko ste i nikad ne napušta uređaj. Deinstalacijom aplikacije
 sve se briše. Ako koristite sigurnosnu kopiju uređaja na Androidu, ti podaci mogu biti uključeni u
 vašu vlastitu sigurnosnu kopiju kojom upravlja Google ili proizvođač uređaja, prema njihovim
 uvjetima.
 
-Pjesmica u knjižici može doći i iz datoteke MusicXML koju otvorite aplikacijom, na primjer s
+Pjesmica u knjizi može doći i iz datoteke MusicXML koju otvorite aplikacijom, na primjer s
 web stranice s pjesmama. Datoteka se čita na uređaju i nikad se nikamo ne šalje. Sprema se samo
-pjesmica (njezine note, broj doba u taktu i tempo), u knjižicu koju odaberete; aplikacija ne
+pjesmica (njezine note, broj doba u taktu i tempo), u knjigu koju odaberete; aplikacija ne
 sprema ni datoteku, ni njezino ime, ni odakle je došla, i ne prikazuje nijednu njezinu riječ.
 
 ## Obavijesti

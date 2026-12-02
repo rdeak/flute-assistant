@@ -18,7 +18,7 @@ export const guideHr: Guide = {
   lead: 'Šetnja kroz sve ekrane: čemu koji služi, zašto radi baš tako i kako od njega dobiti najviše kod kuće. Za roditelje i nastavnike flaute.',
   routine: {
     title: 'Kratko vježbanje, od početka do kraja',
-    lead: 'Evo jednog načina, redom kojim često ide i sat. Dodirnite korak da pročitate više.',
+    lead: 'Evo jednog načina, od zagrijavanja do posljednje igre. Zaslon se ne gasi dok dijete svira. Dodirnite korak da pročitate više.',
     steps: {
       tune: 'Zagrijte flautu i ugodite je na tonu a.',
       hold: 'Nekoliko dugih tonova, za svaki jedan balon.',
@@ -70,25 +70,25 @@ export const guideHr: Guide = {
   cards: {
     write: {
       title: 'Zapisivanje pjesmice',
-      does: 'Dijete pritišće šarene tipke sa slovima i pjesmica se pojavljuje na pravom crtovlju, zajedno s taktnim crtama i imenima nota ispod. Četiri tipke iznad biraju oktavu, ♯♭ sljedeću notu povisi ili snizi, a ⌒ je poveže s prethodnom. Tu su i tipke za stanku i za udah. Nota traje onoliko koliko se tipka drži, od brze šesnaestinke do cijele note. Dodirom na već zapisanu notu dijete je odabire, pa je može promijeniti ili obrisati.',
+      does: 'Dijete pritišće tipke sa slovima i pjesmica se pojavljuje na pravom crtovlju, s imenima nota ispod. Što dulje drži tipku, nota je dulja, od brze šesnaestinke do cijele note. Tipke iznad biraju oktavu, ♯♭ povisi ili snizi notu, ⌒ poveže dvije note, a dodirom na zapisanu notu dijete je odabire.',
       why: 'Crtovlje zapisuje pjesmicu kao tiskana knjiga, pa dijete ovdje vidi ono što ga čeka u početnici. Trajanje dolazi samo od držanja tipke. Tipki za notne vrijednosti nema, pa ekran ostaje pregledan. Svaka tipka pokazuje točno onu notu koju zapisuje, zajedno s oktavom, a aplikacija nikad ne određuje oktavu umjesto djeteta.',
-      how: 'Zajedno prepišite u knjigu nekoliko taktova skladbe koja se ovaj tjedan vježba i naglas izgovarajte ime svake note. Zatim predajte mobitel djetetu da zapiše svoju pjesmicu. Izmišljanje je brz način da čuje što rade duga nota, stanka ili luk.',
+      how: 'Dijete može u knjigu prepisati nekoliko taktova skladbe koja se ovaj tjedan vježba, naglas izgovarajući ime svake note, a zatim zapisati svoju pjesmicu. Izmišljanje je brz način da čuje što rade duga nota, stanka ili luk.',
       shotAlt:
         'Ekran Flauta: pjesmica od sedam nota na crtovlju s imenima ispod, posljednja nota raste dok se njezina tipka drži, četiri tipke za oktave, sedam tipki sa slovima te tipke za predznake, lukove, stanke i udahe.',
     },
     play: {
       title: 'Odsviraj: kako to zvuči',
-      does: 'Odsviraj odbroji jedan takt, a zatim odsvira pjesmicu zvukom prave, snimljene flaute. Životinja skakuće s note na notu, a crtovlje klizi ispod nje, pa nota koja zvuči uvijek stoji na istom mjestu na ekranu.',
-      why: 'Zvuk je snimljena flauta, pa dijete čuje zvuk kakav treba imati i njegova flauta. Odbrojavanje je isto kao kod „Poslušaj me“. Glazba klizi, a životinja stoji na mjestu, jer je djetetu bilo teško pratiti životinju koja skače amo-tamo.',
-      how: 'Poslušajte jednom i pokazujte svaku notu dok zvuči. Poslušajte ponovno s flautom u rukama, a dijete neka hvata note bez puhanja. Ako pjesmica proleti prebrzo, najprije smanjite brzinu.',
+      does: 'Odsviraj odbroji jedan takt, a zatim odsvira pjesmicu zvukom prave, snimljene flaute. Životinja skakuće s note na notu, a crtovlje klizi ispod nje, pa nota koja zvuči većinom stoji na istom mjestu na ekranu.',
+      why: 'Odbrojavanje je isto kao kod „Poslušaj me“. Glazba klizi, a životinja stoji na mjestu, pa je notu koja zvuči lako pratiti pogledom.',
+      how: 'Neka dijete jednom posluša i pokazuje svaku notu dok zvuči, a zatim posluša ponovno s flautom u rukama i prstima prati note bez puhanja. Ako pjesmica proleti prebrzo, najprije smanjite brzinu.',
       shotAlt:
         'Odsviraj usred pjesmice: zec iznad note koja zvuči, a ona je žuto zaokružena na crtovlju i u retku s imenima; ispod je tipka Stani.',
     },
     listen: {
       title: 'Poslušaj me: na pravoj flauti',
-      does: 'Dijete svira pjesmicu na svojoj flauti dok mobitel sluša. Prvo dođe takt odbrojavanja, jedan kamen za svaki otkucaj. Zatim pjesmica krene odabranom brzinom uz otkucaje i ne čeka nikoga. Kad prođe vrijeme neke note, nota dobije znak. Zvjezdica znači da je bila dobra. Strelica lijevo ili desno znači da je došla prerano ili prekasno, a strelica dolje ili gore da je bila previsoka ili preniska. Pješčani sat ili ruka znače da je puštena prerano ili držana predugo, a škare da su dvije povezane note odvojene jezikom. Jedan redak ispod crtovlja kaže što promijeniti.',
-      why: 'Ritam vodi jer je to tražila nastavnica flaute: držati ujednačen puls i nastaviti dalje nakon pogreške ono je što početniku najviše nedostaje. Odbrojavanje je red kamenja jer dijete nije znalo kada početi. Znakovi pokazuju smjer i ne daju ocjenu, a ne spremaju se. Ni tu aplikacija ne nagađa: kad ne može točno znati kada se otkucaj čuo, znakove za prerano i prekasno potpuno izostavi. Stanke se nikad ne ocjenjuju. Zvuk se obrađuje na mobitelu dok dijete svira i nikad se ne snima niti šalje.',
-      how: 'Počnite sporije nego što se čini potrebnim, s pužem ili kornjačom. Neka dijete učini ono što kaže redak ispod crtovlja, pa krenite ponovno. Kad sviranje donese uglavnom zvjezdice, malo povećajte brzinu. Ako sviranje završi retkom „Probaj sporije“, poslušajte savjet. Mobitel stavite na stalak za note, blizu flaute. Kad je ritam siguran, probajte isključiti otkucaje zvoncem na ploči za brzinu.',
+      does: 'Dijete svira pjesmicu na svojoj flauti dok mobitel sluša. Kamenje odbroji jedan takt, a onda pjesmica krene i ne čeka nikoga. Svaka nota dobije znak: zvjezdicu ako je dobra, strelicu ako je došla prerano ili prekasno ili bila previsoka ili preniska, a pješčani sat ili ruku ako je puštena prerano ili držana predugo.',
+      why: 'Početniku najviše nedostaju ujednačen puls i nastavak nakon pogreške, zato ritam vodi. Znakovi pokazuju smjer bez ocjene i ne spremaju se. Kad aplikacija ne može točno znati kada se otkucaj čuo, izostavi znakove za prerano i prekasno. Stanke se nikad ne ocjenjuju, a ništa se ne snima.',
+      how: 'Počnite sporije nego što se čini potrebnim, s pužem ili kornjačom, i učinite ono što kaže redak ispod crtovlja. Kad sviranje donese uglavnom zvjezdice, malo ubrzajte, a nakon „Probaj sporije“ usporite. Mobitel stavite blizu flaute. Kad je ritam siguran, isključite otkucaje zvoncem.',
       shotAlt:
         'Poslušaj me pri kraju pjesmice: dvije zvjezdice, strelica desno ispod note koja je zakasnila, strelica dolje ispod previsoke note i redak „Malo niže“.',
     },
@@ -102,16 +102,16 @@ export const guideHr: Guide = {
     },
     books: {
       title: 'Šest knjiga i knjižnica pjesama',
-      does: 'Šest knjiga čuva šest pjesmica. Svaka ima slatkiš na koricama i ispod njega prve note svoje pjesmice. Nove pjesme čekaju u knjižnici pjesama na ovoj stranici: dodirnite jednu na mobitelu, otvorite je aplikacijom Flute Assistant i odaberite knjigu u koju ide. Odrasla osoba može otvoriti i MusicXML datoteku koja je već na mobitelu: dugim pritiskom na robota na vrhu aplikacije, a zatim dodirom na „Otvori datoteku s pjesmom“.',
+      does: 'Šest knjiga čuva šest pjesmica, svaka sa slatkišem na koricama i prvim notama ispod. Nove pjesme čekaju u knjižnici pjesama na ovoj stranici: dodirnite jednu na mobitelu, otvorite je aplikacijom Flute Assistant i odaberite knjigu. Datoteka koja je već na mobitelu otvara se dugim pritiskom na robota, s „Otvori datoteku s pjesmom“.',
       why: 'Dijete koje ne čita imena datoteka ipak će pronaći knjigu s lizalicom. Knjižnica i biranje datoteke skriveni su iza dugog pritiska na robota, pa s djetetovih ekrana ništa ne vodi izvan aplikacije.',
-      how: 'U knjigama držite skladbe sa sata. Nastavnik može skladbu zapisati u programu za note, spremiti je kao MusicXML i poslati obitelji. Aplikacija prima jednostavne jednoglasne pjesme i javlja kad datoteka sadrži nešto što još ne zna zapisati. Nova pjesma zamjenjuje ono što je odabrana knjiga čuvala, zato odaberite praznu (ili onu s kojom se možete oprostiti).',
+      how: 'U knjigama držite skladbe sa sata. Nastavnik može skladbu spremiti kao MusicXML iz programa za note i poslati je kući. Aplikacija prima jednostavne jednoglasne pjesme i javlja kad datoteka sadrži nešto što još ne zna zapisati. Nova pjesma zamjenjuje ono što je knjiga čuvala, zato odaberite praznu.',
       shotAlt:
         'Polica sa šest knjiga ispod riječi „Dodirni knjigu za novu pjesmu“; prva knjiga pokazuje note pjesmice koju čuva, ostale su prazne.',
     },
     ring: {
       title: 'Krug za tempo sa životinjama',
-      does: 'Dijete povlači žuti gumb po krugu ili dodirne životinju da skoči na njezinu brzinu: puž, kornjača, patka, zec ili gepard. Tipke − i + biraju od dvije do šest doba u taktu, a prva doba svakog takta zvuči više. Dok metronom kuca, životinja skakuće na svaku dobu baš kad se ona čuje. Metronom kuca i dok je otvorena druga aplikacija, a zaustavlja se iz obavijesti.',
-      why: 'Talijanske oznake tempa i broj otkucaja u minuti stručni su izrazi koje dijete u osnovnoj školi ne poznaje, pa su brzine pet životinja, a broj brzine stoji u sredini kruga. Tapkanje tempa, podjele dobe i drugi zvukovi otkucaja izostavljeni su da ekran ostane jednostavan.',
+      does: 'Dijete povlači žuti gumb po krugu ili dodirne životinju: puža, kornjaču, patku, zeca ili geparda. Tipke − i + biraju od dvije do šest doba u taktu, a prva doba zvuči više. Životinja skakuće na svaku dobu baš kad se čuje. Metronom kuca i dok je otvorena druga aplikacija, a zaustavlja se iz obavijesti.',
+      why: 'Talijanske oznake tempa i broj otkucaja u minuti stručni su izrazi koje dijete u osnovnoj školi ne poznaje, pa su brzine pet životinja, a broj brzine stoji u sredini kruga. Podjela dobe nema, a osim brzine i broja doba nema što namještati.',
       how: 'Koristite ga za sve što nije u aplikaciji: ljestvice, duge tonove, početnicu. Prije sviranja neka dijete ritam otplješće ili izgovori uz otkucaje, a kod spore životinje ostanite dok skladba ne zazvuči ujednačeno.',
       shotAlt:
         'Ekran Metronom dok kuca: dobe takta kao mjehurići sa životinjom na onoj koja zvuči i krug za tempo s pužem, kornjačom, patkom, zecom i gepardom.',
@@ -126,9 +126,9 @@ export const guideHr: Guide = {
     },
     tune: {
       title: 'Ugodi: jedan ton, dok ne dođe kući',
-      does: 'Dijete dvjema strelicama odabere ton, dodirne kućicu da ga čuje, zatim ga odsvira i dovede mjehurić u kućicu. Tu je svaki ton flaute, od najnižeg c pa tri oktave naviše, svaki sa svojim grifom. Redak kaže što promijeniti: kod tona a spominje glavu flaute, kod ostalih zakretanje flaute. Ako umjesto njega iskoči oktava iznad ili ispod, traži nježniji ili brži zrak, a za bilo koji drugi krivi ton kaže „Provjeri prste“.',
-      why: 'Ugađanje na odabrani ton drži cilj na mjestu. Ako dijete zabunom odsvira drugi ton, štimer ne pomiče cilj: odsvirani ton pokaže se u svojoj boji na vrhu ili na dnu prozora, pa krivi ton i nečist ton izgledaju različito. Oktava iznad ili ispod dobiva svoju poruku jer početnik prepuhne ili premalo puhne, a to se popravlja zrakom, ne prstima.',
-      how: 'Svako vježbanje počnite ovdje, dugim tonom a. Zatim uzmite dva ili tri tona iz skladbe koji zvuče nečisto i svaki držite dok ne dođe kući. To je vježba dugih tonova s ciljem pred očima.',
+      does: 'Dijete strelicama odabere ton, dodirne kućicu da ga čuje, zatim ga odsvira i dovede mjehurić kući. Tu je svaki ton od najnižeg c tri oktave naviše, sa svojim grifom. Kod tona a redak spominje glavu flaute, kod ostalih zakretanje flaute, a za krivi ton kaže „Provjeri prste“.',
+      why: 'Odabrani ton drži cilj na mjestu. Krivi ton ga ne pomiče: odsvirani ton pokaže se u svojoj boji na vrhu ili na dnu prozora, pa izgleda drukčije od nečistog. Za oktavu iznad ili ispod traži se nježniji ili brži zrak, jer se prepuhivanje popravlja zrakom, ne prstima.',
+      how: 'Svako vježbanje počnite ovdje, dugim tonom a. Zatim uzmite dva ili tri tona iz skladbe koji zvuče nečisto i svaki držite dok ne dođe kući: vježba dugih tonova s ciljem pred očima.',
       shotAlt:
         'Prikaz Ugodi u štimeru: a1 u svojoj kućici između dviju strelica kojima se bira ton, redak „Odsviraj a1“ i grif za a ispod.',
     },
@@ -136,7 +136,7 @@ export const guideHr: Guide = {
       title: 'Kako ugoditi flautu',
       does: 'Četiri kartice sa slikama: „Prvo zagrij flautu“, „Ugodi na a1“ pomicanjem glave flaute unutra ili van za debljinu novčića, „Provjeri svaki ton“ i „Jedan ton još ne štima?“. Kartice se otvaraju dodirom na štimerov redak kad god on govori o glavi flaute ili o zakretanju flaute.',
       why: 'Kad početnik zna da je ton prenizak, još ne zna što promijeniti na flauti. To pokazuju kartice. Svaka je slika s rečenicom ili dvije, jer ih čita dijete koje drži flautu.',
-      how: 'Jednom zajedno prođite sve četiri kartice, s flautom u ruci. Nakon toga prve dvije postaju rutina prije svakog vježbanja: nekoliko dugih tonova da se flauta zagrije, zatim a.',
+      how: 'Jednom prođite sve četiri kartice, s flautom u ruci. Nakon toga prve dvije postaju rutina prije svakog vježbanja: nekoliko dugih tonova da se flauta zagrije, zatim a.',
       shotAlt:
         'Druga kartica vodiča Kako ugoditi flautu: dva crteža flaute, jedan s glavom gurnutom unutra i jedan s izvučenom, iznad riječi „Ugodi na a1“.',
     },
@@ -146,7 +146,7 @@ export const guideHr: Guide = {
       why: 'Na ekranu nema brojeva: krug završava peharom i tipkama nota koje su bile tražene, bez ocjene. Dodir koji se prekine ne računa se kao odgovor, a nota koju dijete dovoljno često pronađe iz prve dobije zvjezdicu na svojoj tipki.',
       how: 'Jedan krug dnevno sasvim je dovoljan. Tipkom Odaberi ograničite krug na note skladbe koja se upravo vježba i dodajte novu notu kad god je doda nastavnik.',
       shotAlt:
-        'Igra Nađi: tražen je c1 i pronađen na crtovlju, četiri plamička za četiri pogotka zaredom i četiri zvjezdice za dosadašnji dio kruga.',
+        'Igra Nađi: tražena nota pronađena na crtovlju, uz „Tako je!“, četiri plamička za četiri pogotka zaredom i četiri zvjezdice za dosadašnji dio kruga.',
     },
     hear: {
       title: 'Slušaj: od zvuka do papira',
@@ -159,10 +159,10 @@ export const guideHr: Guide = {
     hold: {
       title: 'Drži: dugi tonovi s balonom',
       does: 'Dijete odsvira ton koji piše na balonu i drži ga. Balon raste dok taj ton zvuči i pukne kad se napuni, nakon takta od četiri spore dobe. Ako se ton prekine, balon splasne i spreman je za novi pokušaj. Drugi ton ne napuhuje balon: pokaže se pokraj njega, a redak kaže što promijeniti. Iznad balona je grif tog tona.',
-      why: 'Da balon na kraju pukne, dječja je zamisao, s prvog isprobavanja igre. Glasnoća, intonacija i držanje dulje od punog balona nikad se ne ocjenjuju; kad dijete zvuk forsira, redak samo kaže „Nježno i mirno“. Svaki balon traži isti puni takt.',
+      why: 'Glasnoća, intonacija i držanje dulje od punog balona nikad se ne ocjenjuju, a svaki balon traži isti puni takt. Kad dijete zvuk forsira, balon podrhtava, a redak kaže „Nježniji zrak“.',
       how: 'Odigrajte krug na početku vježbanja, odmah nakon ugađanja. Dijete neka udahne kad redak kaže „Udahni“, a zatim svira nježno i mirno. Tipkom Odaberi izaberite tonove i ubacite među njih one nove.',
       shotAlt:
-        'Igra Drži: balon s oznakom g1 gotovo do pune veličine, redak „Nježno i mirno“ i grif za g iznad njega.',
+        'Igra Drži: balon s oznakom g gotovo do pune veličine, redak „Nježno i mirno“ i grif za g iznad njega.',
     },
     pick: {
       title: 'Odaberi: koje note',
@@ -174,8 +174,8 @@ export const guideHr: Guide = {
     chart: {
       title: 'Tablica grifova',
       does: 'Dijete dodirne slovo, uz ♯♭ za povišen ili snižen ton, i vidi taj ton u svakoj oktavi koju flauta svira: na crtovlju, po imenu i kao tipke flaute, a one koje treba pritisnuti su ispunjene. Označene su lijeva i desna ruka. Dodir na grif otvara taj ton u štimeru.',
-      why: 'Tražila ju je nastavnica flaute, i nacrtana je onako kako ta nastavnica učenicima rukom ispisuje grifove: svaka tipka koncertne flaute tamo gdje je na rukom pisanom listu, zajedno s onima za trilere.',
-      how: 'Otvorite je kad god dijete nije sigurno u neki ton u skladbi. Brzi pogled bolji je od pogađanja. Zatim dodirnite grif i provjerite ton u štimeru.',
+      why: 'Nacrtana je onako kako nastavnici flaute učenicima rukom ispisuju grifove: svaka tipka koncertne flaute tamo gdje je na rukom pisanom listu, zajedno s onima za trilere.',
+      how: 'Otvorite je kad god dijete nije sigurno u neki ton u skladbi, zatim dodirnite grif i provjerite ton u štimeru.',
       shotAlt:
         'Ekran Grifovi: g u tri oktave, svaki na malom crtovlju uz tipke flaute, od kojih su ispunjene one koje treba pritisnuti, a ispod su tipke sa slovima.',
     },
@@ -190,8 +190,8 @@ export const guideHr: Guide = {
       why: 'Zašto je skriven',
       how: 'Kako ga koristiti',
     },
-    has: 'Držite prst na robotu na vrhu aplikacije i otvorit će se zasluge: verzija aplikacije, dvije tipke, adresa ove stranice i odakle su robot i zvuk flaute. „Knjižnica pjesama“ otvara pjesme s ove stranice u pregledniku mobitela. „Otvori datoteku s pjesmom“ otvara birač datoteka na mobitelu, za MusicXML datoteku. Pjesma otvorena na bilo koji od ta dva načina stiže na policu ekrana Flauta, a dodir na knjigu sprema je u nju.',
-    why: 'Dugi pritisak način je ulaska za roditelje, pa s djetetovih ekrana ništa ne vodi izvan aplikacije. Dvije tipke i adresa stranice jedini su putovi iz aplikacije na internet i svi su ovdje.',
+    has: 'Držite prst na robotu na vrhu aplikacije i otvorit će se zasluge, s verzijom aplikacije, adresom ove stranice i dvije tipke. „Knjižnica pjesama“ otvara pjesme s ove stranice u pregledniku, a „Otvori datoteku s pjesmom“ birač datoteka na mobitelu. Pjesma u oba slučaja čeka na polici ekrana Flauta dok se ne dodirne knjiga.',
+    why: 'Dugi pritisak način je ulaska za roditelje, pa s djetetovih ekrana ništa ne vodi izvan aplikacije. Tipka Knjižnica pjesama i adresa stranice jedini su putovi iz aplikacije na internet i svi su ovdje.',
     how: 'Tipkom „Knjižnica pjesama“ pronađite nove skladbe: dodirnite pjesmu na stranici, otvorite je aplikacijom Flute Assistant i odaberite knjigu. Datoteku od nastavnika najprije spremite na mobitel, a zatim je odaberite tipkom „Otvori datoteku s pjesmom“: dodir na datoteku u upravitelju datoteka možda uopće neće ponuditi Flute Assistant.',
     shotAlt:
       'Zasluge iznad ekrana Flauta: ime i verzija aplikacije, tipke Knjižnica pjesama i Otvori datoteku s pjesmom, adresa stranice, autorska prava, retci o robotu i zvuku flaute te tipka U redu.',

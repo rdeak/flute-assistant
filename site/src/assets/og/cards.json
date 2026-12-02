@@ -1,15 +1,15 @@
 {
   "en": {
     "home": {
-      "headline": "A cheerful flute assistant for kids who are just starting",
+      "headline": "The flute assistant that listens to your child play",
       "chips": [
         "Free",
         "No ads",
         "Works offline"
       ],
       "inputs": {
-        "docs/release/play-listing/screenshots/en/1-flute.jpg": "33411bb8a01bf92c",
-        "docs/release/play-listing/screenshots/en/2-metronome.jpg": "84b4e0cd4fdb90ca",
+        "site/src/assets/guide/en/listen.jpg": "f9c0a0dd900bb1e2",
+        "docs/release/play-listing/captures/en/1-flute.jpg": "b0f1d33d608c8c3d",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -21,8 +21,8 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/listen.jpg": "ed04eaadf2532383",
-        "site/src/assets/guide/en/hold.jpg": "f25802765f82191d",
+        "site/src/assets/guide/en/listen.jpg": "f9c0a0dd900bb1e2",
+        "site/src/assets/guide/en/hold.jpg": "dca2ee34219b7e49",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -34,23 +34,23 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/books.jpg": "8c56b03a9078b978",
-        "docs/release/play-listing/screenshots/en/1-flute.jpg": "33411bb8a01bf92c",
+        "site/src/assets/guide/en/books.jpg": "80b7cd010e24488f",
+        "docs/release/play-listing/captures/en/1-flute.jpg": "b0f1d33d608c8c3d",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
   },
   "hr": {
     "home": {
-      "headline": "Veseli pomoćnik za djecu koja uče flautu",
+      "headline": "Pomoćnik za flautu koji sluša kako vaše dijete svira",
       "chips": [
         "Besplatno",
         "Bez oglasa",
         "Radi bez interneta"
       ],
       "inputs": {
-        "docs/release/play-listing/screenshots/hr/1-flute.jpg": "f8e1c132dc33bef8",
-        "docs/release/play-listing/screenshots/hr/2-metronome.jpg": "fa376f5d69298751",
+        "site/src/assets/guide/hr/listen.jpg": "107f13211bbb2c6f",
+        "docs/release/play-listing/captures/hr/1-flute.jpg": "bfd005b3319a59b7",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -62,8 +62,8 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/listen.jpg": "344042f91838afe8",
-        "site/src/assets/guide/hr/hold.jpg": "a8e634768130d808",
+        "site/src/assets/guide/hr/listen.jpg": "107f13211bbb2c6f",
+        "site/src/assets/guide/hr/hold.jpg": "778c91f73aaf164f",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -75,8 +75,8 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/books.jpg": "5c6e4f96d4aa7153",
-        "docs/release/play-listing/screenshots/hr/1-flute.jpg": "f8e1c132dc33bef8",
+        "site/src/assets/guide/hr/books.jpg": "8d062ffc4f071c37",
+        "docs/release/play-listing/captures/hr/1-flute.jpg": "bfd005b3319a59b7",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }

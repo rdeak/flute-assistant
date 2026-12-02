@@ -5,167 +5,216 @@ import type { Strings } from './types';
 // With its extension, so a script or a test run by node alone can import this file.
 import { guideEn } from './guide/en.ts';
 
-// British English, like the app. The features describe the app as the screenshots show it (they come
-// from the current app, tools/play-screenshots.sh): when a tab changes, both change together.
+// British English, like the app. The home page and the store pictures' words describe the app as its captures show it
+// (tools/play-screenshots.sh, then npm run store-shots): when a tab changes, both change together.
 export const en: Strings = {
   meta: {
     title: 'Flute Assistant: flute tuner, metronome and notes for kids',
     description:
-      'Free Android flute app for kids. No ads, works offline: a digital flute, an animal metronome, a flute tuner, note games and a fingering chart.',
-    ogImageAlt:
-      'Flute Assistant: the Android robot playing the flute, with the words Flute, metronome, tuner, notes and fingers.',
+      'Free Android flute app for kids that listens as they play. No ads, works offline: a tuner, an animal metronome, note games and fingerings.',
   },
   skipLink: 'Skip to content',
   languageMenu: 'Language',
   getApp: 'Get the app',
   nav: { main: 'Main', footer: 'Footer' },
   hero: {
-    eyebrow: 'Free for Android',
-    title: 'A cheerful flute assistant for kids who are just starting',
-    lead: 'Play a tune and hear it come back in the sound of a real flute. Keep the beat, tune your flute, learn to read notes and find the fingers for every note. Five big, friendly screens for primary-school children who are just starting, with almost nothing to read.',
-    chips: ['Free', 'No ads', 'Works offline', 'English and Croatian'],
+    eyebrow: 'For children learning the flute',
+    title: 'The flute assistant that listens to your child play',
+    lead: 'Your child plays a tune on their own flute. Flute Assistant listens on the beat, puts a star under every right note and shows what to change on the others.',
+    chips: ['Free', 'No ads', 'Works offline'],
     platform: 'For Android phones and tablets',
-    shotAlt: 'Flute Assistant on a tablet and a phone: a tune on a staff beside colourful note keys, and the metronome’s ring of animals.',
   },
   badgeAlt: 'Get it on Google Play',
-  features: {
-    title: 'Five screens, one flute friend',
-    lead: 'Everything a young flute player reaches for, at the lesson or at home, in one pocket.',
-    more: 'How it helps your child practise',
+  store: {
+    captions: {
+      listen: ['Play your flute.', 'It listens!'],
+      write: ['Write a tune.', 'Hear it back.'],
+      tuner: ['Bring the note', 'home'],
+      hold: ['Hold it long.', 'Pop the balloon!'],
+      metronome: ['From snail', 'to cheetah'],
+      find: ['Find the note', 'on the staff'],
+      fingers: ['Every note’s', 'fingering'],
+      tunes: ['More tunes', 'to play'],
+    },
+    alts: {
+      listen:
+        'Play your flute. It listens! Listen to me near the end of a tune: stars under the right notes, an arrow under a note that came late and one under a note that was too high, and the line “A little lower”.',
+      write:
+        'Write a tune. Hear it back. The Flute screen: a short tune on a staff with its note names, the seven colourful letter keys, and the Play and Listen to me buttons.',
+      tuner:
+        'Bring the note home. The tuner hearing an A that is a little low: the note under its ring, an arrow pointing up and the line “Roll the flute out a little”.',
+      hold: 'Hold it long. Pop the balloon! The Hold game: a balloon marked G growing towards its full size, with G’s fingering above it.',
+      metronome:
+        'From snail to cheetah. The Metronome while it plays: the beats of a bar as bubbles and the ring of five animals, set to the rabbit’s speed.',
+      find: 'Find the note on the staff. The Find game: “That’s it!” over the note asked, found on the staff, with flames for hits in a row and stars for the round so far.',
+      fingers:
+        'Every note’s fingering. The Fingers screen: G in three octaves, each on a small staff beside the flute’s keys, with the keys to press filled in.',
+      tunes:
+        'More tunes to play. The shelf of six books under the words “Tap a book for the new tune”: a tune from the tune library waits for its book, and the first book shows the notes of the tune it holds.',
+    },
+    graphic: ['Flute practice', 'that listens'],
+    graphicAlt: 'Flute Assistant: the robot playing the flute, the words Flute practice that listens, and the seven note keys C to B.',
+  },
+  tabs: { flute: 'Flute', metronome: 'Metronome', tuner: 'Tuner', notes: 'Notes', fingers: 'Fingers' },
+  listen: {
+    title: 'How “Listen to me” works',
+    steps: [
+      { title: 'Count in', text: 'The animal steps along a row of stones, one for each tick, and then the tune sets off.' },
+      { title: 'Play with the beat', text: 'The tune moves on at the chosen speed and doesn’t stop for mistakes.' },
+      {
+        title: 'See what to change',
+        text: 'A star means the note was right. An arrow says it came early or late, or was too high or too low, and one line says what to fix.',
+      },
+    ],
+    why: 'Keeping a steady beat, and carrying on after a slip, are what beginners find hardest, so the beat leads. The signs show the way without points, and nothing is saved or recorded.',
+  },
+  screens: {
+    title: 'Every screen, one flute friend',
+    lead: 'Each screen practises something a young flute player needs. Tap through to the practice guide for the details.',
+    more: 'How it helps',
+    library: 'Browse the tune library',
+    cards: {
+      write: {
+        title: 'Write a tune, hear it back',
+        text: 'Hold a letter key for a long note, tap it for a short one. The tune lands on a real staff, and Play plays it back in a flute’s sound.',
+      },
+      tuner: {
+        title: 'Bring the note home',
+        text: 'It names any note you play. Pick one and steer the bubble into its ring: one line says what to change, with no numbers to read.',
+      },
+      hold: {
+        title: 'Hold it, pop the balloon',
+        text: 'Play one note and keep it going. The balloon grows while the note lasts and pops after a full bar.',
+      },
+      metronome: {
+        title: 'From snail to cheetah',
+        text: 'Five animals, from snail to cheetah, set the speed. The tick keeps going while sheet music is open in another app.',
+      },
+      find: {
+        title: 'Find the note',
+        text: 'Slide to the note’s line or space on the staff. In Hear, write a short tune down by ear.',
+      },
+      tunes: {
+        title: 'More tunes to play',
+        text: 'Our tune library has {count}, free, from nursery rhymes to Christmas carols, by level and length. They open in the app, and so does a teacher’s MusicXML file.',
+      },
+      fingers: {
+        title: 'Every note’s fingering',
+        text: 'Every note from middle C up three octaves, on a chart of the concert flute’s keys with the ones to press filled in.',
+      },
+    },
+  },
+  who: {
+    title: 'For parents and flute teachers',
+    parents: {
+      title: 'Parents',
+      points: [
+        'Big buttons and almost nothing to read, so your child finds the way round alone.',
+        'A round of a game or a run of a tune takes a few minutes.',
+        'After a run, the signs show how it went. No score is kept.',
+        'The practice guide on this site shows what each screen practises, and a short routine to follow at home.',
+      ],
+      guide: 'Read the practice guide',
+    },
+    teachers: {
+      title: 'Flute teachers',
+      points: [
+        'Pick this week’s piece from the free tune library by level and length, or send your own as a MusicXML file.',
+        'The metronome keeps ticking while the method book is open in another app.',
+        'The fingering chart is drawn the way a teacher draws fingerings by hand.',
+      ],
+      guide: 'See how each screen helps a pupil practise',
+      share: 'Share this page',
+      shareText: 'Flute Assistant: a free flute app for kids who are just starting',
+      copied: 'Link copied',
+    },
+  },
+  access: {
+    title: 'Accessibility',
     items: [
       {
-        id: 'flute',
-        name: 'Flute',
-        title: 'Play it, see it written, hear it back',
-        text: 'Hold one of the seven colourful letter keys and out comes its note: the longer you hold, the longer the note. Four pills choose the octave, ♯♭ makes a sharp or a flat, and ⌒ joins two notes in a slur. Everything you play lands on a real staff, with the note names underneath.',
-        points: [
-          'Press Play to hear your tune in the sound of a real flute',
-          'Press “Listen to me” and play it on your own flute with the beat: a star for every right note, and for the others a sign that says what to change',
-          'Six little books, each with a sweet on its cover, keep six tunes. More come from the tune library or from a teacher’s MusicXML file',
-        ],
-        shotAlt:
-          'The Flute screen: a short tune on a staff with the note names under it, four octave pills, seven colourful note keys and the ♯♭ and ⌒ keys.',
+        icon: '🎨',
+        title: 'Friendly for colour-blind children',
+        text: 'Every note shows its name: on the keys, under the staff, on the balloons and in the tuner. Colour is never the only clue.',
       },
       {
-        id: 'metronome',
-        name: 'Metronome',
-        title: 'From snail to cheetah',
-        text: 'Five animals sit round the tempo ring, slowest to fastest. Drag the animal round, or tap one to jump straight to its speed. Choose two to six beats in a bar and press play.',
-        points: [
-          'The animal hops on every beat you hear',
-          'Keeps ticking while your sheet music is open in another app',
-          'Stop it straight from the notification',
-        ],
-        shotAlt:
-          'The Metronome screen: a tempo ring with a snail, a turtle, a duck, a rabbit and a cheetah, and the beats of a bar as bubbles.',
+        icon: '🔊',
+        title: 'Partly ready for TalkBack',
+        text: 'Every button has a name, and the lines on the Flute, Tuner and Notes screens are set to be read out when they change. Reading the staff and the fingering pictures still needs sight.',
       },
       {
-        id: 'tuner',
-        name: 'Tuner',
-        title: 'Bring the note home',
-        text: 'Play a note and watch it float like a bubble above or below its home ring. One line tells you what to change, like rolling the flute in a little, using gentler air or pushing the head joint in. Get the bubble home and the tuner says “Perfect!”.',
-        points: [
-          'Or pick a note, tap it to hear it and see its fingering',
-          'Tap a tip about the flute and four picture cards show how to tune it',
-          'No numbers to read',
-        ],
-        shotAlt:
-          'The Tuner screen: the note to tune to in its home ring between two arrows, and under it the note’s fingering.',
-      },
-      {
-        id: 'notes',
-        name: 'Notes',
-        title: 'Find it, hear it, hold it',
-        text: 'Three games. In Find, a note’s name shows up: slide your finger to its place on the staff and let go. In Hear, the phone plays a short tune and you write it down by ear, one note at a time. In Hold, you play one long note on your flute and a balloon grows and grows until it pops.',
-        points: [
-          'Find and Hear: ten notes a round, flames for hits in a row and a trophy at the end',
-          'You choose which notes to practise',
-          'Fifteen notes across the flute’s first two octaves',
-        ],
-        shotAlt: 'The Notes screen: the Find, Hear and Hold games, a note found on the staff, and stars for the round so far.',
-      },
-      {
-        id: 'fingers',
-        name: 'Fingers',
-        title: 'Which fingers for this note?',
-        text: 'Pick a note with the letter keys (♯♭ gives you its sharp or flat) and see it in every octave the flute plays: on the staff, by name, and as the flute’s keys drawn the way a teacher draws them, with the ones to press filled in. Tap a chart and the tuner opens on that note.',
-        points: [
-          'Every key of a concert flute, the trill keys too',
-          'Every note from middle C up three octaves',
-          'Left hand and right hand marked on every flute',
-        ],
-        shotAlt:
-          'The Fingers screen: G in three octaves, each on a small staff beside the flute’s keys with the ones to press filled in, and the letter keys below.',
+        icon: '🌙',
+        title: 'Day, night and sideways',
+        text: 'A night look for evening practice, a sideways layout for a phone on the music stand, and a screen that stays awake while your child plays.',
       },
     ],
   },
-  parents: {
-    title: 'For parents: the grown-up bits',
-    lead: 'Flute Assistant is made for children, so we left out the things parents worry about.',
+  promises: {
+    title: 'The grown-up bits',
     items: [
-      { icon: '🎁', title: 'Free', text: 'Nothing to buy inside the app, and no subscription.' },
-      { icon: '🚫', title: 'No ads', text: 'Nothing to tap by mistake, and no door out of the app on a child’s screens.' },
-      { icon: '🙂', title: 'No account', text: 'No sign-up and no password. Open it and play.' },
-      {
-        icon: '🔒',
-        title: 'Nothing leaves the phone',
-        text: 'The microphone listens in just three places: the tuner, “Listen to me” and the Hold game. Nothing is recorded, and nothing is sent.',
-      },
-      { icon: '📴', title: 'Works offline', text: 'No internet needed: at home, at music school or on the way there.' },
-      { icon: '🧒', title: 'Made for young children', text: 'Rated PEGI 3, with big buttons for small fingers and hardly any text.' },
+      { icon: '🎁', text: 'Free' },
+      { icon: '🚫', text: 'No ads' },
+      { icon: '🙂', text: 'No account' },
+      { icon: '🔒', text: 'Nothing recorded or sent' },
+      { icon: '📴', text: 'Works offline' },
+      { icon: '🧒', text: 'PEGI 3' },
     ],
     privacyLink: 'Read the privacy policy',
-  },
-  teachers: {
-    title: 'Do you teach the flute?',
-    text: 'Pass Flute Assistant on to your pupils for the days between lessons. The metronome keeps ticking while their sheet music is open in another app, the tuner shows a beginner which way to go without a single number, and the fingering chart shows every note on the whole concert flute.',
-    guide: 'See how each screen helps a pupil practise',
-    share: 'Share this page',
-    shareText: 'Flute Assistant: a free flute app for kids who are just starting',
-    copied: 'Link copied',
   },
   faq: {
     title: 'Questions parents ask',
     items: [
       {
         q: 'Is Flute Assistant free?',
-        a: 'Yes, completely. It’s free to download and free to use, with no ads, no in-app purchases and no subscription.',
+        a: 'Yes. It’s free to download and to use, with no ads, no in-app purchases and no subscription.',
       },
       {
         q: 'What age is it for?',
-        a: 'It’s made for primary-school children, roughly 6 to 12, who are starting the flute. Older beginners use it too, and so do parents who play along.',
+        a: 'Primary-school children, roughly 6 to 12, who are starting the flute. Older beginners use it too.',
       },
       {
-        q: 'Is it friendly for colour-blind children?',
-        a: 'Yes. Every note shows its name: on the keys, under the staff, in the tuner and in the note games, so a child who sees colours differently never has to tell notes apart by colour. The colours are clear by day and at night, and the notes on the flute’s staff are black and white, as in a music book.',
+        q: 'How can I help my child practise?',
+        a: 'A short practice can follow one order: tune on A, a few long notes with Hold, listen to the piece with Play, play it with “Listen to me”, then a round of Find. The [[practice guide|guide]] goes through each step and what it practises.',
+      },
+      {
+        q: 'Does it need a real flute?',
+        a: 'For some screens. Writing a tune and playing it back, the Find and Hear games, the metronome and the fingering chart work without one. The tuner, “Listen to me” and the Hold game listen to a real flute.',
       },
       {
         q: 'Which flute does it work with?',
-        a: 'The concert (transverse) flute. The digital flute, the tuner and the fingering chart cover every note from middle C up three octaves. The metronome and the note reading games help any young musician.',
+        a: 'The concert (transverse) flute, from middle C up three octaves: the digital flute, the tuner and the fingering chart all cover that range. The metronome works for any instrument.',
       },
       {
         q: 'Does it show flute fingerings?',
-        a: 'Yes. The Fingers screen shows every note from middle C up three octaves as a chart of the concert flute’s keys, with the ones to press filled in, and the tuner shows the fingering of the note being tuned.',
+        a: 'Yes. The Fingers screen shows every note from middle C up three octaves on a chart of the concert flute’s keys, with the ones to press filled in. The tuner shows the fingering of the note being tuned.',
+      },
+      {
+        q: 'Is it friendly for colour-blind children?',
+        a: 'Yes. Every note shows its name, on the keys, under the flute’s staff, in the tuner, in Find and on Hold’s balloons, so a child who sees colours differently never has to tell notes apart by colour.',
+      },
+      {
+        q: 'Can a blind child use it?',
+        a: 'Partly. With TalkBack, Android’s screen reader, every button has a name, the metronome works by ear, and the lines on the Flute, Tuner and Notes screens are set to be read out when they change. Reading the staff and the fingering pictures needs sight, so the note games and the fingering chart are hard to use without it.',
       },
       {
         q: 'How do I tune a flute with it?',
-        a: 'Open the Tuner, choose A in Tune and play one long, steady A. If it floats above its ring, the tuner tells you to pull the head joint out a little; tap that tip for four pictures on tuning the flute. On other notes it says what to change, like rolling the flute in a little or using gentler air. When the note comes home, it says “Perfect!”.',
+        a: 'Open the Tuner, choose A in Tune and play one long, steady A. If it floats above its ring, the tuner says to pull the head joint out a little; tap that tip for four pictures on tuning the flute. On other notes it says what to change, such as rolling the flute in a little. When the note comes home, it says “Perfect!”.',
       },
       {
         q: 'Can I add my own tunes?',
-        a: 'Yes, as MusicXML files (.musicxml or .mxl). The easiest way is the tune library on this website: tap a tune on the phone, open the download with Flute Assistant and choose a book for it. For a file from a teacher or a notation program, press and hold the robot at the top of the app, tap “Open a tune file” and pick the file. The app takes simple one-line tunes, and it says so when a file holds something it can’t write yet. A new tune takes the place of what that book held, so pick an empty one.',
+        a: 'Yes, as MusicXML files (.musicxml or .mxl). The easiest way is the [[tune library]] on this website: tap a tune on the phone, open the download with Flute Assistant and choose a book for it. For a file from a teacher, press and hold the robot at the top of the app, tap “Open a tune file” and pick the file. The app takes one-line tunes, with their key signature, pickup bar and repeats, and says so when a file holds something it can’t write yet. A new tune replaces what its book held, so pick an empty one.',
       },
       {
         q: 'Does it need the internet?',
-        a: 'No. Everything in the app works offline, and the app itself never connects to the internet. Only the tune library, a page of this website, needs it.',
+        a: 'No. The app works offline and never connects to the internet itself. Only the tune library, a page of this website, needs a connection.',
       },
       {
         q: 'Why does it ask for the microphone?',
-        a: 'The tuner, “Listen to me” and the Hold game need to hear your flute. The sound is analysed in the phone’s memory while you play, and it’s never recorded, saved or sent anywhere.',
+        a: 'The tuner, “Listen to me” and the Hold game need to hear the flute. The sound is analysed in the phone’s memory while your child plays, and it’s never recorded, saved or sent anywhere.',
       },
       {
         q: 'Is there a corner for grown-ups?',
-        a: 'Yes, hidden on purpose so that nothing on a child’s screens leads out of the app: press and hold the robot at the top of the app. That opens the credits, with the app’s version, a link to this website, a button to the tune library and one to open a tune file.',
+        a: 'Yes, hidden on purpose so that nothing on a child’s screens leads out of the app: press and hold the robot at the top of the app. The credits open, with the app’s version, a link to this website, a button to the tune library and one to open a tune file.',
       },
       {
         q: 'Is there an iPhone or iPad version?',
@@ -227,16 +276,20 @@ export const en: Strings = {
   },
   app: {
     description:
-      'A free Android app for primary-school children learning the flute, with a digital flute, a metronome, a flute tuner, a note reading game and a flute fingering chart.',
+      'A free Android app for primary-school children learning the flute, with a digital flute, a metronome, a flute tuner, note reading games and a flute fingering chart.',
     features: [
       'Digital flute with seven letter keys and four octave pills, from middle C up three octaves, with sharps and flats and slurs, that writes the tune on a staff and plays it back in a real flute’s sound',
-      'Listen to me: follows the tune played on a real flute on the beat, gives a star for every right note and says what to change',
+      'Listen to me: listens on the beat to a tune played on a real flute, gives a star for every right note and says what to change',
       'Metronome with five animal speeds and two to six beats in a bar',
       'Flute tuner with tips, fingerings and a guide to tuning, without numbers',
       'Three note games: Find (place the named note on the treble staff), Hear (write a short tune by ear) and Hold (hold one long note on the flute until a balloon pops)',
       'Tune library: free tunes on the website that open in the app; MusicXML files on the phone open too',
       'Flute fingering chart: every note from middle C up three octaves, with every key of the concert flute',
+      'Colour is never the only clue: every note shows its name, for colour-blind children; partly ready for TalkBack (every button named, the lines on the Flute, Tuner and Notes screens set to be read out)',
+      'The screen stays awake while the child plays',
       'No ads, no account, no data collected, works offline',
     ],
+    accessibility:
+      'Every note shows its name, so colour is never the only clue for colour-blind children. With TalkBack every button has a name and the lines on the Flute, Tuner and Notes screens are set to be read out; reading the staff and the fingering pictures needs sight.',
   },
 };

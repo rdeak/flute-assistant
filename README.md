@@ -1,14 +1,17 @@
 # Flute Assistant
 
 An Android app for primary-school children learning the flute. It has a digital flute, a
-metronome, a chromatic tuner, a note reading game and a fingering chart, in English and Croatian.
+metronome, a chromatic tuner, note reading games and a fingering chart, in English and Croatian.
 
 <p align="center">
-  <img src="docs/release/play-listing/screenshots/en/1-flute.jpg" width="160" alt="Flute tab">
-  <img src="docs/release/play-listing/screenshots/en/2-metronome.jpg" width="160" alt="Metronome tab">
-  <img src="docs/release/play-listing/screenshots/en/3-tuner.jpg" width="160" alt="Tuner tab">
-  <img src="docs/release/play-listing/screenshots/en/4-notes.jpg" width="160" alt="Notes tab">
-  <img src="docs/release/play-listing/screenshots/en/5-fingers.jpg" width="160" alt="Fingers tab">
+  <img src="docs/release/play-listing/screenshots/en/1-listen.jpg" width="120" alt="Play your flute. It listens! (Listen to me)">
+  <img src="docs/release/play-listing/screenshots/en/2-write.jpg" width="120" alt="Write a tune. Hear it back. (Flute tab)">
+  <img src="docs/release/play-listing/screenshots/en/3-tuner.jpg" width="120" alt="Bring the note home (Tuner tab)">
+  <img src="docs/release/play-listing/screenshots/en/4-hold.jpg" width="120" alt="Hold it long. Pop the balloon! (Hold game)">
+  <img src="docs/release/play-listing/screenshots/en/5-metronome.jpg" width="120" alt="From snail to cheetah (Metronome tab)">
+  <img src="docs/release/play-listing/screenshots/en/6-find.jpg" width="120" alt="Find the note on the staff (Find game)">
+  <img src="docs/release/play-listing/screenshots/en/7-fingers.jpg" width="120" alt="Every note's fingering (Fingers tab)">
+  <img src="docs/release/play-listing/screenshots/en/8-tunes.jpg" width="120" alt="More tunes to play (the tune books: the tune library and MusicXML files)">
 </p>
 
 ## What it does

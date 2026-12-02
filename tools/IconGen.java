@@ -11,8 +11,9 @@ import javax.imageio.ImageIO;
  * Usage (JDK 11+), from the repository root: java -Djava.awt.headless=true tools/IconGen.java <output dir>
  * Then copy the mipmap-DENSITY/ic_launcher*.png files into app/src/main/res and play-listing/* into docs/release.
  *
- * Renders the Flute Assistant launcher icon to PNG at every density, plus the Play Store
- * listing assets. The picture is the app icon (the Android robot playing a flute, in a
+ * Renders the Flute Assistant launcher icon to PNG at every density, plus the 512 px Play Store
+ * icon. The feature graphic is drawn with the store pictures by site/scripts/store-shots.ts (since
+ * 2026-12-02), in each language. The picture is the app icon (the Android robot playing a flute, in a
  * 512 x 512 box) with the same shapes as @drawable/ic_app_art; the round legacy
  * icon places it as the adaptive icon does (ic_launcher_foreground: inset 23.3 % of the 108dp
  * canvas, launchers show the inner 72dp), so raster and vector icons look alike. The robot is
@@ -29,9 +30,6 @@ public class IconGen {
         new Color(0xFF4C4C), new Color(0xE06E00), new Color(0xB08800), new Color(0x00A52C),
         new Color(0x009E9B), new Color(0xAB6EFF), new Color(0xFF39A8),
     };
-    static final Color PAGE = new Color(0xEAF4FF);
-    static final Color TEXT = new Color(0x1F2440);
-    static final Color MUTED = new Color(0x4F5878);
     static final BasicStroke OUTLINE = new BasicStroke(13f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
     /** The eyes' thinner outline. */
     static final BasicStroke THIN = new BasicStroke(10f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
@@ -144,48 +142,6 @@ public class IconGen {
         return img;
     }
 
-    /** The app's sky-blue page with the icon tile on the left, the name and one line beside it. */
-    static BufferedImage featureGraphic() {
-        int w = 1024, h = 500;
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = graphics(img);
-        g.setColor(PAGE); g.fillRect(0, 0, w, h);
-        int tile = 300, tx = 90, ty = (h - tile) / 2;
-        tile(g, tx, ty, tile);
-        int textX = 440, maxWidth = w - textX - 60;
-        g.setColor(TEXT);
-        g.setFont(fit(g, "Flute Assistant", nunito("nunito_bold"), 86, maxWidth));
-        g.drawString("Flute Assistant", textX, 222);
-        g.setColor(MUTED);
-        String subtitle = "Flute, metronome, tuner, notes and fingers"; // the tab bar's order
-        g.setFont(fit(g, subtitle, nunito("nunito_semibold"), 38, maxWidth));
-        g.drawString(subtitle, textX + 2, 284);
-        // The flute's seven note colours, as on the icon.
-        for (int i = 0; i < NOTES.length; i++) {
-            g.setColor(NOTES[i]); g.fill(circle(textX + 18 + 44 * i, 342, 14));
-        }
-        g.dispose();
-        return img;
-    }
-
-    /** The app's font from res/font, falling back to the system sans-serif. */
-    static Font nunito(String name) {
-        try {
-            return Font.createFont(Font.TRUETYPE_FONT, new File("app/src/main/res/font/" + name + ".ttf"));
-        } catch (Exception e) {
-            return new Font(Font.SANS_SERIF, Font.BOLD, 12);
-        }
-    }
-
-    /** [base] at the largest size (stepping down from maxSize) at which the text fits in maxWidth. */
-    static Font fit(Graphics2D g, String text, Font base, int maxSize, int maxWidth) {
-        for (int size = maxSize; size > 12; size -= 2) {
-            Font f = base.deriveFont((float) size);
-            if (g.getFontMetrics(f).stringWidth(text) <= maxWidth) return f;
-        }
-        return base.deriveFont(12f);
-    }
-
     public static void main(String[] args) throws Exception {
         File out = new File(args[0]);
         int[][] densities = {{48, 0}, {72, 1}, {96, 2}, {144, 3}, {192, 4}};
@@ -197,7 +153,6 @@ public class IconGen {
         }
         File listing = new File(out, "play-listing"); listing.mkdirs();
         ImageIO.write(playIcon(512), "png", new File(listing, "icon-512.png"));
-        ImageIO.write(featureGraphic(), "png", new File(listing, "feature-graphic-1024x500.png"));
         ImageIO.write(legacy(512, false), "png", new File(out, "preview-square.png"));
         ImageIO.write(legacy(512, true), "png", new File(out, "preview-round.png"));
         System.out.println("icons written to " + out);

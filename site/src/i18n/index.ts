@@ -13,7 +13,7 @@ import type { Strings } from './types';
 import badgeEn from '../assets/badges/google-play-en.png';
 import badgeHr from '../assets/badges/google-play-hr.png';
 
-export type { Strings, Feature, FeatureId, Guide, GuideCard } from './types';
+export type { Strings, FeatureId, Guide, GuideCard } from './types';
 
 export interface Language {
   code: string;

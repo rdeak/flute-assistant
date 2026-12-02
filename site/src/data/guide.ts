@@ -48,7 +48,7 @@ export const cardSkills: Record<GuideCardId, GuideSkill[]> = {
 };
 
 /**
- * A card's picture: the Play listing's screenshot of a tab (docs/release/play-listing/screenshots), or one of the
+ * A card's picture: the app's raw capture of a tab (docs/release/play-listing/captures), or one of the
  * guide's own (src/assets/guide/<lang>/<name>.jpg, from `tools/play-screenshots.sh guide`).
  */
 export const cardShot: Record<GuideCardId, { store: FeatureId } | { guide: string }> = {

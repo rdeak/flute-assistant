@@ -17,7 +17,9 @@ import {
   CONTACT_EMAIL,
   type Lang,
 } from '../i18n';
-import { icon, screenshot } from '../i18n/media';
+import { icon, storeShot } from '../i18n/media';
+import { storeShots } from '../data/store';
+import { plainText } from '../i18n/inline';
 
 interface Props {
   lang: Lang;
@@ -32,7 +34,7 @@ const listing = `https://play.google.com/store/apps/details?id=${PACKAGE_ID}`;
 
 const logo = await getImage({ src: icon, width: 512, height: 512, format: 'png' });
 const shots = await Promise.all(
-  t.features.items.map((f) => getImage({ src: screenshot(lang, f.id), width: 540, format: 'jpg' })),
+  storeShots.map((s) => getImage({ src: storeShot(lang, s.id), width: 540, format: 'jpg' })),
 );
 
 const graph = {
@@ -72,6 +74,7 @@ const graph = {
       featureList: t.app.features,
       inLanguage: languages.map((l) => l.code),
       isAccessibleForFree: true,
+      accessibilitySummary: t.app.accessibility,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
       contentRating: 'PEGI 3',
       audience: { '@type': 'PeopleAudience', suggestedMinAge: 6, suggestedMaxAge: 12 },
@@ -90,7 +93,7 @@ const graph = {
       mainEntity: t.faq.items.map((item) => ({
         '@type': 'Question',
         name: item.q,
-        acceptedAnswer: { '@type': 'Answer', text: item.a },
+        acceptedAnswer: { '@type': 'Answer', text: plainText(item.a) },
       })),
     },
   ],

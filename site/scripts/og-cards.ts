@@ -6,50 +6,32 @@
 // card's headline, the hero's chips or one of its pictures changes (test/og.test.ts says when either has):
 //
 //   npm run og-cards                  # Chrome at its macOS place
-//   CHROME=/usr/bin/chromium npm run og-cards
+//   CHROME=/usr/bin/chromium npm run og-cards   (scripts/chrome.ts)
 //
 // Each card is a page of its own, the site's font and the pictures inlined, photographed by headless Chrome at
 // exactly 1200 × 630. Nothing is fetched from the network.
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OG_HEIGHT, OG_WIDTH, ogCards, ogPages, ogText, type OgPage } from '../src/data/og.ts';
 import { en } from '../src/i18n/en.ts';
 import { hr } from '../src/i18n/hr.ts';
 import type { Strings } from '../src/i18n/types.ts';
 import { icon as iconFile, inputPrints, picture, site } from './og-inputs.ts';
+import { dataUrl, escapeHtml as escape, fontFaces, shoot } from './chrome.ts';
 
 // The languages in src/i18n/index.ts, which node cannot import (it imports the badges' pictures).
 const strings: Record<string, Strings> = { en, hr };
 
 const out = join(site, 'src', 'assets', 'og');
-const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-
-const dataUrl = (file: string, type: string) => `data:${type};base64,${readFileSync(file).toString('base64')}`;
-
-const fonts = join(site, 'node_modules', '@fontsource-variable', 'nunito', 'files');
-// The two files and ranges of astro.config.mjs, shortened: latin, and latin-ext for č ć đ š ž.
-const fontFaces = [
-  ['nunito-latin-wght-normal.woff2', 'U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212'],
-  ['nunito-latin-ext-wght-normal.woff2', 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+1E00-1E9F'],
-]
-  .map(
-    ([file, range]) =>
-      `@font-face { font-family: Nunito; font-weight: 200 1000; font-display: block; ` +
-      `src: url(${dataUrl(join(fonts, file), 'font/woff2')}) format('woff2'); unicode-range: ${range}; }`,
-  )
-  .join('\n');
+const faces = fontFaces();
 const icon = dataUrl(iconFile, 'image/png');
-
-const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function cardHtml(lang: string, page: OgPage): string {
   const { headline, chips } = ogText(strings[lang], page);
   const [front, back] = ogCards[page].shots.map((id) => dataUrl(picture(lang, id), 'image/jpeg'));
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><style>
-${fontFaces}
+${faces}
 html, body { margin: 0; width: ${OG_WIDTH}px; height: ${OG_HEIGHT}px; overflow: hidden; }
 body { position: relative; background: #eaf4ff; color: #1f2440; font-family: Nunito, sans-serif; }
 .sun { position: absolute; right: 70px; top: 40px; width: 560px; height: 560px; border-radius: 50%; background: #ffc857; opacity: 0.32; }
@@ -92,34 +74,14 @@ h1 { margin: auto 0; font-size: 62px; line-height: 1.06; font-weight: 900; lette
 </body></html>`;
 }
 
-const work = mkdtempSync(join(tmpdir(), 'og-cards-'));
 const drawn: Record<string, Record<string, ReturnType<typeof ogText> & { inputs: Record<string, string> }>> = {};
-try {
-  for (const lang of Object.keys(strings)) {
-    mkdirSync(join(out, lang), { recursive: true });
-    drawn[lang] = {};
-    for (const page of ogPages) {
-      const html = join(work, `${lang}-${page}.html`);
-      const target = join(out, lang, `${page}.jpg`);
-      writeFileSync(html, cardHtml(lang, page));
-      execFileSync(
-        chrome,
-        [
-          '--headless',
-          '--hide-scrollbars',
-          '--force-device-scale-factor=1',
-          `--window-size=${OG_WIDTH},${OG_HEIGHT}`,
-          '--virtual-time-budget=3000',
-          `--screenshot=${target}`,
-          `file://${html}`,
-        ],
-        { stdio: 'ignore' },
-      );
-      drawn[lang][page] = { ...ogText(strings[lang], page), inputs: inputPrints(lang, page) };
-      console.log(`${lang}/${page}.jpg`);
-    }
+for (const lang of Object.keys(strings)) {
+  mkdirSync(join(out, lang), { recursive: true });
+  drawn[lang] = {};
+  for (const page of ogPages) {
+    shoot(cardHtml(lang, page), join(out, lang, `${page}.jpg`), OG_WIDTH, OG_HEIGHT);
+    drawn[lang][page] = { ...ogText(strings[lang], page), inputs: inputPrints(lang, page) };
+    console.log(`${lang}/${page}.jpg`);
   }
-  writeFileSync(join(out, 'cards.json'), `${JSON.stringify(drawn, null, 2)}\n`);
-} finally {
-  rmSync(work, { recursive: true, force: true });
 }
+writeFileSync(join(out, 'cards.json'), `${JSON.stringify(drawn, null, 2)}\n`);

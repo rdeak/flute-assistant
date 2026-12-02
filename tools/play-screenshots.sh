@@ -1,13 +1,14 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
-# Play Store screenshots: one per tab, English and Croatian, light mode, padded to Play's ratio.
+# The app's raw phone captures: one per tab, English and Croatian, light mode, padded to Play's ratio.
 #
 # Needs the headless emulator (AVD Medium_Phone_API_37.0, 1080x2400, started with -no-audio, see
 # CLAUDE.md) and a debug APK (./gradlew assembleDebug). Installs the APK, clears the app's data,
-# drives each tab through uiautomator and writes docs/release/play-listing/screenshots/<lang>/N-tab.jpg.
-# Play wants 9:16 and no alpha channel, so each 1080x2400 capture is scaled to 864x1920, padded to
-# 1080x1920 with the app's sky-blue page colour and saved as JPEG.
+# drives each tab through uiautomator and writes docs/release/play-listing/captures/<lang>/N-tab.jpg:
+# not for upload (since 2026-12-02), but what the store pictures (`cd site && npm run store-shots`, into
+# screenshots/) and the website's guide are drawn from. Each 1080x2400 capture is scaled to 864x1920,
+# padded to 1080x1920 (9:16) with the app's sky-blue page colour and saved as JPEG without alpha.
 #
 # `tools/play-screenshots.sh tablet` writes the tablet shots instead, for Play's two tablet slots, under
 # docs/release/play-listing/screenshots-tablet/. There is no tablet AVD, so the phone AVD fakes one with
@@ -42,7 +43,7 @@ if [ "${1:-}" = guide ]; then
   esac
   set -- site/src/assets/guide
 fi
-OUT=${1:-docs/release/play-listing/screenshots}
+OUT=${1:-docs/release/play-listing/captures}
 MIC_WAIT=0 # seconds on the tuner before its shot, for the microphone chip to go
 RAW=$(mktemp -d)
 BG=EAF4FF # ui/theme/Color.kt LightFluteColors.page
@@ -196,17 +197,20 @@ both_languages() {
   run_language hr Flauta Metronom Štimer Note Grifovi Sviraj Stani Ugodi c1 c1 g1 g1 a1 a1 g1
 }
 demo() { $ADB shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; } # the status bar's demo mode
+demo_status() { # the same tidy status bar on every shot: 10:00, full battery, wifi, no notifications
+  demo enter
+  demo clock -e hhmm 1000
+  demo notifications -e visible false
+  demo battery -e level 100 -e plugged false
+  demo network -e wifi show -e level 4
+}
 tablet_pass() { # slot, wm size, user_rotation
   OUT=docs/release/play-listing/screenshots-tablet/$1
   $ADB shell wm size "$2"
   $ADB shell wm density 320
   $ADB shell settings put system user_rotation "$3"
   $ADB shell sleep 2 # the status bar is drawn anew at the new size, and demo mode must come after it
-  demo enter
-  demo clock -e hhmm 1000
-  demo notifications -e visible false
-  demo battery -e level 100 -e plugged false
-  demo network -e wifi show -e level 4
+  demo_status
   both_languages
   demo exit
 }
@@ -221,10 +225,12 @@ if [ "$MODE" = tablet ]; then
   $ADB shell wm density reset
   $ADB shell settings put system user_rotation 0
   OUT=docs/release/play-listing/screenshots-tablet
-elif [ "$MODE" = guide ]; then
-  guide_languages
-else
-  both_languages
+else # the phone shots and the guide's: the status bar in demo mode too (since 2026-12-02), so every clock reads 10:00
+  $ADB shell settings put global sysui_demo_allowed 1
+  demo_status
+  if [ "$MODE" = guide ]; then guide_languages; else both_languages; fi
+  demo exit
+  $ADB shell settings put global sysui_demo_allowed 0
 fi
 $ADB shell pm clear $PKG >/dev/null
 $ADB shell cmd locale set-app-locales $PKG --user 0 --locales en

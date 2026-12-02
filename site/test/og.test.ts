@@ -9,25 +9,11 @@ import { OG_HEIGHT, OG_WIDTH, ogAlt, ogPageOf, ogPages, ogText } from '../src/da
 import { en } from '../src/i18n/en.ts';
 import { hr } from '../src/i18n/hr.ts';
 import { inputPrints } from '../scripts/og-inputs.ts';
+import { jpegSize } from './jpeg.ts';
 
 // The languages in src/i18n/index.ts, which node cannot import (it imports the badges' pictures).
 const strings = { en, hr };
 const folder = join(import.meta.dirname, '..', 'src', 'assets', 'og');
-
-/** Width and height of a JPEG (its first SOF marker). */
-function jpegSize(bytes: Buffer): { width: number; height: number } {
-  assert.equal(bytes.readUInt16BE(0), 0xffd8, 'not a JPEG');
-  let at = 2;
-  while (at < bytes.length) {
-    const marker = bytes.readUInt16BE(at);
-    const length = bytes.readUInt16BE(at + 2);
-    if (marker >= 0xffc0 && marker <= 0xffcf && ![0xffc4, 0xffc8, 0xffcc].includes(marker)) {
-      return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
-    }
-    at += 2 + length;
-  }
-  throw new Error('no frame header');
-}
 
 test('every page in every language has its card, 1200 × 630', () => {
   for (const lang of Object.keys(strings)) {

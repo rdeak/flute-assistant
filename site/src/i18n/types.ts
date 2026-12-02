@@ -5,18 +5,10 @@
 // type (TypeScript names any missing text) plus a line in ./index.ts.
 
 import type { GuideCardId, GuideSkill } from '../data/guide';
+import type { StoreShotId } from '../data/store';
+import type { HomeCardId } from '../data/home';
 
 export type FeatureId = 'flute' | 'metronome' | 'tuner' | 'notes' | 'fingers';
-
-export interface Feature {
-  id: FeatureId;
-  /** The tab's name in the app, in this language. */
-  name: string;
-  title: string;
-  text: string;
-  points: string[];
-  shotAlt: string;
-}
 
 /** One view of the app in the practice guide: its name and the first three of a card's four parts. */
 export interface GuideCard {
@@ -71,7 +63,7 @@ export interface Guide {
 }
 
 export interface Strings {
-  meta: { title: string; description: string; ogImageAlt: string };
+  meta: { title: string; description: string };
   skipLink: string;
   languageMenu: string;
   /** The small Play button in the header. */
@@ -82,21 +74,50 @@ export interface Strings {
     eyebrow: string;
     title: string;
     lead: string;
+    /** The first three are the link-preview cards' chips (src/data/og.ts). */
     chips: string[];
     platform: string;
-    shotAlt: string;
   };
   badgeAlt: string;
-  /** `more` is each tab's link to its chapter of the guide. */
-  features: { title: string; lead: string; more: string; items: Feature[] };
-  parents: {
+  /**
+   * The words in the Play listing's pictures (src/data/store.ts, drawn by scripts/store-shots.ts), which the home page
+   * shows too. No "free", "best", "new" or call to action in a picture (Google Play's rules), and no emoji.
+   */
+  store: {
+    /** Each picture's caption, one or two lines. */
+    captions: Record<StoreShotId, string[]>;
+    /** For screen readers: the caption's words, then what the picture shows. */
+    alts: Record<StoreShotId, string>;
+    /** The feature graphic's headline, two lines. */
+    graphic: string[];
+    graphicAlt: string;
+  };
+  /** Each tab's name in the app, in this language. */
+  tabs: Record<FeatureId, string>;
+  /** How Listen to me works, the home page's first section after the hero: three steps and why. */
+  listen: { title: string; steps: { title: string; text: string }[]; why: string };
+  /**
+   * The other screens, a card each (src/data/home.ts); `more` is each card's link to its card of the guide, `library`
+   * the tunes card's link to the tune library. In a card's text, {count} is the library's count ("87 tunes", from the list).
+   */
+  screens: {
     title: string;
     lead: string;
-    items: { icon: string; title: string; text: string }[];
-    privacyLink: string;
+    more: string;
+    library: string;
+    cards: Record<HomeCardId, { title: string; text: string }>;
   };
-  /** `guide` is the band's link to the practice guide. */
-  teachers: { title: string; text: string; guide: string; share: string; shareText: string; copied: string };
+  /** For parents and for flute teachers; the teachers' card links to the guide and shares the page. */
+  who: {
+    title: string;
+    parents: { title: string; points: string[]; guide: string };
+    teachers: { title: string; points: string[]; guide: string; share: string; shareText: string; copied: string };
+  };
+  /** Made for every child: colour-blind children, TalkBack, day and night and sideways. Only what is true today. */
+  access: { title: string; items: { icon: string; title: string; text: string }[] };
+  /** The grown-up promises as one row of chips, and the way to the privacy policy. */
+  promises: { title: string; items: { icon: string; text: string }[]; privacyLink: string };
+  /** An answer may mark [[words]] as a link to the tune library, [[words|guide]] to the practice guide (src/i18n/inline.ts). */
   faq: { title: string; items: { q: string; a: string }[] };
   cta: { title: string; text: string; qr: string; qrAlt: string };
   footer: {
@@ -144,6 +165,6 @@ export interface Strings {
   /** The banner a visitor whose browser asks for this language sees on another language's page. */
   suggest: { text: string; open: string; dismiss: string };
   notFound: { title: string; text: string; home: string };
-  /** For search engines and AI tools: the structured data and llms.txt. */
-  app: { description: string; features: string[] };
+  /** For search engines and AI tools: the structured data and llms.txt; `accessibility` the structured data's accessibilitySummary. */
+  app: { description: string; features: string[]; accessibility: string };
 }

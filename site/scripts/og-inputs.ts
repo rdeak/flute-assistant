@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { ogCards, type OgPage } from '../src/data/og.ts';
 import { cardShot, type GuideCardId } from '../src/data/guide.ts';
-import { storeShotFile } from '../src/data/shots.ts';
+import { captureFile } from '../src/data/shots.ts';
 
 export const site = join(import.meta.dirname, '..');
 export const repo = join(site, '..');
@@ -21,7 +21,7 @@ export function picture(lang: string, id: GuideCardId): string {
   const shot = cardShot[id];
   const file = (l: string) =>
     'store' in shot
-      ? join(repo, 'docs', 'release', 'play-listing', 'screenshots', l, `${storeShotFile[shot.store]}.jpg`)
+      ? join(repo, 'docs', 'release', 'play-listing', 'captures', l, `${captureFile[shot.store]}.jpg`)
       : join(site, 'src', 'assets', 'guide', l, `${shot.guide}.jpg`);
   const found = [file(lang), file(defaultLang)].find(existsSync);
   if (!found) throw new Error(`No picture for ${id} in ${lang} or ${defaultLang}`);

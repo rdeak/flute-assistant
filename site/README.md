@@ -20,6 +20,7 @@ npm run build       # astro check (types) + the site in dist/; refuses a tune wi
 TUNES_DRAFT=1 npm run build   # the same, letting unsourced tunes through to look at locally
 npm run preview     # serve dist/ as Pages will
 npm run og-cards    # redraw the link-preview cards with headless Chrome (CHROME=… elsewhere than macOS)
+npm run store-shots # redraw the Play listing's eight pictures and feature graphic, which the home page shows too
 ```
 
 Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 24). The dev server shows the old privacy address as
@@ -33,7 +34,7 @@ Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 2
 | The languages, page paths, Play links | `src/i18n/index.ts` |
 | The address (canonical, sitemap, robots, llms.txt) | `site` in `astro.config.mjs`, nowhere else |
 | The privacy policy | `../docs/release/privacy-policy.md` (English, the text the Play Console links to) and `privacy-policy.<lang>.md` |
-| Screenshots, icon, feature graphic | `../docs/release/play-listing/`, read as they are: a release that renews the store screenshots renews the site |
+| Screenshots, icon, feature graphic | `../docs/release/play-listing/`, read as they are: the raw captures in `captures/` (the guide's phone frames), the store pictures in `screenshots/`; a release that renews them renews the site |
 | Google Play badges | `src/assets/badges/` (Google's official artwork, unchanged) |
 | The font's licence, published beside it | `public/Nunito-OFL.txt` (a copy of `../docs/licenses/Nunito-OFL.txt`) |
 | Pages | `src/pages/[...lang]/index.astro`, `src/pages/[...lang]/guide/index.astro`, `src/pages/[...lang]/tunes/index.astro`, `src/pages/[...lang]/privacy/index.astro` |
@@ -41,7 +42,36 @@ Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 2
 | The tunes and their entries | `public/musicxml/*.musicxml`, `src/data/tunes.ts` (see "The tune library") |
 | Every page's header (logo, the links to the guide and the tune library, Play button, language menu) | `src/components/Header.astro`: the links sit in the sticky row from 900 px and in a row of their own after it, which scrolls away, below that; the sticky row stays 70 px on every page, which the tune library's letters (`--abc-top`) and the guide's jump targets count on |
 | The look | `src/styles/global.css` (the app's colours from `ui/theme/Color.kt`, day and night) |
+| The home page's sections and cards | `src/pages/[...lang]/index.astro`, `src/data/home.ts` (see "The home page") |
+| The Play listing's pictures and feature graphic | `src/data/store.ts` (order, colours, magnifier), words in `store` of `src/i18n/<lang>.ts`, drawn by `scripts/store-shots.ts` (see "The home page") |
 | Link previews (what a shared address shows) | `src/assets/og/<lang>/<page>.jpg`, drawn by `scripts/og-cards.ts` from `src/data/og.ts` (see "Search results and link previews") |
+
+## The home page
+
+Since 2026-12-02 (the user's pick of two drawn layouts, "layout 1"; spec
+`../docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`): the calm sky page with white cards, the colour
+carried by the Play listing's own pictures, so the site and the store look like one thing. In order: the hero (Listen
+to me's picture; the h1 keeps the assistant as its subject), how Listen to me works in three steps, a card per other
+screen (`src/data/home.ts`: its store picture, one line, the skills it practises in the guide's names, a link to its
+guide card), for parents and flute teachers, accessibility (colour-blind children, TalkBack in part, day, night and
+sideways), the promises as one row of chips, the FAQ and the last button. Low cognitive load is the rule: no section
+grows past a heading, a line and its cards.
+
+- **The pictures are the Play listing's.** `npm run store-shots` draws them from the app's captures
+  (`../docs/release/play-listing/captures/`) and the guide's drawn pictures, with headless Chrome (`scripts/chrome.ts`,
+  shared with the link-preview cards); `test/store.test.ts` fails when a caption or an input changed since. A caption
+  that would need a third line stops the script. Every picture's alt starts with its caption's words
+  (`test/home.test.ts`), since the words are part of the picture.
+- **Accessibility is described, not certified.** Colour-blind: every note shows its name, colour is never the only
+  clue. TalkBack: only what `../docs/superpowers/specs/2026-12-02-talkback-walkthrough.md` backs (names, the speaking
+  lines), and what still needs sight. Never "made for blind children", "fully accessible", "high contrast", "WCAG".
+- **The tune library on the home page** (since 2026-12-02): the tunes card (the eighth store picture) counts the library
+  with `{count}` from the list, never typed, and links to it beside its guide link; an FAQ answer marks `[[words]]` as a
+  link to the library and `[[words|guide]]` as one to the practice guide (`src/i18n/inline.ts`), which the structured data
+  and `llms.txt` show as plain words. The parents' card links the guide too, and the FAQ asks "How can I help my child
+  practise?" with the guide's routine in one sentence.
+- Ink, never white, on a note colour: white on the Rainbow is 3.3 to 1. The guide's chapter colours are their store
+  pictures' (Flute takes Write's red, since ink on Listen's blue is 2.5 to 1).
 
 ## Search results and link previews
 
@@ -82,20 +112,22 @@ in it, why it's hidden, how to use it) and no skills (`corner` in `src/i18n/guid
 senders work": a file manager may not offer the app, the credits' 📂 is the way in).
 
 - **A view that changes takes its card and its picture with it.** The guide describes the app as its pictures show
-  it, the same rule as the landing page's five features. After a change to a tab, read its chapter beside the app.
+  it, the same rule as the home page's cards. After a change to a tab, read its chapter beside the app.
 - **Reasons come from the app's own design record** (its `CLAUDE.md` and `DESIGN.md` files: what a teacher asked for,
   what the tests with a child showed, what was left out on purpose). Nobody is named, and a skill is what a view
   practises, never a result promised. A reason is told as what it gives the child, not as the app's history ("two
   earlier versions were tried", "was considered and turned down", "at first the tuner said": rewritten on 2026-11-30).
-- The landing page's five features each link to their chapter (`features.more`), and so do the teachers' band, the
+- The home page's cards each link to their card of the guide (`screens.more`), and so do Listen to me's steps, the teachers' card, the
   header and the footer. Each chapter ends with a link back to the chapter pills at the top (`#chapters`).
+- **Short parts.** A card's part is at most 300 characters in English and 340 in Croatian (`test/guide.test.ts`, since
+  2026-12-02: low cognitive load). Cut a detail a parent meets in the app before cutting a reason.
 - Spacing: every block has the sections' own space above and below; the intro starts as high as the other pages'
   first block, and the closing card gets its space back when it follows a chapter's band. The intro and the cards
   share one column (`.guide-col`), so they start at one left edge.
 
 ### The guide's pictures
 
-Five cards show the Play listing's screenshots (`cardShot` in `src/data/guide.ts` says which). The other nine, and the
+Five cards show the app's raw captures of a tab (`docs/release/play-listing/captures/`; `cardShot` in `src/data/guide.ts` says which). The other nine, and the
 grown-ups' corner, have their own, in `src/assets/guide/<lang>/`, sized and padded as the phone shots are:
 
 - `tools/play-screenshots.sh guide` takes the six a tap or a long press reaches (the credits, Play, the speed panel,
@@ -149,10 +181,16 @@ the app's `Repeats.order` does; a change to one is a change to the other.
    (`https://play.google.com/intl/en_us/badges/static/images/badges/<code>_badge_web_generic.png`).
 3. Add it to the sitemap's `locales` in `astro.config.mjs`.
 4. Translate the policy to `../docs/release/privacy-policy.<code>.md` (until then the page shows the
-   English one). If the Play listing has screenshots in that language, they are picked up from
-   `play-listing/screenshots/<code>/`; otherwise the English ones show.
+   English one). If the Play listing has captures in that language, they are picked up from
+   `play-listing/captures/<code>/`; otherwise the English ones show.
 5. Add it to `strings` in `scripts/og-cards.ts` and `test/og.test.ts` (node cannot import `index.ts`) and run
    `npm run og-cards`. Until then its pages share the Play feature graphic.
+6. For its Play pictures: its captures in its own language (`tools/play-screenshots.sh` and
+   `tools/guide-shots/draw.sh` drive the app by its words: add its run), its note names in `graphicKeys`
+   (`src/data/store.ts`), its `store` words, and it in `strings` of `scripts/store-shots.ts`; then `npm run store-shots`.
+   A store picture never falls back to English: a Croatian listing shows the Croatian app.
+7. Add it to the `strings` of `test/store.test.ts`, `test/home.test.ts`, `test/claims.test.ts` (with the claims turned
+   down in its words) and to `words` in `test/listing.test.ts`, with its listing text in `../docs/release/play-listing/text/<code>/`.
 
 The pages need no change.
 
@@ -165,8 +203,8 @@ The pages need no change.
   Play Console points at `/privacy/` and the old app versions are gone.
 - **Only true facts in the structured data and FAQ.** No rating, review or download count until
   there are real ones. The words describe the app as the screenshots show it: after
-  `tools/play-screenshots.sh` (and its `tablet` and `guide` runs) renews them, read the five features in
-  `src/i18n/*.ts` and the guide's cards (`src/i18n/guide/*.ts`) against the new shots.
+  `tools/play-screenshots.sh` (and its `tablet` and `guide` runs) renews them, run `npm run store-shots`, and read the
+  home page's words in `src/i18n/*.ts` and the guide's cards (`src/i18n/guide/*.ts`) against the new shots.
 - **The Play links carry their tags.** `playUrl()` adds `utm_source=website` and
   `utm_campaign=<lang>-<placement>` (header, hero, cta, qr, guide for the badge under the practice guide, and llms for `/llms.txt`), both as
   parameters and inside `referrer`. The Play Console shows them under Grow users > Store performance
