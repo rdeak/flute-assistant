@@ -135,8 +135,10 @@ run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers
   tap "$PLAY"; $ADB shell sleep 1.3; shot "$L" 2-metronome; tap "$STOP"
   # Tuner in "Tune" mode: the target note in its pitch window and its fingering show without a microphone.
   tap "$TAB_TUNER"; $ADB shell sleep 1; tap "text .*$TARGET"; $ADB shell sleep 1; $ADB shell sleep "$MIC_WAIT"; shot "$L" 3-tuner
-  # Notes: three right answers, then the fourth caught during its feedback (the note in colour, flames).
+  # Notes: three right answers, then the fourth caught during its feedback (the note in colour, flames). The tab opens
+  # on its grid of games (since 2026-12-03), so Find's tile is tapped first, by its word's emoji in both languages.
   tap "$TAB_NOTES"; $ADB shell sleep 1
+  tap "text 🔎 .*"; $ADB shell sleep 1
   for i in 1 2 3; do answer_note; $ADB shell sleep 1.6; done
   answer_note; $ADB shell sleep 0.3; shot "$L" 4-notes; $ADB shell sleep 1.5
   # Fingers (since 2026-11-17): G in every octave, a beginner's first left-hand note, with the keys to press.
@@ -148,8 +150,8 @@ run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers
 # they stand with nothing heard, the emulator having no sound: the site's pictures of those, and of the guide to tuning,
 # are drawn from the app's own screen in a state a child's playing gives (tools/guide-shots/draw.sh; site/README.md,
 # "The guide's pictures"), and a run of this mode does not replace them unless GUIDE_RESTING=1.
-run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, listen, ok, which, pick, tune notes...
-  local L=$1 TAB_FLUTE=$2 TAB_TUNER=$3 TAB_NOTES=$4 PLAY=$5 STOP=$6 LISTEN=$7 OK=$8 WHICH=$9 PICK=${10}; shift 10
+run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, listen, ok, which, pick, back, tune notes...
+  local L=$1 TAB_FLUTE=$2 TAB_TUNER=$3 TAB_NOTES=$4 PLAY=$5 STOP=$6 LISTEN=$7 OK=$8 WHICH=$9 PICK=${10} BACK=${11}; shift 11
   local TUNE=("$@") n resting=${GUIDE_RESTING:-0}
   $ADB shell pm clear $PKG >/dev/null
   $ADB shell pm grant $PKG android.permission.RECORD_AUDIO
@@ -175,18 +177,20 @@ run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, list
   $ADB shell am start -a android.intent.action.VIEW -t application/vnd.recordare.musicxml+xml \
     -d "file:///sdcard/Android/data/$PKG/files/tune.musicxml" -n $PKG/.MainActivity >/dev/null
   $ADB shell sleep 2; shot "$L" books; $ADB shell input keyevent 4; $ADB shell sleep 1
-  # Notes: Hear after its phrase has played, then the notes to choose from.
+  # Notes: Hear after its phrase has played, then the notes to choose from. The tab opens on its grid of games (since
+  # 2026-12-03): a tile opens a game, and the round arrow (BACK, "Back to the games") goes back to the grid for the next.
   tap "$TAB_NOTES"; $ADB shell sleep 1
   tap "text 👂 .*"; $ADB shell sleep 3; shot "$L" hear
   tap "$PICK"; $ADB shell sleep 1; shot "$L" pick; tap "$OK"; $ADB shell sleep 1
   if [ "$resting" = 1 ]; then
+    tap "$BACK"; $ADB shell sleep 1
     tap "text 🎈 .*"; $ADB shell sleep 2; shot "$L" hold
     tap "$TAB_TUNER"; $ADB shell sleep 1; tap "$WHICH"; $ADB shell sleep 1; shot "$L" which
   fi
 }
 guide_languages() {
-  run_guide_language en Flute Tuner Notes Play Stop "Listen to me" OK "Which?" Pick C4 C4 G4 G4 A4 A4 G4
-  run_guide_language hr Flauta Štimer Note Odsviraj Stani "Poslušaj me" "U redu" "Koji?" Odaberi c1 c1 g1 g1 a1 a1 g1
+  run_guide_language en Flute Tuner Notes Play Stop "Listen to me" OK "Which?" Pick "Back to the games" C4 C4 G4 G4 A4 A4 G4
+  run_guide_language hr Flauta Štimer Note Odsviraj Stani "Poslušaj me" "U redu" "Koji?" Odaberi "Natrag na igre" c1 c1 g1 g1 a1 a1 g1
 }
 
 $ADB install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1

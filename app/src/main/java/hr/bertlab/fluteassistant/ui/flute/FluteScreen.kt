@@ -31,13 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -46,6 +44,7 @@ import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.metronome.tempoBand
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.ui.common.AdviceLine
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
@@ -68,7 +67,7 @@ import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
-import hr.bertlab.fluteassistant.ui.common.noteText
+import hr.bertlab.fluteassistant.ui.common.noteInWords
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeStage
@@ -551,7 +550,7 @@ private fun TuneAndKeys(
     // from 2026-11-14, went with it in Task 12); else the advice.
     // One call whose words change, so a screen reader is told each new line (two calls were two lines, and the one that
     // came in place of the other was not said: the final review of 2026-12-02).
-    val prompt = state.promptMidi?.let { readyPrompt(it) } ?: state.often?.let { oftenLine(it) }
+    val prompt = state.promptPitch?.let { readyPrompt(it) } ?: state.often?.let { oftenLine(it) }
     val lineText = prompt ?: AnnotatedString(state.advice.labelRes()?.let { stringResource(it) }.orEmpty())
     val line: @Composable (Boolean) -> Unit = { wrap -> AdviceLine(lineText, wrap = wrap) }
     if (sideways) {
@@ -581,7 +580,7 @@ private fun TuneAndKeys(
                     .fillMaxWidth()
                     .then(if (fits) Modifier.weight(1f) else Modifier.heightIn(min = AdviceLineHeight)),
             ) {
-                ListenRoom(state.fingeringMidi) { line(false) }
+                ListenRoom(state.fingeringPitch) { line(false) }
             }
             BigActionButton(
                 icon = AppIcons.Stop,
@@ -610,16 +609,16 @@ private fun TuneAndKeys(
  * drawn options). While things go right it holds one line and nothing else: "Get ready: B4", through the count-in
  * of a "Your turn", and the advice when there is some ([line], which the caller
  * builds once for both layouts). After a wrong note it shows
- * how the note that was wanted is fingered ([FluteUiState.fingeringMidi], the tuner's own diagram) over "Check
+ * how the note that was wanted is fingered ([FluteUiState.fingeringPitch], the tuner's own diagram, named as written) over "Check
  * your fingers", until the right note is played: the heard note under the step says what came out, this says
  * what to do. Playing the tune back shows nothing here, as before. A phone on its side has the line alone, in
  * its column ([FluteRunningSideways]): the column is too narrow for the diagram.
  */
 @Composable
-private fun ListenRoom(fingeringMidi: Int?, line: @Composable () -> Unit) {
+private fun ListenRoom(fingering: WrittenPitch?, line: @Composable () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(ListenRoomGap)) {
-        fingeringMidi?.let { midi ->
-            FingeringDiagram(midi, Modifier.fillMaxWidth())
+        fingering?.let { pitch ->
+            FingeringDiagram(pitch, Modifier.fillMaxWidth())
         }
         line()
     }
@@ -663,20 +662,9 @@ private const val BELL_OFF = "🔕" // bell with a slash: the tick is silent, th
 /** The bell's picture: as big in its key as the drawn icons in Play's. */
 private val BellSize = 40.dp
 
-/** "Get ready: B4" for the note [midi], the words from `flute_ready_prompt` and the note with its raised octave ([noteText]). */
+/** "Get ready: B4" for the written note [pitch], the words from `flute_ready_prompt` and the note as written with its raised octave ([noteInWords]). */
 @Composable
-private fun readyPrompt(midi: Int): AnnotatedString {
-    val words = LocalResources.current.getString(R.string.flute_ready_prompt).split(NOTE_PLACE, limit = 2)
-    val note = noteText(midi)
-    return buildAnnotatedString {
-        append(words[0])
-        append(note)
-        append(words.getOrElse(1) { "" })
-    }
-}
-
-/** Where the note goes in `flute_ready_prompt`, read unformatted. */
-private const val NOTE_PLACE = "%1\$s"
+private fun readyPrompt(pitch: WrittenPitch): AnnotatedString = noteInWords(R.string.flute_ready_prompt, pitch)
 
 /** The room between the fingering and the line under it. */
 private val ListenRoomGap = 12.dp

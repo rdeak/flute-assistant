@@ -13,6 +13,9 @@ import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.score.Letter
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.playback.summary
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import org.junit.Assert.assertEquals
@@ -89,6 +92,10 @@ class LabelsTest {
         assertEquals("👂 Hear", resources(Locale.ENGLISH).getString(NotesGame.HEAR.labelRes()))
         assertEquals("🔎 Nađi", resources(Locale("hr")).getString(NotesGame.FIND.labelRes()))
         assertEquals("👂 Slušaj", resources(Locale("hr")).getString(NotesGame.HEAR.labelRes()))
+        // The scales game's tile (2026-12-03).
+        assertEquals("🪜 Scales", resources(Locale.ENGLISH).getString(NotesGame.SCALES.labelRes()))
+        assertEquals("🪜 Ljestvice", resources(Locale("hr")).getString(NotesGame.SCALES.labelRes()))
+        assertEquals(R.string.scales_game, NotesGame.SCALES.labelRes())
     }
 
     /** Hold's words (2026-11-28): the pill, its three lines of its own, and what a screen reader hears of a balloon. */
@@ -117,6 +124,123 @@ class LabelsTest {
         HoldLine.entries.forEach { line ->
             assertTrue("$line in English", en.getString(holdLineRes(line)).isNotBlank())
             assertTrue("$line in Croatian", hr.getString(holdLineRes(line)).isNotBlank())
+        }
+    }
+
+    private fun Resources.words(vararg ids: Int): List<String> = ids.map { getString(it) }
+
+    /**
+     * Every word the scales game added (2026-12-03), as the spec has it, in both languages, and both key arrays at seventeen
+     * entries in [ScaleKey] order. The Croatian is the spec's where the spec gave it (the tile, the line, the rows, the ranges,
+     * the keys) and Claude's elsewhere, until the user has read it: "Ljestvica" and "Akord" on the chips, the title forms
+     * "D-dur" and "e-mol, prirodna", and the staff's spoken name (`ui/notes/DESIGN.md`, "Strings").
+     */
+    @Test
+    fun scales_words_are_the_spec_s_in_both_languages() {
+        val en = resources(Locale.ENGLISH)
+        val hr = resources(Locale("hr"))
+
+        // The tile, the staff's spoken name (a scale's and an arpeggio's) and the one line (a %1$s is where the note goes: `noteInWords`).
+        val line = intArrayOf(
+            R.string.scales_game, R.string.scale_staff, R.string.scale_staff_arpeggio, R.string.scale_start, R.string.scale_next,
+            R.string.scale_try_again, R.string.scale_this_one, R.string.scale_done,
+        )
+        assertEquals(
+            listOf("🪜 Scales", "Your scale", "Your arpeggio", "🪈 Start on %1\$s", "❓ Play the next note", "👀 Try again", "👀 This one: %1\$s", "🎉 That's it!"),
+            en.words(*line),
+        )
+        assertEquals(
+            listOf("🪜 Ljestvice", "Tvoja ljestvica", "Tvoj akord", "🪈 Kreni od %1\$s", "❓ Odsviraj sljedeću notu", "👀 Pokušaj ponovno", "👀 Ova: %1\$s", "🎉 To je to!"),
+            hr.words(*line),
+        )
+
+        // The picker: its title, the five rows, the two plays, the Pick button's name.
+        val picker = intArrayOf(
+            R.string.scales_title, R.string.scale_row_major, R.string.scale_row_minor, R.string.scale_row_play, R.string.scale_row_forms,
+            R.string.scale_row_span, R.string.scale_play_scale, R.string.scale_play_arpeggio, R.string.choose_scales,
+        )
+        assertEquals(
+            listOf("Which scales?", "Major", "Minor", "Play", "Minor as", "How far", "🪜 Scale", "🔺 Arpeggio", "Choose scales"),
+            en.words(*picker),
+        )
+        assertEquals(
+            listOf("Koje ljestvice?", "Dur", "Mol", "Sviraj", "Mol kao", "Koliko daleko", "🪜 Ljestvica", "🔺 Akord", "Odaberi ljestvice"),
+            hr.words(*picker),
+        )
+
+        // The forms and the ranges, in words: the tab shows no figure.
+        val chips = intArrayOf(
+            R.string.scale_form_natural, R.string.scale_form_harmonic, R.string.scale_form_melodic,
+            R.string.scale_span_octave, R.string.scale_span_twelfth, R.string.scale_span_two_octaves,
+        )
+        assertEquals(listOf("natural", "harmonic", "melodic", "one octave", "a twelfth", "two octaves"), en.words(*chips))
+        assertEquals(listOf("prirodna", "harmonijska", "melodijska", "jedna oktava", "duodecima", "dvije oktave"), hr.words(*chips))
+
+        // The seventeen keys, in ScaleKey's order: a sticker's label (a minor in small letters) and the key in a title.
+        assertEquals(17, ScaleKey.entries.size)
+        val labels = R.array.scale_keys
+        val titled = R.array.scale_keys_titled
+        assertEquals(
+            listOf("C", "G", "D", "A", "E", "F", "B♭", "E♭", "A♭", "a", "e", "b", "f♯", "d", "g", "c", "f"),
+            en.getStringArray(labels).toList(),
+        )
+        assertEquals(
+            listOf("C", "G", "D", "A", "E", "F", "B♭", "E♭", "A♭", "A", "E", "B", "F♯", "D", "G", "C", "F"),
+            en.getStringArray(titled).toList(),
+        )
+        val croatianKeys = listOf("C", "G", "D", "A", "E", "F", "B", "Es", "As", "a", "e", "h", "fis", "d", "g", "c", "f")
+        assertEquals(croatianKeys, hr.getStringArray(labels).toList())
+        assertEquals("Croatian names a key the same way on a sticker and in a title", croatianKeys, hr.getStringArray(titled).toList())
+        // Each entry is its own key's tonic, as the app spells a note (B♭, never A♯; Croatian Es, As, h): the order is ScaleKey's.
+        for (locale in listOf(Locale.ENGLISH, Locale("hr"))) {
+            val res = resources(locale)
+            ScaleKey.entries.forEachIndexed { i, key ->
+                val name = noteName(res, key.tonic)
+                val label = if (key.minor) name.lowercase(locale) else name
+                val title = if (key.minor && locale.language == "hr") name.lowercase(locale) else name
+                assertEquals("$locale ${key.name}'s sticker", label, res.getStringArray(labels)[i])
+                assertEquals("$locale ${key.name}'s title", title, res.getStringArray(titled)[i])
+            }
+        }
+
+        // The hero row's name of the scale, put together as `scaleTitle` does.
+        val key = { res: Resources, k: ScaleKey -> res.getStringArray(titled)[k.ordinal] }
+        assertEquals("D major", en.getString(R.string.scale_title_major, key(en, ScaleKey.D_MAJOR)))
+        assertEquals("D-dur", hr.getString(R.string.scale_title_major, key(hr, ScaleKey.D_MAJOR)))
+        assertEquals("B♭ major", en.getString(R.string.scale_title_major, key(en, ScaleKey.B_FLAT_MAJOR)))
+        assertEquals("Es-dur", hr.getString(R.string.scale_title_major, key(hr, ScaleKey.E_FLAT_MAJOR)))
+        assertEquals("F♯ minor", en.getString(R.string.scale_title_minor, key(en, ScaleKey.F_SHARP_MINOR)))
+        assertEquals("fis-mol", hr.getString(R.string.scale_title_minor, key(hr, ScaleKey.F_SHARP_MINOR)))
+        assertEquals(
+            "E minor, harmonic",
+            en.getString(R.string.scale_title_minor_form, key(en, ScaleKey.E_MINOR), en.getString(R.string.scale_form_harmonic)),
+        )
+        assertEquals(
+            "e-mol, harmonijska",
+            hr.getString(R.string.scale_title_minor_form, key(hr, ScaleKey.E_MINOR), hr.getString(R.string.scale_form_harmonic)),
+        )
+        assertEquals(
+            "e-mol, prirodna",
+            hr.getString(R.string.scale_title_minor_form, key(hr, ScaleKey.E_MINOR), hr.getString(R.string.scale_form_natural)),
+        )
+    }
+
+    /** No scales string is missing its Croatian (a missing one falls back to the English, silently): each differs between the two. */
+    @Test
+    fun every_scales_string_has_its_own_croatian() {
+        val en = resources(Locale.ENGLISH)
+        val hr = resources(Locale("hr"))
+        val scales = R.string::class.java.fields.filter { it.name.startsWith("scale") || it.name == "choose_scales" }
+        assertEquals("a scales string was added or dropped: put it in the spec's words above", 26, scales.size)
+        for (field in scales) {
+            val id = field.getInt(null)
+            assertTrue("${field.name} is empty in English", en.getString(id).isNotBlank())
+            assertTrue("${field.name} is empty in Croatian", hr.getString(id).isNotBlank())
+            assertFalse("${field.name} has no Croatian of its own: ${hr.getString(id)}", en.getString(id) == hr.getString(id))
+        }
+        for (array in listOf(R.array.scale_keys, R.array.scale_keys_titled)) {
+            assertEquals(17, en.getStringArray(array).size)
+            assertEquals(17, hr.getStringArray(array).size)
         }
     }
 
@@ -178,6 +302,38 @@ class LabelsTest {
         val hr = resources(Locale("hr"))
         assertEquals(listOf("C♯4", "E♭4", "F♯4", "G♯4", "B♭4"), listOf(61, 63, 66, 68, 70).map { noteLabel(en, it) })
         assertEquals(listOf("cis1", "es1", "fis1", "gis1", "b1", "h1"), listOf(61, 63, 66, 68, 70, 71).map { noteLabel(hr, it) })
+    }
+
+    /** Since 2026-12-02: a note from a file keeps its own spelling, named as written (spec `2026-12-02-file-spelling-reading-design.md`). */
+    @Test
+    fun a_spelled_note_is_named_as_written() {
+        val en = resources(Locale.ENGLISH)
+        val hr = resources(Locale("hr"))
+        val spelled = listOf(
+            Pitch(Letter.D, 1, 5), Pitch(Letter.A, 1, 4), Pitch(Letter.E, 1, 5), Pitch(Letter.B, 1, 4), Pitch(Letter.D, -1, 5),
+            Pitch(Letter.G, -1, 4), Pitch(Letter.A, -1, 4), Pitch(Letter.C, -1, 6), Pitch(Letter.F, -1, 5),
+        )
+        assertEquals(listOf("D♯5", "A♯4", "E♯5", "B♯4", "D♭5", "G♭4", "A♭4", "C♭6", "F♭5"), spelled.map { noteLabel(en, it) })
+        assertEquals(listOf("dis2", "ais1", "eis2", "his1", "des2", "ges1", "as1", "ces3", "fes2"), spelled.map { noteLabel(hr, it) })
+    }
+
+    @Test
+    fun the_spelled_twins_agree_with_the_midi_ones_for_the_apps_notes() {
+        for (locale in listOf(Locale.ENGLISH, Locale("hr"))) {
+            val res = resources(locale)
+            for (midi in 36..96) {
+                assertEquals("$locale $midi", noteLabel(res, midi), noteLabel(res, Pitch.of(midi)))
+                assertEquals("$locale $midi", noteLabelParts(res, midi), noteLabelParts(res, Pitch.of(midi)))
+                assertEquals("$midi", noteColor(midi), noteColor(Pitch.of(midi)))
+            }
+        }
+    }
+
+    @Test
+    fun a_spelled_note_takes_its_own_letters_colour() {
+        assertEquals(NoteLetterColors[1], noteColor(Pitch(Letter.D, 1, 5)))
+        assertEquals(NoteLetterColors[5], noteColor(Pitch(Letter.A, -1, 4)))
+        assertEquals(NoteLetterColors[2], noteColor(Pitch(Letter.E, 1, 5)))
     }
 
     @Test

@@ -273,10 +273,9 @@ class HoldGame(
 
     /**
      * Whether a note begun as [midi], locked at [hz], is the note of [balloon]: itself, or the semitone above locked
-     * within [HoldRules.highCents] of it.
+     * within [HoldRules.highCents] of it ([isOwnNote], shared with the scales game).
      */
-    private fun isOwn(midi: Int?, hz: Double?, balloon: Int = state.midi): Boolean = midi == balloon ||
-        (midi == balloon + 1 && hz != null && NoteMath.centsBetween(hz, balloon) in 0.0..rules.highCents)
+    private fun isOwn(midi: Int?, hz: Double?, balloon: Int = state.midi): Boolean = isOwnNote(midi, hz, balloon, rules.highCents)
 
     /** Another note or octave sounding while the balloon does not grow; null when none does. */
     private fun heard(): Int? = tracker.sounding?.takeIf { state.phase != HoldPhase.GROWING && heldOver == null && !isOwn(it, lockHz) }

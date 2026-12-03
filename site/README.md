@@ -174,6 +174,29 @@ counted this way since 2026-11-27; before, it counted the notes as written, whic
 all repeated) as short. `tune-facts.ts` walks the repeats as
 the app's `Repeats.order` does; a change to one is a change to the other.
 
+### Scales and arpeggios
+
+After the A to Z list, outside its filters and count, the page lists scales and arpeggios by grade (since
+2026-12-02, spec `docs/superpowers/specs/2026-12-02-library-scales-design.md`): a card a scale, its key and range, and
+two downloads each for the scale and its arpeggio, tongued and slurred (⌒). Grades 1 to 5 since 2026-12-03 (spec
+`docs/superpowers/specs/2026-12-02-library-scales-grades-3-5-design.md`): every minor in its three forms, natural,
+harmonic and melodic (the natural one for the school's year III), and rows of their own for the chromatic scales and the
+dominant and diminished sevenths (no arpeggio, no word over their downloads). No exam board is named anywhere.
+
+They are written by the app, never by hand: `public/scales/` and its list, `src/data/scales.json`, come from
+`LibraryScales` (`app/src/test/.../data/musicxml/`), which writes each scale with the app's own engraver and writer at
+the guide speed of its grade. To change them, change `LibraryScales` (or the scale rule, the app's `domain/scales`) and
+run, from the repository's root:
+
+```sh
+WRITE_SCALES=1 ./gradlew :app:testDebugUnitTest --tests '*LibraryTunesTest.write the scales'
+```
+
+(only the writer: with the whole class, a check JUnit runs before it would fail on the old files). `LibraryTunesTest`
+then fails while a published scale is not what the tool writes or the app refuses one, so the
+workflow's `tunes` job guards them as it guards the tunes, and `npm test` and the build fail while the list and the
+folder disagree (`src/data/scales.ts`).
+
 ## Adding a language
 
 1. Copy `src/i18n/en.ts` to `src/i18n/<code>.ts` and translate it. TypeScript names anything missing.

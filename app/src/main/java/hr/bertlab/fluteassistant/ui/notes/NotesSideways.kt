@@ -3,7 +3,9 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,18 +38,15 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
-import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.SidewaysActionButton
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
-import hr.bertlab.fluteassistant.ui.common.SidewaysModeChoice
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.asTextSize
-import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 
 /*
@@ -55,9 +54,11 @@ import hr.bertlab.fluteassistant.ui.theme.ActionGo
  * mockups `hand.html` and `more.html`; the two games and the keys, spec
  * `2026-11-07-notes-hear-and-sticker-book-design.md`, "Sideways"). The phone is in the hand here,
  * not on a stand. Three screens, each in the shape every tab has: where am I on the left, the thing
- * itself in the middle, what to do in the right column, which the two game pills head on all three:
- * the question (the bubble in a panel, the staff, the places over Pick), the picker (Sound, OK low)
- * and the summary (the trophy, stars, tiles and keys; Pick, Again low). `NoteStaff` is the same one
+ * itself in the middle, what to do in the right column, which the round ⬅️ heads on all three (and on Hold's):
+ * the question (the bubble in a panel, the staff, the places under the ⬅️ and over Pick), the picker (Sound, OK low)
+ * and the summary (the trophy, stars, tiles and keys; Pick, Again low). The games themselves are the grid's
+ * (`GameGrid`), and the ⬅️ takes the place the three game pills had at the column's head (2026-12-03, spec
+ * `2026-12-03-notes-game-grid-design.md`, "Sideways game screens"). `NoteStaff` is the same one
  * upright draws, phrase and all, and takes the card's full height; a place is the staff's height over
  * the visible places plus two, which the spec's table gives (26 dp at 411 tall with the usual notes,
  * 23 at 360), and this tab never scrolls at 360 tall or more, as scrolling would fight the slide.
@@ -67,21 +68,17 @@ import hr.bertlab.fluteassistant.ui.theme.ActionGo
 private val PanelWidth = 124.dp
 
 /**
- * The game pills: 30 dp tall and 6 apart on every phone since Hold made them three (2026-11-28, the user's "w": three
- * buttons with their words). Until then two were 44 and 8 apart, or 30 and 6 on a short phone: at 360 tall the column
- * is 330 dp inside, and two pills, the ten places (168) and Pick (84) left it 4 dp short at 38.
+ * The round's places in the column: 28 dp and 7 apart on every phone (since 2026-12-03). Until Hold's third pill
+ * (2026-11-28) they were 28 and 7 on every phone; the three pills took 102 dp of the column and shrank them to 23 and 4
+ * under 400 dp tall, and the ⬅️, 48 dp where the pills were 102, gives the room back: at 360 dp tall the column is 330 dp
+ * inside, and the ⬅️ (48), the places' 14 dp under it and their 168, and Pick (84) leave 16 dp spare. Find's and Hear's ten
+ * are in two columns, Hold's five in one.
  */
-private val PillHeight = 30.dp
-private val PillGap = 6.dp
+private val ColumnPlace = 28.dp
+private val ColumnPlaceGap = 7.dp
 
-/**
- * The round's places in the column: 28 dp and 7 apart, or 23 and 4 under 400 dp tall (since 2026-11-28), where three
- * pills, the places and Pick must share the 330 dp: Find's and Hear's ten in two columns, Hold's five in one.
- */
-private val PlaceTall = 28.dp
-private val PlaceShort = 23.dp
-private val PlaceGapTall = 7.dp
-private val PlaceGapShort = 4.dp
+/** Between the ⬅️ and the places under it (the drawing's), the two being the column's first block and Pick its last. */
+private val KeyToPlaces = 14.dp
 
 /** The streak's slot, as tall as the pill, so the bubble does not move when the first flame comes. */
 private val StreakSlotHeight = 52.dp
@@ -93,17 +90,19 @@ private val FeedbackHeight = 64.dp
  * How small the panel's feedback line may shrink in its two lines (it was 12 sp). At twice the text the 124 dp panel
  * holds "❓ Find the next note" from about 11 sp down and "❓ Nađi sljedeću notu" from about 10, where the words
  * broke inside themselves or ran past the second line; 9 is the least that is still a legible floor, and a floor only
- * matters where the text would not fit.
+ * matters where the text would not fit. In dp since 2026-12-03, as a word's floor is (`ui/CLAUDE.md`: a floor in sp doubles
+ * at the largest text): 9 dp is what 9 sp is at the normal text size, and at twice the text the line may shrink as far
+ * as at the normal one, where the words need it.
  */
-private val PanelFeedbackFloor = 9.sp
+internal val PanelFeedbackFloor = 9.dp
 
 /** The staff's card is padded 10 dp, less than the 16 of the others: the staff needs every dp of height. */
 private val StaffCardPadding = 10.dp
 
 /**
  * The whole game sideways: the picker, the summary or the question, as [view] says (`NotesContent` keeps
- * that, so the picker stays open when the phone turns).
- * The window's height says whether the column is short, which sizes the game pills on all three.
+ * that, so the picker stays open when the phone turns). The round ⬅️ heads the right column of all of them, the same
+ * key as upright's: on the picker it closes the picker as OK does ([onChosen]), elsewhere it goes back to the grid.
  */
 @Composable
 internal fun NotesSideways(
@@ -116,70 +115,77 @@ internal fun NotesSideways(
     summary: SummaryOf = state.summary(emptySet()),
     flown: Set<Int> = emptySet(),
     hold: HoldUiState? = null,
+    scales: ScaleUiState? = null,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val short = SidewaysGeometry.isShort(maxHeight.value)
-        val place = if (short) PlaceShort else PlaceTall
-        val placeGap = if (short) PlaceGapShort else PlaceGapTall
-        val pills: @Composable () -> Unit = { GamePillsSideways(state.game, actions.onSetGame) }
+    val back: @Composable () -> Unit = {
+        GameBackKey(
+            picker = view == NotesView.PICKER,
+            onBack = if (view == NotesView.PICKER) onChosen else ({ actions.onCloseGame("back_key") }),
+        )
+    }
+    Box(modifier.fillMaxSize()) {
         when (view) {
-            NotesView.PICKER -> PickerSideways(state, pills, actions.onTogglePracticeNote, actions.onToggleSound, onChosen, flown)
-            NotesView.SUMMARY -> SummarySideways(state, summary, pills, onChoose, actions.onPlayAgain)
-            NotesView.QUESTION -> if (hold != null) {
+            NotesView.PICKER -> if (scales != null) {
+                ScalesPickerSideways(scales, back, actions, onChosen)
+            } else {
+                PickerSideways(state, back, actions.onTogglePracticeNote, actions.onToggleSound, onChosen, flown)
+            }
+            NotesView.SUMMARY -> if (scales != null) {
+                ScalesSummarySideways(scales, back, onChoose, actions.onPlayAgain)
+            } else {
+                SummarySideways(state, summary, back, onChoose, actions.onPlayAgain)
+            }
+            NotesView.QUESTION -> if (scales != null) {
+                ScalesSideways(scales, back, onChoose)
+            } else if (hold != null) {
                 HoldSideways(
                     hold = hold,
                     column = {
-                        pills()
-                        BalloonRow(hold.round.flights, hold.round.roundOver, column = true, place = place, gap = placeGap)
+                        BackAndPlaces(back) {
+                            BalloonRow(hold.round.flights, hold.round.roundOver, column = true, place = ColumnPlace, gap = ColumnPlaceGap)
+                        }
                         SidewaysPickButton(state.practiceNotes, state.progress, onChoose)
                     },
                 )
             } else {
-                QuestionSideways(state, pills, onChoose, actions.onNoteTapped, actions.onHearAgain, place, placeGap)
+                QuestionSideways(state, back, onChoose, actions.onNoteTapped, actions.onHearAgain)
             }
         }
     }
 }
 
 /**
- * The three games stacked at the top of the column, as the tuner's modes are, the chosen one in the chosen colour (`FluteColors.chosen`). The
- * emoji is in each word (`find_note`, `hear_game`, `hold_game`), so the button draws the word alone.
+ * The first block of a question's column: the ⬅️ with the round's [places] [KeyToPlaces] under it, both in the column's
+ * middle. Pick is the column's other child, so the page's arrangement puts it low (the drawing, `side_find_back`).
  */
 @Composable
-private fun GamePillsSideways(game: NotesGame, onSetGame: (NotesGame) -> Unit) {
-    SidewaysModeChoice(
-        entries = NotesGame.entries,
-        selected = game,
-        onSelect = onSetGame,
-        groupLabel = stringResource(R.string.notes_game),
-        emojiOf = { "" },
-        labelResOf = { it.labelRes() },
-        height = PillHeight,
-        gap = PillGap,
-    )
+private fun BackAndPlaces(back: @Composable () -> Unit, places: @Composable () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(KeyToPlaces)) {
+        back()
+        places()
+    }
 }
 
 /**
  * The panel, the staff's card and the column: the bubble on the left, where a right hand will not
  * cover it, the staff in the middle with its note column (or the phrase's columns) in the centre and
- * room on the right for the sliding finger, and the pills over the ten places over Pick on the right.
+ * room on the right for the sliding finger, and the ⬅️ over the ten places over Pick on the right.
  */
 @Composable
 private fun QuestionSideways(
     state: NotesRound,
-    pills: @Composable () -> Unit,
+    back: @Composable () -> Unit,
     onChoose: () -> Unit,
     onNoteTapped: (Int) -> Unit,
     onHearAgain: () -> Unit,
-    place: Dp,
-    placeGap: Dp,
 ) {
     // The place under the child's finger while they slide, before they let go; the speaker waits for it.
     var placing by remember { mutableStateOf<Int?>(null) }
     SidewaysPage(
         column = {
-            pills()
-            RoundProgress(results = state.results, roundOver = state.roundOver, twoColumns = true, place = place, gap = placeGap)
+            BackAndPlaces(back) {
+                RoundProgress(results = state.results, roundOver = state.roundOver, twoColumns = true, place = ColumnPlace, gap = ColumnPlaceGap)
+            }
             SidewaysPickButton(state.practiceNotes, state.progress, onChoose)
         },
     ) { page ->
@@ -210,7 +216,7 @@ private fun QuestionPanel(state: NotesRound, placing: Int?, onHearAgain: () -> U
             state = state,
             placing = placing,
             maxFont = 22.sp,
-            minFont = PanelFeedbackFloor,
+            minFont = PanelFeedbackFloor.asTextSize(),
             maxLines = 2,
             height = FeedbackHeight,
             style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 1.2.em),
@@ -220,11 +226,7 @@ private fun QuestionPanel(state: NotesRound, placing: Int?, onHearAgain: () -> U
 
 /**
  * Pick in the column: the backpack and the word over a bead with its letter for each chosen letter, as upright's
- * Pick button but 116 wide and 84 tall like the other plain buttons. The backpack is sized in dp
- * so large text leaves the word its room. The beads are 12 dp (11 until 2026-12-01), or fewer dp where seven of them would
- * come within [SidewaysGeometry.pickDotSize]'s 9 dp of the outline (all fifteen notes on the 100 dp
- * column), sized from the button's own width, which is the column's. The word keeps 6 dp from the
- * outline and shrinks to fit the rest.
+ * Pick button but 116 wide and 84 tall like the other plain buttons ([SidewaysPickShell]).
  */
 @Composable
 private fun SidewaysPickButton(
@@ -233,7 +235,29 @@ private fun SidewaysPickButton(
     onChoose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val description = stringResource(R.string.choose_notes)
+    SidewaysPickShell(R.string.choose_notes, letterDotColors(practiceNotes, progress).size, onChoose, modifier) { dot ->
+        LetterDots(practiceNotes, progress, size = dot, gap = SidewaysGeometry.PICK_DOT_GAP.dp)
+    }
+}
+
+/**
+ * The Pick button in the column, whatever the game puts under its word: the backpack and "Pick" over [beads] beads, which the
+ * game draws in [content] at the size the button gives them (the notes' [SidewaysPickButton] and the scales game's
+ * `SidewaysScalePick`; a screen reader hears [name], which tells the games' buttons apart). The backpack is sized in dp
+ * so large text leaves the word its room. The beads are 12 dp (11 until 2026-12-01), or fewer dp where seven of them would
+ * come within [SidewaysGeometry.pickDotSize]'s 9 dp of the outline (all fifteen notes on the 100 dp
+ * column), sized from the button's own width, which is the column's. The word keeps 6 dp from the
+ * outline and shrinks to fit the rest.
+ */
+@Composable
+internal fun SidewaysPickShell(
+    @StringRes name: Int,
+    beads: Int,
+    onChoose: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (dot: Dp) -> Unit,
+) {
+    val description = stringResource(name)
     // The word's floor is in dp, as a floor in sp doubles with the text and the 100 dp column then has no room for "Odaberi" at the largest size.
     val wordFloor = ColumnWordFloor.asTextSize()
     ChunkyButton(
@@ -246,7 +270,7 @@ private fun SidewaysPickButton(
             .semantics { contentDescription = description },
     ) {
         BoxWithConstraints {
-            val dot = SidewaysGeometry.pickDotSize(maxWidth.value, letterDotColors(practiceNotes, progress).size)
+            val dot = SidewaysGeometry.pickDotSize(maxWidth.value, beads).dp
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -262,7 +286,7 @@ private fun SidewaysPickButton(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                 }
-                LetterDots(practiceNotes, progress, size = dot.dp, gap = SidewaysGeometry.PICK_DOT_GAP.dp)
+                content(dot)
             }
         }
     }
@@ -270,13 +294,13 @@ private fun SidewaysPickButton(
 
 /**
  * The title and the same rows as upright in the card, with bigger keys that narrow to fit the card
- * on the smaller phones; the pills at the top of the column, Sound under them and OK low. The ten
+ * on the smaller phones; the ⬅️ at the top of the column, Sound under it and OK low. The ten
  * places hide: there is nothing to count while choosing.
  */
 @Composable
 private fun PickerSideways(
     state: NotesRound,
-    pills: @Composable () -> Unit,
+    back: @Composable () -> Unit,
     onTogglePracticeNote: (Int) -> Unit,
     onToggleSound: () -> Unit,
     onChosen: () -> Unit,
@@ -284,7 +308,7 @@ private fun PickerSideways(
 ) {
     SidewaysPage(
         column = {
-            pills()
+            back()
             SoundTile(soundOn = state.soundOn, onToggleSound = onToggleSound)
             SidewaysActionButton(
                 icon = AppIcons.Done,
@@ -334,17 +358,17 @@ private val SidewaysKeyGap = 10.dp
 
 /**
  * The trophy beside the headline, and under the headline the keys of the notes asked, large, all in the
- * card and still no numbers; the pills over Pick over Again in the column. The trophy is sized from the
+ * card and still no numbers; the ⬅️ over Pick over Again in the column. The trophy is sized from the
  * card's width, so the narrowest phone still holds it, and from dp, so large text does not grow it out of
  * the card; the keys take the size the room beside the trophy gives them ([summaryKeySize]). Nothing
  * scrolls: the headline is measured last and shrinks to the height the keys leave, and two rows of keys
  * close the gaps. Since 2026-11-10 the card holds no row of stars and no tiles, as upright ([RoundSummary]).
  */
 @Composable
-private fun SummarySideways(state: NotesRound, summary: SummaryOf, pills: @Composable () -> Unit, onChoose: () -> Unit, onPlayAgain: () -> Unit) {
+private fun SummarySideways(state: NotesRound, summary: SummaryOf, back: @Composable () -> Unit, onChoose: () -> Unit, onPlayAgain: () -> Unit) {
     SidewaysPage(
         column = {
-            pills()
+            back()
             SidewaysPickButton(state.practiceNotes, state.progress, onChoose)
             SidewaysActionButton(
                 icon = AppIcons.Again,
@@ -391,8 +415,8 @@ private fun SummarySideways(state: NotesRound, summary: SummaryOf, pills: @Compo
     }
 }
 
-private val TrophyMin = 72.dp
-private val TrophyMax = 130.dp
+internal val TrophyMin = 72.dp
+internal val TrophyMax = 130.dp
 /** The room between the headline and the keys; two rows of keys bring it to 10, so the headline keeps more of a 360 dp tall card. */
 private val SummaryGap = 16.dp
 private val SummaryGapTwoRows = 10.dp

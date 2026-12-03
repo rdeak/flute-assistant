@@ -10,7 +10,8 @@ import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
-import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.settings.StoredTunes
@@ -67,12 +68,6 @@ class SharedPreferencesSettingsStore @Inject constructor(
 
     override fun saveTickLag(ms: Double) = prefs.edit { putFloat(KEY_TICK_LAG, ms.toFloat()) }
 
-    override fun loadNotesGame(): NotesGame =
-        enumOrDefault(prefs.getString(KEY_NOTES_GAME, null), NotesGame.FIND)
-
-    override fun saveNotesGame(game: NotesGame) = prefs.edit { putString(KEY_NOTES_GAME, game.name) }
-
-
     override fun loadHoldFlown(): Set<Int> =
         prefs.getStringSet(KEY_HOLD_FLOWN, null)?.mapNotNull { it.toIntOrNull() }?.filter { it in StaffNotes.ALL }?.toSet()
             ?: emptySet()
@@ -86,6 +81,27 @@ class SharedPreferencesSettingsStore @Inject constructor(
 
     override fun saveNoteProgress(progress: NoteProgress) =
         prefs.edit { putStringSet(KEY_NOTE_PROGRESS, progress.encode()) }
+
+    // The scales game's pick, one string set a part and a string for the span, decoded leniently; the sets are only
+    // read, never touched. A save writes all four parts in one edit.
+    override fun loadScaleChoice(): ScaleChoice = ScaleChoice.decode(
+        prefs.getStringSet(KEY_SCALE_KEYS, null),
+        prefs.getStringSet(KEY_SCALE_PLAY, null),
+        prefs.getStringSet(KEY_SCALE_FORMS, null),
+        prefs.getString(KEY_SCALE_SPAN, null),
+    )
+
+    override fun saveScaleChoice(choice: ScaleChoice) = prefs.edit {
+        putStringSet(KEY_SCALE_KEYS, choice.encodeKeys())
+        putStringSet(KEY_SCALE_PLAY, choice.encodePlay())
+        putStringSet(KEY_SCALE_FORMS, choice.encodeForms())
+        putString(KEY_SCALE_SPAN, choice.encodeSpan())
+    }
+
+    override fun loadScaleProgress(): ScaleProgress = ScaleProgress.decode(prefs.getStringSet(KEY_SCALE_PROGRESS, null))
+
+    override fun saveScaleProgress(progress: ScaleProgress) =
+        prefs.edit { putStringSet(KEY_SCALE_PROGRESS, progress.encode()) }
 
     override fun saveOpenBook(index: Int) = prefs.edit { putInt(KEY_OPEN_BOOK, index) }
 
@@ -119,11 +135,19 @@ class SharedPreferencesSettingsStore @Inject constructor(
         const val KEY_NOTE_SOUND = "note_sound"
         const val KEY_LISTEN_TICK = "listen_tick"
         const val KEY_TICK_LAG = "tick_lag_ms"
-        const val KEY_NOTES_GAME = "notes_game"
         const val KEY_NOTE_PROGRESS = "note_progress"
         const val KEY_HOLD_FLOWN = "hold_flown"
+        const val KEY_SCALE_KEYS = "scale_keys"
+        const val KEY_SCALE_PLAY = "scale_play"
+        const val KEY_SCALE_FORMS = "scale_forms"
+        const val KEY_SCALE_SPAN = "scale_span"
+        const val KEY_SCALE_PROGRESS = "scale_progress"
         const val KEY_OPEN_BOOK = "open_book"
         const val KEY_THEME = "theme"
+
+        // Keys no code reads or writes any more; a phone may still hold their values. Never reuse a name:
+        //   "notes_game": the notes tab's game, remembered until 2026-12-03, when the tab began to open on its grid every time.
+        //   "hold_beats": Hold's climb of beats, until 2026-11-28.
 
         /** The single tune of builds before the shelf; read once to migrate it into book 0, then removed. */
         const val KEY_TUNE = "tune"

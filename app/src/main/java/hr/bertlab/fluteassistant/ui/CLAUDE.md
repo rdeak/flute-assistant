@@ -10,7 +10,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
 - One Activity. `MainScreen` hosts the frame (upright: `TitleBar` and `TabBar`; a phone on its
   side: `SideRail`) and the open tab. All ViewModels are Activity-scoped, so state and playback
   survive tab switches; the two exceptions are the notes round, which the tab bar resets when that
-  tab is left, and a ♯♭ waiting on the Fingers tab, which leaving drops (`FingersViewModel.leave`).
+  tab is left (and its game closed, so the next visit opens the grid), and a ♯♭ waiting on the Fingers tab, which leaving drops (`FingersViewModel.leave`).
   What a tab drops when it is left is one branch of `MainScreen`'s `onLeaveTab`, a `when` over every
   tab, so a new tab has to say.
 - Each tab is a stateful `XScreen` (ViewModel, permissions, lifecycle) and a stateless `XContent`
@@ -35,7 +35,8 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   frame does not. Only the flute adjusts anything on top; keep the rest "the phone layout, zoomed".
 - The day/night switch never goes through AppCompat's night mode, which would re-create the
   Activity and stop a playing tune: `MainScreen` wraps the frame in `FluteAssistantTheme` itself.
-- Text on a bright fill is `InkOnFill`; a note's colour is `noteColor(midi)`. Everything pressable
+- Text on a bright fill is `InkOnFill`; a note's colour is `noteColor(midi)` for a sound and `noteColor(pitch)` for a written note (its letter's: D♯ is D's,
+  since 2026-12-02). Everything pressable
   is a `ChunkyButton` / `Modifier.chunky`; a key that is off (`ChunkyKey`, the flute's and Fingers' keys) is a crisp
   grey key, `track` with its whole outline and shadow, its name in the theme's muted text, whole, and an emoji or a
   picture at 0.45 (since 2026-12-01, the user's "keys B"; do not fade a whole key again); any other faded one goes through `fadedUnless` (`Modifier.alpha`
@@ -66,24 +67,31 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   `data/musicxml/FileOpener` and waits in the `TuneInbox`; `MainScreen` then closes the credits and the
   language list and shows the flute tab (`TabRoute.select`), whose shelf takes it (`flute/CLAUDE.md`).
 - **The phone's Back** is the way back the screen itself shows, wherever one is open: OK on the
-  notes picker and the flute's speed panel, a tap on the open book on the shelf, Not now on the
-  flute's microphone card and on the notes tab's Hold card (since 2026-11-28), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
+  notes picker and the flute's speed panel, the ⬅️ on a notes game (the picker's closes the picker, a game's goes to the
+  grid, since 2026-12-03), a tap on the open book on the shelf, Not now on the
+  flute's microphone card and on the notes tab's Hold card (since 2026-11-28) and scales card (since 2026-12-03), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
   tempo wheel first. On the tuner the Fingers tab's flute opened, it goes back to the Fingers tab (since 2026-11-18,
   the user's ask; `MainScreen`'s `BackToTab`, composed before the tab so the guide takes Back first) until a tab is
   chosen on the bar or the rail. With
   nothing open it is the phone's and leaves the app. A new panel gets a `BackHandler` and a test
   with `BackKey` (androidTest): `DESIGN.md`, "The phone's Back".
 - `ValueWheel`'s content description stays on the `LazyColumn` node: the tests scroll it by it.
-- `ModeChoice` is shared by the tuner's two modes and the notes tab's three games (Hold since 2026-11-28): change it for both (the flute's level used
-  it from 2026-11-16 until the levels went, 2026-11-17).
+- `ModeChoice` is the tuner's alone since 2026-12-03: the notes tab's games shared it (two pills, three from 2026-11-28)
+  until its grid of tiles took their place (`notes/CLAUDE.md`), and the flute's level used it from 2026-11-16 until the
+  levels went, 2026-11-17. Change it for the tuner.
   `FingeringDiagram` (the fingering chart, its numbers in `FingeringGeometry`: since 2026-11-25 the fifteen touch keys as the
   child's teacher draws them on her sheet, a book's strip on a tube line from 2026-11-24, the whole flute from 2026-11-17) is
-  shared by the tuner, the flute's listening room, the Fingers tab and the notes tab's Hold (since 2026-11-28, with the
-  tuner's `quietKeys`, now beside it), and `AdviceLine` is the flute's (it also takes
+  shared by the tuner, the flute's listening room, the Fingers tab, the notes tab's Hold (since 2026-11-28, with the
+  tuner's `quietKeys`, now beside it) and the notes tab's scales game (since 2026-12-03: its hero row shows the fingering of a
+  note shown after a second miss, `FingeringDiagram(pitch)`, named as the note is written), and `AdviceLine` is the flute's (it also takes
   its "Get ready: B4"; the tuner's one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
   `drawKeyRing`, `SharpFlatPicture`, and the key itself, `ChunkyKey`, with `TapKey`, `SharpFlatKey` and
   `KeyName`) and the staff's signs (`StaffSigns.kt`) are in `ui/common` since 2026-11-17, as the flute's keys and the
-  Fingers tab's are the same keys. `ChunkyKey` draws and speaks; each key brings its own gesture in its modifier.
+  Fingers tab's are the same keys. So is `KeySignaturePlaces.of` since 2026-12-03, where a key signature's signs stand on the treble
+  staff: it moved out of the flute's `StaffGeometry` so the notes tab's scales staff places its signs the same way (a tab never imports
+  another tab's `ui` package), and the flute's staff is unchanged to the pixel (`StaffGeometryKeySignsTest`, `FluteScreenTest`);
+  `noteInWords` (`Labels.kt`) is the words of a string with a written note in it, its octave figure small and raised: the flute's
+  "Get ready" and the scales game's lines say a note through it. `ChunkyKey` draws and speaks; each key brings its own gesture in its modifier.
 - **Five tabs.** The bar and the rail take their words' floor, their emoji and the word's growth with the text size
   in dp (one `TabLook` each: `TabBar`'s `BarLook`, `SideRail`'s `RailLook` and `RailLookShort`; `TabItem` turns it
   into text sizes): with five, a floor in sp cut "Metronome". `TabBarTest` and
@@ -110,8 +118,10 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   elements"). Upright, a tab reads from the top: its choice pills, the line of words saying what to do, the buttons,
   then the card with the content. The tuner: Which?/Tune, its one line, then its card with the window and the flute
   (since the calmer Tune view of 2026-11-18 it has no buttons of its own: the window is Hear and the line opens the
-  guide); the notes tab: Find/Hear/Hold, the feedback line, the hero row (flames, the note, Pick; Hold's: the fingering and
-  Pick), the card with the staff or Hold's balloon. The one
+  guide); the notes tab: the grid of games, or, in a game (since 2026-12-03, in place of Find/Hear/Hold pills), its ⬅️ with
+  the feedback line beside it, the hero row (flames, the note, Pick; Hold's: the fingering and
+  Pick; the scales game's: the scale's name and how far, or after a second miss the fingering, and Pick), the card with the staff,
+  Hold's balloon or the scales staff. The grid holds the notes tab's four games since 2026-12-03: Find, Hear, Hold and Scales. The one
   exception is the user's own: the flute's listening room keeps its line under the fingering (`flute/CLAUDE.md`). A
   new tab or view follows the order; sideways layouts keep their own.
 - **The one line speaks** (since 2026-12-02, the TalkBack walk-through; the user: "yes, start on the announcing lines and
@@ -121,11 +131,12 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   to a line it already knows, never of a line that comes (Compose sends nothing for a new node; `AnnouncedLineEventsTest`
   reads the events): so a line stays one call whose words change (the flute's was two branches until the final review,
   and the ended run's line was never said), and a line whose coming is news is said on arrival (`sayOnArrival`: quiet
-  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), the shelf's and Hold's (the balloon
-  game starting). The tuner, the notes game and a reopened tab say nothing as they come. The tuner holds its whole line
+  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), the shelf's, Hold's (the balloon
+  game starting) and the scales game's ("Start on G4": the staff's spoken name names no note, so the line is how a screen reader's user is
+  told the tonic, on the tile, on Yes at the microphone card and on Again). The tuner, the notes game's Find and Hear and a reopened tab say nothing as they come. The tuner holds its whole line
   a second (`rememberSteady`, `LINE_SAID_AFTER_MS`: its words and its "How to tune" button together), as its advice can
   flip many times a second; the others change at once. The notes game says "Try again" again for a second miss
-  (`sayAgainFor`). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the flute's
+  (`sayAgainFor`), and the scales game for each miss (`ScaleState.missCount`: the words are the same for a miss on another note). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the scales game's `ScalesLine`, the flute's
   `AdviceLine` and the shelf's `ShelfLine`. A new line goes through it, its hiding modifier last on its text (first,
   the text's node took its outer box and a fit test failed); do not put a live region on a text of its own again.
   What TalkBack does with all this is for a phone: the ear checklist in `2026-12-02-talkback-walkthrough.md`.

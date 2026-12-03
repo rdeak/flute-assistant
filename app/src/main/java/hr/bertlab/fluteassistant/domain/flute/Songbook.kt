@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.domain.flute
 
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 
 /**
  * One saved tune of the flute tab, a "book" on the child's shelf: its [score], with the speed and beat it was written at
@@ -18,9 +19,9 @@ data class Book(val score: Score = Score()) {
     /** How many notes the staff draws: a sounding note of the line each (a tie is one note); rests and breaths are not counted. */
     val noteCount: Int get() = score.line.items.count { it is Sounding }
 
-    /** The keys of the first [Songbook.COVER_NOTES] notes, which the shelf draws on the book's cover. */
-    val coverNotes: List<Int>
-        get() = score.line.items.filterIsInstance<Sounding>().take(Songbook.COVER_NOTES).map { it.midi }
+    /** The first [Songbook.COVER_NOTES] notes as written (D♯ a file's D♯, since 2026-12-02), which the shelf draws on the book's cover. */
+    val coverNotes: List<WrittenPitch>
+        get() = score.line.items.filterIsInstance<Sounding>().take(Songbook.COVER_NOTES).map { it.pitch }
 }
 
 /** The shelf of [SIZE] books the flute tab keeps, each with its own picture. */

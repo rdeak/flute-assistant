@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Flute Assistant: a single-module Android app (metronome, chromatic tuner, a note reading
-game with a long-note game, Hold, beside it, a digital flute and a fingering chart) for primary-school children learning the flute. Package and applicationId are `hr.bertlab.fluteassistant`; the
+game with two listening games beside it, Hold (a long note) and Scales (a scale from memory), a digital flute and a fingering chart) for primary-school children learning the flute. Package and applicationId are `hr.bertlab.fluteassistant`; the
 project folder keeps the old name FluteTempo. Shipped languages: English (default resources) and
 Croatian (`values-hr`).
 
@@ -89,7 +89,9 @@ rules moved out of the ViewModels):
   there and nowhere else. A rule goes here and is tested here, on the JVM, with no dispatcher.
   Since 2026-11-26 the flute's tune is a score, MusicXML's structure, with packages by ability: `domain/score` (the
   score, its line of what sounds and `Duration`), `domain/engrave` (the book's rules), `domain/perform` (Play's
-  timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook).
+  timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook). Since
+  2026-12-02 `domain/scales` spells a scale or arpeggio by letters (the website's scale files are written from it, and since
+  2026-12-03 the notes tab's scales game plays from it).
 - `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
   a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
   `domain/flute/OpenedFile` and waiting in the `TuneInbox` for the flute's shelf; spec
@@ -113,8 +115,11 @@ read the part the CLAUDE.md names before you change that part.
 Every user-visible string is a resource in both `values/strings.xml` and
 `values-hr/strings.xml`. Domain enums stay language-free; `ui/common/Labels.kt` maps them to
 string resources and builds note names from the `note_names` array (Croatian uses the German
-H / B convention). One spelling everywhere since 2026-11-16 (`domain/tuner/NoteSpelling`): C♯ E♭ F♯ G♯ B♭
-(cis es fis gis b), a sharp on the letter below and a flat on the letter above, in that letter's colour. Croatian copy addresses the child in the informal singular.
+H / B convention). One spelling for what the app makes since 2026-11-16 (`domain/tuner/NoteSpelling`: its keys, the
+tuner, the games, the Fingers tab): C♯ E♭ F♯ G♯ B♭ (cis es fis gis b), a sharp on the letter below and a flat on the
+letter above, in that letter's colour. A written note from a file keeps its own spelling (since 2026-12-02, the user's
+yes to rewording this rule; spec `docs/superpowers/specs/2026-12-02-file-spelling-reading-design.md`): D♯ is "D♯" /
+"dis" in D's colour, named by the `note_names_natural`/`_sharp`/`_flat` arrays (`Labels.kt`'s `Pitch` functions). Croatian copy addresses the child in the informal singular.
 
 ### Kid-friendly UI constraint
 
@@ -145,10 +150,16 @@ tab's CLAUDE.md; these rules hold on all of them:
   tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), the stepping stones of
   Listen to me's count-in (2026-11-28, `ui/flute/CLAUDE.md`: a stone a tick before the tune, a breath's face on the last
   one, no number, and nothing that says "play" before beat one), the
-  Fingers tab (`ui/fingers/CLAUDE.md`), and Hold, the notes tab's third game (2026-11-28, `ui/notes/CLAUDE.md`: a
-  balloon that grows while the child holds one note on her flute for a full bar at 60 and then pops, her own idea at
-  her first test; it listens, only while its balloon is on screen; a dropped balloon never pops, and loudness is never
-  judged).
+  Fingers tab (`ui/fingers/CLAUDE.md`), the notes tab's grid of games (the user's idea of 2026-12-03,
+  `ui/notes/CLAUDE.md`: the tab opens on it every time, a tile a small picture of its game and its word; a game shows no
+  pills, only a round ⬅️ and the phone's Back to return, and no game is remembered), and Hold, the notes tab's third game
+  (2026-11-28, `ui/notes/CLAUDE.md`: a balloon that grows while the child holds one note on her flute for a full bar at 60
+  and then pops, her own idea at her first test; it listens, only while its balloon is on screen, and its tile opens it
+  with a fresh round like every other; a dropped balloon never pops, and loudness is never judged), and the scales
+  game, the notes tab's fourth (2026-12-03, `ui/notes/CLAUDE.md`: the user's picks of 2026-12-03, in
+  conversation and from true-size mockups: she plays a scale or an arpeggio from memory and the game waits for each note, the staff
+  runs, Pick is keys and then three choices with the chosen keys' letters on its beads; it listens, only while its staff is on
+  screen, and judges nothing but which note: no timing, no tick, no sound and no number, and a range is words).
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
   press on the logo; since stage 2 they hold the app's ways to the web, a button to the website's tunes page and, since
@@ -178,8 +189,8 @@ Each subsystem's events are listed beside its code: `ui/tuner/CLAUDE.md` (`FA.Tu
 `audio/metronome/CLAUDE.md` (`FA.Metronome`, `FA.Playback`), `ui/flute/DESIGN.md` (`FA.Flute`),
 `ui/notes/DESIGN.md` (`FA.Notes`) and `ui/fingers/CLAUDE.md` (`FA.Fingers`). A debug build also
 keeps every "Your turn" run on the phone (the audio, a per-frame table and the run's log lines
-aligned to it), and since 2026-11-28 every Hold round in a `-hold` folder of its own, twenty of each kind, for replay on
-the laptop: the `sessions` skill.
+aligned to it), and since 2026-11-28 every Hold round in a `-hold` folder of its own and since 2026-12-03 every scales
+round in a `-scale` one, twenty of each kind, for replay on the laptop: the `sessions` skill.
 
 ```sh
 adb logcat -s FA.Tuner FA.Metronome FA.Playback FA.Flute FA.Notes FA.Fingers   # everything structured, debug build

@@ -23,6 +23,7 @@ import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -55,12 +56,13 @@ fun holdLineRes(line: HoldLine): Int = when (line) {
     HoldLine.CLEAR_NOTE -> R.string.advice_clear_note
 }
 
-/** The pill's word; the emoji is in the string itself, so the pill draws none of its own. */
+/** The game's word, on its tile of the notes tab's grid; the emoji is in the string itself, so the tile draws none of its own. */
 @StringRes
 fun NotesGame.labelRes(): Int = when (this) {
     NotesGame.FIND -> R.string.find_note
     NotesGame.HEAR -> R.string.hear_game
     NotesGame.HOLD -> R.string.hold_game
+    NotesGame.SCALES -> R.string.scales_game
 }
 
 /** The animal's name, for a screen reader: the speed is never read as a number. */
@@ -134,9 +136,11 @@ fun noteName(pitchClass: Int): String = noteName(LocalResources.current, pitchCl
  * ""), so the screens can raise the figure: the label reads "B♭⁴" or "c¹" on screen while
  * assistive technology still hears [noteLabel].
  */
-fun noteLabelParts(resources: Resources, midi: Int): Pair<String, String> {
-    val name = noteName(resources, midi)
-    val octave = midi.floorDiv(12) - 1 // scientific: C4 = 60
+fun noteLabelParts(resources: Resources, midi: Int): Pair<String, String> =
+    octaveParts(resources, noteName(resources, midi), midi.floorDiv(12) - 1) // scientific: C4 = 60
+
+/** [name] in its [octave] (scientific: middle C's is 4), the figure apart: "B♭" and "4", or Croatian "b" and "1". */
+private fun octaveParts(resources: Resources, name: String, octave: Int): Pair<String, String> {
     if (!resources.getBoolean(R.bool.note_octaves_helmholtz)) return name to octave.toString()
     return when {
         octave >= 4 -> name.lowercase() to (octave - 3).toString()
@@ -147,6 +151,59 @@ fun noteLabelParts(resources: Resources, midi: Int): Pair<String, String> {
 }
 
 /**
+ * A written note's name with no octave, as written (since 2026-12-02, spec `2026-12-02-file-spelling-reading-design.md`):
+ * a note from a file keeps its own spelling, so D♯ is "D♯" ("Dis"), not E♭. For the app's own notes it is [noteName]'s.
+ * The tuner, the games, the Fingers tab and the keys name a sound and keep the MIDI number's [noteName].
+ */
+fun noteName(resources: Resources, pitch: Pitch): String {
+    val names = when (pitch.alter) {
+        1 -> R.array.note_names_sharp
+        -1 -> R.array.note_names_flat
+        else -> R.array.note_names_natural // a double sign is never in a tune (OpenedFile refuses it)
+    }
+    return resources.getStringArray(names)[pitch.letter.ordinal]
+}
+
+/** [noteLabelParts] for a written note: its own name and its written octave, so B♯4 is "B♯4" ("his1"), not C5. */
+fun noteLabelParts(resources: Resources, pitch: Pitch): Pair<String, String> =
+    octaveParts(resources, noteName(resources, pitch), pitch.octave)
+
+/** [noteLabel] for a written note: "D♯5", "dis2". */
+fun noteLabel(resources: Resources, pitch: Pitch): String =
+    noteLabelParts(resources, pitch).let { (name, octave) -> name + octave }
+
+@Composable
+@ReadOnlyComposable
+fun noteLabel(pitch: Pitch): String = noteLabel(LocalResources.current, pitch)
+
+/** [noteText] for a written note: its own name, its written octave raised. */
+@Composable
+@ReadOnlyComposable
+fun noteText(pitch: Pitch): AnnotatedString = labelText(noteLabelParts(LocalResources.current, pitch))
+
+/** A written note's colour: its letter's, the letter it is written on (D♯ is D's, A♭ is A's). */
+fun noteColor(pitch: Pitch): Color = NoteLetterColors[pitch.letter.ordinal]
+
+/**
+ * The words of [format], a string with one `%1$s` where a note goes ("Get ready: %1$s", "Start on %1$s"), with the written note
+ * [pitch] there as [noteText] makes it, its octave figure raised: the flute's "Get ready" and the scales game's lines say a note
+ * so. A screen reader and a test read it as the plain words ([AnnotatedString.text]).
+ */
+@Composable
+fun noteInWords(@StringRes format: Int, pitch: Pitch): AnnotatedString {
+    val around = LocalResources.current.getString(format).split(NOTE_PLACE, limit = 2)
+    val note = noteText(pitch)
+    return buildAnnotatedString {
+        append(around[0])
+        append(note)
+        append(around.getOrElse(1) { "" })
+    }
+}
+
+/** Where the note goes in a string for [noteInWords], read unformatted. */
+private const val NOTE_PLACE = "%1\$s"
+
+/**
  * [noteLabelParts] as display text: the octave figure small and raised, as every canvas board
  * draws it (`<sup style="font-size: 0.48em; margin-left: 1px">`): 0.48 of the letter's size,
  * its baseline raised about a third of the letter's size as a browser raises a `sup` (so its top
@@ -155,8 +212,11 @@ fun noteLabelParts(resources: Resources, midi: Int): Pair<String, String> {
  */
 @Composable
 @ReadOnlyComposable
-fun noteText(midi: Int): AnnotatedString {
-    val (name, octave) = noteLabelParts(LocalResources.current, midi)
+fun noteText(midi: Int): AnnotatedString = labelText(noteLabelParts(LocalResources.current, midi))
+
+/** A name and its octave figure as display text, the figure small and raised ([noteText]). */
+private fun labelText(parts: Pair<String, String>): AnnotatedString {
+    val (name, octave) = parts
     return buildAnnotatedString {
         if (octave.isEmpty()) {
             append(name)

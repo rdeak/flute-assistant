@@ -45,14 +45,15 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
  * Hold's own pieces of the notes tab (2026-11-28, spec `docs/superpowers/specs/2026-11-27-notes-hold-balloon-design.md`):
- * its one line, its hero row and the microphone card. The tab's pills, Pick, the picker and the summary are the tab's.
+ * its one line, its hero row and the microphone card (shared with the scales game). The tab's back row (whose line it fills, beside the ⬅️), Pick, the
+ * picker and the summary are the tab's.
  */
 
 /** The fingering is in the note's colour before she plays and on another note or octave, and quiet while the balloon's note sounds: the tuner's rule. */
 internal fun holdFingeringLit(round: HoldState): Boolean = round.phase != HoldPhase.GROWING
 
 /**
- * The tab's one line in Hold, in [FeedbackLine]'s place and sizes: what the round says ([holdLineRes]), or, in the error
+ * The tab's one line in Hold, in [FeedbackLine]'s place (the back row's, beside the ⬅️) and sizes: what the round says ([holdLineRes]), or, in the error
  * colour, that the microphone failed, as on the tuner. "That's it!" bounces in. It shrinks to [minFont] before it cuts a
  * word ([WordFloor], the advice line's floor: the longest Croatian line stays whole at twice the text on a 360 dp phone),
  * and a caller short of room breaks it between words ([maxLines]). A screen reader hears each new line by itself, without
@@ -118,15 +119,16 @@ private val HoldChartGap = 12.dp
 
 /**
  * Without the microphone, the tuner's card in the tab's place, hosted as the flute hosts it, upright and on its side:
- * Yes, Settings once the phone will not ask again, and the quiet Not now, which the phone's Back is too. The one
- * screen of the tab without the pills.
+ * Yes, Settings once the phone will not ask again ([micBlocked]), and the quiet Not now, which the phone's Back is too: it goes
+ * to the grid, as a game's own Back does, and the game's Back handler stays off while the card is up. The one game screen without
+ * the ⬅️. Hold's and the scales game's both (since 2026-12-03): one phone, one word on the microphone, one card.
  */
 @Composable
-internal fun HoldMicrophoneCard(hold: HoldUiState, actions: NotesActions, modifier: Modifier = Modifier) {
+internal fun GameMicrophoneCard(micBlocked: Boolean, actions: NotesActions, modifier: Modifier = Modifier) {
     BackHandler(onBack = actions.onMicrophoneNotNow)
     MicrophonePermissionCard(
         onRequestPermission = actions.onRequestMicrophone,
-        onOpenSettings = actions.onOpenSettings.takeIf { hold.micBlocked },
+        onOpenSettings = actions.onOpenSettings.takeIf { micBlocked },
         onDismiss = actions.onMicrophoneNotNow,
         // On its side the card is a page of its own, with the margins of one: it gets the whole tab.
         modifier = if (LocalSideways.current) modifier.fillMaxSize() else modifier.fillMaxSize().padding(TabPadding),

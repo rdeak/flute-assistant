@@ -8,11 +8,11 @@ import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
-import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
+import hr.bertlab.fluteassistant.ui.common.KeySignaturePlaces
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
@@ -345,21 +345,11 @@ internal object StaffGeometry {
     data class KeySign(val x: Float, val place: Int, val sign: Accidental)
 
     /**
-     * [key]'s signs in the order they are written, each in its room after the clef: sharps on F, C, G, D, A, E, B
-     * (the top line, the third space, the space over the staff, ...), flats on B, E, A, D, G, C, F (the middle line, the
-     * top space, ...), as treble clef books place them.
+     * [key]'s signs in the order they are written, each in its room after the clef: where they stand, on which lines
+     * and spaces, is `KeySignaturePlaces` (`ui/common`, shared with the notes tab's scales game since 2026-12-03).
      */
-    fun keySigns(key: KeySignature): List<KeySign> {
-        val sharp = key.fifths > 0
-        val places = if (sharp) SHARP_PLACES else FLAT_PLACES
-        return key.letters.mapIndexed { index, letter ->
-            KeySign(CLEF_RIGHT + KEY_SIGN_ROOM * (index + 0.5f), places.getValue(letter), if (sharp) Accidental.SHARP else Accidental.FLAT)
-        }
-    }
-
-    /** Where a treble clef book writes each letter's sharp and flat of a key signature (0 = c¹). */
-    private val SHARP_PLACES = mapOf(Letter.F to 10, Letter.C to 7, Letter.G to 11, Letter.D to 8, Letter.A to 5, Letter.E to 9, Letter.B to 6)
-    private val FLAT_PLACES = mapOf(Letter.B to 6, Letter.E to 9, Letter.A to 5, Letter.D to 8, Letter.G to 4, Letter.C to 7, Letter.F to 3)
+    fun keySigns(key: KeySignature): List<KeySign> =
+        KeySignaturePlaces.of(key).mapIndexed { index, placed -> KeySign(CLEF_RIGHT + KEY_SIGN_ROOM * (index + 0.5f), placed.place, placed.sign) }
 
     /**
      * The room after the last step: [NOTES_END_PADDING], and while the tune runs also what the arrow beside a live bubble

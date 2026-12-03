@@ -139,23 +139,23 @@ class FluteUiStateTest {
     @Test
     fun `the note to start with is asked for through the count-in`() {
         val countIn = FluteUiState(score = score(lamb), listening = Listening(index = 1, countIn = true))
-        assertEquals(71, countIn.promptMidi)
-        assertNull("the tune has begun", countIn.copy(listening = Listening(index = 1)).promptMidi)
-        assertNull("a wrong note has its own line", countIn.copy(listening = Listening(index = 1, countIn = true, wrong = WrongNote(1, 62))).promptMidi)
-        assertNull("advice has the line", countIn.copy(listening = Listening(index = 1, countIn = true, hearing = Hearing.QUIET_UNCLEAR)).promptMidi)
-        assertNull("playing back asks for nothing", FluteUiState(score = score(lamb), playing = Playing(1)).promptMidi)
-        assertNull(FluteUiState(score = score(lamb)).promptMidi)
+        assertEquals(71, countIn.promptPitch?.midi)
+        assertNull("the tune has begun", countIn.copy(listening = Listening(index = 1)).promptPitch?.midi)
+        assertNull("a wrong note has its own line", countIn.copy(listening = Listening(index = 1, countIn = true, wrong = WrongNote(1, 62))).promptPitch?.midi)
+        assertNull("advice has the line", countIn.copy(listening = Listening(index = 1, countIn = true, hearing = Hearing.QUIET_UNCLEAR)).promptPitch?.midi)
+        assertNull("playing back asks for nothing", FluteUiState(score = score(lamb), playing = Playing(1)).promptPitch?.midi)
+        assertNull(FluteUiState(score = score(lamb)).promptPitch?.midi)
     }
 
     /** While a wrong note stands, the room shows how the note that was wanted is fingered. */
     @Test
     fun `a wrong note brings the fingering of the note that was wanted`() {
         val missed = FluteUiState(score = score(lamb), listening = Listening(index = 2, wrong = hr.bertlab.fluteassistant.domain.flute.WrongNote(2, 62)))
-        assertEquals(69, missed.fingeringMidi)
+        assertEquals(69, missed.fingeringPitch?.midi)
         assertEquals(TunerAdvice.CHECK_FINGERS, missed.advice)
-        assertNull(FluteUiState(score = score(lamb), listening = Listening(index = 2)).fingeringMidi)
-        assertNull(FluteUiState(score = score(lamb), playing = Playing(1)).fingeringMidi)
-        assertNull(FluteUiState(score = score(lamb)).fingeringMidi)
+        assertNull(FluteUiState(score = score(lamb), listening = Listening(index = 2)).fingeringPitch?.midi)
+        assertNull(FluteUiState(score = score(lamb), playing = Playing(1)).fingeringPitch?.midi)
+        assertNull(FluteUiState(score = score(lamb)).fingeringPitch?.midi)
     }
 
     // ---- The animal in Your turn: where the tick is (the run's own walk, 2026-11-11, went on 2026-11-28) ----
@@ -197,8 +197,8 @@ class FluteUiStateTest {
         val listening = Listening(index = 1, remark = StepMark.SHORT)
         val short = FluteUiState(score = score(lamb), listening = listening, beatPlace = Place(1, Duration(0)))
         assertEquals(TunerAdvice.HOLD_LONGER, short.advice)
-        assertNull(short.fingeringMidi)
-        assertNull(short.promptMidi)
+        assertNull(short.fingeringPitch?.midi)
+        assertNull(short.promptPitch?.midi)
         assertEquals(1, short.animalIndex)
     }
 
@@ -247,7 +247,7 @@ class FluteUiStateTest {
     fun `the fingering is the note wanted where another was heard`() {
         val tune = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
         val state = FluteUiState(score = score(tune), listening = Listening(index = 1, wrong = WrongNote(1, 65)))
-        assertEquals(62, state.fingeringMidi)
+        assertEquals(62, state.fingeringPitch?.midi)
     }
 
     @Test
@@ -266,11 +266,11 @@ class FluteUiStateTest {
     fun `on the beat the prompt names the first note through the count-in only`() {
         val tune = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
         val countIn = Listening(index = 0, countIn = true)
-        assertEquals(60, FluteUiState(score = score(tune), listening = countIn).promptMidi)
-        assertNull("the tune has begun", FluteUiState(score = score(tune), listening = countIn.copy(countIn = false)).promptMidi)
+        assertEquals(60, FluteUiState(score = score(tune), listening = countIn).promptPitch?.midi)
+        assertNull("the tune has begun", FluteUiState(score = score(tune), listening = countIn.copy(countIn = false)).promptPitch?.midi)
         assertNull(
             "the sound is unclear: the line is the advice's",
-            FluteUiState(score = score(tune), listening = countIn.copy(hearing = Hearing.QUIET_UNCLEAR)).promptMidi,
+            FluteUiState(score = score(tune), listening = countIn.copy(hearing = Hearing.QUIET_UNCLEAR)).promptPitch?.midi,
         )
     }
 
@@ -295,7 +295,7 @@ class FluteUiStateTest {
         assertEquals("the first slot's, the rest lamb opens with", 0, onStone.animalIndex)
         assertEquals(2, onStone.animalStone)
         assertEquals(4, onStone.stones)
-        assertEquals(71, onStone.promptMidi)
+        assertEquals(71, onStone.promptPitch?.midi)
         val landed = onStone.copy(beatPlace = Place(0, Duration.ZERO))
         assertEquals("beat 1 lights the ring", 0, landed.litIndex)
         assertNull(landed.animalStone)
@@ -318,12 +318,12 @@ class FluteUiStateTest {
         assertEquals(2, onStone.animalStone)
         assertEquals(0, onStone.animalIndex)
         assertEquals(4, onStone.stones)
-        assertEquals(71, onStone.promptMidi)
+        assertEquals(71, onStone.promptPitch?.midi)
         val landed = onStone.copy(playing = Playing(0))
         assertEquals(0, landed.litIndex)
         assertTrue(landed.restLit)
         assertNull(landed.animalStone)
-        assertNull("the tune has begun", landed.promptMidi)
+        assertNull("the tune has begun", landed.promptPitch?.midi)
         assertEquals("the room stays while Play is on", 4, landed.stones)
         assertEquals("none once Play is over", 0, landed.copy(playing = null).stones)
     }

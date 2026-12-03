@@ -11,7 +11,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
-import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.domain.scales.Mode
+import hr.bertlab.fluteassistant.domain.scales.Shape
+import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.settings.StoredTunes
 import hr.bertlab.fluteassistant.domain.settings.ThemeChoice
 import org.junit.After
@@ -115,16 +120,7 @@ class SharedPreferencesSettingsStoreTest {
         assertEquals(ThemeChoice.SYSTEM, store().loadTheme())
     }
 
-    // ---- The notes tab: the open game and the sticker book ----
-
-    @Test
-    fun notes_game_round_trips_and_an_unknown_name_is_find() {
-        store().saveNotesGame(NotesGame.HEAR)
-        assertEquals(NotesGame.HEAR, store().loadNotesGame())
-
-        assertTrue(raw.edit().putString("notes_game", "BANANA").commit())
-        assertEquals(NotesGame.FIND, store().loadNotesGame())
-    }
+    // ---- The notes tab: the sticker book ----
 
     @Test
     fun note_progress_round_trips_and_garbage_is_dropped() {
@@ -135,7 +131,7 @@ class SharedPreferencesSettingsStoreTest {
         assertEquals(NoteProgress(mapOf(62 to 2)), store().loadNoteProgress())
     }
 
-    // ---- Hold (2026-11-28): the game, the length it asks and the notes that keep their balloon ----
+    // ---- Hold (2026-11-28): the notes that keep their balloon ----
 
     @Test
     fun hold_flown_keeps_notes_of_the_staff_only() {
@@ -146,11 +142,64 @@ class SharedPreferencesSettingsStoreTest {
         assertEquals(setOf(62, 64), store().loadHoldFlown())
     }
 
+    // ---- The scales game (2026-12-03): the choice and each key's sticker ----
+
     @Test
-    fun the_hold_game_is_kept_by_name() {
-        store().saveNotesGame(NotesGame.HOLD)
-        assertEquals(NotesGame.HOLD, store().loadNotesGame())
-        assertEquals("HOLD", raw.getString("notes_game", null))
+    fun a_fresh_store_gives_the_default_scale_choice_and_no_scale_progress() {
+        assertEquals(ScaleChoice.DEFAULT, store().loadScaleChoice())
+        assertEquals(ScaleProgress.EMPTY, store().loadScaleProgress())
+        assertTrue("nothing is written until something is saved", raw.all.isEmpty())
+    }
+
+    @Test
+    fun the_scale_choice_and_progress_read_back_as_saved_under_their_own_keys() {
+        val choice = ScaleChoice(
+            setOf(ScaleKey.D_MAJOR, ScaleKey.E_MINOR), setOf(Shape.SCALE, Shape.ARPEGGIO),
+            setOf(Mode.HARMONIC_MINOR, Mode.MELODIC_MINOR), Span.TWELFTH,
+        )
+        val progress = ScaleProgress(mapOf(ScaleKey.D_MAJOR to 2, ScaleKey.E_MINOR to 5))
+
+        store().saveScaleChoice(choice)
+        store().saveScaleProgress(progress)
+
+        assertEquals(choice, store().loadScaleChoice())
+        assertEquals(progress, store().loadScaleProgress())
+        assertEquals(setOf("scale_keys", "scale_play", "scale_forms", "scale_span", "scale_progress"), raw.all.keys)
+        assertEquals(setOf("D_MAJOR", "E_MINOR"), raw.getStringSet("scale_keys", null))
+        assertEquals(setOf("SCALE", "ARPEGGIO"), raw.getStringSet("scale_play", null))
+        assertEquals(setOf("HARMONIC_MINOR", "MELODIC_MINOR"), raw.getStringSet("scale_forms", null))
+        assertEquals("TWELFTH", raw.getString("scale_span", null))
+        assertEquals(setOf("D_MAJOR:2", "E_MINOR:5"), raw.getStringSet("scale_progress", null))
+    }
+
+    @Test
+    fun a_scale_choice_stored_by_another_build_reads_leniently() {
+        assertTrue(
+            raw.edit()
+                .putStringSet("scale_keys", setOf("A_MINOR", "H_MAJOR"))
+                .putStringSet("scale_play", setOf("CHROMATIC"))
+                .putStringSet("scale_forms", setOf("MAJOR", "MELODIC_MINOR"))
+                .putString("scale_span", "FOUR_OCTAVES")
+                .putStringSet("scale_progress", setOf("A_MINOR:9", "H_MAJOR:2", "G_MAJOR:x", "D_MAJOR:2"))
+                .commit(),
+        )
+
+        assertEquals(
+            ScaleChoice(setOf(ScaleKey.A_MINOR), ScaleChoice.DEFAULT.play, setOf(Mode.MELODIC_MINOR), Span.OCTAVE),
+            store().loadScaleChoice(),
+        )
+        assertEquals(ScaleProgress(mapOf(ScaleKey.A_MINOR to 5, ScaleKey.D_MAJOR to 2)), store().loadScaleProgress())
+    }
+
+    @Test
+    fun saving_the_scale_choice_leaves_the_other_settings_alone() {
+        store().saveTheme(ThemeChoice.DARK)
+        store().saveNoteProgress(NoteProgress(mapOf(60 to 3)))
+
+        store().saveScaleChoice(ScaleChoice.DEFAULT.toggledKey(ScaleKey.C_MAJOR))
+
+        assertEquals(ThemeChoice.DARK, store().loadTheme())
+        assertEquals(NoteProgress(mapOf(60 to 3)), store().loadNoteProgress())
     }
 
     /** How late this phone hears its own tick (since 2026-12-02): nothing until a run measured it, then kept across starts. */

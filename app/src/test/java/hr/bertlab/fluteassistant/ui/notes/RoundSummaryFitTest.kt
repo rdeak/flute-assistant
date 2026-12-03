@@ -15,8 +15,10 @@ import org.junit.Test
  * How the summary, a trophy over the keys of the notes asked over Again since 2026-11-10, fits a stage
  * ([fitSummary]): the trophy gives way, down to its floor, and the keys keep their size; and how large the keys
  * are and how they stand in rows ([summaryKeySize], [summaryKeyRows]). The emoji are measured as the emulator's
- * font draws them, a line 1.364 times the size; the stages are the upright ones of a 411 dp phone's tab at 713 dp
- * (the design phone, 442 dp inside) and 623 (the tab's minimum, 352 inside).
+ * font draws them, a line 1.364 times the size; the stages are the upright ones of a 411 dp phone's tab: 442 dp inside
+ * (the design phone's 713 dp tab until 2026-12-03, a 692 dp tab now: at 713 the stage is 463) and 352 (the tab's minimum,
+ * 602 dp: it was 623 while the game pills stood over the card, and the back row's 48 dp, which took their place on
+ * 2026-12-03, gave back 21). 692 is 463 less those 21.
  */
 class RoundSummaryFitTest {
 

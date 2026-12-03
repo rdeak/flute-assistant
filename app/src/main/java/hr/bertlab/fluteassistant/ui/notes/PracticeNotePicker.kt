@@ -168,8 +168,8 @@ internal fun NoteRows(
     }
 }
 
-/** The shape of every key of the rows, chosen or not: round at 0.4 of its height. */
-private fun keyShape(height: Dp) = RoundedCornerShape(height * 0.4f)
+/** The shape of every key of the rows, chosen or not: round at 0.4 of its height. The scales game's stickers take it too. */
+internal fun keyShape(height: Dp) = RoundedCornerShape(height * 0.4f)
 
 /**
  * A chosen note as a sticker of the sticker book: the pale tint of its letter's colour, which the
@@ -281,7 +281,7 @@ private fun shareOf(progress: NoteProgress, midi: Int): Float =
  * [RISE_MS], so the child sees the note grow; the phone's own "remove animations" setting makes it a jump.
  */
 @Composable
-private fun risingShare(target: Float, start: Float?): Float {
+internal fun risingShare(target: Float, start: Float?): Float {
     if (start == null) return target
     val share = remember { Animatable(start) }
     LaunchedEffect(target) {
@@ -305,7 +305,7 @@ private val LabelSize = 22.sp
  * so the clip's edge is the fill's, whatever the size of the name inside.
  */
 @Composable
-private fun ClippedToGround(share: Float, onFill: Boolean, content: @Composable () -> Unit) {
+internal fun ClippedToGround(share: Float, onFill: Boolean, content: @Composable () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

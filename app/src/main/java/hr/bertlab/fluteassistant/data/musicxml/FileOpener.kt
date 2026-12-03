@@ -78,7 +78,21 @@ class FileOpener @Inject constructor(
             } catch (e: Exception) {
                 Opened.Refused(Refusal.NOT_A_TUNE)
             }
-            if (opened is Opened.Refused) logger.i(LogTags.FLUTE, "flute.file_refused", "reason" to opened.reason.name.lowercase())
+            if (opened is Opened.Refused) {
+                // Why, never what (since 2026-12-02): which gaps, an out-of-range key, double signs, notes under c¹, an
+                // uneven bar, the steps written out. No word or note of the file.
+                val cause = opened.cause
+                logger.i(
+                    LogTags.FLUTE, "flute.file_refused",
+                    "reason" to opened.reason.name.lowercase(),
+                    "gaps" to cause.gaps.takeIf { it.isNotEmpty() }?.joinToString(",") { it.name.lowercase() },
+                    "key" to cause.key,
+                    "doubles" to cause.doubles,
+                    "below" to cause.belowStaff,
+                    "uneven" to cause.uneven,
+                    "steps" to cause.steps,
+                )
+            }
             synchronized(lock) { if (mine == newest) inbox.offer(opened) }
         }
     }

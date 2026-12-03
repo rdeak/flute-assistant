@@ -84,7 +84,7 @@ internal fun slotHalfWidth(width: Float, pitch: Float): Float =
  * slot whose note is sounding ([SLOT_LIT_ALPHA]) is a strong yellow. The dashes are 6 dp on and 4 off, as the
  * see-through note's.
  */
-private const val SLOT_FILL_ALPHA = 0.28f
+internal const val SLOT_FILL_ALPHA = 0.28f
 private const val SLOT_LIT_ALPHA = 0.75f
 private const val SLOT_DASH_ON = 6
 private const val SLOT_DASH_OFF = 4

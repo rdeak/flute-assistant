@@ -1175,7 +1175,8 @@ read, taken as an empty book and left in place) and `flute.book_save_failed` (bo
 did not land, the old file kept);
 for a file opened with the app (since stage 2, 2026-11-26), `flute.file_open` (type: how the sender labelled it, `none`
 for no type; bytes: how many were read; from `data/musicxml/FileOpener`, never the file's name or address),
-`flute.file_refused` (reason: not_a_tune, not_written_yet, off_the_flute or too_long), `flute.file_placed` (book,
+`flute.file_refused` (reason: not_a_tune, not_written_yet, off_the_flute or too_long; since 2026-12-02 its cause too: gaps, key,
+doubles, below, uneven, steps), `flute.file_placed` (book,
 replaced: whether a tune was written over, notes: its steps, key: the key signature's fifths, pickup: in sixteenths)
 and `flute.file_dropped` (a waiting tune let go: Back, the tab left, a language switch; none for a refusal); and for
 the credits' Tune library button, `flute.library_open` (opened: whether a browser took the page, false on a phone
@@ -1854,7 +1855,8 @@ sessions, step for step).
 
 The signature is drawn with the music font's ♯ and ♭ after the clef (`drawKeySignature`, `StaffDrawing.kt`), each sign
 centred in its own `KEY_SIGN_ROOM` (10 dp, a note's sign's room), in the order and on the lines and spaces a book
-prints them (`keySigns`: sharps F C G D A E B, flats B E A D G C F, `SHARP_PLACES` and `FLAT_PLACES`), so three sharps
+prints them (`keySigns`: sharps F C G D A E B, flats B E A D G C F; the places are `ui/common/KeySignaturePlaces`,
+shared with the notes tab's scales game since 2026-12-03, `keySigns` adding each sign's x), so three sharps
 take 30 dp; `keyRoom`, `notesStart` and `notesClip` move the time figures and the notes right by that room, and nothing
 else on the card moves (the user's word at Gate 1: "go on" on the size and the room). A screen reader hears the key as
 its own node before the time figures (`KeySignatureMark`, "Key signature: 2 sharps").

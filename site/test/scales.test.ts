@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import { checkScales, loadScales, scaleHref, scaleLinkLabel, scaleName, type ScaleGrade, type ScaleRow } from '../src/data/scales.ts';
+import { en } from '../src/i18n/en.ts';
+import { hr } from '../src/i18n/hr.ts';
+
+const files = (name: string) => ({ tongued: `${name} - tongued.musicxml`, slurred: `${name} - slurred.musicxml` });
+const row = (letter: string, alter: number, mode: ScaleRow['mode'], kind: ScaleRow['kind'] = 'scale'): Pick<ScaleRow, 'tonic' | 'mode' | 'kind'> => ({ tonic: { letter, alter }, mode, kind });
+const grades: ScaleGrade[] = [
+  { grade: 1, rows: [{ kind: 'scale', tonic: { letter: 'G', alter: 0 }, mode: 'major', span: 'octave', scale: files('G scale'), arpeggio: files('G arpeggio') }] },
+  { grade: 2, rows: [{ kind: 'scale', tonic: { letter: 'A', alter: 0 }, mode: 'harmonic', span: 'octave', scale: files('A scale'), arpeggio: null }] },
+];
+const all = ['G scale', 'G arpeggio', 'A scale'].flatMap((n) => Object.values(files(n)));
+
+test('checkScales', () => {
+  assert.deepEqual(checkScales(all, grades), []);
+  assert.deepEqual(checkScales([...all, '.DS_Store'], grades), []);
+  assert.equal(checkScales(all.filter((f) => f !== 'A scale - slurred.musicxml'), grades).length, 1);
+  assert.match(checkScales([...all, 'B scale - tongued.musicxml'], grades)[0], /B scale - tongued\.musicxml/);
+  assert.match(checkScales([...all, 'notes.txt'], grades)[0], /notes\.txt/);
+});
+
+test('the published list matches the folder', () => {
+  assert.deepEqual(checkScales(readdirSync('public/scales'), loadScales()), []);
+});
+
+test('scaleHref encodes the name', () => {
+  assert.equal(scaleHref('Grade 1 - G major scale - slurred.musicxml'), '/scales/Grade%201%20-%20G%20major%20scale%20-%20slurred.musicxml');
+  assert.equal(scaleHref('Grade 2 - F major arpeggio, twelfth - tongued.musicxml'), '/scales/Grade%202%20-%20F%20major%20arpeggio%2C%20twelfth%20-%20tongued.musicxml');
+});
+
+test('a download is named apart from every other for a screen reader', () => {
+  const words = en.tunes.scales;
+  const f = { grade: 1, name: 'F major', span: 'octave' as const, kind: words.scale };
+  assert.equal(scaleLinkLabel({ ...f, slurred: false }, words), 'Grade 1, F major, one octave, Scale, tongued');
+  assert.equal(scaleLinkLabel({ ...f, slurred: true }, words), 'Grade 1, F major, one octave, Scale, slurred');
+  assert.notEqual(
+    scaleLinkLabel({ ...f, slurred: false }, words),
+    scaleLinkLabel({ ...f, grade: 2, span: 'twelfth', slurred: false }, words),
+  );
+  assert.equal(scaleLinkLabel({ ...f, name: 'F-dur', span: 'twelfth', kind: hr.tunes.scales.arpeggio, slurred: true }, hr.tunes.scales), '1. stupanj, F-dur, duodecima, Razloženi akord, vezano');
+});
+
+test('scaleName in English', () => {
+  const words = en.tunes.scales;
+  assert.equal(scaleName(row('G', 0, 'major'), 'en', words), 'G major');
+  assert.equal(scaleName(row('A', 0, 'harmonic'), 'en', words), 'A minor, harmonic');
+  assert.equal(scaleName(row('E', 0, 'natural'), 'en', words), 'E minor, natural');
+  assert.equal(scaleName(row('B', -1, 'major'), 'en', words), 'B♭ major');
+  assert.equal(scaleName(row('F', 1, 'melodic'), 'en', words), 'F♯ minor, melodic');
+});
+
+test('scaleName in Croatian', () => {
+  const words = hr.tunes.scales;
+  assert.equal(scaleName(row('G', 0, 'major'), 'hr', words), 'G-dur');
+  assert.equal(scaleName(row('A', 0, 'harmonic'), 'hr', words), 'a-mol, harmonijska');
+  assert.equal(scaleName(row('E', 0, 'natural'), 'hr', words), 'e-mol, prirodna');
+  assert.equal(scaleName(row('B', -1, 'major'), 'hr', words), 'B-dur');
+  assert.equal(scaleName(row('B', 0, 'natural'), 'hr', words), 'h-mol, prirodna');
+  assert.equal(scaleName(row('F', 1, 'melodic'), 'hr', words), 'fis-mol, melodijska');
+  assert.equal(scaleName(row('E', -1, 'major'), 'hr', words), 'Es-dur');
+  assert.equal(scaleName(row('A', -1, 'major'), 'hr', words), 'As-dur');
+  assert.equal(scaleName(row('C', 1, 'natural'), 'hr', words), 'cis-mol, prirodna');
+  assert.equal(scaleName(row('D', -1, 'major'), 'hr', words), 'Des-dur');
+});
+
+test('the chromatic scales and the sevenths are named', () => {
+  const en = enWords();
+  assert.equal(scaleName(row('G', 0, null, 'chromatic'), 'en', en), 'Chromatic scale on G');
+  assert.equal(scaleName(row('C', 1, null, 'chromatic'), 'en', en), 'Chromatic scale on C♯');
+  assert.equal(scaleName(row('G', 0, 'major', 'dominantSeventh'), 'en', en), 'Dominant seventh in G');
+  assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'en', en), 'Diminished seventh on E♭');
+  const hrw = hr.tunes.scales;
+  assert.equal(scaleName(row('G', 0, null, 'chromatic'), 'hr', hrw), 'Kromatska ljestvica od g');
+  assert.equal(scaleName(row('C', 1, null, 'chromatic'), 'hr', hrw), 'Kromatska ljestvica od cis');
+  assert.equal(scaleName(row('G', 0, 'major', 'dominantSeventh'), 'hr', hrw), 'Dominantni septakord u G-duru');
+  assert.equal(scaleName(row('B', -1, 'major', 'dominantSeventh'), 'hr', hrw), 'Dominantni septakord u B-duru');
+  assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'hr', hrw), 'Smanjeni septakord od es');
+});
+
+function enWords() {
+  return en.tunes.scales;
+}

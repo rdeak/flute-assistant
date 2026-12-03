@@ -57,8 +57,8 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
   are not a phone's: the emulator judges a size. All ViewModels are
   Activity-scoped so state and playback survive tab switches and that re-creation; a turn of the
   phone re-creates nothing (`configChanges` in the manifest, "Sideways" below);
-  the one exception is the game's round, which the tab bar resets (`NotesViewModel.resetRound`)
-  when the notes tab is left, so the child always comes back to a zero score. The screen
+  the one exception is the game's round, which the tab bar resets (`NotesViewModel.leaveTab`)
+  when the notes tab is left, closing the game too, so the child always comes back to the grid and a zero score. The screen
   neither dims nor locks while the app is in front (`ui/common/KeepScreenAwake`, the user's call on
   2026-11-17: a child plays with both hands on the flute, often reading the staff from a stand). It
   stays on while the phone sounds (the metronome, a tune played back, the tuner's reference note) or
@@ -189,7 +189,8 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   `performScrollToIndex`.
 - `ui/common/ModeChoice` is the pair of chunky pills on top of a tab (64 dp, 12 apart, the chosen one in the chosen colour, a
   selectable group for a screen reader), lifted from the tuner's `TunerModeChoice` on 2026-11-07 and shared by the
-  tuner's two modes and the notes tab's two games. Change it for both.
+  tuner's two modes and the notes tab's games until 2026-12-03, when the notes tab's grid of tiles took its games' place:
+  it is the tuner's alone now. Change it for the tuner.
 
 ## The phone's Back
 
@@ -197,7 +198,8 @@ Since 2026-11-10 (the review of that day: on the emulator, Back on the notes pic
 launcher, and no `BackHandler` stood anywhere; the user's phone has three navigation buttons, so Back is one tap
 under the tab bar). Each panel that takes a tab's place takes Back as its own way back, and nothing new is drawn:
 
-- the notes picker: as its OK (`NotesContent`);
+- the notes picker: as its OK (`OpenGame`, in `NotesContent`); a notes game: as its ⬅️, to the grid (since 2026-12-03; the picker's own
+  Back, above, goes first); the grid has none, so Back there is the phone's;
 - the flute's speed panel: as its OK, after an open tempo wheel, which closes first; the shelf: as a tap on the open
   book (`flute.shelf_close`); the microphone card: as Not now; a tune that runs, Play or Your turn: as Stop
   (`FluteContent`, a handler in each branch, and Compose asks the one composed last first);

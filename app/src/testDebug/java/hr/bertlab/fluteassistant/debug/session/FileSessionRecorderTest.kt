@@ -21,10 +21,23 @@ import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.HoldPhase
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
+import hr.bertlab.fluteassistant.domain.notes.PlayedNote
+import hr.bertlab.fluteassistant.domain.notes.ScaleGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleLine
+import hr.bertlab.fluteassistant.domain.notes.ScaleMark
+import hr.bertlab.fluteassistant.domain.notes.ScaleRules
+import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.scales.Mode
+import hr.bertlab.fluteassistant.domain.scales.Scale
+import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
+import hr.bertlab.fluteassistant.domain.scales.Shape
+import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Letter
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.fakes.FakeLogger
@@ -497,33 +510,145 @@ class FileSessionRecorderTest {
     }
 
     @Test
-    fun `twenty of each kind are kept`() {
-        val r = recorder()
-        repeat(3) {
-            r.start(setup)
-            r.end(emptyMap())
-            now += 1_000
-        }
-        repeat(FileSessionRecorder.KEEP + 5) {
-            startHold(r)
-            r.end(balloon())
-            now += 1_000
-        }
-        assertEquals(FileSessionRecorder.KEEP, sessions().count { it.name.endsWith("-hold") })
-        assertEquals("the beat runs are untouched", 3, sessions().count { !it.name.endsWith("-hold") })
-        repeat(FileSessionRecorder.KEEP + 5) {
-            r.start(setup)
-            r.end(emptyMap())
-            now += 1_000
-        }
-        assertEquals(FileSessionRecorder.KEEP, sessions().count { !it.name.endsWith("-hold") })
-        assertEquals("and the other way round", FileSessionRecorder.KEEP, sessions().count { it.name.endsWith("-hold") })
-    }
-
-    @Test
     fun `a hold round's failure is the notes tab's`() {
         val r = recorder(root = folder.newFile("not-a-folder"))
         startHold(r)
+        assertEquals(LogTags.NOTES, logger.events("session.error").single().tag)
+    }
+
+    // ---- The scales game's rounds (2026-12-03): a folder of their own kind ----
+
+    private val gMajor = Scale(Pitch(Letter.G, 0, 4), Mode.MAJOR, Span.OCTAVE, Shape.SCALE)
+    private val dMajor = Scale(Pitch(Letter.D, 0, 4), Mode.MAJOR, Span.OCTAVE, Shape.SCALE)
+    private val gNotes = ScaleNotes.of(gMajor)
+
+    private fun startScale(r: FileSessionRecorder, previous: Scale? = dMajor) =
+        r.start(gMajor, ScaleRules(), ScaleGame.TRACKER_RULES, 0.25f, seed = 7L, previous = previous)
+
+    private fun isScale(dir: File) = dir.name.endsWith("-scale")
+
+    private fun isHold(dir: File) = dir.name.endsWith("-hold")
+
+    @Test
+    fun `a scale round is kept in a folder of its own kind`() {
+        val r = recorder()
+        startScale(r)
+        val dir = sessions().single()
+        assertTrue(dir.name, isScale(dir))
+        assertEquals("-scale", FileSessionRecorder.SCALE_SUFFIX)
+        val start = LogLine.parse(lines(dir).first { it.startsWith("session.start") }).second
+        assertEquals("scale", start["kind"])
+        assertEquals("G,0,4", start["tonic"])
+        assertEquals("MAJOR", start["mode"])
+        assertEquals("SCALE", start["shape"])
+        assertEquals("OCTAVE", start["span"])
+        assertEquals(gNotes.joinToString(" ") { it.midi.toString() }, start["notes"])
+        assertEquals("7", start["seed"])
+        assertEquals("D,0,4,MAJOR,SCALE,OCTAVE", start["previous"])
+        assertEquals("0.2500", start["floor"])
+        val rules = LogLine.parse(lines(dir).first { it.startsWith("session.rules") }).second
+        assertEquals(ScaleRules().fields().toMap()["strayMs"], rules["strayMs"])
+        assertEquals("75.0", rules["highCents"])
+        assertEquals("the scales game's own tracker rules are the ones written", "3", rules["smoothing"])
+        assertEquals(NoteOnsetTracker.Rules().fields().size + ScaleRules().fields().size, rules.size)
+        assertEquals(FileSessionRecorder.SCALE_HEADER, File(dir, "frames.csv").readLines().first())
+    }
+
+    @Test
+    fun `a scale round drawn with no choice before it says previous none`() {
+        val r = recorder()
+        startScale(r, previous = null)
+        val start = LogLine.parse(lines(sessions().single()).first { it.startsWith("session.start") }).second
+        assertEquals("none", start["previous"])
+    }
+
+    @Test
+    fun `a scale round's frames and notes are written`() {
+        val r = recorder()
+        startScale(r)
+        r.opened(48_000, "MIC")
+        val onset = NoteOnsetTracker.Result(FrameDecision.SHOWN, NoteOnsetTracker.Onset(67, fresh = true), lockHz = 392.0)
+        val shown = NoteOnsetTracker.Result(FrameDecision.SHOWN, null)
+        val round = ScaleState(gNotes)
+        // The round as it was played: the second note not heard by the phone and taken as played, the rest at the first try.
+        val all = gNotes.mapIndexed { i, pitch -> PlayedNote(pitch, if (i == 1) null else pitch.midi, if (i == 1) ScaleMark.SECOND else ScaleMark.FIRST) }
+        val tonic = all[0]
+        // 1: the tonic begins, not yet credited. 2: credited. 3: a wrong note held (a miss). 4: two credited at once, the
+        // second the note after the one the phone did not hear. 5: the round ends on its last note.
+        val missed = round.copy(played = listOf(tonic), misses = 1, missCount = 1, line = ScaleLine.TRY_AGAIN, sounding = 72)
+        val over = round.copy(played = all, line = ScaleLine.DONE, roundOver = true)
+        r.frame(holdFrame(), onset, 67, 0.25f, round.copy(sounding = 67))
+        r.frame(holdFrame(), shown, 67, 0.25f, round.copy(played = listOf(tonic), line = ScaleLine.NEXT, sounding = 67))
+        r.frame(holdFrame(), shown, 72, 0.25f, missed)
+        r.frame(holdFrame(), shown, 71, 0.25f, round.copy(played = all.take(3), line = ScaleLine.NEXT, sounding = 71))
+        r.frame(holdFrame(), shown, 67, 0.25f, over)
+        r.end(over)
+        val dir = sessions().single()
+        val rows = File(dir, "frames.csv").readLines()
+        assertEquals(6, rows.size)
+        assertEquals("1,42.67,392.00,0.970,0.7500,0.7500,SHOWN,67,fresh,0,67,0,START,0.2500", rows[1])
+        assertEquals("2,85.33,392.00,0.970,0.7500,0.7500,SHOWN,67,,1,69,0,NEXT,0.2500", rows[2])
+        assertEquals("3,128.00,392.00,0.970,0.7500,0.7500,SHOWN,72,,1,69,1,TRY_AGAIN,0.2500", rows[3])
+        assertEquals("a round over wants no note", "5,213.33,392.00,0.970,0.7500,0.7500,SHOWN,67,,${gNotes.size},,0,DONE,0.2500", rows[5])
+        val credits = lines(dir).filter { it.startsWith("session.note") }.map { LogLine.parse(it).second }
+        fun credit(frame: Int, index: Int) = mapOf(
+            "frame" to "$frame", "index" to "$index", "wanted" to "${gNotes[index].midi}",
+            "heard" to (all[index].heard?.toString() ?: "none"), "mark" to all[index].mark.word,
+        )
+        assertEquals(listOf(credit(2, 0), credit(4, 1), credit(4, 2)) + (3 until gNotes.size).map { credit(5, it) }, credits)
+        assertEquals("session.end frames=5 marks=" + all.joinToString(",") { it.mark.word }, lines(dir).last())
+    }
+
+    @Test
+    fun `twenty of each of the three kinds are kept`() {
+        val r = recorder()
+        fun runs() = sessions().count { !isHold(it) && !isScale(it) }
+        fun run() = r.start(setup).also { r.end(emptyMap()) }.also { now += 1_000 }
+        fun hold() = startHold(r).also { r.end(balloon()) }.also { now += 1_000 }
+        fun scale() = startScale(r).also { r.end(ScaleState(gNotes)) }.also { now += 1_000 }
+        repeat(3) { run() }
+        repeat(3) { hold() }
+        repeat(FileSessionRecorder.KEEP + 5) { scale() }
+        assertEquals(FileSessionRecorder.KEEP, sessions().count(::isScale))
+        assertEquals("the beat runs are untouched", 3, runs())
+        assertEquals("and the Hold rounds", 3, sessions().count(::isHold))
+        repeat(FileSessionRecorder.KEEP + 5) { run() }
+        assertEquals(FileSessionRecorder.KEEP, runs())
+        assertEquals("the scale rounds are untouched by the runs", FileSessionRecorder.KEEP, sessions().count(::isScale))
+        repeat(FileSessionRecorder.KEEP + 5) { hold() }
+        assertEquals(FileSessionRecorder.KEEP, sessions().count(::isHold))
+        assertEquals("the scale rounds are untouched by the Hold rounds", FileSessionRecorder.KEEP, sessions().count(::isScale))
+        assertEquals("and so are the runs", FileSessionRecorder.KEEP, runs())
+    }
+
+    @Test
+    fun `a frame or an end of one kind of round leaves a round of another kind alone`() {
+        val r = recorder()
+        startHold(r)
+        val shown = NoteOnsetTracker.Result(FrameDecision.SHOWN, null)
+        r.frame(holdFrame(), shown, 67, 0.25f, ScaleState(gNotes)) // a scales frame, a Hold round open
+        r.end(ScaleState(gNotes))
+        r.end(emptyMap()) // nor does a run's end
+        val dir = sessions().single()
+        assertEquals("nothing of a scales round in a Hold round's frames", 1, File(dir, "frames.csv").readLines().size)
+        r.frame(holdFrame(), shown, 67, 0.25f, balloon(HoldPhase.GROWING))
+        r.end(balloon())
+        assertEquals("the Hold round was still open to take its own", 2, File(dir, "frames.csv").readLines().size)
+        assertTrue(lines(dir).last().startsWith("session.end frames=1 flights="))
+        startScale(r)
+        r.frame(holdFrame(), shown, 67, 0.25f, balloon(HoldPhase.GROWING)) // a Hold frame, a scales round open
+        r.end(balloon())
+        r.frame(holdFrame(), shown, 67, 0.25f, ScaleState(gNotes))
+        r.end(ScaleState(gNotes))
+        val scale = sessions().single { isScale(it) }
+        assertEquals("only its own frame", 2, File(scale, "frames.csv").readLines().size)
+        assertTrue(lines(scale).last().startsWith("session.end frames=1 marks="))
+    }
+
+    @Test
+    fun `a scale round's failure is the notes tab's`() {
+        val r = recorder(root = folder.newFile("not-a-folder"))
+        startScale(r)
         assertEquals(LogTags.NOTES, logger.events("session.error").single().tag)
     }
 }

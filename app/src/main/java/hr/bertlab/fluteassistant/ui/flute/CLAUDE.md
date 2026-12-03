@@ -324,10 +324,21 @@ change that part). The songbook is in `SONGBOOK.md`.
   "not in this feature"), and no new key, word or mode for it.
 - **A key signature and a pickup** (since stage 2, the user's word at its first gate, 2026-11-26): the signs stand
   after the clef, each a note's sign's size and room (`StaffGeometry.KEY_SIGN_ROOM`, 10 dp; `keySigns` places them as a
-  book does), and the time figures and the notes move right by that room; the speed knob, the book, the names row
+  book does, on the places of `ui/common/KeySignaturePlaces`, shared with the notes tab's scales game since
+  2026-12-03), and the time figures and the notes move right by that room; the speed knob, the book, the names row
   and the marks row stay where they were. A tune with no key signature is drawn to the pixel as before. A pickup is a
   short first bar, its bar line where it ends; Play and Your turn count their clicks from the bar (`Score.startAt`).
   A screen reader hears the key first, "Key signature: 2 sharps" (`flute_key_sharps` / `flute_key_flats`).
+- **A written note keeps its own spelling** (since 2026-12-02, the user's yes; spec
+  `docs/superpowers/specs/2026-12-02-file-spelling-reading-design.md`): a file may bring D♯, A♭, E♯ and the like, and
+  keys to seven signs (70 dp of signs). What names a **written** note goes by its `Pitch`: the names row's pills, the
+  current note's colour (`litNote`), a step's description, "Get ready", the covers, and the live bubble under a step
+  when it hears that note (`Pitch.spelledLike`: "D♯5" under a written D♯, never "E♭5"). What names a **sound** stays on
+  MIDI and the app's spelling: another note's bubble, the keys and the key Play lights. The fingering over "Check your
+  fingers" is named and coloured as written (`fingeringPitch`, the final review of 2026-12-02). The keys still write the
+  app's spelling, so a file's D♯ chosen and pressed again becomes E♭ (accepted until the keys' own design,
+  `OpenedFileTest`). Known: seven signs on a 360 dp phone leave the running staff less than a beat ahead of the animal
+  (`StaffGeometryTest`); four, the most up to Grade 5, about two.
 - **A tune from a file waits on the shelf** (since stage 2; `SONGBOOK.md`, "A tune that waits"): one line over the
   books, a tap on a book places it over what the book held, and Back, the tab left or a language switch let it go.
   Nothing from a file is ever shown as words or logged. Nothing starts under the shelf: the phone's yes to the

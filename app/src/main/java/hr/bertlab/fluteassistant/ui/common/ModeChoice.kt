@@ -25,12 +25,13 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
  * Chunky pills on top of a tab, side by side and as wide as each other, one per entry: an
- * emoji and a word, the chosen one in the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before). The tuner's two modes and the notes tab's two games
- * share it, so the pair looks the same on both. A screen reader hears the group as
+ * emoji and a word, the chosen one in the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before). The
+ * tuner's two modes are its one user: the notes tab's games shared it from 2026-11-07 until 2026-12-03, when its grid of
+ * tiles took their place (`ui/notes/GameGrid.kt`). A screen reader hears the group as
  * [groupLabel] and each pill as a selectable choice.
  *
- * [emojiOf] may return an empty string for a word that carries its own emoji (the notes tab's
- * "🔎 Find"): no picture is drawn then, and the word alone fills the pill. [labelResOf] gives an
+ * [emojiOf] may return an empty string for a word that carries its own emoji: no picture is drawn then, and the word
+ * alone fills the pill. [labelResOf] gives an
  * entry's word as a string resource (`@StringRes` does not apply to a function, and lint says so).
  */
 @Composable
@@ -83,8 +84,8 @@ fun <T> ModeChoice(
 
 /**
  * [ModeChoice] on a phone on its side: the same choices stacked in the page's column, each a [SidewaysPlainButton]
- * [height] tall with [gap] between them, the chosen one in the chosen colour. Each tab gives its own sizes (the tuner's are tall
- * and [big], the notes tab's low, and both are lower on a short phone).
+ * [height] tall with [gap] between them, the chosen one in the chosen colour. The tuner gives its own sizes (tall
+ * and [big], and lower on a short phone).
  */
 @Composable
 fun <T> SidewaysModeChoice(

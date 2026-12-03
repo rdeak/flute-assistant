@@ -147,10 +147,85 @@
     <string name="notes_wrong">🙈 Try again</string>
     <!-- Feedback line while the child slides a finger over the staff, before letting go -->
     <string name="notes_placing">👆 Slide, let go</string>
-    <!-- The two games, as the pills on top of the notes tab (the emoji is in the word) -->
+    <!-- The four games, as the tiles of the notes tab's grid say them (the emoji is in the word; the first three were the pills' words) -->
     <string name="find_note">🔎 Find</string>
     <string name="hear_game">👂 Hear</string>
     <string name="hold_game">🎈 Hold</string>
+    <!-- The scales game (2026-12-03): a scale or an arpeggio played from memory on the flute -->
+    <string name="scales_game">🪜 Scales</string>
+    <!-- What a screen reader calls the scales game's staff; it never says the notes (no number, and the dots say the progress) -->
+    <string name="scale_staff">Your scale</string>
+    <!-- The same staff when the round is an arpeggio -->
+    <string name="scale_staff_arpeggio">Your arpeggio</string>
+    <!-- The scales game's one line (2026-12-03): the %1$s of start and this_one is the note, its octave figure raised on screen -->
+    <string name="scale_start">🪈 Start on %1$s</string>
+    <string name="scale_next">❓ Play the next note</string>
+    <string name="scale_try_again">👀 Try again</string>
+    <string name="scale_this_one">👀 This one: %1$s</string>
+    <string name="scale_done">🎉 That\'s it!</string>
+    <!-- The hero row's name of the scale: %1$s is a key of scale_keys_titled, %2$s the minor's form -->
+    <string name="scale_title_major">%1$s major</string>
+    <string name="scale_title_minor">%1$s minor</string>
+    <string name="scale_title_minor_form">%1$s minor, %2$s</string>
+    <string name="scale_form_natural">natural</string>
+    <string name="scale_form_harmonic">harmonic</string>
+    <string name="scale_form_melodic">melodic</string>
+    <!-- How far the scale climbs, in words: the tab shows no figure -->
+    <string name="scale_span_octave">one octave</string>
+    <string name="scale_span_twelfth">a twelfth</string>
+    <string name="scale_span_two_octaves">two octaves</string>
+    <!-- The scales game's Pick (2026-12-03): the hero row's title while choosing, the five row labels beside the stickers and the chips,
+         the two chips of Play (the form chips and the range chips are scale_form_* and scale_span_*), and the Pick button's accessibility
+         name (its word is pick_notes, as the notes game's) -->
+    <string name="scales_title">Which scales?</string>
+    <string name="scale_row_major">Major</string>
+    <string name="scale_row_minor">Minor</string>
+    <string name="scale_row_play">Play</string>
+    <string name="scale_row_forms">Minor as</string>
+    <string name="scale_row_span">How far</string>
+    <string name="scale_play_scale">🪜 Scale</string>
+    <string name="scale_play_arpeggio">🔺 Arpeggio</string>
+    <string name="choose_scales">Choose scales</string>
+    <!-- The keys of the game in the order of ScaleKey: nine majors, then eight minors. scale_keys is a sticker's label (a minor in
+         small letters), scale_keys_titled the key in a title or a spoken name (a minor capitalised in English). Never reorder. -->
+    <string-array name="scale_keys">
+        <item>C</item>
+        <item>G</item>
+        <item>D</item>
+        <item>A</item>
+        <item>E</item>
+        <item>F</item>
+        <item>B♭</item>
+        <item>E♭</item>
+        <item>A♭</item>
+        <item>a</item>
+        <item>e</item>
+        <item>b</item>
+        <item>f♯</item>
+        <item>d</item>
+        <item>g</item>
+        <item>c</item>
+        <item>f</item>
+    </string-array>
+    <string-array name="scale_keys_titled">
+        <item>C</item>
+        <item>G</item>
+        <item>D</item>
+        <item>A</item>
+        <item>E</item>
+        <item>F</item>
+        <item>B♭</item>
+        <item>E♭</item>
+        <item>A♭</item>
+        <item>A</item>
+        <item>E</item>
+        <item>B</item>
+        <item>F♯</item>
+        <item>D</item>
+        <item>G</item>
+        <item>C</item>
+        <item>F</item>
+    </string-array>
     <!-- Hold's line (2026-11-28): waiting, while she holds (never 💨, the sign for faster air), between two balloons. -->
     <string name="hold_play">🎈 Play and hold</string>
     <string name="hold_steady">🍃 Soft and steady</string>
@@ -158,8 +233,12 @@
     <!-- What a screen reader hears of the balloon, and of a key in Pick whose note filled a balloon, a full bar, and popped it. -->
     <string name="hold_balloon">Balloon for %1$s</string>
     <string name="note_flown">%1$s, balloon popped</string>
-    <!-- Accessibility name of the game pills -->
+    <!-- Accessibility name of the grid of game tiles -->
     <string name="notes_game">Game</string>
+    <!-- The round key beside the line on every game screen: accessibility name only (on the picker it is named back_to_game) -->
+    <string name="back_to_games">Back to the games</string>
+    <!-- The same key on the picker, where it closes the picker (as OK does) and not the game: named for what it does -->
+    <string name="back_to_game">Back to the game</string>
     <!-- The speaker bubble that plays the phrase again; accessibility name only -->
     <string name="hear_again">Hear it again</string>
     <!-- Feedback line while the phrase sounds and the staff takes no answer -->
@@ -320,5 +399,34 @@
         <item>A</item>
         <item>B♭</item>
         <item>B</item>
+    </string-array>
+    <!-- A written note's name by its letter, C to B (since 2026-12-02): a note from a file keeps its own spelling, D♯ or A♭.
+         For the app's own notes these give what note_names gives (LabelsTest). -->
+    <string-array name="note_names_natural">
+        <item>C</item>
+        <item>D</item>
+        <item>E</item>
+        <item>F</item>
+        <item>G</item>
+        <item>A</item>
+        <item>B</item>
+    </string-array>
+    <string-array name="note_names_sharp">
+        <item>C♯</item>
+        <item>D♯</item>
+        <item>E♯</item>
+        <item>F♯</item>
+        <item>G♯</item>
+        <item>A♯</item>
+        <item>B♯</item>
+    </string-array>
+    <string-array name="note_names_flat">
+        <item>C♭</item>
+        <item>D♭</item>
+        <item>E♭</item>
+        <item>F♭</item>
+        <item>G♭</item>
+        <item>A♭</item>
+        <item>B♭</item>
     </string-array>
 </resources>

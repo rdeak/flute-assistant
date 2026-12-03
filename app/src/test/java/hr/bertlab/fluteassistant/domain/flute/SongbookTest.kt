@@ -25,7 +25,7 @@ class SongbookTest {
                 note(65, QUARTER), note(67, QUARTER), note(69, QUARTER),
             ),
         )
-        assertEquals(listOf(60, 62, 64, 65, 67), book.coverNotes)
+        assertEquals(listOf(60, 62, 64, 65, 67), book.coverNotes.map { it.midi })
         assertEquals(6, book.noteCount)
         assertTrue(Book().isEmpty)
         assertFalse(Book(score(rest(QUARTER))).isEmpty)
@@ -35,6 +35,6 @@ class SongbookTest {
     fun `a tie counts as one note, as the staff draws it`() {
         val book = Book(score(note(60, QUARTER), note(60, EIGHTH, joined = true), note(64, QUARTER, joined = true)))
         assertEquals(2, book.noteCount)
-        assertEquals("a tied note is one note on the cover too (2026-11-26)", listOf(60, 64), book.coverNotes)
+        assertEquals("a tied note is one note on the cover too (2026-11-26)", listOf(60, 64), book.coverNotes.map { it.midi })
     }
 }

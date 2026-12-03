@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -55,6 +56,7 @@ import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.reduceMotion
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -141,6 +143,32 @@ private fun BalloonPicture(round: HoldState, scale: Float, motion: BalloonMotion
         if (drawn.confetti) drawConfetti(round.beats, drawn.pop, scale, look)
     }
 }
+
+/**
+ * Hold's balloon standing still, the picture of Hold's tile on the notes tab's grid: [drawBalloon] as the card draws it
+ * before a breath (the smallest, [HoldGeometry.RX0] by [HoldGeometry.RY0] at [STILL_SCALE]), in [midi]'s colour with
+ * its letter alone, its knot, tie and string, and no peg, rings or motion. The knot stands [HoldGeometry.KNOT_RISE] over
+ * the canvas's foot as in the card, and the whole is moved [STILL_DROP] down to stand in the middle of a 100 dp picture.
+ * Makes no semantics: the tile hides its picture from a screen reader, and its word names the game.
+ */
+@Composable
+internal fun BalloonStill(midi: Int, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val colors = FluteTheme.colors
+    val name = AnnotatedString(noteName(midi))
+    Canvas(modifier) {
+        val look = BalloonLook(noteColor(midi), colors.outline, colors.text, colors.border)
+        translate(top = STILL_DROP.dp.toPx()) {
+            drawBalloon(BalloonDrawn(beats = 0f, pop = 0f, turn = 0f, shake = 0f, confetti = false, lit = 0), STILL_SCALE, name, measurer, look)
+        }
+    }
+}
+
+/** The still balloon's scale: a body of 42 x 50 dp, as the grid's mockup drew it, and its knot, tie and string under it inside 100 dp. */
+private const val STILL_SCALE = 0.8f
+
+/** How far the still balloon is moved down in its picture: its body's top is 4 dp from the top and its string's end 14 from the foot of 100 dp, centred. */
+private const val STILL_DROP = 5f
 
 private val BubbleSize = 56.dp
 private val BubbleFont = 22.dp

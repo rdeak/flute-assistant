@@ -17,11 +17,13 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
@@ -36,15 +38,28 @@ fun NoteBubble(
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
     depth: Dp = 6.dp,
-) {
+) = Bubble(noteText(midi), noteColor(midi), size, fontSize, modifier, depth)
+
+/** [NoteBubble] for a written note, named and coloured as written (a book's cover: D♯ for a file's D♯, since 2026-12-02). */
+@Composable
+fun NoteBubble(
+    pitch: Pitch,
+    size: Dp,
+    fontSize: TextUnit,
+    modifier: Modifier = Modifier,
+    depth: Dp = 6.dp,
+) = Bubble(noteText(pitch), noteColor(pitch), size, fontSize, modifier, depth)
+
+@Composable
+private fun Bubble(text: AnnotatedString, color: Color, size: Dp, fontSize: TextUnit, modifier: Modifier, depth: Dp) {
     val style = MaterialTheme.typography.displayLarge.copy(fontSize = fontSize, lineHeight = fontSize, letterSpacing = 0.sp)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
-            .chunky(CircleShape, noteColor(midi), FluteTheme.colors.outline, depth),
+            .chunky(CircleShape, color, FluteTheme.colors.outline, depth),
     ) {
-        Text(noteText(midi), style = style, color = InkOnFill, textAlign = TextAlign.Center, maxLines = 1)
+        Text(text, style = style, color = InkOnFill, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 

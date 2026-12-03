@@ -24,8 +24,13 @@ import hr.bertlab.fluteassistant.domain.notes.HoldRecorder
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
-import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.domain.notes.ScaleRecorder
+import hr.bertlab.fluteassistant.domain.notes.ScaleRules
+import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.scales.Scale
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.settings.StoredTunes
@@ -211,8 +216,10 @@ class FakeSettingsStore(
     /** Which book is open; null: no shelf was ever stored. */
     var openBook: Int? = 0,
     var theme: ThemeChoice = ThemeChoice.SYSTEM,
-    var notesGame: NotesGame = NotesGame.FIND,
     var noteProgress: NoteProgress = NoteProgress.EMPTY,
+    /** The scales game's choice and each key's sticker (since 2026-12-03). */
+    var scaleChoice: ScaleChoice = ScaleChoice.DEFAULT,
+    var scaleProgress: ScaleProgress = ScaleProgress.EMPTY,
     /** Hold's length and the notes that keep their balloon (since 2026-11-28). */
     var holdFlown: Set<Int> = emptySet(),
     var storedTunes: StoredTunes = StoredTunes(List(Songbook.SIZE) { null }, null),
@@ -231,10 +238,12 @@ class FakeSettingsStore(
     override fun saveTickLag(ms: Double) { tickLag = ms }
     override fun loadNoteSound() = noteSound
     override fun saveNoteSound(enabled: Boolean) { noteSound = enabled }
-    override fun loadNotesGame() = notesGame
-    override fun saveNotesGame(game: NotesGame) { notesGame = game }
     override fun loadNoteProgress() = noteProgress
     override fun saveNoteProgress(progress: NoteProgress) { noteProgress = progress }
+    override fun loadScaleChoice() = scaleChoice
+    override fun saveScaleChoice(choice: ScaleChoice) { scaleChoice = choice }
+    override fun loadScaleProgress() = scaleProgress
+    override fun saveScaleProgress(progress: ScaleProgress) { scaleProgress = progress }
     override fun loadHoldFlown() = holdFlown
     override fun saveHoldFlown(notes: Set<Int>) { holdFlown = notes }
     override fun saveOpenBook(index: Int) { openBook = index }
@@ -312,6 +321,30 @@ class FakeHoldRecorder : HoldRecorder {
     }
 
     override fun end(state: HoldState) {
+        ended += state
+    }
+}
+
+/**
+ * What a scales round told the recorder (since 2026-12-03): each start's scale, the rules and the tracker's rules it ran
+ * under, its seed and the scale before; every frame's state; each end.
+ */
+class FakeScaleRecorder : ScaleRecorder {
+    data class Started(val scale: Scale, val rules: ScaleRules, val trackerRules: NoteOnsetTracker.Rules, val seed: Long, val previous: Scale?)
+
+    val started = mutableListOf<Started>()
+    val frames = mutableListOf<ScaleState>()
+    val ended = mutableListOf<ScaleState>()
+
+    override fun start(scale: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Scale?) {
+        started += Started(scale, rules, trackerRules, seed, previous)
+    }
+
+    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: ScaleState) {
+        frames += state
+    }
+
+    override fun end(state: ScaleState) {
         ended += state
     }
 }

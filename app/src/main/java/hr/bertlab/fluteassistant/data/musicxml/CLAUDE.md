@@ -29,7 +29,8 @@ What must not be broken:
 - **`MusicXmlFile.read` never throws** and never fetches: it gives a `FileReading` (`Unreadable`, or `Read` with the
   score and its `Gap`s), and `OpenedFile.check` (`domain/flute`) decides: a tune (`Engraver.adopt`, the speed on the
   knob's ring) or a refusal, in this order: not a tune (no note, and no gap to say why), not written yet (a value, a beat, a key or a jump the app
-  cannot write, a black note spelled another way, a bar that is not full but the first and the last), off the flute,
+  cannot write, a double sharp or flat, a note written under c¹ such as B♯3, a key past seven signs, a bar that is not
+  full but the first and the last; since 2026-12-02 a note keeps its own single-sign spelling, D♯ or A♭), off the flute,
   too long (over 200 steps once its repeats are written out). The spec's table is `MusicXmlFileTest`'s, fixture by
   fixture (`app/src/test/resources/musicxml/files`).
 - **Its limits hold before anything is built**: 4 MB of file, 2,000 notes, 1,001 measures (reading stops past them,
@@ -74,7 +75,8 @@ What must not be broken:
   update, or Back on Android 7 to 11), `ViewIntentTest`. Put away (`onStop`), the app forgets: a read in flight offers
   nothing and a waiting tune goes (`FileOpener.forget`). Logged: `flute.file_open type=… bytes=…` (the type one of
   the seven the app is offered for, `none` or `other`: a sender's text is never logged) and `flute.file_refused
-  reason=…`, never the name or the address.
+  reason=… gaps=… key=… doubles=… below=… uneven=… steps=…` (since 2026-12-02, `RefusalCause`: why, never what; `none`
+  for none), never the name or the address.
 - **Which senders work** (checked on the emulator, Android 17 image, 2026-11-26, and on the user's Galaxy A55, 2026-11-28).
   Android itself has no type for `.musicxml` or `.mxl`: MediaStore stores both as `application/octet-stream`.
   - Samsung My Files (the user's phone): not offered. Before, it offered a Play Store search for "musicxml". A probe build

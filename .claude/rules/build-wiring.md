@@ -41,6 +41,10 @@ the `--add-exports=java.base/jdk.internal.access=ALL-UNNAMED` JVM argument (Robo
 emulator. Android Studio lists a folder under one source set only, so it shows these files as
 instrumented tests; Gradle runs them both ways.
 
+The unit test task takes the website's tune library and scales as inputs (`site/public/musicxml`, `site/public/scales`,
+`site/src/data/tunes.ts` and `scales.json`, and the `WRITE_SCALES` variable; since 2026-12-02): `LibraryTunesTest` reads
+them, and without them a changed file left the task "up to date" and unchecked.
+
 `kxml2` (2.3.0) is a test dependency only (since 2026-11-26, MusicXML): the plain JVM tests of `data/musicxml` read
 with `XmlPullParserFactory`, which Android has built in and the JVM lacks (android.jar's copy is a stub). The app adds
 no XML library. The MusicXML 4.0 schema the tests check written files against is in `app/src/test/resources/musicxml/schema`

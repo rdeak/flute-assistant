@@ -89,7 +89,10 @@ import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
@@ -1179,11 +1182,13 @@ class FluteScreenTest {
      * any room over the staff, which at rest moves everything down) and [StaffGeometry.BEAT_WIDTH] wide, at the running
      * scale (or [s], 1 at rest).
      */
-    private fun marksRow(step: PixelMap, s: Float = RunningStaffScale): List<Color> {
+    /** The marks row under a step, [signRoom] dp in when the step carries a sign (its row stands right of the sign's room). */
+    private fun marksRow(step: PixelMap, s: Float = RunningStaffScale, signRoom: Float = 0f): List<Color> {
         val density = compose.density
         val top = maxOf(0, step.height - with(density) { (StaffGeometry.MARKS_HEIGHT * s).dp.roundToPx() })
-        val right = minOf(step.width, with(density) { (StaffGeometry.BEAT_WIDTH * s).dp.roundToPx() })
-        return (0 until right).flatMap { x -> (top until step.height).map { y -> step[x, y] } }
+        val left = with(density) { (signRoom * s).dp.roundToPx() }
+        val right = minOf(step.width, left + with(density) { (StaffGeometry.BEAT_WIDTH * s).dp.roundToPx() })
+        return (left until right).flatMap { x -> (top until step.height).map { y -> step[x, y] } }
     }
 
     private fun Color.near(other: Color) = abs(red - other.red) + abs(green - other.green) + abs(blue - other.blue) < 0.15f
@@ -3298,5 +3303,72 @@ class FluteScreenTest {
                 assertTrue("$reason: $book at $bounds", bounds.top >= 0.dp && bounds.bottom <= 470.dp && bounds.left >= 0.dp && bounds.right <= 360.dp)
             }
         }
+    }
+
+    // ---- A written note's own spelling (since 2026-12-02, spec `2026-12-02-file-spelling-reading-design.md`) ----
+
+    /** E minor's D♯5 and E5 as a file brings them, under one sharp: D♯ is written D♯, never E♭. */
+    private val dSharpTune = score(
+        Sounding(WrittenPitch(Letter.D, 1, 5), Duration.QUARTER),
+        Sounding(WrittenPitch(Letter.E, 0, 5), Duration.QUARTER),
+        key = KeySignature(1),
+    )
+
+    @Test
+    fun a_written_d_sharp_is_named_as_written() {
+        show(FluteUiState(score = dSharpTune))
+        compose.onNodeWithContentDescription("D♯5, 1 beat").assertExists()
+        compose.onAllNodesWithText("D♯5", useUnmergedTree = true).assertCountEquals(1) // its name pill
+        compose.onAllNodesWithText("E♭5", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun the_live_bubble_spells_the_written_note() {
+        show(FluteUiState(score = dSharpTune, listening = Listening(index = 0, heardNow = 75)))
+        compose.onAllNodesWithText("D♯5", useUnmergedTree = true).assertCountEquals(2) // the pill and the bubble under it
+        compose.onAllNodesWithText("E♭5", useUnmergedTree = true).assertCountEquals(0)
+        state.value = state.value.copy(listening = Listening(index = 0, heardNow = 76))
+        compose.onAllNodesWithText("E5", useUnmergedTree = true).assertCountEquals(2) // E5's own pill, and the note played instead
+    }
+
+    /** The final review of 2026-12-02: the fingering over "Check your fingers" names the wanted note as written. */
+    @Test
+    fun the_wanted_notes_fingering_is_named_as_written() {
+        show(FluteUiState(score = dSharpTune, listening = Listening(index = 0, wrong = WrongNote(0, 76))))
+        compose.onNodeWithContentDescription("Fingering for D♯5").assertExists()
+        compose.onNodeWithContentDescription("Fingering for E♭5").assertDoesNotExist()
+    }
+
+    @Test
+    fun a_written_d_sharp_is_named_in_croatian_as_written() {
+        show(FluteUiState(score = dSharpTune), Locale("hr"))
+        compose.onAllNodesWithText("dis2", useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithText("es2", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun the_live_bubble_under_a_written_d_sharp_is_ds_colour() {
+        needsDevice()
+        show(FluteUiState(score = dSharpTune, listening = Listening(index = 0, heardNow = 75)))
+        // D♯ carries its ♯ under one sharp, so its marks row stands a sign's room in.
+        val row = marksRow(compose.onNodeWithContentDescription("D♯5, 1 beat").captureToImage().toPixelMap(), signRoom = StaffGeometry.ACCIDENTAL_ROOM)
+        val d = noteColor(WrittenPitch(Letter.D, 1, 5))
+        assertTrue("the D♯ heard should fill a bubble in D's colour", row.count { it.near(d) } > row.size / 3)
+        assertTrue("never E's gold", row.none { it.near(noteColor(64)) })
+    }
+
+    @Test
+    fun the_ready_line_names_the_first_note_as_written() {
+        show(FluteUiState(score = dSharpTune, listening = Listening(index = 0, countIn = true)))
+        compose.onNodeWithText("🪈 Get ready: D♯5").assertExists()
+    }
+
+    @Test
+    fun a_cover_names_a_written_note_as_written() {
+        val books = List(6) { Book() }.toMutableList().also { it[1] = Book(dSharpTune) }
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = books))
+        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
+        compose.onAllNodesWithText("D♯5", useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithText("E♭5", useUnmergedTree = true).assertCountEquals(0)
     }
 }

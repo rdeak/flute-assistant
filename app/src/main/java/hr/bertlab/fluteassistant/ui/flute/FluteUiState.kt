@@ -16,6 +16,7 @@ import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
@@ -115,23 +116,24 @@ data class FluteUiState(
      * The note the room under the stage names, "Get ready: B4" (since 2026-11-28; "Play B4" before, which said play while
      * a note played then counted for nothing): in "Your turn" on the beat (since 2026-11-27) the first note, through the
      * count-in, while nothing else has the line. (The run that waited for each note asked for it until its first note
-     * was judged; that branch went with it, Task 12 of 2026-11-27.)
+     * was judged; that branch went with it, Task 12 of 2026-11-27.) The note as written (since 2026-12-02: "Get ready: D♯5"
+     * for a file's D♯, never E♭).
      */
-    val promptMidi: Int?
+    val promptPitch: WrittenPitch?
         get() = if (playing != null) {
             // Play's count-in names the tune's first note too (since 2026-11-28), whatever the tune opens with.
-            playing.stone?.let { tune.firstNotNullOfOrNull { item -> (item as? Sounding)?.midi } }
+            playing.stone?.let { tune.firstNotNullOfOrNull { item -> (item as? Sounding)?.pitch } }
         } else {
-            listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::noteAt) }
+            listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::pitchAt) }
         }
 
     /**
      * The note whose fingering the room under the stage shows: the one that was wanted, while a wrong note
      * stands (until the right one is played). Nothing is added while things go right.
      */
-    val fingeringMidi: Int? get() = listening?.wrong?.let { noteAt(it.index) }
+    val fingeringPitch: WrittenPitch? get() = listening?.wrong?.let { pitchAt(it.index) }
 
-    private fun noteAt(index: Int): Int? = (tune.getOrNull(index) as? Sounding)?.midi
+    private fun pitchAt(index: Int): WrittenPitch? = (tune.getOrNull(index) as? Sounding)?.pitch
 
     val isPlaying: Boolean get() = playing != null
     val isListening: Boolean get() = listening != null
@@ -148,7 +150,7 @@ data class FluteUiState(
      * the pills are elsewhere), else the held key, which stays down under its finger when the octave changes.
      */
     val litLetter: Int?
-        get() = sounding?.let { noteAt(it.index) }
+        get() = sounding?.let { pitchAt(it.index)?.midi } // the key that writes that sound: a sound, not a spelling
             ?.let { midi -> NoteSpelling.letterOf(midi).takeIf { FluteNotes.octaveOf(midi) == octave } }
             ?: held?.key
 

@@ -88,6 +88,7 @@ import hr.bertlab.fluteassistant.domain.engrave.indexOfStep
 import hr.bertlab.fluteassistant.domain.flute.HeardAsOne
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Pitch
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Breath
@@ -97,7 +98,6 @@ import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
-import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.FLASH_DURATION_MS
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -222,8 +222,8 @@ internal data class StaffInk(
      */
     val symbols: Paint,
 ) {
-    /** The colour the current note [midi] is drawn in: its letter's, the letter `noteColor` goes by. */
-    fun litNote(midi: Int): Color = litNotes[NoteSpelling.letterOf(midi)]
+    /** The colour the current note [pitch] is drawn in: the letter it is written on, as `noteColor` (D♯ is D's, since 2026-12-02). */
+    fun litNote(pitch: WrittenPitch): Color = litNotes[pitch.letter.ordinal]
 }
 
 /**
@@ -860,14 +860,14 @@ private fun StaffStep(
     val currentOnTap by rememberUpdatedState(onTap)
     val changeLabel = stringResource(R.string.flute_step_change)
     val name = when (item) {
-        is Sounding -> lengthWords(noteLabel(item.midi), item.duration).let {
+        is Sounding -> lengthWords(noteLabel(item.pitch), item.duration).let {
             if (item.slurred) stringResource(R.string.flute_note_joined, it) else it
         }
         is Silence -> lengthWords(stringResource(R.string.flute_rest), item.duration)
         Breath -> stringResource(R.string.flute_breath_here)
     }
     val earned = when {
-        heard != null -> stringResource(R.string.flute_mark_heard, noteLabel(heard))
+        heard != null -> stringResource(R.string.flute_mark_heard, noteLabel(WrittenPitch.spelledLike(heard, (item as? Sounding)?.pitch)))
         mark != null -> stringResource(mark.spoken)
         else -> null
     }
@@ -903,7 +903,7 @@ private fun StaffStep(
         } ?: Modifier
         NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room) * s).dp), along)
         MarkRow(
-            mark, heard, heardNow, pitch, instead = instead,
+            mark, heard, heardNow, pitch, instead = instead, written = (item as? Sounding)?.pitch,
             modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room) * s).dp).then(along),
         )
     }
@@ -933,7 +933,7 @@ private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, lit: Bool
     val s = LocalStaffScale.current
     val colors = FluteTheme.colors
     val shape = RoundedCornerShape((StaffGeometry.PILL_RADIUS * s).dp)
-    val fill = (item as? Sounding)?.let { noteColor(it.midi) } ?: colors.track
+    val fill = (item as? Sounding)?.let { noteColor(it.pitch) } ?: colors.track
     val barColor = colors.text
     Box(
         modifier = modifier
@@ -960,7 +960,7 @@ private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, lit: Bool
         ) {
             if (item is Sounding) {
                 Text(
-                    noteText(item.midi),
+                    noteText(item.pitch),
                     style = MaterialTheme.typography.titleMedium,
                     color = InkOnFill,
                     maxLines = 1,

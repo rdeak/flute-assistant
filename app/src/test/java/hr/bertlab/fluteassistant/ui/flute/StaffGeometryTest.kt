@@ -724,6 +724,22 @@ class StaffGeometryTest {
         assertEquals(listOf(Accidental.FLAT), StaffGeometry.keySigns(KeySignature(-2)).map { it.sign }.distinct())
     }
 
+    /** Since 2026-12-02 a file may bring any key to seven signs: they stand where a treble clef book writes them. */
+    @Test
+    fun `seven sharps and seven flats take seventy dp, each on its letter's place`() {
+        assertEquals(StaffGeometry.NOTES_START + 70f, StaffGeometry.notesStart(KeySignature(7)))
+        assertEquals(StaffGeometry.NOTES_START + 70f, StaffGeometry.notesStart(KeySignature(-7)))
+        assertEquals(listOf(10, 7, 11, 8, 5, 9, 6), StaffGeometry.keySigns(KeySignature(7)).map { it.place }) // F C G D A E B
+        assertEquals(listOf(6, 9, 5, 8, 4, 7, 3), StaffGeometry.keySigns(KeySignature(-7)).map { it.place }) // B E A D G C F
+        val xs = StaffGeometry.keySigns(KeySignature(7)).map { it.x }
+        assertEquals("each sign a room of its own", xs.sorted().distinct(), xs)
+        // A 360 dp phone's staff, upright: the tab's side room (20 dp) and the stage's padding (16 dp) off each side. At
+        // rest more than five beats of notes still show after seven signs (the final review of 2026-12-02; running, at
+        // 4/3, less than a beat shows ahead of the animal: known, and seven signs are past Grade 5).
+        val staff = 360f - 2 * 20f - 2 * 16f
+        assertTrue("room for notes: ${staff - StaffGeometry.notesClip(KeySignature(7))}", staff - StaffGeometry.notesClip(KeySignature(7)) > 5 * StaffGeometry.BEAT_WIDTH)
+    }
+
     @Test
     fun `the last sign ends before the time figures begin`() {
         for (fifths in KeySignature.WRITTEN) {

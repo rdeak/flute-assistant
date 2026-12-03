@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
@@ -515,7 +516,7 @@ private fun BookCover(
  * of the notes, every book's label again the same size.
  */
 @Composable
-private fun CoverLabel(notes: List<Int>, empty: Boolean) {
+private fun CoverLabel(notes: List<WrittenPitch>, empty: Boolean) {
     val colors = FluteTheme.colors
     val sideways = LocalSideways.current
     BoxWithConstraints {
@@ -535,7 +536,7 @@ private fun CoverLabel(notes: List<Int>, empty: Boolean) {
                 .then(if (empty) Modifier.dashedBorder(LabelOutline, colors.border, LabelShape) else Modifier.border(LabelOutline, colors.outline, LabelShape))
                 .padding(LabelPadding + LabelOutline),
         ) {
-            notes.take(slots).forEach { midi -> NoteBubble(midi = midi, size = bubble, fontSize = fontSize, depth = 0.dp) }
+            notes.take(slots).forEach { pitch -> NoteBubble(pitch = pitch, size = bubble, fontSize = fontSize, depth = 0.dp) }
         }
     }
 }

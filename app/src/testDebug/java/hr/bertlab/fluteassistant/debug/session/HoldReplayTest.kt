@@ -114,7 +114,7 @@ class HoldReplayTest {
         )
         val session = HoldSession.load(dir)
         assertEquals(listOf(HoldSession.Balloon(67, 2, "flown", null)), session.balloons)
-        assertEquals(listOf(HoldSession.Reopened(40, null)), session.reopened)
+        assertEquals(listOf(Reopened(40, null)), session.reopened)
         assertTrue(HoldReplay.report(session).isNotBlank())
     }
 

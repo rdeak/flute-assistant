@@ -160,6 +160,35 @@ export interface Strings {
     jump: string;
     /** When no tune fits the filters chosen. */
     empty: string;
+    /** The scales and arpeggios after the tunes (public/scales, src/data/scales.ts): no exam board is ever named. */
+    scales: {
+      /** The link to the section under the page's lead. */
+      jump: string;
+      title: string;
+      lead: string;
+      /** A grade's heading, {n} its number. */
+      grade: string;
+      scale: string;
+      arpeggio: string;
+      tongued: string;
+      /** After ⌒, which is drawn before it and hidden from screen readers. */
+      slurred: string;
+      /** A row's range, under its key. */
+      octave: string;
+      twelfth: string;
+      twoOctaves: string;
+      /** In a key's name: "G major", "G-dur". */
+      major: string;
+      minor: string;
+      natural: string;
+      harmonic: string;
+      melodic: string;
+      /** Rows of their own (since 2026-12-03): {note} the first note, lower case in Croatian ("cis"). */
+      chromatic: string;
+      /** {Note} the key's tonic, capitalised ("G", "B"). */
+      dominantSeventh: string;
+      diminishedSeventh: string;
+    };
   };
   guide: Guide;
   /** The banner a visitor whose browser asks for this language sees on another language's page. */

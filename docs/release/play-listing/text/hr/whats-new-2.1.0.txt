@@ -3,6 +3,6 @@ Veliko osvježenje! 🎉
 🎈 Nova igra Drži: drži jednu dugu notu dok balon ne pukne
 🎶 Pravi zvuk flaute, pjesme iz naše knjižnice pjesama i MusicXML datoteke
 🌈 Dugine boje nota, sa slovima na kuglicama i balonima
-🔊 Za TalkBack su savjeti na Flauti, Štimeru i Notama postavljeni da se pročitaju
+🔊 TalkBack čita savjete na Flauti, Štimeru i Notama
 🎼 Više oktave, šesnaestinke i note koje možeš dodirnuti i promijeniti
 🖐️ Grifovi nacrtani onako kako ih crtaju nastavnici

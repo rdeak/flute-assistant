@@ -123,12 +123,79 @@
     <string name="find_note">🔎 Nađi</string>
     <string name="hear_game">👂 Slušaj</string>
     <string name="hold_game">🎈 Drži</string>
+    <string name="scales_game">🪜 Ljestvice</string>
+    <string name="scale_staff">Tvoja ljestvica</string>
+    <string name="scale_staff_arpeggio">Tvoj akord</string>
+    <string name="scale_start">🪈 Kreni od %1$s</string>
+    <string name="scale_next">❓ Odsviraj sljedeću notu</string>
+    <string name="scale_try_again">👀 Pokušaj ponovno</string>
+    <string name="scale_this_one">👀 Ova: %1$s</string>
+    <string name="scale_done">🎉 To je to!</string>
+    <string name="scale_title_major">%1$s-dur</string>
+    <string name="scale_title_minor">%1$s-mol</string>
+    <string name="scale_title_minor_form">%1$s-mol, %2$s</string>
+    <string name="scale_form_natural">prirodna</string>
+    <string name="scale_form_harmonic">harmonijska</string>
+    <string name="scale_form_melodic">melodijska</string>
+    <string name="scale_span_octave">jedna oktava</string>
+    <string name="scale_span_twelfth">duodecima</string>
+    <string name="scale_span_two_octaves">dvije oktave</string>
+    <string name="scales_title">Koje ljestvice?</string>
+    <string name="scale_row_major">Dur</string>
+    <string name="scale_row_minor">Mol</string>
+    <string name="scale_row_play">Sviraj</string>
+    <string name="scale_row_forms">Mol kao</string>
+    <string name="scale_row_span">Koliko daleko</string>
+    <string name="scale_play_scale">🪜 Ljestvica</string>
+    <string name="scale_play_arpeggio">🔺 Akord</string>
+    <string name="choose_scales">Odaberi ljestvice</string>
+    <!-- Croatian names a key the same way on a sticker and in a title: a minor in small letters, B for B♭ and H for B, Es, As -->
+    <string-array name="scale_keys">
+        <item>C</item>
+        <item>G</item>
+        <item>D</item>
+        <item>A</item>
+        <item>E</item>
+        <item>F</item>
+        <item>B</item>
+        <item>Es</item>
+        <item>As</item>
+        <item>a</item>
+        <item>e</item>
+        <item>h</item>
+        <item>fis</item>
+        <item>d</item>
+        <item>g</item>
+        <item>c</item>
+        <item>f</item>
+    </string-array>
+    <string-array name="scale_keys_titled">
+        <item>C</item>
+        <item>G</item>
+        <item>D</item>
+        <item>A</item>
+        <item>E</item>
+        <item>F</item>
+        <item>B</item>
+        <item>Es</item>
+        <item>As</item>
+        <item>a</item>
+        <item>e</item>
+        <item>h</item>
+        <item>fis</item>
+        <item>d</item>
+        <item>g</item>
+        <item>c</item>
+        <item>f</item>
+    </string-array>
     <string name="hold_play">🎈 Sviraj i drži</string>
     <string name="hold_steady">🍃 Nježno i mirno</string>
     <string name="hold_breathe">😮‍💨 Udahni</string>
     <string name="hold_balloon">Balon za %1$s</string>
     <string name="note_flown">%1$s, balon je puknuo</string>
     <string name="notes_game">Igra</string>
+    <string name="back_to_games">Natrag na igre</string>
+    <string name="back_to_game">Natrag na igru</string>
     <string name="hear_again">Poslušaj opet</string>
     <string name="notes_listening">👂 Slušaj</string>
     <string name="hear_prompt">❓ Nađi sljedeću notu</string>
@@ -271,5 +338,33 @@
         <item>A</item>
         <item>B</item>
         <item>H</item>
+    </string-array>
+    <!-- A written note's name by its letter, C to B (since 2026-12-02): H is B natural, B is B flat; Es and As are one syllable -->
+    <string-array name="note_names_natural">
+        <item>C</item>
+        <item>D</item>
+        <item>E</item>
+        <item>F</item>
+        <item>G</item>
+        <item>A</item>
+        <item>H</item>
+    </string-array>
+    <string-array name="note_names_sharp">
+        <item>Cis</item>
+        <item>Dis</item>
+        <item>Eis</item>
+        <item>Fis</item>
+        <item>Gis</item>
+        <item>Ais</item>
+        <item>His</item>
+    </string-array>
+    <string-array name="note_names_flat">
+        <item>Ces</item>
+        <item>Des</item>
+        <item>Es</item>
+        <item>Fes</item>
+        <item>Ges</item>
+        <item>As</item>
+        <item>B</item>
     </string-array>
 </resources>

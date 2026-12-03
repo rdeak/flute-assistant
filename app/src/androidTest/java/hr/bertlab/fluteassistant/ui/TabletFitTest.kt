@@ -30,8 +30,14 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.fingers.FingerPick
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.scales.Mode
+import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.score
@@ -49,6 +55,8 @@ import hr.bertlab.fluteassistant.ui.metronome.MetronomeContent
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.notes.NotesActions
 import hr.bertlab.fluteassistant.ui.notes.NotesContent
+import hr.bertlab.fluteassistant.ui.notes.ScaleUiState
+import hr.bertlab.fluteassistant.ui.notes.scalesUiState
 import hr.bertlab.fluteassistant.ui.tuner.GuideCard
 import hr.bertlab.fluteassistant.ui.tuner.TunerActions
 import hr.bertlab.fluteassistant.ui.tuner.TunerContent
@@ -166,12 +174,22 @@ class TabletFitTest {
         NotesContent(state = state, actions = NotesActions())
     }
 
+    /** The scales game open on the notes tab ([state] is the game's own, the tab's round only says which game). */
+    @Composable
+    private fun Scales(state: ScaleUiState) {
+        NotesContent(
+            state = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60, game = NotesGame.SCALES, gameOpen = true),
+            actions = NotesActions(),
+            scales = state,
+        )
+    }
+
     @Composable
     private fun Fingers(state: FingerPick) {
         FingersContent(state, onLetter = {}, onSign = {}, onTune = {})
     }
 
-    private val asking = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60)
+    private val asking = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60, gameOpen = true)
 
     @Test
     fun flute_writing_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune))) }
@@ -217,6 +235,9 @@ class TabletFitTest {
     fun the_microphone_card_fits() = assertFitsEverywhere { Tuner(TunerUiState(permissionGranted = false, micBlocked = true)) }
 
     @Test
+    fun the_notes_grid_fits() = assertFitsEverywhere { Notes(NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60)) }
+
+    @Test
     fun the_notes_question_fits() = assertFitsEverywhere { Notes(asking) }
 
     @Test
@@ -241,6 +262,31 @@ class TabletFitTest {
                 roundMillis = 83_000L,
             ),
         )
+    }
+
+    /** The longest title and line, and the key with the most notes of the three screens' fullest: F-sharp minor, harmonic, over two octaves. */
+    private val scalesRound = scalesUiState(key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, played = 9)
+
+    @Test
+    fun the_scales_question_fits() = assertFitsEverywhere { Scales(scalesRound) }
+
+    @Test
+    fun the_scales_picker_fits() = assertFitsEverywhere(
+        opens = { compose.onNodeWithContentDescription("Choose scales").performClick() },
+        stays = R.string.scales_title,
+    ) {
+        Scales(
+            scalesUiState(
+                key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, played = 9,
+                choice = ScaleChoice(ScaleKey.entries.toSet(), ScaleChoice.PLAYS.toSet(), ScaleChoice.FORMS.toSet(), Span.TWO_OCTAVES),
+                progress = ScaleProgress(ScaleKey.entries.associateWith { ScaleProgress.LEARNED_AT }),
+            ),
+        )
+    }
+
+    @Test
+    fun the_scales_summary_fits() = assertFitsEverywhere {
+        Scales(scalesUiState(key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, over = true, summaryUp = true, firstTries = 12))
     }
 
     private companion object {

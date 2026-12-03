@@ -29,12 +29,6 @@ class HoldSession(
     val older: List<String> = emptyList(),
 ) {
     /**
-     * The microphone opened again after [frame] rows, its audio from sample [sample] on (null in a round recorded before
-     * the final review of 2026-11-28, whose line did not say).
-     */
-    data class Reopened(val frame: Int, val sample: Long?)
-
-    /**
      * A balloon's end: its note, the beats it asked, how it ended (`BalloonEnd.word`) and how long it was pushed, in ms
      * (null in a round recorded before the final review of 2026-11-28).
      */

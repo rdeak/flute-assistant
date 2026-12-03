@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.flute.Pitch
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
@@ -96,6 +97,7 @@ internal fun MarkRow(
     pitch: Pitch?,
     modifier: Modifier = Modifier,
     instead: Int? = null,
+    written: WrittenPitch? = null,
 ) {
     val s = LocalStaffScale.current
     Box(
@@ -104,11 +106,11 @@ internal fun MarkRow(
     ) {
         when {
             heardNow != null -> {
-                HeardBubble(heardNow)
+                HeardBubble(heardNow, written)
                 if (pitch != null) PitchArrow(pitch)
             }
-            heard != null -> HeardBubble(heard)
-            mark == StepMark.OTHER && instead != null -> HeardBubble(instead)
+            heard != null -> HeardBubble(heard, written)
+            mark == StepMark.OTHER && instead != null -> HeardBubble(instead, written)
             mark == StepMark.NOTHING -> ListeningBubble()
             mark != null -> mark.emoji?.let { emoji ->
                 Emoji(
@@ -133,9 +135,11 @@ internal fun MarkRow(
  * child whose repeat went unheard saw nothing happen at all.
  */
 @Composable
-private fun HeardBubble(midi: Int) {
+private fun HeardBubble(midi: Int, written: WrittenPitch?) {
+    // The written note's spelling when it is that note (D♯ under a written D♯, since 2026-12-02), else the app's.
+    val heard = WrittenPitch.spelledLike(midi, written)
     // The name stands inside the outline, so the octave figure never meets it.
-    MarkBubble(noteText(midi), fill = noteColor(midi), edge = FluteTheme.colors.outline, ink = InkOnFill, inset = OutlineWidth)
+    MarkBubble(noteText(heard), fill = noteColor(heard), edge = FluteTheme.colors.outline, ink = InkOnFill, inset = OutlineWidth)
 }
 
 /** A round bubble in the marks' row under a step: [text] in [ink] on [fill] inside an [edge], the text [inset] from the edge. */

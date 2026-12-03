@@ -56,7 +56,8 @@ import kotlin.math.roundToInt
  * took more, a yellow dot for the one being asked and a dashed circle for the rest. The
  * score and the accuracy at a glance, without a number. Upright they are one row under the
  * stage; with [twoColumns], in the right column of a phone on its side, two columns of five,
- * the first five down the left one, each [place] large and [gap] apart (23 and 4 on a short phone since 2026-11-28).
+ * the first five down the left one, each [place] large and [gap] apart (28 and 7 on every phone since 2026-12-03, when the
+ * ⬅️ took the game pills' place; 23 and 4 on a short phone before).
  */
 @Composable
 fun RoundProgress(

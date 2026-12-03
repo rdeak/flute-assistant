@@ -28,8 +28,12 @@ value class KeySignature(val fifths: Int) {
         /** No sharp and no flat: C major, the key of every tune the keys write. */
         val NONE = KeySignature(0)
 
-        /** Those the app writes (two flats to three sharps): their signs are the app's five black notes, C♯ E♭ F♯ G♯ B♭. */
-        val WRITTEN = -2..3
+        /**
+         * Those a tune may have: seven flats to seven sharps (since 2026-12-02, when a file's notes began to keep their own
+         * spelling; two flats to three sharps before, the keys whose signs are the app's five black notes). The keys write
+         * no key signature of their own: one comes only with a file.
+         */
+        val WRITTEN = -7..7
 
         private val SHARPS = listOf(Letter.F, Letter.C, Letter.G, Letter.D, Letter.A, Letter.E, Letter.B)
         private val FLATS = SHARPS.reversed()

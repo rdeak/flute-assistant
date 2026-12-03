@@ -120,7 +120,7 @@ class GuideShots {
     /** Hold: G's balloon most of the way to full, a bar of four beats at 60. */
     private fun balloon(name: String, locale: Locale) {
         val round = HoldState(midi = 67, beats = 4, fullMs = 4000.0).copy(phase = HoldPhase.GROWING, heldMs = 2800.0, line = HoldLine.STEADY)
-        val notes = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 67).copy(game = NotesGame.HOLD)
+        val notes = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 67).copy(game = NotesGame.HOLD, gameOpen = true)
         hold(name, locale, AppTab.NOTES) {
             NotesContent(
                 state = notes,

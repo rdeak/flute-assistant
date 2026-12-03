@@ -30,6 +30,10 @@ the app cannot open yet). A sourced tune must also open in the app: the workflow
 (`app/src/test/.../data/musicxml/`, which reads `src/data/tunes.ts`) beside the build, and nothing is deployed unless
 both pass; the app's own release workflow runs it too, with the app's unit tests, so a change to the app's reader is
 checked against the library there. Keep `tunes.ts`'s entries as plain object literals: the test reads them.
+The scales and arpeggios after the tunes (since 2026-12-02; `site/README.md`, "Scales and arpeggios") are written by
+the app's own tool into `public/scales/` and `src/data/scales.json`: never edit those files by hand, regenerate them.
+No exam board is named on the site (the user's "do not violate licence rules"), and the scales stay out of the tunes'
+filters and count.
 
 The practice guide (`/guide/`, since 2026-11-30; the user: "write copy to tell how the app helps child to practice the
 flute what is reasoning behind each feature and view, how to leverege it, what each section improve what flute relevant

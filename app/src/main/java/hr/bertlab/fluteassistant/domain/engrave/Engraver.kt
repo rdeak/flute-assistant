@@ -111,7 +111,8 @@ object Engraver {
         val notes = score.measures.flatMap { it.notes }
         val tieStart = notes.indices.map { i ->
             val note = notes[i]
-            note is Pitched && note.tieStart && !note.breath && (notes.getOrNull(i + 1) as? Pitched)?.pitch == note.pitch
+            // By the sound: a file's G♯ tied to A♭ is one note (since 2026-12-02, when a file began to keep its spelling).
+            note is Pitched && note.tieStart && !note.breath && (notes.getOrNull(i + 1) as? Pitched)?.pitch?.midi == note.pitch.midi
         }
         // Which written notes begin a sounding item (not tied on), and whether that item is slurred to the one before.
         val begins = notes.indices.map { i -> notes[i] is Pitched && !(i > 0 && tieStart[i - 1]) }
@@ -128,13 +129,17 @@ object Engraver {
             }
             if (note.breath) slurOpen = false
         }
+        // A note tied on is written as the note it goes on from, its head: one note, one spelling.
+        var head: Pitch? = null
         val written = notes.indices.map { i ->
             when (val note = notes[i]) {
                 is Rest -> note
                 is Pitched -> {
+                    if (begins[i]) head = note.pitch
                     val next = (i + 1 until notes.size).firstOrNull { begins[it] || notes[it] is Rest }
                     val slurredOn = next != null && begins[next] && slurred[next]
                     note.copy(
+                        pitch = if (begins[i]) note.pitch else head ?: note.pitch,
                         tieStop = i > 0 && tieStart[i - 1],
                         tieStart = tieStart[i],
                         slurStop = begins[i] && slurred[i] && !slurredOn,
@@ -310,6 +315,17 @@ object Engraver {
             }
         }
         return beamed
+    }
+
+    /**
+     * The signs of [pitches] under [key] as if they were one bar (since 2026-12-03, for the notes tab's scales game,
+     * whose running staff has no bar lines): [signFor]'s rule over one fresh bar, so a natural follows a sign on the
+     * same place (the melodic minor coming down: G natural after G sharp) and a note that is not the key's is signed
+     * every time. Whatever order and however many are drawn at once, a note's sign is the round's, never the window's.
+     */
+    fun signsInOneBar(pitches: List<Pitch>, key: KeySignature): List<Accidental?> {
+        val placeSigns = mutableMapOf<Int, Int>()
+        return pitches.map { signFor(it, key, placeSigns) }
     }
 
     /**

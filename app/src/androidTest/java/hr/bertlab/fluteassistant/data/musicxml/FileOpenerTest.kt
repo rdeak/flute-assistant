@@ -68,13 +68,43 @@ class FileOpenerTest {
         assertEquals(Opened.Tune(tune), inbox.opened.value)
     }
 
+    /** Since 2026-12-02 the log says why (spec `2026-12-02-file-spelling-reading-design.md`): a triplet is a gap. */
+    @Test
+    fun a_triplet_file_logs_its_gap() = runTest {
+        // A quarter marked as a triplet's (three in the time of two): a value the app cannot write yet.
+        val triplet = MusicXmlWriter.write(score(n(67, 4))).replaceFirst(
+            "</type>",
+            "</type><time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>",
+        )
+        val file = File(dir, "tune.musicxml").apply { writeText(triplet) }
+        opener().open(Uri.fromFile(file), null)
+        advanceUntilIdle()
+        assertEquals(Refusal.NOT_WRITTEN_YET, (inbox.opened.value as Opened.Refused).reason)
+        assertEquals("value", logger.events.last().fields["gaps"])
+    }
+
+    @Test
+    fun a_key_past_seven_signs_logs_its_fifths() = runTest {
+        val file = File(dir, "tune.musicxml").apply { writeText(MusicXmlWriter.write(score(n(67, 4))).replace("<fifths>0</fifths>", "<fifths>8</fifths>")) }
+        opener().open(Uri.fromFile(file), null)
+        advanceUntilIdle()
+        assertEquals(Refusal.NOT_WRITTEN_YET, (inbox.opened.value as Opened.Refused).reason)
+        assertEquals(8, logger.events.last().fields["key"])
+    }
+
     @Test
     fun a_file_with_a_low_note_is_offered_as_a_refusal_and_logged() = runTest {
         val file = File(dir, "Grandma's secret tune.musicxml").apply { writeText(MusicXmlWriter.write(score(n(59, 4)))) }
         opener().open(Uri.fromFile(file), null)
         advanceUntilIdle()
-        assertEquals(Opened.Refused(Refusal.OFF_THE_FLUTE), inbox.opened.value)
-        assertEquals(listOf("flute.file_open type=none bytes=${file.length()}", "flute.file_refused reason=off_the_flute"), logged)
+        assertEquals(Refusal.OFF_THE_FLUTE, (inbox.opened.value as Opened.Refused).reason)
+        assertEquals(listOf("flute.file_open", "flute.file_refused"), logger.events.map { it.event })
+        assertEquals("flute.file_open type=none bytes=${file.length()}", logged.first())
+        // The cause beside the reason (since 2026-12-02); LogLine writes a null as "none" on the phone.
+        assertEquals(
+            mapOf("reason" to "off_the_flute", "gaps" to null, "key" to null, "doubles" to 0, "below" to 0, "uneven" to false, "steps" to 1),
+            logger.events.last().fields,
+        )
         assertTrue("no line names the file", logged.none { "secret" in it || "opener_test" in it })
     }
 

@@ -72,7 +72,7 @@ internal fun DrawScope.drawStep(
             val position = item.pitch.place // a black note on its letter's place
             // The current note, in its ring, is its letter's colour, its name's (since 2026-12-01, Rainbow, the colour of
             // its name pill; a stronger shade from the evening of 2026-11-30); every other note is the staff's ink.
-            val color = if (lit) ink.litNote(item.midi) else ink.line
+            val color = if (lit) ink.litNote(item.pitch) else ink.line
             if (lit) pieces.forEach { (cx, _) -> drawLitRing(Offset(cx, yOf(position)), StaffGeometry.LIT_RADIUS, StaffGeometry.litShare(cx, slid)) }
             pieces.forEachIndexed { at, (cx, length) ->
                 // A lit head that has slid out with its ring is not drawn: a whole note's is wider than the others

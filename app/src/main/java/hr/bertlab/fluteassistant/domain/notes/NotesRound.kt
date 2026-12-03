@@ -38,8 +38,14 @@ data class NotesRound(
     val soundOn: Boolean = true,
     /** How long the round took, first tap to the tenth note found; null until then. */
     val roundMillis: Long? = null,
-    /** The game being played. */
+    /** The game being played. While no game is open ([gameOpen] false) it is the default and not shown. */
     val game: NotesGame = NotesGame.FIND,
+    /**
+     * Whether a game is open: false is the tab's grid of games, which every visit opens on; true shows [game]. [open]
+     * sets it as it is told (the view model decides what a replaced round's openness becomes), and answers ([tapped],
+     * [next]) never change it.
+     */
+    val gameOpen: Boolean = false,
     /** Hear's notes, in the order they sound and sit on the staff; empty in Find. */
     val phrase: List<Int> = emptyList(),
     /** How many of [phrase] sit on the staff, the given first note included. */
@@ -163,10 +169,14 @@ data class NotesRound(
 
         /**
          * A fresh round of [game] over [notes]. [previous] is the round it replaces, null at the
-         * start: the new one does not open with its note, or its phrase's first note, again, and
-         * the phrase counter goes on from it. Hear opens with two notes, the first given. Hold's
-         * rules are its own ([HoldGame]): its round here is one nobody taps, opened as Find's,
-         * kept for what the tab shares (the chosen notes, the sticker book, the sound, the game).
+         * start: the phrase counter goes on from it. [avoid] is the round the new one does not open
+         * with again, its note or its phrase's first note: [previous] unless told otherwise, and
+         * null avoids nothing (after the scales game, whose staff shows no one note, since 2026-12-03).
+         * Hear opens with two notes, the first given. Hold's rules are its own ([HoldGame]): its round
+         * here is one nobody taps, opened as Find's, kept for what the tab shares (the chosen notes,
+         * the sticker book, the sound, the game).
+         * [gameOpen] says whether the round is a game on screen or the tab's grid, which is where a round
+         * begins unless told otherwise; the round it replaces does not decide it.
          */
         fun open(
             notes: Set<Int>,
@@ -175,25 +185,29 @@ data class NotesRound(
             progress: NoteProgress,
             random: Random,
             previous: NotesRound?,
+            gameOpen: Boolean = false,
+            avoid: NotesRound? = previous,
         ): NotesRound {
             val phraseId = previous?.phraseId ?: 0
             if (game != NotesGame.HEAR) {
                 return NotesRound(
                     practiceNotes = notes,
-                    currentMidi = Phrases.anyBut(notes, avoid = previous?.currentMidi, random),
+                    currentMidi = Phrases.anyBut(notes, avoid = avoid?.currentMidi, random),
                     soundOn = soundOn,
                     game = game,
+                    gameOpen = gameOpen,
                     phraseId = phraseId,
                     progress = progress,
                     startProgress = progress,
                 )
             }
-            val phrase = Phrases.draw(notes, Phrases.MIN_LENGTH, random, avoidFirst = previous?.phrase?.firstOrNull())
+            val phrase = Phrases.draw(notes, Phrases.MIN_LENGTH, random, avoidFirst = avoid?.phrase?.firstOrNull())
             return NotesRound(
                 practiceNotes = notes,
                 currentMidi = phrase[1],
                 soundOn = soundOn,
                 game = game,
+                gameOpen = gameOpen,
                 phrase = phrase,
                 placed = 1,
                 phraseId = phraseId + 1,

@@ -5,14 +5,15 @@ package hr.bertlab.fluteassistant.domain.settings
 
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
-import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 
 /**
- * Small key-value persistence for "where the user left off": the last metronome settings,
- * the note the tuner tunes to and its mode, the notes the reading game asks, which of its two games is open and how well each note is known, which book of the
- * flute tab's shelf is open (the books themselves are files since 2026-11-26, `BookStore`), the day or night choice. Synchronous by design (tiny values, read once at
- * ViewModel creation).
+ * Small key-value persistence for "where the user left off": the last metronome settings, the note the tuner tunes to
+ * and its mode, the notes the reading game asks and how well each note is known, what the scales game practises and how
+ * well each key is known, which book of the flute tab's shelf is open (the books themselves are files since 2026-11-26,
+ * `BookStore`), the day or night choice. Synchronous by design (tiny values, read once at ViewModel creation).
  */
 interface SettingsStore {
     fun loadMetronomeConfig(): MetronomeConfig
@@ -38,12 +39,15 @@ interface SettingsStore {
      */
     fun loadTickLag(): Double?
     fun saveTickLag(ms: Double)
-    /** Which game the notes tab shows; [NotesGame.FIND] until the other one is chosen. */
-    fun loadNotesGame(): NotesGame
-    fun saveNotesGame(game: NotesGame)
     /** The sticker book: how well each note is known, decoded leniently (see NoteProgress). */
     fun loadNoteProgress(): NoteProgress
     fun saveNoteProgress(progress: NoteProgress)
+    /** What the scales game practises (since 2026-12-03): the keys, scale and/or arpeggio, the minor's forms and how far; decoded leniently, [ScaleChoice.DEFAULT] until one is stored. */
+    fun loadScaleChoice(): ScaleChoice
+    fun saveScaleChoice(choice: ScaleChoice)
+    /** The scales game's stickers: how well each key is known, decoded leniently (see ScaleProgress). */
+    fun loadScaleProgress(): ScaleProgress
+    fun saveScaleProgress(progress: ScaleProgress)
     /** The notes that flew a balloon for a full bar in Hold, kept for good; an entry that is no note of the staff is dropped. */
     fun loadHoldFlown(): Set<Int>
     fun saveHoldFlown(notes: Set<Int>)

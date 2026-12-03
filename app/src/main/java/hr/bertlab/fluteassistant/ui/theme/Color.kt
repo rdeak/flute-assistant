@@ -114,7 +114,7 @@ data class FluteColors(
      */
     val noteTints: List<Color>,
     /**
-     * What is chosen and stays: the open tab's pill, the game and tuner pills, the chosen octave, the open book. Sky by
+     * What is chosen and stays: the open tab's pill, the tuner's mode pills, the chosen octave, the open book. Sky by
      * day and a light pill at night, ink on both (since 2026-12-01, the user's "b light, a dark"; spec
      * `2026-12-01-tick-tints-chosen-design.md`), so [Sun] means what is happening now; until then the chosen things were
      * [Sun] too, six yellow things at once on the flute tab.

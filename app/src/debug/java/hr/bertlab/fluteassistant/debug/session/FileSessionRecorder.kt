@@ -19,7 +19,12 @@ import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.notes.HoldRecorder
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
+import hr.bertlab.fluteassistant.domain.notes.ScaleRecorder
+import hr.bertlab.fluteassistant.domain.notes.ScaleRules
+import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.domain.notes.endedFrom
+import hr.bertlab.fluteassistant.domain.scales.Scale
+import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
@@ -50,8 +55,13 @@ import java.util.Locale
  * and [HoldRules], a `session.balloon` line a balloon and the frame table [HOLD_HEADER]'s; the newest [KEEP] of each
  * kind are kept, so rounds never push out runs waiting to be pulled.
  *
- * It is the engine's [AudioTap] (samples on the IO thread), the view model's [ListenRecorder] and [HoldRecorder]
- * (rows on the main thread) and the [hr.bertlab.fluteassistant.core.log.RecordingLogger]'s
+ * Since 2026-12-03 it keeps the notes tab's scales rounds too ([ScaleRecorder]), one round a session, in a folder whose
+ * name ends `-scale` ([SCALE_SUFFIX]): the start line saying `kind=scale` with the scale's tonic, mode, shape and span, its
+ * notes, the seed and the scale before it, the rules the tracker's and [ScaleRules]', a `session.note` line a note
+ * credited and the frame table [SCALE_HEADER]'s; twenty of each of the three kinds are kept.
+ *
+ * It is the engine's [AudioTap] (samples on the IO thread), the view model's [ListenRecorder], [HoldRecorder] and
+ * [ScaleRecorder] (rows on the main thread) and the [hr.bertlab.fluteassistant.core.log.RecordingLogger]'s
  * [LogSink], under one lock. The audio is a child's playing: it stays in this folder on this
  * phone (app-private, gone with the app, excluded from backup) and leaves it only over the cable.
  * A write that fails logs `session.error` once through [logger] (the plain logger, not the
@@ -62,12 +72,12 @@ class FileSessionRecorder(
     private val facts: Facts,
     private val logger: Logger,
     private val now: () -> Long = System::currentTimeMillis,
-) : ListenRecorder, HoldRecorder, AudioTap, LogSink {
+) : ListenRecorder, HoldRecorder, ScaleRecorder, AudioTap, LogSink {
 
     /** What the start line says of the phone and the app. */
     data class Facts(val app: String, val code: Long, val device: String, val sdk: Int)
 
-    private class Session(val dir: File, val log: BufferedWriter, val csv: BufferedWriter) {
+    private class Session(val dir: File, val log: BufferedWriter, val csv: BufferedWriter, val kind: Kind) {
         var wav: WavWriter? = null
         var rate = DEFAULT_RATE
         var rows = 0
@@ -77,10 +87,26 @@ class FileSessionRecorder(
 
         /** A Hold round's state after the last frame: a balloon's end is a change of it. */
         var hold: HoldState? = null
+
+        /** A scales round's state after the last frame: the notes it credited are what its next state has more played. */
+        var scale: ScaleState? = null
+    }
+
+    /** What a folder holds: a run, a Hold round or a scales round, told apart by the end of the folder's name. */
+    private enum class Kind(val suffix: String) {
+        RUN(""), HOLD(HOLD_SUFFIX), SCALE(SCALE_SUFFIX);
+
+        companion object {
+            /** The kind of the folder named [name]: by its suffix, a run having none. */
+            fun of(name: String): Kind = entries.firstOrNull { it != RUN && name.endsWith(it.suffix) } ?: RUN
+        }
     }
 
     private val lock = Any()
     private var session: Session? = null
+
+    /** The open session if it is a [kind]'s: a call meant for one kind of round never writes into another's. */
+    private fun current(kind: Kind): Session? = session?.takeIf { it.kind == kind }
 
     /**
      * A beat run (since 2026-11-27): the start line says `run=beat`, whether the tick sounds (`tick`) and, since 2026-12-02,
@@ -89,7 +115,7 @@ class FileSessionRecorder(
      * [BEAT_HEADER]'s.
      */
     override fun start(setup: BeatRun.Setup) = guarded {
-        val s = open(hold = false)
+        val s = open(Kind.RUN)
         note(
             s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
             "sdk" to facts.sdk, "floor" to setup.floor?.let { level(it) }, "run" to "beat", "tick" to setup.tickHeard,
@@ -111,18 +137,18 @@ class FileSessionRecorder(
 
     /** A click told to the beat run, with the rows written before it: a replay tells it before the same row. */
     override fun click(click: Int, clockMs: Double?) = guarded {
-        val s = session ?: return@guarded
+        val s = current(Kind.RUN) ?: return@guarded
         note(s, "session.click", "click" to click, "clock" to clockMs, "frame" to s.rows)
     }
 
     /** Where the beat run's clicks were timed from, once the count-in was over. */
     override fun timing(timing: BeatRun.Timing, lagMs: Double?) = guarded {
-        val s = session ?: return@guarded
+        val s = current(Kind.RUN) ?: return@guarded
         note(s, "session.timing", "source" to timing.name.lowercase(Locale.ROOT), "lag" to lagMs)
     }
 
     override fun frame(frame: BeatFrame) = guarded {
-        val s = session ?: return@guarded
+        val s = current(Kind.RUN) ?: return@guarded
         s.rows++
         val ms = s.rows * PitchFrame.hopMsAt(s.rate)
         val f = frame.frame
@@ -144,7 +170,7 @@ class FileSessionRecorder(
      */
     override fun start(notes: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) =
         guarded(LogTags.NOTES) {
-            val s = open(hold = true)
+            val s = open(Kind.HOLD)
             note(
                 s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
                 "sdk" to facts.sdk, "floor" to floor?.let { level(it) }, "kind" to "hold", "notes" to notes.sorted().joinToString(" "),
@@ -157,7 +183,7 @@ class FileSessionRecorder(
 
     /** One frame of a Hold round, and a `session.balloon` line on the frame a balloon is let go or dropped. */
     override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState) = guarded(LogTags.NOTES) {
-        val s = session ?: return@guarded
+        val s = current(Kind.HOLD) ?: return@guarded
         s.rows++
         val ms = s.rows * PitchFrame.hopMsAt(s.rate)
         val cells = listOf(
@@ -180,16 +206,70 @@ class FileSessionRecorder(
 
     /** The Hold round is over, or was thrown away: the end line lists its flights, `<midi>:<beats>:first|retry`. */
     override fun end(state: HoldState) = guarded(LogTags.NOTES) {
-        val s = session ?: return@guarded
+        val s = current(Kind.HOLD) ?: return@guarded
         val flights = state.flights.joinToString(",") { "${it.midi}:${it.beats}:${if (it.firstTry) "first" else "retry"}" }
         close(s, "flights" to flights)
     }
 
-    /** A new session's folder and files ([hold]: a Hold round's), ending the one before if it was left open. */
-    private fun open(hold: Boolean): Session {
+    /**
+     * A scales round (since 2026-12-03): the start line says `kind=scale`, the scale (`tonic=<LETTER>,<alter>,<octave>`,
+     * `mode`, `shape`, `span`), its `notes` as MIDI, the `seed` of the round's random and the scale before it (`previous`,
+     * spelled as [spell]: what draws the round again); the rules are the tracker's and [ScaleRules]'.
+     */
+    override fun start(scale: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Scale?) =
+        guarded(LogTags.NOTES) {
+            val s = open(Kind.SCALE)
+            note(
+                s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
+                "sdk" to facts.sdk, "floor" to floor?.let { level(it) }, "kind" to "scale",
+                "tonic" to "${scale.tonic.letter.name},${scale.tonic.alter},${scale.tonic.octave}", "mode" to scale.mode.name,
+                "shape" to scale.shape.name, "span" to scale.span.name, "notes" to ScaleNotes.of(scale).joinToString(" ") { it.midi.toString() },
+                "seed" to seed, "previous" to previous?.let(::spell),
+            )
+            note(s, "session.rules", *(trackerRules.fields() + rules.fields()).toTypedArray())
+            s.csv.writeLine(SCALE_HEADER)
+            logger.i(LogTags.NOTES, "session.open", "path" to s.dir.path)
+        }
+
+    /** One frame of a scales round, and a `session.note` line for each note it credited (a frame can credit two). */
+    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: ScaleState) = guarded(LogTags.NOTES) {
+        val s = current(Kind.SCALE) ?: return@guarded
+        s.rows++
+        val ms = s.rows * PitchFrame.hopMsAt(s.rate)
+        val cells = listOf(
+            s.rows.toString(), String.format(Locale.ROOT, "%.2f", ms),
+            frame.frequency?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty(), String.format(Locale.ROOT, "%.3f", frame.probability),
+            level(frame.level), level(frame.minLevel), result.decision.name, sounding?.toString().orEmpty(),
+            result.onset?.let { if (it.fresh) "fresh" else "step" }.orEmpty(), state.index.toString(), state.wanted?.midi?.toString().orEmpty(),
+            state.misses.toString(), state.line.name, floor?.let(::level).orEmpty(),
+        )
+        s.csv.writeLine(cells.joinToString(","))
+        val before = s.scale?.played?.size ?: 0
+        s.scale = state
+        for (index in before until state.played.size) {
+            val credited = state.played[index]
+            note(
+                s, "session.note", "frame" to s.rows, "index" to index, "wanted" to credited.pitch.midi, "heard" to credited.heard,
+                "mark" to credited.mark.word,
+            )
+        }
+    }
+
+    /** The scales round is over, or was thrown away: the end line lists the marks of the notes played, `first`, `second` or `shown`. */
+    override fun end(state: ScaleState) = guarded(LogTags.NOTES) {
+        val s = current(Kind.SCALE) ?: return@guarded
+        close(s, "marks" to state.played.joinToString(",") { it.mark.word })
+    }
+
+    /** A scale as the log writes it in a `previous` field: `G,0,4,MAJOR,SCALE,OCTAVE` (`ScaleSession.scaleOf` reads it). */
+    private fun spell(scale: Scale) =
+        "${scale.tonic.letter.name},${scale.tonic.alter},${scale.tonic.octave},${scale.mode.name},${scale.shape.name},${scale.span.name}"
+
+    /** A new session's folder and files ([kind]'s), ending the one before if it was left open. */
+    private fun open(kind: Kind): Session {
         session?.let { close(it, "marks" to "") }
-        val dir = newFolder(hold)
-        return Session(dir, File(dir, LOG).bufferedWriter(), File(dir, FRAMES).bufferedWriter()).also { session = it }
+        val dir = newFolder(kind)
+        return Session(dir, File(dir, LOG).bufferedWriter(), File(dir, FRAMES).bufferedWriter(), kind).also { session = it }
     }
 
     private fun stamp(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.ROOT).format(Date(now()))
@@ -247,7 +327,7 @@ class FileSessionRecorder(
     }
 
     override fun end(marks: Map<Int, StepMark>) = guarded {
-        val s = session ?: return@guarded
+        val s = current(Kind.RUN) ?: return@guarded
         close(s, "marks" to marks.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.name}" })
     }
 
@@ -286,14 +366,14 @@ class FileSessionRecorder(
         flush()
     }
 
-    /** A new folder named by the time ([HOLD_SUFFIX] after it for a [hold] round), the oldest of its kind past [KEEP] deleted. */
-    private fun newFolder(hold: Boolean): File {
+    /** A new folder named by the time ([Kind.suffix] after it for a round), the oldest of its kind past [KEEP] deleted. */
+    private fun newFolder(kind: Kind): File {
         val sessions = File(root, FOLDER)
         if (!sessions.isDirectory && !sessions.mkdirs()) throw IOException("cannot make $sessions")
-        val old = sessions.listFiles { f -> f.isDirectory && f.name.endsWith(HOLD_SUFFIX) == hold }.orEmpty().sortedBy { it.name }
+        val old = sessions.listFiles { f -> f.isDirectory && Kind.of(f.name) == kind }.orEmpty().sortedBy { it.name }
         for (dir in old.dropLast(KEEP - 1)) dir.deleteRecursively()
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date(now()))
-        val suffix = if (hold) HOLD_SUFFIX else ""
+        val suffix = kind.suffix
         var dir = File(sessions, stamp + suffix)
         var n = 2
         while (dir.exists()) dir = File(sessions, "${stamp}_${n++}$suffix")
@@ -303,7 +383,7 @@ class FileSessionRecorder(
 
     /**
      * Runs [block] under the lock; a failure of any kind is logged once, under [tag] (the flute's for a run, the notes
-     * tab's for a Hold round), and ends the session, never the run.
+     * tab's for a Hold or a scales round), and ends the session, never the run.
      */
     private inline fun guarded(tag: String = LogTags.FLUTE, block: () -> Unit) {
         synchronized(lock) {
@@ -322,11 +402,17 @@ class FileSessionRecorder(
     private fun level(value: Float) = String.format(Locale.ROOT, "%.4f", value)
 
     companion object {
-        /** Sessions kept on the phone of each kind (runs, Hold rounds); starting one more deletes the oldest of its kind. */
+        /**
+         * Sessions kept on the phone of each kind (runs, Hold rounds, scales rounds); starting one more deletes the oldest of
+         * its kind.
+         */
         const val KEEP = 20
 
         /** The end of a Hold round's folder name. */
         const val HOLD_SUFFIX = "-hold"
+
+        /** The end of a scales round's folder name (since 2026-12-03). */
+        const val SCALE_SUFFIX = "-scale"
         const val FOLDER = "sessions"
         const val AUDIO = "audio.wav"
         const val FRAMES = "frames.csv"
@@ -343,6 +429,13 @@ class FileSessionRecorder(
          * the line, whether it is pushed (1 or 0), and the room's floor.
          */
         const val HOLD_HEADER = "frame,ms,f,p,level,minLevel,decision,sounding,onset,midi,beats,phase,heldMs,heard,line,pushed,floor"
+
+        /**
+         * A scales round's frame table (since 2026-12-03): the tracker's answer (`decision`, `sounding`, `onset`), then the
+         * round after the frame: the place of the note wanted (`index`), that note (`wanted`, MIDI; empty once the round is
+         * over), the misses on it, the line, and the room's floor.
+         */
+        const val SCALE_HEADER = "frame,ms,f,p,level,minLevel,decision,sounding,onset,index,wanted,misses,line,floor"
         /** The rate of an empty `audio.wav` when the microphone never opened. */
         const val DEFAULT_RATE = 48_000
     }
