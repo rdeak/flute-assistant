@@ -117,6 +117,10 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   smaller was turned down): do not put a word inside an outline again, or give a word less room to clear one. On the
   user's phone (412 dp) the five Croatian words are one size (`TabBarTest`); where a cell is narrow for a word it still
   gives way (English "Metronome" a tenth at 412, both long words at 360). Every tab lays its pill out, open or not, so opening one moves nothing (`TabBarTest`).
+  The notes tab's 🎼, which phones draw black (`AppTab.drawnBlack`), is drawn white at night where its tab is not open
+  (`FluteColors.blackEmoji`, `Modifier.drawnIn`; since 2026-12-04, the user: "on dark notes tab unselected is not visible,
+  instead of black make it white when it's not selected, but when it's selected keep today styles"): on the open tab's
+  light pill and by day it is the phone's own (`TabBarTest`, on a device). The other four tabs' emoji are in colour: never tint them.
   Every tab stands on the same lines (2026-11-28, after the user: "position of all tabs labels and images in bottom
   toolbar are not placed same"): under the pill each cell keeps the line a word takes at its full size, measured
   (`TAB_WORD_LINE`) and the same in all five, and stands its word on that line's baseline, so a word that gave way is

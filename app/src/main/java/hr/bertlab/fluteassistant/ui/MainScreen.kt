@@ -69,12 +69,14 @@ import hr.bertlab.fluteassistant.ui.tuner.TunerViewModel
  * flute comes first and is where the app opens: it is where a child practises (the songbook, Play,
  * Your turn, the metronome behind the speed knob). The drum sits beside it, the tab its knob opens.
  * The fingering chart comes last (since 2026-11-17, a teacher's ask), so the four a child knew stay put.
+ * [drawnBlack]: the phone draws the emoji black, so at night a tab that is not open draws it white
+ * (`FluteColors.blackEmoji`, since 2026-12-04); the other four are in colour.
  */
-enum class AppTab(@StringRes val labelRes: Int, val emoji: String) {
+enum class AppTab(@StringRes val labelRes: Int, val emoji: String, val drawnBlack: Boolean = false) {
     FLUTE(R.string.tab_flute, "\uD83E\uDE88"), // flute
     METRONOME(R.string.tab_metronome, "\uD83E\uDD41"), // drum
     TUNER(R.string.tab_tuner, "\uD83D\uDC42"), // ear
-    NOTES(R.string.tab_notes, "\uD83C\uDFBC"), // musical score
+    NOTES(R.string.tab_notes, "\uD83C\uDFBC", drawnBlack = true), // musical score
     FINGERS(R.string.tab_fingers, "\uD83D\uDD90\uFE0F"), // raised hand with fingers splayed
 }
 

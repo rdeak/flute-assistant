@@ -125,6 +125,14 @@ data class FluteColors(
      * Sound switch's light green, [Go], at night (8.6), where the deep green read 2.63 (the final review of 2026-12-01).
      */
     val goArrow: Color,
+    /**
+     * What an emoji the phone draws black is drawn in where it stands on the page or the bar, the notes tab's 🎼 when
+     * its tab is not open: [Color.Unspecified] by day, as the phone draws it, and the night's text, white, at night,
+     * where the black stood unseen on the navy (since 2026-12-04, the user: "on dark notes tab unselected is not
+     * visible, instead of black make it white when it's not selected, but when it's selected keep today styles"). On
+     * the open tab's pill, [chosen] and light at night too, it stays black.
+     */
+    val blackEmoji: Color,
 )
 
 val LightFluteColors = FluteColors(
@@ -157,6 +165,7 @@ val LightFluteColors = FluteColors(
     ),
     chosen = Color(0xFFC1D8FF),
     goArrow = InTuneGreen,
+    blackEmoji = Color.Unspecified,
 )
 
 val DarkFluteColors = FluteColors(
@@ -189,4 +198,5 @@ val DarkFluteColors = FluteColors(
     ),
     chosen = Color(0xFFF4F6FF),
     goArrow = Go,
+    blackEmoji = Color(0xFFF4F6FF),
 )

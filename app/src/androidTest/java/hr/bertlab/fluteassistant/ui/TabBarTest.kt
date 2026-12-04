@@ -11,14 +11,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
@@ -29,7 +34,12 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertTabFits
 import hr.bertlab.fluteassistant.ui.common.assertTabsStandAlike
+import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
+import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -181,5 +191,57 @@ class TabBarTest {
         }
         val flauta = heights.getValue("Flauta")
         heights.forEach { (word, height) -> assertEquals("$word's line is $height px, Flauta's $flauta", flauta, height, 0.05f) }
+    }
+
+    /**
+     * The notes tab's 🎼, which the phone draws black, is white at night where its tab is not open, as the black stood
+     * unseen on the night's bar; on the open tab's light pill, and by day, it stays black (2026-12-04, the user: "on dark
+     * notes tab unselected is not visible, instead of black make it white when it's not selected, but when it's selected
+     * keep today styles"). Counted in the middle of the pill, where the emoji is and the outline is not.
+     */
+    @Test
+    fun the_notes_picture_is_white_at_night_off_the_pill_and_black_on_it() {
+        needsDevice()
+        var dark by mutableStateOf(true)
+        compose.setContent {
+            LocaleProvider(Locale.ENGLISH) {
+                // Inside: the theme `LocaleProvider` gives follows the phone.
+                FluteAssistantTheme(darkTheme = dark) {
+                    UprightHost(DpSize(412.dp, 120.dp)) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                            TabBar(selected = selected, onSelect = { selected = it }, drumBeating = false, beatPulse = 0L)
+                        }
+                    }
+                }
+            }
+        }
+        // The middle of the notes pill, where the emoji is and the outline is not, cut from the whole window: a capture of
+        // the pill alone draws it on white, without the bar's card under it.
+        fun middle(): List<Color> {
+            val pill = compose.onNodeWithTag(tabPillTag(AppTab.NOTES), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val xs = (pill.left + pill.width * 0.3f).roundToInt() until (pill.left + pill.width * 0.7f).roundToInt()
+            val ys = (pill.top + pill.height * 0.2f).roundToInt() until (pill.top + pill.height * 0.8f).roundToInt()
+            return xs.flatMap { x -> ys.map { y -> pixels[x, y] } }
+        }
+        // At night the closed tab stands on the bar's navy card: its 🎼 is drawn white, and nothing of it is darker than
+        // the card. Google's untinted 🎼 is a slate grey (about 0.14), lighter than the navy but nowhere near white.
+        val card = DarkFluteColors.card
+        fun Color.isCard() = abs(red - card.red) < 0.02f && abs(green - card.green) < 0.02f && abs(blue - card.blue) < 0.02f
+        val night = middle()
+        assertTrue("the card under the closed tab's 🎼 at night: ${night.count { it.isCard() }} pixels", night.count { it.isCard() } > 100)
+        val white = night.count { it.luminance() > 0.7f }
+        assertTrue("white ink in the closed tab's 🎼 at night: $white pixels", white > 100)
+        assertTrue("the closed tab's 🎼 at night is lighter than the card", night.filterNot { it.isCard() }.all { it.luminance() > card.luminance() })
+        // On the light pill, and by day on the white card, black is what is dark.
+        fun black() = middle().count { it.luminance() < 0.2f }
+
+        compose.runOnIdle { selected = AppTab.NOTES }
+        compose.waitForIdle()
+        assertTrue("black ink in the open tab's 🎼 at night: ${black()} pixels", black() > 100)
+
+        compose.runOnIdle { dark = false; selected = AppTab.FLUTE }
+        compose.waitForIdle()
+        assertTrue("black ink in the closed tab's 🎼 by day: ${black()} pixels", black() > 100)
     }
 }
