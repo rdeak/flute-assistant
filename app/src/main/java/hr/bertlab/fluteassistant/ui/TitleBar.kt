@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import hr.bertlab.fluteassistant.ui.common.AppLanguage
 import hr.bertlab.fluteassistant.ui.common.CreditsLogo
 import hr.bertlab.fluteassistant.ui.common.LanguageSwitch
 import hr.bertlab.fluteassistant.ui.common.ThemeSwitch
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.saveable.Saver
@@ -122,7 +122,7 @@ internal fun TitleBar(
             text = stringResource(tab.labelRes),
             style = MaterialTheme.typography.headlineMedium,
             maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 32.sp),
+            autoSize = shrinkTo(20.dp, 32.sp),
             modifier = Modifier
                 .weight(1f)
                 .padding(end = 12.dp)

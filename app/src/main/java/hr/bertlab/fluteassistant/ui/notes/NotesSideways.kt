@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +45,9 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysActionButton
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
 import hr.bertlab.fluteassistant.ui.common.Stage
+import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.asTextSize
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 
 /*
@@ -102,7 +103,8 @@ private val StaffCardPadding = 10.dp
 /**
  * The whole game sideways: the picker, the summary or the question, as [view] says (`NotesContent` keeps
  * that, so the picker stays open when the phone turns). The round ⬅️ heads the right column of all of them, the same
- * key as upright's: on the picker it closes the picker as OK does ([onChosen]), elsewhere it goes back to the grid.
+ * key as upright's, and does what `OpenGame` says once for both layouts ([onBack]): on the picker it closes the picker as OK
+ * does, elsewhere it goes back to the grid.
  */
 @Composable
 internal fun NotesSideways(
@@ -110,6 +112,7 @@ internal fun NotesSideways(
     view: NotesView,
     onChoose: () -> Unit,
     onChosen: () -> Unit,
+    onBack: () -> Unit,
     actions: NotesActions,
     modifier: Modifier = Modifier,
     summary: SummaryOf = state.summary(emptySet()),
@@ -117,12 +120,7 @@ internal fun NotesSideways(
     hold: HoldUiState? = null,
     scales: ScaleUiState? = null,
 ) {
-    val back: @Composable () -> Unit = {
-        GameBackKey(
-            picker = view == NotesView.PICKER,
-            onBack = if (view == NotesView.PICKER) onChosen else ({ actions.onCloseGame("back_key") }),
-        )
-    }
+    val back: @Composable () -> Unit = { GameBackKey(picker = view == NotesView.PICKER, onBack = onBack) }
     Box(modifier.fillMaxSize()) {
         when (view) {
             NotesView.PICKER -> if (scales != null) {
@@ -259,7 +257,6 @@ internal fun SidewaysPickShell(
 ) {
     val description = stringResource(name)
     // The word's floor is in dp, as a floor in sp doubles with the text and the 100 dp column then has no room for "Odaberi" at the largest size.
-    val wordFloor = ColumnWordFloor.asTextSize()
     ChunkyButton(
         onClick = onChoose,
         shape = RoundedCornerShape(30.dp),
@@ -282,7 +279,7 @@ internal fun SidewaysPickShell(
                         text = stringResource(R.string.pick_notes),
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 22.sp, lineHeight = 1.25.em),
                         maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = wordFloor, maxFontSize = 22.sp),
+                        autoSize = shrinkTo(ColumnWordFloor, 22.sp),
                         modifier = Modifier.weight(1f, fill = false),
                     )
                 }
@@ -310,12 +307,7 @@ private fun PickerSideways(
         column = {
             back()
             SoundTile(soundOn = state.soundOn, onToggleSound = onToggleSound)
-            SidewaysActionButton(
-                icon = AppIcons.Done,
-                text = stringResource(R.string.choose_notes_done),
-                color = ActionGo,
-                onClick = onChosen,
-            )
+            SidewaysOk(onChosen)
         },
     ) { page ->
         Stage(modifier = page, verticalArrangement = Arrangement.Center) {
@@ -325,17 +317,7 @@ private fun PickerSideways(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Emoji(BACKPACK_EMOJI, fontSize = 32)
-                        // One line that shrinks to the room the backpack leaves, so that at the largest text it does not wrap and take the note rows' height.
-                        Text(
-                            text = stringResource(R.string.choose_notes_title),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 1.2.em),
-                            maxLines = 1,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 28.sp),
-                            modifier = Modifier.padding(start = 10.dp),
-                        )
-                    }
+                    SidewaysPickerTitle(R.string.choose_notes_title, floor = WordFloor) { Emoji(BACKPACK_EMOJI, fontSize = 32) }
                     NoteRows(
                         selected = state.practiceNotes,
                         onToggle = onTogglePracticeNote,
@@ -370,53 +352,97 @@ private fun SummarySideways(state: NotesRound, summary: SummaryOf, back: @Compos
         column = {
             back()
             SidewaysPickButton(state.practiceNotes, state.progress, onChoose)
-            SidewaysActionButton(
-                icon = AppIcons.Again,
-                text = stringResource(R.string.play_again),
-                color = ActionGo,
-                onClick = onPlayAgain,
-            )
+            SidewaysAgain(onPlayAgain)
         },
     ) { page ->
         Stage(modifier = page, verticalArrangement = Arrangement.Center) {
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                val density = LocalDensity.current
-                fun fontSizeOf(size: Dp): Int = with(density) { size.toSp().value.toInt() }
-                val trophy = (maxWidth * 0.2f).coerceIn(TrophyMin, TrophyMax)
-                val gap = if (maxWidth < 500.dp) 16.dp else 26.dp
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(gap),
+                // The keys take the room beside the trophy, so the headline's column fills it.
+                SidewaysSummary(
+                    summary.score, summary.of, card = maxWidth, headlineFloor = WordFloor, fills = true,
+                    gap = if (summaryRows(summary.asked) > 1) SummaryGapTwoRows else SummaryGap,
                 ) {
-                    // A perfect round hops higher, as upright (the sparkles beside it are upright's alone).
-                    Trophy(summary, fontSize = fontSizeOf(trophy))
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(
-                            if (summaryRows(summary.asked) > 1) SummaryGapTwoRows else SummaryGap,
-                            Alignment.CenterVertically,
-                        ),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        // Weighted, so it is measured after the keys and its autoSize fits the height they leave.
-                        Text(
-                            text = stringResource(headlineFor(summary.score, summary.of)),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 1.2.em),
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 32.sp),
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                        )
-                        SummaryKeys(summary, modifier = Modifier.fillMaxWidth())
-                    }
+                    SummaryKeys(summary, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
     }
 }
 
-internal val TrophyMin = 72.dp
-internal val TrophyMax = 130.dp
+/**
+ * The middle of a summary's card on a phone on its side, the notes games' and the scales game's: the trophy beside the
+ * headline, and under the headline the round's [reward] (the keys of the notes asked; the key's sticker), [gap] apart. The
+ * trophy is sized from the [card]'s width, so the narrowest phone still holds it, and in dp, so large text does not grow it
+ * out of the card; a perfect round hops higher, as upright (the sparkles beside it are upright's alone). The headline is
+ * weighted, so it is measured after the reward and its autoSize fits the height that leaves, down to [headlineFloor], a size in dp. Where
+ * the column [fills], it takes the room beside the trophy (the keys need it); where not, it is as wide as its words, so the
+ * trophy and the column stand together in the middle of the card.
+ */
+@Composable
+internal fun SidewaysSummary(
+    score: Int,
+    of: Int,
+    card: Dp,
+    headlineFloor: Dp,
+    fills: Boolean,
+    gap: Dp,
+    reward: @Composable () -> Unit,
+) {
+    val trophy = (card * 0.2f).coerceIn(TrophyMin, TrophyMax)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (card < 500.dp) 16.dp else 26.dp),
+    ) {
+        Trophy(score, of, fontSize = with(LocalDensity.current) { trophy.toSp().value.toInt() })
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+            modifier = if (fills) Modifier.weight(1f) else Modifier,
+        ) {
+            Text(
+                text = stringResource(headlineFor(score, of)),
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 1.2.em),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                autoSize = shrinkTo(headlineFloor, 32.sp),
+                modifier = (if (fills) Modifier.fillMaxWidth() else Modifier).weight(1f, fill = false),
+            )
+            reward()
+        }
+    }
+}
+
+/** OK low in a picker's column: it closes the picker ([onChosen]), the notes' and the scales game's. */
+@Composable
+internal fun SidewaysOk(onChosen: () -> Unit) =
+    SidewaysActionButton(icon = AppIcons.Done, text = stringResource(R.string.choose_notes_done), color = ActionGo, onClick = onChosen)
+
+/** Again low in a summary's column, the notes games' and the scales game's. */
+@Composable
+internal fun SidewaysAgain(onPlayAgain: () -> Unit) =
+    SidewaysActionButton(icon = AppIcons.Again, text = stringResource(R.string.play_again), color = ActionGo, onClick = onPlayAgain)
+
+/**
+ * A picker's title in its card on a phone on its side: its backpack ([emoji], each picker's at its own size) and [title] in
+ * one line that shrinks to the room the backpack leaves, to [floor] at the least, so that at the largest text it does not
+ * wrap and take the rows' height.
+ */
+@Composable
+internal fun SidewaysPickerTitle(@StringRes title: Int, floor: Dp, modifier: Modifier = Modifier, emoji: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        emoji()
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 1.2.em),
+            maxLines = 1,
+            autoSize = shrinkTo(floor, 28.sp),
+            modifier = Modifier.padding(start = 10.dp),
+        )
+    }
+}
+
+private val TrophyMin = 72.dp
+private val TrophyMax = 130.dp
 /** The room between the headline and the keys; two rows of keys bring it to 10, so the headline keeps more of a 360 dp tall card. */
 private val SummaryGap = 16.dp
 private val SummaryGapTwoRows = 10.dp

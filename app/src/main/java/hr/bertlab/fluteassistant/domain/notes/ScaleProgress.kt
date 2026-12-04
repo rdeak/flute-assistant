@@ -33,8 +33,7 @@ data class ScaleProgress(val fifths: Map<ScaleKey, Int> = emptyMap()) {
     }
 
     /** `"<NAME>:<fifths>"` for every key above 0: the shape stored in the settings. */
-    fun encode(): Set<String> =
-        fifths.filterValues { it > 0 }.map { (key, count) -> "${key.name}:$count" }.toSet()
+    fun encode(): Set<String> = StoredCounts.encode(fifths) { it.name }
 
     companion object {
         /** The fifths at which a key is learned: its sticker is full. */
@@ -47,16 +46,7 @@ data class ScaleProgress(val fifths: Map<ScaleKey, Int> = emptyMap()) {
          * Reads what [encode] wrote, leniently as [NoteProgress.decode] does: null or empty is [EMPTY], an entry that is
          * not `NAME:count` or whose name is no key is dropped, a count is clamped to `0..LEARNED_AT`, and a zero is not kept.
          */
-        fun decode(entries: Set<String>?): ScaleProgress {
-            if (entries.isNullOrEmpty()) return EMPTY
-            val fifths = entries.mapNotNull { entry ->
-                val parts = entry.split(':')
-                if (parts.size != 2) return@mapNotNull null
-                val key = ScaleKey.entries.firstOrNull { it.name == parts[0] } ?: return@mapNotNull null
-                val count = parts[1].toIntOrNull()?.coerceIn(0, LEARNED_AT) ?: return@mapNotNull null
-                if (count > 0) key to count else null
-            }.toMap()
-            return ScaleProgress(fifths)
-        }
+        fun decode(entries: Set<String>?): ScaleProgress =
+            ScaleProgress(StoredCounts.decode(entries, LEARNED_AT) { name -> ScaleKey.entries.firstOrNull { it.name == name } })
     }
 }

@@ -3,7 +3,6 @@
 
 package hr.bertlab.fluteassistant.debug.session
 
-import hr.bertlab.fluteassistant.core.log.LogLine
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.notes.ScaleRules
 import hr.bertlab.fluteassistant.domain.scales.Mode
@@ -51,58 +50,34 @@ class ScaleSession(
         fun isScale(dir: File): Boolean = dir.name.endsWith(FileSessionRecorder.SCALE_SUFFIX)
 
         /** A scale as the log writes it, `G,0,4,MAJOR,SCALE,OCTAVE` (`FileSessionRecorder.spell`). */
-        fun scaleOf(text: String): Scale = text.split(',').let { p ->
-            Scale(Pitch(Letter.valueOf(p[0]), p[1].toInt(), p[2].toInt()), Mode.valueOf(p[3]), Span.valueOf(p[5]), Shape.valueOf(p[4]))
-        }
+        fun scaleOf(text: String): Scale = text.split(',').let { p -> scaleOf(p.take(3), p[3], p[4], p[5]) }
+
+        /** A scale from the start line's own fields: its [tonic] (letter, sign, octave), `mode`, `shape` and `span`. */
+        private fun scaleOf(tonic: List<String>, mode: String, shape: String, span: String) =
+            Scale(Pitch(Letter.valueOf(tonic[0]), tonic[1].toInt(), tonic[2].toInt()), Mode.valueOf(mode), Span.valueOf(span), Shape.valueOf(shape))
 
         fun load(dir: File): ScaleSession {
-            var start = emptyMap<String, String>()
-            var rules = emptyMap<String, String>()
-            val notes = mutableListOf<Note>()
-            var frames: Int? = null
-            val reopened = mutableListOf<Reopened>()
-            for (line in File(dir, FileSessionRecorder.LOG).readLines().filter { it.isNotBlank() }) {
-                val (event, f) = LogLine.parse(line)
-                when (event) {
-                    "session.start" -> start = f
-                    "session.rules" -> rules = f
-                    "session.note" -> notes += Note(
-                        f.getValue("frame").toInt(), f.getValue("index").toInt(), f.getValue("wanted").toInt(),
-                        f.getValue("heard").toIntOrNull(), f.getValue("mark"),
-                    )
-                    "session.end" -> frames = f["frames"]?.toInt()
-                    "session.reopened" -> reopened += Reopened(f.getValue("frame").toInt(), f["samples"]?.toLong())
-                }
-            }
-            // The rules recorded, the tracker's and the round's, each set on today's defaults: what is written down is what ran.
-            var tracker = NoteOnsetTracker.Rules()
-            var scales = ScaleRules()
-            val older = mutableListOf<String>()
-            for ((name, value) in rules) {
-                when (name) {
-                    in NoteOnsetTracker.Rules.NAMES -> tracker = tracker.with(name, value.toDouble())
-                    in ScaleRules.NAMES -> scales = scales.with(name, value.toDouble())
-                    else -> older += name
-                }
-            }
-            fun known(key: String) = start[key]?.takeUnless { it == "none" }
-            val tonic = start.getValue("tonic")
-            val scale = scaleOf("$tonic,${start.getValue("mode")},${start.getValue("shape")},${start.getValue("span")}")
+            val log = RoundLog.read(dir)
+            val start = log.start
+            val rules = RecordedRules.read(log.rules, ScaleRules(), ScaleRules.NAMES, ScaleRules::with)
+            val scale = scaleOf(start.getValue("tonic").split(','), start.getValue("mode"), start.getValue("shape"), start.getValue("span"))
             // The replay writes the notes again from the scale: a round drawn when a scale was written otherwise is told.
-            if (start["notes"]?.split(' ')?.map { it.toIntOrNull() } != ScaleNotes.of(scale).map { it.midi }) older += NOTES
+            val notesChanged = start["notes"]?.split(' ')?.map { it.toIntOrNull() } != ScaleNotes.of(scale).map { it.midi }
             return ScaleSession(
                 dir = dir,
                 scale = scale,
                 seed = start.getValue("seed").toLong(),
-                previous = known("previous")?.let(::scaleOf),
-                floor = known("floor")?.toFloat(),
-                rules = scales,
-                trackerRules = tracker,
+                previous = log.known("previous")?.let(::scaleOf),
+                floor = log.known("floor")?.toFloat(),
+                rules = rules.game,
+                trackerRules = rules.tracker,
                 audio = WavFile.read(File(dir, FileSessionRecorder.AUDIO)),
-                notes = notes,
-                frames = frames,
-                reopened = reopened,
-                older = older,
+                notes = log.linesOf("session.note").map { f ->
+                    Note(f.getValue("frame").toInt(), f.getValue("index").toInt(), f.getValue("wanted").toInt(), f.getValue("heard").toIntOrNull(), f.getValue("mark"))
+                },
+                frames = log.frames,
+                reopened = log.reopened,
+                older = if (notesChanged) rules.older + NOTES else rules.older,
             )
         }
     }

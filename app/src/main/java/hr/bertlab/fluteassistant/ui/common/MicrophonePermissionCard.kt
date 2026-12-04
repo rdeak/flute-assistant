@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -115,6 +115,29 @@ fun MicrophonePermissionCard(
     }
 }
 
+/**
+ * [MicrophonePermissionCard] in a tab's place, with a way back: what a tab that works without the microphone shows after
+ * the phone's no (the flute's Listen to me, the notes tab's Hold and scales game; written once since 2026-12-03, each had its
+ * own copy). Yes, Settings once the phone will not ask again ([blocked]), and the quiet Not now ([onDismiss]), which the
+ * phone's Back is too. Upright the card keeps the tab's margins; on its side it is a page of its own and gets the whole tab.
+ */
+@Composable
+fun MicrophonePage(
+    blocked: Boolean,
+    onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler(onBack = onDismiss)
+    MicrophonePermissionCard(
+        onRequestPermission = onRequestPermission,
+        onOpenSettings = onOpenSettings.takeIf { blocked },
+        onDismiss = onDismiss,
+        modifier = if (LocalSideways.current) modifier.fillMaxSize() else modifier.fillMaxSize().padding(TabPadding),
+    )
+}
+
 /** The yellow disc with the microphone on it, the card's picture. */
 @Composable
 private fun MicrophoneDisc(size: Dp, depth: Dp, emojiFont: Int) {
@@ -180,14 +203,14 @@ private fun MicrophonePermissionSideways(
                             text = stringResource(R.string.mic_permission_title),
                             style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 1.25.em),
                             maxLines = 2,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 34.sp),
+                            autoSize = shrinkTo(16.dp, 34.sp),
                         )
                         Text(
                             text = stringResource(R.string.mic_permission_body),
                             style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.4.em),
                             color = colors.mutedText,
                             maxLines = 3,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 21.sp),
+                            autoSize = shrinkTo(WordFloor, 21.sp),
                         )
                     }
                 }
@@ -226,7 +249,7 @@ private fun QuietPill(text: String, emoji: String?, onClick: () -> Unit, modifie
             text,
             style = MaterialTheme.typography.titleLarge,
             maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp),
+            autoSize = shrinkTo(14.dp, 22.sp),
             modifier = Modifier.weight(1f, fill = false),
         )
     }

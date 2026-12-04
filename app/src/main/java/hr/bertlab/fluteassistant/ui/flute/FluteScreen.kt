@@ -57,7 +57,7 @@ import hr.bertlab.fluteassistant.ui.common.KeyGap
 import hr.bertlab.fluteassistant.ui.common.KeyHeight
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.LocalTabZoom
-import hr.bertlab.fluteassistant.ui.common.MicrophonePermissionCard
+import hr.bertlab.fluteassistant.ui.common.MicrophonePage
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.StagePadding
@@ -293,7 +293,8 @@ fun FluteContent(
                 onBack = actions.onDropIncoming,
                 onChoose = actions.onPlace,
             )
-            state.micDenied -> MicrophoneCard(state.micBlocked, actions)
+            // The phone said no to the microphone: the tuner's card in the tab's place, with its quiet "Not now" as the way back.
+            state.micDenied -> MicrophonePage(state.micBlocked, actions.onRequestMic, actions.onOpenSettings, actions.onMicDismiss)
             choosingSpeed -> SpeedPanel(
                 metronome = metronome,
                 tick = state.tick,
@@ -328,19 +329,6 @@ fun FluteContent(
             )
         }
     }
-}
-
-/** The phone said no to the microphone: the tuner's card in the tab's place, with its quiet "Not now" as the way back. */
-@Composable
-private fun MicrophoneCard(blocked: Boolean, actions: FluteActions) {
-    BackHandler(onBack = actions.onMicDismiss)
-    MicrophonePermissionCard(
-        onRequestPermission = actions.onRequestMic,
-        onOpenSettings = actions.onOpenSettings.takeIf { blocked },
-        onDismiss = actions.onMicDismiss,
-        // On its side the card is a page of its own, with the margins of one: it gets the whole tab.
-        modifier = if (LocalSideways.current) Modifier.fillMaxSize() else Modifier.fillMaxSize().padding(TabPadding),
-    )
 }
 
 /**

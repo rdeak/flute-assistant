@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
@@ -54,6 +53,7 @@ import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.asTextSize
+import hr.bertlab.fluteassistant.ui.common.drawTextCentred
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteName
@@ -344,7 +344,7 @@ private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: andro
             }
             val font = 28f * (1f + 0.22f * drawn.beats) * max(0.9f, scale)
             val text = measurer.measure(name, TextStyle(color = InkOnFill, fontSize = font.dp.toSp(), fontWeight = FontWeight.Bold))
-            drawText(text, topLeft = Offset(k.x - text.size.width / 2f, k.y - ry - text.size.height / 2f))
+            drawTextCentred(text, Offset(k.x, k.y - ry))
         }
     }
 }

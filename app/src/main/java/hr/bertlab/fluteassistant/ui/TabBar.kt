@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +62,7 @@ import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.hopOnBeat
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import kotlin.math.roundToInt
 
@@ -232,7 +232,7 @@ internal fun TabItem(
                 style = wordStyle,
                 color = colors.text,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = look.wordFloor.asTextSize(), maxFontSize = wordSize),
+                autoSize = shrinkTo(look.wordFloor, wordSize),
                 modifier = Modifier.padding(horizontal = look.wordPadding),
             )
         },

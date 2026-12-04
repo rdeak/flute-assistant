@@ -5,13 +5,15 @@
 // 2026-12-02-library-scales-grades-3-5-design.md: Grades 1 to 5, the chromatic scales and the sevenths as rows of their own):
 // public/scales and its list, src/data/scales.json, are written by the app's own engraver and writer
 // (LibraryScales, app/src/test/.../data/musicxml/, run with WRITE_SCALES=1), never by hand. Here: reading the list,
-// the gate that keeps the list and the folder in step, the files' addresses and the keys' names in each language.
+// the gate that keeps the list and the folder in step and the keys' names in each language (a file's address is
+// library.ts's `hrefFor`, in the `scales` folder).
 //
 // Runtime imports carry `.ts` so Node's test runner can load this file as it is.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Lang, Strings } from '../i18n';
+import { isTuneFile, same } from './library.ts';
 
 export type ScaleMode = 'major' | 'natural' | 'harmonic' | 'melodic';
 /** A scale (with its arpeggio), a chromatic scale, or a seventh (since 2026-12-03, Grades 3 to 5). */
@@ -57,8 +59,8 @@ export function checkScales(files: string[], grades: ScaleGrade[]): string[] {
   const present = new Set<string>();
   for (const file of files) {
     if (file.startsWith('.')) continue;
-    if (!file.endsWith('.musicxml')) problems.push(`${file}: not a .musicxml file (${FOLDER} holds only scales)`);
-    else present.add(file.normalize('NFC'));
+    if (!isTuneFile(file)) problems.push(`${file}: not a .musicxml file (${FOLDER} holds only scales)`);
+    else present.add(same(file));
   }
   const listed = new Set<string>();
   for (const { rows } of grades) {
@@ -66,18 +68,14 @@ export function checkScales(files: string[], grades: ScaleGrade[]): string[] {
       for (const files of [row.scale, row.arpeggio]) {
         if (files === null) continue;
         for (const file of [files.tongued, files.slurred]) {
-          listed.add(file.normalize('NFC'));
-          if (!present.has(file.normalize('NFC'))) problems.push(`${file}: in ${LIST} with no file in ${FOLDER}`);
+          listed.add(same(file));
+          if (!present.has(same(file))) problems.push(`${file}: in ${LIST} with no file in ${FOLDER}`);
         }
       }
     }
   }
   for (const file of present) if (!listed.has(file)) problems.push(`${file}: in ${FOLDER} but not in ${LIST}`);
   return problems;
-}
-
-export function scaleHref(file: string): string {
-  return `/scales/${encodeURIComponent(file)}`;
 }
 
 /**
@@ -95,7 +93,7 @@ export function scaleName(row: Pick<ScaleRow, 'tonic' | 'mode' | 'kind'>, lang: 
     case 'diminishedSeventh':
       return words.diminishedSeventh.replace('{note}', lower);
     case 'dominantSeventh':
-      return words.dominantSeventh.replace('{note}', upper).replace('{Note}', upper);
+      return words.dominantSeventh.replace('{Note}', upper);
     default: {
       const major = row.mode === 'major';
       const form = row.mode === null || major ? '' : `, ${words[row.mode]}`;

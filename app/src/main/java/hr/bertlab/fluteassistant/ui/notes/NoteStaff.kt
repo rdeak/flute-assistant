@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -48,8 +49,10 @@ import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.ui.common.SPARKLES_EMOJI
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.drawLedgerLines
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbolPath
+import hr.bertlab.fluteassistant.ui.common.drawStaffLines
 import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -86,8 +89,18 @@ internal fun slotHalfWidth(width: Float, pitch: Float): Float =
  */
 internal const val SLOT_FILL_ALPHA = 0.28f
 private const val SLOT_LIT_ALPHA = 0.75f
-private const val SLOT_DASH_ON = 6
-private const val SLOT_DASH_OFF = 4
+internal const val SLOT_DASH_ON = 6
+internal const val SLOT_DASH_OFF = 4
+
+/**
+ * A slot, the capsule of a note still to find: its [fill], if it has one, under its dashed [outline] ([stroke]), its ends
+ * half circles. This staff's slots, the scales game's one and the one on a game's tile are all drawn here.
+ */
+internal fun DrawScope.drawSlot(topLeft: Offset, size: Size, fill: Color?, outline: Color, stroke: Stroke) {
+    val corner = CornerRadius(size.width / 2)
+    if (fill != null) drawRoundRect(fill, topLeft, size, corner)
+    drawRoundRect(outline, topLeft, size, corner, style = stroke)
+}
 
 /**
  * The ❓ in a slot, in pitches, its alpha when the slot is a later one, and its size while its note sounds
@@ -309,9 +322,7 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
                 drawRect(band, Offset(0f, yOf(position) - pitch / 2), Size(size.width, pitch))
             }
         }
-        for (position in StaffNotes.LINE_POSITIONS) {
-            drawLine(colors.text, Offset(0f, yOf(position)), Offset(size.width, yOf(position)), lineWidth)
-        }
+        drawStaffLines(colors.text, 0f, size.width, lineWidth, ::yOf)
         val columnStepPx = size.width * COLUMN_STEP
         val slotHalf = slotHalfWidth(size.width, pitch)
         // Faint, as on the canvas: the music font's clef since 2026-11-24, as tall as the drawn one was, but ending a
@@ -357,11 +368,7 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
                 current -> Sun.copy(alpha = SLOT_FILL_ALPHA)
                 else -> null
             }
-            if (fill != null) drawRoundRect(fill, topLeft, slotSize, CornerRadius(slotHalf))
-            drawRoundRect(
-                if (current) colors.text else colors.border, topLeft, slotSize, CornerRadius(slotHalf),
-                style = Stroke(lineWidth, pathEffect = slotDashes),
-            )
+            drawSlot(topLeft, slotSize, fill, if (current) colors.text else colors.border, Stroke(lineWidth, pathEffect = slotDashes))
             if (wrongTaps.isEmpty() && (!current || placing == null)) {
                 emoji(
                     QUESTION_EMOJI, Offset(centreX, (slotTop + slotBottom) / 2), pitch * if (lit) SLOT_MARK_LIT else SLOT_MARK,
@@ -401,9 +408,7 @@ private fun StaffDrawing(state: NotesRound, placing: Int?, visible: IntRange) {
         // 2026-11-24, the user's pick B); the see-through note under a finger stays a drawn dashed oval of the head's size.
         val headEdge = NoteStaffSymbols.HEAD_EDGE.dp.toPx()
         fun head(position: Int, fill: Color, dashed: Boolean = false, centreX: Float = x) {
-            StaffNotes.ledgerLinesFor(position).forEach {
-                drawLine(colors.text, Offset(centreX - ledgerHalf, yOf(it)), Offset(centreX + ledgerHalf, yOf(it)), lineWidth)
-            }
+            drawLedgerLines(colors.text, position, centreX, ledgerHalf, width = lineWidth, yOf = ::yOf)
             if (dashed) {
                 val half = Size(NoteStaffSymbols.headHalfWidth(space), NoteStaffSymbols.headHalfHeight(space))
                 val topLeft = Offset(centreX - half.width, yOf(position) - half.height)
@@ -491,4 +496,4 @@ private fun StaffPlaces(visible: IntRange, enabled: Boolean, onNoteTapped: (Int)
 
 private const val UP_EMOJI = "\u2B06\uFE0F" // up arrow
 private const val DOWN_EMOJI = "\u2B07\uFE0F" // down arrow
-private const val QUESTION_EMOJI = "\u2753" // red question mark, the slot's and the Hear prompt's symbol
+internal const val QUESTION_EMOJI = "\u2753" // red question mark, the symbol of a slot (here, on the scales staff and on a game's tile) and of the Hear prompt

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -188,7 +187,7 @@ fun BigActionButton(
                     style = if (tall) wordStyle.copy(lineHeight = 30.sp) else wordStyle,
                     color = OnAction,
                     maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = if (tall) 26.sp else 18.sp),
+                    autoSize = shrinkTo(WordFloor, if (tall) 26.sp else 18.sp),
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }

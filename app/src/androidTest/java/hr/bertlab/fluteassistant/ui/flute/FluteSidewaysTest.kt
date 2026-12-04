@@ -7,12 +7,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -24,9 +22,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -52,8 +48,16 @@ import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
+import hr.bertlab.fluteassistant.ui.common.assertInside
+import hr.bertlab.fluteassistant.ui.common.assertNear
+import hr.bertlab.fluteassistant.ui.common.assertNearBySize
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.assertWholeWords
+import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.height
+import hr.bertlab.fluteassistant.ui.common.layoutOf
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.width
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -163,48 +167,14 @@ class FluteSidewaysTest {
     private fun ring() = compose.onNodeWithContentDescription(RING)
     private fun staff() = compose.onNodeWithContentDescription("Your tune, 2 notes")
 
-    private fun bounds(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot()
-
-    private fun width(node: SemanticsNodeInteraction) = bounds(node).let { it.right - it.left }
-
-    private fun height(node: SemanticsNodeInteraction) = bounds(node).let { it.bottom - it.top }
-
-    /** The forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
-    private fun assertNear(what: String, expected: Dp, actual: Dp, tolerance: Float = TOLERANCE) =
-        assertTrue("$what: expected about $expected, got $actual", abs((expected - actual).value) <= tolerance)
-
-    /** A size that follows the width grows or shrinks with the same rounding, so its tolerance is a share of the size. */
-    private fun assertNearBySize(what: String, expected: Dp, actual: Dp) =
-        assertNear(what, expected, actual, tolerance = TOLERANCE + expected.value * RELATIVE_TOLERANCE)
-
-    /** [node] and the [shadow] under it are within the window, which is the phone less the rail. */
-    private fun assertInside(what: String, node: SemanticsNodeInteraction, shadow: Dp = 0.dp) {
-        val b = bounds(node)
-        val right = phone.contentWidth.dp + SLACK
-        val bottom = phone.height.dp + SLACK
-        assertTrue("$phone: $what starts at ${b.left} x ${b.top}", b.left >= -SLACK && b.top >= -SLACK)
-        assertTrue("$phone: $what ends at ${b.right} x ${b.bottom + shadow}, the room is $right x $bottom", b.right <= right && b.bottom + shadow <= bottom)
-    }
-
-    private fun layoutOf(text: String): TextLayoutResult {
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(text, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        return layouts.single()
-    }
+    /** [node] and the [shadow] under it are within the window of the phone on the screen now, which is the phone less the rail. */
+    private fun assertInside(what: String, node: SemanticsNodeInteraction, shadow: Dp = 0.dp) = assertInside(phone, what, node, shadow)
 
     /** Text cut short still reads as displayed, so this asks the text's own layout. */
-    private fun assertWhole(text: String) = assertFalse("$phone: \"$text\" is cut short", layoutOf(text).hasVisualOverflow)
+    private fun assertWhole(text: String) = assertFalse("$phone: \"$text\" is cut short", compose.layoutOf(text).hasVisualOverflow)
 
     /** Whole, and broken only between words: a word too wide for the line would be split inside it. */
-    private fun assertWholeWords(text: String) {
-        assertWhole(text)
-        val layout = layoutOf(text)
-        (0 until layout.lineCount - 1).forEach { line ->
-            val end = layout.getLineEnd(line)
-            assertTrue("$phone: \"$text\" is split inside a word at $end", text[end - 1].isWhitespace())
-        }
-    }
+    private fun assertWholeWords(text: String) = compose.assertWholeWords(phone, text)
 
     @Test
     fun writing_shows_every_key_and_both_buttons_on_every_phone() {
@@ -377,7 +347,7 @@ class FluteSidewaysTest {
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)))
         val advice = word(CLEAR_NOTE).assertIsDisplayed()
         assertWholeWords(CLEAR_NOTE)
-        assertTrue("the advice is one line, it should wrap in the column", layoutOf(CLEAR_NOTE).lineCount > 1)
+        assertTrue("the advice is one line, it should wrap in the column", compose.layoutOf(CLEAR_NOTE).lineCount > 1)
         val box = bounds(advice)
         val stop = bounds(word("Stop"))
         assertTrue("the advice starts at ${box.left}, the column at ${stop.left}", box.left >= stop.left - SLACK)
@@ -959,8 +929,6 @@ class FluteSidewaysTest {
         const val HINT = "👆 Tap or hold a note"
         const val HINT_HR = "👆 Dodirni ili drži notu"
         const val CLEAR_NOTE = "🎵 Play one long, clear note"
-        const val TOLERANCE = 2f
-        const val RELATIVE_TOLERANCE = 0.02f
 
         val PHONES = listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360))
 

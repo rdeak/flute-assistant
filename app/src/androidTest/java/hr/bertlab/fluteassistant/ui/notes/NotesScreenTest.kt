@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.times
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.notes.Flight
 import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.HoldPhase
@@ -182,12 +183,6 @@ class NotesScreenTest {
             }
         }
     }
-
-    /** A round in progress asking [midi], with the default notes chosen, in a game that is open (not on the grid). */
-    private fun asking(midi: Int = 60) = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = midi, gameOpen = true)
-
-    /** The tab as a visit opens it: the grid of games, no game open. */
-    private fun grid() = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60)
 
     /** A Hear round whose phrase is C4 then D4, with the first on the staff and the second asked. */
     private fun hearing() = asking(62).copy(game = NotesGame.HEAR, phrase = listOf(60, 62), placed = 1)
@@ -531,7 +526,7 @@ class NotesScreenTest {
     @Test
     fun a_double_tap_on_not_now_opens_no_tile() {
         notNowGoesToGrid = true
-        showHold(holding(granted = false))
+        showHold(mic = MicAccess())
         compose.mainClock.autoAdvance = false
         val pill = compose.onNodeWithText("Not now").fetchSemanticsNode().boundsInRoot
         val notNowAt = Offset(pill.left + pill.width * 0.15f, pill.center.y)
@@ -2230,6 +2225,9 @@ class NotesScreenTest {
     // ---- Hold (2026-11-28): the line, the hero row, the microphone card ----
 
     private lateinit var hold: MutableState<HoldUiState>
+
+    /** What the phone says of the microphone, for Hold and the scales game: allowed, unless a test shows the card. */
+    private val microphone = mutableStateOf(MicAccess(granted = true))
     private val holdOnScreen = mutableListOf<Boolean>()
     private var microphoneRequests = 0
     private var settingsOpened = 0
@@ -2241,20 +2239,21 @@ class NotesScreenTest {
     /** A balloon of [midi] asking two beats, waiting. */
     private fun balloon(midi: Int = 67) = HoldState(midi = midi, beats = 2, fullMs = 2000.0)
 
-    /** Hold as the screen gets it, the microphone allowed unless [granted] says otherwise. */
-    private fun holding(round: HoldState = balloon(), granted: Boolean = true, blocked: Boolean = false, failed: Boolean = false) =
-        HoldUiState(round, permissionGranted = granted, micBlocked = blocked, micFailed = failed)
+    /** Hold as the screen gets it. */
+    private fun holding(round: HoldState = balloon(), failed: Boolean = false) = HoldUiState(round, micFailed = failed)
 
-    /** The tab on Hold with [initial], in a window of [size] at [fontScale] in [locale]. */
+    /** The tab on Hold with [initial], in a window of [size] at [fontScale] in [locale], the microphone allowed unless [mic] says otherwise. */
     private fun showHold(
         initial: HoldUiState = holding(),
         locale: Locale = Locale.ENGLISH,
         size: DpSize = DpSize(411.dp, 800.dp),
         fontScale: Float = 1f,
         dark: Boolean = false,
+        mic: MicAccess = MicAccess(granted = true),
     ) {
         state = mutableStateOf(asking().copy(game = NotesGame.HOLD))
         hold = mutableStateOf(initial)
+        microphone.value = mic
         window = mutableStateOf(size)
         compose.setContent {
             DeviceConfigurationOverride(
@@ -2277,6 +2276,7 @@ class NotesScreenTest {
                                 onHoldOnScreen = { holdOnScreen += it },
                             ),
                             hold = hold.value,
+                            microphone = microphone.value,
                         )
                     }
                     if (dark) FluteAssistantTheme(darkTheme = true, content = content) else content()
@@ -2384,7 +2384,7 @@ class NotesScreenTest {
 
     @Test
     fun without_the_microphone_the_card_takes_the_tab() {
-        showHold(holding(granted = false))
+        showHold(mic = MicAccess())
         compose.onNodeWithText("Can I listen?").assertIsDisplayed()
         compose.onNodeWithText("🎈 Hold").assertDoesNotExist()
         compose.onNodeWithText("🎈 Play and hold").assertDoesNotExist()
@@ -2401,7 +2401,7 @@ class NotesScreenTest {
     /** The card is Hold's alone: the grid never shows it, nor opens the microphone behind it, whatever game the round still names. */
     @Test
     fun the_grid_never_shows_holds_card_or_opens_its_microphone() {
-        showHold(holding(granted = false))
+        showHold(mic = MicAccess())
         compose.runOnIdle { state.value = grid().copy(game = NotesGame.HOLD) }
         compose.waitForIdle()
         compose.onNodeWithText("Can I listen?").assertDoesNotExist()
@@ -2424,9 +2424,9 @@ class NotesScreenTest {
 
     @Test
     fun the_card_shows_settings_only_when_blocked() {
-        showHold(holding(granted = false))
+        showHold(mic = MicAccess())
         compose.onNodeWithText("Settings").assertDoesNotExist()
-        compose.runOnIdle { hold.value = holding(granted = false, blocked = true) }
+        compose.runOnIdle { microphone.value = MicAccess(blocked = true) }
         compose.onNodeWithText("Settings").performClick()
         assertEquals(1, settingsOpened)
     }
@@ -2462,6 +2462,21 @@ class NotesScreenTest {
         compose.runOnIdle { hold.value = holding(balloon().copy(roundOver = true)) }
         compose.waitForIdle()
         assertEquals("on the summary", false, holdOnScreen.last())
+    }
+
+    /**
+     * Under the microphone card no balloon is on screen (since 2026-12-03, as the scales staff): the phone's yes and the
+     * balloon then come one after the other, and the microphone opens once, where a balloon counted as on screen under the
+     * card had it opened, closed and opened again when both came in one pass.
+     */
+    @Test
+    fun hold_the_balloon_is_not_on_screen_under_the_microphone_card() {
+        showHold(mic = MicAccess())
+        compose.waitForIdle()
+        assertEquals(false, holdOnScreen.last())
+        compose.runOnIdle { microphone.value = MicAccess(granted = true) }
+        compose.waitForIdle()
+        assertEquals("the phone said yes: the balloon is on screen", true, holdOnScreen.last())
     }
 
     @Test
@@ -3182,9 +3197,11 @@ class NotesScreenTest {
         size: DpSize = DpSize(411.dp, 800.dp),
         fontScale: Float = 1f,
         dark: Boolean = false,
+        mic: MicAccess = MicAccess(granted = true),
     ) {
         state = mutableStateOf(asking().copy(game = NotesGame.SCALES))
         scalesUi = mutableStateOf(initial)
+        microphone.value = mic
         window = mutableStateOf(size)
         scalesFontScale.floatValue = fontScale
         compose.setContent {
@@ -3213,6 +3230,7 @@ class NotesScreenTest {
                                 onChooseScaleSpan = { scaleSpansChosen += it },
                             ),
                             scales = scalesUi.value,
+                            microphone = microphone.value,
                         )
                     }
                     if (dark) FluteAssistantTheme(darkTheme = true, content = content) else content()
@@ -3320,13 +3338,13 @@ class NotesScreenTest {
     @Test
     fun scales_yes_at_the_card_says_start_on_the_tonic_once_after_the_card_goes() {
         compose.mainClock.autoAdvance = false
-        showScales(scalesUiState(granted = false))
+        showScales(mic = MicAccess())
         compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithText("Can I listen?").assertIsDisplayed()
         compose.onAllNodesWithContentDescription("Start on G4", useUnmergedTree = true).assertCountEquals(0)
         compose.onNodeWithText("Yes").performClick()
         assertEquals(1, microphoneRequests)
-        compose.runOnIdle { scalesUi.value = scalesUiState(granted = true) }
+        compose.runOnIdle { microphone.value = MicAccess(granted = true) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeByFrame()
@@ -3473,7 +3491,7 @@ class NotesScreenTest {
 
     @Test
     fun scales_without_the_microphone_the_card_takes_the_tab_and_not_now_goes_to_the_grid() {
-        showScales(scalesUiState(granted = false))
+        showScales(mic = MicAccess())
         compose.onNodeWithText("Can I listen?").assertIsDisplayed()
         compose.onNodeWithText("🪈 Start on G4").assertDoesNotExist()
         compose.onNodeWithContentDescription("Your scale").assertDoesNotExist()
@@ -3489,17 +3507,17 @@ class NotesScreenTest {
 
     @Test
     fun scales_the_card_shows_settings_only_when_the_phone_will_not_ask_again() {
-        showScales(scalesUiState(granted = false))
+        showScales(mic = MicAccess())
         compose.onNodeWithText("Settings").assertDoesNotExist()
-        compose.runOnIdle { scalesUi.value = scalesUiState(granted = false, blocked = true) }
+        compose.runOnIdle { microphone.value = MicAccess(blocked = true) }
         compose.onNodeWithText("Settings").performClick()
         assertEquals(1, settingsOpened)
     }
 
     @Test
     fun scales_the_phones_yes_brings_the_staff_in_place_of_the_card() {
-        showScales(scalesUiState(granted = false))
-        compose.runOnIdle { scalesUi.value = scalesUiState(granted = true) }
+        showScales(mic = MicAccess())
+        compose.runOnIdle { microphone.value = MicAccess(granted = true) }
         compose.waitForIdle()
         compose.onNodeWithText("Can I listen?").assertDoesNotExist()
         compose.onNodeWithText("🪈 Start on G4").assertIsDisplayed()
@@ -3528,7 +3546,7 @@ class NotesScreenTest {
 
     @Test
     fun scales_the_staff_is_not_on_screen_under_the_microphone_card() {
-        showScales(scalesUiState(granted = false))
+        showScales(mic = MicAccess())
         compose.waitForIdle()
         assertEquals(false, scaleOnScreen.last())
     }
@@ -3790,8 +3808,8 @@ class NotesScreenTest {
     )
 
     /**
-     * Each of the seventeen keys by its name goes through `scale_keys` (the label) and `scale_keys_titled` (the spoken title) in
-     * [locale]: the arrays are in the order of [ScaleKey], so a swapped or a short one fails here, not in front of a child.
+     * Each of the seventeen keys by its name, its label (`scaleKeyLabel`) and its spoken title (`scaleKeyInTitle`, in `scaleTitle`)
+     * in [locale]: both are worked out from the key's tonic, so a wrong name fails here, not in front of a child.
      */
     private fun assertEveryKeyIsNamed(locale: Locale) {
         assertEquals("a row for every key, in the keys' order", ScaleKey.entries, keyWords.map { it.key })

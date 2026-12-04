@@ -5,8 +5,6 @@ package hr.bertlab.fluteassistant.ui.common
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,21 +67,14 @@ fun AdviceLine(
         }
         // The line height follows the size autoSize picks (the style's 28 over 22 at the normal size, so that
         // size looks as before); in sp it stayed 28 sp, 42 dp at 1.5x, and no advice fitted the 28 dp box
-        // at a large text size. The floor is in dp for the same reason as the wrapped block's.
-        val floor = WordFloor.asTextSize() // the one line was 14 sp once, which is 21 dp at 1.5x
-        Text(
-            text = text,
-            style = style.copy(lineHeight = OneLineHeight),
+        // at a large text size. The floor is in dp for the same reason as the wrapped block's (the one line was
+        // 14 sp once, which is 21 dp at 1.5x). A line that shrank is shorter than its 28 dp: in the middle of it,
+        // as the full-size line is.
+        LineText(
+            text,
+            LineLook(22.sp, WordFloor.asTextSize(), maxLines = 1, height = 28.dp, style = style.copy(lineHeight = OneLineHeight), centred = true),
+            hidden,
             color = FluteTheme.colors.mutedText,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = floor, maxFontSize = 22.sp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(28.dp)
-                // A line that shrank is shorter than its 28 dp: in the middle of it, as the full-size line is.
-                .wrapContentHeight()
-                .then(hidden),
         )
     }
 }

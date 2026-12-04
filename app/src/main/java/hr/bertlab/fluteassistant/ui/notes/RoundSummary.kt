@@ -95,19 +95,7 @@ internal fun RoundSummary(state: SummaryOf, onPlayAgain: () -> Unit, modifier: M
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            if (state.perfect) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.testTag("trophy_sparkles"),
-                ) {
-                    Emoji(SPARKLES_EMOJI, size = TrophySparkles)
-                    Trophy(state, fontSize = fit.trophySize)
-                    Emoji(SPARKLES_EMOJI, size = TrophySparkles)
-                }
-            } else {
-                Trophy(state, fontSize = fit.trophySize)
-            }
+            SummaryTrophy(state.score, state.of, fontSize = fit.trophySize)
             if (rows.isNotEmpty()) SummaryKeyRows(state, rows, key)
             BigActionButton(
                 icon = AppIcons.Again,
@@ -176,14 +164,31 @@ private fun summaryKeysHeight(rows: Int, keyHeight: Dp): Dp =
     if (rows == 0) 0.dp else NoteKeyOverhang + (keyHeight + NoteKeyDepth) * rows + KeyRowGap * (rows - 1)
 
 /**
+ * The trophy of an upright summary, the notes games' and the scales game's: [Trophy], with a sparkle either side after a
+ * round with every note right first time (the row tagged `trophy_sparkles`).
+ */
+@Composable
+internal fun SummaryTrophy(score: Int, of: Int, fontSize: Int) {
+    if (score != of) {
+        Trophy(score, of, fontSize)
+        return
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.testTag("trophy_sparkles"),
+    ) {
+        Emoji(SPARKLES_EMOJI, size = TrophySparkles)
+        Trophy(score, of, fontSize)
+        Emoji(SPARKLES_EMOJI, size = TrophySparkles)
+    }
+}
+
+/**
  * The hopping trophy, higher after a perfect round. It stands in a box of its own because an [Emoji]
  * carries no semantics: the box is what a test finds and what tells a screen reader the score, "Right
  * first time: 8 of 10", which no other part of the summary says since the card's stars went.
  */
-@Composable
-internal fun Trophy(state: SummaryOf, fontSize: Int, modifier: Modifier = Modifier) = Trophy(state.score, state.of, fontSize, modifier)
-
-/** The trophy of a round of [of] notes with [score] right first time: the scales game has no [SummaryOf] to give it. A perfect round hops higher. */
 @Composable
 internal fun Trophy(score: Int, of: Int, fontSize: Int, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.summary_stars, score, of)
@@ -320,7 +325,7 @@ private const val TROPHY_LARGEST = 90
 private const val TROPHY_FLOOR = 36
 
 /** The sparkles either side of the trophy after a perfect round. */
-internal val TrophySparkles = 28.dp
+private val TrophySparkles = 28.dp
 
 /** The room under Again, over [BigActionHeight] (`ui/common/Chunky.kt`), its height. */
 internal val AgainPadding = 8.dp

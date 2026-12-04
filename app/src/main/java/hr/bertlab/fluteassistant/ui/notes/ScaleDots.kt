@@ -46,7 +46,7 @@ private var SemanticsPropertyReceiver.scaleDotsDrawn by ScaleDotsDrawnKey
  */
 @Composable
 internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier) {
-    val looks = remember(round.notes, round.played, round.roundOver) { ScaleStaffGeometry.dots(round) }
+    val looks = remember(round.notes, round.played) { ScaleStaffGeometry.dots(round) }
     val total = looks.size
     val description = pluralStringResource(R.plurals.round_progress, total, round.played.size, total)
     val colors = FluteTheme.colors
@@ -68,6 +68,8 @@ internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier) {
             drawCircle(fill, radius, centre)
             drawCircle(colors.outline, radius - edge / 2, centre, style = Stroke(edge))
         }
+        // The ring of a note to come: one stroke for the picture, not one for each of up to twenty-eight dots.
+        val dashed = Stroke(edge, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * d, 2f * d)))
         looks.forEachIndexed { index, look ->
             val centre = Offset(
                 (index * (DOT_SIZE + DOT_GAP) + DOT_SIZE / 2) * d,
@@ -77,10 +79,7 @@ internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier) {
                 DotLook.PLAYED -> filled(centre, letters[index])
                 DotLook.FAINT -> faint(fadePaint, centre, radius) { filled(centre, letters[index]) }
                 DotLook.NEXT -> filled(centre, Sun)
-                DotLook.TO_COME -> drawCircle(
-                    colors.border, radius - edge / 2, centre,
-                    style = Stroke(edge, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * d, 2f * d))),
-                )
+                DotLook.TO_COME -> drawCircle(colors.border, radius - edge / 2, centre, style = dashed)
             }
         }
     }

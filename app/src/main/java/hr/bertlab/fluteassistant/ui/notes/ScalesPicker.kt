@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,14 +24,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -58,7 +54,6 @@ import hr.bertlab.fluteassistant.ui.common.BigActionButton
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.asTextSize
-import hr.bertlab.fluteassistant.ui.common.dashedBorder
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
@@ -103,14 +98,16 @@ internal fun ScalesPicker(
                 ),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            ScaleStickerRows(keys, choice, progress, actions)
+            // The five rows' labels are one size, measured once for the stickers' rows and the chips'.
+            val labelSize = rowLabelSize()
+            ScaleStickerRows(keys, choice, progress, actions, labelSize)
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(ScalesPickerGeometry.RULE_HEIGHT)
                     .background(FluteTheme.colors.border),
             )
-            ScaleChipRows(choice, actions)
+            ScaleChipRows(choice, actions, labelSize)
             BigActionButton(
                 icon = AppIcons.Done,
                 text = stringResource(R.string.choose_notes_done),
@@ -122,20 +119,24 @@ internal fun ScalesPicker(
     }
 }
 
-/** The majors' and the minors' stickers ([StickerRow]), one under the other [ScalesPickerGeometry.GROUP_GAP] apart: the picker's, upright and on its side. */
+/**
+ * The majors' and the minors' stickers ([StickerRow]), one under the other [ScalesPickerGeometry.GROUP_GAP] apart: the picker's,
+ * upright and on its side. [labelSize] is the picker's one size for its rows' labels ([rowLabelSize]).
+ */
 @Composable
-internal fun ScaleStickerRows(keys: ScalesPickerGeometry.Keys, choice: ScaleChoice, progress: ScaleProgress, actions: NotesActions) {
-    val labelSize = rowLabelSize()
+internal fun ScaleStickerRows(keys: ScalesPickerGeometry.Keys, choice: ScaleChoice, progress: ScaleProgress, actions: NotesActions, labelSize: TextUnit) {
     Column(verticalArrangement = Arrangement.spacedBy(ScalesPickerGeometry.GROUP_GAP)) {
         StickerRow(R.string.scale_row_major, ScaleKey.MAJORS, keys, choice, progress, actions, labelSize)
         StickerRow(R.string.scale_row_minor, ScaleKey.MINORS, keys, choice, progress, actions, labelSize)
     }
 }
 
-/** The three rows of chips, Play, Minor as and How far ([ChipRow]), [ScalesPickerGeometry.CHIP_ROW_GAP] apart: the picker's, upright and on its side. */
+/**
+ * The three rows of chips, Play, Minor as and How far ([ChipRow]), [ScalesPickerGeometry.CHIP_ROW_GAP] apart: the picker's, upright
+ * and on its side, their labels at the picker's one [labelSize].
+ */
 @Composable
-internal fun ScaleChipRows(choice: ScaleChoice, actions: NotesActions) {
-    val labelSize = rowLabelSize()
+internal fun ScaleChipRows(choice: ScaleChoice, actions: NotesActions, labelSize: TextUnit) {
     Column(verticalArrangement = Arrangement.spacedBy(ScalesPickerGeometry.CHIP_ROW_GAP)) {
         ChipRow(
             R.string.scale_row_play,
@@ -174,7 +175,7 @@ internal fun RowLabel(@StringRes text: Int, size: TextUnit, modifier: Modifier =
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .width(ScalesPickerGeometry.LABEL_WIDTH)
-            .height(ScalesPickerGeometry.CHIP_HEIGHT + ScalesPickerGeometry.CHIP_DEPTH),
+            .height(ScalesPickerGeometry.CHIP_ROW),
     ) {
         Text(
             text = stringResource(text),
@@ -194,10 +195,11 @@ private fun rowLabelStyle(): TextStyle = MaterialTheme.typography.labelMedium.co
  * for a child who reads large text, and the five shrink together, in steps of [RowLabelStep], to the largest size at which each stands
  * whole in its column ([ScalesPickerGeometry.LABEL_WIDTH] wide, a chip row tall, two lines at most, broken only between its words),
  * never under [RowLabelFloor] in dp. One size, so the column reads even ("Dur" and "Mol" once grew to twice the size of "Mol kao"):
- * the longest, "Koliko daleko", holds the Croatian labels near 13 dp at twice the text, and English's short words grow.
+ * the longest, "Koliko daleko", holds the Croatian labels near 13 dp at twice the text, and English's short words grow. A picker
+ * asks once and hands the size to its rows, so the search over the sizes runs once.
  */
 @Composable
-private fun rowLabelSize(): TextUnit {
+internal fun rowLabelSize(): TextUnit {
     val words = ROW_LABELS.map { stringResource(it) }
     val style = rowLabelStyle()
     val measurer = rememberTextMeasurer()
@@ -205,7 +207,7 @@ private fun rowLabelSize(): TextUnit {
     return remember(words, style, density) {
         with(density) {
             val width = ScalesPickerGeometry.LABEL_WIDTH.roundToPx()
-            val tall = (ScalesPickerGeometry.CHIP_HEIGHT + ScalesPickerGeometry.CHIP_DEPTH).toPx()
+            val tall = ScalesPickerGeometry.CHIP_ROW.toPx()
             fun fits(px: Float): Boolean {
                 val sized = style.copy(fontSize = px.toSp())
                 return words.all { label ->
@@ -313,19 +315,15 @@ private fun StickerLines(keys: List<ScaleKey>, grid: ScalesPickerGeometry.Keys, 
 /** A key that is not chosen: dashed and plain, its label muted, as the notes picker's keys that are off are; a tap chooses it. */
 @Composable
 private fun OffSticker(key: ScaleKey, width: Dp, height: Dp, onClick: () -> Unit) {
-    val colors = FluteTheme.colors
-    val shape = keyShape(height)
     val title = scaleTitle(key)
-    val label = stringArrayResource(R.array.scale_keys)[key.ordinal]
+    val label = scaleKeyLabel(LocalResources.current, key)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(width = width, height = height)
-            .dashedBorder(OutlineWidth / 2, colors.border, shape)
-            .clip(shape)
-            .toggleable(value = false, role = Role.Checkbox) { onClick() },
+            .offKey(keyShape(height), onClick = onClick),
     ) {
-        StickerLabel(label, colors.mutedText, (height * LABEL_SHARE).asTextSize(), Modifier.semantics { contentDescription = title })
+        StickerLabel(label, FluteTheme.colors.mutedText, (height * LABEL_SHARE).asTextSize(), Modifier.semantics { contentDescription = title })
     }
 }
 
@@ -341,10 +339,10 @@ internal fun ChipRow(@StringRes label: Int, chips: List<Chip>, labelSize: TextUn
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ScalesPickerGeometry.LABEL_GAP),
-        modifier = Modifier.height(ScalesPickerGeometry.CHIP_HEIGHT + ScalesPickerGeometry.CHIP_DEPTH),
+        modifier = Modifier.height(ScalesPickerGeometry.CHIP_ROW),
     ) {
         RowLabel(label, labelSize)
-        HitAreas(DpSize(MIN_TOUCH, ScalesPickerGeometry.CHIP_HEIGHT + ScalesPickerGeometry.CHIP_DEPTH + ScalesPickerGeometry.CHIP_ROW_GAP)) {
+        HitAreas(DpSize(MIN_TOUCH, ScalesPickerGeometry.CHIP_ROW + ScalesPickerGeometry.CHIP_ROW_GAP)) {
             ChipGroup(chips, Modifier.weight(1f))
         }
     }
@@ -362,7 +360,7 @@ internal fun ChipGroup(chips: List<Chip>, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier) {
-        val style = ChipStyle()
+        val style = chipStyle()
         val base = with(density) { ChipFont.toPx() }
         val natural = chips.map { chip ->
             ceil(measurer.measure(chip.text, style.copy(fontSize = ChipFont), maxLines = 1, softWrap = false).multiParagraph.maxIntrinsicWidth)
@@ -409,7 +407,7 @@ private fun ChipFace(chip: Chip, size: TextUnit, style: TextStyle, modifier: Mod
         )
     }
     val face = Modifier.fillMaxWidth().height(ScalesPickerGeometry.CHIP_HEIGHT)
-    Box(modifier.height(ScalesPickerGeometry.CHIP_HEIGHT + ScalesPickerGeometry.CHIP_DEPTH)) {
+    Box(modifier.height(ScalesPickerGeometry.CHIP_ROW)) {
         if (chip.on) {
             // One of a group is `selected` (a radio button), one to tick is `checked` (a checkbox): the button's role follows.
             ChunkyButton(
@@ -422,25 +420,13 @@ private fun ChipFace(chip: Chip, size: TextUnit, style: TextStyle, modifier: Mod
                 modifier = face,
             ) { word() }
         } else {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = face
-                    .dashedBorder(OutlineWidth / 2, colors.border, shape)
-                    .clip(shape)
-                    .then(
-                        if (chip.radio) {
-                            Modifier.selectable(selected = false, role = Role.RadioButton, onClick = chip.onClick)
-                        } else {
-                            Modifier.toggleable(value = false, role = Role.Checkbox) { chip.onClick() }
-                        },
-                    ),
-            ) { word() }
+            Box(contentAlignment = Alignment.Center, modifier = face.offKey(shape, chip.radio, chip.onClick)) { word() }
         }
     }
 }
 
 @Composable
-private fun ChipStyle(): TextStyle =
+private fun chipStyle(): TextStyle =
     MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = CHIP_LINE.em)
 
 /** A chip's line is this many times its font. */
@@ -459,7 +445,7 @@ private val ChipGap = 4.dp
 internal data class BeadKeys(val keys: List<ScaleKey>, val more: Boolean)
 
 internal fun beadKeys(choice: ScaleChoice): BeadKeys {
-    val chosen = ScaleKey.entries.filter { it in choice.keys }
+    val chosen = choice.keysInOrder
     return BeadKeys(chosen.take(MAX_KEY_BEADS), more = chosen.size > MAX_KEY_BEADS)
 }
 
@@ -468,8 +454,9 @@ internal const val MAX_KEY_BEADS = 5
 
 /**
  * The beads of the Pick button for [choice]: [beads], one for each of [BeadKeys.keys] (a bead is its key's letter's colour, solid once the
- * key is learned ([progress]) and its pale tint before, with the key's label on it from `scale_keys` ([beadLabels]: a major's capital, a
- * minor's small, its sign too, so a colour-blind child reads the key where the colours look alike; [BeadRow] fits it), and [more], whether
+ * key is learned ([progress]) and its pale tint before, with the key's whole label on it ([scaleKeyLabel]: a major's capital, a minor's
+ * small, its sign too, B♭, f♯; Es, fis, so a colour-blind child reads the key where the colours look alike, since the final review of
+ * 2026-12-03: a first letter alone made E and E♭, A and A♭, f and f♯ one bead, and B♭ read "B"; [BeadRow] fits it), and [more], whether
  * one plain "…" bead follows. [count]
  * is how many there are all told, which sizes them. The upright button ([ScalePickButton]) and the sideways one (`SidewaysScalePick`) both draw them.
  */
@@ -480,15 +467,9 @@ internal class ScaleBeads(val beads: List<Bead>, val more: Boolean) {
 @Composable
 internal fun scaleBeads(choice: ScaleChoice, progress: ScaleProgress): ScaleBeads {
     val (keys, more) = beadKeys(choice)
-    val labels = beadLabels(keys, stringArrayResource(R.array.scale_keys).toList())
-    return ScaleBeads(keys.mapIndexed { i, key -> Bead(noteColor(key.tonic), labels[i], progress.isLearned(key)) }, more)
+    val resources = LocalResources.current
+    return ScaleBeads(keys.map { key -> Bead(noteColor(key.tonic), scaleKeyLabel(resources, key), progress.isLearned(key)) }, more)
 }
-
-/**
- * What the beads of [keys] say, from the language's `scale_keys` [labels]: each key's whole label, its sign too (B♭, f♯; Es, fis),
- * since the final review of 2026-12-03 (a first letter alone made E and E♭, A and A♭, f and f♯ one bead, and B♭ read "B").
- */
-internal fun beadLabels(keys: List<ScaleKey>, labels: List<String>): List<String> = keys.map { labels[it.ordinal] }
 
 /**
  * The scales game's Pick: "🎒 Pick" over a bead for each chosen key, in the picker's order, up to [MAX_KEY_BEADS] (more than that

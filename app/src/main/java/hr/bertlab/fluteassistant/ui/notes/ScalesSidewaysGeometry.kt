@@ -5,6 +5,8 @@ package hr.bertlab.fluteassistant.ui.notes
 
 import androidx.compose.ui.unit.Dp
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.ui.common.FingeringGeometry
+import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import kotlin.math.floor
 
 /**
@@ -27,13 +29,10 @@ internal object ScalesSidewaysGeometry {
     const val STAFF_WANT = 340f
 
     /** The words' least: the chart's 205 dp, the tuner's least, which Hold keeps beside its balloon, so a fingering after a second miss is as big as there. */
-    const val TEXT_LEAST = 205f
+    const val TEXT_LEAST = SidewaysGeometry.FINGERING_MIN
 
-    /** The words' most, the tuner's sideways chart (and Hold's). */
-    const val TEXT_MOST = 340f
-
-    /** From this width on the line is the wide one (two lines at 40 sp); under it the narrow one (three at 28), as Hold's. */
-    const val WIDE_ROOM = 300f
+    /** The words' most, the chart's own full width: the tuner's sideways chart (and Hold's). */
+    const val TEXT_MOST = FingeringGeometry.WIDTH
 
     /** The dots' strip across the card's foot: the dots' own 32 and 4 under them. */
     const val FOOT = ScaleStaffGeometry.DOTS_HEIGHT + 4f
@@ -75,9 +74,8 @@ internal object ScalesSidewaysGeometry {
      */
     private val FIXED_HEIGHT: Float =
         ScalesPickerGeometry.TOP_PAD.value + TITLE_HEIGHT + 2 * ScalesPickerGeometry.GROUP_GAP.value +
-            2 * ScalesPickerGeometry.SECTION_GAP.value + ScalesPickerGeometry.RULE_HEIGHT.value +
-            3 * (ScalesPickerGeometry.CHIP_HEIGHT.value + ScalesPickerGeometry.CHIP_DEPTH.value) +
-            2 * ScalesPickerGeometry.CHIP_ROW_GAP.value + ScalesPickerGeometry.BOTTOM_PAD.value + 2 * NoteKeyDepth.value
+            2 * ScalesPickerGeometry.SECTION_GAP.value + ScalesPickerGeometry.RULE_AND_CHIPS.value +
+            ScalesPickerGeometry.BOTTOM_PAD.value + 2 * NoteKeyDepth.value
 
     /**
      * The stickers' grid in a card [width] x [height] inside: the nine majors in one line and the eight minors in one under it,
@@ -86,8 +84,8 @@ internal object ScalesSidewaysGeometry {
      */
     fun pickerKeys(width: Float, height: Float): ScalesPickerGeometry.Keys {
         val columns = ScaleKey.MAJORS.size
-        val across = width - 2 * ScalesPickerGeometry.SIDE_PAD.value - ScalesPickerGeometry.LABEL_WIDTH.value - ScalesPickerGeometry.LABEL_GAP.value
-        val keyWidth = floor((across - ScalesPickerGeometry.KEY_GAP.value * (columns - 1)) / columns)
+        // The upright picker's own sums, in whole dp here: a line of nine rounds each child to whole pixels ([ROW_SLACK]).
+        val keyWidth = floor(ScalesPickerGeometry.keyWidth(ScalesPickerGeometry.across(Dp(width)), columns).value)
             .coerceIn(1f, ScalesPickerGeometry.MAX_KEY_WIDTH.value)
         val keyHeight = floor((height - FIXED_HEIGHT) / 2)
             .coerceIn(ScalesPickerGeometry.MIN_KEY_HEIGHT.value, ScalesPickerGeometry.MAX_KEY_HEIGHT.value)
@@ -104,8 +102,6 @@ internal object ScalesSidewaysGeometry {
      */
     const val ROW_SLACK = 12f
 
-    /** The width of the picker's column: a sticker line (the label, its gap and [columns] stickers with the air between) and [ROW_SLACK]. */
-    fun pickerRowWidth(keys: ScalesPickerGeometry.Keys): Float =
-        ScalesPickerGeometry.LABEL_WIDTH.value + ScalesPickerGeometry.LABEL_GAP.value +
-            keys.columns * keys.width.value + (keys.columns - 1) * ScalesPickerGeometry.KEY_GAP.value + ROW_SLACK
+    /** The width of the picker's column: a sticker line ([ScalesPickerGeometry.rowWidth]) and [ROW_SLACK]. */
+    fun pickerRowWidth(keys: ScalesPickerGeometry.Keys): Float = ScalesPickerGeometry.rowWidth(keys).value + ROW_SLACK
 }

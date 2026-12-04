@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.assert
@@ -25,11 +24,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.listen.Hearing
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
@@ -39,14 +37,20 @@ import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
+import hr.bertlab.fluteassistant.ui.common.assertInside
+import hr.bertlab.fluteassistant.ui.common.assertNear
+import hr.bertlab.fluteassistant.ui.common.assertNearBySize
+import hr.bertlab.fluteassistant.ui.common.assertWholeWords
+import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.height
+import hr.bertlab.fluteassistant.ui.common.layoutOf
+import hr.bertlab.fluteassistant.ui.common.width
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
-import kotlin.math.abs
 
 /**
  * The tuner and the microphone card on a phone on its side: the pitch window grown to the card's
@@ -131,46 +135,6 @@ class TunerSidewaysTest {
     private fun word(text: String) = compose.onNodeWithText(text)
     private fun lower() = compose.onNodeWithContentDescription("Lower note")
     private fun higher() = compose.onNodeWithContentDescription("Higher note")
-
-    private fun bounds(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot()
-
-    private fun width(node: SemanticsNodeInteraction) = bounds(node).let { it.right - it.left }
-
-    private fun height(node: SemanticsNodeInteraction) = bounds(node).let { it.bottom - it.top }
-
-    /** The forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
-    private fun assertNear(what: String, expected: Dp, actual: Dp, tolerance: Float = TOLERANCE) =
-        assertTrue("$what: expected about $expected, got $actual", abs((expected - actual).value) <= tolerance)
-
-    /** A size that follows the width grows or shrinks with the forced density's rounding, so its tolerance is a share of the size. */
-    private fun assertNearBySize(what: String, expected: Dp, actual: Dp) =
-        assertNear(what, expected, actual, tolerance = TOLERANCE + expected.value * RELATIVE_TOLERANCE)
-
-    /** [node] and the [shadow] under it are within the window, which is the phone less the rail. */
-    private fun assertInside(phone: Phone, what: String, node: SemanticsNodeInteraction, shadow: Dp = 0.dp) {
-        val b = bounds(node)
-        val right = phone.contentWidth.dp + SLACK
-        val bottom = phone.height.dp + SLACK
-        assertTrue("$phone: $what starts at ${b.left} x ${b.top}", b.left >= -SLACK && b.top >= -SLACK)
-        assertTrue("$phone: $what ends at ${b.right} x ${b.bottom + shadow}, the room is $right x $bottom", b.right <= right && b.bottom + shadow <= bottom)
-    }
-
-    private fun layoutOf(text: String): TextLayoutResult {
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(text, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        return layouts.single()
-    }
-
-    /** Whole, and broken only between words: a word too wide for the line would be split inside it. */
-    private fun assertWholeWords(phone: Phone, text: String) {
-        val layout = layoutOf(text)
-        assertFalse("$phone: \"$text\" is cut short", layout.hasVisualOverflow)
-        (0 until layout.lineCount - 1).forEach { line ->
-            val end = layout.getLineEnd(line)
-            assertTrue("$phone: \"$text\" is split inside a word at $end", text[end - 1].isWhitespace())
-        }
-    }
 
     /** What the words may use: the card ends where the column begins, less the margin between them. */
     private fun assertBesideTheColumn(phone: Phone, what: String, node: SemanticsNodeInteraction) {
@@ -303,7 +267,7 @@ class TunerSidewaysTest {
             val box = bounds(word(message))
             assertInside(each, "the message", word(message))
             assertTrue("$each at $scale x: the message ends at ${box.bottom}, the fingering starts at ${before.top}", box.bottom <= before.top + SLACK)
-            val layout = layoutOf(message)
+            val layout = compose.layoutOf(message)
             assertTrue("$each at $scale x: the message is cut short", !layout.hasVisualOverflow)
             assertEquals("$each at $scale x: the message lost its end", message.length, layout.getLineEnd(layout.lineCount - 1))
         }
@@ -517,7 +481,7 @@ class TunerSidewaysTest {
                 compose.waitForIdle()
                 val line = if (locale.language == "hr") case.croatian else case.english
                 val node = word(line).assertIsDisplayed()
-                assertWholeWords(each, line)
+                compose.assertWholeWords(each, line)
                 assertInside(each, "\"$line\"", node)
                 assertBesideTheColumn(each, "\"$line\"", node)
                 assertTrue("$each: \"$line\" runs over the window", bounds(node).left >= bounds(window()).left)
@@ -552,7 +516,7 @@ class TunerSidewaysTest {
             on(each)
             listOf("Koji?", "Ugodi").forEach { name ->
                 assertInside(each, name, word(name).assertIsDisplayed(), shadow = 5.dp)
-                assertWholeWords(each, name)
+                compose.assertWholeWords(each, name)
             }
         }
     }
@@ -579,7 +543,7 @@ class TunerSidewaysTest {
 
     @Test
     fun the_microphone_card_fits() {
-        show(TunerUiState(permissionGranted = false, micBlocked = true))
+        show(TunerUiState(mic = MicAccess(blocked = true)))
         PHONES.forEach { each ->
             on(each)
             listOf("Can I listen?", "Yes", "Settings").forEach { text ->
@@ -648,7 +612,7 @@ class TunerSidewaysTest {
             on(each)
             listOf("Can I listen?", "I only listen. Nothing is saved.").forEach { line ->
                 val node = word(line).assertIsDisplayed()
-                assertWholeWords(each, line)
+                compose.assertWholeWords(each, line)
                 assertInside(each, "\"$line\"", node)
                 assertBesideTheColumn(each, "\"$line\"", node)
             }
@@ -666,13 +630,13 @@ class TunerSidewaysTest {
             on(each)
             listOf("Smijem li slušati?", "Samo slušam. Ništa se ne sprema.").forEach { line ->
                 val node = word(line).assertIsDisplayed()
-                assertWholeWords(each, line)
+                compose.assertWholeWords(each, line)
                 assertInside(each, "\"$line\"", node)
                 assertBesideTheColumn(each, "\"$line\"", node)
             }
             listOf("Da", "Postavke", "Ne sad").forEach { name ->
                 assertInside(each, name, word(name).assertIsDisplayed(), shadow = 8.dp)
-                assertWholeWords(each, name)
+                compose.assertWholeWords(each, name)
             }
         }
     }
@@ -684,20 +648,18 @@ class TunerSidewaysTest {
             on(each)
             listOf("Can I listen?", "I only listen. Nothing is saved.").forEach { line ->
                 val node = word(line).assertIsDisplayed()
-                assertWholeWords(each, line)
+                compose.assertWholeWords(each, line)
                 assertInside(each, "\"$line\"", node)
                 assertBesideTheColumn(each, "\"$line\"", node)
             }
             listOf("Yes", "Settings", "Not now").forEach { name ->
                 assertInside(each, name, word(name).assertIsDisplayed(), shadow = 8.dp)
-                assertWholeWords(each, name)
+                compose.assertWholeWords(each, name)
             }
         }
     }
 
     private companion object {
-        const val TOLERANCE = 2f
-        const val RELATIVE_TOLERANCE = 0.02f
 
         /**
          * The three phones the layout was drawn for, and two a camera hole makes of the 800 wide one: 780 is

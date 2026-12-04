@@ -17,6 +17,8 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.playback.summary
+import hr.bertlab.fluteassistant.ui.notes.scaleKeyInTitle
+import hr.bertlab.fluteassistant.ui.notes.scaleKeyLabel
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -176,35 +178,23 @@ class LabelsTest {
         assertEquals(listOf("natural", "harmonic", "melodic", "one octave", "a twelfth", "two octaves"), en.words(*chips))
         assertEquals(listOf("prirodna", "harmonijska", "melodijska", "jedna oktava", "duodecima", "dvije oktave"), hr.words(*chips))
 
-        // The seventeen keys, in ScaleKey's order: a sticker's label (a minor in small letters) and the key in a title.
+        // The seventeen keys, in ScaleKey's order: a sticker's and a bead's label (a minor in small letters) and the key in a
+        // title, each worked out from its tonic's note name as the app spells a note (B♭, never A♯; Croatian Es, As, h).
         assertEquals(17, ScaleKey.entries.size)
-        val labels = R.array.scale_keys
-        val titled = R.array.scale_keys_titled
-        assertEquals(
-            listOf("C", "G", "D", "A", "E", "F", "B♭", "E♭", "A♭", "a", "e", "b", "f♯", "d", "g", "c", "f"),
-            en.getStringArray(labels).toList(),
-        )
-        assertEquals(
-            listOf("C", "G", "D", "A", "E", "F", "B♭", "E♭", "A♭", "A", "E", "B", "F♯", "D", "G", "C", "F"),
-            en.getStringArray(titled).toList(),
-        )
+        val label = { res: Resources -> ScaleKey.entries.map { scaleKeyLabel(res, it) } }
+        val titled = { res: Resources -> ScaleKey.entries.map { scaleKeyInTitle(res, it) } }
+        assertEquals(listOf("C", "G", "D", "A", "E", "F", "B♭", "E♭", "A♭", "a", "e", "b", "f♯", "d", "g", "c", "f"), label(en))
+        assertEquals(listOf("C", "G", "D", "A", "E", "F", "B♭", "E♭", "A♭", "A", "E", "B", "F♯", "D", "G", "C", "F"), titled(en))
         val croatianKeys = listOf("C", "G", "D", "A", "E", "F", "B", "Es", "As", "a", "e", "h", "fis", "d", "g", "c", "f")
-        assertEquals(croatianKeys, hr.getStringArray(labels).toList())
-        assertEquals("Croatian names a key the same way on a sticker and in a title", croatianKeys, hr.getStringArray(titled).toList())
-        // Each entry is its own key's tonic, as the app spells a note (B♭, never A♯; Croatian Es, As, h): the order is ScaleKey's.
-        for (locale in listOf(Locale.ENGLISH, Locale("hr"))) {
-            val res = resources(locale)
-            ScaleKey.entries.forEachIndexed { i, key ->
-                val name = noteName(res, key.tonic)
-                val label = if (key.minor) name.lowercase(locale) else name
-                val title = if (key.minor && locale.language == "hr") name.lowercase(locale) else name
-                assertEquals("$locale ${key.name}'s sticker", label, res.getStringArray(labels)[i])
-                assertEquals("$locale ${key.name}'s title", title, res.getStringArray(titled)[i])
-            }
-        }
+        assertEquals(croatianKeys, label(hr))
+        assertEquals("Croatian names a key the same way on a sticker and in a title", croatianKeys, titled(hr))
+        // A bead says its key's whole label (the final review of 2026-12-03): with its first letter alone E and E♭, A and A♭
+        // majors and f and f♯ minors were one bead, one colour and one letter, which a colour-blind child could not tell
+        // apart, and B♭ read "B". So no two keys share a label, in either language.
+        for (res in listOf(en, hr)) assertEquals("every key its own label", ScaleKey.entries.size, label(res).toSet().size)
 
         // The hero row's name of the scale, put together as `scaleTitle` does.
-        val key = { res: Resources, k: ScaleKey -> res.getStringArray(titled)[k.ordinal] }
+        val key = { res: Resources, k: ScaleKey -> scaleKeyInTitle(res, k) }
         assertEquals("D major", en.getString(R.string.scale_title_major, key(en, ScaleKey.D_MAJOR)))
         assertEquals("D-dur", hr.getString(R.string.scale_title_major, key(hr, ScaleKey.D_MAJOR)))
         assertEquals("B♭ major", en.getString(R.string.scale_title_major, key(en, ScaleKey.B_FLAT_MAJOR)))
@@ -237,10 +227,6 @@ class LabelsTest {
             assertTrue("${field.name} is empty in English", en.getString(id).isNotBlank())
             assertTrue("${field.name} is empty in Croatian", hr.getString(id).isNotBlank())
             assertFalse("${field.name} has no Croatian of its own: ${hr.getString(id)}", en.getString(id) == hr.getString(id))
-        }
-        for (array in listOf(R.array.scale_keys, R.array.scale_keys_titled)) {
-            assertEquals(17, en.getStringArray(array).size)
-            assertEquals(17, hr.getStringArray(array).size)
         }
     }
 
@@ -293,6 +279,9 @@ class LabelsTest {
         assertEquals("B", noteName(hr, 10))
         assertEquals("H", noteName(hr, 11))
         assertEquals(noteName(en, 1), noteName(en, 13))
+        // All twelve, in the app's one spelling (C♯ E♭ F♯ G♯ B♭): each is its letter's natural, sharp or flat name.
+        assertEquals(listOf("C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"), (0..11).map { noteName(en, it) })
+        assertEquals(listOf("C", "Cis", "D", "Es", "E", "F", "Fis", "G", "Gis", "A", "B", "H"), (0..11).map { noteName(hr, it) })
     }
 
     @Test

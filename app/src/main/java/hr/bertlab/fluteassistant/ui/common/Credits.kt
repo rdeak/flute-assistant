@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -224,7 +223,7 @@ private fun CreditsButton(emoji: String, words: String, leaves: Boolean, onClick
                 style = style,
                 color = colors.text,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = style.fontSize),
+                autoSize = shrinkTo(WordFloor, style.fontSize),
                 modifier = Modifier.weight(1f).padding(start = 12.dp),
             )
             if (leaves) {

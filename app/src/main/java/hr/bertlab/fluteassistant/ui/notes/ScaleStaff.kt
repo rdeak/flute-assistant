@@ -39,14 +39,18 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.KeySignaturePlaces
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.drawLedgerLines
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbolPath
+import hr.bertlab.fluteassistant.ui.common.drawStaffLines
+import hr.bertlab.fluteassistant.ui.common.drawTextCentred
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.reduceMotion
@@ -102,9 +106,17 @@ private var SemanticsPropertyReceiver.scaleStaffMotion by ScaleStaffMotionKey
  *
  * Motion: a miss shakes the slot (6 dp each way, 300 ms, each time the round's misses grow) and a new note slides the row
  * (250 ms). With the phone's "remove animations" ([reduceMotion]) neither moves: the row jumps and the slot stands still.
- * For a screen reader it is one node named by the round's [shape], "Your scale" or "Your arpeggio" (since the final review of
- * 2026-12-03; never the notes: nothing to give away, and the dots say how far).
+ * For a screen reader it is one node named by the round's shape, "Your scale" or "Your arpeggio" (since the final review of
+ * 2026-12-03; never the notes: nothing to give away, and the dots say how far). The key signature is the turn's scale's
+ * (`ScaleNotes.keyFor`), worked out once a turn.
  */
+@Composable
+internal fun ScaleStaff(scales: ScaleUiState, modifier: Modifier = Modifier) {
+    val key = remember(scales.turn) { ScaleNotes.keyFor(scales.turn.scale) }
+    ScaleStaff(scales.round, key, modifier, scales.turn.scale.shape)
+}
+
+/** [ScaleStaff] for a [round] under a [key] said apart: what the game's own staff draws, and what a test of the staff alone hands it. */
 @Composable
 internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier = Modifier, shape: Shape = Shape.SCALE) {
     val description = stringResource(staffName(shape))
@@ -146,9 +158,7 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
 
             // The staff's five lines, between the margins, then the clef (solid ink, as the mockup drew it: no note passes over
             // it on this staff, so Hear's reason for a faint one does not hold) and the key signature.
-            for (place in StaffNotes.LINE_POSITIONS) {
-                drawLine(colors.text, Offset(px(MARGIN), yOf(place)), Offset(size.width - px(MARGIN), yOf(place)), line)
-            }
+            drawStaffLines(colors.text, px(MARGIN), size.width - px(MARGIN), line, ::yOf)
             drawMusicSymbolPath(
                 symbols, MusicSymbols.G_CLEF, px(ScaleStaffGeometry.clefX(gap)), yOf(StaffNotes.G_LINE),
                 headEm,
@@ -156,7 +166,7 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
             )
             drawn.keySigns.forEachIndexed { index, placed ->
                 drawMusicSymbol(
-                    symbols, symbolOf(placed.sign), px(ScaleStaffGeometry.keySignX(gap, index)), yOf(placed.place), headEm,
+                    symbols, MusicSymbols.of(placed.sign), px(ScaleStaffGeometry.keySignX(gap, index)), yOf(placed.place), headEm,
                     colors.text, GlyphAlign.CENTER,
                 )
             }
@@ -168,12 +178,10 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
             // A head with its ledger lines and its sign, and the name pill under its column.
             fun note(sprite: DrawnHead, name: AnnotatedString, centreX: Float) {
                 val y = yOf(sprite.pitch.place)
-                StaffNotes.ledgerLinesFor(sprite.pitch.place).forEach {
-                    drawLine(colors.text, Offset(centreX - ledgerHalf, yOf(it)), Offset(centreX + ledgerHalf, yOf(it)), line)
-                }
+                drawLedgerLines(colors.text, sprite.pitch.place, centreX, ledgerHalf, width = line, yOf = ::yOf)
                 sprite.sign?.let { sign ->
                     drawMusicSymbol(
-                        symbols, symbolOf(sign), centreX + px(ScaleStaffGeometry.signOffset(sign, gap)), y, headEm, colors.text, GlyphAlign.CENTER,
+                        symbols, MusicSymbols.of(sign), centreX + px(ScaleStaffGeometry.signOffset(sign, gap)), y, headEm, colors.text, GlyphAlign.CENTER,
                     )
                 }
                 drawMusicSymbol(
@@ -212,20 +220,16 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
                 val half = px(ScaleStaffGeometry.SLOT_HALF_WIDTH)
                 val topLeft = Offset(slotX - half, px(frame.slotTop))
                 val slot = Size(half * 2, px(frame.slotBottom - frame.slotTop))
-                drawRoundRect(Sun.copy(alpha = SLOT_FILL_ALPHA), topLeft, slot, CornerRadius(half))
-                drawRoundRect(
-                    colors.text, topLeft, slot, CornerRadius(half),
-                    style = Stroke(
+                drawSlot(
+                    topLeft, slot, Sun.copy(alpha = SLOT_FILL_ALPHA), colors.text,
+                    Stroke(
                         px(ScaleStaffGeometry.SLOT_STROKE),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(px(ScaleStaffGeometry.SLOT_DASH_ON), px(ScaleStaffGeometry.SLOT_DASH_OFF))),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(px(SLOT_DASH_ON.toFloat()), px(SLOT_DASH_OFF.toFloat()))),
                     ),
                 )
                 if (drawn.slotAsks) {
                     val question = measurer.measure(QUESTION_EMOJI, TextStyle(fontSize = px(ScaleStaffGeometry.QUESTION_SIZE).toSp()))
-                    drawText(
-                        question,
-                        topLeft = Offset(slotX - question.size.width / 2f, (topLeft.y + slot.height / 2) - question.size.height / 2f),
-                    )
+                    drawTextCentred(question, Offset(slotX, topLeft.y + slot.height / 2))
                 }
             }
             // The notes she has played: clipped at the key signature's side, so the oldest slides off and never over the clef.
@@ -296,13 +300,6 @@ private fun rememberScaleMotion(round: ScaleState, reduce: Boolean): ScaleMotion
     )
 }
 
-/** The font's symbol for [sign]. */
-private fun symbolOf(sign: Accidental): String = when (sign) {
-    Accidental.SHARP -> MusicSymbols.SHARP
-    Accidental.FLAT -> MusicSymbols.FLAT
-    Accidental.NATURAL -> MusicSymbols.NATURAL
-}
-
 /** How many text layouts the staff keeps: a row of names, the ❓ and a slide's every frame, where the default of eight re-laid them. */
 private const val TEXT_CACHE = 24
 
@@ -312,5 +309,3 @@ private fun staffName(shape: Shape): Int = when (shape) {
     Shape.ARPEGGIO, Shape.DOMINANT_SEVENTH, Shape.DIMINISHED_SEVENTH -> R.string.scale_staff_arpeggio
     Shape.SCALE, Shape.CHROMATIC -> R.string.scale_staff
 }
-
-private const val QUESTION_EMOJI = "\u2753" // red question mark, the slot's symbol

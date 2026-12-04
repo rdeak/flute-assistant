@@ -9,7 +9,7 @@ enum class Accidental { SHARP, FLAT, NATURAL }
 /**
  * One spelling for the whole app (since 2026-11-16, sharps and flats on the flute): every note is written on a letter
  * (C = 0 to B = 6), and a black note carries a sign, as beginners' flute music writes them: C♯, E♭, F♯, G♯ and B♭. A
- * sharp sits on the letter below, a flat on the letter above. The names (`note_names`), the colours (`noteColor`, the
+ * sharp sits on the letter below, a flat on the letter above. The names (`noteName`), the colours (`noteColor`, the
  * letter's) and the staff place (the letter's, [placeOf]) all follow it, and so does which black note a letter's key
  * writes under a ♯♭ key ([blackOf]: the flute's and the Fingers tab's). Pure Kotlin.
  */

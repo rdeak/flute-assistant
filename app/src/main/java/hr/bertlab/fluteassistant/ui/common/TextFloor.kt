@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalDensity
@@ -24,3 +25,13 @@ fun Dp.asTextSize(): TextUnit = with(LocalDensity.current) { toSp() }
  * the normal one. A place with less room names its own (the flute's signed key names, the notes tab's picker).
  */
 val WordFloor = 12.dp
+
+/**
+ * How a word that must stay whole is sized: it shrinks from [max] before it is cut, down to [floor] and no further, a size
+ * in dp, so the least it gets is the same at every text size the phone is set to ([asTextSize]). The one way to say so
+ * since 2026-12-04; each place built its own `TextAutoSize.StepBased` until then, which takes a floor in sp as readily,
+ * and that one doubles at the largest text.
+ */
+@Composable
+@ReadOnlyComposable
+fun shrinkTo(floor: Dp, max: TextUnit): TextAutoSize = TextAutoSize.StepBased(minFontSize = floor.asTextSize(), maxFontSize = max)

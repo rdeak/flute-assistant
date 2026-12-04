@@ -23,7 +23,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -44,6 +43,11 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
+import hr.bertlab.fluteassistant.ui.common.assertNear
+import hr.bertlab.fluteassistant.ui.common.assertNearBySize
+import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.height
+import hr.bertlab.fluteassistant.ui.common.width
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,7 +55,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
-import kotlin.math.abs
 
 /**
  * The metronome on a phone on its side: beats and ring side by side at rest, and while it plays the
@@ -97,25 +100,6 @@ class MetronomeSidewaysTest {
     private fun beats(count: Int = 4) = compose.onNodeWithContentDescription("Beats in a bar: $count")
     private fun fewer() = compose.onNodeWithContentDescription("Fewer beats")
     private fun more() = compose.onNodeWithContentDescription("More beats")
-
-    private fun bounds(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot()
-
-    private fun width(node: SemanticsNodeInteraction) = bounds(node).let { it.right - it.left }
-
-    private fun height(node: SemanticsNodeInteraction) = bounds(node).let { it.bottom - it.top }
-
-    /** The forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
-    private fun assertNear(what: String, expected: Dp, actual: Dp, tolerance: Float = TOLERANCE) =
-        assertTrue("$what: expected about $expected, got $actual", abs((expected - actual).value) <= tolerance)
-
-    /**
-     * A size that follows the width grows or shrinks with the rounding of the density (one percent
-     * was seen), so the tolerance is a share of the size, not a dp or two. For 6/8 the geometry's unit
-     * is also a little over what is drawn: it counts only the first bubble as bigger, and the
-     * row counts the fourth's medium accent too.
-     */
-    private fun assertNearBySize(what: String, expected: Dp, actual: Dp) =
-        assertNear(what, expected, actual, tolerance = TOLERANCE + expected.value * RELATIVE_TOLERANCE)
 
     /**
      * The first bubble's size, read off the beats' height: its column is the animal's room, a 6 dp gap,
@@ -274,6 +258,8 @@ class MetronomeSidewaysTest {
     @Test
     fun the_takeover_bubbles_are_144_dp_with_four_beats_and_97_with_six_on_the_emulators_phone() {
         show(MetronomeUiState(isPlaying = true))
+        // By size: for 6/8 the geometry's unit is also a little over what is drawn, as it counts only the first bubble as
+        // bigger, and the row counts the fourth's medium accent too.
         assertNearBySize("four beats", 144.dp, bubbleOf(beats(4), animalRoom = 72.dp))
         compose.runOnIdle {
             state.value = state.value.copy(config = MetronomeConfig(timeSignature = TimeSignature.SIX_EIGHT))
@@ -397,8 +383,6 @@ class MetronomeSidewaysTest {
 
     private companion object {
         const val RING = "Tempo ring, drag around it to change the speed"
-        const val TOLERANCE = 2f
-        const val RELATIVE_TOLERANCE = 0.02f
 
         /** Rounding of the forced density, in dp. */
         val SLACK = 1.dp

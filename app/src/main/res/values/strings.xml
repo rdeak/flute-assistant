@@ -163,7 +163,7 @@
     <string name="scale_try_again">👀 Try again</string>
     <string name="scale_this_one">👀 This one: %1$s</string>
     <string name="scale_done">🎉 That\'s it!</string>
-    <!-- The hero row's name of the scale: %1$s is a key of scale_keys_titled, %2$s the minor's form -->
+    <!-- The hero row's name of the scale: %1$s is the key (its tonic's note name), %2$s the minor's form -->
     <string name="scale_title_major">%1$s major</string>
     <string name="scale_title_minor">%1$s minor</string>
     <string name="scale_title_minor_form">%1$s minor, %2$s</string>
@@ -186,46 +186,9 @@
     <string name="scale_play_scale">🪜 Scale</string>
     <string name="scale_play_arpeggio">🔺 Arpeggio</string>
     <string name="choose_scales">Choose scales</string>
-    <!-- The keys of the game in the order of ScaleKey: nine majors, then eight minors. scale_keys is a sticker's label (a minor in
-         small letters), scale_keys_titled the key in a title or a spoken name (a minor capitalised in English). Never reorder. -->
-    <string-array name="scale_keys">
-        <item>C</item>
-        <item>G</item>
-        <item>D</item>
-        <item>A</item>
-        <item>E</item>
-        <item>F</item>
-        <item>B♭</item>
-        <item>E♭</item>
-        <item>A♭</item>
-        <item>a</item>
-        <item>e</item>
-        <item>b</item>
-        <item>f♯</item>
-        <item>d</item>
-        <item>g</item>
-        <item>c</item>
-        <item>f</item>
-    </string-array>
-    <string-array name="scale_keys_titled">
-        <item>C</item>
-        <item>G</item>
-        <item>D</item>
-        <item>A</item>
-        <item>E</item>
-        <item>F</item>
-        <item>B♭</item>
-        <item>E♭</item>
-        <item>A♭</item>
-        <item>A</item>
-        <item>E</item>
-        <item>B</item>
-        <item>F♯</item>
-        <item>D</item>
-        <item>G</item>
-        <item>C</item>
-        <item>F</item>
-    </string-array>
+    <!-- A key's name is its tonic's note name (note_names_natural, _sharp, _flat), small for a minor on a sticker; in a title
+         or a spoken name English keeps the capital ("F♯ minor") and Croatian writes it small ("fis-mol"). -->
+    <bool name="scale_minor_small_in_title">false</bool>
     <!-- Hold's line (2026-11-28): waiting, while she holds (never 💨, the sign for faster air), between two balloons. -->
     <string name="hold_play">🎈 Play and hold</string>
     <string name="hold_steady">🍃 Soft and steady</string>
@@ -385,23 +348,9 @@
     <!-- Octave naming for noteLabel(): false = scientific pitch notation (C4 is middle C), true = the
          Helmholtz-style names Croatian music schools use (c1 is middle C, c2 above it). -->
     <bool name="note_octaves_helmholtz">false</bool>
-    <!-- Note names for the 12 pitch classes from C, in the app's one spelling (NoteSpelling, since 2026-11-16): C♯ E♭ F♯ G♯ B♭. Localised: Croatian uses H and B. -->
-    <string-array name="note_names">
-        <item>C</item>
-        <item>C♯</item>
-        <item>D</item>
-        <item>E♭</item>
-        <item>E</item>
-        <item>F</item>
-        <item>F♯</item>
-        <item>G</item>
-        <item>G♯</item>
-        <item>A</item>
-        <item>B♭</item>
-        <item>B</item>
-    </string-array>
-    <!-- A written note's name by its letter, C to B (since 2026-12-02): a note from a file keeps its own spelling, D♯ or A♭.
-         For the app's own notes these give what note_names gives (LabelsTest). -->
+    <!-- A note's name by its letter, C to B (since 2026-12-02): a note from a file keeps its own spelling, D♯ or A♭, and a
+         sound the app names itself takes its one spelling's (NoteSpelling, since 2026-11-16: C♯ E♭ F♯ G♯ B♭) from the same
+         three lists. Localised: Croatian uses H and B. -->
     <string-array name="note_names_natural">
         <item>C</item>
         <item>D</item>

@@ -42,7 +42,12 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   picture at 0.45 (since 2026-12-01, the user's "keys B"; do not fade a whole key again); any other faded one goes through `fadedUnless` (`Modifier.alpha`
   cuts the shadow off flat). Emoji that are pictures are sized in dp, so large text does not grow
   them out of their room. The smallest a shrinking word gets is a size in dp too (`Dp.asTextSize()` and `WordFloor`,
-  `ui/common/TextFloor.kt`): a floor in sp doubles at the largest text and pushes the word out.
+  `ui/common/TextFloor.kt`): a floor in sp doubles at the largest text and pushes the word out. A word that shrinks says so with
+  `shrinkTo(floor, max)` (the same file, since 2026-12-04), whose floor is a `Dp`: do not hand `TextAutoSize.StepBased` a floor in sp in
+  a new place. No place does since the same day: the twelve that did (the title bar, the tuner window's note name, the big action
+  button's word, the microphone card's three, the flute's name pill, mark bubble and empty-staff hint, the metronome's sideways figure,
+  the notes tab's sideways picker title and summary headline) became sizes in dp at the user's word, looked at on the emulator at twice the
+  text, where the title and the flute's signed names had been cut ("Metrono", "ci") and are whole now.
 - The credits stay behind a long press on the logo (a tap was weighed and turned down on 2026-11-28), and since
   2026-11-11 hold no privacy or licence lines (the user's call; Play asks for the policy
   in the app, so a review that flags it starts here, see `DESIGN.md`). Keep them: `NOTICE` section 7(b)
@@ -78,7 +83,8 @@ root CLAUDE.md, "Kid-friendly UI constraint".
 - `ValueWheel`'s content description stays on the `LazyColumn` node: the tests scroll it by it.
 - `ModeChoice` is the tuner's alone since 2026-12-03: the notes tab's games shared it (two pills, three from 2026-11-28)
   until its grid of tiles took their place (`notes/CLAUDE.md`), and the flute's level used it from 2026-11-16 until the
-  levels went, 2026-11-17. Change it for the tuner.
+  levels went, 2026-11-17. Change it for the tuner. Its pills' emoji is a size in dp since 2026-12-04 (the user's go, looked at on the
+  emulator: at twice the text the picture doubled and the word ran into the pill's edge).
   `FingeringDiagram` (the fingering chart, its numbers in `FingeringGeometry`: since 2026-11-25 the fifteen touch keys as the
   child's teacher draws them on her sheet, a book's strip on a tube line from 2026-11-24, the whole flute from 2026-11-17) is
   shared by the tuner, the flute's listening room, the Fingers tab, the notes tab's Hold (since 2026-11-28, with the
@@ -90,6 +96,11 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   Fingers tab's are the same keys. So is `KeySignaturePlaces.of` since 2026-12-03, where a key signature's signs stand on the treble
   staff: it moved out of the flute's `StaffGeometry` so the notes tab's scales staff places its signs the same way (a tab never imports
   another tab's `ui` package), and the flute's staff is unchanged to the pixel (`StaffGeometryKeySignsTest`, `FluteScreenTest`);
+  so are a staff's five lines, a note's ledger lines and a small staff's place heights since 2026-12-04 (`StaffLines.kt`:
+  `drawStaffLines`, `drawLedgerLines`, `staffY`; the Fingers tab's staff, the notes game's, the scales game's, the game tile's and
+  the flute's ledger lines each had their own loops): a staff hands them its own heights and sizes, so every staff's numbers stay
+  its own, and the flute's tune still draws its five lines itself; text measured for a picture and drawn with its middle on a
+  point goes through `drawTextCentred` (`CanvasText.kt`, the same day);
   `noteInWords` (`Labels.kt`) is the words of a string with a written note in it, its octave figure small and raised: the flute's
   "Get ready" and the scales game's lines say a note through it. `ChunkyKey` draws and speaks; each key brings its own gesture in its modifier.
 - **Five tabs.** The bar and the rail take their words' floor, their emoji and the word's growth with the text size
@@ -137,7 +148,10 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   a second (`rememberSteady`, `LINE_SAID_AFTER_MS`: its words and its "How to tune" button together), as its advice can
   flip many times a second; the others change at once. The notes game says "Try again" again for a second miss
   (`sayAgainFor`), and the scales game for each miss (`ScaleState.missCount`: the words are the same for a miss on another note). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the scales game's `ScalesLine`, the flute's
-  `AdviceLine` and the shelf's `ShelfLine`. A new line goes through it, its hiding modifier last on its text (first,
+  `AdviceLine` and the shelf's `ShelfLine`. The line itself is written once since 2026-12-03, `TabLine` (`ui/common/TabLine.kt`,
+  with its `LineLook` and the bare `LineText`; it was the notes tab's `GameLine`, and the tuner's line was a copy of it): the
+  tuner's and the notes tab's three are calls to it, and the flute's two keep their own `AnnouncedLine` round `LineText` (the advice
+  line is one line through a turn of the phone). A new line is a `TabLine`: do not build one from `Text` again. A new line goes through it, its hiding modifier last on its text (first,
   the text's node took its outer box and a fit test failed); do not put a live region on a text of its own again.
   What TalkBack does with all this is for a phone: the ear checklist in `2026-12-02-talkback-walkthrough.md`.
 - **A tab opens another only through `MainScreen`.** The Fingers tab's flute opens its note in the tuner
@@ -147,7 +161,9 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   chosen on the bar or the rail).
 - **A test of a fit compares bounds.** `assertIsDisplayed` does not prove one: what spills past a
   window is still displayed. Compare `getUnclippedBoundsInRoot()` with the room, and ask
-  `GetTextLayoutResult` about words (`assertWhole`, `ui/common/WholeText.kt` in androidTest). What a layer
+  `GetTextLayoutResult` about words (`assertWhole`, `ui/common/WholeText.kt` in androidTest). The measuring kit the sideways
+  tests share (`bounds`, `width`, `height`, `assertNear`, `assertNearBySize`, `assertInside` a phone's window, `layoutOf`,
+  `assertWholeWords`) is `ui/common/Bounds.kt` in androidTest since 2026-12-03, when four test classes each had a copy: add to it, do not copy it. What a layer
   scales (a tab's emoji) keeps its full size in `getUnclippedBoundsInRoot()`: read `boundsInRoot` there.
 
 ## Sideways

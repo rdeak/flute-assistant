@@ -16,34 +16,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
-import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
-import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
-import hr.bertlab.fluteassistant.ui.common.SidewaysActionButton
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
+import hr.bertlab.fluteassistant.ui.common.SidewaysWords
 import hr.bertlab.fluteassistant.ui.common.Stage
-import hr.bertlab.fluteassistant.ui.common.asTextSize
-import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /*
@@ -73,20 +62,11 @@ internal fun ScalesSideways(scales: ScaleUiState, back: @Composable () -> Unit, 
     ) { page ->
         Stage(modifier = page.testTag("scales_card"), padding = 0.dp) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(OutlineWidth)) {
-                val key = remember(scales.turn) { ScaleNotes.keyFor(scales.turn.scale) }
                 val inner = maxWidth.value
                 val stacked = ScalesSidewaysGeometry.stacked(inner)
                 Column(Modifier.fillMaxSize()) {
                     if (stacked) {
-                        ScaleStaff(
-                            round = scales.round,
-                            key = key,
-                            shape = scales.turn.scale.shape,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .testTag("scales_staff"),
-                        )
+                        ScaleStaff(scales, Modifier.fillMaxWidth().weight(1f).testTag("scales_staff"))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(ScalesSidewaysGeometry.ROW_GAP.dp),
@@ -108,7 +88,7 @@ internal fun ScalesSideways(scales: ScaleUiState, back: @Composable () -> Unit, 
                     } else {
                         val text = ScalesSidewaysGeometry.textWidth(inner).dp
                         val staff = ScalesSidewaysGeometry.staffWidth(inner).dp
-                        val wide = text.value >= ScalesSidewaysGeometry.WIDE_ROOM
+                        val words = SidewaysWords.of(text)
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(ScalesSidewaysGeometry.GAP.dp),
                             modifier = Modifier
@@ -116,18 +96,10 @@ internal fun ScalesSideways(scales: ScaleUiState, back: @Composable () -> Unit, 
                                 .fillMaxWidth()
                                 .padding(end = ScalesSidewaysGeometry.SIDE.dp),
                         ) {
-                            ScaleStaff(
-                                round = scales.round,
-                                key = key,
-                                shape = scales.turn.scale.shape,
-                                modifier = Modifier
-                                    .width(staff)
-                                    .fillMaxHeight()
-                                    .testTag("scales_staff"),
-                            )
+                            ScaleStaff(scales, Modifier.width(staff).fillMaxHeight().testTag("scales_staff"))
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(LineToName, Alignment.CenterVertically),
+                                verticalArrangement = Arrangement.spacedBy(LineToChart, Alignment.CenterVertically),
                                 modifier = Modifier
                                     .width(text)
                                     .fillMaxHeight(),
@@ -135,9 +107,9 @@ internal fun ScalesSideways(scales: ScaleUiState, back: @Composable () -> Unit, 
                                 ScalesLine(
                                     scales = scales,
                                     modifier = Modifier.fillMaxWidth(),
-                                    maxFont = if (wide) 40.sp else 28.sp,
-                                    maxLines = if (wide) 2 else 3,
-                                    height = if (wide) 108.dp else 124.dp,
+                                    maxFont = words.font,
+                                    maxLines = words.lines,
+                                    height = words.height,
                                     style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 1.2.em),
                                 )
                                 ScaleName(scales, Modifier.fillMaxWidth())
@@ -163,9 +135,6 @@ private fun DotsFoot(scales: ScaleUiState) {
         ScaleDots(scales.round)
     }
 }
-
-/** Between the line and the scale's name or fingering (Hold's: the line and its chart). */
-private val LineToName = 18.dp
 
 /**
  * Pick in the column on the question and the summary: [SidewaysPickShell] with a bead for each chosen key, the key's letter on it
@@ -198,12 +167,7 @@ internal fun ScalesPickerSideways(
         modifier,
         column = {
             back()
-            SidewaysActionButton(
-                icon = AppIcons.Done,
-                text = stringResource(R.string.choose_notes_done),
-                color = ActionGo,
-                onClick = onChosen,
-            )
+            SidewaysOk(onChosen)
         },
     ) { page ->
         Stage(modifier = page.testTag("scales_picker_card"), padding = 0.dp) {
@@ -220,9 +184,15 @@ internal fun ScalesPickerSideways(
                         .fillMaxHeight()
                         .padding(top = ScalesPickerGeometry.TOP_PAD, bottom = ScalesPickerGeometry.BOTTOM_PAD),
                 ) {
+                    // The five rows' labels are one size, measured once for the stickers' rows and the chips'.
+                    val labelSize = rowLabelSize()
                     Column(verticalArrangement = Arrangement.spacedBy(ScalesPickerGeometry.GROUP_GAP)) {
-                        PickerTitle(Modifier.padding(end = slack))
-                        ScaleStickerRows(keys, scales.choice, scales.progress, actions)
+                        // The column's slack is kept free at the title's end, as at the rule's and the chips', so that at twice the text it does not reach the card's edge.
+                        SidewaysPickerTitle(
+                            R.string.scales_title, PickerTitleFloor,
+                            Modifier.padding(end = slack).fillMaxWidth().height(ScalesSidewaysGeometry.TITLE_HEIGHT.dp).testTag("scales_picker_title"),
+                        ) { Emoji(BACKPACK_EMOJI, size = 30.dp) }
+                        ScaleStickerRows(keys, scales.choice, scales.progress, actions, labelSize)
                     }
                     Box(
                         Modifier
@@ -232,39 +202,12 @@ internal fun ScalesPickerSideways(
                             .background(FluteTheme.colors.border)
                             .testTag("scales_picker_rule"),
                     )
-                    Box(Modifier.padding(end = slack)) { ScaleChipRows(scales.choice, actions) }
+                    Box(Modifier.padding(end = slack)) { ScaleChipRows(scales.choice, actions, labelSize) }
                 }
             }
         }
     }
 }
-
-/**
- * "🎒 Which scales?" in the card, one line that shrinks to the room the backpack leaves, as the notes picker's title does. [modifier]
- * keeps the column's slack free at its end, as the rule's and the chips' do, so that at twice the text the title does not reach the card's edge.
- */
-@Composable
-private fun PickerTitle(modifier: Modifier = Modifier) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(ScalesSidewaysGeometry.TITLE_HEIGHT.dp)
-            .testTag("scales_picker_title"),
-    ) {
-        Emoji(BACKPACK_EMOJI, size = 30.dp)
-        Text(
-            text = stringResource(R.string.scales_title),
-            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 1.2.em),
-            maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = PickerTitleFloor.asTextSize(), maxFontSize = 28.sp),
-            modifier = Modifier.padding(start = 10.dp),
-        )
-    }
-}
-
-/** The least the title shrinks to, in dp (a floor in sp doubles at the largest text). */
-private val PickerTitleFloor = 14.dp
 
 /**
  * The end of the round on its side: the trophy beside the headline, as the notes game's, and under the headline the key's
@@ -286,52 +229,20 @@ internal fun ScalesSummarySideways(
         column = {
             back()
             SidewaysScalePick(scales.choice, scales.progress, onChoose)
-            SidewaysActionButton(
-                icon = AppIcons.Again,
-                text = stringResource(R.string.play_again),
-                color = ActionGo,
-                onClick = onPlayAgain,
-            )
+            SidewaysAgain(onPlayAgain)
         },
     ) { page ->
         Stage(modifier = page.testTag("scales_summary_card"), padding = 0.dp) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(OutlineWidth)) {
-                val density = LocalDensity.current
-                val trophy = (maxWidth * 0.2f).coerceIn(TrophyMin, TrophyMax)
-                val gap = if (maxWidth < 500.dp) 16.dp else 26.dp
+                val card = maxWidth
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(gap),
+                        // The headline's column is as wide as its words, so the trophy and the column stand together in the middle of the card.
+                        SidewaysSummary(
+                            round.score, round.notes.size, card = card, headlineFloor = HeadlineFloor, fills = false,
+                            gap = HeadlineToSticker,
                         ) {
-                            Trophy(round.score, round.notes.size, fontSize = with(density) { trophy.toSp().value.toInt() })
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(HeadlineToSticker, Alignment.CenterVertically),
-                            ) {
-                                // Weighted, so it is measured after the sticker and its autoSize fits the height it leaves; as wide as its words, so the
-                                // trophy and the column stand together in the middle of the card.
-                                Text(
-                                    text = stringResource(headlineFor(round.score, round.notes.size)),
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 1.2.em),
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    autoSize = TextAutoSize.StepBased(minFontSize = HeadlineFloor.asTextSize(), maxFontSize = 32.sp),
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                // The room over the sticker keeps its star off the headline, and the row is as tall as the key and its shadow.
-                                Box(Modifier.padding(top = NoteKeyOverhang).height(SummaryStickerSize.height + NoteKeyDepth)) {
-                                    ScaleSticker(
-                                        key = scales.turn.key,
-                                        progress = scales.progress,
-                                        width = SummaryStickerSize.width,
-                                        height = SummaryStickerSize.height,
-                                        modifier = Modifier.testTag("scale_sticker"),
-                                        from = scales.startProgress,
-                                    )
-                                }
-                            }
+                            SummarySticker(scales)
                         }
                     }
                     DotsFoot(scales)

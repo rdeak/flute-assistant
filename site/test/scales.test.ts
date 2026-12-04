@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { checkScales, loadScales, scaleHref, scaleLinkLabel, scaleName, type ScaleGrade, type ScaleRow } from '../src/data/scales.ts';
+import { hrefFor } from '../src/data/library.ts';
+import { checkScales, loadScales, scaleLinkLabel, scaleName, type ScaleGrade, type ScaleRow } from '../src/data/scales.ts';
 import { en } from '../src/i18n/en.ts';
 import { hr } from '../src/i18n/hr.ts';
 
@@ -28,9 +29,9 @@ test('the published list matches the folder', () => {
   assert.deepEqual(checkScales(readdirSync('public/scales'), loadScales()), []);
 });
 
-test('scaleHref encodes the name', () => {
-  assert.equal(scaleHref('Grade 1 - G major scale - slurred.musicxml'), '/scales/Grade%201%20-%20G%20major%20scale%20-%20slurred.musicxml');
-  assert.equal(scaleHref('Grade 2 - F major arpeggio, twelfth - tongued.musicxml'), '/scales/Grade%202%20-%20F%20major%20arpeggio%2C%20twelfth%20-%20tongued.musicxml');
+test("a scale's address is in the scales folder, its name encoded", () => {
+  assert.equal(hrefFor('Grade 1 - G major scale - slurred.musicxml', 'scales'), '/scales/Grade%201%20-%20G%20major%20scale%20-%20slurred.musicxml');
+  assert.equal(hrefFor('Grade 2 - F major arpeggio, twelfth - tongued.musicxml', 'scales'), '/scales/Grade%202%20-%20F%20major%20arpeggio%2C%20twelfth%20-%20tongued.musicxml');
 });
 
 test('a download is named apart from every other for a screen reader', () => {
@@ -69,11 +70,11 @@ test('scaleName in Croatian', () => {
 });
 
 test('the chromatic scales and the sevenths are named', () => {
-  const en = enWords();
-  assert.equal(scaleName(row('G', 0, null, 'chromatic'), 'en', en), 'Chromatic scale on G');
-  assert.equal(scaleName(row('C', 1, null, 'chromatic'), 'en', en), 'Chromatic scale on C♯');
-  assert.equal(scaleName(row('G', 0, 'major', 'dominantSeventh'), 'en', en), 'Dominant seventh in G');
-  assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'en', en), 'Diminished seventh on E♭');
+  const words = en.tunes.scales;
+  assert.equal(scaleName(row('G', 0, null, 'chromatic'), 'en', words), 'Chromatic scale on G');
+  assert.equal(scaleName(row('C', 1, null, 'chromatic'), 'en', words), 'Chromatic scale on C♯');
+  assert.equal(scaleName(row('G', 0, 'major', 'dominantSeventh'), 'en', words), 'Dominant seventh in G');
+  assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'en', words), 'Diminished seventh on E♭');
   const hrw = hr.tunes.scales;
   assert.equal(scaleName(row('G', 0, null, 'chromatic'), 'hr', hrw), 'Kromatska ljestvica od g');
   assert.equal(scaleName(row('C', 1, null, 'chromatic'), 'hr', hrw), 'Kromatska ljestvica od cis');
@@ -81,7 +82,3 @@ test('the chromatic scales and the sevenths are named', () => {
   assert.equal(scaleName(row('B', -1, 'major', 'dominantSeventh'), 'hr', hrw), 'Dominantni septakord u B-duru');
   assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'hr', hrw), 'Smanjeni septakord od es');
 });
-
-function enWords() {
-  return en.tunes.scales;
-}

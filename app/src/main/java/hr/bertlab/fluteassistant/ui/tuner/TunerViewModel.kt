@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import hr.bertlab.fluteassistant.audio.TONE_VOLUME
 import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
+import hr.bertlab.fluteassistant.audio.tuner.listenIn
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.listen.FixHold
@@ -17,6 +18,7 @@ import hr.bertlab.fluteassistant.domain.listen.FrameSummary
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.HearingTracker
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.ReadingTracker
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
@@ -24,7 +26,6 @@ import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,37 +76,34 @@ class TunerViewModel @Inject constructor(
     /**
      * The phone's answer to the question itself (the first opening, or the card's "Yes"). A no the
      * phone will not ask about again ([canAskAgain] false) leaves its settings as the only way, so
-     * the card offers them from then on ([TunerUiState.micBlocked]); a no it will ask about again
+     * the card offers them from then on ([MicAccess.blocked]); a no it will ask about again
      * takes the offer back.
      */
-    fun onPermissionAnswer(granted: Boolean, canAskAgain: Boolean) {
-        onPermissionResult(granted)
-        if (!granted) _state.update { it.copy(micBlocked = !canAskAgain) }
-    }
+    fun onPermissionAnswer(granted: Boolean, canAskAgain: Boolean) = onMic(MicAccess.answered(granted, canAskAgain))
 
     /** What the screen finds when it looks (on appearing, on coming back from the phone's settings): a yes ends the block. */
-    fun onPermissionResult(granted: Boolean) {
-        if (granted != _state.value.permissionGranted) logger.i(LogTags.TUNER, "tuner.permission", "granted" to granted)
-        _state.update { it.copy(permissionGranted = granted, micBlocked = it.micBlocked && !granted) }
-        if (!granted) stopListening()
+    fun onPermissionResult(granted: Boolean) = onMic(_state.value.mic.seen(granted))
+
+    /** The phone's word on the microphone, by either way: a change is logged, and a no closes the microphone. */
+    private fun onMic(mic: MicAccess) {
+        if (mic.granted != _state.value.mic.granted) logger.i(LogTags.TUNER, "tuner.permission", "granted" to mic.granted)
+        _state.update { it.copy(mic = mic) }
+        if (!mic.granted) stopListening()
     }
 
     /** Opens the microphone. Safe to call repeatedly; no-op without permission. */
     fun startListening() {
-        if (!_state.value.permissionGranted || listenJob?.isActive == true) return
-        listenJob = viewModelScope.launch {
-            _state.update { it.copy(isListening = true, micFailed = false) }
-            try {
-                engine.pitchFrames().collect(::onFrame)
-                _state.update { it.copy(isListening = false) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.w(LogTags.TUNER, "tuner.error", "message" to e.message, error = e)
-                clearHearing()
-                readings.reset()
-                _state.update { it.copy(isListening = false, reading = null, micFailed = true) }
-            }
+        if (!_state.value.mic.granted || listenJob?.isActive == true) return
+        _state.update { it.copy(isListening = true, micFailed = false) }
+        listenJob = engine.listenIn(
+            viewModelScope,
+            onFrame = ::onFrame,
+            onEnd = { _state.update { it.copy(isListening = false) } },
+        ) { e ->
+            logger.w(LogTags.TUNER, "tuner.error", "message" to e.message, error = e)
+            clearHearing()
+            readings.reset()
+            _state.update { it.copy(isListening = false, reading = null, micFailed = true) }
         }
     }
 

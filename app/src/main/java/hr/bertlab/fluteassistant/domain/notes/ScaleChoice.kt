@@ -29,14 +29,17 @@ data class ScaleChoice(val keys: Set<ScaleKey>, val play: Set<Shape>, val forms:
         require(PLAYS.containsAll(play) && FORMS.containsAll(forms)) { "a play or a form the picker does not offer: $this" }
     }
 
-    /** [key] switched on or off; the last key stays on. */
-    fun toggledKey(key: ScaleKey): ScaleChoice = copy(keys = toggled(keys, key))
+    /** The chosen keys in the picker's order, majors then minors ([ScaleKey]'s): what the turns and Pick's beads go by. */
+    val keysInOrder: List<ScaleKey> get() = ScaleKey.entries.filter { it in keys }
+
+    /** [key] switched on or off; the last key stays on ([toggledKeepingOne]). */
+    fun toggledKey(key: ScaleKey): ScaleChoice = copy(keys = keys.toggledKeepingOne(key))
 
     /** [shape] switched on or off; the last play stays on, and a shape the picker does not offer changes nothing. */
-    fun toggledPlay(shape: Shape): ScaleChoice = if (shape in PLAYS) copy(play = toggled(play, shape)) else this
+    fun toggledPlay(shape: Shape): ScaleChoice = if (shape in PLAYS) copy(play = play.toggledKeepingOne(shape)) else this
 
     /** [mode] switched on or off; the last form stays on, and a mode that is no minor form changes nothing. */
-    fun toggledForm(mode: Mode): ScaleChoice = if (mode in FORMS) copy(forms = toggled(forms, mode)) else this
+    fun toggledForm(mode: Mode): ScaleChoice = if (mode in FORMS) copy(forms = forms.toggledKeepingOne(mode)) else this
 
     fun withSpan(span: Span): ScaleChoice = copy(span = span)
 
@@ -45,7 +48,7 @@ data class ScaleChoice(val keys: Set<ScaleKey>, val play: Set<Shape>, val forms:
      * minor key gives one scale for each chosen form and, whatever the forms, one arpeggio (the natural minor's: an
      * arpeggio does not change with the form). Each starts on [ScaleKey.tonicFor] the [span].
      */
-    fun turns(): List<ScaleTurn> = ScaleKey.entries.filter { it in keys }.flatMap { key ->
+    fun turns(): List<ScaleTurn> = keysInOrder.flatMap { key ->
         PLAYS.filter { it in play }.flatMap { shape ->
             modesOf(key, shape).map { mode -> ScaleTurn(key, Scale(key.tonicFor(span), mode, span, shape)) }
         }
@@ -61,14 +64,14 @@ data class ScaleChoice(val keys: Set<ScaleKey>, val play: Set<Shape>, val forms:
         return (if (all.size > 1) others else all).random(random)
     }
 
-    /** The key names stored under `scale_keys`, in the keys' order. */
-    fun encodeKeys(): Set<String> = ScaleKey.entries.filter { it in keys }.map { it.name }.toSet()
+    /** The key names stored under `scale_keys` (a set: the store keeps no order, and [turns] asks for none). */
+    fun encodeKeys(): Set<String> = keys.mapTo(mutableSetOf()) { it.name }
 
     /** The play names stored under `scale_play`. */
-    fun encodePlay(): Set<String> = PLAYS.filter { it in play }.map { it.name }.toSet()
+    fun encodePlay(): Set<String> = play.mapTo(mutableSetOf()) { it.name }
 
     /** The form names stored under `scale_forms`. */
-    fun encodeForms(): Set<String> = FORMS.filter { it in forms }.map { it.name }.toSet()
+    fun encodeForms(): Set<String> = forms.mapTo(mutableSetOf()) { it.name }
 
     /** The span's name, stored under `scale_span`. */
     fun encodeSpan(): String = span.name
@@ -77,12 +80,6 @@ data class ScaleChoice(val keys: Set<ScaleKey>, val play: Set<Shape>, val forms:
         !key.minor -> listOf(Mode.MAJOR)
         shape == Shape.ARPEGGIO -> listOf(Mode.NATURAL_MINOR)
         else -> FORMS.filter { it in forms }
-    }
-
-    private fun <T> toggled(set: Set<T>, item: T): Set<T> = when {
-        item !in set -> set + item
-        set.size > 1 -> set - item
-        else -> set
     }
 
     companion object {

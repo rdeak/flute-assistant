@@ -119,7 +119,13 @@ internal object SidewaysGeometry {
      * (the emulator's) or a 780 wide one with 30 leave 210 or 205, and both must keep the full-size
      * ring. The edge is a window 750 wide at 360 tall.
      */
-    private const val FINGERING_MIN = 205f
+    const val FINGERING_MIN = 205f
+
+    /**
+     * The room from which a line of words beside a fingering is the wide one ([SidewaysWords.Wide]), under it the narrow
+     * one: the notes tab's Hold and scales game choose by it (the tuner's layout decides its own).
+     */
+    const val WORDS_WIDE_FROM = 300f
 
     /** Wider than tall, and at least [MIN_WIDTH] wide, in either sideways direction. */
     fun isSideways(windowWidth: Float, windowHeight: Float): Boolean =

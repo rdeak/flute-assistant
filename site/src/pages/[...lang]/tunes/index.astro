@@ -14,8 +14,8 @@ import { join } from 'node:path';
 import Base from '../../../layouts/Base.astro';
 import { language, langPaths, APP_NAME, type Lang } from '../../../i18n';
 import { lettersFor } from '../../../data/alphabet';
-import { CHOICES, alphabetLayout, comboTokens, countText, describeLibrary, filterCss, fits, isTuneFile, listTunes } from '../../../data/library';
-import { checkScales, loadScales, scaleHref, scaleLinkLabel, scaleName } from '../../../data/scales';
+import { CHOICES, alphabetLayout, comboTokens, countText, describeLibrary, filterCss, fits, hrefFor, isTuneFile, listTunes } from '../../../data/library';
+import { checkScales, loadScales, scaleLinkLabel, scaleName } from '../../../data/scales';
 import { entries } from '../../../data/tunes';
 
 export function getStaticPaths() {
@@ -187,13 +187,12 @@ const lengthPills = [t.all, ...t.lengths];
                     {kinds.map(({ kind, files }) => (
                       <span class="scale__group">
                         {kind && <span class="scale__kind">{kind}</span>}
-                        <a class="scale__get" href={scaleHref(files.tongued)} download aria-label={scaleLinkLabel({ grade: g.grade, name, span: row.span, kind, slurred: false }, s)}>
-                          {s.tongued}
-                        </a>
-                        <a class="scale__get" href={scaleHref(files.slurred)} download aria-label={scaleLinkLabel({ grade: g.grade, name, span: row.span, kind, slurred: true }, s)}>
-                          <span aria-hidden="true">⌒&nbsp;</span>
-                          {s.slurred}
-                        </a>
+                        {[false, true].map((slurred) => (
+                          <a class="scale__get" href={hrefFor(slurred ? files.slurred : files.tongued, 'scales')} download aria-label={scaleLinkLabel({ grade: g.grade, name, span: row.span, kind, slurred }, s)}>
+                            {slurred && <span aria-hidden="true">⌒&nbsp;</span>}
+                            {slurred ? s.slurred : s.tongued}
+                          </a>
+                        ))}
                       </span>
                     ))}
                   </li>

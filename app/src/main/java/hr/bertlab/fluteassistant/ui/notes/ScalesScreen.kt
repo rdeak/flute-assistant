@@ -3,38 +3,30 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -44,7 +36,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
@@ -61,23 +52,22 @@ import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BigActionButton
-import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
+import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
-import hr.bertlab.fluteassistant.ui.common.SPARKLES_EMOJI
-import hr.bertlab.fluteassistant.ui.common.STAR_EMOJI
+import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.asTextSize
-import hr.bertlab.fluteassistant.ui.common.bounce
-import hr.bertlab.fluteassistant.ui.common.chunky
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteInWords
-import hr.bertlab.fluteassistant.ui.common.rememberBounce
+import hr.bertlab.fluteassistant.ui.common.noteName
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.common.tintOf
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
+import java.util.Locale
 
 /**
  * The scales game's own pieces of the notes tab (2026-12-03, spec `docs/superpowers/specs/2026-12-03-notes-scales-game-design.md`,
@@ -90,28 +80,26 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 /**
  * The words of the line for [scales]: the note a line names (the tonic at the start, the one shown after a second miss) is the
  * round's wanted note as written, with its octave figure raised as the flute's "Get ready" has it, and [spoken] the same
- * words as one plain string for [AnnouncedLine], which says them without the emoji. A line that names a note when none is
- * wanted asks for the next one: it cannot happen in a round, whose last line is "That's it!".
+ * words as one plain string for [AnnouncedLine], which says them without the emoji. A line that names a note has one to
+ * name: [ScaleState.line] is worked out from the notes played, and its last is "That's it!".
  */
 private class ScaleLineWords(val shown: AnnotatedString, val spoken: String)
 
 @Composable
 private fun scaleLineWords(scales: ScaleUiState): ScaleLineWords {
     val resources = LocalResources.current
-    val wanted = scales.round.wanted
-    val res = when {
-        scales.micFailed -> R.string.mic_failed
-        scales.round.line == ScaleLine.START && wanted != null -> R.string.scale_start
-        scales.round.line == ScaleLine.THIS_ONE && wanted != null -> R.string.scale_this_one
-        scales.round.line == ScaleLine.TRY_AGAIN -> R.string.scale_try_again
-        scales.round.line == ScaleLine.DONE -> R.string.scale_done
-        else -> R.string.scale_next
+    val res = if (scales.micFailed) R.string.mic_failed else when (scales.round.line) {
+        ScaleLine.START -> R.string.scale_start
+        ScaleLine.THIS_ONE -> R.string.scale_this_one
+        ScaleLine.TRY_AGAIN -> R.string.scale_try_again
+        ScaleLine.DONE -> R.string.scale_done
+        ScaleLine.NEXT -> R.string.scale_next
     }
     if (res != R.string.scale_start && res != R.string.scale_this_one) {
         val words = resources.getString(res)
         return ScaleLineWords(AnnotatedString(words), words)
     }
-    val shown = noteInWords(res, checkNotNull(wanted))
+    val shown = noteInWords(res, checkNotNull(scales.round.wanted))
     return ScaleLineWords(shown, shown.text)
 }
 
@@ -136,43 +124,44 @@ internal fun ScalesLine(
     height: Dp = FeedbackLineHeight,
     style: TextStyle = MaterialTheme.typography.headlineMedium,
 ) {
-    val done = scales.round.line == ScaleLine.DONE && !scales.micFailed
-    val scale = rememberBounce(on = done)
     val words = scaleLineWords(scales)
-    AnnouncedLine(text = words.spoken, modifier = modifier, sayOnArrival = true, sayAgainFor = scales.round.missCount) { hidden ->
-        Text(
-            text = words.shown,
-            color = if (scales.micFailed) MaterialTheme.colorScheme.error else Color.Unspecified,
-            style = style,
-            textAlign = TextAlign.Center,
-            maxLines = maxLines,
-            autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = maxFont),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
-                // Two lines sit in the middle of their box, as one line would at the top of it.
-                .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
-                .bounce(scale)
-                .then(hidden),
-        )
-    }
+    TabLine(
+        words.shown, words.spoken, bounces = scales.round.line == ScaleLine.DONE && !scales.micFailed, modifier = modifier,
+        error = scales.micFailed, sayOnArrival = true, sayAgainFor = scales.round.missCount,
+        look = LineLook(maxFont, WordFloor.asTextSize(), maxLines, height, style),
+    )
 }
 
 /**
  * The title of [key]'s scale, "D major" / "D-dur", or of a minor one, "E minor" / "e-mol", and with a [form] "E minor, harmonic"
  * / "e-mol, harmonijska" (a major key takes no form). The hero row says it with the turn's form, none for a minor arpeggio (it
  * is the natural minor's, whatever forms were chosen), and a sticker's spoken name is it with no form. The key's own name is
- * `scale_keys_titled`, in the order of [ScaleKey].
+ * [scaleKeyInTitle].
  */
 @Composable
 internal fun scaleTitle(key: ScaleKey, form: Mode? = null): String {
-    val name = stringArrayResource(R.array.scale_keys_titled)[key.ordinal]
+    val name = scaleKeyInTitle(LocalResources.current, key)
     return when {
         !key.minor -> stringResource(R.string.scale_title_major, name)
         form == null -> stringResource(R.string.scale_title_minor, name)
         else -> stringResource(R.string.scale_title_minor_form, name, stringResource(formRes(form)))
     }
 }
+
+/**
+ * A key's short name, a sticker's and a bead's label: its tonic as that note is written ([noteName]: B♭, F♯; Croatian B, Fis),
+ * a minor key's in small letters (a, f♯; h, fis), as musicians write a minor key. Worked out from the note names, so a key
+ * needs no word of its own in any language and nothing is kept in step with [ScaleKey]'s order.
+ */
+internal fun scaleKeyLabel(resources: Resources, key: ScaleKey): String =
+    noteName(resources, key.tonic).let { if (key.minor) it.lowercase(Locale.ROOT) else it }
+
+/**
+ * A key's name in a title or a spoken name: its tonic, which Croatian writes small for a minor ("fis-mol", as on a sticker)
+ * and English does not ("F♯ minor"): `scale_minor_small_in_title` says which.
+ */
+internal fun scaleKeyInTitle(resources: Resources, key: ScaleKey): String =
+    if (resources.getBoolean(R.bool.scale_minor_small_in_title)) scaleKeyLabel(resources, key) else noteName(resources, key.tonic)
 
 /** The words of a minor's forms and of how far a scale climbs: the hero row says them, and so does the scales picker's chips. */
 @StringRes
@@ -232,7 +221,6 @@ private fun ScaleNamePill(scales: ScaleUiState, modifier: Modifier = Modifier) {
     val turn = scales.turn
     val title = scaleTitle(turn.key, form = turn.scale.mode.takeUnless { arpeggio })
     val range = stringResource(spanRes(scales.turn.scale.span))
-    val floor = WordFloor.asTextSize()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(PillGap, Alignment.CenterHorizontally),
@@ -255,7 +243,7 @@ private fun ScaleNamePill(scales: ScaleUiState, modifier: Modifier = Modifier) {
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 1.15.em),
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = floor, maxFontSize = 24.sp),
+                autoSize = shrinkTo(WordFloor, 24.sp),
                 modifier = Modifier.heightIn(max = PillTitleHeight),
             )
             Text(
@@ -263,7 +251,7 @@ private fun ScaleNamePill(scales: ScaleUiState, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold, lineHeight = 1.15.em),
                 color = colors.mutedText,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = floor, maxFontSize = 14.sp),
+                autoSize = shrinkTo(WordFloor, 14.sp),
                 modifier = Modifier.heightIn(max = PillRangeHeight),
             )
         }
@@ -303,30 +291,8 @@ internal fun ScalesSummary(scales: ScaleUiState, onPlayAgain: () -> Unit, modifi
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            if (round.score == round.notes.size) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.testTag("trophy_sparkles"),
-                ) {
-                    Emoji(SPARKLES_EMOJI, size = TrophySparkles)
-                    Trophy(round.score, round.notes.size, fontSize = fit.trophySize)
-                    Emoji(SPARKLES_EMOJI, size = TrophySparkles)
-                }
-            } else {
-                Trophy(round.score, round.notes.size, fontSize = fit.trophySize)
-            }
-            // The room over the sticker keeps its star off the trophy, and the row is as tall as the key and its shadow, as the keys' rows are.
-            Box(Modifier.padding(top = NoteKeyOverhang).height(SummaryStickerSize.height + NoteKeyDepth)) {
-                ScaleSticker(
-                    key = scales.turn.key,
-                    progress = scales.progress,
-                    width = SummaryStickerSize.width,
-                    height = SummaryStickerSize.height,
-                    modifier = Modifier.testTag("scale_sticker"),
-                    from = scales.startProgress,
-                )
-            }
+            SummaryTrophy(round.score, round.notes.size, fontSize = fit.trophySize)
+            SummarySticker(scales)
             BigActionButton(
                 icon = AppIcons.Again,
                 text = stringResource(R.string.play_again),
@@ -342,6 +308,25 @@ internal fun ScalesSummary(scales: ScaleUiState, onPlayAgain: () -> Unit, modifi
 internal val SummaryStickerSize = DpSize(88.dp, 100.dp)
 
 /**
+ * The summary's sticker in its row, upright and on its side: the key of the round, its colour rising from where the round
+ * began. The room over it keeps its star off what stands above it (the trophy, the headline), and the row is as tall as the
+ * key and its shadow, as the keys' rows are.
+ */
+@Composable
+internal fun SummarySticker(scales: ScaleUiState) {
+    Box(Modifier.padding(top = NoteKeyOverhang).height(SummaryStickerSize.height + NoteKeyDepth)) {
+        ScaleSticker(
+            key = scales.turn.key,
+            progress = scales.progress,
+            width = SummaryStickerSize.width,
+            height = SummaryStickerSize.height,
+            modifier = Modifier.testTag("scale_sticker"),
+            from = scales.startProgress,
+        )
+    }
+}
+
+/**
  * What [ScaleSticker] draws, as the tests read it ([ScaleStickerDrawnKey]): the [letter]'s colour that fills it, the [tint]
  * under the fill, how much it is filled ([share], 0 to 1, as it is now while it rises) and whether it is [learned].
  */
@@ -351,11 +336,11 @@ internal val ScaleStickerDrawnKey = SemanticsPropertyKey<ScaleStickerDrawn>("Sca
 private var SemanticsPropertyReceiver.scaleStickerDrawn by ScaleStickerDrawnKey
 
 /**
- * A key of the scales game as a sticker, [NoteKey]'s look: the pale tint of the key's letter ([noteColor] of its tonic, the
+ * A key of the scales game as a sticker, [NoteKey]'s look ([StickerFace], the one both draw): the pale tint of the key's letter ([noteColor] of its tonic, the
  * letter it is written on, so A♭ major is A's and F♯ minor F's), which the letter's colour fills from the bottom as far as the
  * key is learned (a fifth of it for each, [ScaleProgress.fifthsOf]), a star over the corner once it is learned
- * ([ScaleProgress.isLearned]), and its label from `scale_keys` in ink on a light ground and the theme's text on a dark one
- * ([labelOn]; both where the fill's edge crosses the name, as a note's key draws it). The progress is a picture, so no number is
+ * ([ScaleProgress.isLearned]), and its label ([scaleKeyLabel]) in ink on a light ground and the theme's text on a dark one
+ * (both where the fill's edge crosses the name, as a note's key draws it). The progress is a picture, so no number is
  * on it; a screen reader hears the key's title ("F♯ minor"), and "learned" after it once the star is there. With [onClick] it is
  * the picker's button, to switch the key off; without, a plain key in the same look, for the summary. With [from], the progress a
  * round began with, the colour starts as high as the key was then and rises (or sinks, after a miss) to where [progress] has it,
@@ -373,65 +358,28 @@ internal fun ScaleSticker(
     from: ScaleProgress? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val colors = FluteTheme.colors
-    val shape = keyShape(height)
     val letter = noteColor(key.tonic)
     val tint = tintOf(letter)
     val share = risingShare(shareOf(progress, key), from?.let { shareOf(it, key) })
     val learned = progress.isLearned(key)
-    val onTint = labelOn(tint, colors.text)
-    val onFill = labelOn(letter, colors.text)
-    val oneColor = when {
-        share <= 0f -> onTint
-        share >= 1f || onFill == onTint -> onFill
-        else -> null
-    }
-    val label = stringArrayResource(R.array.scale_keys)[key.ordinal]
+    val label = scaleKeyLabel(LocalResources.current, key)
     val title = scaleTitle(key)
     val description = if (learned) stringResource(R.string.note_known, title) else title
     // The name and the star are pictures, in dp, so large text does not grow them out of the key.
     val labelSize = (height * LABEL_SHARE).asTextSize()
-    val corner = StickerCorner * (height / NoteKeyHeight)
-    val inside: @Composable BoxScope.() -> Unit = {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    if (share > 0f) {
-                        val filled = size.height * share
-                        drawRect(letter, topLeft = Offset(0f, size.height - filled), size = Size(size.width, filled))
-                    }
-                },
-        )
-        if (oneColor != null) {
-            StickerLabel(label, oneColor, labelSize, Modifier.semantics { contentDescription = description })
-        } else {
-            // The copy a screen reader and a test find is the tint's; the fill's is a picture only.
-            ClippedToGround(share, onFill = false) { StickerLabel(label, onTint, labelSize, Modifier.semantics { contentDescription = description }) }
-            ClippedToGround(share, onFill = true) { StickerLabel(label, onFill, labelSize, Modifier.clearAndSetSemantics { }) }
-        }
-    }
-    Box(modifier.size(width = width, height = height).semantics { scaleStickerDrawn = ScaleStickerDrawn(letter, tint, share, learned) }) {
-        if (onClick != null) {
-            ChunkyButton(
-                onClick = onClick,
-                checked = true,
-                shape = shape,
-                color = tint,
-                depth = NoteKeyDepth,
-                modifier = Modifier.fillMaxSize(),
-                content = inside,
-            )
-        } else {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize().chunky(shape, tint, colors.outline, NoteKeyDepth),
-                content = inside,
-            )
-        }
-        if (learned) {
-            Emoji(STAR_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = -NoteKeyOverhang).testTag("key_star"))
-        }
+    StickerFace(
+        letter = letter,
+        tint = tint,
+        share = share,
+        learned = learned,
+        width = width,
+        height = height,
+        corner = StickerCorner * (height / NoteKeyHeight),
+        modifier = modifier,
+        inner = Modifier.semantics { scaleStickerDrawn = ScaleStickerDrawn(letter, tint, share, learned) },
+        onClick = onClick,
+    ) { color, picture ->
+        StickerLabel(label, color, labelSize, if (picture) Modifier.clearAndSetSemantics { } else Modifier.semantics { contentDescription = description })
     }
 }
 
@@ -443,7 +391,7 @@ internal fun StickerLabel(label: String, color: Color, size: TextUnit, modifier:
         style = MaterialTheme.typography.titleLarge.copy(fontSize = size),
         color = color,
         maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = StickerLabelFloor.asTextSize(), maxFontSize = size),
+        autoSize = shrinkTo(StickerLabelFloor, size),
         modifier = modifier.padding(horizontal = 4.dp),
     )
 }

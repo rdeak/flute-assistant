@@ -6,8 +6,6 @@ package hr.bertlab.fluteassistant.ui.flute
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,13 +20,14 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import hr.bertlab.fluteassistant.ui.common.TabletHost
 import hr.bertlab.fluteassistant.ui.common.TabletSize
+import hr.bertlab.fluteassistant.ui.common.assertNear
+import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
-import kotlin.math.abs
 
 /**
  * The two things the flute adjusts on top of a tablet's zoom (spec `2026-11-06-tablet-design.md`):
@@ -71,11 +70,8 @@ class FluteTabletTest {
     private fun key(name: String) = compose.onNodeWithContentDescription(name)
     private fun book() = compose.onNodeWithContentDescription("Tune: Lollipop, tap to change")
     private fun staff() = compose.onNodeWithContentDescription("Your tune, 2 notes")
-    private fun bounds(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot()
-
     /** `TabletHost`'s forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
-    private fun assertNear(what: String, expected: Dp, actual: Dp) =
-        assertTrue("$size: $what: expected about $expected, got $actual", abs((expected - actual).value) <= TOLERANCE)
+    private fun assertNear(what: String, expected: Dp, actual: Dp) = assertNear("$size: $what", expected, actual, TOLERANCE)
 
     @Test
     fun upright_keys_are_72_tall_on_both_tablets() {

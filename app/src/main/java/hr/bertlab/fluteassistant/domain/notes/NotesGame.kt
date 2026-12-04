@@ -10,6 +10,6 @@ package hr.bertlab.fluteassistant.domain.notes
  * scale or an arpeggio played from memory on the real flute, waiting for each note ([ScaleGame]). Nothing stores the
  * choice since 2026-12-03 (the tab opens on its grid every time), but an entry's name is what the log writes
  * (`notes.round game=HEAR`, `notes.game game=hear`) and those lines are read by scripts and old sessions, so never
- * rename an entry, and append a new one last.
+ * rename an entry, and append a new one last. [listens]: the game hears the real flute, so it needs the microphone.
  */
-enum class NotesGame { FIND, HEAR, HOLD, SCALES }
+enum class NotesGame(val listens: Boolean = false) { FIND, HEAR, HOLD(listens = true), SCALES(listens = true) }

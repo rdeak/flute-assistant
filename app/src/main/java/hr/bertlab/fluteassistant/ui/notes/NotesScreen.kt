@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,12 +46,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -60,32 +59,33 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.scales.Mode
-import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.scales.Span
-import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
+import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
+import hr.bertlab.fluteassistant.ui.common.MicrophonePage
 import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SPEAKER_EMOJI
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
+import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.asTextSize
-import hr.bertlab.fluteassistant.ui.common.bounce
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteName
-import hr.bertlab.fluteassistant.ui.common.rememberBounce
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.common.tintOf
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
@@ -100,14 +100,15 @@ import hr.bertlab.fluteassistant.ui.theme.InkOnFill
  * Hold ([hold], since 2026-11-28) and the scales game ([scales], since 2026-12-03) listen: while one of them is the game
  * the view model learns what the phone says of the microphone as the screen shows and on every start of it (a grant made
  * in Settings meanwhile; one word for both games), and the microphone is open only while the balloon, or the scales
- * staff, is on screen ([HoldUiState.onScreen], [ScaleUiState.onScreen], which [NotesContent] reports) with the permission
- * and the screen started.
+ * staff, is on screen (the view model's own word for each, which [NotesContent] reports) with the permission
+ * ([microphone], the phone's one word for both games) and the screen started.
  */
 @Composable
 fun NotesScreen(
     state: NotesRound,
     hold: HoldUiState,
     scales: ScaleUiState,
+    microphone: MicAccess,
     viewModel: NotesViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -115,22 +116,22 @@ fun NotesScreen(
         onDispose { viewModel.stopSound() }
     }
     val mic = rememberMicrophonePermission(viewModel::onHoldPermissionAnswer)
-    val holding = state.game == NotesGame.HOLD
-    val scaling = state.game == NotesGame.SCALES
-    LifecycleStartEffect(holding || scaling) {
-        if (holding || scaling) viewModel.onHoldPermission(mic.isGranted())
+    val listens = state.game.listens
+    LifecycleStartEffect(listens) {
+        if (listens) viewModel.onHoldPermission(mic.isGranted())
         onStopOrDispose { }
     }
-    LifecycleStartEffect(hold.onScreen, hold.permissionGranted) {
-        if (hold.onScreen && hold.permissionGranted) viewModel.startHolding()
-        onStopOrDispose { viewModel.stopHolding() }
-    }
-    // Keyed on the phone's word alone: the staff coming on screen opens the microphone in the view model
-    // (`onScaleOnScreen`), and an effect keyed on it too would close that microphone and open a second one at once.
-    // This one opens it as the app comes back, and the view model asks the rest (the game, the staff, the round's end).
-    LifecycleStartEffect(scales.permissionGranted) {
+    // One effect for both listening games, keyed on the phone's word alone: a balloon or a scales staff coming on screen
+    // opens the microphone in the view model (`onHoldOnScreen`, `onScaleOnScreen`), and an effect keyed on that too would
+    // close that microphone and open a second one at once. This one opens it as the app comes back or the phone says yes,
+    // and closes it as the app goes away; the view model asks the rest (the game, its picture on screen, the round's end).
+    LifecycleStartEffect(microphone.granted) {
+        viewModel.startHolding()
         viewModel.startScaleListening()
-        onStopOrDispose { viewModel.stopScaleListening() }
+        onStopOrDispose {
+            viewModel.stopHolding()
+            viewModel.stopScaleListening()
+        }
     }
     val actions = remember(viewModel, mic) {
         NotesActions(
@@ -140,7 +141,7 @@ fun NotesScreen(
             onToggleSound = viewModel::toggleSound,
             onOpenGame = { game ->
                 // What the phone says first, so a listening game's first frame is its question or the card, not the card for a frame.
-                if (game == NotesGame.HOLD || game == NotesGame.SCALES) viewModel.onHoldPermission(mic.isGranted())
+                if (game.listens) viewModel.onHoldPermission(mic.isGranted())
                 viewModel.openGame(game)
             },
             onCloseGame = viewModel::closeGame,
@@ -157,7 +158,7 @@ fun NotesScreen(
             onChooseScaleSpan = viewModel::chooseScaleSpan,
         )
     }
-    NotesContent(state = state, actions = actions, modifier = modifier, hold = hold, scales = scales)
+    NotesContent(state = state, actions = actions, modifier = modifier, hold = hold, scales = scales, microphone = microphone)
 }
 
 /**
@@ -187,9 +188,9 @@ class NotesActions(
     val onRequestMicrophone: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onMicrophoneNotNow: () -> Unit = {},
-    /** Hold's balloon came on screen (true) or left it, for the picker, the summary or the grid (false). */
+    /** Hold's balloon came on screen (true) or left it, for the picker, the summary, the microphone card or the grid (false). */
     val onHoldOnScreen: (Boolean) -> Unit = {},
-    /** The scales game's staff came on screen (true) or left it, for the picker, the summary or the grid (false). */
+    /** The scales game's staff came on screen (true) or left it, for the picker, the summary, the microphone card or the grid (false). */
     val onScaleOnScreen: (Boolean) -> Unit = {},
     /** The scales game's Pick: a key, a scale or an arpeggio, a form of the minor switched on or off, and how far. */
     val onToggleScaleKey: (ScaleKey) -> Unit = {},
@@ -207,7 +208,8 @@ internal enum class NotesView { QUESTION, PICKER, SUMMARY }
  * ([NotesActions.onOpenGame]); the round ⬅️ beside the line and the phone's Back go back to the grid
  * ([NotesActions.onCloseGame]). The pills are gone (2026-12-03): the game has the room they took. [hold] and [scales]
  * are the listening games' own states, beside the tab's round; with no [scales] an open scales game shows Find's question
- * (a test that names no state for it).
+ * (a test that names no state for it). [microphone] is what the phone says of the microphone, for both listening games:
+ * allowed where none is said (a test that names none), and the microphone card in a listening game's place where it is not.
  */
 @Composable
 fun NotesContent(
@@ -216,6 +218,7 @@ fun NotesContent(
     modifier: Modifier = Modifier,
     hold: HoldUiState? = null,
     scales: ScaleUiState? = null,
+    microphone: MicAccess = MicAccess(granted = true),
 ) {
     // The grid replaces the game, which then leaves the composition: its Hold balloon's `onHoldOnScreen(false)` goes with it
     // (`OpenGame`'s DisposableEffect), so the grid never opens the microphone, shows Hold's card or asks for a phrase, and
@@ -223,7 +226,7 @@ fun NotesContent(
     if (!state.gameOpen) {
         GameGrid(games = NotesGame.entries, onOpen = actions.onOpenGame, modifier = modifier)
     } else {
-        OpenGame(state, actions, modifier, hold, scales)
+        OpenGame(state, actions, modifier, hold, scales, microphone)
     }
 }
 
@@ -253,6 +256,7 @@ private fun OpenGame(
     modifier: Modifier,
     hold: HoldUiState?,
     scales: ScaleUiState?,
+    microphone: MicAccess,
 ) {
     // Hold's round, while Hold is the game: its own state, beside the tab's round, which keeps the notes and the book.
     val holding = hold?.takeIf { state.game == NotesGame.HOLD }
@@ -265,7 +269,7 @@ private fun OpenGame(
     // Kept above the branch, so the picker stays open when the phone turns; it is the game's, so it closes with it.
     var choosingNotes by rememberSaveable { mutableStateOf(false) }
     // Without the microphone the game's card takes the whole tab, upright and on its side: no back row, and its own Back.
-    val cardShown = (holding != null && !holding.permissionGranted) || (scaling != null && !scaling.permissionGranted)
+    val cardShown = (holding != null || scaling != null) && !microphone.granted
 
     // The phone's Back closes the picker as its OK does; otherwise, in a game it goes to the grid (never over Hold's card,
     // whose own handler says Not now, which goes to the grid too). The two are never both on, so the order they were
@@ -289,38 +293,36 @@ private fun OpenGame(
         else -> NotesView.QUESTION
     }
 
-    // Hold's balloon is on screen only as the question: the view model's microphone is open for it and closed under the
-    // picker, on the summary and on the grid. Above the sideways branch too, so a turn neither closes nor opens it.
-    // Leaving the game for the grid disposes this, and the microphone closes as the balloon leaves the screen.
-    val balloonShown = holding != null && view == NotesView.QUESTION
-    LaunchedEffect(balloonShown) { actions.onHoldOnScreen(balloonShown) }
-    DisposableEffect(Unit) {
-        onDispose { actions.onHoldOnScreen(false) }
-    }
-
-    // The scales staff is on screen only as the question, with the microphone allowed: the view model's microphone is open for it
-    // and closed under the picker, on the summary, under the card, on the grid and with the tab left. Above the card and the
-    // sideways branch, and the same upright and on its side (the sideways page draws the staff since 2026-12-03), so a turn
-    // neither closes nor opens the microphone: the effect is keyed on the boolean alone and `OpenGame` stays in the composition.
-    val staffShown = scaling != null && view == NotesView.QUESTION && !cardShown
-    LaunchedEffect(staffShown) { actions.onScaleOnScreen(staffShown) }
-    DisposableEffect(Unit) {
-        onDispose { actions.onScaleOnScreen(false) }
-    }
+    // A listening game's picture, Hold's balloon or the scales staff, is on screen only as the question, with the microphone
+    // allowed: the view model's microphone is open for it and closed under the picker, on the summary, under the card, on the
+    // grid and with the tab left. Not under the card, so the phone's yes comes first and the picture after it, and the
+    // microphone opens once (a balloon that counted as on screen under the card had it opened, closed and opened again
+    // when the yes and the balloon came in one pass). Above the card and the sideways branch, and the same upright and on
+    // its side, so a turn neither closes nor opens the microphone: each report is keyed on its boolean alone and `OpenGame`
+    // stays in the composition. Leaving the game for the grid disposes them, and the microphone closes with the picture.
+    val pictureShown = view == NotesView.QUESTION && !cardShown
+    ReportShown(holding != null && pictureShown, actions.onHoldOnScreen)
+    ReportShown(scaling != null && pictureShown, actions.onScaleOnScreen)
 
     if (cardShown) {
-        GameMicrophoneCard(micBlocked = holding?.micBlocked ?: scaling?.micBlocked ?: false, actions = actions, modifier = modifier)
+        // Without the microphone, the tuner's card in the tab's place, as the flute hosts it, Hold's and the scales game's both: its
+        // Not now, which the phone's Back is too, goes to the grid, as a game's own Back does (the game's Back handler stays off while
+        // the card is up). The one game screen without the ⬅️.
+        MicrophonePage(microphone.blocked, actions.onRequestMicrophone, actions.onOpenSettings, actions.onMicrophoneNotNow, modifier)
         return
     }
 
+    // The ⬅️, for both layouts: on the picker it closes the picker as its OK does, elsewhere it goes back to the grid.
+    val onBack: () -> Unit = if (view == NotesView.PICKER) ({ choosingNotes = false }) else ({ actions.onCloseGame("back_key") })
+
     // A phone on its side has its own layout ([NotesSideways]): the same screens, arranged for the width.
-    val sideways = LocalSideways.current
-    if (sideways) {
+    if (LocalSideways.current) {
         NotesSideways(
             state = state,
             view = view,
             onChoose = { choosingNotes = true },
             onChosen = { choosingNotes = false },
+            onBack = onBack,
             actions = actions,
             modifier = modifier,
             summary = summary,
@@ -348,10 +350,7 @@ private fun OpenGame(
             // What to do, in the room beside the ⬅️, while a note is asked for (since 2026-11-18, the user: "move ... below
             // buttons find and hear"; it stood under the staff): every tab keeps one order, the words first, the buttons
             // under them, the content last. The picker and the summary have no such line, and the ⬅️ stays where it is.
-            BackRow(
-                picker = view == NotesView.PICKER,
-                onBack = if (view == NotesView.PICKER) ({ choosingNotes = false }) else ({ actions.onCloseGame("back_key") }),
-            ) {
+            BackRow(picker = view == NotesView.PICKER, onBack = onBack) {
                 if (view == NotesView.QUESTION) {
                     when {
                         scaling != null -> ScalesLine(scaling)
@@ -360,22 +359,24 @@ private fun OpenGame(
                     }
                 }
             }
-            if (scaling != null && view == NotesView.QUESTION) {
-                ScalesHeroRow(scaling) { ScalePickButton(scaling.choice, scaling.progress) { choosingNotes = true } }
-            } else if (scaling != null && view == NotesView.SUMMARY) {
-                SummaryHeroRow(scaling.round.score, scaling.round.notes.size) { ScalePickButton(scaling.choice, scaling.progress) { choosingNotes = true } }
-            } else if (holding != null && view == NotesView.QUESTION) {
-                HoldHeroRow(holding) { PickButton(state.practiceNotes, state.progress) { choosingNotes = true } }
-            } else {
-                HeroRow(
-                    state = state,
-                    summary = summary,
-                    view = view,
-                    placing = placing,
-                    onChoose = { choosingNotes = true },
-                    onHearAgain = actions.onHearAgain,
-                    pickerTitle = if (scaling != null) R.string.scales_title else R.string.choose_notes_title,
-                )
+            // The hero row, [HeroRowHeight] tall on all three screens: the picker's title alone while choosing, the headline
+            // once the round is over, and the game's own row while a note is asked for. Pick is the game's: the scales game's
+            // keys, or the notes.
+            val pick: @Composable () -> Unit = {
+                if (scaling != null) {
+                    ScalePickButton(scaling.choice, scaling.progress) { choosingNotes = true }
+                } else {
+                    PickButton(state.practiceNotes, state.progress) { choosingNotes = true }
+                }
+            }
+            when (view) {
+                NotesView.PICKER -> PickerTitleRow(if (scaling != null) R.string.scales_title else R.string.choose_notes_title)
+                NotesView.SUMMARY -> SummaryHeroRow(scaling?.round?.score ?: summary.score, scaling?.round?.notes?.size ?: summary.of, pick)
+                NotesView.QUESTION -> when {
+                    scaling != null -> ScalesHeroRow(scaling, pick)
+                    holding != null -> HoldHeroRow(holding, pick)
+                    else -> QuestionHeroRow(state, placing, actions.onHearAgain, pick)
+                }
             }
             Stage(
                 modifier = Modifier
@@ -387,6 +388,8 @@ private fun OpenGame(
                 // The scales picker pads itself (its stars hang over the card's edge room, and its height is counted to the dp).
                 padding = if ((scaling != null && view != NotesView.SUMMARY) || (holding != null && view == NotesView.QUESTION)) 0.dp else StagePadding,
             ) {
+                // Whatever the card holds takes the card.
+                val whole = Modifier.fillMaxWidth().weight(1f)
                 when (view) {
                     NotesView.PICKER -> if (scaling != null) {
                         ScalesPicker(
@@ -394,9 +397,7 @@ private fun OpenGame(
                             progress = scaling.progress,
                             actions = actions,
                             onDone = { choosingNotes = false },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
+                            modifier = whole,
                         )
                     } else {
                         PracticeNotePicker(
@@ -406,9 +407,7 @@ private fun OpenGame(
                             soundOn = state.soundOn,
                             onToggleSound = actions.onToggleSound,
                             onDone = { choosingNotes = false },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
+                            modifier = whole,
                             flown = flown,
                         )
                     }
@@ -416,35 +415,19 @@ private fun OpenGame(
                         ScalesSummary(
                             scales = scaling,
                             onPlayAgain = actions.onPlayAgain,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
+                            modifier = whole,
                         )
                     } else {
                         RoundSummary(
                             state = summary,
                             onPlayAgain = actions.onPlayAgain,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
+                            modifier = whole,
                         )
                     }
                     NotesView.QUESTION -> if (scaling != null) {
-                        val key = remember(scaling.turn) { ScaleNotes.keyFor(scaling.turn.scale) }
-                        ScaleStaff(
-                            round = scaling.round,
-                            key = key,
-                            shape = scaling.turn.scale.shape,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                        )
+                        ScaleStaff(scaling, whole)
                     } else if (holding != null) {
-                        BoxWithConstraints(
-                            Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                        ) {
+                        BoxWithConstraints(whole) {
                             HoldStage(
                                 round = holding.round,
                                 scale = HoldGeometry.uprightScale(maxWidth.value, maxHeight.value),
@@ -474,6 +457,18 @@ private fun OpenGame(
                 RoundProgress(results = state.results, roundOver = state.roundOver)
             }
         }
+    }
+}
+
+/**
+ * Tells [report] whether a game's picture is [shown], as that changes, and that it is not once the game leaves the composition
+ * (the grid replaced it): Hold's balloon and the scales staff, whose microphones are open only while they are on screen.
+ */
+@Composable
+private fun ReportShown(shown: Boolean, report: (Boolean) -> Unit) {
+    LaunchedEffect(shown) { report(shown) }
+    DisposableEffect(Unit) {
+        onDispose { report(false) }
     }
 }
 
@@ -539,8 +534,8 @@ private val NotesMinHeight = 602.dp
 internal val HeroRowHeight = 76.dp
 private val HeroSideWidth = 116.dp
 
-/** The smallest the picker's title gets, in dp: 14 sp at the normal text size, and not doubled at the largest (`ui/CLAUDE.md`). */
-private val PickerTitleFloor = 14.dp
+/** The smallest a picker's title gets, upright and the scales picker's on its side, in dp: 14 sp at the normal text size, and not doubled at the largest (`ui/CLAUDE.md`). */
+internal val PickerTitleFloor = 14.dp
 
 /** The floor of the Pick word, in dp as a floor in sp doubles at the largest text size. */
 private val PickWordFloor = 8.dp
@@ -559,55 +554,49 @@ private val PickWordHeight = 36.dp
 internal val HeadlineFloor = 11.dp
 
 /**
- * The row above the stage, [HeroRowHeight] tall on all three screens. While asking: the
- * streak's flames at the start (one per note found first time in a row, up to [MAX_FLAMES],
- * nothing at zero), the note in its letter's colour in the middle (the speaker bubble in Hear,
- * which would give the answer away; it waits while a finger is [placing] a note), and the Pick
- * button at the end with a dot in the colour of every chosen letter. Once the round is over the
- * headline replaces the flames and the note; while choosing the row is the picker's title alone.
- * Both words shrink to fit one line, so that large text neither wraps nor outgrows the row.
+ * The row above the stage while a note is asked for in Find or Hear, [HeroRowHeight] tall as on every screen: the streak's
+ * flames at the start (one per note found first time in a row, up to [MAX_FLAMES], nothing at zero), the note in its
+ * letter's colour in the middle (the speaker bubble in Hear, which would give the answer away; it waits while a finger is
+ * [placing] a note), and the Pick button ([pick]) at the end with a bead for every chosen letter.
  */
 @Composable
-private fun HeroRow(
-    state: NotesRound,
-    summary: SummaryOf,
-    view: NotesView,
-    placing: Int?,
-    onChoose: () -> Unit,
-    onHearAgain: () -> Unit,
-    @StringRes pickerTitle: Int,
-) {
-    if (view == NotesView.SUMMARY) {
-        SummaryHeroRow(summary.score, summary.of) { PickButton(state.practiceNotes, state.progress, onChoose) }
-        return
-    }
+private fun QuestionHeroRow(state: NotesRound, placing: Int?, onHearAgain: () -> Unit, pick: @Composable () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (view == NotesView.PICKER) Arrangement.Center else Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
             .height(HeroRowHeight),
     ) {
-        when (view) {
-            NotesView.PICKER -> {
-                // The backpack is a picture, in dp like the Pick button's; the title is the row's words.
-                Emoji(BACKPACK_EMOJI, size = 32.dp)
-                Text(
-                    text = stringResource(pickerTitle),
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp),
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = PickerTitleFloor.asTextSize(), maxFontSize = 30.sp),
-                    modifier = Modifier.padding(start = 10.dp),
-                )
-            }
-            // The summary's row is [SummaryHeroRow], returned above.
-            NotesView.SUMMARY -> Unit
-            NotesView.QUESTION -> {
-                StreakFlames(state.streak)
-                QuestionBubble(state, placing, onHearAgain, size = 68.dp, speaker = 34.dp, noteFont = 36.sp)
-                PickButton(state.practiceNotes, state.progress, onChoose)
-            }
-        }
+        StreakFlames(state.streak)
+        QuestionBubble(state, placing, onHearAgain, size = 68.dp, speaker = 34.dp, noteFont = 36.sp)
+        pick()
+    }
+}
+
+/**
+ * The row above the stage while choosing, [HeroRowHeight] tall: the picker's [title] alone ("Which notes?", the scales game's
+ * "Which scales?") beside its backpack, in the middle, one line that shrinks to fit, so that large text neither wraps nor
+ * outgrows the row.
+ */
+@Composable
+private fun PickerTitleRow(@StringRes title: Int) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(HeroRowHeight),
+    ) {
+        // The backpack is a picture, in dp like the Pick button's; the title is the row's words.
+        Emoji(BACKPACK_EMOJI, size = 32.dp)
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp),
+            maxLines = 1,
+            autoSize = shrinkTo(PickerTitleFloor, 30.sp),
+            modifier = Modifier.padding(start = 10.dp),
+        )
     }
 }
 
@@ -629,7 +618,7 @@ internal fun SummaryHeroRow(score: Int, of: Int, pick: @Composable () -> Unit) {
             text = stringResource(headlineFor(score, of)),
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp),
             maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = HeadlineFloor.asTextSize(), maxFontSize = 28.sp),
+            autoSize = shrinkTo(HeadlineFloor, 28.sp),
             modifier = Modifier.weight(1f),
         )
         pick()
@@ -712,7 +701,6 @@ private fun PickButton(practiceNotes: Set<Int>, progress: NoteProgress, onChoose
 internal fun PickShell(@StringRes name: Int, onChoose: () -> Unit, beads: @Composable () -> Unit) {
     val description = stringResource(name)
     val wordStyle = MaterialTheme.typography.titleMedium
-    val wordFloor = PickWordFloor.asTextSize()
     ChunkyButton(
         onClick = onChoose,
         shape = CircleShape,
@@ -732,7 +720,7 @@ internal fun PickShell(@StringRes name: Int, onChoose: () -> Unit, beads: @Compo
                     stringResource(R.string.pick_notes),
                     style = wordStyle,
                     maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = wordFloor, maxFontSize = wordStyle.fontSize),
+                    autoSize = shrinkTo(PickWordFloor, wordStyle.fontSize),
                     modifier = Modifier.weight(1f, fill = false).heightIn(max = PickWordHeight),
                 )
             }
@@ -958,7 +946,6 @@ internal fun FeedbackLine(
     height: Dp = FeedbackLineHeight,
     style: TextStyle = MaterialTheme.typography.headlineMedium,
 ) {
-    val scale = rememberBounce(on = state.solved)
     val feedback = stringResource(
         when {
             state.solved -> R.string.notes_correct
@@ -969,24 +956,11 @@ internal fun FeedbackLine(
             else -> R.string.notes_placing
         },
     )
-    // A screen reader hears each new line by itself, without its emoji (since 2026-12-02), and "Try again" again for
-    // a second miss: answered by a double-tap, with no finger sliding, the line keeps those words.
-    AnnouncedLine(text = feedback, modifier = modifier, sayAgainFor = state.wrongTaps.size) { hidden ->
-        Text(
-            text = feedback,
-            style = style,
-            textAlign = TextAlign.Center,
-            maxLines = maxLines,
-            autoSize = TextAutoSize.StepBased(minFontSize = minFont, maxFontSize = maxFont),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
-                // Two lines sit in the middle of their box, as one line would at the top of it.
-                .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
-                .bounce(scale)
-                .then(hidden),
-        )
-    }
+    // "Try again" again for a second miss: answered by a double-tap, with no finger sliding, the line keeps those words.
+    TabLine(
+        AnnotatedString(feedback), feedback, bounces = state.solved, modifier = modifier, sayAgainFor = state.wrongTaps.size,
+        look = LineLook(maxFont, minFont, maxLines, height, style),
+    )
 }
 
 /** The feedback line's reserved height: one line of the 32 sp headline. */

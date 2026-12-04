@@ -14,7 +14,9 @@ import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.drawLedgerLines
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
+import hr.bertlab.fluteassistant.ui.common.drawStaffLines
 import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -38,26 +40,21 @@ internal fun NoteOnStaff(midi: Int, modifier: Modifier = Modifier) {
         fun yOf(place: Int) = SymbolStaff.yOf(place, bottom, g)
 
         val line = maxOf(1.2.dp.toPx(), 0.13f * g)
-        StaffNotes.LINE_POSITIONS.forEach { drawLine(ink, Offset(0f, yOf(it)), Offset(size.width, yOf(it)), line) }
+        drawStaffLines(ink, 0f, size.width, line, ::yOf)
 
         val place = NoteSpelling.placeOf(midi)
         val x = SymbolStaff.noteX(size.width, g)
         val y = yOf(place)
         val ledger = 0.16f * g + 0.2.dp.toPx()
-        StaffNotes.ledgerLinesFor(place).forEach {
-            drawLine(ink, Offset(x - SymbolStaff.LEDGER_HALF * g, yOf(it)), Offset(x + SymbolStaff.LEDGER_HALF * g, yOf(it)), ledger)
-        }
+        drawLedgerLines(ink, place, x, SymbolStaff.LEDGER_HALF * g, width = ledger, yOf = ::yOf)
         val hollow = Size(MusicSymbols.WHOLE_HOLLOW_RX * 2 * g, MusicSymbols.WHOLE_HOLLOW_RY * 2 * g)
         drawOval(noteColor(midi), Offset(x - hollow.width / 2, y - hollow.height / 2), hollow)
 
         val em = MusicSymbols.em(g)
         drawMusicSymbol(paint, MusicSymbols.G_CLEF, SymbolStaff.CLEF_LEFT.dp.toPx(), yOf(StaffNotes.G_LINE), em, ink)
         drawMusicSymbol(paint, MusicSymbols.NOTE_WHOLE, x, y, em, ink, Paint.Align.CENTER)
-        val sign = when (NoteSpelling.signOf(midi)) {
-            Accidental.SHARP -> MusicSymbols.SHARP
-            Accidental.FLAT -> MusicSymbols.FLAT
-            Accidental.NATURAL, null -> null
-        }
+        // A natural needs no sign here: the chart shows one note, with no bar before it.
+        val sign = NoteSpelling.signOf(midi)?.takeUnless { it == Accidental.NATURAL }?.let(MusicSymbols::of)
         if (sign != null) drawMusicSymbol(paint, sign, SymbolStaff.signRight(size.width, g), y, em, ink, Paint.Align.RIGHT)
     }
 }

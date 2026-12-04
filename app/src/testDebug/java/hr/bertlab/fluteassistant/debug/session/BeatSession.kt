@@ -75,17 +75,9 @@ class BeatSession(
             }
             val items = tune.values.toList()
             // The rules recorded, the tracker's and the run's, each set on today's defaults: what is written down is what ran.
-            var tracker = NoteOnsetTracker.Rules()
-            var run = BeatRun.Rules()
-            for ((name, value) in rules) {
-                val number = value.toDouble()
-                when (name) {
-                    in NoteOnsetTracker.Rules.NAMES -> tracker = tracker.with(name, number)
-                    in BeatRun.Rules.NAMES -> run = run.with(name, number)
-                }
-            }
+            val recorded = RecordedRules.read(rules, BeatRun.Rules(), BeatRun.Rules.NAMES, BeatRun.Rules::with)
             val setup = BeatRun.Setup(
-                items, Timetable.of(items, pulse, startAt), tracker, start["floor"]?.takeUnless { it == "none" }?.toFloat(), run,
+                items, Timetable.of(items, pulse, startAt), recorded.tracker, start["floor"]?.takeUnless { it == "none" }?.toFloat(), recorded.game,
                 tickHeard = start["tick"] != "false",
                 tickLagMs = start["tickLag"]?.takeUnless { it == "none" }?.toDouble(),
             )

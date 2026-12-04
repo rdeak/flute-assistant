@@ -3,24 +3,17 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -31,16 +24,13 @@ import hr.bertlab.fluteassistant.domain.notes.HoldPhase
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
-import hr.bertlab.fluteassistant.ui.common.LocalSideways
-import hr.bertlab.fluteassistant.ui.common.MicrophonePermissionCard
-import hr.bertlab.fluteassistant.ui.common.TabPadding
+import hr.bertlab.fluteassistant.ui.common.LineLook
+import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.asTextSize
-import hr.bertlab.fluteassistant.ui.common.bounce
 import hr.bertlab.fluteassistant.ui.common.holdLineRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.quietKeys
-import hr.bertlab.fluteassistant.ui.common.rememberBounce
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
@@ -71,24 +61,11 @@ internal fun HoldLineText(
     style: TextStyle = MaterialTheme.typography.headlineMedium,
 ) {
     val line = hold.round.line
-    val scale = rememberBounce(on = line == HoldLine.DONE && !hold.micFailed)
     val words = stringResource(if (hold.micFailed) R.string.mic_failed else holdLineRes(line))
-    AnnouncedLine(text = words, modifier = modifier, sayOnArrival = true) { hidden ->
-        Text(
-            text = words,
-            color = if (hold.micFailed) MaterialTheme.colorScheme.error else Color.Unspecified,
-            style = style,
-            textAlign = TextAlign.Center,
-            maxLines = maxLines,
-            autoSize = TextAutoSize.StepBased(minFontSize = minFont, maxFontSize = maxFont),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
-                .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
-                .bounce(scale)
-                .then(hidden),
-        )
-    }
+    TabLine(
+        AnnotatedString(words), words, bounces = line == HoldLine.DONE && !hold.micFailed, modifier = modifier,
+        error = hold.micFailed, sayOnArrival = true, look = LineLook(maxFont, minFont, maxLines, height, style),
+    )
 }
 
 /**
@@ -116,21 +93,3 @@ internal fun HoldHeroRow(hold: HoldUiState, pick: @Composable () -> Unit) {
 
 /** Between the fingering and Pick in the hero row. */
 private val HoldChartGap = 12.dp
-
-/**
- * Without the microphone, the tuner's card in the tab's place, hosted as the flute hosts it, upright and on its side:
- * Yes, Settings once the phone will not ask again ([micBlocked]), and the quiet Not now, which the phone's Back is too: it goes
- * to the grid, as a game's own Back does, and the game's Back handler stays off while the card is up. The one game screen without
- * the ⬅️. Hold's and the scales game's both (since 2026-12-03): one phone, one word on the microphone, one card.
- */
-@Composable
-internal fun GameMicrophoneCard(micBlocked: Boolean, actions: NotesActions, modifier: Modifier = Modifier) {
-    BackHandler(onBack = actions.onMicrophoneNotNow)
-    MicrophonePermissionCard(
-        onRequestPermission = actions.onRequestMicrophone,
-        onOpenSettings = actions.onOpenSettings.takeIf { micBlocked },
-        onDismiss = actions.onMicrophoneNotNow,
-        // On its side the card is a page of its own, with the margins of one: it gets the whole tab.
-        modifier = if (LocalSideways.current) modifier.fillMaxSize() else modifier.fillMaxSize().padding(TabPadding),
-    )
-}

@@ -8,6 +8,7 @@ import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
+import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 
 /**
  * The rules of the scales game, the notes tab's fourth (spec `docs/superpowers/specs/2026-12-03-notes-scales-game-design.md`,
@@ -134,7 +135,7 @@ class ScaleGame(
     }
 
     /** Whether [midi] is the tonic's letter in another octave. */
-    private fun isTonicElsewhere(midi: Int): Boolean = (midi - state.notes.first().midi).mod(SEMITONES) == 0
+    private fun isTonicElsewhere(midi: Int): Boolean = NoteSpelling.pitchClassOf(midi) == NoteSpelling.pitchClassOf(state.notes.first().midi)
 
     /** The wanted note played, heard as [heard], with its [mark] (by the misses on it), and the next is wanted. */
     private fun credit(heard: Int?, mark: ScaleMark = markAfter(state.misses)) {
@@ -142,14 +143,7 @@ class ScaleGame(
         heldWrong = null
         val s = state
         val wanted = s.wanted ?: return
-        val played = s.played + PlayedNote(wanted, heard, mark)
-        val over = played.size == s.notes.size
-        state = s.copy(
-            played = played,
-            misses = 0,
-            line = if (over) ScaleLine.DONE else ScaleLine.NEXT,
-            roundOver = over,
-        )
+        state = s.copy(played = s.played + PlayedNote(wanted, heard, mark), misses = 0)
     }
 
     /**
@@ -165,12 +159,7 @@ class ScaleGame(
     private fun miss(midi: Int) {
         heldWrong = midi
         val s = state
-        val misses = s.misses + 1
-        state = s.copy(
-            misses = misses,
-            missCount = s.missCount + 1,
-            line = if (misses >= 2) ScaleLine.THIS_ONE else ScaleLine.TRY_AGAIN,
-        )
+        state = s.copy(misses = s.misses + 1, missCount = s.missCount + 1)
     }
 
     /** A note played after [misses] on it: a star, a second try, or a shown note. */
@@ -209,8 +198,5 @@ class ScaleGame(
 
         /** Room for a sum of frame hops to miss the window by a rounding error. */
         private const val EPSILON = 1e-6
-
-        /** An octave. */
-        private const val SEMITONES = 12
     }
 }

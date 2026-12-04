@@ -26,7 +26,7 @@ change that part).
 - The scales game's pieces (since 2026-12-03): `ScalesScreen.kt` (its line `ScalesLine`, hero row, summary and the key's
   `ScaleSticker`), `ScaleStaff` and `ScaleStaffGeometry` (the running staff, the dots and every number of both), `ScaleDots`,
   `ScalesPicker` and `ScalesPickerGeometry` (Pick), `ScalesSideways` and `ScalesSidewaysGeometry`, `ScaleUiState`. The shared
-  microphone card (`GameMicrophoneCard`) is Hold's. How it works and why: `DESIGN.md`, "Scales".
+  microphone card (`ui/common`'s `MicrophonePage`, the flute's too since 2026-12-03) is Hold's. How it works and why: `DESIGN.md`, "Scales".
 
 ## Rules
 
@@ -156,7 +156,8 @@ change that part).
 - `NotesViewModelTest`: the sound, the waits, the saving and the log lines (the scales cases too: its microphone only while the staff
   is on screen, the recording, the saving of the sticker). `NotesScreenListeningTest`: the stateful screen's lifecycle effects and the
   view model open one scales microphone together. `NoteInWordsTest` and `LabelsTest` (the scales game's words in both languages,
-  every one with its own Croatian; both key arrays in `ScaleKey`'s order).
+  every one with its own Croatian; every key's label and its name in a title, which are worked out from the note names, `scaleKeyLabel`
+  and `scaleKeyInTitle`, and no two keys sharing a label).
 - On the emulator: `NotesScreenTest`, `NotesSidewaysTest` (what each pins is listed in
   `DESIGN.md`, "Tests"), and the notes cases of `TabletFitTest` (the grid, the question, the picker and the summary at
   every tablet size, both text scales, both languages; the scales game's too). A recorded scales round: `FileSessionRecorderTest`,

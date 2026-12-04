@@ -33,15 +33,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.notes.Flight
 import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.HoldPhase
@@ -63,8 +62,15 @@ import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SAY_ANEW_MS
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
+import hr.bertlab.fluteassistant.ui.common.assertInside
+import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.assertWholeWords
+import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.height
+import hr.bertlab.fluteassistant.ui.common.layoutOf
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.width
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -143,9 +149,6 @@ class NotesSidewaysTest {
         }
     }
 
-    /** A round in progress asking [midi], with the default notes chosen. */
-    private fun asking(midi: Int = 60) = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = midi, gameOpen = true)
-
     /** A finished round with [score] notes found first time. */
     private fun over(score: Int, bestStreak: Int = 5) = asking(60).copy(
         roundOver = true,
@@ -182,55 +185,15 @@ class NotesSidewaysTest {
     /** The same words in Croatian. */
     private val tileWordsHr = listOf("🔎 Nađi", "👂 Slušaj", "🎈 Drži", "🪜 Ljestvice")
 
-    /** The tab as a visit opens it: the grid of games, no game open. */
-    private fun grid() = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60)
     private fun yourNotes() = compose.onNode(hasContentDescription("Your notes", substring = true))
 
     /** The dots under Pick's word, which Pick's own node swallows from the merged tree. */
     private fun dotsOfPick() = compose.onNodeWithTag("pick_dots", useUnmergedTree = true)
 
-    private fun bounds(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot()
-
-    private fun width(node: SemanticsNodeInteraction) = bounds(node).let { it.right - it.left }
-
-    private fun height(node: SemanticsNodeInteraction) = bounds(node).let { it.bottom - it.top }
-
-    private fun assertNear(what: String, expected: Dp, actual: Dp, tolerance: Float = TOLERANCE) =
-        assertTrue("$what: expected about $expected, got $actual", abs((expected - actual).value) <= tolerance)
-
-    /** [node] and the [shadow] under it are within the window, which is the phone less the rail. */
-    private fun assertInside(phone: Phone, what: String, node: SemanticsNodeInteraction, shadow: Dp = 0.dp) {
-        val b = bounds(node)
-        val right = phone.contentWidth.dp + SLACK
-        val bottom = phone.height.dp + SLACK
-        assertTrue("$phone: $what starts at ${b.left} x ${b.top}", b.left >= -SLACK && b.top >= -SLACK)
-        assertTrue("$phone: $what ends at ${b.right} x ${b.bottom + shadow}, the room is $right x $bottom", b.right <= right && b.bottom + shadow <= bottom)
-    }
-
     /** What a card may use: it ends where the column begins, less the margin between them. */
     private fun assertInTheCard(phone: Phone, what: String, node: SemanticsNodeInteraction) {
         val cardRight = (8f + phone.cardWidth).dp + SLACK
         assertTrue("$phone: $what ends at ${bounds(node).right}, the card at $cardRight", bounds(node).right <= cardRight)
-    }
-
-    private fun layoutOf(text: String): TextLayoutResult {
-        val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(text, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        return layouts.single()
-    }
-
-    /** Whole, and broken only between words: a word too wide for the line would be split inside it. */
-    private fun assertWholeWords(phone: Phone, text: String) {
-        val layout = layoutOf(text)
-        assertFalse(
-            "$phone: \"$text\" is cut short: ${layout.size} of ${layout.layoutInput.constraints}, ${layout.lineCount} lines, ${layout.layoutInput.style.fontSize}",
-            layout.hasVisualOverflow,
-        )
-        (0 until layout.lineCount - 1).forEach { line ->
-            val end = layout.getLineEnd(line)
-            assertTrue("$phone: \"$text\" is split inside a word at $end", text[end - 1].isWhitespace())
-        }
     }
 
     /**
@@ -239,7 +202,7 @@ class NotesSidewaysTest {
      * only as wide as its words, as `hasVisualOverflow` counts a box narrower than the room offered as cut.
      */
     private fun assertOneWholeLine(phone: Phone, text: String) =
-        assertEquals("$phone: \"$text\" is broken", text.length, layoutOf(text).getLineEnd(0))
+        assertEquals("$phone: \"$text\" is broken", text.length, compose.layoutOf(text).getLineEnd(0))
 
     private fun openPicker() {
         pick().performClick()
@@ -452,7 +415,7 @@ class NotesSidewaysTest {
         listOf(Phone(915, 411), Phone(640, 360)).forEach { each ->
             on(each)
             val node = word(prompt).assertIsDisplayed()
-            assertWholeWords(each, prompt)
+            compose.assertWholeWords(each, prompt)
             assertInside(each, "\"$prompt\"", node)
             val b = bounds(node)
             assertTrue("$each: \"$prompt\" starts at ${b.left}, the panel at 8", b.left >= 8.dp - SLACK)
@@ -538,7 +501,7 @@ class NotesSidewaysTest {
                 assertTrue("$each, \"$headline\": the keys are ${height(keys)} tall", height(keys) >= 128.dp && height(keys) <= 157.dp)
                 val title = word(headline).assertIsDisplayed()
                 assertTrue("$each, \"$headline\": the keys start under the headline", bounds(keys).top >= bounds(title).bottom - SLACK)
-                assertWholeWords(each, headline)
+                compose.assertWholeWords(each, headline)
                 assertInTheCard(each, "\"$headline\"", title)
                 assertInTheCardsHeight(each, "\"$headline\"", title)
                 compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)).assertCountEquals(0)
@@ -974,7 +937,7 @@ class NotesSidewaysTest {
             val room = (pick.right - word.right).value
             val least = 6f - 1f / density
             assertTrue("$each at $fontScale x: \"Odaberi\" ends $room dp inside Pick, the least is $least", room >= least)
-            assertWholeWords(each, "Odaberi")
+            compose.assertWholeWords(each, "Odaberi")
         }
     }
 
@@ -1002,7 +965,7 @@ class NotesSidewaysTest {
             val bubble = word(if (locale.language == "hr") "c1" else "C4")
             fun assertInThePanel(line: String) {
                 val node = word(line).assertIsDisplayed()
-                assertWholeWords(each, line)
+                compose.assertWholeWords(each, line)
                 assertInside(each, "\"$line\"", node)
                 assertTrue("$each: \"$line\" ends at ${bounds(node).right}, the staff starts at ${bounds(staffNode).left}", bounds(node).right <= bounds(staffNode).left)
                 assertTrue("$each: \"$line\" is under the bubble", bounds(node).top >= bounds(bubble).bottom)
@@ -1049,7 +1012,7 @@ class NotesSidewaysTest {
                 compose.runOnIdle { state.value = over(score) }
                 compose.waitForIdle()
                 val node = word(headline).assertIsDisplayed()
-                assertWholeWords(each, headline)
+                compose.assertWholeWords(each, headline)
                 assertInside(each, "\"$headline\"", node)
                 assertInTheCard(each, "\"$headline\"", node)
                 // The trophy, which says the score to a screen reader, stays in the card whatever the headline took.
@@ -1138,7 +1101,7 @@ class NotesSidewaysTest {
             compose.runOnIdle { state.value = asking(60) }
             compose.waitForIdle()
             val pick = compose.onNodeWithContentDescription(words.choose).assertIsDisplayed()
-            assertWholeWords(each, words.pick)
+            compose.assertWholeWords(each, words.pick)
             assertInside(each, "Pick", pick, shadow = 5.dp)
             assertInside(each, "the dots", dotsOfPick().assertIsDisplayed())
             assertTrue("$each: the dots are inside Pick", bounds(dotsOfPick()).right <= bounds(pick).right)
@@ -1152,10 +1115,10 @@ class NotesSidewaysTest {
             assertOneWholeLine(each, words.title)
             assertInTheCardsHeight(each, "the title", title)
             assertInside(each, "Sound", word(words.sound).assertIsDisplayed())
-            assertWholeWords(each, words.sound)
+            compose.assertWholeWords(each, words.sound)
             word(words.sound).assertIsOn()
             assertInside(each, "OK", word(words.ok).assertIsDisplayed(), shadow = 8.dp)
-            assertWholeWords(each, words.ok)
+            compose.assertWholeWords(each, words.ok)
             // The top row, the one the bottom row's default notes are in, and the bottom row: the title must not take the rows' height.
             words.keys.forEach {
                 val key = word(it).assertIsDisplayed()
@@ -1168,9 +1131,9 @@ class NotesSidewaysTest {
         listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360)).forEach { each ->
             on(each)
             assertInside(each, "Pick", compose.onNodeWithContentDescription(words.choose).assertIsDisplayed(), shadow = 5.dp)
-            assertWholeWords(each, words.pick)
+            compose.assertWholeWords(each, words.pick)
             assertInside(each, "Again", word(words.again).assertIsDisplayed(), shadow = 8.dp)
-            assertWholeWords(each, words.again)
+            compose.assertWholeWords(each, words.again)
         }
     }
 
@@ -1219,7 +1182,7 @@ class NotesSidewaysTest {
     ) {
         phone = at
         state = mutableStateOf(game)
-        hold = mutableStateOf(HoldUiState(round, permissionGranted = permissionGranted))
+        hold = mutableStateOf(HoldUiState(round))
         compose.setContent {
             LocaleProvider(language) {
                 back.Watch()
@@ -1234,6 +1197,7 @@ class NotesSidewaysTest {
                             onMicrophoneNotNow = { notNows++ },
                         ),
                         hold = hold.value,
+                        microphone = MicAccess(granted = permissionGranted),
                     )
                 }
             }
@@ -1422,7 +1386,7 @@ class NotesSidewaysTest {
         threePhones.forEach { each ->
             on(each)
             words.forEach { text ->
-                val layout = layoutOf(text)
+                val layout = compose.layoutOf(text)
                 assertEquals("$each at $fontScale: \"$text\" is ${layout.lineCount} lines", 1, layout.lineCount)
                 assertFalse("$each at $fontScale: \"$text\" is cut short", layout.isLineEllipsized(0))
                 assertTrue("$each at $fontScale: \"$text\" is wider than its room", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
@@ -1546,7 +1510,7 @@ class NotesSidewaysTest {
         language = Locale("hr")
         showHold(balloon().copy(line = HoldLine.OUT_OF_AIR), at = Phone(640, 360))
         val words = "😮‍💨 Možda nema zraka? Udahni"
-        assertWholeWords(Phone(640, 360), words)
+        compose.assertWholeWords(Phone(640, 360), words)
         assertInTheCard(Phone(640, 360), "the line", word(words))
         assertTrue("the line right of the balloon", bounds(word(words)).left >= bounds(holdStage()).right)
     }
@@ -1575,7 +1539,7 @@ class NotesSidewaysTest {
     fun holds_other_long_lines_stay_whole_beside_the_balloon() {
         showHold(balloon().copy(line = HoldLine.OUT_OF_AIR), at = Phone(640, 360))
         val english = "😮‍💨 Maybe out of air? Big breath first"
-        assertWholeWords(Phone(640, 360), english)
+        compose.assertWholeWords(Phone(640, 360), english)
         assertInTheCard(Phone(640, 360), "the line", word(english))
     }
 
@@ -1584,7 +1548,7 @@ class NotesSidewaysTest {
         language = Locale("hr")
         showHold(balloon().copy(line = HoldLine.CLEAR_NOTE), at = Phone(640, 360))
         val clear = "🎵 Odsviraj jedan dug, čist ton"
-        assertWholeWords(Phone(640, 360), clear)
+        compose.assertWholeWords(Phone(640, 360), clear)
         assertInTheCard(Phone(640, 360), "the line", word(clear))
     }
 
@@ -1801,7 +1765,7 @@ class NotesSidewaysTest {
                     assertWhole("$case: line $index", lineNode, textScale = 2f)
                     // Shrunk to fit is whole too, so the size is looked at: no line is set smaller than 25 dp (a line is 1.2 of its font), the 12 dp floor
                     // a box too short for it would shrink it to (the smallest line here, on the 595 dp phone in Croatian, is set at about the bar).
-                    val set = layoutOf(line).let { layout -> with(layout.layoutInput.density) { (layout.getLineBottom(0) - layout.getLineTop(0)).toDp() } }
+                    val set = compose.layoutOf(line).let { layout -> with(layout.layoutInput.density) { (layout.getLineBottom(0) - layout.getLineTop(0)).toDp() } }
                     assertTrue("$case: \"$line\" is set only $set a line", set >= 30.dp)
                     val box = bounds(lineNode)
                     assertTrue("$case: \"$line\" $box is inside the card $card", box.left >= card.left && box.right <= card.right && box.top >= card.top && box.bottom <= card.bottom)
@@ -2146,7 +2110,6 @@ class NotesSidewaysTest {
     }
 
     private companion object {
-        const val TOLERANCE = 2f
         val SLACK = 1.dp
     }
 }

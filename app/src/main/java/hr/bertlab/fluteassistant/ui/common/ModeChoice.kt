@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,9 +29,8 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
  * tiles took their place (`ui/notes/GameGrid.kt`). A screen reader hears the group as
  * [groupLabel] and each pill as a selectable choice.
  *
- * [emojiOf] may return an empty string for a word that carries its own emoji: no picture is drawn then, and the word
- * alone fills the pill. [labelResOf] gives an
- * entry's word as a string resource (`@StringRes` does not apply to a function, and lint says so).
+ * [emojiOf] gives an entry's picture and [labelResOf] its word as a string resource (`@StringRes` does not apply to a
+ * function, and lint says so).
  */
 @Composable
 fun <T> ModeChoice(
@@ -54,11 +52,11 @@ fun <T> ModeChoice(
     ) {
         // The word shrinks rather than be cut short at large text ("👂 Slušaj" lost its end at twice the text on a
         // 360 dp phone): a cut word is worse than a small one. The floor is in dp, as one in sp doubles at the largest text.
+        // The picture is a size in dp too (since 2026-12-04; 26 sp before): at twice the text it doubled and took the
+        // word's room, and "🎯 Ugodi" ran into its pill's edge on a 360 dp phone.
         val wordStyle = MaterialTheme.typography.titleLarge
-        val wordFloor = WordFloor.asTextSize()
         entries.forEach { entry ->
             val isSelected = entry == selected
-            val emoji = emojiOf(entry)
             ChunkyButton(
                 onClick = { onSelect(entry) },
                 selected = isSelected,
@@ -68,19 +66,28 @@ fun <T> ModeChoice(
                     .weight(1f)
                     .height(64.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (emoji.isNotEmpty()) Emoji(emoji, fontSize = 26)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    // Room at the pill's round ends: the word shrinks to what is left, and without it the picture and the
+                    // word stood on the outline at twice the text (since 2026-12-04; at the normal size nothing moves).
+                    modifier = Modifier.padding(horizontal = PillSideRoom),
+                ) {
+                    Emoji(emojiOf(entry), size = 26.dp)
                     Text(
                         text = stringResource(labelResOf(entry)),
                         style = wordStyle,
                         maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = wordFloor, maxFontSize = wordStyle.fontSize),
+                        autoSize = shrinkTo(WordFloor, wordStyle.fontSize),
                     )
                 }
             }
         }
     }
 }
+
+/** Between a pill's outline and its picture and word, each side. */
+private val PillSideRoom = 12.dp
 
 /**
  * [ModeChoice] on a phone on its side: the same choices stacked in the page's column, each a [SidewaysPlainButton]
@@ -97,8 +104,8 @@ fun <T> SidewaysModeChoice(
     labelResOf: (T) -> Int,
     height: Dp,
     gap: Dp,
+    big: Boolean,
     modifier: Modifier = Modifier,
-    big: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(gap),
@@ -108,7 +115,7 @@ fun <T> SidewaysModeChoice(
     ) {
         entries.forEach { entry ->
             SidewaysPlainButton(
-                emoji = emojiOf(entry).ifEmpty { null },
+                emoji = emojiOf(entry),
                 text = stringResource(labelResOf(entry)),
                 onClick = { onSelect(entry) },
                 selected = entry == selected,

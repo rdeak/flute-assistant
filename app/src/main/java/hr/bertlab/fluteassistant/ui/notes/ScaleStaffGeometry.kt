@@ -87,16 +87,14 @@ internal object ScaleStaffGeometry {
 
     /**
      * The drawing's own numbers, in dp unless said: a name pill's text size and the outline of the dashed pill of a note the
-     * slot gives (dashes [PILL_DASH_ON] on and [PILL_DASH_OFF] off), the slot's dashes (6 on, 4 off, as Hear's) and its ❓'s
-     * size (the mockup's 24), and how many of the older notes are drawn beside the window (clipped, so one that has gone off
-     * the left is not seen) for a row that has to go further than a column (a second note inside a slide).
+     * slot gives (dashes [PILL_DASH_ON] on and [PILL_DASH_OFF] off), the slot's ❓'s size (the mockup's 24; its dashes are
+     * Hear's own, `NoteStaff`'s 6 on and 4 off), and how many of the older notes are drawn beside the window (clipped, so one
+     * that has gone off the left is not seen) for a row that has to go further than a column (a second note inside a slide).
      */
     const val PILL_FONT = 15f
     const val PILL_OUTLINE = 2.5f
     const val PILL_DASH_ON = 5f
     const val PILL_DASH_OFF = 3f
-    const val SLOT_DASH_ON = 6f
-    const val SLOT_DASH_OFF = 4f
     const val QUESTION_SIZE = 24f
     const val OLDER_HEADS = 3
 
@@ -139,10 +137,7 @@ internal object ScaleStaffGeometry {
      * ([StaffNotes.STAFF_POSITIONS], 1 to 11), stretched down to c1 and up to the round's highest note, so B-flat major
      * over two octaves is 1 to 20. A place is a line or a space, 0 for c1 ([Pitch.place]).
      */
-    fun places(notes: List<Pitch>): IntRange {
-        val staff = StaffNotes.STAFF_POSITIONS
-        return min(staff.first, notes.minOfOrNull { it.place } ?: staff.first)..maxOf(staff.last, notes.maxOfOrNull { it.place } ?: staff.last)
-    }
+    fun places(notes: List<Pitch>): IntRange = StaffNotes.visibleAround(notes.map { it.place })
 
     /**
      * The gap between two lines in a card [heightDp] tall that shows [places]: what fits the places, the margins and the
@@ -251,17 +246,8 @@ internal object ScaleStaffGeometry {
     /** A ledger line's half length: a head and a little beyond it. */
     fun ledgerHalf(gap: Float): Float = LEDGER_HALF * gap
 
-    /** A sign's width in the music font at the staff space [gap]: the sharp is the widest, the natural the narrowest. */
-    private fun signWidth(sign: Accidental, gap: Float): Float {
-        val width = when (sign) {
-            Accidental.SHARP -> MusicSymbols.SHARP_WIDTH
-            Accidental.FLAT -> MusicSymbols.FLAT_WIDTH
-            Accidental.NATURAL -> MusicSymbols.NATURAL_WIDTH
-        }
-        return width * gap
-    }
-
-    fun signHalfWidth(sign: Accidental, gap: Float): Float = signWidth(sign, gap) / 2
+    /** Half a sign's width in the music font at the staff space [gap] ([MusicSymbols.widthOf]). */
+    fun signHalfWidth(sign: Accidental, gap: Float): Float = MusicSymbols.widthOf(sign) * gap / 2
 
     /** How far left of its head's middle a note's [sign] stands (its own middle): clear of the head by [SIGN_GAP]. */
     fun signOffset(sign: Accidental, gap: Float): Float = -(headHalfWidth(gap) + SIGN_GAP + signHalfWidth(sign, gap))
@@ -270,13 +256,13 @@ internal object ScaleStaffGeometry {
      * What the dot of each note of the round looks like: a played note's is [DotLook.PLAYED], or [DotLook.FAINT] when it was
      * shown (the spec's "faint one for a shown note") or the phone did not hear it (a note taken as played because she played
      * the next, which counts a faint star as a shown note's does, though its mark is [ScaleMark.SECOND]); the one she is on
-     * is [DotLook.NEXT] until the round is over; the rest are [DotLook.TO_COME].
+     * is [DotLook.NEXT] (none once the round is over: every note is played then); the rest are [DotLook.TO_COME].
      */
     fun dots(round: ScaleState): List<DotLook> = round.notes.indices.map { i ->
         val played = round.played.getOrNull(i)
         when {
             played != null -> if (played.mark == ScaleMark.SHOWN || played.heard == null) DotLook.FAINT else DotLook.PLAYED
-            i == round.index && !round.roundOver -> DotLook.NEXT
+            i == round.index -> DotLook.NEXT
             else -> DotLook.TO_COME
         }
     }
@@ -299,8 +285,8 @@ internal object ScaleStaffGeometry {
     fun drawn(round: ScaleState, key: KeySignature, signs: List<Accidental?>, columns: Int): ScaleStaffDrawn {
         val heads = shownPlayed(round.played.size, columns).map { DrawnHead(round.played[it].pitch, signs.getOrNull(it), shown = false) }.toMutableList()
         val wanted = round.wanted
-        val given = wanted != null && !round.roundOver && round.headGiven
+        val given = wanted != null && round.headGiven
         if (given) heads += DrawnHead(wanted, signs.getOrNull(round.index), shown = true)
-        return ScaleStaffDrawn(heads, slotAsks = wanted != null && !round.roundOver && !given, keySigns = KeySignaturePlaces.of(key))
+        return ScaleStaffDrawn(heads, slotAsks = wanted != null && !given, keySigns = KeySignaturePlaces.of(key))
     }
 }

@@ -3,7 +3,6 @@
 
 package hr.bertlab.fluteassistant.debug.session
 
-import hr.bertlab.fluteassistant.core.log.LogLine
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import java.io.File
@@ -39,50 +38,24 @@ class HoldSession(
         fun isHold(dir: File): Boolean = dir.name.endsWith(FileSessionRecorder.HOLD_SUFFIX)
 
         fun load(dir: File): HoldSession {
-            var start = emptyMap<String, String>()
-            var rules = emptyMap<String, String>()
-            val balloons = mutableListOf<Balloon>()
-            var frames: Int? = null
-            val reopened = mutableListOf<Reopened>()
-            for (line in File(dir, FileSessionRecorder.LOG).readLines().filter { it.isNotBlank() }) {
-                val (event, f) = LogLine.parse(line)
-                when (event) {
-                    "session.start" -> start = f
-                    "session.rules" -> rules = f
-                    "session.balloon" -> balloons += Balloon(
-                        f.getValue("midi").toInt(), f.getValue("beats").toInt(), f.getValue("end"), f["pushedMs"]?.toDouble(),
-                    )
-                    "session.end" -> frames = f["frames"]?.toInt()
-                    "session.reopened" -> reopened += Reopened(f.getValue("frame").toInt(), f["samples"]?.toLong())
-                }
-            }
-            // The rules recorded, the tracker's and the round's, each set on today's defaults: what is written down is what ran.
-            // A rule this build no longer has (the climb's minBeats and maxBeats, before the child's first test) is named
-            // in [older]: such a round ran a game the replay no longer is.
-            var tracker = NoteOnsetTracker.Rules()
-            var hold = HoldRules()
-            val older = mutableListOf<String>()
-            for ((name, value) in rules) {
-                when (name) {
-                    in NoteOnsetTracker.Rules.NAMES -> tracker = tracker.with(name, value.toDouble())
-                    in HoldRules.NAMES -> hold = hold.with(name, value.toDouble())
-                    else -> older += name
-                }
-            }
-            fun known(key: String) = start[key]?.takeUnless { it == "none" }
+            val log = RoundLog.read(dir)
+            // A rule this build no longer has (the climb's minBeats and maxBeats, before the child's first test) is named in [older].
+            val rules = RecordedRules.read(log.rules, HoldRules(), HoldRules.NAMES, HoldRules::with)
             return HoldSession(
                 dir = dir,
-                notes = start.getValue("notes").split(' ').map(String::toInt).toSet(),
-                seed = start.getValue("seed").toLong(),
-                previous = known("previous")?.toInt(),
-                floor = known("floor")?.toFloat(),
-                rules = hold,
-                trackerRules = tracker,
+                notes = log.start.getValue("notes").split(' ').map(String::toInt).toSet(),
+                seed = log.start.getValue("seed").toLong(),
+                previous = log.known("previous")?.toInt(),
+                floor = log.known("floor")?.toFloat(),
+                rules = rules.game,
+                trackerRules = rules.tracker,
                 audio = WavFile.read(File(dir, FileSessionRecorder.AUDIO)),
-                balloons = balloons,
-                frames = frames,
-                reopened = reopened,
-                older = older,
+                balloons = log.linesOf("session.balloon").map { f ->
+                    Balloon(f.getValue("midi").toInt(), f.getValue("beats").toInt(), f.getValue("end"), f["pushedMs"]?.toDouble())
+                },
+                frames = log.frames,
+                reopened = log.reopened,
+                older = rules.older,
             )
         }
     }

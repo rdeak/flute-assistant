@@ -149,45 +149,8 @@
     <string name="scale_play_scale">🪜 Ljestvica</string>
     <string name="scale_play_arpeggio">🔺 Akord</string>
     <string name="choose_scales">Odaberi ljestvice</string>
-    <!-- Croatian names a key the same way on a sticker and in a title: a minor in small letters, B for B♭ and H for B, Es, As -->
-    <string-array name="scale_keys">
-        <item>C</item>
-        <item>G</item>
-        <item>D</item>
-        <item>A</item>
-        <item>E</item>
-        <item>F</item>
-        <item>B</item>
-        <item>Es</item>
-        <item>As</item>
-        <item>a</item>
-        <item>e</item>
-        <item>h</item>
-        <item>fis</item>
-        <item>d</item>
-        <item>g</item>
-        <item>c</item>
-        <item>f</item>
-    </string-array>
-    <string-array name="scale_keys_titled">
-        <item>C</item>
-        <item>G</item>
-        <item>D</item>
-        <item>A</item>
-        <item>E</item>
-        <item>F</item>
-        <item>B</item>
-        <item>Es</item>
-        <item>As</item>
-        <item>a</item>
-        <item>e</item>
-        <item>h</item>
-        <item>fis</item>
-        <item>d</item>
-        <item>g</item>
-        <item>c</item>
-        <item>f</item>
-    </string-array>
+    <!-- Croatian names a key the same way on a sticker and in a title: a minor in small letters (the note names give B for B♭, H for B, Es, As) -->
+    <bool name="scale_minor_small_in_title">true</bool>
     <string name="hold_play">🎈 Sviraj i drži</string>
     <string name="hold_steady">🍃 Nježno i mirno</string>
     <string name="hold_breathe">😮‍💨 Udahni</string>
@@ -324,22 +287,8 @@
     <!-- Croatian music schools name octaves c1, c2, c3 (jednocrtna, dvocrtna, trocrtna), with
          the one-lined octave starting at middle C -->
     <bool name="note_octaves_helmholtz">true</bool>
-    <!-- German note names as taught in Croatia: H is B natural, B is B flat -->
-    <string-array name="note_names">
-        <item>C</item>
-        <item>Cis</item>
-        <item>D</item>
-        <item>Es</item>
-        <item>E</item>
-        <item>F</item>
-        <item>Fis</item>
-        <item>G</item>
-        <item>Gis</item>
-        <item>A</item>
-        <item>B</item>
-        <item>H</item>
-    </string-array>
-    <!-- A written note's name by its letter, C to B (since 2026-12-02): H is B natural, B is B flat; Es and As are one syllable -->
+    <!-- A note's name by its letter, C to B (since 2026-12-02), the German names as taught in Croatia: H is B natural, B is B flat;
+         Es and As are one syllable -->
     <string-array name="note_names_natural">
         <item>C</item>
         <item>D</item>

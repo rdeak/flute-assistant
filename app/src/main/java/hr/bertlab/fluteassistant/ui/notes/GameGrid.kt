@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
@@ -46,7 +44,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -66,10 +63,13 @@ import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
 import hr.bertlab.fluteassistant.ui.common.TabSide
 import hr.bertlab.fluteassistant.ui.common.WordFloor
-import hr.bertlab.fluteassistant.ui.common.asTextSize
+import hr.bertlab.fluteassistant.ui.common.drawStaffLines
+import hr.bertlab.fluteassistant.ui.common.drawTextCentred
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
+import hr.bertlab.fluteassistant.ui.common.staffY
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlinx.coroutines.delay
@@ -286,7 +286,7 @@ private fun GameTile(game: NotesGame, onClick: () -> Unit, modifier: Modifier = 
                 style = wordStyle,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = look.wordSize),
+                autoSize = shrinkTo(WordFloor, look.wordSize),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -343,13 +343,9 @@ private fun MiniStaff(heads: List<Pair<Float, Int>>, slotAt: Float, modifier: Mo
         val gap = MiniGap.toPx()
         // The bottom line, and a place's half gap each step up: the staff's own positions (the lines are 2, 4, 6, 8 and 10).
         val bottom = top + MiniStaffHeight.toPx() / 2 + 2 * gap
-        val lowest = StaffNotes.LINE_POSITIONS.first()
-        StaffNotes.LINE_POSITIONS.forEach { position ->
-            val y = bottom - (position - lowest) * gap / 2
-            drawLine(colors.text, Offset(4.dp.toPx(), y), Offset(size.width - 4.dp.toPx(), y), 1.4.dp.toPx())
-        }
+        drawStaffLines(colors.text, 4.dp.toPx(), size.width - 4.dp.toPx(), 1.4.dp.toPx()) { staffY(it, bottom, gap) }
         heads.forEachIndexed { index, (share, midi) ->
-            val centre = Offset(share * size.width, bottom - (StaffNotes.positionOf(midi) - lowest) * gap / 2)
+            val centre = Offset(share * size.width, staffY(StaffNotes.positionOf(midi), bottom, gap))
             val half = Size(5.4.dp.toPx(), 4.dp.toPx())
             rotate(-20f, pivot = centre) {
                 drawOval(headColours[index], centre - Offset(half.width, half.height), half * 2f)
@@ -359,17 +355,13 @@ private fun MiniStaff(heads: List<Pair<Float, Int>>, slotAt: Float, modifier: Mo
         val slotHalf = 10.dp.toPx()
         val slotTop = top + 6.dp.toPx()
         val slot = Size(slotHalf * 2, MiniStaffHeight.toPx() - 12.dp.toPx())
-        val slotCorner = CornerRadius(slotHalf)
         val slotLeft = Offset(slotAt * size.width - slotHalf, slotTop)
-        drawRoundRect(Sun.copy(alpha = SLOT_FILL_ALPHA), slotLeft, slot, slotCorner)
-        drawRoundRect(
-            colors.text, slotLeft, slot, slotCorner,
-            style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
+        drawSlot(
+            slotLeft, slot, Sun.copy(alpha = SLOT_FILL_ALPHA), colors.text,
+            Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
         )
         // The emoji at 15 dp, whatever the text size: the canvas's own conversion keeps a dp a dp.
-        val mark = measurer.measure(QUESTION_MARK, TextStyle(fontSize = 15.dp.toSp()))
-        drawText(mark, topLeft = Offset(slotLeft.x + slotHalf - mark.size.width / 2f, slotTop + slot.height / 2 - mark.size.height / 2f))
+        val mark = measurer.measure(QUESTION_EMOJI, TextStyle(fontSize = 15.dp.toSp()))
+        drawTextCentred(mark, Offset(slotLeft.x + slotHalf, slotTop + slot.height / 2))
     }
 }
-
-private const val QUESTION_MARK = "❓" // red question mark: the slot's symbol, as on the staff

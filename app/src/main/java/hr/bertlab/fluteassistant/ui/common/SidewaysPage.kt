@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -104,6 +104,22 @@ fun SidewaysActionButton(
 }
 
 /**
+ * The one line of words beside or over a fingering on a phone on its side, the tuner's sizes, which the notes tab's Hold and
+ * scales game keep: [Wide], up to two lines at 40 sp in a box 108 dp tall (the mockup's), and [Narrow], up to three at 28 sp
+ * in 124 dp. That is the room the tuner's status line and the advice line under it had together until 2026-11-18, so a
+ * fingering beside or under the words stands where it stood, whatever the line says.
+ */
+class SidewaysWords private constructor(val font: TextUnit, val lines: Int, val height: Dp) {
+    companion object {
+        val Wide = SidewaysWords(40.sp, 2, 108.dp)
+        val Narrow = SidewaysWords(28.sp, 3, 124.dp)
+
+        /** The line for words with [room] across: the wide one from [SidewaysGeometry.WORDS_WIDE_FROM] on. */
+        fun of(room: Dp): SidewaysWords = if (room.value >= SidewaysGeometry.WORDS_WIDE_FROM) Wide else Narrow
+    }
+}
+
+/**
  * A column's quieter button: an emoji over a word on the plain raised colour, as wide as the column.
  * Pass [selected] for one option of a group, the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before) when chosen. A [big] one has the bigger
  * emoji and word the mockup gives the tuner's 92 dp modes. The microphone card's "Not now" has no emoji, and a button
@@ -122,7 +138,6 @@ fun SidewaysPlainButton(
     height: Dp = 84.dp,
     big: Boolean = false,
 ) {
-    val wordFloor = WordFloor.asTextSize()
     ChunkyButton(
         onClick = onClick,
         shape = RoundedCornerShape(30.dp),
@@ -141,7 +156,7 @@ fun SidewaysPlainButton(
                 // Relative, as before Android 14 large text would leave a short button no room for a full line.
                 style = MaterialTheme.typography.titleMedium.copy(lineHeight = 1.25.em),
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = wordFloor, maxFontSize = if (big) 21.sp else 19.sp),
+                autoSize = shrinkTo(WordFloor, if (big) 21.sp else 19.sp),
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
         }

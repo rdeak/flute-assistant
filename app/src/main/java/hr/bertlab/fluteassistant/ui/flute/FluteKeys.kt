@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +67,7 @@ import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteLabelParts
 import hr.bertlab.fluteassistant.ui.common.noteText
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import kotlinx.coroutines.delay
@@ -257,7 +257,7 @@ private fun OctavePill(name: AnnotatedString, figure: String, chosen: Boolean, o
                 style = MaterialTheme.typography.titleLarge,
                 color = if (chosen) InkOnFill else colors.text,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = PillNameFloor.asTextSize(), maxFontSize = PillNameSize.asTextSize()),
+                autoSize = shrinkTo(PillNameFloor, PillNameSize.asTextSize()),
                 modifier = Modifier.padding(horizontal = 6.dp),
             )
         }

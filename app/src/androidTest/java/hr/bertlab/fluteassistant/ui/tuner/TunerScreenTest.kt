@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.listen.Hearing
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
@@ -94,7 +95,7 @@ class TunerScreenTest {
 
     @Test
     fun the_card_asks_without_a_way_out_of_the_app() {
-        show(TunerUiState(permissionGranted = false))
+        show(TunerUiState())
         compose.onNodeWithText("Can I listen?").assertIsDisplayed()
         compose.onNodeWithText("Yes").assertIsDisplayed()
         compose.onNodeWithText("Settings").assertDoesNotExist()
@@ -102,7 +103,7 @@ class TunerScreenTest {
 
     @Test
     fun the_card_offers_settings_once_the_phone_will_not_ask_again() {
-        show(TunerUiState(permissionGranted = false, micBlocked = true))
+        show(TunerUiState(mic = MicAccess(blocked = true)))
         compose.onNodeWithText("Yes").assertIsDisplayed()
         compose.onNodeWithText("Settings").assertIsDisplayed()
     }
@@ -180,7 +181,7 @@ class TunerScreenTest {
 
     @Test
     fun asks_for_the_microphone_until_permission_is_granted() {
-        show(TunerUiState(permissionGranted = false))
+        show(TunerUiState())
         compose.onNodeWithText("Can I listen?").assertIsDisplayed()
         compose.onNodeWithText("Tune").assertDoesNotExist()
         compose.onNodeWithText("Yes").performClick()

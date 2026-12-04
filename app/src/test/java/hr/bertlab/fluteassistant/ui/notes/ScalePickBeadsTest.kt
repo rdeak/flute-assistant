@@ -6,44 +6,12 @@ package hr.bertlab.fluteassistant.ui.notes
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Test
-import org.w3c.dom.Element
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 
 class ScalePickBeadsTest {
 
-    /** The `scale_keys` labels of the language in res/[values] (`values`, `values-hr`), read from the app's own strings file. */
-    private fun keyLabels(values: String): List<String> {
-        val file = listOf("src/main/res/$values/strings.xml", "app/src/main/res/$values/strings.xml").map(::File).first { it.isFile }
-        val arrays = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string-array")
-        val array = (0 until arrays.length).map { arrays.item(it) as Element }.single { it.getAttribute("name") == "scale_keys" }
-        val items = array.getElementsByTagName("item")
-        return (0 until items.length).map { items.item(it).textContent.trim() }
-    }
-
-    /**
-     * A bead says its key's whole label (the final review of 2026-12-03): with its first letter alone E and E♭, A and A♭ majors and
-     * f and f♯ minors were one bead, one colour and one letter, which a colour-blind child could not tell apart, and B♭ read "B".
-     */
-    @Test
-    fun `each bead says its key's whole label, so no two keys share a bead, in both languages`() {
-        val expected = mapOf(
-            "values" to listOf("C", "G", "D", "A", "E", "F", "B♭", "E♭", "A♭", "a", "e", "b", "f♯", "d", "g", "c", "f"),
-            "values-hr" to listOf("C", "G", "D", "A", "E", "F", "B", "Es", "As", "a", "e", "h", "fis", "d", "g", "c", "f"),
-        )
-        for ((values, labels) in expected) {
-            val beads = beadLabels(ScaleKey.entries, keyLabels(values))
-            assertEquals(values, labels, beads)
-            assertEquals("$values: every key its own bead", ScaleKey.entries.size, beads.toSet().size)
-            for ((one, other) in listOf(
-                ScaleKey.E_MAJOR to ScaleKey.E_FLAT_MAJOR, ScaleKey.A_MAJOR to ScaleKey.A_FLAT_MAJOR, ScaleKey.F_MINOR to ScaleKey.F_SHARP_MINOR,
-            )) {
-                assertNotEquals("$values: $one and $other", beadLabels(listOf(one), keyLabels(values)), beadLabels(listOf(other), keyLabels(values)))
-            }
-        }
-    }
+    // What a bead says is its key's label (`scaleKeyLabel`), from the note names of the language: `LabelsTest` holds its words
+    // in both languages, and that no two keys share one.
 
     private fun choiceOf(vararg keys: ScaleKey) = ScaleChoice.DEFAULT.copy(keys = keys.toSet())
 

@@ -18,10 +18,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
@@ -60,13 +61,13 @@ import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SPARKLES_EMOJI
 import hr.bertlab.fluteassistant.ui.common.SPEAKER_EMOJI
 import hr.bertlab.fluteassistant.ui.common.STAR_EMOJI
-import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.chunky
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.noteTint
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Go
@@ -133,7 +134,6 @@ internal fun NoteRows(
     gap: Dp = 4.dp,
     flown: Set<Int> = emptySet(),
 ) {
-    val colors = FluteTheme.colors
     val groupLabel = stringResource(R.string.practice_notes)
     val shape = keyShape(keyHeight)
     Column(
@@ -157,9 +157,7 @@ internal fun NoteRows(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(width = keyWidth, height = keyHeight)
-                                .dashedBorder(OutlineWidth / 2, colors.border, shape)
-                                .clip(shape)
-                                .toggleable(value = false, role = Role.Checkbox) { onToggle(midi) },
+                                .offKey(shape) { onToggle(midi) },
                         ) { PillLabel(midi, muted = true) }
                     }
                 }
@@ -170,6 +168,23 @@ internal fun NoteRows(
 
 /** The shape of every key of the rows, chosen or not: round at 0.4 of its height. The scales game's stickers take it too. */
 internal fun keyShape(height: Dp) = RoundedCornerShape(height * 0.4f)
+
+/**
+ * A key that is off, the look of every picker of the tab (a note, a scales key, a chip): dashed and plain in its [shape],
+ * with no fill and no shadow, and a tap chooses it ([onClick]). It is a box to tick, or with [radio], one of a group of
+ * which exactly one is on, a radio button.
+ */
+@Composable
+internal fun Modifier.offKey(shape: Shape, radio: Boolean = false, onClick: () -> Unit): Modifier =
+    dashedBorder(OutlineWidth / 2, FluteTheme.colors.border, shape)
+        .clip(shape)
+        .then(
+            if (radio) {
+                Modifier.selectable(selected = false, role = Role.RadioButton, onClick = onClick)
+            } else {
+                Modifier.toggleable(value = false, role = Role.Checkbox) { onClick() }
+            },
+        )
 
 /**
  * A chosen note as a sticker of the sticker book: the pale tint of its letter's colour, which the
@@ -183,8 +198,8 @@ internal fun keyShape(height: Dp) = RoundedCornerShape(height * 0.4f)
  * starts as high as the note was then and rises (or sinks, after a miss) to where [progress] has it,
  * a little after the key appears: the round's reward, seen as it is earned.
  *
- * The star and the sparkle hang outside the outline, so they are drawn beside the key and not in it
- * ([chunky] clips what it holds to the key's shape): whatever holds a [NoteKey] must not clip it.
+ * The look is [StickerFace]'s, which the scales game's stickers share. The star and the sparkle hang outside the outline:
+ * whatever holds a [NoteKey] must not clip it.
  */
 @Composable
 internal fun NoteKey(
@@ -200,14 +215,73 @@ internal fun NoteKey(
     flown: Boolean = false,
     flew: Boolean = false,
 ) {
+    val known = progress.isKnown(midi)
+    // The star and the sparkle are pictures, in dp, so large text does not grow them past the room kept over a key.
+    val corner = CornerEmoji * scale
+    val labelSize = LabelSize * scale
+    StickerFace(
+        letter = noteColor(midi),
+        tint = noteTint(midi),
+        share = risingShare(shareOf(progress, midi), from?.let { shareOf(it, midi) }),
+        learned = known,
+        width = width,
+        height = height,
+        corner = corner,
+        modifier = modifier,
+        // A key that grew, or got its balloon this round, hops.
+        inner = if (grew || flew) Modifier.trophyHop() else Modifier,
+        onClick = onClick,
+        extra = {
+            // The balloon of a note flown for a full bar in Hold (since 2026-11-28) keeps the top-left corner: the key's ✨
+            // is not drawn under it (the spec's default, shown to the user at Gate 1), and the key still hops.
+            if (flown) {
+                Emoji(BALLOON_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopStart).offset(x = (-9).dp, y = -NoteKeyOverhang).testTag("key_balloon"))
+            } else if (grew || flew) {
+                Emoji(SPARKLES_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopStart).offset(x = (-9).dp, y = -NoteKeyOverhang).testTag("key_sparkle"))
+            }
+        },
+    ) { color, picture ->
+        // The copy a screen reader and a test find says whether the note is known and flown; the picture's copy says nothing.
+        if (picture) {
+            PillLabel(midi, color = color, hidden = true, fontSize = labelSize)
+        } else {
+            PillLabel(midi, known = known, flown = flown, color = color, fontSize = labelSize)
+        }
+    }
+}
+
+/**
+ * A sticker's face, the look the sticker book's keys ([NoteKey]) and the scales game's ([ScaleSticker]) share: the pale
+ * [tint] of a letter's colour, which the [letter]'s colour itself fills from the bottom as far as [share] says (0 to 1), and
+ * a star over the corner once it is [learned], [corner] big. With [onClick] it is the picker's button, to switch it off;
+ * without, a plain key in the same look, for the summary.
+ *
+ * [label] draws the name in the colour it is handed: ink on a light ground, the theme's text on the dark tint of night. The
+ * name sits across the fill's edge while the key is under way, so where the two grounds want different colours (night) it
+ * is drawn twice, each copy clipped to its ground; the copy a screen reader and a test find is the tint's, and the fill's is
+ * a `picture` only, which says nothing.
+ *
+ * The star, and whatever [extra] draws at a corner, hang outside the outline, so they are drawn beside the key and not in
+ * it ([chunky] clips what it holds to the key's shape): whatever holds a sticker must not clip it. [modifier] is the
+ * caller's, before the size; [inner] comes after it (a hop, or what a test reads).
+ */
+@Composable
+internal fun StickerFace(
+    letter: Color,
+    tint: Color,
+    share: Float,
+    learned: Boolean,
+    width: Dp,
+    height: Dp,
+    corner: Dp,
+    modifier: Modifier = Modifier,
+    inner: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    extra: @Composable BoxScope.() -> Unit = {},
+    label: @Composable (color: Color, picture: Boolean) -> Unit,
+) {
     val colors = FluteTheme.colors
     val shape = keyShape(height)
-    val letter = noteColor(midi)
-    val tint = noteTint(midi)
-    val share = risingShare(shareOf(progress, midi), from?.let { shareOf(it, midi) })
-    val known = progress.isKnown(midi)
-    // Ink on a light ground, the theme's text on the dark tint of night. The name sits across the fill's edge while the
-    // note is under way, so where the two grounds want different colours (night) it is drawn twice, each copy clipped to its ground.
     val onTint = labelOn(tint, colors.text)
     val onFill = labelOn(letter, colors.text)
     val oneColor = when {
@@ -215,9 +289,6 @@ internal fun NoteKey(
         share >= 1f || onFill == onTint -> onFill
         else -> null
     }
-    // The star and the sparkle are pictures, in dp, so large text does not grow them past the room kept over a key.
-    val corner = CornerEmoji * scale
-    val labelSize = LabelSize * scale
     // Under the name. The key itself clips to its shape, so the fill needs no clip of its own, and its outline is drawn over it.
     val inside: @Composable BoxScope.() -> Unit = {
         Box(
@@ -231,16 +302,13 @@ internal fun NoteKey(
                 },
         )
         if (oneColor != null) {
-            PillLabel(midi, known = known, flown = flown, color = oneColor, fontSize = labelSize)
+            label(oneColor, false)
         } else {
-            // The copy a screen reader and a test find is the tint's; the fill's is a picture only.
-            ClippedToGround(share, onFill = false) { PillLabel(midi, known = known, flown = flown, color = onTint, fontSize = labelSize) }
-            ClippedToGround(share, onFill = true) { PillLabel(midi, color = onFill, hidden = true, fontSize = labelSize) }
+            ClippedToGround(share, onFill = false) { label(onTint, false) }
+            ClippedToGround(share, onFill = true) { label(onFill, true) }
         }
     }
-    // A key that grew, or got its balloon this round, hops.
-    val hop = if (grew || flew) Modifier.trophyHop() else Modifier
-    Box(modifier.size(width = width, height = height).then(hop)) {
+    Box(modifier.size(width = width, height = height).then(inner)) {
         if (onClick != null) {
             ChunkyButton(
                 onClick = onClick,
@@ -258,16 +326,10 @@ internal fun NoteKey(
                 content = inside,
             )
         }
-        if (known) {
+        if (learned) {
             Emoji(STAR_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopEnd).offset(x = 9.dp, y = -NoteKeyOverhang).testTag("key_star"))
         }
-        // The balloon of a note flown for a full bar in Hold (since 2026-11-28) keeps the top-left corner: the key's ✨
-        // is not drawn under it (the spec's default, shown to the user at Gate 1), and the key still hops.
-        if (flown) {
-            Emoji(BALLOON_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopStart).offset(x = (-9).dp, y = -NoteKeyOverhang).testTag("key_balloon"))
-        } else if (grew || flew) {
-            Emoji(SPARKLES_EMOJI, size = corner, modifier = Modifier.align(Alignment.TopStart).offset(x = (-9).dp, y = -NoteKeyOverhang).testTag("key_sparkle"))
-        }
+        extra()
     }
 }
 
@@ -305,7 +367,7 @@ private val LabelSize = 22.sp
  * so the clip's edge is the fill's, whatever the size of the name inside.
  */
 @Composable
-internal fun ClippedToGround(share: Float, onFill: Boolean, content: @Composable () -> Unit) {
+private fun ClippedToGround(share: Float, onFill: Boolean, content: @Composable () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -411,7 +473,6 @@ internal fun SoundTile(soundOn: Boolean, onToggleSound: () -> Unit, modifier: Mo
     val colors = FluteTheme.colors
     val shape = RoundedCornerShape(28.dp)
     // In dp: a floor in sp doubles with the text, and at the largest size "Sound" then has no room beside the speaker in the 100 dp column.
-    val wordFloor = ColumnWordFloor.asTextSize()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
@@ -430,7 +491,7 @@ internal fun SoundTile(soundOn: Boolean, onToggleSound: () -> Unit, modifier: Mo
                 text = stringResource(R.string.note_sound),
                 style = MaterialTheme.typography.titleMedium.copy(lineHeight = 1.25.em),
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = wordFloor, maxFontSize = 19.sp),
+                autoSize = shrinkTo(ColumnWordFloor, 19.sp),
                 modifier = Modifier.weight(1f, fill = false),
             )
         }

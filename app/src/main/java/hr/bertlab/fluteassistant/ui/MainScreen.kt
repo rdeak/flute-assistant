@@ -121,6 +121,7 @@ fun MainScreen(
     val notesState by notesViewModel.state.collectAsStateWithLifecycle()
     val holdState by notesViewModel.hold.collectAsStateWithLifecycle()
     val scalesState by notesViewModel.scales.collectAsStateWithLifecycle()
+    val gameMic by notesViewModel.mic.collectAsStateWithLifecycle()
     val fluteState by fluteViewModel.state.collectAsStateWithLifecycle()
     val fingersState by fingersViewModel.state.collectAsStateWithLifecycle()
     val themeChoice by themeViewModel.choice.collectAsStateWithLifecycle()
@@ -245,7 +246,9 @@ fun MainScreen(
                     when (selectedTab) {
                         AppTab.METRONOME -> MetronomeScreen(state = metronomeState, viewModel = metronomeViewModel)
                         AppTab.TUNER -> TunerScreen(state = tunerState, viewModel = tunerViewModel)
-                        AppTab.NOTES -> NotesScreen(state = notesState, hold = holdState, scales = scalesState, viewModel = notesViewModel)
+                        AppTab.NOTES -> NotesScreen(
+                            state = notesState, hold = holdState, scales = scalesState, microphone = gameMic, viewModel = notesViewModel,
+                        )
                         AppTab.FLUTE -> FluteScreen(
                             state = fluteState,
                             viewModel = fluteViewModel,

@@ -23,7 +23,6 @@ import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.PlayedNote
 import hr.bertlab.fluteassistant.domain.notes.ScaleGame
-import hr.bertlab.fluteassistant.domain.notes.ScaleLine
 import hr.bertlab.fluteassistant.domain.notes.ScaleMark
 import hr.bertlab.fluteassistant.domain.notes.ScaleRules
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
@@ -575,12 +574,12 @@ class FileSessionRecorderTest {
         val tonic = all[0]
         // 1: the tonic begins, not yet credited. 2: credited. 3: a wrong note held (a miss). 4: two credited at once, the
         // second the note after the one the phone did not hear. 5: the round ends on its last note.
-        val missed = round.copy(played = listOf(tonic), misses = 1, missCount = 1, line = ScaleLine.TRY_AGAIN, sounding = 72)
-        val over = round.copy(played = all, line = ScaleLine.DONE, roundOver = true)
+        val missed = round.copy(played = listOf(tonic), misses = 1, missCount = 1, sounding = 72)
+        val over = round.copy(played = all)
         r.frame(holdFrame(), onset, 67, 0.25f, round.copy(sounding = 67))
-        r.frame(holdFrame(), shown, 67, 0.25f, round.copy(played = listOf(tonic), line = ScaleLine.NEXT, sounding = 67))
+        r.frame(holdFrame(), shown, 67, 0.25f, round.copy(played = listOf(tonic), sounding = 67))
         r.frame(holdFrame(), shown, 72, 0.25f, missed)
-        r.frame(holdFrame(), shown, 71, 0.25f, round.copy(played = all.take(3), line = ScaleLine.NEXT, sounding = 71))
+        r.frame(holdFrame(), shown, 71, 0.25f, round.copy(played = all.take(3), sounding = 71))
         r.frame(holdFrame(), shown, 67, 0.25f, over)
         r.end(over)
         val dir = sessions().single()

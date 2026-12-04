@@ -29,13 +29,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.fingers.FingerPick
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
-import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.score.note
@@ -56,6 +56,8 @@ import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.notes.NotesActions
 import hr.bertlab.fluteassistant.ui.notes.NotesContent
 import hr.bertlab.fluteassistant.ui.notes.ScaleUiState
+import hr.bertlab.fluteassistant.ui.notes.asking
+import hr.bertlab.fluteassistant.ui.notes.grid
 import hr.bertlab.fluteassistant.ui.notes.scalesUiState
 import hr.bertlab.fluteassistant.ui.tuner.GuideCard
 import hr.bertlab.fluteassistant.ui.tuner.TunerActions
@@ -178,7 +180,7 @@ class TabletFitTest {
     @Composable
     private fun Scales(state: ScaleUiState) {
         NotesContent(
-            state = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60, game = NotesGame.SCALES, gameOpen = true),
+            state = asking().copy(game = NotesGame.SCALES),
             actions = NotesActions(),
             scales = state,
         )
@@ -189,7 +191,7 @@ class TabletFitTest {
         FingersContent(state, onLetter = {}, onSign = {}, onTune = {})
     }
 
-    private val asking = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60, gameOpen = true)
+    private val asking = asking()
 
     @Test
     fun flute_writing_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune))) }
@@ -232,10 +234,10 @@ class TabletFitTest {
     }
 
     @Test
-    fun the_microphone_card_fits() = assertFitsEverywhere { Tuner(TunerUiState(permissionGranted = false, micBlocked = true)) }
+    fun the_microphone_card_fits() = assertFitsEverywhere { Tuner(TunerUiState(mic = MicAccess(blocked = true))) }
 
     @Test
-    fun the_notes_grid_fits() = assertFitsEverywhere { Notes(NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60)) }
+    fun the_notes_grid_fits() = assertFitsEverywhere { Notes(grid()) }
 
     @Test
     fun the_notes_question_fits() = assertFitsEverywhere { Notes(asking) }

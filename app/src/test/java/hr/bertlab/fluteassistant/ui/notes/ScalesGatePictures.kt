@@ -21,11 +21,9 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
-import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
-import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.scales.Span
@@ -126,7 +124,7 @@ class ScalesGatePictures {
         // As the app's Scaffold is: the page's colour under the theme's text, so the line's words are light at night.
         Surface(color = FluteTheme.colors.page, contentColor = FluteTheme.colors.text, modifier = Modifier.fillMaxSize()) {
             NotesContent(
-                state = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60, game = NotesGame.SCALES, gameOpen = true),
+                state = asking().copy(game = NotesGame.SCALES),
                 actions = NotesActions(),
                 scales = scales,
             )

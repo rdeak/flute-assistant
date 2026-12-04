@@ -181,7 +181,9 @@ tuner's, and
 the constants (`MIN_PROBABILITY`, `LOCK_FRAMES`, `LOCK_CENTS`, `SMOOTHING_WINDOW`,
 `SWITCH_FRAMES`, `NEAR_CENTS`, all in `domain/listen/ListenRules`) are referenced, never copied. The microphone card
 (`ui/common/MicrophonePermissionCard`) and the advice line (`ui/common/AdviceLine`) moved out of
-`TunerScreen` for the same reason; the tuner shows them unchanged. Only the open tab holds the
+`TunerScreen` for the same reason; the tuner shows them unchanged. Each view model hears the frames through `TunerEngine.listenIn`
+(`audio/tuner/TunerEngine.kt`, since 2026-12-03: the frames in order, the flow's own end, and a failure, a cancelled job being
+neither). Only the open tab holds the
 microphone, so the tuner, the flute and, since 2026-11-28, the notes tab's Hold (only while its balloon is on screen)
 never listen at once. Hold shows the same card and the same `FingeringDiagram`, and `quietKeys`, the pressed keys' grey,
 moved to `ui/common/FingeringDiagram.kt` for it.
@@ -377,7 +379,13 @@ as the height leaves little choice. The numbers come from `SidewaysGeometry`, wh
   it is the one button in the app that leaves it, and until then a child met it on the tuner's very first
   opening. The card takes `onOpenSettings` as null until then; the screens' `rememberMicrophonePermission` (`ui/common`, shared by both since 2026-11-23) works
   out after a no whether the phone will ask again (`phoneAsksAgain`) and tells the view model (`TunerViewModel.onPermissionAnswer`,
-  `FluteViewModel.onMicResult`), which keeps `micBlocked` in its state, so it survives a tab switch; a grant ends it.
+  `FluteViewModel.onMicResult`, `NotesViewModel.onHoldPermissionAnswer`), which keeps the block in its state, so it survives a tab
+  switch; a grant ends it. What the phone says is one value with one rule since 2026-12-03, `domain/listen/MicAccess` (`answered`
+  for the phone's answer, `seen` for what a screen finds when it looks; `MicAccessTest`): the tuner's state holds it (`TunerUiState.mic`),
+  the notes tab keeps it once for its listening games (`NotesViewModel.mic`; `GameMic` until then), and the flute takes its block from it
+  (`FluteUiState.micBlocked`). A tab that works without the microphone shows the card through `MicrophonePage` (`ui/common`, since
+  2026-12-03 the flute's and the notes tab's, each a copy before): the tab's room, Settings only once blocked, and Not now, which is the
+  phone's Back too. The tuner hosts the card itself, with no way back.
   After the app restarts the pill is back at the first "Yes" the phone refuses to ask for. A question put away
   without an answer (a tap beside it, Back) is not a block since the review of 2026-11-27: the phone gives the same
   answers for it as for a block (`shouldShowRequestPermissionRationale` false before and after), so the time

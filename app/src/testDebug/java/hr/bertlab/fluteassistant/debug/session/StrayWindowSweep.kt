@@ -123,9 +123,9 @@ object StrayWindowSweep {
             out.reached[offset + before.index] = true
             val after = game.onFrame(frame)
             heard[i] = tracker.sounding
-            for (index in seen until after.played.size) {
+            for ((_, note) in after.playedSince(seen)) {
                 out.credited++
-                if (after.played[index].heard == null) out.unheard++
+                if (note.heard == null) out.unheard++
             }
             seen = after.played.size
             if (!after.roundOver) out.reached[offset + after.index] = true

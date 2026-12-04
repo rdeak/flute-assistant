@@ -6,7 +6,6 @@ package hr.bertlab.fluteassistant.ui.notes
 import hr.bertlab.fluteassistant.domain.notes.PlayedNote
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
-import hr.bertlab.fluteassistant.domain.notes.ScaleLine
 import hr.bertlab.fluteassistant.domain.notes.ScaleMark
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
@@ -17,20 +16,11 @@ import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.scales.Span
 
-/** What `ScaleGame` writes on the round's one line for a round in this state. */
-private fun lineFor(played: Int, misses: Int, over: Boolean) = when {
-    over -> ScaleLine.DONE
-    misses >= 2 -> ScaleLine.THIS_ONE
-    misses == 1 -> ScaleLine.TRY_AGAIN
-    played == 0 -> ScaleLine.START
-    else -> ScaleLine.NEXT
-}
-
 /**
  * The scales game as the screen gets it, for the screen tests (the upright ones, the sideways ones and the tablets'): [key]'s
  * scale in [mode] over [span] with [played] notes played, the first [firstTries] at the first try (all of them by default) and
- * the rest at the second, [misses] on the note asked and the round over once it [over]. The phone allows the microphone unless
- * [granted] says otherwise.
+ * the rest at the second, [misses] on the note asked and the round over once it [over]. What the phone says of the microphone is
+ * not the game's state: a test hands `NotesContent` a `MicAccess` for that.
  */
 internal fun scalesUiState(
     key: ScaleKey = ScaleKey.G_MAJOR,
@@ -43,8 +33,6 @@ internal fun scalesUiState(
     over: Boolean = false,
     summaryUp: Boolean = false,
     firstTries: Int? = null,
-    granted: Boolean = true,
-    blocked: Boolean = false,
     failed: Boolean = false,
     progress: ScaleProgress = ScaleProgress.EMPTY,
     startProgress: ScaleProgress = progress,
@@ -60,11 +48,9 @@ internal fun scalesUiState(
         },
         misses = if (over) 0 else misses,
         missCount = missCount,
-        line = lineFor(count, misses, over),
-        roundOver = over,
     )
     return ScaleUiState(
         turn = ScaleTurn(key, scale), round = round, choice = choice, progress = progress, startProgress = startProgress,
-        summaryUp = summaryUp, permissionGranted = granted, micBlocked = blocked, micFailed = failed,
+        summaryUp = summaryUp, micFailed = failed,
     )
 }

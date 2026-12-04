@@ -30,7 +30,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -44,6 +43,7 @@ import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.RETRY_STAR_ALPHA
 import hr.bertlab.fluteassistant.ui.common.STAR_EMOJI
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
+import hr.bertlab.fluteassistant.ui.common.drawTextCentred
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -229,7 +229,7 @@ private fun MiniBalloon(flight: Flight, modifier: Modifier) {
             drawOval(ink, body, Size(17.2f * u, 20 * u), style = Stroke(2.2f * u))
             // In px through sp, so the text size's scale cancels out: 12 units whatever the phone's text size.
             val text = measurer.measure(letter, TextStyle(fontSize = (12 * u).toSp(), fontWeight = FontWeight.Black, color = InkOnFill))
-            drawText(text, topLeft = Offset(14 * u - text.size.width / 2f, 11 * u - text.size.height / 2f))
+            drawTextCentred(text, Offset(14 * u, 11 * u))
         }
     }
 }

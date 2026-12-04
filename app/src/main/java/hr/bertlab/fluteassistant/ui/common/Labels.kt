@@ -123,9 +123,11 @@ fun noteLabel(midi: Int): String = noteLabel(LocalResources.current, midi)
 
 /**
  * A note's name with no octave, in the user's language: "C♯" and "B", or "Cis" and "H" (the Fingers tab's keys,
- * since 2026-11-17). [pitchClass] is taken modulo 12.
+ * since 2026-11-17). [pitchClass] is a sound, taken modulo 12: it is named as the app's one spelling writes it
+ * ([Pitch.of]: C♯ E♭ F♯ G♯ B♭), from the same names a written note takes (the [Pitch] overload below), so there is one
+ * table of names and not a second one of twelve to keep in step with it.
  */
-fun noteName(resources: Resources, pitchClass: Int): String = resources.getStringArray(R.array.note_names)[NoteSpelling.pitchClassOf(pitchClass)]
+fun noteName(resources: Resources, pitchClass: Int): String = noteName(resources, Pitch.of(NoteSpelling.pitchClassOf(pitchClass)))
 
 @Composable
 @ReadOnlyComposable

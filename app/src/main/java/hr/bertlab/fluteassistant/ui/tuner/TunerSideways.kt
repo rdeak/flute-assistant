@@ -23,13 +23,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysModeChoice
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
+import hr.bertlab.fluteassistant.ui.common.SidewaysWords
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.labelRes
 
@@ -67,16 +67,6 @@ private val FingeringUnderGap = 12.dp
  * The chart of 2026-11-24 is shorter (49 dp at 300); the cap stays, so the window keeps what it had.
  */
 private val UnderFingeringWidth = 300.dp
-
-/**
- * The line of words: 40 sp in up to two lines where the room is wide (the mockup's), 28 sp in up to three where it is
- * not, in a box 108 or 124 dp tall. That is the room the status line and the advice line under it had together until
- * 2026-11-18, so the fingering beside or under the words stands where it stood, whatever the line says.
- */
-private val WordsFont = 40.sp
-private val WordsHeight = 108.dp
-private val NarrowWordsFont = 28.sp
-private val NarrowWordsHeight = 124.dp
 
 /** The words over the fingering beside the window: one value, as an arrangement built while the tab draws is never equal to the last. */
 private val WordsArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
@@ -193,16 +183,17 @@ private fun WindowBetweenArrows(state: TunerUiState, scale: Float, arrow: Dp, ga
     }
 }
 
-/** The one line of words ([StatusLine]) at this layout's sizes: [wide] beside the fingering, not wide beside a smaller window. */
+/** The one line of words ([StatusLine]) at this layout's sizes ([SidewaysWords]): [wide] beside the fingering, not wide beside a smaller window. */
 @Composable
 private fun TunerWords(line: TunerLine, wide: Boolean, onOpenGuide: (GuideCard) -> Unit, modifier: Modifier = Modifier) {
+    val words = if (wide) SidewaysWords.Wide else SidewaysWords.Narrow
     StatusLine(
         line,
         onOpenGuide,
         modifier = modifier,
-        maxFont = if (wide) WordsFont else NarrowWordsFont,
-        height = if (wide) WordsHeight else NarrowWordsHeight,
-        maxLines = if (wide) 2 else 3,
+        maxFont = words.font,
+        height = words.height,
+        maxLines = words.lines,
         style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 1.2.em),
     )
 }

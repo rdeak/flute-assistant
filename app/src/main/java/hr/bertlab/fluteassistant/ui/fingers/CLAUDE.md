@@ -39,7 +39,7 @@ committed).
   the keys are 58 to 72 dp tall on every phone; a window shorter than any phone (a pane of a split screen, under
   about 312 dp) shrinks them to 46 at the least, and under about 264 their column scrolls, as the flute's keys do.
   The small staff counts places as every staff in the app does (`NoteSpelling.placeOf`: c1 = 0) and draws its ledger
-  lines with `StaffNotes.ledgerLinesFor`. The flute tab's staff draws from the same font (since the same day), and so does
+  lines with `StaffNotes.ledgerLinesFor` (through `ui/common/StaffLines.kt` since 2026-12-04, as every staff does). The flute tab's staff draws from the same font (since the same day), and so does
   the notes game's (its faint clef and filled heads, `ui/notes/NoteStaffSymbols`, the same evening).
 
 ## Rules that must not break

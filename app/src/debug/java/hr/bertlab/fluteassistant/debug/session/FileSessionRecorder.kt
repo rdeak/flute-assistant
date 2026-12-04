@@ -13,6 +13,7 @@ import hr.bertlab.fluteassistant.domain.flute.BeatFrame
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.StepMark
+import hr.bertlab.fluteassistant.domain.listen.FrameDecision
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
@@ -28,6 +29,7 @@ import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import java.io.BufferedWriter
@@ -116,11 +118,7 @@ class FileSessionRecorder(
      */
     override fun start(setup: BeatRun.Setup) = guarded {
         val s = open(Kind.RUN)
-        note(
-            s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
-            "sdk" to facts.sdk, "floor" to setup.floor?.let { level(it) }, "run" to "beat", "tick" to setup.tickHeard,
-            "tickLag" to setup.tickLagMs,
-        )
+        note(s, "session.start", *startFacts(setup.floor), "run" to "beat", "tick" to setup.tickHeard, "tickLag" to setup.tickLagMs)
         note(s, "session.rules", *(setup.rules.fields() + setup.run.fields()).toTypedArray())
         val pulse = setup.timetable.pulse
         // Where the tune starts in its bar (a pickup's place), in sixteenths, only when it is not the bar's start.
@@ -149,18 +147,13 @@ class FileSessionRecorder(
 
     override fun frame(frame: BeatFrame) = guarded {
         val s = current(Kind.RUN) ?: return@guarded
-        s.rows++
-        val ms = s.rows * PitchFrame.hopMsAt(s.rate)
-        val f = frame.frame
-        val cells = listOf(
-            s.rows.toString(), String.format(Locale.ROOT, "%.2f", ms),
-            f.frequency?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty(), String.format(Locale.ROOT, "%.3f", f.probability),
-            level(f.level), level(f.minLevel), f.clickAtMs?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty(),
-            frame.decision.name, frame.sounding?.toString().orEmpty(), frame.onset?.let { if (it.fresh) "fresh" else "step" }.orEmpty(),
-            frame.slot?.toString().orEmpty(), frame.heardNow?.toString().orEmpty(),
-            frame.advice.takeUnless { it == TunerAdvice.NONE }?.name.orEmpty(), frame.hearing.name, frame.floor?.let(::level).orEmpty(),
-            frame.given.joinToString(";") { "${it.index}:${it.mark.name}" },
-        )
+        val cells = heardCells(s, frame.frame) + frame.frame.clickAtMs?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty() +
+            trackerCells(frame.decision, frame.sounding, frame.onset) +
+            listOf(
+                frame.slot?.toString().orEmpty(), frame.heardNow?.toString().orEmpty(),
+                frame.advice.takeUnless { it == TunerAdvice.NONE }?.name.orEmpty(), frame.hearing.name, frame.floor?.let(::level).orEmpty(),
+                frame.given.joinToString(";") { "${it.index}:${it.mark.name}" },
+            )
         s.csv.writeLine(cells.joinToString(","))
     }
 
@@ -170,29 +163,18 @@ class FileSessionRecorder(
      */
     override fun start(notes: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) =
         guarded(LogTags.NOTES) {
-            val s = open(Kind.HOLD)
-            note(
-                s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
-                "sdk" to facts.sdk, "floor" to floor?.let { level(it) }, "kind" to "hold", "notes" to notes.sorted().joinToString(" "),
-                "seed" to seed, "previous" to previous,
+            openRound(
+                Kind.HOLD, "hold", floor, trackerRules.fields() + rules.fields(), HOLD_HEADER,
+                "notes" to notes.sorted().joinToString(" "), "seed" to seed, "previous" to previous,
             )
-            note(s, "session.rules", *(trackerRules.fields() + rules.fields()).toTypedArray())
-            s.csv.writeLine(HOLD_HEADER)
-            logger.i(LogTags.NOTES, "session.open", "path" to s.dir.path)
         }
 
     /** One frame of a Hold round, and a `session.balloon` line on the frame a balloon is let go or dropped. */
     override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState) = guarded(LogTags.NOTES) {
         val s = current(Kind.HOLD) ?: return@guarded
-        s.rows++
-        val ms = s.rows * PitchFrame.hopMsAt(s.rate)
-        val cells = listOf(
-            s.rows.toString(), String.format(Locale.ROOT, "%.2f", ms),
-            frame.frequency?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty(), String.format(Locale.ROOT, "%.3f", frame.probability),
-            level(frame.level), level(frame.minLevel), result.decision.name, sounding?.toString().orEmpty(),
-            result.onset?.let { if (it.fresh) "fresh" else "step" }.orEmpty(), state.midi.toString(), state.beats.toString(),
-            state.phase.name, String.format(Locale.ROOT, "%.2f", state.heldMs), state.heard?.toString().orEmpty(), state.line.name,
-            if (state.pushed) "1" else "0", floor?.let(::level).orEmpty(),
+        val cells = heardCells(s, frame) + trackerCells(result.decision, sounding, result.onset) + listOf(
+            state.midi.toString(), state.beats.toString(), state.phase.name, String.format(Locale.ROOT, "%.2f", state.heldMs),
+            state.heard?.toString().orEmpty(), state.line.name, if (state.pushed) "1" else "0", floor?.let(::level).orEmpty(),
         )
         s.csv.writeLine(cells.joinToString(","))
         val before = s.hold
@@ -218,36 +200,24 @@ class FileSessionRecorder(
      */
     override fun start(scale: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Scale?) =
         guarded(LogTags.NOTES) {
-            val s = open(Kind.SCALE)
-            note(
-                s, "session.start", "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device,
-                "sdk" to facts.sdk, "floor" to floor?.let { level(it) }, "kind" to "scale",
-                "tonic" to "${scale.tonic.letter.name},${scale.tonic.alter},${scale.tonic.octave}", "mode" to scale.mode.name,
-                "shape" to scale.shape.name, "span" to scale.span.name, "notes" to ScaleNotes.of(scale).joinToString(" ") { it.midi.toString() },
-                "seed" to seed, "previous" to previous?.let(::spell),
+            openRound(
+                Kind.SCALE, "scale", floor, trackerRules.fields() + rules.fields(), SCALE_HEADER,
+                "tonic" to spell(scale.tonic), "mode" to scale.mode.name, "shape" to scale.shape.name, "span" to scale.span.name,
+                "notes" to ScaleNotes.of(scale).joinToString(" ") { it.midi.toString() }, "seed" to seed, "previous" to previous?.let(::spell),
             )
-            note(s, "session.rules", *(trackerRules.fields() + rules.fields()).toTypedArray())
-            s.csv.writeLine(SCALE_HEADER)
-            logger.i(LogTags.NOTES, "session.open", "path" to s.dir.path)
         }
 
     /** One frame of a scales round, and a `session.note` line for each note it credited (a frame can credit two). */
     override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: ScaleState) = guarded(LogTags.NOTES) {
         val s = current(Kind.SCALE) ?: return@guarded
-        s.rows++
-        val ms = s.rows * PitchFrame.hopMsAt(s.rate)
-        val cells = listOf(
-            s.rows.toString(), String.format(Locale.ROOT, "%.2f", ms),
-            frame.frequency?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty(), String.format(Locale.ROOT, "%.3f", frame.probability),
-            level(frame.level), level(frame.minLevel), result.decision.name, sounding?.toString().orEmpty(),
-            result.onset?.let { if (it.fresh) "fresh" else "step" }.orEmpty(), state.index.toString(), state.wanted?.midi?.toString().orEmpty(),
-            state.misses.toString(), state.line.name, floor?.let(::level).orEmpty(),
+        val cells = heardCells(s, frame) + trackerCells(result.decision, sounding, result.onset) + listOf(
+            state.index.toString(), state.wanted?.midi?.toString().orEmpty(), state.misses.toString(), state.line.name,
+            floor?.let(::level).orEmpty(),
         )
         s.csv.writeLine(cells.joinToString(","))
         val before = s.scale?.played?.size ?: 0
         s.scale = state
-        for (index in before until state.played.size) {
-            val credited = state.played[index]
+        for ((index, credited) in state.playedSince(before)) {
             note(
                 s, "session.note", "frame" to s.rows, "index" to index, "wanted" to credited.pitch.midi, "heard" to credited.heard,
                 "mark" to credited.mark.word,
@@ -262,8 +232,47 @@ class FileSessionRecorder(
     }
 
     /** A scale as the log writes it in a `previous` field: `G,0,4,MAJOR,SCALE,OCTAVE` (`ScaleSession.scaleOf` reads it). */
-    private fun spell(scale: Scale) =
-        "${scale.tonic.letter.name},${scale.tonic.alter},${scale.tonic.octave},${scale.mode.name},${scale.shape.name},${scale.span.name}"
+    private fun spell(scale: Scale) = "${spell(scale.tonic)},${scale.mode.name},${scale.shape.name},${scale.span.name}"
+
+    /** A written note as the log writes it, the start line's `tonic`: `G,0,4`, its letter, its sign and its octave. */
+    private fun spell(pitch: WrittenPitch) = "${pitch.letter.name},${pitch.alter},${pitch.octave}"
+
+    /** What every session's start line says first: when, the app and the phone, and the room's [floor] as it began. */
+    private fun startFacts(floor: Float?): Array<Pair<String, Any?>> = arrayOf(
+        "at" to stamp(), "app" to facts.app, "code" to facts.code, "device" to facts.device, "sdk" to facts.sdk,
+        "floor" to floor?.let { level(it) },
+    )
+
+    /**
+     * A round of the notes tab begins, a Hold round or a scales round: its folder, its start line ([startFacts], `kind=`[word],
+     * then what drew it, [fields]), its [rules] (the tracker's, then the round's own), its frame table's [header], and
+     * `session.open` in the app's log.
+     */
+    private fun openRound(kind: Kind, word: String, floor: Float?, rules: List<Pair<String, String>>, header: String, vararg fields: Pair<String, Any?>) {
+        val s = open(kind)
+        note(s, "session.start", *startFacts(floor), "kind" to word, *fields)
+        note(s, "session.rules", *rules.toTypedArray())
+        s.csv.writeLine(header)
+        logger.i(LogTags.NOTES, "session.open", "path" to s.dir.path)
+    }
+
+    /**
+     * A row of any frame table begins, and is counted: its number and its time, then what the microphone heard
+     * (`frame,ms,f,p,level,minLevel`).
+     */
+    private fun heardCells(s: Session, frame: PitchFrame): List<String> {
+        s.rows++
+        val ms = s.rows * PitchFrame.hopMsAt(s.rate)
+        return listOf(
+            s.rows.toString(), String.format(Locale.ROOT, "%.2f", ms),
+            frame.frequency?.let { String.format(Locale.ROOT, "%.2f", it) }.orEmpty(), String.format(Locale.ROOT, "%.3f", frame.probability),
+            level(frame.level), level(frame.minLevel),
+        )
+    }
+
+    /** What the tracker made of a frame, in every frame table (`decision,sounding,onset`). */
+    private fun trackerCells(decision: FrameDecision, sounding: Int?, onset: NoteOnsetTracker.Onset?): List<String> =
+        listOf(decision.name, sounding?.toString().orEmpty(), onset?.let { if (it.fresh) "fresh" else "step" }.orEmpty())
 
     /** A new session's folder and files ([kind]'s), ending the one before if it was left open. */
     private fun open(kind: Kind): Session {

@@ -114,12 +114,12 @@ read the part the CLAUDE.md names before you change that part.
 
 Every user-visible string is a resource in both `values/strings.xml` and
 `values-hr/strings.xml`. Domain enums stay language-free; `ui/common/Labels.kt` maps them to
-string resources and builds note names from the `note_names` array (Croatian uses the German
-H / B convention). One spelling for what the app makes since 2026-11-16 (`domain/tuner/NoteSpelling`: its keys, the
+string resources and builds note names from the `note_names_natural`/`_sharp`/`_flat` arrays, a name a letter (Croatian
+uses the German H / B convention). One spelling for what the app makes since 2026-11-16 (`domain/tuner/NoteSpelling`: its keys, the
 tuner, the games, the Fingers tab): C♯ E♭ F♯ G♯ B♭ (cis es fis gis b), a sharp on the letter below and a flat on the
 letter above, in that letter's colour. A written note from a file keeps its own spelling (since 2026-12-02, the user's
 yes to rewording this rule; spec `docs/superpowers/specs/2026-12-02-file-spelling-reading-design.md`): D♯ is "D♯" /
-"dis" in D's colour, named by the `note_names_natural`/`_sharp`/`_flat` arrays (`Labels.kt`'s `Pitch` functions). Croatian copy addresses the child in the informal singular.
+"dis" in D's colour, named from the same arrays (`Labels.kt`'s `Pitch` functions; a sound is named through them too, as its one spelling writes it). Croatian copy addresses the child in the informal singular.
 
 ### Kid-friendly UI constraint
 

@@ -10,8 +10,11 @@ import hr.bertlab.fluteassistant.domain.score.Pitch
 /** Major, or one of the minor's three forms (the melodic one rising raised and falling as the natural). */
 enum class Mode { MAJOR, NATURAL_MINOR, HARMONIC_MINOR, MELODIC_MINOR }
 
-/** How far a scale climbs from its tonic: an octave, a twelfth (an octave and a fifth) or two octaves. */
-enum class Span { OCTAVE, TWELFTH, TWO_OCTAVES }
+/**
+ * How far a scale climbs from its tonic: an octave, a twelfth (an octave and a fifth) or two octaves, as [steps] of the
+ * scale (its letters) and as [semitones].
+ */
+enum class Span(val steps: Int, val semitones: Int) { OCTAVE(7, 12), TWELFTH(11, 19), TWO_OCTAVES(14, 24) }
 
 /**
  * Every step of the scale, or only its tonic, third and fifth (an arpeggio); since 2026-12-03 also every semitone (a
@@ -45,12 +48,7 @@ object ScaleNotes {
     }
 
     private fun scaleOrArpeggio(scale: Scale): List<Pitch> {
-        val top = when (scale.span) {
-            Span.OCTAVE -> 7
-            Span.TWELFTH -> 11
-            Span.TWO_OCTAVES -> 14
-        }
-        val steps = (0..top).filter { scale.shape == Shape.SCALE || it % LETTERS in CHORD }
+        val steps = (0..scale.span.steps).filter { scale.shape == Shape.SCALE || it % LETTERS in CHORD }
         val up = steps.map { step(scale, it, rising = true) }
         val down = steps.dropLast(1).reversed().map { step(scale, it, rising = false) }
         return up + down
@@ -75,17 +73,12 @@ object ScaleNotes {
     /** Every semitone up and back, sharps going up and flats coming down (as teachers write it), the ends as the tonic. */
     private fun chromatic(scale: Scale): List<Pitch> {
         val start = scale.tonic.midi
-        val top = start + when (scale.span) {
-            Span.OCTAVE -> SEMITONES
-            Span.TWELFTH -> SEMITONES + 7
-            Span.TWO_OCTAVES -> 2 * SEMITONES
-        }
-        val up = (start..top).map { if ((it - start) % SEMITONES == 0) asTonic(scale.tonic, it) else sharp(it) }
-        val down = (top - 1 downTo start).map { if ((it - start) % SEMITONES == 0) asTonic(scale.tonic, it) else flat(it) }
+        val top = start + scale.span.semitones
+        // The tonic's sound in any octave keeps the tonic's name ([Pitch.spelledLike]); every other is a sharp up, a flat down.
+        val up = (start..top).map { if ((it - start) % SEMITONES == 0) Pitch.spelledLike(it, scale.tonic) else sharp(it) }
+        val down = (top - 1 downTo start).map { if ((it - start) % SEMITONES == 0) Pitch.spelledLike(it, scale.tonic) else flat(it) }
         return up + down
     }
-
-    private fun asTonic(tonic: Pitch, sounds: Int) = tonic.copy(octave = tonic.octave + (sounds - tonic.midi) / SEMITONES)
 
     /** A white note as it is, a black one as the sharp of the letter below. */
     private fun sharp(sounds: Int): Pitch = Pitch.of(sounds).let { if (it.alter == 0) it else Pitch.of(sounds - 1).copy(alter = 1) }
@@ -98,9 +91,8 @@ object ScaleNotes {
      * tonic it resolves to (root position, as the syllabus asks), all in the major key's spelling.
      */
     private fun dominantSeventh(scale: Scale): List<Pitch> {
-        require(scale.span != Span.TWELFTH) { "a seventh goes an octave or two" }
         val major = scale.copy(mode = Mode.MAJOR)
-        val octaves = if (scale.span == Span.OCTAVE) 1 else 2
+        val octaves = seventhOctaves(scale)
         val up = (0 until octaves).flatMap { o -> SEVENTH_CHORD.map { it + LETTERS * o } } + (DOMINANT + LETTERS * octaves)
         val notes = up.map { step(major, it, rising = true) }
         return notes + notes.dropLast(1).reversed() + step(major, 0, rising = true)
@@ -112,12 +104,17 @@ object ScaleNotes {
      * (C♯ gives F𝄪) is refused rather than written wrong.
      */
     private fun diminishedSeventh(scale: Scale): List<Pitch> {
-        require(scale.span != Span.TWELFTH) { "a seventh goes an octave or two" }
-        val octaves = if (scale.span == Span.OCTAVE) 1 else 2
+        val octaves = seventhOctaves(scale)
         val up = (0 until octaves).flatMap { o -> DIMINISHED_LETTERS.indices.map { i -> spelled(scale.tonic, DIMINISHED_LETTERS[i] + LETTERS * o, scale.tonic.midi + 3 * i + SEMITONES * o) } } +
             scale.tonic.copy(octave = scale.tonic.octave + octaves)
         require(up.all { it.alter in -1..1 }) { "a diminished seventh on ${scale.tonic} needs a double sign" }
         return up + up.dropLast(1).reversed()
+    }
+
+    /** The octaves a seventh goes: one or two, never a twelfth. */
+    private fun seventhOctaves(scale: Scale): Int {
+        require(scale.span != Span.TWELFTH) { "a seventh goes an octave or two" }
+        return if (scale.span == Span.OCTAVE) 1 else 2
     }
 
     private fun semitones(mode: Mode, rising: Boolean): IntArray = when (mode) {

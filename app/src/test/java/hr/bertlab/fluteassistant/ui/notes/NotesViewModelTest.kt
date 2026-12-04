@@ -412,6 +412,7 @@ class NotesViewModelTest {
     fun `play again never opens with the note just answered`() = runTest(dispatcher) {
         val vm = viewModel()
         (StaffNotes.DEFAULT_PRACTICE - setOf(60, 62)).forEach(vm::togglePracticeNote)
+        vm.openGame(NotesGame.FIND) // Again is the summary's, in an open game
         repeat(10) {
             repeat(NotesRound.ROUND_LENGTH) { answerRight(vm) }
             assertTrue(vm.state.value.roundOver)
@@ -721,7 +722,7 @@ class NotesViewModelTest {
         assertFalse(vm.state.value.gameOpen)
         assertEquals("the closed tab holds Find's notes", NotesGame.FIND, vm.state.value.game)
         assertTrue(vm.current in vm.state.value.practiceNotes)
-        assertFalse("Hold is unallowed until the phone says otherwise", vm.hold.value.permissionGranted)
+        assertFalse("Hold is unallowed until the phone says otherwise", vm.mic.value.granted)
     }
 
     @Test
@@ -931,12 +932,13 @@ class NotesViewModelTest {
         val vm = askingOnly(60, 62)
         vm.openGame(NotesGame.HOLD)
         vm.onHoldPermission(true)
-        vm.startHolding()
+        vm.onHoldOnScreen(true)
         runCurrent()
         val left = vm.balloon.midi
         vm.closeGame("back_key")
+        vm.onHoldOnScreen(false) // the game leaves the screen with the grid
         vm.openGame(NotesGame.HOLD)
-        vm.startHolding()
+        vm.onHoldOnScreen(true)
         runCurrent()
         assertEquals(2, recorder.started.size)
         assertEquals("the note the child saw before, not the hidden Find note", left, recorder.started.last().previous)
@@ -1682,12 +1684,12 @@ class NotesViewModelTest {
 
     // ---- Hold (2026-11-28): the microphone, the tick, the saving and the log ----
 
-    /** A view model on Hold, the microphone allowed and open. */
+    /** A view model on Hold, the microphone allowed and open: the balloon on screen opened it. */
     private fun TestScope.holding(): NotesViewModel {
         return viewModel().apply {
             openGame(NotesGame.HOLD)
             onHoldPermission(true)
-            startHolding()
+            onHoldOnScreen(true)
             runCurrent()
         }
     }
@@ -1730,9 +1732,9 @@ class NotesViewModelTest {
         vm.openGame(NotesGame.HOLD)
         assertEquals(NotesGame.HOLD, vm.state.value.game)
         assertTrue(vm.state.value.gameOpen)
-        assertFalse("no microphone yet: the card", vm.hold.value.permissionGranted)
+        assertFalse("no microphone yet: the card", vm.mic.value.granted)
         vm.onHoldPermission(true)
-        assertTrue(vm.hold.value.permissionGranted)
+        assertTrue(vm.mic.value.granted)
         assertEquals(NotesGame.HOLD, vm.state.value.game)
     }
 
@@ -1741,8 +1743,8 @@ class NotesViewModelTest {
         val vm = viewModel()
         vm.openGame(NotesGame.HOLD)
         vm.onHoldPermissionAnswer(granted = true, canAskAgain = true)
-        assertTrue(vm.hold.value.permissionGranted)
-        assertFalse(vm.hold.value.micBlocked)
+        assertTrue(vm.mic.value.granted)
+        assertFalse(vm.mic.value.blocked)
         assertTrue("Hold stays open", vm.state.value.gameOpen)
     }
 
@@ -1751,8 +1753,8 @@ class NotesViewModelTest {
         val vm = viewModel()
         vm.openGame(NotesGame.HOLD)
         vm.onHoldPermissionAnswer(granted = false, canAskAgain = true)
-        assertFalse(vm.hold.value.micBlocked)
-        assertFalse(vm.hold.value.permissionGranted)
+        assertFalse(vm.mic.value.blocked)
+        assertFalse(vm.mic.value.granted)
         assertEquals(NotesGame.HOLD, vm.state.value.game)
         assertTrue(vm.state.value.gameOpen)
     }
@@ -1762,9 +1764,9 @@ class NotesViewModelTest {
         val vm = viewModel()
         vm.openGame(NotesGame.HOLD)
         vm.onHoldPermissionAnswer(granted = false, canAskAgain = false)
-        assertTrue(vm.hold.value.micBlocked)
+        assertTrue(vm.mic.value.blocked)
         vm.onHoldPermission(true)
-        assertFalse("allowed in Settings, it is no longer blocked", vm.hold.value.micBlocked)
+        assertFalse("allowed in Settings, it is no longer blocked", vm.mic.value.blocked)
     }
 
     @Test
@@ -1786,17 +1788,48 @@ class NotesViewModelTest {
     fun `the microphone opens only with the permission`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.openGame(NotesGame.HOLD)
-        vm.startHolding()
+        vm.onHoldOnScreen(true) // told of a balloon while the phone has not said yes: nothing opens
         runCurrent()
         assertEquals(0, engine.subscriptions)
         vm.onHoldPermission(true)
-        vm.startHolding()
+        vm.startHolding() // the screen's effect, as the phone says yes
         runCurrent()
         assertEquals(1, engine.subscriptions)
         assertTrue(vm.hold.value.listening)
         vm.startHolding()
         runCurrent()
         assertEquals(1, engine.subscriptions)
+    }
+
+    /**
+     * Hold opens its microphone as the scales game does (since 2026-12-03): the balloon coming on screen opens it in the view
+     * model, and the screen's own effect (`startHolding`: the app comes back, or the phone says yes) opens it only while the
+     * balloon is on screen.
+     */
+    @Test
+    fun `the balloon coming on screen opens the microphone, and off screen nothing opens it`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.openGame(NotesGame.HOLD)
+        vm.onHoldPermission(true)
+        vm.startHolding() // the app is there and the phone says yes, but no balloon is on screen yet
+        runCurrent()
+        assertEquals("not while the balloon is off screen", 0, engine.subscriptions)
+
+        vm.onHoldOnScreen(true)
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+        assertTrue(vm.hold.value.listening)
+        vm.onHoldOnScreen(true)
+        vm.startHolding() // the screen's own effect asks too: still one microphone
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+        assertEquals(listOf("open"), logger.events("notes.hold").map { it["action"] })
+
+        vm.onHoldOnScreen(false) // the picker
+        vm.startHolding() // the app coming back under the picker opens nothing
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+        assertFalse(vm.hold.value.listening)
     }
 
     @Test
@@ -1806,7 +1839,6 @@ class NotesViewModelTest {
         vm.onHoldOnScreen(false)
         runCurrent()
         assertFalse(vm.hold.value.listening)
-        assertFalse(vm.hold.value.onScreen)
         val close = logger.events("notes.hold").last()
         assertEquals("close", close["action"])
         assertEquals("picker", close["reason"])
@@ -1935,7 +1967,7 @@ class NotesViewModelTest {
         val vm = viewModel()
         vm.openGame(NotesGame.HOLD)
         vm.onHoldPermission(true)
-        vm.startHolding()
+        vm.onHoldOnScreen(true)
         runCurrent()
         assertTrue(vm.hold.value.micFailed)
         assertFalse(vm.hold.value.listening)
@@ -1969,7 +2001,7 @@ class NotesViewModelTest {
     fun `find and hear never open the microphone`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onHoldPermission(true)
-        vm.startHolding()
+        vm.onHoldOnScreen(true) // even told a balloon is on screen, which no screen says of these games
         answerRight(vm)
         vm.openGame(NotesGame.HEAR)
         vm.onPhraseShown()
@@ -1994,7 +2026,7 @@ class NotesViewModelTest {
         vm.onHoldPermission(false)
         runCurrent()
         assertFalse(vm.hold.value.listening)
-        assertFalse(vm.hold.value.permissionGranted)
+        assertFalse(vm.mic.value.granted)
     }
 
     @Test
@@ -2079,7 +2111,7 @@ class NotesViewModelTest {
         val vm = viewModel()
         vm.openGame(NotesGame.HOLD)
         vm.onHoldPermission(true)
-        vm.startHolding()
+        vm.onHoldOnScreen(true)
         assertTrue(vm.hold.value.micFailed)
         assertFalse(vm.hold.value.listening)
     }
@@ -2159,7 +2191,6 @@ class NotesViewModelTest {
         runCurrent()
         assertEquals(1, engine.subscriptions)
         assertTrue(vm.scales.value.listening)
-        assertTrue(vm.scales.value.onScreen)
         vm.onScaleOnScreen(true)
         vm.startScaleListening() // the screen's own effect asks too: still one microphone
         runCurrent()
@@ -2567,25 +2598,23 @@ class NotesViewModelTest {
     @Test
     fun `the permission is one word for both games`() = runTest(dispatcher) {
         val vm = viewModel()
-        assertFalse(vm.scales.value.permissionGranted)
+        assertFalse(vm.mic.value.granted)
         vm.onHoldPermission(true)
-        assertTrue(vm.hold.value.permissionGranted)
-        assertTrue(vm.scales.value.permissionGranted)
+        assertTrue(vm.mic.value.granted)
         vm.onHoldPermissionAnswer(granted = false, canAskAgain = false)
-        assertTrue(vm.hold.value.micBlocked)
-        assertTrue(vm.scales.value.micBlocked)
-        assertFalse(vm.scales.value.permissionGranted)
+        assertTrue(vm.mic.value.blocked)
+        assertFalse(vm.mic.value.granted)
         vm.onHoldPermission(true)
-        assertFalse("allowed in Settings, it is no longer blocked", vm.scales.value.micBlocked)
-        assertTrue(vm.scales.value.permissionGranted)
+        assertFalse("allowed in Settings, it is no longer blocked", vm.mic.value.blocked)
+        assertTrue(vm.mic.value.granted)
         vm.onHoldPermissionAnswer(granted = true, canAskAgain = true)
-        assertTrue(vm.scales.value.permissionGranted)
+        assertTrue(vm.mic.value.granted)
 
         val open = scaling()
         open.onHoldPermission(false) // taken away in Settings
         runCurrent()
         assertFalse(open.scales.value.listening)
-        assertFalse(open.scales.value.permissionGranted)
+        assertFalse(open.mic.value.granted)
     }
 
     // ---- Fix round 1 of the scales game's review (2026-12-03) ----
@@ -2620,7 +2649,7 @@ class NotesViewModelTest {
             leave(vm)
             vm.openGame(NotesGame.HOLD)
             vm.onHoldPermission(true)
-            vm.startHolding()
+            vm.onHoldOnScreen(true)
             runCurrent()
             assertNull("$how: Hold's round avoided ${recorder.started.last().previous}", recorder.started.last().previous)
         }

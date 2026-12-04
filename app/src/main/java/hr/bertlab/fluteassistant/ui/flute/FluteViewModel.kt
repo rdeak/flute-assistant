@@ -12,6 +12,7 @@ import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
 import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
+import hr.bertlab.fluteassistant.audio.tuner.listenIn
 import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
@@ -29,6 +30,7 @@ import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.listen.FrameSummary
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
@@ -43,7 +45,6 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -566,7 +567,14 @@ class FluteViewModel @Inject constructor(
         tonePlayer.hush() // nor the room that rings on after the last note (the voice since 2026-11-30)
         dropWaiting(reason = "listen")
         if (!beginBeatRun()) return
-        listenJob = viewModelScope.launch { listen() }
+        // Every frame, in order (the engine buffers, it does not conflate): the tracker counts frames, a gap being two in
+        // a row, and the main thread is busiest right after a judged note, when the staff scrolls and the animal hops, which
+        // is just when the next note's gap frames arrive. The finer frames: a short note is heard by them. A failure ends
+        // the listening.
+        listenJob = engine.listenIn(viewModelScope, finer = true, onFrame = ::onBeatFrame) { e ->
+            logger.w(LogTags.FLUTE, "flute.listen_error", "message" to e.message, error = e)
+            endListening()
+        }
     }
 
     /**
@@ -672,22 +680,6 @@ class FluteViewModel @Inject constructor(
         stopListening(reason = "tick")
     }
 
-    /** Hears the microphone until the job is cancelled; a failure ends the listening. */
-    private suspend fun listen() {
-        try {
-            // Every frame, in order (the engine buffers, it does not conflate): the tracker
-            // counts frames, a gap being two in a row, and the main thread is busiest right
-            // after a judged note, when the staff scrolls and the animal hops, which is just
-            // when the next note's gap frames arrive.
-            engine.pitchFrames(finer = true).collect(::onBeatFrame) // the finer frames: a short note is heard by them
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.w(LogTags.FLUTE, "flute.listen_error", "message" to e.message, error = e)
-            endListening()
-        }
-    }
-
     /** The one wide Stop while the tune runs: ends the playback or the listening, whichever is on. */
     fun stopRun() {
         if (_state.value.isPlaying) stopPlayback(reason = "pill") else stopListening(reason = "pill")
@@ -699,7 +691,8 @@ class FluteViewModel @Inject constructor(
      */
     fun onMicResult(granted: Boolean, canAskAgain: Boolean = true) {
         logger.i(LogTags.FLUTE, "flute.mic", "granted" to granted)
-        _state.update { it.copy(micDenied = !granted, micBlocked = !granted && !canAskAgain) }
+        val mic = MicAccess.answered(granted, canAskAgain)
+        _state.update { it.copy(micDenied = !mic.granted, micBlocked = mic.blocked) }
         if (granted) startListening() else dropWaiting(reason = "listen") // Listen to me was tapped, as when it starts
     }
 

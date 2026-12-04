@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -236,7 +235,7 @@ internal fun KeyName(name: AnnotatedString, maxSize: TextUnit) {
         style = MaterialTheme.typography.titleLarge,
         color = LocalKeyNameColor.current,
         maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = KeyNameFloor.asTextSize(), maxFontSize = maxSize),
+        autoSize = shrinkTo(KeyNameFloor, maxSize),
         modifier = Modifier.padding(horizontal = OutlineWidth),
     )
 }

@@ -36,9 +36,9 @@ import kotlin.random.Random
 
 /**
  * The stateful [NotesScreen] with a real [NotesViewModel] over the hand-written fakes, on the JVM under Robolectric: how the
- * screen's lifecycle effects and the view model open the scales game's microphone together (the review of 2026-12-03). The
- * scales screen reports its staff on screen from a `LaunchedEffect`, as Hold's balloon does (`OpenGame`); the fake engine
- * counts each collection of its frames, one microphone opened.
+ * screen's lifecycle effects and the view model open the scales game's microphone together (the review of 2026-12-03), and
+ * Hold's the same way since. The scales screen reports its staff on screen from a `LaunchedEffect`, as Hold's balloon does
+ * (`OpenGame`); the fake engine counts each collection of its frames, one microphone opened.
  */
 @RunWith(AndroidJUnit4::class)
 class NotesScreenListeningTest {
@@ -64,7 +64,8 @@ class NotesScreenListeningTest {
             val state by vm.state.collectAsState()
             val hold by vm.hold.collectAsState()
             val scales by vm.scales.collectAsState()
-            NotesScreen(state = state, hold = hold, scales = scales, viewModel = vm)
+            val microphone by vm.mic.collectAsState()
+            NotesScreen(state = state, hold = hold, scales = scales, microphone = microphone, viewModel = vm)
         }
     }
 
@@ -76,8 +77,9 @@ class NotesScreenListeningTest {
             val state by vm.state.collectAsState()
             val hold by vm.hold.collectAsState()
             val scales by vm.scales.collectAsState()
+            val microphone by vm.mic.collectAsState()
             SidewaysHost(sideways = sideways) {
-                NotesScreen(state = state, hold = hold, scales = scales, viewModel = vm)
+                NotesScreen(state = state, hold = hold, scales = scales, microphone = microphone, viewModel = vm)
             }
         }
     }
@@ -118,7 +120,7 @@ class NotesScreenListeningTest {
         // A tile of the grid opens the game: the staff is on screen as the screen shows it, and the microphone opens with it.
         vm.openGame(NotesGame.SCALES)
         compose.waitForIdle()
-        assertTrue("the phone's yes reached the game", vm.scales.value.permissionGranted)
+        assertTrue("the phone's yes reached the game", vm.mic.value.granted)
         assertTrue(vm.scales.value.listening)
         assertEquals("one microphone, opened once as the staff came", 1, engine.subscriptions)
 
@@ -135,6 +137,47 @@ class NotesScreenListeningTest {
         vm.closeGame("back_key")
         compose.waitForIdle()
         assertFalse(vm.scales.value.listening)
+        assertEquals(2, engine.subscriptions)
+    }
+
+    /**
+     * Hold's balloon opens its microphone the same way (since 2026-12-03): it comes on screen and the view model opens the
+     * microphone, once; the screen's one effect closes it as the app goes away and opens it once more as it comes back, a
+     * turn of the phone opens no second one, and the grid closes it.
+     */
+    @Test
+    fun the_balloon_coming_on_screen_opens_holds_microphone_once() {
+        val vm = viewModel()
+        showTurning(vm)
+        compose.waitForIdle()
+        assertEquals("nothing opens on the grid, which shows no balloon", 0, engine.subscriptions)
+
+        vm.openGame(NotesGame.HOLD)
+        compose.waitForIdle()
+        assertTrue("the phone's yes reached the game", vm.mic.value.granted)
+        assertTrue(vm.hold.value.listening)
+        assertEquals("one microphone, opened once as the balloon came", 1, engine.subscriptions)
+
+        compose.runOnIdle { sideways = true }
+        compose.waitForIdle()
+        compose.runOnIdle { sideways = false }
+        compose.waitForIdle()
+        assertTrue("a turn and the turn back left it open", vm.hold.value.listening)
+        assertEquals("and opened no second microphone", 1, engine.subscriptions)
+
+        // The app goes away and comes back, the balloon still on screen: closed, then opened once more.
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.waitForIdle()
+        assertFalse(vm.hold.value.listening)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        assertTrue(vm.hold.value.listening)
+        assertEquals(2, engine.subscriptions)
+
+        // The game goes back to the grid: the balloon leaves the screen, the microphone closes, and nothing opens it again.
+        vm.closeGame("back_key")
+        compose.waitForIdle()
+        assertFalse(vm.hold.value.listening)
         assertEquals(2, engine.subscriptions)
     }
 }

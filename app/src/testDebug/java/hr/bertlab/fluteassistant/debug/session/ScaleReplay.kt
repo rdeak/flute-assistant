@@ -26,8 +26,7 @@ object ScaleReplay {
             if (game.state.roundOver) break
             val before = game.state.played.size
             val after = game.onFrame(frame)
-            for (index in before until after.played.size) {
-                val note = after.played[index]
+            for ((index, note) in after.playedSince(before)) {
                 credited += ScaleSession.Note(i + 1, index, note.pitch.midi, note.heard, note.mark.word)
             }
         }

@@ -13,15 +13,14 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.StepPart
-import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
-import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.drawLedgerLines
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_BOTTOM
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_RADIUS
@@ -82,7 +81,7 @@ internal fun DrawScope.drawStep(
             }
             drawTies(layout.heads, yOf(position), color)
             if (sign != null) {
-                drawStaffSymbol(ink, symbolOf(sign), layout.heads.first() - StaffGeometry.SIGN_X, yOf(position), StaffGeometry.SIGN_SHARE, color = color)
+                drawStaffSymbol(ink, MusicSymbols.of(sign), layout.heads.first() - StaffGeometry.SIGN_X, yOf(position), StaffGeometry.SIGN_SHARE, color = color)
             }
         }
         is Silence -> {
@@ -121,10 +120,7 @@ internal fun DrawScope.drawLitRing(centre: Offset, outer: Float, alpha: Float = 
  */
 private fun DrawScope.drawNote(cx: Float, position: Int, length: NoteValue, ink: StaffInk, color: Color, signed: Boolean, stemTop: Float? = null) {
     val y = yOf(position)
-    for (ledger in StaffNotes.ledgerLinesFor(position)) {
-        val ly = yOf(ledger)
-        drawLine(ink.line, Offset(cx - StaffGeometry.ledgerLeft(signed), ly), Offset(cx + StaffGeometry.LEDGER_HALF, ly), StaffGeometry.LINE_WIDTH)
-    }
+    drawLedgerLines(ink.line, position, cx, StaffGeometry.ledgerLeft(signed), StaffGeometry.LEDGER_HALF, StaffGeometry.LINE_WIDTH, StaffGeometry::yOf)
     if (length != NoteValue.WHOLE) {
         val stemX = cx + StaffGeometry.STEM_X
         if (stemTop != null) {
@@ -160,7 +156,7 @@ private fun DrawScope.drawNote(cx: Float, position: Int, length: NoteValue, ink:
  * dp, as the clef is drawn.
  */
 internal fun DrawScope.drawKeySignature(ink: StaffInk, key: KeySignature) {
-    for (sign in StaffGeometry.keySigns(key)) drawStaffSymbol(ink, symbolOf(sign.sign), sign.x, yOf(sign.place), StaffGeometry.SIGN_SHARE)
+    for (sign in StaffGeometry.keySigns(key)) drawStaffSymbol(ink, MusicSymbols.of(sign.sign), sign.x, yOf(sign.place), StaffGeometry.SIGN_SHARE)
 }
 
 /** One of the staff's symbols in [color] (the staff's ink unless one is given), at [share] of the staff's em, its baseline on [y]. */
@@ -173,13 +169,6 @@ private fun DrawScope.drawStaffSymbol(
     align: Paint.Align = Paint.Align.CENTER,
     color: Color = ink.line,
 ) = drawMusicSymbol(ink.symbols, symbol, x, y, StaffGeometry.EM * share, color, align)
-
-/** The font's symbol for [sign]. */
-private fun symbolOf(sign: Accidental): String = when (sign) {
-    Accidental.SHARP -> MusicSymbols.SHARP
-    Accidental.FLAT -> MusicSymbols.FLAT
-    Accidental.NATURAL -> MusicSymbols.NATURAL
-}
 
 /** The ties between the heads of one note, centred at [heads] at height [y], in [color]: the staff's ink, or the current note's shade (since 2026-11-30): always under them, away from the stems. */
 private fun DrawScope.drawTies(heads: List<Float>, y: Float, color: Color) {

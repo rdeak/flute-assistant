@@ -44,7 +44,7 @@ export const storeShots: readonly StoreShot[] = [
   { id: 'tunes', colour: '#FF39A8', input: { guide: 'books' }, lens: { x: 330, y: 560, r: 200 } },
 ];
 
-/** The seven note keys on the feature graphic, as the app names them in each language: Croatian says H for B (values-hr note_names). */
+/** The seven note keys on the feature graphic, as the app names them in each language: Croatian says H for B (values-hr note_names_natural). */
 export const graphicKeys = {
   en: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
   hr: ['C', 'D', 'E', 'F', 'G', 'A', 'H'],

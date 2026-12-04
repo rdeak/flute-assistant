@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -103,7 +102,6 @@ import hr.bertlab.fluteassistant.ui.common.FLASH_DURATION_MS
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
-import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.common.facingRight
 import hr.bertlab.fluteassistant.ui.common.hopOnBeat
@@ -111,6 +109,7 @@ import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAR_LINE_WIDTH
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAR_SLOT
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BOTTOM_LINE_Y
@@ -419,7 +418,6 @@ private fun EmptyHint() {
     val colors = FluteTheme.colors
     val sideways = LocalSideways.current
     val style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
-    val smallest = if (sideways) HintFloor.asTextSize() else 14.sp
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -446,13 +444,13 @@ private fun EmptyHint() {
             color = colors.mutedText,
             textAlign = if (sideways) TextAlign.Center else TextAlign.Unspecified,
             maxLines = if (sideways) 2 else 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = 20.sp),
+            autoSize = shrinkTo(HintFloor, 20.sp),
             modifier = Modifier.padding(horizontal = 12.dp),
         )
     }
 }
 
-/** The smallest the hint gets on a phone on its side. */
+/** The smallest the hint gets, upright and on a phone on its side (upright it was 14 sp until 2026-12-04, twice that at the largest text). */
 private val HintFloor = 14.dp
 
 /** The scrolling row of [score] as the staff reads it ([StaffLine.of]), after the clef and the time signature. */
@@ -964,7 +962,7 @@ private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, lit: Bool
                     style = MaterialTheme.typography.titleMedium,
                     color = InkOnFill,
                     maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = (17 * s).sp),
+                    autoSize = shrinkTo(11.dp, (17 * s).sp),
                 )
             } else {
                 Emoji(SLEEP_EMOJI, size = (14 * s).dp, modifier = Modifier.testTag(REST_SLEEP_TAG))

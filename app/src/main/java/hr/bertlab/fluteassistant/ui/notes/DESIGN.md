@@ -183,7 +183,8 @@ from the summary": from the summary she now goes back to the grid with ⬅️ an
   round's own is a hidden Find note, or Find's note) when `closeGame` or `leaveTab` close it, and `startRound` gives it to
   `NotesRound.open` and `newHoldRound` as `previous` where the round replaced is the grid; the sound and the book still come from the grid's round. Leaving the tab over the grid
   (a switch to another tab and back) keeps it; a game opened forgets it (`a game opened from the grid never starts on the note just
-  left` and its three companions in `NotesViewModelTest`). **After the scales game the next round avoids nothing** (2026-12-03, found
+  left` and its three companions in `NotesViewModelTest`). Before any game was left there is nothing kept, so the first game of a fresh tab
+  avoids nothing: the grid's round is the only one there has been, and nobody saw it. **After the scales game the next round avoids nothing** (2026-12-03, found
   in the scales game's review and fixed there): a scales staff runs a whole scale and shows no one note, so `shown` gives the scales round
   as null (`lastSeen` is null) and `startRound` hands that null to `NotesRound.open` as `avoid`, which is a parameter of its own
   (`previous` unless told otherwise) so that the phrase counter still goes on from the round replaced. Otherwise the next Find would have avoided the hidden
@@ -394,7 +395,10 @@ pops when full. Mockups at true size: `.superpowers/brainstorm/12662-1795816528/
   trembles and keeps growing; it ends after three that fail either.
 - **The view model** (`NotesViewModel`) keeps a `HoldGame` beside `NotesRound` (which keeps the notes, the book and the
   game for Hold too) and gives it: the microphone (`engine.pitchFrames()`, only while Hold is the game, the permission
-  given and the balloon on screen: not under the picker, on the summary, on the grid or with the tab left); the tick (a
+  given and the balloon on screen: not under the picker, on the summary, on the grid or with the tab left; since 2026-12-03 the
+  balloon coming on screen opens it in the view model, `onHoldOnScreen`, as the scales staff opens its own, and the screen's one
+  lifecycle effect, keyed on the permission alone, covers the app leaving and coming back and a grant in the middle: until then that
+  effect alone opened Hold's, keyed on the balloon too; a Hold round on the phone has not yet checked the change); the tick (a
   `MetronomePlayer` session for `Owner.RUN` at 60 from the note's start, stopped at once on a drop, and after a flight once
   the click after the last beat has sounded plus 150 ms, or when the let-go ends; a refused start is not asked again;
   starting it ends a drum left clicking on the metronome tab); the saving; the log; a seed for each round's own random,
@@ -501,12 +505,12 @@ checked against it on 2026-12-03 ("What was checked, and what is open", last in 
   `strayMs` stays 120 and smoothing stays 3**, because the recordings hold no waiting child (her notes were played to a beat, not
   waited for) and are flat across the values, while the window's purpose is pinned by the synthetic tests; look again at the child's
   first `-scale` rounds. The whole table is in `ScaleRules`' KDoc.
-- **The microphone** is Hold's: the shared card (`GameMicrophoneCard`) without the permission, whose Not now, and the phone's Back,
-  go to the grid; open only while the staff is on screen (`ScaleUiState.onScreen`, from `onScaleOnScreen`: not under the picker, on
+- **The microphone** is Hold's: the shared card (`MicrophonePage`, `ui/common`, the flute's too since 2026-12-03; `GameMicrophoneCard` before) without the permission, whose Not now, and the phone's Back,
+  go to the grid; open only while the staff is on screen (the view model's own word for it, from `onScaleOnScreen`: not under the picker, on
   the summary, on the grid or with the tab left), the screen awake only while a note sounds (`isBusy`, as the tuner and Hold, so a
-  phone left on a stand sleeps). One phone, one word on the microphone for both games (`onHoldPermission` sets both games' flags, the
-  names kept so Hold's tests stay). The screen's lifecycle effect keys on the permission alone: the view model opens and closes the
-  microphone on `onScreen`, and the effect only covers the app leaving and coming back and a grant in the middle (an effect keyed on
+  phone left on a stand sleeps). One phone, one word on the microphone for both games: it is kept once, `MicAccess` (`domain/listen`, the tuner's and the flute's rule too since 2026-12-03; `GameMic` before; `NotesViewModel.mic`,
+  set by `onHoldPermission` and `onHoldPermissionAnswer`, whose names stay Hold's), beside the two games' states and not on them. The screen's lifecycle effect, one for both listening games since 2026-12-03, keys on the permission alone: the view model opens and closes the
+  microphone as the staff (or Hold's balloon) comes on screen and leaves it, and the effect only covers the app leaving and coming back and a grant in the middle (an effect keyed on
   `onScreen` as well closed and reopened it each time the staff appeared, two `AudioRecord`s overlapping for a hop and a recording cut
   short, the review of 2026-12-03; `NotesScreenListeningTest`). A note held when the microphone opens for a new round is a fresh
   onset: it credits that round's tonic only if it is the tonic (any other note is warming up, or a miss if it is the tonic's letter in
@@ -868,9 +872,11 @@ title (`scale_title_major` %1$s major / %1$s-dur, `scale_title_minor`, `scale_ti
 forms (`scale_form_natural`, `_harmonic`, `_melodic`) and the ranges in words (`scale_span_octave`, `_twelfth`, `_two_octaves`), the
 picker (`scales_title` Which scales? / Koje ljestvice?, the rows `scale_row_major`, `_minor`, `_play`, `_forms` Minor as / Mol kao,
 `_span`, the two plays `scale_play_scale` 🪜 Scale / 🪜 Ljestvica and `scale_play_arpeggio` 🔺 Arpeggio / 🔺 Akord, `choose_scales`, Pick's
-name to a screen reader) and the two key arrays, `scale_keys` (a sticker's label, a minor in small letters) and `scale_keys_titled` (the
-key in a title or a spoken name), each seventeen entries in `ScaleKey`'s order (never reorder). The strings take the app's one
-spelling for a key (B♭ E♭ A♭ F♯, Croatian B Es As fis with H and h for B), and nothing on screen is a figure. `LabelsTest`
+name to a screen reader). A key has no word of its own: its label on a sticker and a bead (`scaleKeyLabel`, a minor in small letters) and
+its name in a title or a spoken name (`scaleKeyInTitle`: Croatian writes a minor small there too, English does not, which the bool
+`scale_minor_small_in_title` says) are its tonic's note name, from `note_names_natural`, `_sharp` and `_flat` (since the cleanup of
+2026-12-03; two arrays of seventeen, `scale_keys` and `scale_keys_titled`, kept in `ScaleKey`'s order by hand, before). So the keys take the
+app's one spelling (B♭ E♭ A♭ F♯, Croatian B Es As fis with H and h for B), and nothing on screen is a figure. `LabelsTest`
 (`scales_words_are_the_spec_s_in_both_languages`, `every_scales_string_has_its_own_croatian`) pins them, `NoteInWordsTest` the note in
 a line.
 

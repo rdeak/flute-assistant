@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.res.ResourcesCompat
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
 /**
  * The music symbols the staves draw from the bundled font, `res/font/flute_music.otf`: a cut of Steinberg's Bravura
@@ -112,6 +113,20 @@ object MusicSymbols {
 
     /** A SMuFL em: four line gaps of [gap]. */
     fun em(gap: Float): Float = 4 * gap
+
+    /** The font's symbol for [sign]. */
+    fun of(sign: Accidental): String = when (sign) {
+        Accidental.SHARP -> SHARP
+        Accidental.FLAT -> FLAT
+        Accidental.NATURAL -> NATURAL
+    }
+
+    /** [sign]'s width in staff spaces: the sharp is the widest, the natural the narrowest. */
+    fun widthOf(sign: Accidental): Float = when (sign) {
+        Accidental.SHARP -> SHARP_WIDTH
+        Accidental.FLAT -> FLAT_WIDTH
+        Accidental.NATURAL -> NATURAL_WIDTH
+    }
 }
 
 /** A paint that draws the music font, anti-aliased: one per context, handed to [drawMusicSymbol]. */

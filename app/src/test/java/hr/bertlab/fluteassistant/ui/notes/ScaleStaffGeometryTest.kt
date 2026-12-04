@@ -221,7 +221,7 @@ class ScaleStaffGeometryTest {
     @Test
     fun `when the round is over no dot is next`() {
         val notes = notesOf(g4, Mode.MAJOR, Span.OCTAVE)
-        val round = ScaleState(notes = notes, played = played(notes, notes.size), roundOver = true)
+        val round = ScaleState(notes = notes, played = played(notes, notes.size))
         assertEquals(List(notes.size) { DotLook.PLAYED }, ScaleStaffGeometry.dots(round))
     }
 
@@ -402,7 +402,7 @@ class ScaleStaffGeometryTest {
     @Test
     fun `when the round is over there is no slot`() {
         val notes = notesOf(g4, Mode.MAJOR, Span.OCTAVE)
-        val drawn = drawn(ScaleState(notes = notes, played = played(notes, notes.size), roundOver = true), KeySignature(1))
+        val drawn = drawn(ScaleState(notes = notes, played = played(notes, notes.size)), KeySignature(1))
         assertEquals(false, drawn.slotAsks)
         assertEquals(5, drawn.heads.size)
         assertEquals(false, drawn.heads.any { it.shown })
