@@ -127,7 +127,7 @@ the beat"), and its session is of its own kind, in the same folder and the same 
   clicks alike (four of the 14 with the tick on) stand some 69 ms later. `-Psweep=fineLock=0,5` and
   `-Psweep=tickLagClicks=0,3` show a run with and without each.
 - A session says which microphone source it was heard through: `session.audio source=`, `MIC` on the tested phone.
-  `VOICE_RECOGNITION` was tried there on 2026-12-02 and not taken (`ui/tuner/CLAUDE.md`, "The microphone's source": the
+  `VOICE_RECOGNITION` was tried there on 2026-12-02 and not taken (`ui/tuner/DESIGN.md`, "The microphone's source": the
   same sound 6 to 11 dB quieter). Should a source ever change, the two are not one loudness: do not sweep a level rule
   over sessions of both.
 

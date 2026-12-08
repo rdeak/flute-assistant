@@ -17,16 +17,6 @@ change that part). The songbook is in `SONGBOOK.md`.
   the staff; which key drops a waiting join or sign is its rule too, it says what it dropped, `ScoreWriter.Dropped`, and
   the view model only shows and logs that; `HoldLength`), `data/musicxml` (the file) and `data/books` (the six book
   files and the one-time conversion). It replaced `Tune`, `TuneWriter`, `Bars` and `Joins`, which kept a press list.
-- `domain/flute/`: the flute's own rules, pure Kotlin with no clock and no coroutine. `FluteNotes` (the flute's 37 notes,
-  C4 to C7 since 2026-11-18, and the note a letter key writes in the chosen octave, `inOctave`), `HeardAsOne` (a tie or a
-  slur to the same letter in another octave, heard as one note by Listen to me), `TuneCheck`, `BeatRun` ("Your turn"
-  since 2026-11-27; the screen shows it as `Listening`), `Songbook`, `BookStore`. The old run, `ListenRun`, was removed in
-  Task 12 (2026-11-27).
-- `domain/listen/`: what the microphone's frames become (`NoteOnsetTracker`, `HearingTracker`,
-  `ListenRules`), shared with the tuner (`../tuner/CLAUDE.md`); `audio/tuner/ClickFinder` finds the run's click in them.
-- `FluteViewModel`: gives the rules the clock, the sound, the microphone, the run's tick (`MetronomePlayer`), the
-  storage, the log and `audio/OutputRoute` (Bluetooth or not). `FluteUiState` has one part per way the tab can be:
-  `held`, `playing`, `listening`.
 - `FluteContent(state, metronome, actions)` builds the tune, the keys and the Play row once, and
   `FluteSideways.kt` only says where they stand. `TuneStaff` draws from `StaffGeometry` (plain dp; where a
   step's heads, pills and bar lines stand is `StaffGeometry.layout`, the one place that knows a sign's room). Since
@@ -376,40 +366,3 @@ run's log lines. How to pull, replay, sweep and pin one is in the `sessions` ski
 the cable and never goes into git (the repository is public). Whatever ends a run closes its session,
 the model being cleared too (`onCleared` ends the listening, since the review of 2026-11-28): a
 session left open took the next sound heard on another tab.
-
-## Tests
-
-- Rules, on the JVM with no dispatcher: `ScoreWriterTest` and `HoldLengthTest` (`domain/edit`), `EngraverTest`,
-  `BookRulesTest`, `EngraverReplaceTest` and `StaffLineTest` (`domain/engrave`), `LineTest`, `PitchTest` and
-  `DurationTest` (`domain/score`), `PlaybackTest` and `TimetableTest` (`domain/perform`), `HeardAsOneTest`,
-  `TuneCheckTest`, `SongbookTest`, `FluteNotesTest`, `StaffGeometryTest`, and `NoteSpellingTest` in `domain/tuner`;
-  the file and the books: `MusicXmlTest` (the schema, a golden file, random scores read back) and `LegacyBooksTest`;
-  since stage 2 `KeySignatureTest`, `RepeatsTest`, `MusicXmlFileTest` (the spec's table, fixture by fixture, and the
-  limits), `OpenedFileTest`, `TuneInboxTest` and `LibraryTunesTest` (the website's tunes open here).
-- Your turn on the beat: `BeatRunTest` (every rule, on `BeatPlay`'s frames), `ListeningTest`, `ClickFinderTest`
-  (`audio/tuner`), `BeatPathTest` (synthetic flute with `ClickSynth`'s click at four times its level, through the real
-  detector, `ClickFinder` and `BeatRun`), `MetronomeServiceTest` (no notification for a run), `FluteViewModelTest`'s
-  beat tests (the tick, the clocks, the bell, the hop, every end stopping the tick); `BeatReplayTest` and, by hand,
-  `TickTargetTest` (`testDebug`, the `sessions` skill); `TuneCheckTest` (the pitch band) and `SixteenthsHearingTest`
-  (since 2026-11-25, a table in `build/reports/sixteenths-hearing.txt`; on the beat since Task 12). The old run's own
-  tests (`ListenRunTest`, `ListenPathTest`, the old replay and pinned sessions) went with it in Task 12 (2026-11-27);
-  what both runs held moved to `BeatRunTest` and `BeatPathTest`. The count-in's stones (2026-11-28): `TimetableTest`
-  (`leadIn`, a stone a click), `StaffGeometryTest` (where a stone stands, what the staff keeps at its left, the end
-  room), `FluteUiStateTest` and `FluteViewModelTest` (no ring on a stone, a click a stone), `FluteScreenTest` and
-  `FluteSidewaysTest` (the stones left, the breath, the tune coming to the animal, the words). The animal's place in a
-  run (2026-11-28): `StaffGeometryTest` (the second place on every click of a tune of mixed lengths, what stands
-  between the animal and the beat before, the name that goes along and keeps clear of a bar line) and `FluteScreenTest`
-  (the same on the screen, the last notes walked to the row's end, a whole note's name and star at its end, and frame
-  by frame the animal still while the staff slides).
-- The voice (a soundfont's flute as FluidSynth plays it, 2026-11-30): `FluteSamplesTest` (a note plays from the file
-  that names it), `SustainedToneSynthTest` (every note at its exact pitch as the tuner hears it, speaking at once, on a
-  breath and never like a struck note, held round its loop with no click; let go, its release and its room; the dip of
-  a key over a held key, the glide, the hush, a note of a set length), `FluidSynthGoldenTest` (every note against
-  FluidSynth's own playing), `ToneRenderLoopTest` and `ToneStreamTest` (the output thread, over an output that only
-  counts), all in `audio/flute`; `VoiceToFileTest` writes two tunes as Play plays them, for the ear
-  (`build/reports/flute-voice/`); `FluteSamplesPackagedTest` (the notes and the licence text in the app, and on the
-  emulator the tuner's note through a real track).
-- `FluteViewModelTest`: the wiring, the saving and the log lines.
-- On the emulator: `FluteScreenTest`, `FluteSidewaysTest`, `FluteTabletTest`, and for the files
-  `MusicXmlOnDeviceTest` (the same bytes on a phone), `FileBookStoreTest` (the books and the conversion),
-  `MusicXmlFileOnDeviceTest`, `FileOpenerTest` and `OpenWithTest` (which files Android offers the app).

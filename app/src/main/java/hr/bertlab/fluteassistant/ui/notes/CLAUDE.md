@@ -196,21 +196,5 @@ change that part).
 
 ## Tests
 
-- Rules, on the JVM with no dispatcher: `NotesRoundTest`, `PhrasesTest`, `NoteProgressTest`,
-  `StaffNotesTest`, `NoteStaffColumnsTest`, `NoteStaffSymbolsTest`, `LetterDotsTest`, `RoundSummaryFitTest`, and Hold's
-  `HoldGameTest`, `HoldGeometryTest`, `HoldPathTest` (real detector, synthetic flute), and the scales game's `ScaleGameTest`
-  (every rule from hand-made frames), `ScalePathTest` (the real detector over a synthetic flute: slurred, tongued, sharp, flat,
-  a breath's dip, a voice, and the eight chromatic scales and sevenths), `ScaleItemTest`, `ScaleChoiceTest`, `ScaleProgressTest`,
-  `ScaleStaffGeometryTest`, `ScalePickTrayGeometryTest`, `ScalesPickerGeometryTest`, `ScalesSidewaysGeometryTest`.
-- `NotesViewModelTest`: the sound, the waits, the saving and the log lines (the scales cases too: its microphone only while the staff
-  is on screen, the recording, the saving of the sticker, the name button). `NotesScreenListeningTest`: the stateful screen's
-  lifecycle effects and the view model open one scales microphone together. `NoteInWordsTest` and `LabelsTest` (the scales game's
-  words in both languages, every one with its own Croatian; every key's label and its name in a title, which are worked out from the
-  note names, `scaleKeyLabel` and `scaleKeyInTitle`, and no two keys sharing a label; the chromatic scales' and the sevenths' labels
-  and titles).
-- On the emulator: `NotesScreenTest`, `NotesSidewaysTest`, `ScalesPickSidewaysTest` (the scales game's Pick on its side, since
-  2026-12-04, with its helper `ScalesOnItsSide`: a pass of the notes classes runs it too; what each pins is listed in
-  `DESIGN.md`, "Tests"), and the notes cases of `TabletFitTest` (the grid, the question, the picker and the summary at
-  every tablet size, both text scales, both languages; the scales game's too). A recorded scales round: `FileSessionRecorderTest`,
-  `ScaleReplayTest` and `StrayWindowSweepTest` (testDebug, the `sessions` skill). `ScalesGatePictures` is a picture tool, not a
-  check: it writes the scales screens' pictures to `build/reports/scales-gate/` only with `-Pgate=1`.
+`ScalesGatePictures` is a picture tool, not a check: it writes the scales screens' pictures to `build/reports/scales-gate/`
+only with `-Pgate=1`. What each screen test pins is listed in `DESIGN.md`, "Tests".

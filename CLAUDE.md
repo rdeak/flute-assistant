@@ -106,8 +106,8 @@ two tabs share has one owner below them. The one import that stands is the flute
 metronome's own stage (a composable and its state) as its speed panel.
 
 Each folder's CLAUDE.md loads when you work there and holds what must not be broken; a short one in
-`audio/` or `domain/` points to its tab's. For `ui/`, `ui/flute/` and
-`ui/notes/` the long text (how it works, the reasons, who decided what) is `DESIGN.md` beside the
+`audio/` or `domain/` points to its tab's. For `ui/`, `ui/flute/`,
+`ui/notes/` and, in part, `ui/tuner/` the long text (how it works, the reasons, who decided what) is `DESIGN.md` beside the
 CLAUDE.md, and the songbook's is `ui/flute/SONGBOOK.md`: these are not loaded by themselves, so
 read the part the CLAUDE.md names before you change that part.
 
@@ -144,30 +144,15 @@ tab's CLAUDE.md; these rules hold on all of them:
   `docs/superpowers/specs/2026-11-05-landscape-design.md`, `ui/DESIGN.md`): its width goes to size and
   air, not to more things, and the turned-down list below holds there too. A tablet's room goes the
   same way (2026-11-06, `ui/DESIGN.md`, "Tablets"): the tab grows, and nothing is added.
-- Added at the user's request, each told in full, with what must not change, in its file: the day/night switch
-  (`ui/DESIGN.md`), the tuner's picture cards (`ui/tuner/CLAUDE.md`), the flute's ⌒ and ♯♭ keys, its octave pills
-  and choosing a step to change (`ui/flute/CLAUDE.md`: never hide the octave figure, work the octave out for the
-  child or move the notes over rows; both were withdrawn), the bell in the flute's speed panel that turns Listen to me's
-  tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), the stepping stones of
-  Listen to me's count-in (2026-11-28, `ui/flute/CLAUDE.md`: a stone a tick before the tune, a breath's face on the last
-  one, no number, and nothing that says "play" before beat one), the
-  Fingers tab (`ui/fingers/CLAUDE.md`), the notes tab's grid of games (the user's idea of 2026-12-03,
-  `ui/notes/CLAUDE.md`: the tab opens on it every time, a tile a small picture of its game and its word; a game shows no
-  pills, only a round ⬅️ and the phone's Back to return, and no game is remembered), and Hold, the notes tab's third game
-  (2026-11-28, `ui/notes/CLAUDE.md`: a balloon that grows while the child holds one note on her flute for a full bar at 60
-  and then pops, her own idea at her first test; it listens, only while its balloon is on screen, and its tile opens it
-  with a fresh round like every other; a dropped balloon never pops, and loudness is never judged), and the scales
-  game, the notes tab's fourth (2026-12-03, `ui/notes/CLAUDE.md`: the user's picks of 2026-12-03, in
-  conversation and from true-size mockups: she plays a scale or an arpeggio from memory and the game waits for each note, the staff
-  runs, the chosen things' letters stand on Pick's beads; it listens, only while its staff is on
-  screen, and judges nothing but which note: no timing, no tick, no sound and no number, and a range is words). Since 2026-12-04
-  (the user's "ok" on the drawing, in place of "keys, then three choices"; `ui/notes/CLAUDE.md`) it asks chromatic scales and sevenths
-  too, Pick is four pictures and then a page of stickers, and how far is set on the scale's name, with no figure; the user turned down a
-  "More" chip ("looks very packed"), and a fifth tile on the grid was dropped in the design the user approved. Since 2026-12-08
-  (the user: "game itself has very small notes lines, I think it should be bigger, and it should show everyhting that has been
-  selected", then "A, let's make this bigger also"; `ui/notes/CLAUDE.md`) the staff and the dots are larger and Pick shows every
-  chosen thing: upright a tray under the name button that never ends in "…", on a phone's side the button in the column's corner, which
-  ends in "…" only on the summary of a short phone with a very long list.
+- Added at the user's request, so they stay. Each is told in full, with what must not change, in its file; read that
+  before proposing a change to it: the day/night switch (`ui/DESIGN.md`), the tuner's picture cards
+  (`ui/tuner/CLAUDE.md`), the Fingers tab (`ui/fingers/CLAUDE.md`); on the flute (`ui/flute/CLAUDE.md`) the ⌒ and ♯♭
+  keys, choosing a step to change, the octave pills (never hide the octave figure, work the octave out for the child or
+  move the notes over rows), the speed panel's bell (no word, no other setting, no volume) and the count-in's stepping
+  stones (no number, nothing that says "play" before beat one); on the notes tab (`ui/notes/CLAUDE.md`) the grid of games
+  (no pills in a game, no game remembered), Hold (a dropped balloon never pops, loudness is never judged) and the scales
+  game (judges only which note: no timing, tick, sound or number; a range is words; no "More" chip, no fifth tile); both
+  listen only while their balloon or staff is on screen.
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
   press on the logo; since stage 2 they hold the app's ways to the web, a button to the website's tunes page and, since

@@ -189,7 +189,7 @@ class AudioRecordTunerEngine @Inject constructor(
          *
          * VOICE_RECOGNITION, which Android's compatibility rules require to have both off by default (CDD 5.4.2), was
          * tried on that phone on 2026-12-02, each sound recorded through both sources turn about (the review of that
-         * day; `ui/tuner/CLAUDE.md`, "The microphone's source"). For it: the phone's own tick reaches it 47 ms after
+         * day; `ui/tuner/DESIGN.md`, "The microphone's source"). For it: the phone's own tick reaches it 47 ms after
          * the clocks' time, where MIC hears it 70 ms after, and its levels are the sound's own. Against it, as the
          * rules stand: the same notes come in 6 dB quieter from the phone's own speaker and 11 dB quieter from a
          * speaker at a distance, so of the frames the child's recorded runs count as her note 13 to 25 in a hundred

@@ -1546,7 +1546,7 @@ took the A55's clocks to be right because they agreed run to run; they are stead
 of 2026-12-01 found the phone's own tick in its microphone 68 to 71 ms after the clocks' time, and a flawless player
 read a median 80 ms late against a window of 125; the rig of 2026-12-02 found the same through the app's own click
 finder (69 to 71 ms), and 47 to 48 through the VOICE_RECOGNITION source, so 23 ms of it are MIC's own processing
-(`ui/tuner/CLAUDE.md`, "The microphone's source"). Which clock owes the rest is not known, and does not matter while
+(`ui/tuner/DESIGN.md`, "The microphone's source"). Which clock owes the rest is not known, and does not matter while
 the tick sounds: the child plays on the tick as it is heard, and the microphone says when that is. So the run measures
 it (`BeatRun.tickLagMs`, `lagOf`): in the count-in, the time after the clocks' at which the finds of the most clicks
 agree to within 6 ms, when those are three clicks (`tickLagClicks`); the beat is the clocks' place and that long after.
