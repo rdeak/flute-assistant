@@ -24,11 +24,12 @@ internal object ScalesSidewaysGeometry {
     const val GAP = 12f
 
     /**
-     * What the staff is given beside the words: five columns of notes under a key of two signs (its 10 dp margin, the clef and two
-     * signs and their air, the slot's pill, and 5 x [ScaleStaffGeometry.COLUMN_STEP], which is 334 dp) and 6 dp over, so that what a
-     * layout rounds away does not cost the fifth. The words take the rest, between [TEXT_LEAST] and [TEXT_MOST].
+     * What the staff is given beside the words: four columns of notes under a key of two signs at the 16 dp staff space of 2026-12-08
+     * (its 10 dp margin, the clef and two signs and their air, the slot's 56.4 dp, and 4 x [ScaleStaffGeometry.COLUMN_STEP], which
+     * is 339.9 dp) and 6 dp over, so that what a layout rounds away does not cost the fourth. The words take the rest, between
+     * [TEXT_LEAST] and [TEXT_MOST]. It was 340 for five columns at 10 dp.
      */
-    const val STAFF_WANT = 340f
+    const val STAFF_WANT = 346f
 
     /** The words' least: the chart's 205 dp, the tuner's least, which Hold keeps beside its balloon, so a fingering after a second miss is as big as there. */
     const val TEXT_LEAST = SidewaysGeometry.FINGERING_MIN
@@ -36,14 +37,33 @@ internal object ScalesSidewaysGeometry {
     /** The words' most, the chart's own full width: the tuner's sideways chart (and Hold's). */
     const val TEXT_MOST = FingeringGeometry.WIDTH
 
-    /** The dots' strip across the card's foot: the dots' own 32 and 4 under them. */
+    /**
+     * The dots' strip across the card's foot: the dots' own [ScaleStaffGeometry.DOTS_HEIGHT], 40 dp, and 4 under them (36 dp until
+     * 2026-12-08, for the 32 dp row). The row stands in the middle of it, 2 dp clear above and under, and the lowest dot has 2 dp of air
+     * under it in the row ([ScaleStaffGeometry.dotCentreY]): its foot is 4 dp over the card's. The staff's height on a phone with the
+     * words under it is what this takes off the card: 218 dp on 640 x 360, which gives the tallest round (places 1 to 20) a line gap of
+     * 15.6 dp, not 16.
+     */
     const val FOOT = ScaleStaffGeometry.DOTS_HEIGHT + 4f
 
     /**
      * What the dots' strip keeps free of the card's inside either side (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "The
-     * new kinds in a round"): a round of 49 dots fills the room it is given, and the card's corners are 32 dp round. The lowest dots
-     * stand 7.5 dp over the card's foot, where the outline's inside curve is 9.5 dp in from the card's inside edge, so a dot at the
-     * row's end clears it by 6 dp. A row that fits (two octaves of a scale, 287 dp) is centred and never reaches it.
+     * new kinds in a round"; worked out again 2026-12-08 for the 12 dp dot, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`,
+     * "The dots"): a longer round's row fills the room it is given, and the card's corners are round. The card is `StageShape`
+     * (`ui/common/Stage.kt`), 32 dp round, and its 3 dp outline is drawn inside it, so the curve the dots must clear is a circle of 29 dp,
+     * its middle 29 dp in from the card's inside edge and 29 dp up from its foot. A dot at the row's end, at its lowest (a round's first
+     * note stands at the foot of the hill, and its last too, bar a dominant seventh's), has its middle [FOOT_SIDE] and a radius in from the
+     * edge and 4 dp and a radius over the foot. How far its edge stands from the curve is 29 dp less the distance from the curve's middle to
+     * the dot's middle, less the dot's radius:
+     *
+     * - the 7 dp dot of 2026-12-04 at 16 dp: middle (19.5, 7.5), 29 - 23.51 - 3.5 = 1.99 dp (the 6.5 dp of air across at the height of its
+     *   middle, which this comment called 6 dp until 2026-12-08, is not the nearest the dot comes);
+     * - a 12 dp dot at 16 dp: middle (22, 10), 29 - 20.25 - 6 = 2.75 dp, more than the 7 dp dot had;
+     * - a 12 dp dot would keep 1.99 dp down to 14.04 dp, but a row that fills its room has dots of 7 dp at its end wherever the round is long
+     *   (49 dots on 640 x 360), and at 15 dp they would stand 1.57 dp from the curve, nearer than before.
+     *
+     * So 16 dp stays: a bigger dot clears the corner by more, and the smaller ones are as near as they were. `ScalesSidewaysGeometryTest`
+     * pins the sum.
      */
     const val FOOT_SIDE = 16f
 
@@ -52,7 +72,7 @@ internal object ScalesSidewaysGeometry {
 
     /**
      * Whether the staff goes over the words, full width, instead of beside them: where a card [inner] wide cannot give the staff its
-     * [STAFF_WANT] and the words their [TEXT_LEAST] (a card under 567 dp inside; 640 x 360's is 426, 800 x 360's 586).
+     * [STAFF_WANT] and the words their [TEXT_LEAST] (a card under 573 dp inside; 640 x 360's is 426, 800 x 360's 586).
      */
     fun stacked(inner: Float): Boolean = inner < STAFF_WANT + SIDE + GAP + TEXT_LEAST
 

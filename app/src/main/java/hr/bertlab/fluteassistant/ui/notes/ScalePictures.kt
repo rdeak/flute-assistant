@@ -133,8 +133,8 @@ private var SemanticsPropertyReceiver.scaleTileBeads by ScaleTileBeadsKey
 /**
  * One kind's tile, the notes tab's game tile ([PictureTile]: the ink outline, the shadow, the press): its picture ([KindPicture], a
  * small staff, the same for every child), its emoji and word ("🪜 Scales", the word shrinking to [WordFloor] before it is cut, the emoji
- * with it as the grid's tiles have theirs), and under them the beads of what is chosen in it ([BeadRow], as the Pick button draws them):
- * as many as the tile [holds], the plain "…" bead last among them when there are more, one empty dashed bead when nothing is chosen.
+ * with it as the grid's tiles have theirs), and under them the beads of what is chosen in it ([BeadRow], each a [PickBead], the bead the Pick
+ * button draws): as many as the tile [holds], the plain "…" bead last among them when there are more, one empty dashed bead when nothing is chosen.
  * A screen reader hears a button named by its word and the spoken names of what is chosen in it ("Arpeggios: G major arpeggio, E minor
  * arpeggio", no count; its word alone when nothing is): the word and the beads are hidden from it. On its side, with a [pictureScale] (null
  * upright, as the grid's tiles' `TileLook`), the picture is drawn at that scale, the emoji stands over the bare word and the air across is

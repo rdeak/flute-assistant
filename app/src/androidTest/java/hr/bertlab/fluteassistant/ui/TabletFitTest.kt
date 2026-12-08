@@ -319,6 +319,24 @@ class TabletFitTest {
         Scales(scalesUiState(key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, over = true, summaryUp = true, firstTries = 12))
     }
 
+    /**
+     * The fullest tray (2026-12-08, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The tray"): every thing chosen and
+     * learned, under the question and the summary. Upright a tablet's tab is 560 dp wide, where the forty-two take three rows of 16 dp
+     * beads, the tray 13 dp taller than its own height, inside the room without a scroll.
+     */
+    @Test
+    fun the_scales_question_with_everything_chosen_fits() = assertFitsEverywhere { Scales(scalesPicking) }
+
+    @Test
+    fun the_scales_summary_with_everything_chosen_fits() = assertFitsEverywhere {
+        Scales(
+            scalesUiState(
+                key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, over = true, summaryUp = true, firstTries = 12,
+                choice = scalesPicking.choice, progress = scalesPicking.progress,
+            ),
+        )
+    }
+
     private companion object {
         const val ROOM = "the_tab_area"
 

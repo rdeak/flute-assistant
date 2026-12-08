@@ -50,6 +50,18 @@ fun DpRect.roundEndInset(y: Dp, outline: Dp = OutlineWidth): Dp {
     return Dp(radius.value - kotlin.math.sqrt(inner * inner - off * off))
 }
 
+/**
+ * Test helper: [actual] is [expected], edge for edge, give or take [tolerance] dp: a piece of a screen that did not move when something
+ * elsewhere changed. [what] names them.
+ */
+fun assertSameBounds(what: String, expected: DpRect, actual: DpRect, tolerance: Float = 0.01f) =
+    listOf(
+        "left" to (expected.left to actual.left), "top" to (expected.top to actual.top),
+        "right" to (expected.right to actual.right), "bottom" to (expected.bottom to actual.bottom),
+    ).forEach { (edge, pair) ->
+        assertTrue("$what: its $edge was ${pair.first}, it is ${pair.second} ($expected, then $actual)", abs((pair.first - pair.second).value) <= tolerance)
+    }
+
 /** A test host's forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
 const val NEAR_DP = 2f
 

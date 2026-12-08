@@ -66,37 +66,133 @@ class ScaleStaffGeometryTest {
     }
 
     @Test
-    fun `five played notes stand beside the slot on the user's phone, four on a 360 dp one under four signs`() {
-        // The card's inside: 411 dp less two 20 dp sides and two 3 dp outlines is 365; the user's 412 dp phone, 366.
-        assertEquals(5, ScaleStaffGeometry.columns(366f, KeySignature(2)))
-        assertEquals(5, ScaleStaffGeometry.columns(365f, KeySignature(2)))
-        // Every key signature the game has (none to four signs, E major, A-flat major and f minor the most), both ways.
-        (-4..4).forEach { fifths ->
-            val key = KeySignature(fifths)
-            assertTrue("411 dp, $fifths: ${ScaleStaffGeometry.columns(365f, key)}", ScaleStaffGeometry.columns(365f, key) >= 5)
-            assertTrue("360 dp, $fifths: ${ScaleStaffGeometry.columns(314f, key)}", ScaleStaffGeometry.columns(314f, key) >= 4)
+    fun `the staff space is 16 dp at most and a head is as tall`() {
+        assertEquals(16f, ScaleStaffGeometry.MAX_LINE_GAP, 0f)
+        assertEquals(16f, ScaleStaffGeometry.headHeight(16f), 0.01f)
+    }
+
+    /** A head's half width, the 0.8 dp between it and its sign, a sharp's width and 2 dp of air: 28.18 at a gap of 16, never under the 19 it was. */
+    @Test
+    fun `the slot is as wide as a head and its sharp need, never under what it was`() {
+        assertEquals(28.18f, ScaleStaffGeometry.slotHalfWidth(16f), 0.01f)
+        assertEquals(19f, ScaleStaffGeometry.slotHalfWidth(10f), 0f)
+        assertEquals(19f, ScaleStaffGeometry.slotHalfWidth(6f), 0f)
+    }
+
+    @Test
+    fun `a sign stays inside its slot at every gap`() {
+        generateSequence(6f) { it + 0.5f }.takeWhile { it <= 16f }.forEach { gap ->
+            Accidental.entries.forEach { sign ->
+                val leftEdge = -ScaleStaffGeometry.signOffset(sign, gap) + ScaleStaffGeometry.signHalfWidth(sign, gap)
+                assertTrue("$sign at $gap", leftEdge + ScaleStaffGeometry.SLOT_STROKE / 2 <= ScaleStaffGeometry.slotHalfWidth(gap))
+            }
         }
-        assertTrue("360 dp, A-flat major's four flats", ScaleStaffGeometry.columns(314f, KeySignature(-4)) >= 4)
-        assertTrue("360 dp, E major's four sharps", ScaleStaffGeometry.columns(314f, KeySignature(4)) >= 4)
+    }
+
+    @Test
+    fun `the played notes in sight at 16 dp`() {
+        // The staff is as wide as the card: 371 dp on a 411 dp phone, 320 on a 360 dp one. Sharps and flats take the same room.
+        listOf(1, -1).forEach { way ->
+            assertEquals(listOf(5, 5, 4, 4, 3), (0..4).map { ScaleStaffGeometry.columns(371f, KeySignature(way * it)) })
+            assertEquals(listOf(4, 3, 3, 3, 2), (0..4).map { ScaleStaffGeometry.columns(320f, KeySignature(way * it)) })
+        }
+        // The promise, with a few dp to spare (the widths the tests counted at before).
+        (-4..4).forEach { fifths ->
+            assertTrue("411 dp, $fifths", ScaleStaffGeometry.columns(365f, KeySignature(fifths)) >= 3)
+            assertTrue("360 dp, $fifths", ScaleStaffGeometry.columns(314f, KeySignature(fifths)) >= 2)
+        }
+    }
+
+    @Test
+    fun `the row stands clear of the key signature and of the margin`() {
+        listOf(371f, 320f, 346f, 500f).forEach { width ->
+            (-4..4).forEach { fifths ->
+                val key = KeySignature(fifths)
+                val columns = ScaleStaffGeometry.columns(width, key)
+                val first = ScaleStaffGeometry.firstColumnX(width, key)
+                val half = ScaleStaffGeometry.slotHalfWidth(ScaleStaffGeometry.MAX_LINE_GAP)
+                // A key of no signs has none to stand clear of: its edge is the clef's right one.
+                val signs = ScaleStaffGeometry.keySignX(16f, key.letters.size - 1) + ScaleStaffGeometry.signRoom(16f) / 2
+                assertTrue("$width $fifths: the first slot after the signature", first - half >= signs)
+                assertTrue(
+                    "$width $fifths: the last slot inside the margin",
+                    ScaleStaffGeometry.slotX(columns, columns, first) + half <= width - ScaleStaffGeometry.MARGIN + 0.01f,
+                )
+            }
+        }
     }
 
     /**
-     * The largest line gap that still gives the 360 dp phone four columns under four signs: half a dp more and it gives
-     * three (the strict limit is 10.29), so the cap is not left small for nothing, and it keeps a few dp for rounding.
+     * The played notes are clipped on the left just right of where the ledger line of the column that has gone off ends, at every gap
+     * the staff is drawn at (the column stands a step left of the first; its ledger line runs a staff space to the right of its middle):
+     * none of the line is seen. Both sides are pinned: the clip is a dp of air right of that end (a clip on it, or left of it, shows a
+     * sliver of the line: 0.2 dp of it at 16 dp when the clip was the slot's half width, one pixel of it on the end itself), and not
+     * right of the first column's sign, whole (a sharp's left edge is 26.2 dp from its head's middle at 16 dp, and the clip, 27, stands
+     * 0.8 dp left of it; half a column step, the clip until 2026-12-08, cut its left stroke). It also stays right of the last key
+     * sign, so a note never slides over the clef or the signs.
      */
     @Test
-    fun `the largest line gap is the largest that keeps four notes beside the slot on a 360 dp phone under four signs`() {
-        val gap = ScaleStaffGeometry.MAX_LINE_GAP
-        listOf(-4, 4).forEach { fifths ->
-            val key = KeySignature(fifths)
-            assertEquals("$fifths signs at $gap", 4, ScaleStaffGeometry.columnsAt(314f, key, gap))
-            assertEquals("$fifths signs at ${gap + 0.5f}", 3, ScaleStaffGeometry.columnsAt(314f, key, gap + 0.5f))
-            assertEquals("and a dp of the width to spare for what a layout rounds away", 4, ScaleStaffGeometry.columnsAt(313f, key, gap))
+    fun `the row's clip hides the ledger line of a column gone off and keeps the first column's sign whole`() {
+        listOf(371f, 320f, 346f, 500f).forEach { width ->
+            (-4..4).forEach { fifths ->
+                val key = KeySignature(fifths)
+                val first = ScaleStaffGeometry.firstColumnX(width, key)
+                generateSequence(6f) { it + 0.5f }.takeWhile { it <= 16f }.forEach { gap ->
+                    val clip = ScaleStaffGeometry.clipLeft(first, gap)
+                    val says = "$width $fifths at $gap"
+                    val goneOffEnd = first - ScaleStaffGeometry.COLUMN_STEP + ScaleStaffGeometry.ledgerHalf(gap)
+                    assertTrue("$says: the gone-off ledger line ends at $goneOffEnd, a dp left of the clip $clip", goneOffEnd + ScaleStaffGeometry.CLIP_AIR <= clip + tolerance)
+                    Accidental.entries.forEach { sign ->
+                        val leftEdge = first + ScaleStaffGeometry.signOffset(sign, gap) - ScaleStaffGeometry.signHalfWidth(sign, gap)
+                        assertTrue("$says: a $sign, left edge $leftEdge, is whole inside the clip $clip", leftEdge >= clip)
+                    }
+                    val signs = ScaleStaffGeometry.keySignX(gap, key.letters.size - 1) + ScaleStaffGeometry.signRoom(gap) / 2
+                    assertTrue("$says: the clip $clip is right of the key signature's $signs", clip >= signs)
+                }
+            }
         }
-        assertEquals("and five on the user's phone under four signs", 5, ScaleStaffGeometry.columnsAt(365f, KeySignature(4), gap))
+        assertEquals("27 dp left of the first column's middle at 16 dp", 100f - 27f, ScaleStaffGeometry.clipLeft(100f, 16f), 0.001f)
     }
 
-    /** The drawing's heads fill a staff space (rx 6.2, ry 4.6 at a gap of 9): at the music font's own proportions, one space tall. */
+    /**
+     * The names are clipped at the column's own edge, half a step left of its middle: the pill of the column that has gone off (its
+     * right end 25 dp left of the first column's middle) is not seen, though the first column's sign hangs further left than that, and
+     * the first column's own pill, 19 dp either side of its middle, is whole. The clip is a distance from the first column's middle, so
+     * one first column stands for all.
+     */
+    @Test
+    fun `the names' clip hides the pill of a column gone off and keeps the first column's whole`() {
+        val first = ScaleStaffGeometry.firstColumnX(371f, KeySignature(2))
+        val clip = ScaleStaffGeometry.pillsClipLeft(first)
+        val goneOffPillRight = first - ScaleStaffGeometry.COLUMN_STEP + ScaleStaffGeometry.PILL_WIDTH / 2
+        val firstPillLeft = first - ScaleStaffGeometry.PILL_WIDTH / 2
+        assertTrue("the gone-off pill ends at $goneOffPillRight, left of the clip $clip", goneOffPillRight <= clip)
+        assertTrue("the first pill begins at $firstPillLeft, right of the clip $clip", firstPillLeft >= clip)
+    }
+
+    /** At 16 dp a sharp's left edge is 26.2 dp from its head's middle, and the head before stands 44 dp off: 8.4 dp of air, at least 8. */
+    @Test
+    fun `at the cap a sharp stands clear of the head before it`() {
+        val gap = ScaleStaffGeometry.MAX_LINE_GAP
+        val sharpLeft = -ScaleStaffGeometry.signOffset(Accidental.SHARP, gap) + ScaleStaffGeometry.signHalfWidth(Accidental.SHARP, gap)
+        assertTrue(ScaleStaffGeometry.COLUMN_STEP - ScaleStaffGeometry.headHalfWidth(gap) - sharpLeft >= 8f)
+    }
+
+    /** The staff is drawn at 16 dp whenever the card has the room, and on a short card at what it had (10 dp at most) or more. */
+    @Test
+    fun `no card draws the staff smaller than before`() {
+        listOf(1..11, 1..20, 0..18).forEach { places ->
+            (120..520 step 10).forEach { height ->
+                // The old cap, 10, is the number of before; the margin, the names' gap and the pill are the staff's own.
+                val room = height - 2 * ScaleStaffGeometry.MARGIN - ScaleStaffGeometry.NAMES_GAP - ScaleStaffGeometry.PILL_HEIGHT
+                val before = minOf(10f, room / (places.count() / 2f)).coerceAtLeast(0f)
+                assertTrue("$places at $height", ScaleStaffGeometry.lineGap(height.toFloat(), places) >= before)
+            }
+        }
+        assertEquals(16f, ScaleStaffGeometry.lineGap(304f, 1..20), 0f)      // the card at the tab's least height, the tallest round
+    }
+
+    /** The drawing's heads fill a staff space (rx 6.2, ry 4.6 at a gap of 9): at the music font's own proportions, one space tall, at any gap. */
     @Test
     fun `a head is one line gap tall, and the clef and the signs are the font's own size at it`() {
         listOf(ScaleStaffGeometry.MAX_LINE_GAP, 9f, 6f).forEach { gap ->
@@ -106,8 +202,6 @@ class ScaleStaffGeometryTest {
             assertEquals("the clef's width", 2.684f * gap, ScaleStaffGeometry.clefWidth(gap), 0.001f)
             assertEquals("a sharp's width", 0.996f * gap, 2 * ScaleStaffGeometry.signHalfWidth(Accidental.SHARP, gap), 0.001f)
         }
-        val head = ScaleStaffGeometry.MAX_LINE_GAP
-        assertTrue("about the drawing's 9.2 tall", ScaleStaffGeometry.headHeight(head) in 9f..11f)
     }
 
     /** Hear's ink edge, 2.5 dp on its head about 21 dp tall on the user's phone, in proportion on ours. */
@@ -116,7 +210,7 @@ class ScaleStaffGeometryTest {
         val hearHead = NoteStaffSymbols.HEAD_SHARE * 47f // Hear's head on the user's phone: a line gap of about 47 dp
         assertEquals(NoteStaffSymbols.HEAD_EDGE, ScaleStaffGeometry.headEdge(hearHead), 0.001f)
         assertEquals(NoteStaffSymbols.HEAD_EDGE * ScaleStaffGeometry.MAX_LINE_GAP / hearHead, ScaleStaffGeometry.headEdge(ScaleStaffGeometry.MAX_LINE_GAP), 0.001f)
-        assertTrue("under half the head's colour: ${ScaleStaffGeometry.headEdge(10f)}", ScaleStaffGeometry.headEdge(10f) < 2f)
+        assertTrue("under 2 dp at the cap: ${ScaleStaffGeometry.headEdge(ScaleStaffGeometry.MAX_LINE_GAP)}", ScaleStaffGeometry.headEdge(ScaleStaffGeometry.MAX_LINE_GAP) < 2f)
     }
 
     @Test
@@ -136,11 +230,14 @@ class ScaleStaffGeometryTest {
     }
 
     /**
-     * A head and its sign stay inside its column at the largest line gap: the sign's left edge and the head's right edge
-     * within half a column step of the head's middle, for each of the three signs (the sharp is the widest).
+     * A head and its sign stand clear of each other and inside the slot at the largest line gap: the sign's left edge
+     * within the slot's outline when the slot holds its note, and its right edge clear of the head's left one, for each of
+     * the three signs (the sharp is the widest). Since 2026-12-08 (spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`)
+     * a sharp's or a flat's left edge stands further than half a column step, or a name pill, from its head's middle: it is clear of
+     * the head before it instead (`at the cap a sharp stands clear of the head before it`), and the pill is in a row of its own under the staff.
      */
     @Test
-    fun `a head and its sign stay inside its column at the largest line gap`() {
+    fun `a head and its sign stand clear of each other and inside the slot at the largest line gap`() {
         val gap = ScaleStaffGeometry.MAX_LINE_GAP
         val half = ScaleStaffGeometry.COLUMN_STEP / 2
         val head = ScaleStaffGeometry.headHalfWidth(gap)
@@ -148,10 +245,8 @@ class ScaleStaffGeometryTest {
         Accidental.entries.forEach { sign ->
             val left = ScaleStaffGeometry.signOffset(sign, gap) - ScaleStaffGeometry.signHalfWidth(sign, gap)
             val right = ScaleStaffGeometry.signOffset(sign, gap) + ScaleStaffGeometry.signHalfWidth(sign, gap)
-            assertTrue("$sign's left edge $left stands inside the column, $half", left >= -half)
             assertTrue("$sign stands clear of its head: its right edge $right, the head's left edge ${-head}", right <= -head)
-            assertTrue("$sign stands inside the name pill: $left of ${-ScaleStaffGeometry.PILL_WIDTH / 2}", left >= -ScaleStaffGeometry.PILL_WIDTH / 2)
-            val slotInside = ScaleStaffGeometry.SLOT_HALF_WIDTH - ScaleStaffGeometry.SLOT_STROKE / 2
+            val slotInside = ScaleStaffGeometry.slotHalfWidth(gap) - ScaleStaffGeometry.SLOT_STROKE / 2
             assertTrue("$sign stands inside the slot's outline when the slot holds its note: $left of ${-slotInside}", left >= -slotInside)
         }
     }
@@ -259,17 +354,78 @@ class ScaleStaffGeometryTest {
         }
     }
 
-    @Test
-    fun `a round of 29 keeps today's dots`() {
-        // Two octaves of a scale: 287 dp at 7 dp a dot and 3 apart, in the 320 dp a 360 dp phone's page has, and in a room twice that.
-        assertEquals(29, gMajorTwoOctaves.size)
-        listOf(320f, 372f, 640f).forEach { room ->
-            val look = ScaleStaffGeometry.dotsLook(29, room)
-            assertEquals("size in $room", 7f, look.size, 0f)
-            assertEquals("gap in $room", 3f, look.gap, 0f)
-            assertEquals("rise in $room", 1.4f, look.rise, 0f)
-            assertEquals(287f, ScaleStaffGeometry.dotsWidth(29, look), 0f)
+    /** A dot's size by the rule that stood until 2026-12-08 (7 dp, closer, then smaller): no row's dots are smaller than these. */
+    private fun before(total: Int, room: Float): Float {
+        val between = (total - 1).coerceAtLeast(1)
+        return when {
+            total * 10f - 3f <= room -> 7f
+            (room - total * 7f) / between >= 0.6f -> 7f
+            else -> ((room + 0.6f) / total - 0.6f).coerceAtLeast(0f)
         }
+    }
+
+    @Test
+    fun `a row that fits is 12 dp dots 4 apart`() {
+        listOf(7, 15, 23).forEach {                                  // 23 dots are 364 dp: the last that fit a 411 dp phone
+            val look = ScaleStaffGeometry.dotsLook(it, 371f)
+            assertEquals(12f, look.size, 0f); assertEquals(4f, look.gap, 0f)
+        }
+        assertEquals(40f, ScaleStaffGeometry.DOTS_HEIGHT, 0f)
+        assertEquals(12f, ScaleStaffGeometry.DOT_SIZE, 0f)
+        assertEquals(4f, ScaleStaffGeometry.DOT_GAP, 0f)
+    }
+
+    @Test
+    fun `a longer row stands closer, then smaller, and never smaller than before`() {
+        val twoOctaves = ScaleStaffGeometry.dotsLook(29, 371f)
+        assertEquals(10.86f, twoOctaves.size, 0.01f); assertEquals(2f, twoOctaves.gap, 0f)
+        val small = ScaleStaffGeometry.dotsLook(29, 320f)
+        assertEquals(9.10f, small.size, 0.01f); assertEquals(2f, small.gap, 0f)
+        val closer = ScaleStaffGeometry.dotsLook(25, 371f)          // 12 dp dots, 2.96 apart
+        assertEquals(12f, closer.size, 0f); assertEquals(2.96f, closer.gap, 0.01f)
+        val chromatic = ScaleStaffGeometry.dotsLook(49, 371f)       // no room to grow: as before
+        assertEquals(6.98f, chromatic.size, 0.01f); assertEquals(0.6f, chromatic.gap, 0f)
+        (1..60).forEach { total ->
+            (200..700 step 7).forEach { room ->
+                val look = ScaleStaffGeometry.dotsLook(total, room.toFloat())
+                assertTrue("$total in $room: ${look.size}", look.size >= before(total, room.toFloat()) - 0.001f)
+                assertTrue("$total in $room: at most 12", look.size <= 12f)
+                assertTrue("$total in $room: fits", ScaleStaffGeometry.dotsWidth(total, look) <= room + 0.01f)
+            }
+        }
+    }
+
+    /**
+     * The five stages of [ScaleStaffGeometry.dotsLook], each at its edge (a row of [total] dots of [size] and [gap] is `total * (size + gap) - gap`
+     * wide): the row fits at 12 and 4; 12 dp dots closer down to a gap of 2; smaller dots 2 apart down to 7 dp; 7 dp dots closer down to 0.6;
+     * smaller dots 0.6 apart. A hair under an edge the next stage begins from where this one ended.
+     */
+    @Test
+    fun `each stage holds to its edge and the next begins from it`() {
+        fun look(total: Int, room: Float) = ScaleStaffGeometry.dotsLook(total, room)
+        val hair = 0.01f
+        // 12 dp and 4 apart: 29 dots are 460 dp. A hair under, the gap gives and the size stays.
+        assertEquals(12f, look(29, 460f).size, 0f); assertEquals(4f, look(29, 460f).gap, 0f)
+        assertEquals(12f, look(29, 460f - hair).size, 0f); assertTrue(look(29, 460f - hair).gap in 3.99f..4f)
+        // 12 dp and 2 apart: 29 dots are 404 dp. A hair under, the size gives and the gap stays at 2.
+        assertEquals(12f, look(29, 404f).size, 0f); assertEquals(2f, look(29, 404f).gap, 0.0001f)
+        assertTrue(look(29, 404f - hair).size in 11.99f..12f); assertEquals(2f, look(29, 404f - hair).gap, 0f)
+        // 7 dp and 2 apart: 35 dots are 313 dp. A hair under, the size stays 7 and the gap gives.
+        assertEquals(7f, look(35, 313f).size, 0.0001f); assertEquals(2f, look(35, 313f).gap, 0.0001f)
+        assertEquals(7f, look(35, 313f - hair).size, 0f); assertTrue(look(35, 313f - hair).gap in 1.99f..2f)
+        // 7 dp and 0.6 apart: 49 dots are 371.8 dp. A hair under, the gap stays and the size gives, as it did before.
+        assertEquals(7f, look(49, 371.8f).size, 0.0001f); assertEquals(0.6f, look(49, 371.8f).gap, 0.0001f)
+        assertTrue(look(49, 371.8f - hair).size in 6.99f..7f); assertEquals(0.6f, look(49, 371.8f - hair).gap, 0f)
+    }
+
+    /** What a dot's edge and the dashes of its ring to come are, in proportion: 1.4 dp and 3 on, 2 off, for the 7 dp dot they were drawn for. */
+    @Test
+    fun `a dot's edge and dashes are in proportion to its size`() {
+        val seven = ScaleStaffGeometry.DOT_SIZE_SMALL
+        assertEquals(1.4f, ScaleStaffGeometry.DOT_OUTLINE * seven / ScaleStaffGeometry.DOT_SIZE, 0.0001f)
+        assertEquals(3f, ScaleStaffGeometry.DOT_DASH_ON * seven, 0.0001f)
+        assertEquals(2f, ScaleStaffGeometry.DOT_DASH_OFF * seven, 0.0001f)
+        assertEquals(2.4f, ScaleStaffGeometry.DOT_OUTLINE, 0f)
     }
 
     @Test
@@ -278,49 +434,57 @@ class ScaleStaffGeometryTest {
         listOf(320f, 372f).forEach { room ->
             val look = ScaleStaffGeometry.dotsLook(49, room)
             assertTrue("a dot of ${look.size} dp in $room is under 4", look.size >= 4f)
-            assertTrue("a rise of ${look.rise} dp a step is no more than today's", look.rise <= 1.4f)
+            assertTrue("a rise of ${look.rise} dp a step is no more than the 7 dp dot's 1.4", look.rise <= 1.4f)
             assertDotsFit("49 notes", chromaticTwoOctaves, room)
         }
     }
 
     /** 372 dp leaves 29/48 dp between 7 dp dots, a little over the 0.6 least: it is the gap that gives, not the size. */
     @Test
-    fun `a longer round first stands closer and then smaller`() {
+    fun `the dots of a long round stay 7 dp while the gap gives, then the size gives`() {
         val roomy = ScaleStaffGeometry.dotsLook(49, 372f)
         assertEquals(7f, roomy.size, 0f)
         assertEquals(29f / 48f, roomy.gap, 0.001f)
         val tight = ScaleStaffGeometry.dotsLook(49, 320f)
         assertEquals("at the gap's least, then the size gives", 0.6f, tight.gap, 0f)
         assertTrue("a dot of ${tight.size} dp", tight.size in 4f..7f)
-        // As the round grows in a 320 dp room: never bigger, never farther, and the size stays while the gap has room to give.
+        // As the round grows in a 320 dp room: never bigger, never farther, and the size is not under 7 while the gap has room to give.
         val looks = (29..60).map { ScaleStaffGeometry.dotsLook(it, 320f) }
         looks.zipWithNext().forEach { (shorter, longer) ->
             assertTrue("$shorter, $longer", longer.size <= shorter.size && longer.gap <= shorter.gap)
-            if (longer.gap > 0.6f) assertEquals("the size holds until the gap is at its least", 7f, longer.size, 0f)
+            if (longer.gap > 0.6f) assertTrue("the size holds at 7 or over until the gap is at its least: $longer", longer.size >= 7f - 0.001f)
+            if (longer.gap < 2f && longer.gap > 0.6f) assertEquals("and at 7 while the gap is between 0.6 and 2: $longer", 7f, longer.size, 0.001f)
         }
     }
 
     /**
-     * A row that is exactly as wide as its room ([ScaleStaffGeometry.fullWidth]: 287 dp for 29 dots) is the edge of the first case: it
-     * keeps today's dots, up to 34 of them (a longer hill's 1.4 dp a step would pass the row's 32 dp). A hair under it the gap gives
-     * and the size stays.
+     * A row that is exactly as wide as its room ([ScaleStaffGeometry.fullWidth]: 460 dp for 29 dots) is the edge of the first case: it
+     * keeps the largest dots, with the full rise of 2.4 dp a step up to 22 of them (a longer hill's steps would pass the row's 40 dp). A hair
+     * under it the gap gives and the size stays.
      */
     @Test
-    fun `a round that fits its room exactly keeps today's dots`() {
-        assertEquals(7f, ScaleStaffGeometry.fullWidth(1), 0f)
-        assertEquals(287f, ScaleStaffGeometry.fullWidth(29), 0f)
-        assertEquals(487f, ScaleStaffGeometry.fullWidth(49), 0f)
-        listOf(1, 15, 29, 34).forEach { total ->
+    fun `a round that fits its room exactly keeps the largest dots`() {
+        assertEquals(12f, ScaleStaffGeometry.fullWidth(1), 0f)
+        assertEquals(460f, ScaleStaffGeometry.fullWidth(29), 0f)
+        assertEquals(780f, ScaleStaffGeometry.fullWidth(49), 0f)
+        listOf(1, 15, 22).forEach { total ->
             val room = ScaleStaffGeometry.fullWidth(total)
             val look = ScaleStaffGeometry.dotsLook(total, room)
-            assertEquals("size of $total in $room", 7f, look.size, 0f)
-            assertEquals("gap of $total in $room", 3f, look.gap, 0f)
-            assertEquals("rise of $total in $room", 1.4f, look.rise, 0f)
+            assertEquals("size of $total in $room", 12f, look.size, 0f)
+            assertEquals("gap of $total in $room", 4f, look.gap, 0f)
+            assertEquals("rise of $total in $room", 2.4f, look.rise, 0f)
             assertEquals("width of $total in $room", room, ScaleStaffGeometry.dotsWidth(total, look), 0f)
         }
+        listOf(29, 34).forEach { total ->
+            val room = ScaleStaffGeometry.fullWidth(total)
+            val look = ScaleStaffGeometry.dotsLook(total, room)
+            assertEquals("size of $total in $room", 12f, look.size, 0f)
+            assertEquals("gap of $total in $room", 4f, look.gap, 0f)
+            assertTrue("a rise of ${look.rise} dp a step, under the 2.4 a longer hill's height leaves", look.rise < 2.4f)
+        }
         val under = ScaleStaffGeometry.dotsLook(29, ScaleStaffGeometry.fullWidth(29) - 0.01f)
-        assertEquals("the size stays", 7f, under.size, 0f)
-        assertTrue("and the gap gives, a hair: ${under.gap}", under.gap < 3f && under.gap > 2.99f)
+        assertEquals("the size stays", 12f, under.size, 0f)
+        assertTrue("and the gap gives, a hair: ${under.gap}", under.gap < 4f && under.gap > 3.99f)
     }
 
     /**
@@ -334,7 +498,7 @@ class ScaleStaffGeometryTest {
                 val look = ScaleStaffGeometry.dotsLook(total, room)
                 assertEquals("size of $total in $room", 0f, look.size, 0f)
                 assertEquals("gap of $total in $room", ScaleStaffGeometry.DOT_GAP_LEAST, look.gap, 0f)
-                assertTrue("rise of $total in $room: ${look.rise}", look.rise > 0f)
+                assertEquals("rise of $total in $room: a rise in proportion to a dot of no size", 0f, look.rise, 0f)
                 val gaps = maxOf(total - 1, 0) * ScaleStaffGeometry.DOT_GAP_LEAST
                 assertEquals("width of $total in $room: the gaps alone", gaps, ScaleStaffGeometry.dotsWidth(total, look), 0.001f)
             }
@@ -344,12 +508,15 @@ class ScaleStaffGeometryTest {
     @Test
     fun `a round of one note is one dot, as large as the room lets it be`() {
         val one = ScaleStaffGeometry.dotsLook(1, 320f)
-        assertEquals(7f, one.size, 0f)
-        assertEquals(3f, one.gap, 0f)
-        assertEquals(1.4f, one.rise, 0f)
-        assertEquals("one dot is as wide as itself, with no gap", 7f, ScaleStaffGeometry.dotsWidth(1, one), 0f)
+        assertEquals(12f, one.size, 0f)
+        assertEquals(4f, one.gap, 0f)
+        assertEquals(2.4f, one.rise, 0f)
+        assertEquals("one dot is as wide as itself, with no gap", 12f, ScaleStaffGeometry.dotsWidth(1, one), 0f)
+        val narrow = ScaleStaffGeometry.dotsLook(1, 9f)
+        assertEquals("in a room narrower than 12 dp it is the room's width", 9f, narrow.size, 0f)
+        assertEquals(9f, ScaleStaffGeometry.dotsWidth(1, narrow), 0f)
         val tight = ScaleStaffGeometry.dotsLook(1, 5f)
-        assertEquals("in a room narrower than a dot it is the room's width", 5f, tight.size, 0f)
+        assertEquals("and under 7 dp, as before", 5f, tight.size, 0f)
         assertEquals(5f, ScaleStaffGeometry.dotsWidth(1, tight), 0f)
         assertEquals(listOf(0), ScaleStaffGeometry.dotRises(listOf(Pitch(Letter.G, 0, 4))))
     }
@@ -366,7 +533,7 @@ class ScaleStaffGeometryTest {
     }
 
     @Test
-    fun `the hill of an up-and-back round is today's`() {
+    fun `the hill of an up-and-back round is a step a note up and a step a note down`() {
         // Two octaves of G major, and A melodic minor, which rises on F sharp and G sharp and falls on their naturals.
         val aMelodic = notesOf(Pitch(Letter.A, 0, 4), Mode.MELODIC_MINOR, Span.TWO_OCTAVES)
         listOf(gMajorTwoOctaves, aMelodic, notesOf(g4, Mode.MAJOR, Span.OCTAVE)).forEach { notes ->
@@ -378,7 +545,7 @@ class ScaleStaffGeometryTest {
         assertEquals(0, rise.last())
         assertEquals(rise.max(), rise[7])
         assertTrue("strictly rising to the top: $rise", (0 until 7).all { rise[it + 1] > rise[it] })
-        assertEquals("1.4 dp a step", 1.4f * 7, ScaleStaffGeometry.dotsLook(15, 320f).rise * rise[7], 0.001f)
+        assertEquals("2.4 dp a step", 2.4f * 7, ScaleStaffGeometry.dotsLook(15, 320f).rise * rise[7], 0.001f)
     }
 
     @Test
@@ -415,14 +582,30 @@ class ScaleStaffGeometryTest {
 
     @Test
     fun `a rise a step keeps the highest dot inside the row`() {
-        // A twelfth of a chromatic scale (39 notes) fits 426 dp at today's size and gap, and its 19 steps at 1.4 dp would be over the 32 dp.
+        // A twelfth of a chromatic scale (39 notes) in 426 dp is 8.97 dp dots 2 apart, and its 19 steps at the 1.79 dp that size's proportion
+        // gives would be over the 40 dp: the row's height leaves 1.53.
         val twelfth = notesOf(ChromaticScale.FROM_G, Span.TWELFTH)
         assertEquals(39, twelfth.size)
         val look = ScaleStaffGeometry.dotsLook(39, 426f)
-        assertEquals(7f, look.size, 0f)
-        assertEquals(3f, look.gap, 0f)
-        assertTrue("a rise of ${look.rise} dp a step, under 1.4", look.rise < 1.4f)
+        assertEquals(8.97f, look.size, 0.01f)
+        assertEquals(2f, look.gap, 0f)
+        val inProportion = ScaleStaffGeometry.DOT_RISE * look.size / ScaleStaffGeometry.DOT_SIZE
+        assertEquals(1.79f, inProportion, 0.01f)
+        assertEquals("a rise of ${look.rise} dp a step, what the row's height leaves", 1.53f, look.rise, 0.01f)
         assertDotsFit("a chromatic twelfth", twelfth, 426f)
+    }
+
+    @Test
+    fun `the hill stays inside its row and rises in proportion`() {
+        assertEquals(2.4f, ScaleStaffGeometry.dotsLook(15, 371f).rise, 0f)           // a hill of seven steps: the full rise
+        assertEquals(1.94f, ScaleStaffGeometry.dotsLook(29, 371f).rise, 0.01f)       // fourteen steps: what the row's height leaves (2.17 in proportion)
+        assertEquals(1.29f, ScaleStaffGeometry.dotsLook(49, 371f).rise, 0.01f)       // twenty-four steps (1.40 in proportion)
+        assertEquals(1.40f, ScaleStaffGeometry.dotsLook(9, 70f).rise, 0.01f)         // 7 dp dots, 0.875 apart, on a short hill: in proportion, as before
+        listOf(15, 29, 49).forEach { total ->
+            val look = ScaleStaffGeometry.dotsLook(total, 371f)
+            val top = ScaleStaffGeometry.dotCentreY((total - 1) / 2, look) - look.size / 2
+            assertTrue("$total: the highest dot inside the row", top >= -0.01f)
+        }
     }
 
     /** Every thing the game asks, over every range it takes, in the rooms a phone gives the row: upright 320 and 372 dp, sideways 426 and more. */
@@ -436,11 +619,11 @@ class ScaleStaffGeometryTest {
     }
 
     @Test
-    fun `the dots of two octaves stand in a row inside the card with room for their rise`() {
+    fun `the dots of two octaves fill a 320 dp row inside the card with room for their rise`() {
         val look = ScaleStaffGeometry.dotsLook(29, 320f)
         val width = ScaleStaffGeometry.dotsWidth(29, look)
-        assertEquals(29 * 10 - 3f, width, 0f)
-        assertTrue("$width inside 320 dp", width <= 320f)
+        assertEquals("29 dots of 9.1 dp, 2 apart", 29 * (look.size + 2f) - 2f, width, 0.001f)
+        assertEquals("the row is as wide as the room", 320f, width, 0.001f)
         assertDotsFit("two octaves of G major", gMajorTwoOctaves, 320f)
     }
 
@@ -472,7 +655,9 @@ class ScaleStaffGeometryTest {
     // ---- where the row and the slot stand while a note slides in ----
 
     private val card = 365f
-    private val twoSharps = KeySignature(2) // five columns at 365 dp
+    // The first column of a staff counted at 365 dp (371 on a 411 dp phone: a few dp spare); the sums below are for a row of five and
+    // hold at any width.
+    private val twoSharps = KeySignature(2)
     private val firstX = ScaleStaffGeometry.firstColumnX(card, twoSharps)
     private val step = ScaleStaffGeometry.COLUMN_STEP
 
@@ -558,7 +743,7 @@ class ScaleStaffGeometryTest {
                 assertTrue("$says: the first head's left edge with its sign $headLeft is right of the last sign's $edge", headLeft > edge)
                 assertTrue("$says: and right of the clef's $clefRight", headLeft > clefRight)
                 val slot = ScaleStaffGeometry.slotX(columns, columns, first)
-                val slotRight = slot + ScaleStaffGeometry.SLOT_HALF_WIDTH + ScaleStaffGeometry.SLOT_STROKE / 2 + ScaleStaffGeometry.SHAKE_DP
+                val slotRight = slot + ScaleStaffGeometry.slotHalfWidth(gap) + ScaleStaffGeometry.SLOT_STROKE / 2 + ScaleStaffGeometry.SHAKE_DP
                 assertTrue("$says: the shaken slot's right edge $slotRight is inside the card", slotRight <= width)
                 val pillRight = slot + ScaleStaffGeometry.PILL_WIDTH / 2 + ScaleStaffGeometry.SHAKE_DP
                 assertTrue("$says: the shaken pill's right edge $pillRight is inside the card", pillRight <= width)

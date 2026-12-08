@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +68,7 @@ import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BigActionButton
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
+import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.TabLine
@@ -262,21 +264,27 @@ internal fun spanRes(span: Span): Int = when (span) {
 
 /**
  * The scales game's hero row, [HeroRowHeight] tall like the tab's other screens': the scale's name, a button since 2026-12-04
- * ([ScaleNameButton]: a tap takes the thing one step further, [onFurther]), with the Pick button ([pick]) at the end. After a
- * second miss the name gives its place to the wanted note's fingering ([FingeringDiagram], lit in the note's colour, named as the
- * note is written), until she plays it.
+ * ([ScaleNameButton]: a tap takes the thing one step further, [onFurther]), the whole width since 2026-12-08 (spec
+ * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The hero row upright": Pick, which stood at its end, is the tray under it,
+ * [ScaleRowAndTray]). After a second miss the name gives its place to the wanted note's fingering ([FingeringDiagram], lit in the
+ * note's colour, named as the note is written), in the middle of the row, until she plays it.
  */
 @Composable
-internal fun ScalesHeroRow(scales: ScaleUiState, onFurther: () -> Unit, pick: @Composable () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(HeroGap),
+internal fun ScalesHeroRow(scales: ScaleUiState, onFurther: () -> Unit) {
+    // The fingering is no wider than the row's height lets it be at its shape, so on a row wider than that (a tablet's) it stands in
+    // the middle: held to a wider box it would be drawn from the box's start.
+    val fingering = scales.round.revealed && scales.round.wanted != null
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
             .height(HeroRowHeight),
     ) {
-        ScaleName(scales, onFurther, Modifier.weight(1f))
-        pick()
+        ScaleName(
+            scales,
+            onFurther,
+            if (fingering) Modifier.widthIn(max = HeroRowHeight * FINGERING_ASPECT_RATIO).fillMaxWidth() else Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -376,8 +384,11 @@ internal fun ScaleNameButton(scales: ScaleUiState, onFurther: () -> Unit, modifi
     }
 }
 
-/** The kind's emoji on the name button and its tag in the tests: the ladder, the triangle, the rainbow, the triangle pointed down. */
-private fun kindEmoji(kind: ScaleKind): Pair<String, String> = when (kind) {
+/**
+ * The kind's emoji on the name button and its tag in the tests: the ladder, the triangle, the rainbow, the triangle pointed down. The
+ * tray's kinds are marked by the same emoji (2026-12-08, [ScalePickRows]), without the name button's tags.
+ */
+internal fun kindEmoji(kind: ScaleKind): Pair<String, String> = when (kind) {
     ScaleKind.SCALE -> SCALE_EMOJI to "scale_hero_scale"
     ScaleKind.ARPEGGIO -> ARPEGGIO_EMOJI to "scale_hero_arpeggio"
     ScaleKind.CHROMATIC -> CHROMATIC_EMOJI to "scale_hero_chromatic"
@@ -395,13 +406,6 @@ private const val SCALE_EMOJI = "🪜" // ladder
 private const val ARPEGGIO_EMOJI = "🔺" // red triangle, pointed up
 private const val CHROMATIC_EMOJI = "🌈" // rainbow, the chromatic page's tile
 private const val SEVENTH_EMOJI = "🔻" // red triangle, pointed down, the sevenths' page's tile
-
-/**
- * Between the name (or the fingering) and Pick in the hero row: 8 dp since 2026-12-08 (12 before, as Hold's row keeps), so the name
- * button has 4 dp more, which pays for the 3 dp more its ends keep ([NameSide], [NameStart]) since its fullest second lines stood under
- * a dp from the outline at 360 dp. The scales game's own.
- */
-private val HeroGap = 8.dp
 
 /** The button's face, Pick's height, and its shadow's room under it: 64 dp in all, the pill's height before it. */
 private val NameFace = 60.dp
@@ -423,7 +427,8 @@ private val NameStart = 16.5.dp
 /**
  * Between the pictures' column and the words (6 dp until 2026-12-07, with a 26 dp column and 11 at the start): narrower, with the
  * column the emoji's own width, so the words have the room "dominantni, jedna oktava" needs at [WordFloor] on a 360 dp phone (138.3 dp;
- * it lost "oktava" in 137.2, and has 140.9 since 2026-12-08, with [HeroGap]'s 4 dp).
+ * it lost "oktava" in 137.2). Upright the button has the hero row's whole width since 2026-12-08 (it shared the row with Pick), so
+ * the words have 265.5 dp there; on its side the button keeps its own width.
  */
 private val NameGap = 3.dp
 

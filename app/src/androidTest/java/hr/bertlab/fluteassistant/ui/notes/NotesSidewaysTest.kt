@@ -4,6 +4,12 @@
 package hr.bertlab.fluteassistant.ui.notes
 
 import android.view.ViewConfiguration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -13,8 +19,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -27,8 +36,12 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -41,6 +54,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.ui.test.hasScrollAction
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.Flight
@@ -48,12 +62,16 @@ import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.HoldPhase
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
+import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
 import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleItems
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleLine
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.notes.SeventhChord
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.scales.Mode
@@ -68,13 +86,16 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.assertInside
 import hr.bertlab.fluteassistant.ui.common.assertNear
+import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.height
+import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.layoutOf
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.width
+import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -884,18 +905,11 @@ class NotesSidewaysTest {
      * constraints, so its width being the dots and their gaps (and not less) is what shows that no
      * dot was squeezed. And it keeps its distance from Pick's outline: 9 dp either side, less the
      * pixels the rounding above can add to a row, 3.25 either side for seven dots, and a half for
-     * the edges themselves. [density] is the host's (the scales tests' host is [ScalesOnItsSide]'s).
+     * the edges themselves.
      */
-    private fun assertTheDotsFit(
-        what: String,
-        size: Float,
-        count: Int,
-        each: Phone,
-        button: SemanticsNodeInteraction = pick(),
-        density: Float = this.density,
-    ) {
+    private fun assertTheDotsFit(what: String, size: Float, count: Int, each: Phone) {
         val dots = bounds(dotsOfPick())
-        val pick = bounds(button)
+        val pick = bounds(pick())
         assertNear("$each, $what: the dots' width", rowOfDots(count, size, density).dp, width(dotsOfPick()), tolerance = 1f)
         assertNear("$each, $what: a dot's height", size.dp, height(dotsOfPick()), tolerance = 1f)
         val least = 9f - 4f / density
@@ -1657,14 +1671,14 @@ class NotesSidewaysTest {
 
     /**
      * The staff is beside the line and the name on the two wider phones and over them on the 640 dp one, where beside it would
-     * have one column of notes (the gate's pictures): upright shows 5 notes beside the slot at 411 dp and 4 at 360. The dots
-     * stand across the card's foot, centred, under both.
+     * have one column of notes (the gate's pictures): upright shows 4 notes beside the slot under two signs at 411 dp and 3 at 360
+     * (since 2026-12-08, the staff at 16 dp; 5 and 4 at 10 dp). The dots stand across the card's foot, centred, under both.
      */
     @Test
     fun scales_the_staff_is_beside_the_words_on_the_wide_phones_and_over_them_on_the_narrow_one() {
         scales.show()
         listOf(
-            Triple(Phone(915, 411), false, 5), Triple(Phone(800, 360), false, 5), Triple(Phone(640, 360), true, 7), Triple(Phone(595, 360), true, 6),
+            Triple(Phone(915, 411), false, 4), Triple(Phone(800, 360), false, 4), Triple(Phone(640, 360), true, 5), Triple(Phone(595, 360), true, 4),
         ).forEach { (each, over, columns) ->
             scales.on(each)
             val card = bounds(scales.card().assertIsDisplayed())
@@ -1681,7 +1695,7 @@ class NotesSidewaysTest {
                 assertTrue("$each: the staff $staff is left of the line $line", staff.right <= line.left + SLACK)
                 assertTrue("$each: the staff $staff is left of the name $name", staff.right <= name.left + SLACK)
                 assertTrue("$each: the line $line is over the name $name", line.bottom <= name.top + SLACK)
-                assertNear("$each: the staff's width", 340.dp, staff.right - staff.left)
+                assertNear("$each: the staff's width", 346.dp, staff.right - staff.left)
             }
             assertEquals("$each: notes beside the slot", columns, scales.staffDrawn().heads.size)
             assertInTheCard(each, "the name", compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true))
@@ -1753,15 +1767,15 @@ class NotesSidewaysTest {
     /**
      * A chromatic round over two octaves has 49 dots (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "The new kinds in a
      * round"): across the card's foot they stand [ScalesSidewaysGeometry.FOOT_SIDE] clear of the card's inside either side, so the first
-     * and the last stand clear of its round corners, and where today's 487 dp is more than that leaves (the 640 dp phone and the cutout's
-     * 595 dp one) the row is as wide as the room, closer and smaller; on the two wider phones it stands as it did. The node is as wide as
+     * and the last stand clear of its round corners, and as the 780 dp they would be at 12 dp a dot and 4 apart (since 2026-12-08, spec
+     * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The dots") is more than the room of any of the four phones, the row is
+     * as wide as the room on each, closer and smaller (7 dp at 640 x 360, a little less at the cutout's 595 dp). The node is as wide as
      * the row is drawn (a layout cuts a row that is too wide short and leaves the dots where they were drawn), and the row stays centred.
      */
     @Test
-    fun scales_the_dots_of_a_chromatic_round_fill_the_foot_where_they_do_not_fit_clear_of_the_corners() {
+    fun scales_the_dots_of_a_chromatic_round_fill_the_foot_clear_of_the_corners() {
         scales.show(scalesUiState(item = ChromaticScale.FROM_G, span = Span.TWO_OCTAVES, played = 24))
-        val todays = ScaleStaffGeometry.fullWidth(49)
-        val filled = mutableListOf<Int>()
+        val widest = ScaleStaffGeometry.fullWidth(49)
         scales.phones.forEach { each ->
             scales.on(each)
             val card = bounds(scales.card().assertIsDisplayed())
@@ -1777,21 +1791,14 @@ class NotesSidewaysTest {
             // are right where a dp is a whole number of pixels.
             val outline = with(Density(scales.density)) { OutlineWidth.roundToPx().toDp() }
             val room = ScalesSidewaysGeometry.dotsRoom((card.right - card.left - outline * 2).value)
-            if (todays > room) {
-                filled += each.width
-                assertEquals("$each: the row drawn is as wide as the room", room, drawn, 0.01f)
-            } else {
-                assertEquals("$each: a dot stays 7 dp", 7f, look.size, 0f)
-                assertEquals("$each: with 3 dp between two", 3f, look.gap, 0f)
-                assertEquals("$each: so the row is 487 dp", todays, drawn, 0.01f)
-            }
+            assertTrue("$each: the 49 dots at their most, $widest dp, are over the room $room", widest > room)
+            assertEquals("$each: the row drawn is as wide as the room", room, drawn, 0.01f)
             assertTrue("$each: a dot of ${look.size} dp is not under 4", look.size >= 4f)
             assertNear("$each: the dots are centred", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
             val clear = ScalesSidewaysGeometry.FOOT_SIDE.dp + OutlineWidth
             assertTrue("$each: the dots $dots stand ${ScalesSidewaysGeometry.FOOT_SIDE} dp in from the card's inside $card", dots.left >= card.left + clear - SLACK && dots.right <= card.right - clear + SLACK)
             assertTrue("$each: the dots $dots are inside the card's height $card", dots.top >= card.top && dots.bottom <= card.bottom)
         }
-        assertEquals("the phones whose room is under 487 dp", listOf(640, 595), filled)
     }
 
     /** Whole, and inside the card, and clear of the staff and of each other: every screen's words at twice the text, in both languages, on the three phones and the cutout's 595 dp one. */
@@ -2025,26 +2032,457 @@ class NotesSidewaysTest {
         }
     }
 
+    // ---- Pick in the column's corner (2026-12-08, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "A phone on its side"):
+    // the button of the column's width, at least 84 dp tall, a row for each kind of what is chosen, grown upward from where it stands ----
+
+    private fun corner() = compose.onNodeWithTag("scale_pick_corner")
+
+    private val croatian = Locale.forLanguageTag("hr")
+
     /**
-     * Six beads (the fifth key's, and the plain one that says more were chosen) are the most Pick shows, and at the 100 dp column of a
-     * 360 dp tall phone they are still 12 dp and 9 dp clear of the outline either side, on the question and on the summary.
+     * What layout rounding costs a length on the screen: [count] pixels of the density the host forces ([ScalesOnItsSide.density]), in dp,
+     * and a hair for the floats. One by default, as the 8 dp gap checks, "84 dp tall" and the centring checks of the corner have it at all
+     * four phones: a length is rounded to a pixel. A sum of several rounded lengths (the card's edge is the window less the column and the
+     * margins, each rounded) takes [SUM_PIXELS], and a width measured from the card three ([assertTheCardStandsWhereTheSumsPutIt]'s `rounding`).
+     */
+    private fun pixels(count: Int = 1) = (count / scales.density + 0.01f).dp
+
+    private fun assertWithin(what: String, expected: Dp, actual: Dp, count: Int = 1) = assertNear(what, expected, actual, tolerance = pixels(count).value)
+
+    /** [choice] chosen, on the question or on the summary: the shared fixtures' states (D major's round) with their choice replaced. */
+    private fun scalesWith(choice: ScaleChoice, summary: Boolean = false) = (if (summary) scales.summary() else scales.question()).copy(choice = choice)
+
+    private fun chooseOnTheScalesScreen(choice: ScaleChoice, summary: Boolean = false) {
+        compose.runOnIdle { scales.ui.value = scalesWith(choice, summary) }
+        compose.waitForIdle()
+    }
+
+    /** The column's inside foot, where Pick's foot stood before it grew: the window less the page's margin and the column's padding under it. */
+    private fun columnFoot(each: Phone) = (each.height - 16f).dp
+
+    /** The corner holds exactly [choice], as drawn: its kinds one after another, each its emoji and then its things, no plain bead. */
+    private fun assertTheCornerHoldsEverything(case: String, choice: ScaleChoice, bead: Float? = null) {
+        val drawn = compose.scalePickDrawn()
+        assertEquals("$case: every thing, a kind after a kind, in Pick's order", drawnFor(choice), drawn.rows.flatten())
+        assertFalse("$case: a plain bead stands where nothing is left out", drawn.rows.flatten().contains("…"))
+        assertEquals("$case: a kind a row: its emoji begins its row, and no emoji stands anywhere else", drawn.rows.map { it.first() }.filter { it in kindMarks.values }, drawn.rows.flatten().filter { it in kindMarks.values })
+        assertEquals("$case: one emoji for each kind chosen", ScaleKind.entries.count { choice.of(it).isNotEmpty() }, drawn.rows.count { it.first() in kindMarks.values })
+        assertTrue("$case: beads of ${drawn.bead} dp, 12 at the least", drawn.bead >= 12f)
+        if (bead != null) assertEquals("$case: the beads' size", bead, drawn.bead, 0f)
+    }
+
+    /**
+     * The corner's cells stand inside its outline and clear of its rounded corners, 9 dp in from the column's sides and the rows as wide as
+     * they are laid out (no cell squeezed), and its shadow stands inside the window.
+     */
+    private fun assertTheCornerHoldsItsCells(case: String, each: Phone) {
+        val face = compose.cornerFace()
+        val cells = compose.trayCells()
+        assertEquals("$case: a cell drawn for each", compose.scalePickDrawn().rows.flatten().size, cells.size)
+        assertCellsClearOfTheEnds(case, face, cells)
+        assertTrue("$case: the rows start at ${cells.minOf { it.left } - face.left} dp from the button's side, 9 at the least", cells.minOf { it.left } - face.left >= 9.dp - pixels())
+        assertTrue("$case: the rows end at ${face.right - cells.maxOf { it.right }} dp from the button's side, 9 at the least", face.right - cells.maxOf { it.right } >= 9.dp - pixels())
+        assertWithin("$case: the button is as wide as the column", each.column.dp, face.right - face.left)
+        assertInside(each, "$case: the corner", corner(), shadow = 5.dp)
+    }
+
+    /**
+     * Seven things and then all forty-two on the question on every phone, the 595 dp one with its camera cutout too: every chosen thing in
+     * the corner, in Pick's order, each kind a row led by its emoji, beads of 20 dp for seven and at least 12 for forty-two (16 at 915 x 411,
+     * 12 at the 360 dp tall ones, by the room under the ⬅️: 325 and 274 dp, less 64 the button spends besides its rows); the button
+     * keeps 8 dp from the ⬅️ and stands on the column's foot, where Pick stood.
      */
     @Test
-    fun scales_the_pick_button_with_six_beads_fits_the_column() {
-        val six = ScaleChoice.DEFAULT.copy(
-            items = setOf(ScaleKey.C_MAJOR, ScaleKey.G_MAJOR, ScaleKey.D_MAJOR, ScaleKey.A_MAJOR, ScaleKey.E_MAJOR, ScaleKey.F_MAJOR).mapTo(mutableSetOf(), ::KeyScale),
-        )
-        scales.show(scales.question().copy(choice = six))
-        threePhones.forEach { each ->
-            scales.on(each)
-            assertTheDotsFit("the scales question", 12f, 6, each, scales.pick(), scales.density)
+    fun scales_the_corner_shows_everything_on_every_phone() {
+        scales.show(scalesWith(sevenThings))
+        scales.phones.forEach { each ->
+            listOf(sevenThings to 20f, everyThing to if (each.height > 400) 16f else 12f).forEach { (choice, bead) ->
+                chooseOnTheScalesScreen(choice)
+                scales.on(each)
+                val case = "$each, ${choice.items.size} things"
+                assertTheCornerHoldsEverything(case, choice, bead)
+                assertTheCornerHoldsItsCells(case, each)
+                val face = compose.cornerFace()
+                val key = bounds(backKey())
+                assertTrue("$case: the button's top ${face.top} is under the ⬅️'s bottom ${key.bottom} by at least 8 dp", face.top >= key.bottom + 8.dp - pixels())
+                assertWithin("$case: the button's foot stands on the column's", columnFoot(each), face.bottom, SUM_PIXELS)
+                assertWithin("$case: the ⬅️ has not moved", 14.dp, key.top)
+                // The room under the ⬅️ is the column's inside less the ⬅️'s 48 dp: 333 dp at 915 x 411, 282 at the 360 dp tall phones.
+                assertWithin("$case: the room under the ⬅️", (each.height - 78f).dp, columnFoot(each) - key.bottom, SUM_PIXELS)
+            }
         }
-        compose.runOnIdle { scales.ui.value = scales.summary().copy(choice = six) }
+    }
+
+    /** With little chosen the button is Pick's 84 dp, as wide as the column, standing where it stood: on the question and on the summary. */
+    @Test
+    fun scales_the_corner_is_as_small_as_today_with_little_chosen() {
+        scales.show()
+        scales.phones.forEach { each ->
+            scales.on(each)
+            val face = compose.cornerFace()
+            assertWithin("$each: the button is 84 dp tall", SidewaysGeometry.PICK_FACE.dp, face.bottom - face.top)
+            assertWithin("$each: the button is as wide as the column", each.column.dp, face.right - face.left)
+            assertWithin("$each: the button's foot stands on the column's", columnFoot(each), face.bottom, SUM_PIXELS)
+            assertEquals("$each: the one thing and its kind's emoji", listOf(listOf("🪜", "G")), compose.scalePickDrawn().rows)
+        }
+        compose.runOnIdle { scales.ui.value = scales.summary() }
         compose.waitForIdle()
-        threePhones.forEach { each ->
+        scales.phones.forEach { each ->
             scales.on(each)
-            assertTheDotsFit("the scales summary", 12f, 6, each, scales.pick(), scales.density)
+            val face = compose.cornerFace()
+            assertWithin("$each, the summary: the button is 84 dp tall", SidewaysGeometry.PICK_FACE.dp, face.bottom - face.top)
+            val between = (bounds(backKey()).bottom + bounds(word("Again")).top) / 2
+            assertWithin("$each, the summary: the button is centred between the ⬅️ and Again", between, (face.top + face.bottom) / 2)
         }
+    }
+
+    /**
+     * The summary has Again in the column: Pick stands centred between the ⬅️ and Again, 8 dp from the ⬅️ and its shadow 8 dp from Again
+     * whatever is chosen, and the ⬅️ and Again stand where they stood with one thing chosen. Three things are 20 dp beads, shown whole;
+     * thirteen are whole; forty-two are whole at 915 x 411 (12 dp, eight rows) and at 640 x 360 end in one plain bead, a cut of Pick's
+     * order from its start.
+     */
+    @Test
+    fun scales_the_corner_on_the_summary_stands_between_back_and_again() {
+        val three = choiceOfThings(ScaleItems.of(ScaleKind.SCALE).take(3))
+        // Rows are whole, so most choices leave the face short of its room. This one, six scales, three arpeggios and the four chromatic
+        // scales, would be five rows of 16 dp, 160 dp tall with the word, in the 178 dp between the ⬅️ and Again at 640 x 360: its shadow
+        // would stand 4 dp from Again. The face keeps 13 dp either side (8 and the shadow's 5), so it is 12 dp beads there.
+        val atTheEdge = choiceOfThings(ScaleItems.of(ScaleKind.SCALE).take(6) + ScaleItems.of(ScaleKind.ARPEGGIO).take(3) + ScaleItems.of(ScaleKind.CHROMATIC))
+        scales.show(scales.summary())
+        listOf(Phone(640, 360), Phone(915, 411)).forEach { each ->
+            scales.on(each)
+            chooseOnTheScalesScreen(ScaleChoice.DEFAULT, summary = true)
+            val key = bounds(backKey())
+            val again = bounds(word("Again"))
+            listOf(three, atTheEdge, thirteenThings, everyThing).forEach { choice ->
+                chooseOnTheScalesScreen(choice, summary = true)
+                val case = "$each, the summary with ${choice.items.size} things"
+                assertSameBounds("$case: the ⬅️", key, bounds(backKey()))
+                assertSameBounds("$case: Again", again, bounds(word("Again")))
+                assertWithin("$case: Again's foot", columnFoot(each), bounds(word("Again")).bottom, SUM_PIXELS)
+                // The room between them is what is left of the column's inside less the ⬅️'s 48 dp and Again's 104: 229 dp at 915 x 411, 178 at 360 tall.
+                assertWithin("$case: the room between the ⬅️ and Again", (each.height - 182f).dp, again.top - key.bottom, SUM_PIXELS)
+                val face = compose.cornerFace()
+                assertTrue("$case: ${face.top - key.bottom} dp from the ⬅️, 8 at the least", face.top >= key.bottom + 8.dp - pixels())
+                assertTrue("$case: ${again.top - face.bottom} dp from Again, its 5 dp shadow and 8 more at the least", face.bottom + 5.dp + 8.dp <= again.top + pixels())
+                assertWithin("$case: centred between them", face.top - key.bottom, again.top - face.bottom)
+                assertTheCornerHoldsItsCells(case, each)
+                val drawn = compose.scalePickDrawn()
+                val cut = choice == everyThing && each.height < 400
+                if (cut) {
+                    assertEquals("$case: the last cell is the plain bead", "…", drawn.rows.last().last())
+                    assertEquals("$case: one plain bead", 1, drawn.rows.flatten().count { it == "…" })
+                    val shown = drawn.rows.flatten().filter { it !in kindMarks.values && it != "…" }
+                    assertEquals("$case: what is shown is the first of Pick's order", drawnFor(choice).filter { it !in kindMarks.values }.take(shown.size), shown)
+                    assertEquals("$case: 12 dp beads", 12f, drawn.bead, 0f)
+                } else {
+                    assertTheCornerHoldsEverything(case, choice, if (choice == three) 20f else null)
+                }
+            }
+        }
+    }
+
+    /** The thing being played wears the ring in the corner, on the question and on the summary: it is the turn's thing, D major. */
+    @Test
+    fun scales_the_corner_rings_the_thing_being_played() {
+        scales.show(scalesWith(sevenThings))
+        /** Where "D" stands in the rows as drawn: the only D of the seven things, whichever row the phone's room puts it in. */
+        fun placeOfD(): ScalePickCell = compose.scalePickDrawn().rows.let { rows ->
+            rows.indexOfFirst { "D" in it }.let { row -> ScalePickCell(row, rows[row].indexOf("D")) }
+        }
+        scales.phones.forEach { each ->
+            scales.on(each)
+            assertEquals("$each, the question", "D", compose.scalePickDrawn().now)
+            assertEquals("$each, the question: the ring's place", placeOfD(), compose.scalePickDrawn().nowAt)
+        }
+        compose.runOnIdle { scales.ui.value = scalesWith(sevenThings, summary = true) }
+        compose.waitForIdle()
+        scales.phones.forEach { each ->
+            scales.on(each)
+            assertEquals("$each, the summary", "D", compose.scalePickDrawn().now)
+            assertEquals("$each, the summary: the ring's place", placeOfD(), compose.scalePickDrawn().nowAt)
+        }
+        chooseOnTheScalesScreen(choiceOfThings(listOf(KeyScale(ScaleKey.C_MAJOR))), summary = true)
+        assertEquals("a thing the corner does not hold is not ringed", null, compose.scalePickDrawn().now)
+        assertEquals("and has no place", null, compose.scalePickDrawn().nowAt)
+    }
+
+    /**
+     * A label is not a place: with a scale, an arpeggio and a chromatic scale of G chosen, "G" is three beads, a kind a row in the corner, and the
+     * ring's place says which wears it, on each in turn.
+     */
+    @Test
+    fun scales_the_corner_rings_the_right_g_of_three() {
+        val chosen = choiceOfThings(listOf(KeyScale(ScaleKey.G_MAJOR), KeyArpeggio(ScaleKey.G_MAJOR), ChromaticScale.FROM_G))
+        scales.show(scalesUiState(item = KeyArpeggio(ScaleKey.G_MAJOR), choice = chosen))
+        scales.phones.forEach { each ->
+            scales.on(each)
+            assertEquals("$each: a kind a row", listOf(listOf("🪜", "G"), listOf("🔺", "G"), listOf("🌈", "G")), compose.scalePickDrawn().rows)
+            listOf(KeyScale(ScaleKey.G_MAJOR) to 0, KeyArpeggio(ScaleKey.G_MAJOR) to 1, ChromaticScale.FROM_G to 2).forEach { (item, row) ->
+                compose.runOnIdle { scales.ui.value = scalesUiState(item = item, choice = chosen) }
+                compose.waitForIdle()
+                val drawn = compose.scalePickDrawn()
+                assertEquals("$each, $item rings a G", "G", drawn.now)
+                assertEquals("$each, $item's place", ScalePickCell(row = row, index = 1), drawn.nowAt)
+            }
+        }
+    }
+
+    /** A tap anywhere on the corner opens Pick on its four pictures, with little chosen and with much. */
+    @Test
+    fun scales_a_tap_on_the_corner_opens_pick() {
+        scales.show(scalesWith(everyThing), at = Phone(640, 360))
+        scales.openPicker()
+        scales.assertOnTheFourPictures("everything chosen")
+        scales.pressOk()
+        chooseOnTheScalesScreen(ScaleChoice.DEFAULT)
+        corner().performClick()
+        compose.waitForIdle()
+        scales.assertOnTheFourPictures("one thing chosen")
+    }
+
+    /**
+     * A screen reader hears one button, "Choose scales": the word and the beads' labels (and the emoji) are hidden from it and nothing
+     * inside names itself, as the tray's are.
+     */
+    @Test
+    fun scales_the_corner_is_one_button_named_choose_scales() {
+        scales.show(scalesWith(sevenThings), at = Phone(640, 360))
+        val button = corner()
+        button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        assertEquals(listOf("Choose scales"), button.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription))
+        compose.onAllNodesWithContentDescription("Choose scales").assertCountEquals(1)
+        val inside = hasAnyAncestor(hasTestTag("scale_pick_corner"))
+        val texts = compose.onAllNodes(inside and hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals("the word and the seven labels", 8, texts.size)
+        texts.forEach { assertTrue("${it.config[SemanticsProperties.Text]} is hidden", SemanticsProperties.HideFromAccessibility in it.config) }
+        assertEquals(
+            emptyList<SemanticsNode>(),
+            compose.onAllNodes(inside and SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription), useUnmergedTree = true).fetchSemanticsNodes(),
+        )
+    }
+
+    /**
+     * The card on the question stands where the layout's own sums put it, and the same whatever is chosen: the page's card and column
+     * ([Phone]'s sums from `SidewaysGeometry`), the staff, the words and the dots as `ScalesSidewaysGeometry` works them out for the card's
+     * inside (the card less its outline), and the ⬅️ where it stands on every game's screen ([assertTheKeyHeads]).
+     */
+    private fun assertTheCardStandsWhereTheSumsPutIt(case: String, each: Phone) {
+        val card = bounds(scales.card())
+        assertWithin("$case: the card's left is the page's margin", SidewaysGeometry.MARGIN.dp, card.left)
+        assertWithin("$case: the card's top is the page's margin", SidewaysGeometry.MARGIN.dp, card.top)
+        assertWithin("$case: the card's right", (SidewaysGeometry.MARGIN + each.cardWidth).dp, card.right, SUM_PIXELS)
+        assertWithin("$case: the card's bottom", (each.height - SidewaysGeometry.MARGIN).dp, card.bottom, SUM_PIXELS)
+        // The column is what the corner button spans, its width: the sum's own (`Phone.column` is that call) against the button as drawn.
+        assertWithin("$case: the column's width, the corner button's", each.column.dp, bounds(corner()).let { it.right - it.left })
+        val inner = each.cardWidth - 2 * OutlineWidth.value
+        // The card is what the window leaves after the column and the margins, each rounded to a pixel (up to 1.5 pixels off the sum), and
+        // what stands in it is measured from it with its outline's rounding too: three pixels for those.
+        val rounding = 3
+        val inside = Pair(card.left + OutlineWidth, card.right - OutlineWidth)
+        val staff = bounds(compose.onNodeWithTag("scales_staff"))
+        val line = bounds(word("❓ Play the next note"))
+        val name = bounds(compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true))
+        if (ScalesSidewaysGeometry.stacked(inner)) {
+            assertWithin("$case: the staff runs the card's inside", inner.dp, staff.right - staff.left, rounding)
+            assertWithin("$case: the name's width", ScalesSidewaysGeometry.nameWidth(inner).dp, name.right - name.left, rounding)
+            assertWithin("$case: the name's right is the row's side room in", inside.second - ScalesSidewaysGeometry.ROW_SIDE.dp, name.right, rounding)
+            assertTrue("$case: the line $line starts the row's side room in from ${inside.first}", line.left >= inside.first + ScalesSidewaysGeometry.ROW_SIDE.dp - pixels(rounding))
+            assertTrue("$case: the line $line ends ${ScalesSidewaysGeometry.ROW_GAP} dp before the name $name", line.right <= name.left - ScalesSidewaysGeometry.ROW_GAP.dp + pixels(rounding))
+        } else {
+            val text = ScalesSidewaysGeometry.textWidth(inner)
+            val column = (inside.second - ScalesSidewaysGeometry.SIDE.dp - text.dp) to (inside.second - ScalesSidewaysGeometry.SIDE.dp)
+            assertWithin("$case: the staff's width", ScalesSidewaysGeometry.staffWidth(inner).dp, staff.right - staff.left, rounding)
+            assertWithin("$case: the staff stands at the card's inside", inside.first, staff.left, rounding)
+            assertWithin("$case: the name stands in the words' column, in its middle", (column.first + column.second) / 2, (name.left + name.right) / 2, rounding)
+            assertTrue("$case: the line $line is in the words' column $column", line.left >= column.first - pixels(rounding) && line.right <= column.second + pixels(rounding))
+        }
+        val dots = bounds(compose.onNodeWithContentDescription("Round progress, 9 of 29 notes"))
+        assertWithin("$case: the dots are centred in the card", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
+        assertTrue("$case: the dots $dots stand in the card's foot strip", dots.top >= card.bottom - OutlineWidth - ScalesSidewaysGeometry.FOOT.dp - pixels() && dots.bottom <= card.bottom - OutlineWidth + pixels())
+        assertTrue("$case: the dots $dots keep ${ScalesSidewaysGeometry.FOOT_SIDE} dp of the card's inside free", dots.right - dots.left <= ScalesSidewaysGeometry.dotsRoom(inner).dp + pixels())
+        assertTheKeyHeads(case, each)
+    }
+
+    /**
+     * Nothing in the card moved for the corner: the card, its staff, its words, its dots and the ⬅️ stand where the layout's sums put them, and
+     * where they stood with one thing chosen, with seven and with all forty-two things chosen, on the question at the four phones.
+     */
+    @Test
+    fun scales_the_card_on_its_side_is_as_it_was() {
+        scales.show()
+        scales.phones.forEach { each ->
+            scales.on(each)
+            fun placed() = mapOf(
+                "the card" to bounds(scales.card()),
+                "the staff" to bounds(compose.onNodeWithTag("scales_staff")),
+                "the line" to bounds(word("❓ Play the next note")),
+                "the name button" to bounds(compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true)),
+                "the dots" to bounds(compose.onNodeWithContentDescription("Round progress, 9 of 29 notes")),
+                "the ⬅️" to bounds(backKey()),
+            )
+            assertTheCardStandsWhereTheSumsPutIt("$each, one thing chosen", each)
+            val before = placed()
+            listOf(sevenThings, everyThing).forEach { choice ->
+                chooseOnTheScalesScreen(choice)
+                assertTheCardStandsWhereTheSumsPutIt("$each, ${choice.items.size} things chosen", each)
+                placed().forEach { (what, now) -> assertSameBounds("$each, ${choice.items.size} things chosen: $what", before.getValue(what), now) }
+            }
+            chooseOnTheScalesScreen(ScaleChoice.DEFAULT)
+        }
+    }
+
+    /**
+     * At larger text, in both languages, the word stands whole inside the button and clear of its rounded corners and every cell stays
+     * inside its outline, on the question and on the summary at a short and a tall phone: the word's row is held to its own height, so
+     * larger text takes none of the rows' room. The word's box clears the 30 dp curve by 1 dp more than the pixel grid's half dp
+     * (`ScalePickTrayGeometry.CORNER_EDGE` was set by it); the backpack's box stands inside the curve as a bead does.
+     */
+    @Test
+    fun scales_the_corner_holds_its_word_and_its_rows_at_larger_text_in_both_languages() {
+        scales.show(scalesWith(sevenThings), at = Phone(640, 360))
+        listOf(Locale.ENGLISH to "Pick", croatian to "Odaberi").forEach { (language, word) ->
+            for (size in listOf(1f, 1.5f, 2f)) {
+                compose.runOnIdle { scales.language = language; scales.textScale = size }
+                val backTo = if (language == croatian) "Natrag na igre" else backToGames
+                for (each in scales.phones) for (summary in listOf(false, true)) for (choice in listOf(sevenThings, everyThing)) {
+                    scales.on(each)
+                    chooseOnTheScalesScreen(choice, summary)
+                    val case = "$each, ${language.language}, ${size}x the text, ${if (summary) "summary" else "question"}, ${choice.items.size} things"
+                    val face = compose.cornerFace()
+                    val text = compose.onNodeWithText(word, useUnmergedTree = true)
+                    assertWhole(case, text, textScale = size)
+                    val box = bounds(text)
+                    assertBoxClearOfTheCorners(case, face, box, clearBy = 1.dp)
+                    // The word's row is the backpack's text box, 33 dp, with 13.5 dp over it (2026-12-08): the backpack stays inside the curve too.
+                    val backpack = bounds(compose.onNode(hasTestTag("pick_word_backpack") and hasAnyAncestor(hasTestTag("scale_pick_corner")), useUnmergedTree = true))
+                    assertCellsClearOfTheEnds(case, face, compose.trayCells() + backpack)
+                    assertTrue("$case: the word $box stands above the rows, which begin at ${compose.trayCells().minOf { it.top }}", box.bottom <= compose.trayCells().minOf { it.top } + pixels())
+                    assertTrue("$case: the button ${face.top} stands 8 dp under the ⬅️'s bottom ${bounds(backKey(backTo)).bottom}", face.top >= bounds(backKey(backTo)).bottom + 8.dp - pixels())
+                }
+            }
+        }
+    }
+
+    /**
+     * What a Pick button's word row draws: the backpack's box and the word's, and by pixels the rows of ink of the backpack (the columns of the box
+     * and of the word, from 12.5 dp, under the face's curve there, down to [regionEnd], 3 dp over where the beads begin) and of the word, counted from the button's top.
+     */
+    private class WordRow(val backpack: DpRect, val word: DpRect, val backpackInk: IntRange, val wordInk: IntRange, val regionEnd: Int, val pixel: Float) {
+        /** How far the backpack's ink begins over the word's, in pixels. */
+        val rise: Int get() = wordInk.first - backpackInk.first
+
+        /** How far the backpack's box middle stands under the word's, in dp. */
+        val level: Dp get() = (backpack.top + backpack.bottom) / 2 - (word.top + word.bottom) / 2
+
+        /** The backpack's ink ends clear of the beads' room: it is not cut off by where this reads, and does not stand over the beads. */
+        val endsClear: Boolean get() = backpackInk.last < regionEnd
+        override fun toString() = "backpack box ${backpack.bottom - backpack.top} tall, ink rows $backpackInk; word box ${word.bottom - word.top} tall, ink rows $wordInk; " +
+            "the backpack's box middle ${level} under the word's, its ink begins $rise px over the word's, the ink read to row $regionEnd (a pixel is ${1 / pixel} dp)"
+    }
+
+    private fun wordRow(button: SemanticsNodeInteraction, backpack: SemanticsNodeInteraction, word: SemanticsNodeInteraction, beadsTop: Dp): WordRow {
+        val face = bounds(button)
+        val image = button.captureToImage().toPixelMap()
+        val pixel = image.width / (face.right - face.left).value
+        fun at(dp: Dp) = (dp.value * pixel).roundToInt()
+        val rows = at(12.5.dp)..at(beadsTop - face.top - 3.dp)
+        fun ink(across: IntRange): IntRange {
+            val inked = rows.filter { y -> across.any { x -> !image[x.coerceIn(0, image.width - 1), y.coerceIn(0, image.height - 1)].isNear(LightFluteColors.raised, 0.12f) } }
+            assertTrue("no ink at all over $across, rows $rows", inked.isNotEmpty())
+            return inked.first()..inked.last()
+        }
+        val box = bounds(backpack)
+        val words = bounds(word)
+        return WordRow(
+            backpack = box,
+            word = words,
+            backpackInk = ink(at(box.left - face.left)..at(box.right - face.left)),
+            wordInk = ink(at(words.left - face.left)..at(words.right - face.left)),
+            regionEnd = rows.last,
+            pixel = pixel,
+        )
+    }
+
+    /**
+     * The corner's backpack is whole and level with its word, as the notes games' sideways Pick has them (the corner's word row is that button's
+     * ([SidewaysPickWord]) held to [ScalePickTrayGeometry.CORNER_WORD] dp, 2026-12-08): on a phone an emoji's text box is about 1.37 times its
+     * size, 32.9 dp for the 24 dp backpack, where the JVM's is 1.2, so a row counted as 1.2 backpacks held the box to 29 dp, cut the picture's foot
+     * and stood it 2 dp low against its word. Both buttons stand side by side in one host, the column's width each, and their word rows are
+     * read, on the question with little chosen (the least button) and with seven things (a grown one), at 915 x 411 and 640 x 360: the
+     * backpack's box is as tall in the corner (not cut by its row) and its middle as far from the word's middle, a dp either way (this host
+     * forces no density of its own, so the box is read in dp), and by pixels its ink begins as far over the word's and is as tall, a pixel
+     * either way, and ends clear of the beads' room. A device's: the JVM draws no such emoji.
+     */
+    @Test
+    fun scales_the_corners_backpack_is_whole_and_level_with_its_word_as_the_notes_games_button_has_them() {
+        needsDevice()
+        var each by mutableStateOf(Phone(915, 411))
+        var chosen by mutableStateOf(ScaleChoice.DEFAULT)
+        val letters = StaffNotes.DEFAULT_PRACTICE
+        compose.setContent {
+            LocaleProvider(Locale.ENGLISH) {
+                SidewaysHost(width = each.width, height = each.height) {
+                    Row {
+                        val column = each.column.dp
+                        Box(Modifier.width(column).fillMaxHeight()) {
+                            SidewaysPickShell(R.string.choose_notes, letterDotColors(letters, NoteProgress()).size, {}) { dot ->
+                                LetterDots(letters, NoteProgress(), size = dot, gap = SidewaysGeometry.PICK_DOT_GAP.dp)
+                            }
+                        }
+                        Box(Modifier.width(column).fillMaxHeight()) {
+                            SidewaysScaleCorner(chosen, ScaleProgress.EMPTY, null, {}, Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            }
+        }
+        fun inside(button: String) = hasAnyAncestor(if (button == "corner") hasTestTag("scale_pick_corner") else hasContentDescription("Choose notes"))
+        listOf(Phone(915, 411), Phone(640, 360)).forEach { phone ->
+            listOf(ScaleChoice.DEFAULT, sevenThings).forEach { choice ->
+                compose.runOnIdle { each = phone; chosen = choice }
+                compose.waitForIdle()
+                val case = "$phone, ${choice.items.size} things chosen"
+                val notes = wordRow(
+                    compose.onNodeWithContentDescription("Choose notes"),
+                    compose.onNode(hasTestTag("pick_word_backpack") and inside("notes"), useUnmergedTree = true),
+                    compose.onNode(hasText("Pick") and inside("notes"), useUnmergedTree = true),
+                    bounds(dotsOfPick()).top,
+                )
+                val corner = wordRow(
+                    corner(),
+                    compose.onNode(hasTestTag("pick_word_backpack") and inside("corner"), useUnmergedTree = true),
+                    compose.onNode(hasText("Pick") and inside("corner"), useUnmergedTree = true),
+                    compose.trayCells().minOf { it.top },
+                )
+                val picture = "the notes games' button has $notes; the corner $corner"
+                assertTrue("$case: a backpack's ink is a picture (16 dp at the least): $picture", notes.backpackInk.count() >= 16 * notes.pixel)
+                assertTrue("$case: the notes games' backpack ends clear of its beads: $picture", notes.endsClear)
+                assertNear("$case: the backpack's box is as tall as in the notes games' button, not cut by its row: $picture", notes.backpack.bottom - notes.backpack.top, corner.backpack.bottom - corner.backpack.top, tolerance = 1f)
+                assertNear("$case: the backpack's middle is as far from the word's as in the notes games' button: $picture", notes.level, corner.level, tolerance = 1f)
+                assertTrue("$case: the corner's backpack ends clear of its beads' room: $picture", corner.endsClear)
+                assertTrue("$case: the backpack's ink begins as far over the word's as in the notes games' button, a pixel either way: $picture", abs(corner.rise - notes.rise) <= 1)
+                assertTrue("$case: the backpack's ink is as tall as in the notes games' button, a pixel either way: $picture", abs(corner.backpackInk.count() - notes.backpackInk.count()) <= 1)
+            }
+        }
+    }
+
+    /**
+     * A solid bead for a thing she has learned and its pale tint for one she has not yet, in the corner on its side, by pixels (a device's:
+     * the JVM draws no such picture): G major learned, D major not, on D major's question, so the ring is on the unlearned one.
+     */
+    @Test
+    fun scales_the_corners_beads_are_solid_only_for_learned_things() {
+        needsDevice()
+        scales.show(
+            scalesUiState(
+                key = ScaleKey.D_MAJOR,
+                choice = choiceOfThings(listOf(KeyScale(ScaleKey.G_MAJOR), KeyScale(ScaleKey.D_MAJOR))),
+                progress = ScaleProgress(mapOf(KeyScale(ScaleKey.G_MAJOR) to 5, KeyScale(ScaleKey.D_MAJOR) to 2)),
+            ),
+        )
+        compose.assertGMajorIsSolidAndDMajorItsTint("the corner", scales.density)
     }
 
     /**
@@ -2059,5 +2497,13 @@ class NotesSidewaysTest {
 
     private companion object {
         val SLACK = 1.dp
+
+        /**
+         * Pixels a position that is a sum of rounded lengths may be out by: the column's foot is the window less the page's margin and the
+         * column's padding, the card's right edge the window less the column and the margins, the room between the ⬅️ and Again the column
+         * less the ⬅️'s and Again's heights, each length rounded to a pixel. The worst seen is 1.9 pixels (that room at 640 x 360), 1.5 (the
+         * card's right edge there) and 1.03 (the foot at 915 x 411).
+         */
+        const val SUM_PIXELS = 2
     }
 }

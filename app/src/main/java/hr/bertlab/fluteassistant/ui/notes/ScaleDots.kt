@@ -26,6 +26,8 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.ui.common.RETRY_STAR_ALPHA
 import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DOT_DASH_OFF
+import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DOT_DASH_ON
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DOT_OUTLINE
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DOT_SIZE
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DotLook
@@ -43,13 +45,17 @@ private var SemanticsPropertyReceiver.scaleDotsLook by ScaleDotsLookKey
 
 /**
  * How far she is in the scales round, under the card (spec "What she sees"; the mockup's "hill"): a dot a note, rising a step to a
- * higher note and falling a step to a lower one ([ScaleStaffGeometry.dotRises]), 7 dp wide and 3 apart where the row fits [room], the
- * width the screen gives it. A longer round's (a chromatic scale over two octaves has 49) stand closer, then smaller, and rise gentler
- * ([ScaleStaffGeometry.dotsLook], 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`), so the row fits every phone. A played
+ * higher note and falling a step to a lower one ([ScaleStaffGeometry.dotRises]), 12 dp wide and 4 apart where the row fits [room], the
+ * width the screen gives it (7 and 3 until 2026-12-08, when the user asked for them larger; spec
+ * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The dots"). A longer round's stand closer, then smaller, and rise gentler
+ * ([ScaleStaffGeometry.dotsLook]: closer to 2 dp, smaller down to 7 dp, then the rule of 2026-12-04, spec
+ * `2026-12-04-scales-lighter-pick-design.md`, where a chromatic scale over two octaves has 49), so the row fits every phone. A played
  * note's dot is filled in its letter's colour with the ink edge, a faint one (a shown note, or one the phone did not hear) the same at a
- * faint star's strength ([RETRY_STAR_ALPHA]), the one she is on is the sun's yellow, and the rest are dashed rings. The row is 32 dp
- * tall, the height of the notes game's other rows of places, and as wide as its dots; the screen centres it. For a screen reader it is
- * one node, "Round progress, 9 of 29 notes", as the stars' row says it.
+ * faint star's strength ([RETRY_STAR_ALPHA]), the one she is on is the sun's yellow, and the rest are dashed rings. A dot keeps its
+ * proportions at every size: its edge ([DOT_OUTLINE] at [DOT_SIZE]) and a ring's dashes ([DOT_DASH_ON], [DOT_DASH_OFF]) are the same share
+ * of it. The row is [ScaleStaffGeometry.DOTS_HEIGHT] tall (40 dp; 32, the height of the notes game's other rows of places, until
+ * 2026-12-08) and as wide as its dots; the screen centres it. For a screen reader it is one node, "Round progress, 9 of 29 notes", as
+ * the stars' row says it.
  */
 @Composable
 internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier, room: Dp) {
@@ -74,14 +80,13 @@ internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier, room: D
         val d = density
         val radius = look.size / 2 * d
         // A smaller dot keeps its proportions: its edge and the dashes of a ring to come are the same share of it.
-        val share = look.size / DOT_SIZE
-        val edge = DOT_OUTLINE * share * d
+        val edge = DOT_OUTLINE * look.size / DOT_SIZE * d
         fun filled(centre: Offset, fill: Color) {
             drawCircle(fill, radius, centre)
             drawCircle(colors.outline, radius - edge / 2, centre, style = Stroke(edge))
         }
         // The ring of a note to come: one stroke for the picture, not one for each of up to forty-eight dots.
-        val dashed = Stroke(edge, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * share * d, 2f * share * d)))
+        val dashed = Stroke(edge, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DOT_DASH_ON * look.size * d, DOT_DASH_OFF * look.size * d)))
         looks.forEachIndexed { index, dot ->
             val centre = Offset(
                 (index * (look.size + look.gap) + look.size / 2) * d,

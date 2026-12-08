@@ -252,6 +252,20 @@ class SidewaysGeometryTest {
         assertEquals(12f, SidewaysGeometry.pickDotSize(100f, 1), 0f)
     }
 
+    /**
+     * Pick's button in the column has one frame, which the notes games' button and the scales game's both read (2026-12-08): the numbers
+     * the notes games' button has always been drawn with, 84 dp tall at the least, 30 dp round, a 5 dp shadow, and its word 6 dp from its
+     * sides and 4 dp over what is under it. The notes games' and Hold's pictures are compared to the byte for them.
+     */
+    @Test
+    fun `Pick's frame in the column is 84 dp, 30 round, a 5 dp shadow, its word 6 from the sides and 4 over what is under it`() {
+        assertEquals(84f, SidewaysGeometry.PICK_FACE, 0f)
+        assertEquals(30f, SidewaysGeometry.PICK_ROUND, 0f)
+        assertEquals(5f, SidewaysGeometry.PICK_DEPTH, 0f)
+        assertEquals(6f, SidewaysGeometry.PICK_WORD_SIDE, 0f)
+        assertEquals(4f, SidewaysGeometry.PICK_WORD_GAP, 0f)
+    }
+
     /** Whatever the size, the dots and their gaps leave 9 dp either side of the column. */
     @Test
     fun `the dots never come within 9 dp of the column's sides`() {

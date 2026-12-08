@@ -14,21 +14,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
@@ -44,14 +52,14 @@ import hr.bertlab.fluteassistant.ui.common.Stage
  */
 
 /**
- * The question: in the card the staff and the words, the line over the scale's name (its fingering after a second miss); under them, across
- * the card's foot, the dots of how far she is (287 dp wide for two octaves of a scale, more than a staff beside the words has at 800 or
- * 640; a longer round's, a chromatic scale's 49, stand closer and smaller, [DotsFoot]). Where the card is 567 dp or more inside (915 and
- * 800 x 360 phones) the staff stands on the left and the words, centred as one block as Hold's chart is, on the right: the line is the
- * tuner's sideways one, two lines at 40 sp where the words have 300 dp and three at 28 where they do not. Under that
- * ([ScalesSidewaysGeometry.stacked]: 640 x 360, where beside the words the staff would have one column of notes) the staff runs the card's
- * width and the words stand under it in one row, the line (two lines at 28 sp) and the name. The column is the ⬅️ ([back]) and Pick
- * ([onChoose]). The name is a button since 2026-12-04 ([ScaleNameButton]): its tap is [onFurther].
+ * The question: in the card the staff and the words, the line over the scale's name (its fingering after a second miss); under them,
+ * across the card's foot, the dots of how far she is (460 dp wide for two octaves of a scale at 12 dp a dot, which the 915 and 800 x 360
+ * phones' cards hold; at 640 x 360 they stand closer and smaller, as a chromatic scale's 49 do on every phone, [DotsFoot]). Where the card
+ * is 573 dp or more inside (915 and 800 x 360 phones) the staff stands on the left and the words, centred as one block as Hold's chart is,
+ * on the right: the line is the tuner's sideways one, two lines at 40 sp where the words have 300 dp and three at 28 where they do not.
+ * Under that ([ScalesSidewaysGeometry.stacked]: 640 x 360, where beside the words the staff would have one column of notes) the staff runs
+ * the card's width and the words stand under it in one row, the line (two lines at 28 sp) and the name. The column is the ⬅️ ([back]) and
+ * Pick ([onChoose]). The name is a button since 2026-12-04 ([ScaleNameButton]): its tap is [onFurther].
  */
 @Composable
 internal fun ScalesSideways(
@@ -65,7 +73,7 @@ internal fun ScalesSideways(
         modifier,
         column = {
             back()
-            SidewaysScalePick(scales.choice, scales.progress, onChoose)
+            SidewaysScaleCorner(scales.choice, scales.progress, scales.turn.item, onChoose, Modifier.weight(1f))
         },
     ) { page ->
         Stage(modifier = page.testTag("scales_card"), padding = 0.dp) {
@@ -134,8 +142,8 @@ internal fun ScalesSideways(
 /**
  * The dots across the card's foot, centred: [ScalesSidewaysGeometry.FOOT] tall, as wide as the card's inside, with
  * [ScalesSidewaysGeometry.FOOT_SIDE] of it kept free either side. The row's room is what that leaves
- * ([ScalesSidewaysGeometry.dotsRoom], worked out from the width measured here): a round of 49 dots fills it, closer and smaller
- * ([ScaleStaffGeometry.dotsLook]), and a round that fits stands as it did.
+ * ([ScalesSidewaysGeometry.dotsRoom], worked out from the width measured here): a round of more dots than fit it at 12 dp and 4 apart (over
+ * 24 at 640 x 360) fills it, closer and smaller ([ScaleStaffGeometry.dotsLook]), and a round that fits stands at its most.
  */
 @Composable
 private fun DotsFoot(scales: ScaleUiState) {
@@ -150,15 +158,64 @@ private fun DotsFoot(scales: ScaleUiState) {
 }
 
 /**
- * Pick in the column on the question and the summary: [SidewaysPickShell] with a bead for each chosen thing, its letter on it
- * ([BeadRow], as the upright button's), at the size [SidewaysGeometry.pickDotSize] gives, the plain "…" bead counted. A screen reader
- * hears "Choose scales".
+ * Pick in the column on the question and the summary, in its corner and grown upward (2026-12-08, spec
+ * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "A phone on its side"): the column's width, at least 84 dp tall, in the look of
+ * [SidewaysPickShell] (the frame is `SidewaysGeometry.PICK_*`'s, the same for both; the backpack and the word on top, [SidewaysPickWord]),
+ * and under the word the rows of what is chosen, a kind a row, its emoji first ([ScalePickRows], [ScalePickTrayGeometry.corner]). The
+ * face is as tall as its rows need ([ScalePickTrayGeometry.cornerFaceHeight]), inside the room this place gives it, which is measured here:
+ * [modifier] is the caller's weighted box in the column. The beads are the largest of 20, 16 and 12 dp at which everything fits, and where
+ * even 12 dp do not hold everything the rows that fit end in one plain bead: the summary at 360 dp tall, where thirteen things are all
+ * shown at 12 dp and forty-two end in "…"; at 411 dp tall everything is shown.
+ *
+ * Where it is [centred] it stands in the middle of its room with air for its neighbours' shadows: [ScalePickTrayGeometry.CORNER_AIR] from
+ * the ⬅️ and its own shadow that far from Again (the summary). Otherwise its foot stands at the room's foot, as Pick's always did, and
+ * the room above it keeps that air from the ⬅️ (the question). [now] is ringed. A tap anywhere on it opens Pick ([onChoose]). A screen
+ * reader hears one button, "Choose scales": the word and the beads' labels are hidden from it. Tag "scale_pick_corner".
  */
 @Composable
-internal fun SidewaysScalePick(choice: ScaleChoice, progress: ScaleProgress, onChoose: () -> Unit, modifier: Modifier = Modifier) {
-    val beads = scaleBeads(choice, progress)
-    SidewaysPickShell(R.string.choose_scales, beads.count, onChoose, modifier) { dot ->
-        BeadRow(beads.beads, beads.more, size = dot, gap = SidewaysGeometry.PICK_DOT_GAP.dp)
+internal fun SidewaysScaleCorner(
+    choice: ScaleChoice,
+    progress: ScaleProgress,
+    now: ScaleItem?,
+    onChoose: () -> Unit,
+    modifier: Modifier = Modifier,
+    centred: Boolean = false,
+) {
+    val description = stringResource(R.string.choose_scales)
+    BoxWithConstraints(
+        contentAlignment = if (centred) Alignment.Center else Alignment.BottomCenter,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = ScalePickTrayGeometry.cornerAirOver(centred).dp, bottom = ScalePickTrayGeometry.cornerAirUnder(centred).dp),
+    ) {
+        val tray = remember(choice, maxWidth, maxHeight) {
+            ScalePickTrayGeometry.corner(
+                choice.inOrder,
+                ScalePickTrayGeometry.cornerRowsRoom(maxWidth.value),
+                ScalePickTrayGeometry.cornerBeadsRoom(maxHeight.value),
+            )
+        }
+        ChunkyButton(
+            onClick = onChoose,
+            shape = RoundedCornerShape(SidewaysGeometry.PICK_ROUND.dp),
+            depth = SidewaysGeometry.PICK_DEPTH.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                // Its rows are never cut to the room: a single row taller than it (a window far shorter than any phone's) is the face's.
+                .requiredHeight(ScalePickTrayGeometry.cornerFaceHeight(tray).dp)
+                .testTag("scale_pick_corner")
+                .semantics { contentDescription = description },
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(SidewaysGeometry.PICK_WORD_GAP.dp),
+                modifier = Modifier.padding(horizontal = SidewaysGeometry.PICK_WORD_SIDE.dp),
+            ) {
+                SidewaysPickWord(Modifier.height(ScalePickTrayGeometry.CORNER_WORD.dp), hidden = true)
+                // Laid out in the room they were fitted to, and never squeezed by a pixel the whole dp's rounding adds.
+                ScalePickRows(tray, progress, now, Modifier.wrapContentWidth(Alignment.CenterHorizontally, unbounded = true))
+            }
+        }
     }
 }
 
@@ -283,8 +340,8 @@ private fun PickTitleOnItsSide(title: String, modifier: Modifier = Modifier) {
 /**
  * The end of the round on its side: the trophy beside the headline, as the notes game's, and under the headline the played thing's
  * sticker (large, its colour rising from where the round began), the dots across the foot as on the question; the ⬅️ at the head of
- * the column, Pick and Again low. The trophy is sized from the card's width, in dp. Nothing scrolls: the headline is measured last
- * and shrinks to the height the sticker leaves.
+ * the column, Pick centred between it and Again, Again low. The trophy is sized from the card's width, in dp. Nothing scrolls: the
+ * headline is measured last and shrinks to the height the sticker leaves.
  */
 @Composable
 internal fun ScalesSummarySideways(
@@ -299,7 +356,7 @@ internal fun ScalesSummarySideways(
         modifier,
         column = {
             back()
-            SidewaysScalePick(scales.choice, scales.progress, onChoose)
+            SidewaysScaleCorner(scales.choice, scales.progress, scales.turn.item, onChoose, Modifier.weight(1f), centred = true)
             SidewaysAgain(onPlayAgain)
         },
     ) { page ->

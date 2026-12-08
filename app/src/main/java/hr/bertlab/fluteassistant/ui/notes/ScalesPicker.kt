@@ -568,55 +568,10 @@ private val ChipSide = 6.dp
 private val ChipGap = 4.dp
 
 /**
- * The things whose beads the Pick button shows ([items]: the chosen ones in Pick's order, [ScaleChoice.inOrder]: scales, arpeggios,
- * chromatic scales, sevenths, the first [MAX_KEY_BEADS]) and whether more were chosen than fit ([more]: one plain bead, no figure).
- */
-internal data class BeadItems(val items: List<ScaleItem>, val more: Boolean)
-
-internal fun beadItems(choice: ScaleChoice): BeadItems {
-    val chosen = choice.inOrder
-    return BeadItems(chosen.take(MAX_KEY_BEADS), more = chosen.size > MAX_KEY_BEADS)
-}
-
-/** The most things a Pick button shows a bead for. */
-internal const val MAX_KEY_BEADS = 5
-
-/**
- * The beads of the Pick button for [choice]: [beads], one for each of [BeadItems.items] (a bead is its thing's note's letter's colour,
- * solid once the thing is learned ([progress]) and its pale tint before, with the thing's whole label on it ([scaleItemLabel]: a major's
- * capital, a minor's small, its sign too, B♭, f♯; Es, fis, so a colour-blind child reads the key where the colours look alike, since the
- * final review of 2026-12-03: a first letter alone made E and E♭, A and A♭, f and f♯ one bead, and B♭ read "B"; [BeadRow] fits it; a
- * chromatic scale's and a seventh's the note on their sticker, since 2026-12-04, alike whatever the kind), and [more], whether one plain
- * "…" bead follows. [count] is how many there are all told, which sizes them. The upright button ([ScalePickButton]) and the sideways one
- * (`SidewaysScalePick`) both draw them.
- */
-internal class ScaleBeads(val beads: List<Bead>, val more: Boolean) {
-    val count: Int get() = beads.size + if (more) 1 else 0
-}
-
-@Composable
-internal fun scaleBeads(choice: ScaleChoice, progress: ScaleProgress): ScaleBeads {
-    val (items, more) = beadItems(choice)
-    val resources = LocalResources.current
-    return ScaleBeads(items.map { item -> scaleItemBead(resources, item, progress) }, more)
-}
-
-/**
- * A thing's bead, the Pick button's and Pick's tiles' (`ScalePictures.kt`): its note's letter's colour, solid once the thing is learned
- * ([progress]) and its pale tint before, with its label ([scaleItemLabel]).
+ * A thing's bead, the tray's and the corner button's ([ScalePickRows]) and Pick's tiles' (`ScalePictures.kt`): its note's letter's colour,
+ * solid once the thing is learned ([progress]) and its pale tint before, with its whole label ([scaleItemLabel]: a major's capital, a
+ * minor's small, its sign too, B♭, f♯; Es, fis, so a colour-blind child reads the key where the colours look alike; a chromatic scale's and
+ * a seventh's the note on their sticker).
  */
 internal fun scaleItemBead(resources: Resources, item: ScaleItem, progress: ScaleProgress): Bead =
     Bead(noteColor(item.note), scaleItemLabel(resources, item), progress.isLearned(item))
-
-/**
- * The scales game's Pick: "🎒 Pick" over a bead for each chosen thing, in Pick's order, up to [MAX_KEY_BEADS] (more than that
- * adds one plain "…" bead and no figure: the tab shows no number; [scaleBeads]). The beads are [uprightBeadSize] big, counting the plain
- * one. A screen reader hears "Choose scales", and no letter.
- */
-@Composable
-internal fun ScalePickButton(choice: ScaleChoice, progress: ScaleProgress, onChoose: () -> Unit) {
-    val beads = scaleBeads(choice, progress)
-    PickShell(R.string.choose_scales, onChoose) {
-        BeadRow(beads.beads, beads.more, size = uprightBeadSize(beads.count), gap = 2.dp)
-    }
-}

@@ -53,6 +53,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -80,6 +81,7 @@ import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
+import hr.bertlab.fluteassistant.ui.common.TabSide
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.noteColor
@@ -241,9 +243,12 @@ fun NotesContent(
  * Hear's phrase to be played while the staff is on screen: as a new phrase comes, and as the picker
  * closes over one drawn under it.
  *
- * The scales game (2026-12-03, `ScalesScreen.kt`) takes the same places: its line beside the ⬅️, the scale's name beside Pick
+ * The scales game (2026-12-03, `ScalesScreen.kt`) takes the same places: its line beside the ⬅️, the scale's name in the hero row
  * (the wanted note's fingering after a second miss), its running staff as the card and its dots under it, and as the summary
- * the trophy, the sticker of the thing played and Again. Its Pick ([ScalePickButton], the chosen things as beads with their letters)
+ * the trophy, the sticker of the thing played and Again. Since 2026-12-08 (spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`,
+ * "The hero row upright") the name, or the summary's headline, has the hero row's whole width, and its Pick is a row of its own under
+ * it ([ScaleRowAndTray]): the tray ([ScalePickTray]), as wide, a bead for every chosen thing after its kind's emoji. A tray taller than
+ * its own height raises the tab's least height by as much ([ScalePickTrayGeometry.growth]). Pick
  * opens, since 2026-12-04 (spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"), on four pictures ([ScalePictures]) in the card,
  * under the title "🎒 What shall we play?", with no dots under it (the approved drawing has none), every time; a picture opens its
  * page ([ScalesPage]) under its own emoji and word. On a page OK, the ⬅️ and the phone's Back go back to the four pictures; on the four
@@ -354,9 +359,15 @@ private fun OpenGame(
     // The staff takes whatever height is left, so the tab fits an ordinary phone without
     // scrolling; only a short screen (or large text) scrolls, keeping the places big enough.
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        // The scales game's Pick is the tray under its hero row on the question and the summary (2026-12-08, spec
+        // `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`), its rows worked out here for the tab's row, as a tray taller than
+        // its own height raises the tab's least height by as much: the card under it never has less than at 602 dp. Not under the
+        // picker, which stands as built, nor in the other games, whose least height stays 602 dp.
+        val tray = scaling?.takeIf { view != NotesView.PICKER }?.let { rememberScaleTray(it.choice, maxWidth - TabSide * 2) }
+        val minHeight = NotesMinHeight + (tray?.let { ScalePickTrayGeometry.growth(it.layout).dp } ?: 0.dp)
         Column(
             modifier = Modifier
-                .fitOrScroll(fits = maxHeight >= NotesMinHeight, minHeight = NotesMinHeight)
+                .fitOrScroll(fits = maxHeight >= minHeight, minHeight = minHeight)
                 .padding(TabPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TabGap),
@@ -374,15 +385,9 @@ private fun OpenGame(
                 }
             }
             // The hero row, [HeroRowHeight] tall on all three screens: the picker's title alone while choosing, the headline
-            // once the round is over, and the game's own row while a note is asked for. Pick is the game's: the scales game's
-            // keys, or the notes.
-            val pick: @Composable () -> Unit = {
-                if (scaling != null) {
-                    ScalePickButton(scaling.choice, scaling.progress, openPick)
-                } else {
-                    PickButton(state.practiceNotes, state.progress, openPick)
-                }
-            }
+            // once the round is over, and the game's own row while a note is asked for. Pick is the notes' button at the row's end;
+            // the scales game's is the tray, a row of its own under the hero row ([ScaleRowAndTray], 2026-12-08).
+            val pick: @Composable () -> Unit = { PickButton(state.practiceNotes, state.progress, openPick) }
             when (view) {
                 NotesView.PICKER -> if (scaling != null) {
                     // The four pictures' title, or the page's: its tile's emoji and word.
@@ -391,9 +396,13 @@ private fun OpenGame(
                 } else {
                     PickerTitleRow(BACKPACK_EMOJI, stringResource(R.string.choose_notes_title))
                 }
-                NotesView.SUMMARY -> SummaryHeroRow(scaling?.round?.score ?: summary.score, scaling?.round?.notes?.size ?: summary.of, pick)
+                NotesView.SUMMARY -> if (scaling != null && tray != null) {
+                    ScaleRowAndTray(tray, scaling, openPick) { SummaryHeroRow(scaling.round.score, scaling.round.notes.size, pick = null) }
+                } else {
+                    SummaryHeroRow(summary.score, summary.of, pick)
+                }
                 NotesView.QUESTION -> when {
-                    scaling != null -> ScalesHeroRow(scaling, actions.onScaleFurther, pick)
+                    scaling != null && tray != null -> ScaleRowAndTray(tray, scaling, openPick) { ScalesHeroRow(scaling, actions.onScaleFurther) }
                     holding != null -> HoldHeroRow(holding, pick)
                     else -> QuestionHeroRow(state, placing, actions.onHearAgain, pick)
                 }
@@ -571,7 +580,8 @@ private const val BACK_EMOJI = "\u2B05\uFE0F" // left arrow, as an emoji
  * the tightest of the three screens: with the back row (48 dp) where the pills (64 dp and 5 under them) and the line (40)
  * and the gap between them stood, a game's card is as tall at 602 dp as the summary's was at the old 623 (352 dp inside),
  * on the question and the picker too, so the smallest place at the minimum is more than it was (the old
- * 623 dp followed the 560 before the pills came).
+ * 623 dp followed the 560 before the pills came). The scales game's question and summary add what their tray is taller than its own
+ * height (2026-12-08, `OpenGame`): every other screen keeps 602 dp.
  */
 private val NotesMinHeight = 602.dp
 
@@ -587,8 +597,8 @@ internal val PickerTitleFloor = 14.dp
  */
 internal fun emojiAndWords(title: String): Pair<String, String> = title.substringBefore(' ') to title.substringAfter(' ')
 
-/** The floor of the Pick word, in dp as a floor in sp doubles at the largest text size. */
-private val PickWordFloor = 8.dp
+/** The floor of the Pick word, in dp as a floor in sp doubles at the largest text size: the Pick button's and the scales game's tray's. */
+internal val PickWordFloor = 8.dp
 
 /** Pick's room at its sides for the beads, the backpack's and the word's room from the sides, the backpack's size and its gap to the word. */
 private val PickSide = 6.dp
@@ -642,7 +652,8 @@ private fun PickerTitleRow(emoji: String, words: String) {
         horizontalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .height(HeroRowHeight),
+            .height(HeroRowHeight)
+            .testTag("picker_title_row"),
     ) {
         // The emoji is a picture, in dp like the Pick button's backpack; the title is the row's words.
         Emoji(emoji, size = 32.dp)
@@ -659,10 +670,12 @@ private fun PickerTitleRow(emoji: String, words: String) {
 /**
  * The hero row of a finished round, [HeroRowHeight] tall: the headline ([score] of [of], [headlineFor]) in the room [pick] leaves,
  * one line that shrinks to [HeadlineFloor] before it is cut, and the Pick button at the end. Find's, Hear's and Hold's summary
- * and the scales game's have it.
+ * and the scales game's have it; the scales game's with no [pick] (null), as its Pick is the tray under the row since 2026-12-08
+ * ([ScalePickTray]), so the headline has the row and stands in its middle (2026-12-08: at the row's start it left the row's end
+ * empty). Beside a Pick it stands at the row's start, as it always has.
  */
 @Composable
-internal fun SummaryHeroRow(score: Int, of: Int, pick: @Composable () -> Unit) {
+internal fun SummaryHeroRow(score: Int, of: Int, pick: (@Composable () -> Unit)?) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -675,9 +688,10 @@ internal fun SummaryHeroRow(score: Int, of: Int, pick: @Composable () -> Unit) {
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp),
             maxLines = 1,
             autoSize = shrinkTo(HeadlineFloor, 28.sp),
+            textAlign = if (pick == null) TextAlign.Center else TextAlign.Unspecified,
             modifier = Modifier.weight(1f),
         )
-        pick()
+        pick?.invoke()
     }
 }
 
@@ -750,8 +764,9 @@ private fun PickButton(practiceNotes: Set<Int>, progress: NoteProgress, onChoose
     }
 
 /**
- * The Pick button upright: "🎒 Pick" and, under it, whatever the game puts there ([beads]); the notes' own are [PickButton]'s and
- * the scales game's [ScalePickButton]'s. A screen reader hears [name], which tells the games' buttons apart.
+ * The Pick button upright: "🎒 Pick" and, under it, whatever the game puts there ([beads]): the notes' own, [PickButton]'s, Find's,
+ * Hear's and Hold's (the scales game's was here until 2026-12-08, when its Pick became the tray, [ScalePickTray]). A screen reader
+ * hears [name].
  *
  * The backpack and the word stand [PickWordSide] in from the button's sides, the backpack's text box held to its 20 dp picture
  * ([PickBackpack]: the box is wider than the picture and stood over its own room) and [PickWordGap] before the word (2026-12-04: the
@@ -849,33 +864,55 @@ internal data class Bead(val color: Color, val label: String, val solid: Boolean
  * push it out, ink on a solid bead and on a tint the picker's keys' colour ([labelOn]); a picture, so hidden from a screen
  * reader, which hears the button's name. A label wider than its bead leaves inside the outline (a scales key's "B♭", "fis") shrinks
  * to fit, to [BeadLabelFloor] in dp, and only a label that cannot fit at the floor widens its bead into a pill ([fitBeadLabel]).
- * Tagged `pick_dots`, so a test can find the row, as the button's own semantics swallow it. The notes game's [LetterDots] and the
- * scales game's [ScalePickButton] are the two users.
+ * Tagged `pick_dots`, so a test can find the row, as the button's own semantics swallow it. The notes game's [LetterDots] and Pick's tiles
+ * are its users; the scales game's Pick, the tray upright and the corner on a phone's side, draws the same beads one by one ([PickBead],
+ * [PlainBead]; 2026-12-08).
  */
 @Composable
 internal fun BeadRow(beads: List<Bead>, more: Boolean, size: Dp, gap: Dp, modifier: Modifier = Modifier) {
+    val letterStyle = beadLetterStyle(size)
+    // One measurer for the row's labels.
+    val measurer = rememberTextMeasurer()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(gap),
+        modifier = modifier.testTag("pick_dots"),
+    ) {
+        beads.forEach { bead -> PickBead(bead, size, letterStyle, measurer) }
+        if (more) PlainBead(size, letterStyle = letterStyle)
+    }
+}
+
+/** The label's style on a bead of [size]: 2/3 of the bead in dp, so large text cannot push it out, its line trimmed to the letters. */
+@Composable
+internal fun beadLetterStyle(size: Dp): TextStyle {
     val letterSize = (size * 2 / 3).asTextSize()
-    val letterStyle = TextStyle(
+    return TextStyle(
         fontSize = letterSize,
         lineHeight = letterSize,
         fontWeight = FontWeight.Black,
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
     )
+}
+
+/**
+ * One of [BeadRow]'s beads, [size] across: [bead]'s colour when solid and its pale tint before, its label in [letterStyle] fitted
+ * ([fitBeadLabel], by the row's one [measurer]) in ink on a solid bead and on a tint the picker's keys' colour ([labelOn]). [modifier]
+ * goes on the bead's own box, before its size and clip, so what it draws may reach past the bead (the scales tray's ring, 2026-12-08).
+ */
+@Composable
+internal fun PickBead(bead: Bead, size: Dp, letterStyle: TextStyle, measurer: TextMeasurer, modifier: Modifier = Modifier) {
     val colors = FluteTheme.colors
-    val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(gap),
-        modifier = modifier.testTag("pick_dots"),
-    ) {
-        beads.forEach { bead ->
-            val ground = if (bead.solid) bead.color else tintOf(bead.color)
-            val fit = remember(bead.label, size, letterStyle, density) { fitBeadLabel(bead.label, size, letterStyle, measurer, density) }
-            BeadFace(ground, bead.label, if (bead.solid) InkOnFill else labelOn(ground, colors.text), size, fit.style, width = fit.width)
-        }
-        // The dots of the plain bead sit low in their line box (the line is centred, the glyph rests on the baseline): lifted an eighth of the bead.
-        if (more) BeadFace(colors.track, MORE_BEAD, colors.text, size, letterStyle, lift = size / 8)
-    }
+    val ground = if (bead.solid) bead.color else tintOf(bead.color)
+    val fit = remember(bead.label, size, letterStyle, density) { fitBeadLabel(bead.label, size, letterStyle, measurer, density) }
+    BeadFace(ground, bead.label, if (bead.solid) InkOnFill else labelOn(ground, colors.text), size, fit.style, modifier = modifier, width = fit.width)
+}
+
+/** [BeadRow]'s plain "…" bead, [size] across. Its dots sit low in their line box (the line is centred, the glyph rests on the baseline): lifted an eighth of the bead. */
+@Composable
+internal fun PlainBead(size: Dp, modifier: Modifier = Modifier, letterStyle: TextStyle = beadLetterStyle(size)) {
+    val colors = FluteTheme.colors
+    BeadFace(colors.track, MORE_BEAD, colors.text, size, letterStyle, modifier = modifier, lift = size / 8)
 }
 
 /** A bead's label as it is drawn: its [style] (its size fitted) and the bead's [width] ([BeadRow]'s size, or more for a pill). */
@@ -915,12 +952,21 @@ private const val BEAD_FIT_MARGIN = 0.97f
 internal const val MORE_BEAD = "…"
 
 @Composable
-private fun BeadFace(ground: Color, label: String, ink: Color, size: Dp, letterStyle: TextStyle, lift: Dp = 0.dp, width: Dp = size) {
+private fun BeadFace(
+    ground: Color,
+    label: String,
+    ink: Color,
+    size: Dp,
+    letterStyle: TextStyle,
+    modifier: Modifier = Modifier,
+    lift: Dp = 0.dp,
+    width: Dp = size,
+) {
     // A bead whose label needs more than its circle is a pill as tall as the bead, its ends half circles.
     val shape = if (width > size) RoundedCornerShape(size / 2) else CircleShape
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
+        modifier = modifier
             .size(width = width, height = size)
             .clip(shape)
             .background(ground)

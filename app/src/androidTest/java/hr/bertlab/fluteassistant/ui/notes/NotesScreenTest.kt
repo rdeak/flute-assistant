@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
@@ -75,6 +76,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -113,6 +115,7 @@ import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.BigActionHeight
+import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
 import hr.bertlab.fluteassistant.ui.common.KeySignaturePlaces
 import hr.bertlab.fluteassistant.ui.common.LocalReduceMotion
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
@@ -124,6 +127,7 @@ import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
 import hr.bertlab.fluteassistant.ui.common.TabSide
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
+import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertTapAreasApart
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.holdLineRes
@@ -138,6 +142,7 @@ import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
+import hr.bertlab.fluteassistant.ui.theme.Sun
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -2805,8 +2810,9 @@ class NotesScreenTest {
     }
 
     /**
-     * The staff alone in a card [width] x [height] dp: the card's inside at 411 dp is 365 x 360 (the mockup's, 411 less two
-     * sides of 20 and two outlines of 3), at 360 dp 314 wide. [reduce]: the phone's "remove animations", when a test pins it.
+     * The staff alone in a card [width] x [height] dp. The staff is as wide as the card, 371 dp on a 411 dp phone and 320 on a 360 dp one
+     * (the outline does not inset it); 365 and 314 are the widths the promise of notes in sight is counted at, a few dp spare, and these
+     * are the sizes a test of it stands in. [reduce]: the phone's "remove animations", when a test pins it.
      */
     private fun showScaleStaff(
         round: ScaleState,
@@ -2856,32 +2862,35 @@ class NotesScreenTest {
         assertTrue("the slot asks for the next note", drawn.slotAsks)
     }
 
-    /** D major over two octaves, nine played, on the user's phone: five heads beside the slot, then one more and the row goes a note. */
+    /** D major over two octaves, nine played, on the user's phone: four heads beside the slot (at 16 dp), then one more and the row goes a note. */
     @Test
     fun scales_older_notes_slide_off_to_the_left_a_note_at_a_time() {
         val notes = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 9).notes
+        val columns = ScaleStaffGeometry.columns(365f, KeySignature(2))
         showScaleStaff(scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 9), KeySignature(2), width = 365.dp)
-        assertEquals(notes.subList(4, 9), scaleDrawn().heads.map { it.pitch })
+        assertEquals(4, columns)
+        assertEquals(notes.subList(9 - columns, 9), scaleDrawn().heads.map { it.pitch })
         compose.runOnIdle { scale.value = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 10) }
         compose.waitForIdle()
-        assertEquals(notes.subList(5, 10), scaleDrawn().heads.map { it.pitch })
+        assertEquals(notes.subList(10 - columns, 10), scaleDrawn().heads.map { it.pitch })
         compose.runOnIdle { scale.value = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 3) }
         compose.waitForIdle()
         assertEquals("a new round starts at the left", notes.subList(0, 3), scaleDrawn().heads.map { it.pitch })
     }
 
+    /** At 16 dp (2026-12-08) a 360 dp phone's card, 314 dp inside with a few dp to spare, keeps two notes beside the slot under four signs. */
     @Test
-    fun scales_four_notes_stand_beside_the_slot_on_a_360_dp_phone_under_four_flats() {
+    fun scales_two_notes_stand_beside_the_slot_on_a_360_dp_phone_under_four_flats() {
         showScaleStaff(scaleRound(Pitch(Letter.A, -1, 4), Mode.MAJOR, Span.TWO_OCTAVES, played = 9), KeySignature(-4), width = 314.dp)
-        assertEquals("four of nine", 4, scaleDrawn().heads.size)
+        assertEquals("two of nine", 2, scaleDrawn().heads.size)
         assertEquals(4, scaleDrawn().keySigns.size)
     }
 
     @Test
-    fun scales_four_notes_stand_beside_the_slot_on_a_360_dp_phone_under_four_sharps() {
+    fun scales_two_notes_stand_beside_the_slot_on_a_360_dp_phone_under_four_sharps() {
         val scale = Scale(Pitch(Letter.E, 0, 4), Mode.MAJOR, Span.TWO_OCTAVES, Shape.SCALE)
         showScaleStaff(scaleRound(scale.tonic, scale.mode, scale.span, played = 9), ScaleNotes.keyFor(scale), width = 314.dp)
-        assertEquals("four of nine", 4, scaleDrawn().heads.size)
+        assertEquals("two of nine", 2, scaleDrawn().heads.size)
         assertEquals(4, scaleDrawn().keySigns.size)
     }
 
@@ -2916,8 +2925,10 @@ class NotesScreenTest {
     /** The sign is the round's own, not the window's: G natural coming down keeps its natural after the G sharp has slid off. */
     @Test
     fun scales_a_note_after_its_sharp_gets_a_natural_though_the_sharp_is_off_the_staff() {
-        // A melodic minor over an octave, key none, six columns: with 14 played the heads are G5 (index 8) to B4 (13).
-        showScaleStaff(scaleRound(scaleA4, Mode.MELODIC_MINOR, Span.OCTAVE, played = 14), KeySignature.NONE)
+        // A melodic minor over an octave, key none, five columns at 365 dp: with 13 played the heads are G5 (index 8) to C5 (12).
+        val columns = ScaleStaffGeometry.columns(365f, KeySignature.NONE)
+        assertEquals(5, columns)
+        showScaleStaff(scaleRound(scaleA4, Mode.MELODIC_MINOR, Span.OCTAVE, played = 8 + columns), KeySignature.NONE)
         val heads = scaleDrawn().heads
         assertEquals("G sharp (index 6) is off the staff", Pitch(Letter.G, 0, 5), heads.first().pitch)
         assertEquals(Accidental.NATURAL, heads.first().sign)
@@ -3009,33 +3020,35 @@ class NotesScreenTest {
      */
     @Test
     fun scales_while_the_row_fills_the_slot_stands_on_the_newest_column_at_once() {
-        val key = KeySignature(2) // five columns at 365 dp
+        val key = KeySignature(2) // four columns at 365 dp, at 16 dp
+        val columns = ScaleStaffGeometry.columns(365f, key)
+        assertEquals(4, columns)
         val first = ScaleStaffGeometry.firstColumnX(365f, key)
         val step = ScaleStaffGeometry.COLUMN_STEP
-        showScaleStaff(scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 2), key)
+        showScaleStaff(scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 1), key)
         compose.mainClock.autoAdvance = false
-        assertEquals(first + 2 * step, scaleMotion().slotX, 0.1f)
+        assertEquals(first + 1 * step, scaleMotion().slotX, 0.1f)
+        compose.runOnIdle { scale.value = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 2) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("the slot on the second column at once", first + 2 * step, scaleMotion().slotX, 0.1f)
+        compose.mainClock.advanceTimeBy(100)
         compose.runOnIdle { scale.value = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 3) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeByFrame()
-        assertEquals("the slot on the third column at once", first + 3 * step, scaleMotion().slotX, 0.1f)
-        compose.mainClock.advanceTimeBy(100)
-        compose.runOnIdle { scale.value = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 4) }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeByFrame()
-        assertEquals("and on the fourth, 100 ms later", first + 4 * step, scaleMotion().slotX, 0.1f)
-        assertTrue("with the row's count still on its way, ${scaleMotion().count}", scaleMotion().count < 4f)
+        assertEquals("and on the third, 100 ms later", first + 3 * step, scaleMotion().slotX, 0.1f)
+        assertTrue("with the row's count still on its way, ${scaleMotion().count}", scaleMotion().count < 3f)
         compose.mainClock.advanceTimeBy(600)
-        assertEquals(first + 4 * step, scaleMotion().slotX, 0.1f)
-        // Full: the slot stands at the last column from the fifth note on, while the heads go left.
-        compose.runOnIdle { scale.value = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 5) }
+        assertEquals(first + 3 * step, scaleMotion().slotX, 0.1f)
+        // Full: the slot stands at the last column from the fourth note on, while the heads go left.
+        compose.runOnIdle { scale.value = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = columns) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeByFrame()
-        assertEquals(first + 5 * step, scaleMotion().slotX, 0.1f)
-        compose.runOnIdle { scale.value = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 6) }
+        assertEquals(first + columns * step, scaleMotion().slotX, 0.1f)
+        compose.runOnIdle { scale.value = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = columns + 1) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeByFrame()
-        assertEquals("a full row's slot stands while the heads go left", first + 5 * step, scaleMotion().slotX, 0.1f)
+        assertEquals("a full row's slot stands while the heads go left", first + columns * step, scaleMotion().slotX, 0.1f)
     }
 
     @Test
@@ -3058,7 +3071,7 @@ class NotesScreenTest {
         repeat(3) { compose.mainClock.advanceTimeBy(30) }
         assertEquals("no slide", 0f, scaleMotion().slide, 0f)
         assertEquals("no shake", 0f, scaleMotion().shake, 0f)
-        assertEquals("the heads are the new ones at once", 5, scaleDrawn().heads.size)
+        assertEquals("the heads are the new ones at once", ScaleStaffGeometry.columns(365f, KeySignature(2)), scaleDrawn().heads.size)
     }
 
     // The dots under the card.
@@ -3079,7 +3092,8 @@ class NotesScreenTest {
         assertEquals(29, scaleDots().size)
         val bounds = row.getUnclippedBoundsInRoot()
         assertTrue("29 dots stand in ${bounds.width}, inside 320 dp", bounds.width <= 320.dp)
-        assertTrue("and are 32 dp high at most: ${bounds.height}", bounds.height <= 32.dp)
+        assertEquals("and fill it, at 9.1 dp a dot and 2 apart: ${scaleDotsLook()}", 320f, bounds.width.value, 0.5f)
+        assertTrue("and are 40 dp high at most: ${bounds.height}", bounds.height <= 40.dp)
         assertEquals(
             List(9) { ScaleStaffGeometry.DotLook.PLAYED } + ScaleStaffGeometry.DotLook.NEXT + List(19) { ScaleStaffGeometry.DotLook.TO_COME },
             scaleDots(),
@@ -3093,7 +3107,7 @@ class NotesScreenTest {
 
     /**
      * A two-octave chromatic round has 49 dots, where the row held 29 (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "The
-     * new kinds in a round"): at today's sizes 487 dp, wider than a phone. On a 360 dp wide screen the row is what the page's 320 dp
+     * new kinds in a round"): at their most, 12 dp dots 4 apart (2026-12-08), 780 dp, wider than a phone. On a 360 dp wide screen the row is what the page's 320 dp
      * holds, and what the row is drawn at is its own: the layout would cut a row that is too wide short without moving the dots, so the
      * node is compared with the width the dots are drawn at, not with the screen alone.
      */
@@ -3110,14 +3124,14 @@ class NotesScreenTest {
         assertTrue("the dots ${bounds.left} to ${bounds.right} stand inside the 360 dp screen", bounds.left >= 0.dp && bounds.right <= 360.dp)
         assertTrue("and inside the page's 20 dp either side: $bounds", bounds.left >= 20.dp - 0.5.dp && bounds.right <= 340.dp + 0.5.dp)
         assertTrue("a dot of ${look.size} dp is not under 4", look.size >= 4f)
-        assertTrue("and the row is 32 dp high at most: ${bounds.height}", bounds.height <= 32.dp)
+        assertTrue("and the row is 40 dp high at most: ${bounds.height}", bounds.height <= 40.dp)
     }
 
     /**
      * The room the row is given is the column's, whatever the phone's width: a 412 dp wide screen leaves it a little under 372 dp (the
-     * column's 976 pixels of the 1082, at 420 dpi), where 49 dots of 7 dp stand 0.6 dp apart or a little more (487 dp at today's gap,
-     * 343 dp of dots), so the dots keep their size to within a tenth of a dp and only the gap gives. A room fixed at the 360 dp phone's
-     * 320 dp would shrink them to 5.9.
+     * column's 976 pixels of the 1082, at 420 dpi), where 49 dots of 7 dp stand 0.6 dp apart or a little more (487 dp at the 3 dp gap
+     * the 7 dp dot had until 2026-12-08, 343 dp of dots), so the dots keep their size to within a tenth of a dp and only the gap gives.
+     * A room fixed at the 360 dp phone's 320 dp would shrink them to 5.9.
      */
     @Test
     fun scales_the_dots_of_a_two_octave_chromatic_round_keep_their_size_in_a_412_dp_wide_screen() {
@@ -3237,7 +3251,7 @@ class NotesScreenTest {
     @Test
     fun scales_the_slot_is_pale_yellow_with_a_dashed_outline() {
         needsDevice()
-        // Two octaves: the slot is 75 dp tall, its straight sides 37 dp long, room for dashes and gaps.
+        // Two octaves: the slot is 120 dp tall, its straight sides 64 dp long, room for dashes and gaps.
         val scale = Scale(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, Shape.SCALE)
         val key = ScaleNotes.keyFor(scale)
         val round = scaleRound(scaleD4, Mode.MAJOR, Span.TWO_OCTAVES, played = 3)
@@ -3251,11 +3265,96 @@ class NotesScreenTest {
         val expected = androidx.compose.ui.graphics.lerp(colors.card, hr.bertlab.fluteassistant.ui.theme.Sun, SLOT_FILL_ALPHA)
         assertTrue("the slot is pale yellow: $inside, expected $expected", inside.isNear(expected, 0.05f))
         // Dashed: down the slot's straight left side the outline is ink for a stretch and the fill for another.
-        val left = ((slotX - ScaleStaffGeometry.SLOT_HALF_WIDTH) * d).roundToInt()
-        val straight = (frame.slotTop + ScaleStaffGeometry.SLOT_HALF_WIDTH).toInt()..(frame.slotBottom - ScaleStaffGeometry.SLOT_HALF_WIDTH).toInt()
+        val half = ScaleStaffGeometry.slotHalfWidth(frame.lineGap)
+        val left = ((slotX - half) * d).roundToInt()
+        val straight = (frame.slotTop + half).toInt()..(frame.slotBottom - half).toInt()
         val side = straight.map { y -> image[left, (y * d).roundToInt()] }
         assertTrue("some of the outline is ink", side.any { it.isNear(colors.text, 0.1f) })
         assertTrue("and some of it is the gaps between", side.any { it.isNear(expected, 0.06f) })
+    }
+
+    /** A chromatic scale over two octaves from C sharp (no key signature): [played] of its notes played at the first try. */
+    private fun chromaticRound(played: Int) = scaleRound(Pitch(Letter.C, 1, 4), Mode.MAJOR, Span.TWO_OCTAVES, played = played, shape = Shape.CHROMATIC)
+
+    /** The longest run of ink-coloured pixels down the pixels of column [x] dp, from [top] to [bottom] dp, in dp. */
+    private fun longestInkRun(image: PixelMap, d: Float, x: Float, top: Float, bottom: Float, ink: Color): Float {
+        var longest = 0
+        var run = 0
+        for (py in (top * d).roundToInt()..(bottom * d).roundToInt()) {
+            if (image[(x * d).roundToInt(), py].isNear(ink, 0.1f)) longest = maxOf(longest, ++run) else run = 0
+        }
+        return longest / d
+    }
+
+    /**
+     * The sign of the first column stands whole (2026-12-08): the row has gone on a note, so the first column's head, D sharp, stands with
+     * its sharp at rest, and the sharp's left stroke and the bars' tips stand left of half a column step from the head's middle, where the
+     * played notes were clipped until the staff grew to 16 dp. Ink runs down one column of pixels there for far longer than a staff line is
+     * thick (a staff line is 1.6 dp; the sharp's stroke is about 40).
+     */
+    @Test
+    fun scales_the_sign_of_the_first_column_stands_whole_left_of_half_a_step() {
+        needsDevice()
+        val key = KeySignature.NONE
+        val columns = ScaleStaffGeometry.columns(scaleCard.first, key)
+        val round = chromaticRound(played = columns + 2)
+        showScaleStaff(round, key)
+        assertEquals("the first column's head is D sharp", round.notes[2], scaleDrawn().heads.first().pitch)
+        assertEquals("and carries a sharp", Accidental.SHARP, scaleDrawn().heads.first().sign)
+        val (image, d, _) = scaleCardPixels()
+        val frame = ScaleStaffGeometry.frame(scaleCard.second, ScaleStaffGeometry.places(round.notes))
+        val first = ScaleStaffGeometry.firstColumnX(scaleCard.first, key)
+        val y = frame.yOf(round.notes[2].place)
+        val ink = LightFluteColors.text
+        val oldClip = first - ScaleStaffGeometry.COLUMN_STEP / 2
+        val stroke = generateSequence(first + ScaleStaffGeometry.signOffset(Accidental.SHARP, frame.lineGap) - 8f) { it + 0.25f }
+            .takeWhile { it <= oldClip - 0.4f }
+            .maxOf { x -> longestInkRun(image, d, x, y - MusicSymbols.SHARP_RISE * frame.lineGap, y + MusicSymbols.SHARP_DROP * frame.lineGap, ink) }
+        assertTrue("ink runs $stroke dp down a column left of the old clip $oldClip", stroke >= 8f)
+    }
+
+    /**
+     * The column that has gone off is not seen (2026-12-08): the row has gone on a note, so C sharp, on its own ledger line below the
+     * staff, stands a step left of the first column, and at rest nothing of it shows left of the clips: no ink of its ledger line from
+     * the clef's right end to the line's own end (a clip on that end, or left of it, shows a sliver or a pixel of it), and nothing of its
+     * pill left of the names' clip, where its pill's right end would stand (between the two clips). The first column's own pill
+     * is whole beside it.
+     */
+    @Test
+    fun scales_a_column_gone_off_shows_no_ledger_line_and_no_pill_left_of_the_clips() {
+        needsDevice()
+        val key = KeySignature.NONE
+        val columns = ScaleStaffGeometry.columns(scaleCard.first, key)
+        val round = chromaticRound(played = columns + 1)
+        showScaleStaff(round, key)
+        val goneOff = round.notes[0]
+        assertTrue("the column that has gone off stands on a ledger line", StaffNotes.ledgerLinesFor(goneOff.place).isNotEmpty())
+        assertEquals("and the row has gone one note", round.notes.subList(1, columns + 1), scaleDrawn().heads.map { it.pitch })
+        val (image, d, _) = scaleCardPixels()
+        val frame = ScaleStaffGeometry.frame(scaleCard.second, ScaleStaffGeometry.places(round.notes))
+        val first = ScaleStaffGeometry.firstColumnX(scaleCard.first, key)
+        val headsClip = ScaleStaffGeometry.clipLeft(first, frame.lineGap)
+        val namesClip = ScaleStaffGeometry.pillsClipLeft(first)
+        // Anything on the card there: a pixel that is not the card's own colour, a half-covered one too (a sliver or a pixel's worth of a line).
+        val card = LightFluteColors.card
+        fun PixelMap.anyDrawn(left: Float, right: Float, top: Float, bottom: Float) =
+            ((left * d).roundToInt()..(right * d).roundToInt()).any { x -> ((top * d).roundToInt()..(bottom * d).roundToInt()).any { y -> !this[x, y].isNear(card, 0.1f) } }
+        // The ledger line, between the clef's right end and its own end, a step left of the first column and a staff space to the right.
+        val ledgerY = frame.yOf(StaffNotes.ledgerLinesFor(goneOff.place).first())
+        val ledgerEnd = first - ScaleStaffGeometry.COLUMN_STEP + ScaleStaffGeometry.ledgerHalf(frame.lineGap)
+        val clefRight = ScaleStaffGeometry.clefX(frame.lineGap) + ScaleStaffGeometry.clefWidth(frame.lineGap)
+        assertFalse(
+            "ink of the gone-off ledger line up to its end $ledgerEnd, left of the heads' clip $headsClip",
+            image.anyDrawn(clefRight + 1f, ledgerEnd, ledgerY - 0.5f, ledgerY + 0.5f),
+        )
+        // The pill, between the heads' clip and the names' clip, over the pills' row.
+        val pillMiddle = frame.pillsTop + ScaleStaffGeometry.PILL_HEIGHT / 2
+        assertFalse(
+            "a pixel of the gone-off pill ${noteColor(goneOff)} left of the names' clip $namesClip",
+            image.anyDrawn(headsClip + 0.5f, namesClip - 0.5f, pillMiddle - 8f, pillMiddle + 8f),
+        )
+        val firstPill = image[((first - ScaleStaffGeometry.PILL_WIDTH / 2 + 4f) * d).roundToInt(), (pillMiddle * d).roundToInt()]
+        assertTrue("the first column's pill stands whole beside it: $firstPill", firstPill.isNear(noteColor(round.notes[1]), 0.08f))
     }
 
     // ---- Scales (2026-12-03): the screen upright (`ScalesScreen.kt`): the line, the hero row, the card, the microphone card, the summary ----
@@ -3524,11 +3623,13 @@ class NotesScreenTest {
         compose.onNodeWithContentDescription("e-mol, akord").assertDoesNotExist()
     }
 
+    /** The summary's headline has the hero row, Pick the tray under it (2026-12-08; it stood beside the headline before). */
     @Test
-    fun scales_the_summary_headline_stands_beside_pick_and_the_back_key_goes_to_the_grid() {
+    fun scales_the_summary_headline_stands_over_the_tray_and_the_back_key_goes_to_the_grid() {
         showScales(scalesUiState(over = true, summaryUp = true))
-        compose.onNodeWithText("🏆 Amazing!").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Choose scales").assertIsDisplayed()
+        val headline = compose.onNodeWithText("🏆 Amazing!").assertIsDisplayed().getBoundsInRoot()
+        val tray = compose.onNodeWithContentDescription("Choose scales").assertIsDisplayed().getBoundsInRoot()
+        assertTrue("the tray $tray stands under the headline $headline", tray.top >= headline.bottom)
         compose.onNodeWithContentDescription(backToGames).performClick()
         assertEquals(listOf("back_key"), closed)
         back.press(compose)
@@ -3542,10 +3643,10 @@ class NotesScreenTest {
         compose.onNodeWithText("two octaves").assertIsDisplayed()
         compose.onNodeWithTag("scale_hero_scale", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("scale_hero_arpeggio", useUnmergedTree = true).assertDoesNotExist()
-        // Pick stands at the end of the row, the name's button before it.
+        // Pick is the tray, under the name's button (2026-12-08; it stood at the end of the row before).
         val title = compose.onNodeWithText("D major").getBoundsInRoot()
         val pick = compose.onNodeWithContentDescription("Choose scales").getBoundsInRoot()
-        assertTrue("the title $title is left of Pick $pick", title.right <= pick.left)
+        assertTrue("the title $title is over Pick $pick", title.bottom <= pick.top)
     }
 
     @Test
@@ -3621,12 +3722,15 @@ class NotesScreenTest {
         assertEquals(1, scaleFurthers)
         button.performSemanticsAction(SemanticsActions.OnClick)
         assertEquals("a screen reader's click goes further too", 2, scaleFurthers)
-        // It stands where the pill stood: the hero row's start, Pick 8 dp after it (12 until 2026-12-08), its face 60 dp tall as Pick's.
+        // It has the hero row to itself (2026-12-08; Pick stood 8 dp after it before, and is the tray under it now), its face 60 dp
+        // tall as the tray's, the tray's face 8 dp under its shadow.
         val face = button.getBoundsInRoot()
+        val card = compose.onNodeWithTag("notes_stage").getBoundsInRoot()
         val pick = compose.onNodeWithContentDescription("Choose scales").getBoundsInRoot()
-        assertEquals("the face is Pick's height", 60f, face.height.value, 0.5f)
-        assertEquals("Pick stands 8 dp after it", 8f, (pick.left - face.right).value, 0.5f)
-        assertEquals("level with Pick", pick.top.value, face.top.value, 0.5f)
+        assertEquals("the face is the tray's height", pick.height.value, face.height.value, 0.5f)
+        assertEquals("the face is 60 dp tall", 60f, face.height.value, 0.5f)
+        assertEquals("as wide as the card", card.width.value, face.width.value, 1f)
+        assertEquals("the tray under its shadow", 8f, (pick.top - face.bottom - nameShadow).value, 1f)
     }
 
     @Test
@@ -4033,8 +4137,10 @@ class NotesScreenTest {
     )
 
     /**
-     * At the tab's minimum height, 411 x 602 dp, the card is 352 dp inside: the summary fits as it is, Again whole above the
-     * dots, the sticker clear of the trophy by the 10 dp a star hangs over its corner, and nothing scrolls.
+     * At the tab's minimum height, 411 x 602 dp, the card is 272 dp inside (352 until 2026-12-08, when the dots' row grew from 32 dp to 40
+     * and the tray took a row of 72 dp under the headline, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The dots" and
+     * "The hero row upright"): the summary fits as it is, the trophy giving way, Again whole above the dots, the sticker clear of the
+     * trophy by the 10 dp a star hangs over its corner, and nothing scrolls.
      */
     @Test
     fun scales_the_summary_fits_at_the_tab_minimum() {
@@ -4056,7 +4162,7 @@ class NotesScreenTest {
         assertTrue("the sticker $sticker runs into Again $again", sticker.bottom <= again.top)
         assertTrue("Again $again should end above the dots $dots", again.bottom <= dots.top)
         val inside = compose.onNodeWithTag("notes_stage").getBoundsInRoot().height - 2 * StagePadding
-        assertTrue("the card is $inside inside at 602 dp, 352 as the others are", abs((inside - 352.dp).value) <= 1.5f)
+        assertTrue("the card is $inside inside at 602 dp, the 352 the others have less the dots' 8 dp and the tray's 72", abs((inside - 272.dp).value) <= 1.5f)
     }
 
     @Test
@@ -4073,18 +4179,19 @@ class NotesScreenTest {
     }
 
     /**
-     * The card is 314 dp inside on a 360 dp phone with no padding of its own (20 a side, a 3 dp outline): the keys of the game
-     * with four signs, two octaves, nine played, still show four notes beside the slot (the staff's review: 2.2 dp to spare).
+     * The card is 314 dp inside on a 360 dp phone with no padding of its own (20 a side, a 3 dp outline), and the staff 320 dp wide
+     * as its card: the keys of the game with four signs, two octaves, nine played, still show two notes beside the slot at 16 dp
+     * (2026-12-08; four at 10 dp), 26.9 dp of the 314 to spare.
      */
     @Test
-    fun scales_four_notes_still_show_in_the_card_of_a_360_dp_phone_under_four_signs() {
+    fun scales_two_notes_still_show_in_the_card_of_a_360_dp_phone_under_four_signs() {
         val keys = listOf(ScaleKey.E_MAJOR, ScaleKey.A_FLAT_MAJOR, ScaleKey.F_MINOR)
         fun round(key: ScaleKey) = scalesUiState(key = key, mode = if (key.minor) Mode.NATURAL_MINOR else Mode.MAJOR, span = Span.TWO_OCTAVES, played = 9)
         showScales(round(keys.first()), size = DpSize(360.dp, 800.dp))
         keys.forEach { key ->
             compose.runOnIdle { scalesUi.value = round(key) }
             compose.waitForIdle()
-            assertEquals("$key: four of nine", 4, scaleDrawn().heads.size)
+            assertEquals("$key: two of nine", 2, scaleDrawn().heads.size)
             assertEquals("$key: four signs", 4, scaleDrawn().keySigns.size)
         }
     }
@@ -5158,116 +5265,511 @@ class NotesScreenTest {
         compose.onNodeWithText("🏆 Amazing!").assertIsDisplayed()
     }
 
-    /** The letters on Pick's beads for a scales game with [choice], in the order they stand. */
-    private fun scaleBeadLettersFor(choice: ScaleChoice, locale: Locale = Locale.ENGLISH): List<String> {
-        showScales(scalesUiState(choice = choice), locale)
-        return beadLetters()
-    }
+    // ---- Scales: Pick as the tray (2026-12-08, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The hero row upright" and
+    // "The tray"): the name's row has the whole width, and under it Pick, as wide, shows everything chosen, a kind after a kind ----
+
+    /** The name button's shadow under its face: its node's bounds are the face, and the tray stands 8 dp under the shadow. */
+    private val nameShadow = 4.dp
+
+    /** Nothing on screen can scroll: at exactly the least height the tab's column may still hold a scroll, with nowhere to go. */
+    private fun assertNothingScrolls(where: String) =
+        compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().forEach { node ->
+            val range = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+            assertEquals("$where: a scroll that has room to go: $node", 0f, range?.maxValue?.invoke() ?: 0f, 0f)
+        }
 
     @Test
-    fun scales_the_pick_button_has_a_bead_a_key_with_its_letter_up_to_five_then_a_plain_bead() {
-        assertEquals(listOf("G"), scaleBeadLettersFor(ScaleChoice.DEFAULT))
+    fun scales_the_tray_shows_everything_chosen_by_kind() {
+        showScales(scalesUiState(choice = sevenThings), size = DpSize(411.dp, 800.dp))
+        val drawn = compose.scalePickDrawn()
+        assertEquals(
+            "one row: each kind's emoji before its things, in Pick's order",
+            listOf(listOf("🪜", "C", "G", "D", "A", "🔺", "C", "G", "🌈", "G")),
+            drawn.rows,
+        )
+        assertEquals("beads of 20 dp", 20f, drawn.bead, 0f)
+        assertFalse("no plain bead: everything is shown", MORE_BEAD in drawn.rows.flatten())
+        assertFalse("no seventh is chosen, so no seventh's emoji", kindMarks.getValue(ScaleKind.SEVENTH) in drawn.rows.flatten())
+        assertEquals("a cell drawn for each", drawn.rows.flatten().size, compose.trayCells().size)
+        compose.assertRowsEndInsideTheTray("seven things at 411 dp")
         compose.onNodeWithContentDescription("Choose scales").assertIsDisplayed()
-        compose.runOnIdle { scalesUi.value = scalesUiState(choice = choiceOf(ScaleKey.E_MINOR)) }
-        assertEquals(listOf("e"), beadLetters())
-        // Majors capital, minors small, the picker's order (majors first); each bead the key's whole label, its sign too (the final
-        // review of 2026-12-03: a first letter alone made F and f♯ minor one bead, and B♭ read "B").
-        compose.runOnIdle { scalesUi.value = scalesUiState(choice = choiceOf(ScaleKey.F_SHARP_MINOR, ScaleKey.A_MINOR, ScaleKey.B_FLAT_MAJOR)) }
-        assertEquals(listOf("B♭", "a", "f♯"), beadLetters())
-        // Seven keys: the first five in the picker's order, then one plain bead and no figure.
-        val seven = choiceOf(ScaleKey.C_MAJOR, ScaleKey.G_MAJOR, ScaleKey.D_MAJOR, ScaleKey.A_MAJOR, ScaleKey.E_MAJOR, ScaleKey.F_MAJOR, ScaleKey.A_MINOR)
-        compose.runOnIdle { scalesUi.value = scalesUiState(choice = seven) }
-        assertEquals(listOf("C", "G", "D", "A", "E", "…"), beadLetters())
-        // Five keys are five beads and no plain one.
-        compose.runOnIdle { scalesUi.value = scalesUiState(choice = choiceOf(ScaleKey.C_MAJOR, ScaleKey.G_MAJOR, ScaleKey.D_MAJOR, ScaleKey.A_MAJOR, ScaleKey.E_MAJOR)) }
-        assertEquals(listOf("C", "G", "D", "A", "E"), beadLetters())
-        // All seventeen: the same five and the plain bead.
-        compose.runOnIdle { scalesUi.value = scalesUiState(choice = everyKey) }
-        assertEquals(listOf("C", "G", "D", "A", "E", "…"), beadLetters())
+    }
+
+    /** The ring is on the round's thing, through a tap on the name button and on the summary; each label stands once here, so its label says which bead. */
+    @Test
+    fun scales_the_tray_rings_the_thing_being_played() {
+        val second = KeyArpeggio(ScaleKey.E_FLAT_MAJOR)
+        val chosen = choiceOfThings(listOf(KeyScale(ScaleKey.G_MAJOR), KeyScale(ScaleKey.D_MAJOR), KeyArpeggio(ScaleKey.A_MAJOR), second))
+        showScales(scalesUiState(item = second, played = 3, choice = chosen))
+        assertEquals(listOf(listOf("🪜", "G", "D", "🔺", "A", "E♭")), compose.scalePickDrawn().rows)
+        assertEquals("the second arpeggio", "E♭", compose.scalePickDrawn().now)
+        assertEquals("the second arpeggio's place: the row's sixth cell", ScalePickCell(row = 0, index = 5), compose.scalePickDrawn().nowAt)
+        compose.onNodeWithTag("scale_hero_pill").performClick()
+        assertEquals(1, scaleFurthers)
+        // The round afresh on the same thing a range further, as the view model starts it.
+        compose.runOnIdle { scalesUi.value = scalesUiState(item = second, span = Span.TWELFTH, choice = chosen) }
+        assertEquals("after the name button", "E♭", compose.scalePickDrawn().now)
+        compose.runOnIdle { scalesUi.value = scalesUiState(item = second, span = Span.TWELFTH, over = true, summaryUp = true, choice = chosen) }
+        compose.onNodeWithText("Again").assertIsDisplayed()
+        assertEquals("on the summary, the thing just played", "E♭", compose.scalePickDrawn().now)
+        compose.runOnIdle { scalesUi.value = scalesUiState(choice = chosen) }
+        assertEquals("a round of the G major scale", "G", compose.scalePickDrawn().now)
+        compose.runOnIdle { scalesUi.value = scalesUiState(item = ChromaticScale.FROM_D, choice = chosen) }
+        assertEquals("a thing not in the tray rings nothing", null, compose.scalePickDrawn().now)
+        assertEquals("and has no place", null, compose.scalePickDrawn().nowAt)
     }
 
     /**
-     * The beads go in Pick's order, scales, arpeggios, chromatic scales, sevenths (2026-12-04), and look alike whatever the kind: a key's
-     * scale and its arpeggio are two beads of the same label, a chromatic scale's and a seventh's the note on its sticker.
+     * A label is not a place: "G" is three beads where a scale, an arpeggio and a chromatic scale of G are chosen, and the ring's place says
+     * which of them wears it, on each in turn.
      */
     @Test
-    fun scales_the_pick_beads_of_every_kind_say_their_things_labels() {
+    fun scales_the_tray_rings_the_right_g_of_three() {
+        val chosen = choiceOfThings(listOf(KeyScale(ScaleKey.G_MAJOR), KeyArpeggio(ScaleKey.G_MAJOR), ChromaticScale.FROM_G))
+        showScales(scalesUiState(item = KeyArpeggio(ScaleKey.G_MAJOR), choice = chosen))
+        assertEquals(listOf(listOf("🪜", "G", "🔺", "G", "🌈", "G")), compose.scalePickDrawn().rows)
+        listOf(KeyScale(ScaleKey.G_MAJOR) to 1, KeyArpeggio(ScaleKey.G_MAJOR) to 3, ChromaticScale.FROM_G to 5).forEach { (item, index) ->
+            compose.runOnIdle { scalesUi.value = scalesUiState(item = item, choice = chosen) }
+            val drawn = compose.scalePickDrawn()
+            assertEquals("$item rings a G", "G", drawn.now)
+            assertEquals("$item's place in the one row", ScalePickCell(row = 0, index = index), drawn.nowAt)
+        }
+    }
+
+    /**
+     * The ring is drawn round the thing being played: the sun's yellow a dp outside its bead, and not outside another bead; and it moves
+     * nothing, the ringed bead standing a bead and a gap from its neighbours as the others do. By pixels (a device's).
+     */
+    @Test
+    fun scales_the_ring_is_yellow_round_the_thing_being_played() {
+        needsDevice()
+        showScales(scalesUiState(key = ScaleKey.D_MAJOR, choice = sevenThings))
+        val image = compose.onRoot().captureToImage().toPixelMap()
+        // The scales' beads, left to right: C, G, D, A; D's is the round's.
+        val beads = compose.onAllNodesWithTag("scale_pick_bead", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }.sortedBy { it.left }.take(4)
+        fun outside(bead: Rect): Color = image[(bead.right + bead.width / 20f).roundToInt(), bead.center.y.roundToInt()]
+        beads.forEachIndexed { index, bead ->
+            val ringed = index == 2
+            assertEquals("bead $index: the sun's yellow a dp outside it is ${outside(bead)}", ringed, outside(bead).isNear(Sun, 0.1f))
+        }
+        val steps = beads.zipWithNext { a, b -> b.left - a.left }
+        assertTrue("the beads stand evenly, the ringed one too: $steps px", steps.max() - steps.min() <= 1f)
+    }
+
+    @Test
+    fun scales_a_tap_on_the_tray_opens_pick() {
+        showScales(scalesUiState(choice = sevenThings))
+        compose.onNodeWithTag("scale_pick_tray").performClick()
+        letPickSettle()
+        compose.onNodeWithText(picturesTitle).assertIsDisplayed()
+        ScaleKind.entries.forEach { compose.onNodeWithTag(tileTag(it)).assertIsDisplayed() }
+        pressPickOk()
+        compose.onNodeWithText(picturesTitle).assertDoesNotExist()
+        // A bead takes no tap of its own: one on the last bead's place is a tap on the tray.
+        val last = compose.onAllNodesWithTag("scale_pick_bead", useUnmergedTree = true).fetchSemanticsNodes().maxBy { it.boundsInRoot.right }
+        compose.onRoot().performTouchInput { click(last.boundsInRoot.center) }
+        letPickSettle()
+        compose.onNodeWithText(picturesTitle).assertIsDisplayed()
+        ScaleKind.entries.forEach { compose.onNodeWithTag(tileTag(it)).assertIsDisplayed() }
+    }
+
+    /**
+     * The name button and the tray are as wide as the card under them, on a 360 and a 411 dp phone; the tray's face stands 8 dp under the
+     * name button's shadow, and the card as far under the tray as it stands under the notes game's Pick (read on Find in the same test).
+     */
+    @Test
+    fun scales_the_names_row_is_the_whole_width() {
+        showScales(scalesUiState(choice = sevenThings))
+        for (width in listOf(360.dp, 411.dp)) {
+            compose.runOnIdle {
+                window.value = DpSize(width, 800.dp)
+                state.value = asking()
+            }
+            compose.waitForIdle()
+            val findPick = compose.onNodeWithContentDescription("Choose notes").getBoundsInRoot()
+            val findCard = compose.onNodeWithTag("notes_stage").getBoundsInRoot()
+            compose.runOnIdle { state.value = asking().copy(game = NotesGame.SCALES) }
+            compose.waitForIdle()
+            val card = compose.onNodeWithTag("notes_stage").getBoundsInRoot()
+            val name = compose.onNodeWithTag("scale_hero_pill").getBoundsInRoot()
+            val tray = compose.trayFace()
+            listOf("the name button" to name, "the tray" to tray).forEach { (what, box) ->
+                assertEquals("$width: $what starts where the card does", card.left.value, box.left.value, 1f)
+                assertEquals("$width: $what ends where the card does", card.right.value, box.right.value, 1f)
+            }
+            assertEquals("$width: the tray's face 8 dp under the name button's shadow", 8f, (tray.top - (name.bottom + nameShadow)).value, 1f)
+            assertEquals("$width: the card as far under the tray as under Find's Pick", (findCard.top - findPick.bottom).value, (card.top - tray.bottom).value, 1f)
+        }
+    }
+
+    /**
+     * On a 360 x 640 dp phone in Croatian, at twice the text and at its size, with seven things (two rows of 20 dp) and thirteen (three rows of
+     * 16): every bead and every kind's emoji, and the backpack, inside the tray's face and clear of its rounded corners' outline; the word whole;
+     * the tray and its shadow inside the screen.
+     */
+    @Test
+    fun scales_the_tray_is_whole_at_360_dp_in_croatian_at_twice_the_text() {
+        showScales(scalesUiState(choice = sevenThings), Locale.forLanguageTag("hr"), DpSize(360.dp, 640.dp), fontScale = 2f)
+        for (scale in listOf(2f, 1f)) for ((count, choice, bead) in listOf(Triple(7, sevenThings, 20f), Triple(13, thirteenThings, 16f))) {
+            compose.runOnIdle {
+                scalesFontScale.floatValue = scale
+                scalesUi.value = scalesUiState(choice = choice)
+            }
+            compose.waitForIdle()
+            val case = "$count things at $scale times the text"
+            val drawn = compose.scalePickDrawn()
+            assertEquals("$case: every thing", count, drawn.rows.flatten().count { it !in kindMarks.values })
+            assertEquals("$case: the beads' size", bead, drawn.bead, 0f)
+            assertEquals("$case: a cell drawn for each", drawn.rows.flatten().size, compose.trayCells().size)
+            val face = compose.trayFace()
+            val backpack = compose.onNodeWithTag("scale_pick_backpack", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertCellsClearOfTheEnds(case, face, compose.trayCells() + backpack)
+            compose.assertRowsEndInsideTheTray(case)
+            assertWhole("$case: the word", compose.onNodeWithText("Odaberi", useUnmergedTree = true), textScale = scale)
+            val word = compose.onNodeWithText("Odaberi", useUnmergedTree = true).getBoundsInRoot()
+            assertTrue("$case: the word $word stands inside the face $face", word.top >= face.top && word.bottom <= face.bottom)
+            // Its room is its width at the text's size, whatever the text's size: the rule and its 11 dp either side, then the beads.
+            val beads = compose.trayCells().minOf { it.left }
+            assertEquals("$case: the beads start the rule's room after the word", 23.5f, (beads - word.right).value, 1f)
+            assertTrue("$case: the tray $face stands inside the screen", face.left >= 0.dp && face.right <= 360.dp && face.bottom + nameShadow <= 640.dp)
+        }
+    }
+
+    /** After a second miss the fingering stands in the name's place, in the middle of the row, and the tray does not move. */
+    @Test
+    fun scales_the_fingering_takes_the_names_row_and_the_tray_stays() {
+        fun round(misses: Int) = scalesUiState(key = ScaleKey.D_MAJOR, span = Span.TWO_OCTAVES, played = 9, misses = misses, missCount = misses, choice = sevenThings)
+        showScales(round(0))
+        val tray = compose.trayFace()
+        val name = compose.onNodeWithTag("scale_hero_pill").getBoundsInRoot()
+        compose.runOnIdle { scalesUi.value = round(2) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("scale_hero_pill").assertDoesNotExist()
+        val fingering = compose.onNodeWithTag("scale_fingering").getBoundsInRoot()
+        val card = compose.onNodeWithTag("notes_stage").getBoundsInRoot()
+        assertEquals("the fingering is in the middle of the row", ((card.left + card.right) / 2).value, ((fingering.left + fingering.right) / 2).value, 1f)
+        assertTrue("the fingering $fingering stands in the name's row, over the tray $tray", fingering.top >= name.top - 6.dp && fingering.bottom <= tray.top)
+        assertSameBounds("the tray after the miss", tray, compose.trayFace(), tolerance = 0.5f)
+        // A row wider than the fingering's shape allows at the row's height (a tablet's): it keeps that width, in the row's middle.
+        compose.runOnIdle { window.value = DpSize(600.dp, 900.dp) }
+        compose.waitForIdle()
+        val wide = compose.onNodeWithTag("scale_fingering").getBoundsInRoot()
+        val wideCard = compose.onNodeWithTag("notes_stage").getBoundsInRoot()
+        assertEquals("as wide as its shape at the row's height", (HeroRowHeight * FINGERING_ASPECT_RATIO).value, wide.width.value, 1f)
+        assertEquals("in the middle of the wide row", ((wideCard.left + wideCard.right) / 2).value, ((wide.left + wide.right) / 2).value, 1f)
+    }
+
+    /** The summary: the headline has the row to itself, the tray stands under it where it stood on the question, and the dots under the card. */
+    @Test
+    fun scales_the_summary_has_the_headline_and_the_tray() {
+        showScales(scalesUiState(played = 3, choice = sevenThings))
+        val question = compose.trayFace()
+        compose.runOnIdle { scalesUi.value = scalesUiState(over = true, summaryUp = true, choice = sevenThings) }
+        compose.waitForIdle()
+        val headline = compose.onNodeWithText("🏆 Amazing!").getBoundsInRoot()
+        val card = compose.onNodeWithTag("notes_stage").getBoundsInRoot()
+        val tray = compose.trayFace()
+        compose.onAllNodesWithContentDescription("Choose scales").assertCountEquals(1)
+        assertEquals("the headline has the row: it ends where the card does", card.right.value, headline.right.value, 1f)
+        // With no Pick beside it, the headline's words stand in the middle of the row (2026-12-08).
+        val words = drawnLine("🏆 Amazing!")
+        assertEquals("the headline's words $words in the middle of the row", ((card.left + card.right) / 2).value, ((words.first + words.second) / 2).value, 1f)
+        assertTrue("the tray $tray stands under the headline $headline", tray.top >= headline.bottom)
+        assertSameBounds("the tray on the summary", question, tray, tolerance = 0.5f)
+        val dots = compose.onNodeWithContentDescription("Round progress, 15 of 15 notes").getBoundsInRoot()
+        assertTrue("the card $card stands under the tray $tray", card.top >= tray.bottom)
+        assertTrue("the dots $dots stand under the card $card", dots.top >= card.bottom)
+    }
+
+    /**
+     * All forty-two chosen, on a 411 dp phone at the tab's least height: beads of 16 dp, every thing in Pick's order after its kind's emoji,
+     * the tray taller by its rows past two, the least height as much taller, so the card keeps its room and the tab scrolls by that much.
+     */
+    @Test
+    fun scales_everything_chosen_grows_the_tray_and_the_least_height() {
+        showScales(scalesUiState(choice = everyThing), size = DpSize(411.dp, 602.dp))
+        val drawn = compose.scalePickDrawn()
+        assertEquals("beads of 16 dp", 16f, drawn.bead, 0f)
+        assertEquals("every thing, a kind after a kind, in Pick's order", drawnFor(everyThing), drawn.rows.flatten())
+        assertTrue("no emoji ends a row: ${drawn.rows}", drawn.rows.none { it.last() in kindMarks.values })
+        val growth = (drawn.rows.size * 16f + (drawn.rows.size - 1) * 5f - 45f).dp
+        assertTrue("more than two rows: ${drawn.rows.size}", growth > 0.dp)
+        assertEquals("the tray's face is 60 dp and its growth", (60.dp + growth).value, compose.trayFace().height.value, 1f)
+        val card = compose.onNodeWithTag("notes_stage").getBoundsInRoot().height
+        assertTrue("the staff's card is $card, at least what it has at 602 dp with a tray of its own height", card >= 303.dp)
+        val scrolls = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() }
+        val reach = with(compose.density) { growth.toPx() }
+        assertTrue("the tab scrolls by the tray's growth, $reach px: $scrolls", scrolls.any { abs(it - reach) <= compose.density.density })
+    }
+
+    /** Seven things at the tab's least height: the staff's card is 304 dp, 72 less than without the tray's row, and nothing scrolls. */
+    @Test
+    fun scales_the_card_keeps_its_room_at_the_least_height() {
+        showScales(scalesUiState(choice = sevenThings), size = DpSize(411.dp, 602.dp))
+        assertEquals("one row of beads", 1, compose.scalePickDrawn().rows.size)
+        val card = compose.onNodeWithTag("notes_stage").getBoundsInRoot().height
+        assertEquals("the staff's card at 602 dp", 304f, card.value, 1.5f)
+        assertNothingScrolls("at 602 dp")
+    }
+
+    /**
+     * Thirteen things at the tab's least height on a 411 dp phone: two rows of 20 dp beads, which the tray's own height holds (60 dp, no
+     * growth), so the card is as it is with one row, 304 dp, and nothing scrolls (2026-12-08: a tray of one or two rows scrolls nothing new).
+     */
+    @Test
+    fun scales_the_card_keeps_its_room_with_two_rows_at_the_least_height() {
+        showScales(scalesUiState(choice = thirteenThings), size = DpSize(411.dp, 602.dp))
+        val drawn = compose.scalePickDrawn()
+        assertEquals("two rows of beads", 2, drawn.rows.size)
+        assertEquals("of 20 dp", 20f, drawn.bead, 0f)
+        assertEquals("the tray is its own 60 dp, grown by nothing", 60f, compose.trayFace().height.value, 0.5f)
+        val card = compose.onNodeWithTag("notes_stage").getBoundsInRoot().height
+        assertEquals("the staff's card at 602 dp", 304f, card.value, 1.5f)
+        assertNothingScrolls("at 602 dp")
+    }
+
+    /**
+     * While Pick is open, on its four pictures and on a page, the tray's row is not there: the title row and the card's top stand where the
+     * notes game's picker has them (read in the same test), and the card reaches the tab's foot, as no dots stand under it.
+     */
+    @Test
+    fun scales_the_picker_is_as_it_was() {
+        showScales(scalesUiState(choice = sevenThings), size = DpSize(411.dp, 602.dp))
+        compose.runOnIdle { state.value = asking() }
+        compose.onNodeWithContentDescription("Choose notes").performClick()
+        compose.waitForIdle()
+        val notesTitle = compose.onNodeWithTag("picker_title_row").getBoundsInRoot()
+        val notesCard = compose.onNodeWithTag("notes_stage").getBoundsInRoot()
+        compose.onNodeWithText("OK").performClick()
+        compose.runOnIdle { state.value = asking().copy(game = NotesGame.SCALES) }
+        openScalesPicker()
+        for (level in listOf("the four pictures", "the scales' page")) {
+            if (level == "the scales' page") {
+                compose.onNodeWithTag(tileTag(ScaleKind.SCALE)).performClick()
+                letPickSettle()
+            }
+            compose.onNodeWithTag("scale_pick_tray").assertDoesNotExist()
+            assertSameBounds("$level: the title row", notesTitle, compose.onNodeWithTag("picker_title_row").getBoundsInRoot(), tolerance = 0.5f)
+            val card = compose.onNodeWithTag("notes_stage").getBoundsInRoot()
+            listOf(notesCard.left to card.left, notesCard.top to card.top, notesCard.right to card.right).forEach { (a, b) ->
+                assertEquals("$level: the card $card, the notes picker's $notesCard", a.value, b.value, 0.5f)
+            }
+            assertEquals("$level: the card reaches the tab's foot", (602.dp - 16.dp).value, card.bottom.value, 0.5f)
+            assertNothingScrolls(level)
+        }
+    }
+
+    /**
+     * Where the words of the one text that reads [text] are drawn across the root, in dp, as its layout has them (not its box, which
+     * a fixed width or a weight sets whatever the words take).
+     */
+    private fun drawnLine(text: String): Pair<Dp, Dp> {
+        val node = compose.onNodeWithText(text, useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val box = node.getUnclippedBoundsInRoot()
+        return with(node.fetchSemanticsNode().layoutInfo.density) { (box.left + layout.getLineLeft(0).toDp()) to (box.left + layout.getLineRight(0).toDp()) }
+    }
+
+    /**
+     * The tray's word is drawn at 16 sp at the phone's normal text: its line as wide as the plain word's at 16 sp in the same style, read off
+     * the drawn layouts (its box is its room's width whatever size the word takes). At twice the text the plain word grows and the tray's
+     * shrinks into its room, whole: drawn as wide as at the normal text, give or take a step of the shrinking.
+     */
+    @Test
+    fun scales_the_trays_word_keeps_its_size_at_normal_text_and_shrinks_whole_at_twice_it() {
+        var scale by mutableFloatStateOf(1f)
+        compose.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(scale)) {
+                LocaleProvider(Locale.forLanguageTag("hr")) {
+                    Column {
+                        Text("Odaberi", style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 20.sp))
+                        NotesContent(state = asking().copy(game = NotesGame.SCALES), actions = NotesActions(), scales = scalesUiState(choice = sevenThings))
+                    }
+                }
+            }
+        }
+        fun drawnWidths(): List<Float> = compose.onAllNodesWithText("Odaberi", useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            layouts.single().let { it.getLineRight(0) - it.getLineLeft(0) }
+        }
+        val (plain, onTray) = drawnWidths()
+        assertEquals("at the normal text the word is drawn as the plain 16 sp word: $onTray px against $plain", plain, onTray, 1f)
+        compose.runOnIdle { scale = 2f }
+        compose.waitForIdle()
+        val (plainTwice, onTrayTwice) = drawnWidths()
+        // The phone scales large text less than in proportion (1.75 times here for 16 sp at twice the text), so "grows" is a half at least.
+        assertTrue("the plain word grows: $plain then $plainTwice px", plainTwice >= plain * 1.5f)
+        assertTrue("the tray's word keeps to its room: $onTray then $onTrayTwice px", onTrayTwice <= onTray + 1f && onTrayTwice >= onTray * 0.9f)
+        assertWhole("the tray's word at twice the text", compose.onAllNodesWithText("Odaberi", useUnmergedTree = true)[1], textScale = 2f)
+    }
+
+    /** The tray's rows stand in the middle of its face, up and down: one row, two, and four of 16 dp beads in a grown tray. */
+    @Test
+    fun scales_the_trays_rows_stand_in_the_middle_of_its_face() {
+        showScales(scalesUiState(choice = sevenThings))
+        val pixel = (1f / compose.onNodeWithTag("scale_pick_tray").fetchSemanticsNode().layoutInfo.density.density).dp
+        for ((rows, choice) in listOf(1 to sevenThings, 2 to thirteenThings, 4 to everyThing)) {
+            compose.runOnIdle { scalesUi.value = scalesUiState(choice = choice) }
+            compose.waitForIdle()
+            assertEquals("$rows rows at 411 dp", rows, compose.scalePickDrawn().rows.size)
+            compose.assertRowsInTheMiddleOfTheTray("$rows rows", pixel)
+        }
+    }
+
+    /**
+     * The summary's least height grows with the tray as the question's does: everything chosen at a tab 602 dp tall, the summary's column
+     * scrolls by the tray's growth and its card keeps the height it has with seven things, a tray of its own height.
+     */
+    @Test
+    fun scales_the_summarys_least_height_grows_with_the_tray() {
+        showScales(scalesUiState(over = true, summaryUp = true, choice = sevenThings), size = DpSize(411.dp, 602.dp))
+        val card = compose.onNodeWithTag("notes_stage").getBoundsInRoot().height
+        assertNothingScrolls("seven things on the summary at 602 dp")
+        compose.runOnIdle { scalesUi.value = scalesUiState(over = true, summaryUp = true, choice = everyThing) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Again").assertExists()
+        val rows = compose.scalePickDrawn().rows.size
+        val growth = (rows * 16f + (rows - 1) * 5f - 45f).dp
+        assertTrue("the tray is taller than its own height: $rows rows", growth > 0.dp)
+        assertEquals("the card keeps its height", card.value, compose.onNodeWithTag("notes_stage").getBoundsInRoot().height.value, 1f)
+        val scrolls = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() }
+        val reach = with(compose.onNodeWithTag("notes_stage").fetchSemanticsNode().layoutInfo.density) { growth.toPx() }
+        assertTrue("the summary's column scrolls by the tray's growth, $reach px: $scrolls", scrolls.any { abs(it - reach) <= 1.5f })
+    }
+
+    /**
+     * A screen reader hears one button, "Choose scales", as before: the word, the beads' labels and the emoji are hidden from it, and nothing
+     * inside names itself.
+     */
+    @Test
+    fun scales_the_tray_is_one_button_named_choose_scales() {
+        showScales(scalesUiState(choice = thirteenThings))
+        val tray = compose.onNodeWithTag("scale_pick_tray")
+        tray.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        assertEquals(listOf("Choose scales"), tray.fetchSemanticsNode().config.getOrNull(ContentDescription))
+        val inside = hasAnyAncestor(hasTestTag("scale_pick_tray"))
+        val texts = compose.onAllNodes(inside and hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals("the word and the thirteen labels", 14, texts.size)
+        texts.forEach { assertTrue("${it.config[SemanticsProperties.Text]} is hidden", SemanticsProperties.HideFromAccessibility in it.config) }
+        assertEquals(emptyList<SemanticsNode>(), compose.onAllNodes(inside and SemanticsMatcher.keyIsDefined(ContentDescription), useUnmergedTree = true).fetchSemanticsNodes())
+    }
+
+    /** The tray's cells for a scales game with [choice], row after row: each kind's emoji, then its things' labels. */
+    private fun trayCellsFor(choice: ScaleChoice, locale: Locale = Locale.ENGLISH): List<String> {
+        showScales(scalesUiState(choice = choice), locale)
+        return compose.scalePickDrawn().rows.flatten()
+    }
+
+    /**
+     * A bead a thing with its label, every one of them, after its kind's emoji (since 2026-12-08: the Pick button showed five and a plain
+     * "…" bead): majors capital, minors small, the picker's order (majors first); each bead the key's whole label, its sign too (the final
+     * review of 2026-12-03: a first letter alone made F and f♯ minor one bead, and B♭ read "B").
+     */
+    @Test
+    fun scales_the_tray_has_a_bead_a_thing_with_its_label_and_no_plain_bead() {
+        assertEquals(listOf("🪜", "G"), trayCellsFor(ScaleChoice.DEFAULT))
+        compose.onNodeWithContentDescription("Choose scales").assertIsDisplayed()
+        compose.runOnIdle { scalesUi.value = scalesUiState(choice = choiceOf(ScaleKey.E_MINOR)) }
+        assertEquals(listOf("🪜", "e"), compose.scalePickDrawn().rows.flatten())
+        compose.runOnIdle { scalesUi.value = scalesUiState(choice = choiceOf(ScaleKey.F_SHARP_MINOR, ScaleKey.A_MINOR, ScaleKey.B_FLAT_MAJOR)) }
+        assertEquals(listOf("🪜", "B♭", "a", "f♯"), compose.scalePickDrawn().rows.flatten())
+        val seven = choiceOf(ScaleKey.C_MAJOR, ScaleKey.G_MAJOR, ScaleKey.D_MAJOR, ScaleKey.A_MAJOR, ScaleKey.E_MAJOR, ScaleKey.F_MAJOR, ScaleKey.A_MINOR)
+        compose.runOnIdle { scalesUi.value = scalesUiState(choice = seven) }
+        assertEquals("seven keys, seven beads", listOf("🪜", "C", "G", "D", "A", "E", "F", "a"), compose.scalePickDrawn().rows.flatten())
+        compose.runOnIdle { scalesUi.value = scalesUiState(choice = everyKey) }
+        val all = compose.scalePickDrawn()
+        assertEquals("all seventeen", listOf("🪜") + englishKeyLabels, all.rows.flatten())
+        assertEquals("in two rows", 2, all.rows.size)
+        assertEquals("of 20 dp beads", 20f, all.bead, 0f)
+    }
+
+    /**
+     * The kinds go in Pick's order, scales, arpeggios, chromatic scales, sevenths (2026-12-04), each after its emoji (2026-12-08): a key's
+     * scale and its arpeggio are two beads of the same label under two emoji, a chromatic scale's and a seventh's the note on its sticker.
+     */
+    @Test
+    fun scales_the_trays_beads_of_every_kind_say_their_things_labels() {
         val choice = ScaleChoice(
             setOf(SeventhChord.DOMINANT_IN_B_FLAT, ChromaticScale.FROM_C_SHARP, KeyArpeggio(ScaleKey.E_MINOR), KeyScale(ScaleKey.E_MINOR)),
             setOf(Mode.NATURAL_MINOR),
         )
-        assertEquals(listOf("e", "e", "C♯", "B♭"), scaleBeadLettersFor(choice))
+        assertEquals(listOf("🪜", "e", "🔺", "e", "🌈", "C♯", "🔻", "B♭"), trayCellsFor(choice))
         compose.runOnIdle { scalesUi.value = scalesUiState(choice = choice.toggled(SeventhChord.DIMINISHED_FROM_E_FLAT)) }
-        assertEquals(listOf("e", "e", "C♯", "B♭", "E♭"), beadLetters())
+        assertEquals(listOf("🪜", "e", "🔺", "e", "🌈", "C♯", "🔻", "B♭", "E♭"), compose.scalePickDrawn().rows.flatten())
     }
 
     @Test
-    fun scales_the_pick_beads_of_every_kind_say_the_croatian_letters() {
+    fun scales_the_trays_beads_of_every_kind_say_the_croatian_letters() {
         val choice = ScaleChoice(setOf(ChromaticScale.FROM_C_SHARP, SeventhChord.DOMINANT_IN_B_FLAT, SeventhChord.DIMINISHED_FROM_E_FLAT), setOf(Mode.NATURAL_MINOR))
-        assertEquals(listOf("Cis", "B", "Es"), scaleBeadLettersFor(choice, Locale.forLanguageTag("hr")))
+        assertEquals(listOf("🌈", "Cis", "🔻", "B", "Es"), trayCellsFor(choice, Locale.forLanguageTag("hr")))
     }
 
     @Test
-    fun scales_the_pick_beads_say_the_croatian_letters() {
-        assertEquals(listOf("h"), scaleBeadLettersFor(choiceOf(ScaleKey.B_MINOR), Locale.forLanguageTag("hr")))
+    fun scales_the_trays_beads_say_the_croatian_letters() {
+        assertEquals(listOf("🪜", "h"), trayCellsFor(choiceOf(ScaleKey.B_MINOR), Locale.forLanguageTag("hr")))
         compose.onNodeWithContentDescription("Odaberi ljestvice").assertIsDisplayed()
         compose.runOnIdle { scalesUi.value = scalesUiState(choice = choiceOf(ScaleKey.F_SHARP_MINOR, ScaleKey.A_FLAT_MAJOR, ScaleKey.E_FLAT_MAJOR, ScaleKey.B_FLAT_MAJOR)) }
-        assertEquals("each bead the key's whole Croatian label", listOf("B", "Es", "As", "fis"), beadLetters())
+        assertEquals("each bead the key's whole Croatian label", listOf("🪜", "B", "Es", "As", "fis"), compose.scalePickDrawn().rows.flatten())
     }
 
-    /** Seven keys whose labels are the widest, the first five of them beads: B♭ E♭ A♭ f♯ d (B Es As fis d) and the plain bead. */
+    /** Seven keys whose labels are the widest: B♭ E♭ A♭ f♯ d g c (B Es As fis d g c). */
     private val widestBeads = choiceOf(
         ScaleKey.B_FLAT_MAJOR, ScaleKey.E_FLAT_MAJOR, ScaleKey.A_FLAT_MAJOR, ScaleKey.F_SHARP_MINOR, ScaleKey.D_MINOR, ScaleKey.G_MINOR, ScaleKey.C_MINOR,
     )
 
     /**
      * Every bead's label whole in its bead (it shrinks to fit, to a floor in dp, and only a label that cannot fit at the floor widens its
-     * bead into a pill), the row level, and the end beads clear of Pick's rounded ends, in [locale] on a 411 and a 360 dp phone at the
-     * normal text and at twice it.
+     * bead into a pill: none does on the tray), at 20 dp (the widest seven keys) and at 16 (everything chosen), in [locale] on a 411 and a
+     * 360 dp phone at the normal text and at twice it; and every bead and emoji clear of the tray's rounded corners, the tallest tray too
+     * (everything chosen in Croatian on a 360 dp phone: six rows).
      */
-    private fun assertTheWidestBeadsFit(locale: Locale, name: String, labels: List<String>) {
+    private fun assertTheTraysBeadsFit(locale: Locale, labels: List<String>) {
         showScales(scalesUiState(choice = widestBeads), locale)
-        for (width in listOf(411.dp, 360.dp)) for (scale in listOf(1f, 2f)) {
+        for (choice in listOf(widestBeads, everyThing)) for (width in listOf(411.dp, 360.dp)) for (scale in listOf(1f, 2f)) {
             compose.runOnIdle {
                 window.value = DpSize(width, 800.dp)
                 scalesFontScale.floatValue = scale
+                scalesUi.value = scalesUiState(choice = choice)
             }
             compose.waitForIdle()
-            assertEquals(labels, beadLetters())
-            val row = tagged("pick_dots")
-            labels.forEach { label ->
-                val node = compose.onNode(hasAnyAncestor(hasTestTag("pick_dots")) and hasText(label), useUnmergedTree = true)
-                assertWhole("\"$label\" on its bead at $scale x, $width", node)
-                val box = node.getBoundsInRoot()
-                assertTrue("\"$label\" stands inside the row: $box in $row", box.top >= row.top - 0.5.dp && box.bottom <= row.bottom + 0.5.dp)
+            val case = "${choice.items.size} things at $scale x, $width"
+            if (choice == widestBeads) assertEquals(case, listOf("🪜") + labels, compose.scalePickDrawn().rows.flatten())
+            val beads = compose.onAllNodesWithTag("scale_pick_bead", useUnmergedTree = true)
+            val boxes = beads.fetchSemanticsNodes().indices.map { beads[it].getBoundsInRoot() }
+            boxes.forEach { assertEquals("$case: a bead is round, not widened into a pill: $it", it.height.value, it.width.value, 0.5f) }
+            val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("scale_pick_bead")) and hasText("", substring = true), useUnmergedTree = true)
+            assertEquals("$case: a label a bead", boxes.size, texts.fetchSemanticsNodes().size)
+            texts.fetchSemanticsNodes().indices.forEach { index ->
+                val label = texts[index]
+                assertWhole("$case: a label on its bead", label)
+                val box = label.getBoundsInRoot()
+                assertTrue(
+                    "$case: the label $box stands inside its bead",
+                    boxes.any { box.left >= it.left - 0.5.dp && box.right <= it.right + 0.5.dp && box.top >= it.top - 0.5.dp && box.bottom <= it.bottom + 0.5.dp },
+                )
             }
-            assertThePickBeadsClearTheEnds(name, scale)
+            assertCellsClearOfTheEnds(case, compose.trayFace(), compose.trayCells())
         }
     }
 
     @Test
-    fun scales_the_widest_bead_labels_fit_their_beads_in_croatian() =
-        assertTheWidestBeadsFit(Locale.forLanguageTag("hr"), "Odaberi ljestvice", listOf("B", "Es", "As", "fis", "d", "…"))
+    fun scales_the_trays_beads_fit_and_clear_its_corners_in_croatian() =
+        assertTheTraysBeadsFit(Locale.forLanguageTag("hr"), listOf("B", "Es", "As", "fis", "d", "g", "c"))
 
     @Test
-    fun scales_the_widest_bead_labels_fit_their_beads_in_english() =
-        assertTheWidestBeadsFit(Locale.ENGLISH, "Choose scales", listOf("B♭", "E♭", "A♭", "f♯", "d", "…"))
+    fun scales_the_trays_beads_fit_and_clear_its_corners_in_english() =
+        assertTheTraysBeadsFit(Locale.ENGLISH, listOf("B♭", "E♭", "A♭", "f♯", "d", "g", "c"))
 
-    /** The letters are a picture: a screen reader hears the button's name, "Choose scales", and no letter or bead. */
+    /**
+     * A solid bead for a learned key and its pale tint for one that is not yet, by pixels (a device's: the JVM draws no such picture). The
+     * round's own thing, G major here, is ringed, and the ring is drawn over its neighbours (`zIndex`), so its bead stands last among the
+     * tray's beads in the semantics tree: the beads are taken left to right, as the tray lays them out.
+     */
     @Test
-    fun scales_the_pick_beads_letters_are_hidden_from_a_screen_reader() {
-        showScales(scalesUiState(choice = everyKey))
-        val letters = compose.onAllNodes(hasAnyAncestor(hasTestTag("pick_dots")) and hasText("", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
-        assertEquals("five letters and the plain bead", 6, letters.size)
-        letters.forEach { node ->
-            assertTrue("${node.config.getOrNull(SemanticsProperties.Text)} is hidden", SemanticsProperties.HideFromAccessibility in node.config)
-        }
-        compose.onNodeWithContentDescription("Choose scales").assertIsDisplayed()
-    }
-
-    /** A solid bead for a learned key and its pale tint for one that is not yet, by pixels (a device's: the JVM draws no such picture). */
-    @Test
-    fun scales_the_pick_beads_are_solid_only_for_learned_keys() {
+    fun scales_the_trays_beads_are_solid_only_for_learned_keys() {
         needsDevice()
         showScales(
             scalesUiState(
@@ -5275,40 +5777,17 @@ class NotesScreenTest {
                 progress = ScaleProgress(mapOf(KeyScale(ScaleKey.G_MAJOR) to 5, KeyScale(ScaleKey.D_MAJOR) to 2)),
             ),
         )
-        val dots = compose.onNodeWithTag("pick_dots", useUnmergedTree = true).captureToImage().toPixelMap()
-        val dot = dots.height
-        val pitch = dots.width - dot // two beads, one gap
-        fun commonest(cx: Float): Color {
-            val cy = dot / 2f
-            val r = dot / 2f - 2 * compose.density.density
-            val counts = mutableMapOf<Int, Int>()
-            for (x in (cx - r).toInt()..(cx + r).toInt()) for (y in (cy - r).toInt()..(cy + r).toInt()) {
-                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) dots[x, y].toArgb().let { counts[it] = (counts[it] ?: 0) + 1 }
-            }
-            return Color(counts.maxBy { it.value }.key)
-        }
-        assertEquals("G major is learned: its bead is G's colour", noteColor(Pitch(Letter.G, 0, 4)).toArgb(), commonest(dot / 2f).toArgb())
-        assertEquals("D major is not: its bead is D's tint", LightFluteColors.noteTints[Letter.D.ordinal].toArgb(), commonest(pitch + dot / 2f).toArgb())
+        compose.assertGMajorIsSolidAndDMajorItsTint("the tray", compose.density.density)
     }
 
-    @Test
-    fun scales_the_end_beads_clear_the_outline_at_twice_the_text() {
-        showScales(scalesUiState(choice = everyKey), size = DpSize(411.dp, 800.dp), fontScale = 2f)
-        assertThePickBeadsClearTheEnds("Choose scales", 2f)
-        compose.runOnIdle { scalesUi.value = scalesUiState(choice = choiceOf(ScaleKey.C_MAJOR, ScaleKey.G_MAJOR, ScaleKey.D_MAJOR, ScaleKey.A_MAJOR, ScaleKey.E_MAJOR)) }
-        assertThePickBeadsClearTheEnds("Choose scales", 2f)
-    }
-
-    @Test
-    fun scales_the_end_beads_clear_the_outline_at_normal_text() {
-        showScales(scalesUiState(choice = everyKey))
-        assertThePickBeadsClearTheEnds("Choose scales", 1f)
-    }
-
-    /** The plain bead's dots rest on the baseline of a line centred in the bead, so they sit low: its label is lifted, a letter's is not. */
+    /**
+     * The plain bead's dots rest on the baseline of a line centred in the bead, so they sit low: its label is lifted, a letter's is not. The
+     * tray never shows one (2026-12-08): Pick's Scales tile does, its beads ending in the plain one when more are chosen than it holds.
+     */
     @Test
     fun scales_the_plain_beads_dots_are_lifted_to_the_beads_middle() {
         showScales(scalesUiState(choice = everyKey))
+        openScalesPicker()
         val row = compose.onNodeWithTag("pick_dots", useUnmergedTree = true).getBoundsInRoot()
         val middle = (row.top + row.bottom) / 2
         fun centreOf(text: String): Dp = compose.onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot().let { (it.top + it.bottom) / 2 }
@@ -5353,44 +5832,6 @@ class NotesScreenTest {
 
     @Test
     fun scales_the_row_labels_are_one_size_at_any_text_size_in_english() = assertTheRowLabelsAreOneSize(Locale.ENGLISH, "Choose scales", englishRowWords, grows = true)
-
-    /** The word "Pick" on the scales button holds at twice the text in Croatian, as the notes' does: whole, one line, clear of the backpack and the outline. */
-    @Test
-    fun scales_the_pick_button_holds_at_twice_the_text_in_croatian() {
-        showScales(scalesUiState(choice = everyKey), Locale.forLanguageTag("hr"), size = DpSize(360.dp, 800.dp), fontScale = 2f)
-        val layout = layoutOf("Odaberi")
-        assertEquals("it broke", 1, layout.lineCount)
-        assertTrue("wider than its box", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
-        val pick = compose.onNodeWithContentDescription("Odaberi ljestvice").getBoundsInRoot()
-        val box = compose.onNodeWithText("Odaberi", useUnmergedTree = true).getBoundsInRoot()
-        assertTrue("the word ends ${pick.right - box.right} inside Pick", (pick.right - box.right).value >= 6f - 1f / compose.density.density)
-    }
-
-    /**
-     * Pick's word keeps clear of the button's rounded end on a 360 dp phone in Croatian, at the text's size and at twice it (2026-12-04:
-     * the end of "Odaberi" touched the outline there, at both sizes): the word's end, at the height its letters' tops reach (the line's
-     * baseline less seven tenths of its ascent, about a capital's height), stands at least 1 dp in from the curve and its outline. The box's
-     * middle height would not see it: the curve is nearer at the top of the letters than at the middle of the line.
-     */
-    private fun assertThePickWordClearsTheRoundEnd(fontScale: Float) {
-        showScales(scalesUiState(), Locale.forLanguageTag("hr"), size = DpSize(360.dp, 640.dp), fontScale = fontScale)
-        val layout = layoutOf("Odaberi")
-        val pick = compose.onNodeWithContentDescription("Odaberi ljestvice").getBoundsInRoot()
-        val box = compose.onNodeWithText("Odaberi", useUnmergedTree = true).getBoundsInRoot()
-        val baseline = layout.getLineBaseline(0)
-        val capTop = baseline - 0.7f * (baseline - layout.getLineTop(0))
-        val y = box.top + with(compose.density) { capTop.toDp() }
-        val room = pick.right - box.right - pick.roundEndInset(y)
-        assertTrue("at $fontScale x the word's end $box stands $room in from the rounded end of $pick at $y", room >= 1.dp)
-        assertEquals("one line", 1, layout.lineCount)
-        assertTrue("whole", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
-    }
-
-    @Test
-    fun scales_the_pick_word_clears_the_round_end_at_360_in_croatian() = assertThePickWordClearsTheRoundEnd(1f)
-
-    @Test
-    fun scales_the_pick_word_clears_the_round_end_at_360_in_croatian_at_twice_the_text() = assertThePickWordClearsTheRoundEnd(2f)
 
     @Test
     fun scales_pick_words_whole_at_twice_the_text_on_a_411_dp_phone_in_croatian() {

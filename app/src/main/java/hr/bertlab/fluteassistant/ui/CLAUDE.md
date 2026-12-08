@@ -91,7 +91,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   child's teacher draws them on her sheet, a book's strip on a tube line from 2026-11-24, the whole flute from 2026-11-17) is
   shared by the tuner, the flute's listening room, the Fingers tab, the notes tab's Hold (since 2026-11-28, with the
   tuner's `quietKeys`, now beside it) and the notes tab's scales game (since 2026-12-03: its hero row shows the fingering of a
-  note shown after a second miss, `FingeringDiagram(pitch)`, named as the note is written), and `AdviceLine` is the flute's (it also takes
+  note shown after a second miss, `FingeringDiagram(pitch)`, named as the note is written, and since 2026-12-08 it fills the name's row), and `AdviceLine` is the flute's (it also takes
   its "Get ready: B4"; the tuner's one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
   `drawKeyRing`, `SharpFlatPicture`, and the key itself, `ChunkyKey`, with `TapKey`, `SharpFlatKey` and
   `KeyName`) and the staff's signs (`StaffSigns.kt`) are in `ui/common` since 2026-11-17, as the flute's keys and the
@@ -137,7 +137,8 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   (since the calmer Tune view of 2026-11-18 it has no buttons of its own: the window is Hear and the line opens the
   guide); the notes tab: the grid of games, or, in a game (since 2026-12-03, in place of Find/Hear/Hold pills), its ⬅️ with
   the feedback line beside it, the hero row (flames, the note, Pick; Hold's: the fingering and
-  Pick; the scales game's: the scale's name and how far, or after a second miss the fingering, and Pick), the card with the staff,
+  Pick; the scales game's: the scale's name and how far, or after a second miss the fingering, the row's whole width, and under it, since
+  2026-12-08, a row of its own for Pick, a tray of every chosen thing: `notes/CLAUDE.md`), the card with the staff,
   Hold's balloon or the scales staff. The grid holds the notes tab's four games since 2026-12-03: Find, Hear, Hold and Scales. The one
   exception is the user's own: the flute's listening room keeps its line under the fingering (`flute/CLAUDE.md`). A
   new tab or view follows the order; sideways layouts keep their own.

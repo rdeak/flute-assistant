@@ -26,8 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -245,8 +247,8 @@ private fun SidewaysPickButton(
 
 /**
  * The Pick button in the column, whatever the game puts under its word: the backpack and "Pick" over [beads] beads, which the
- * game draws in [content] at the size the button gives them (the notes' [SidewaysPickButton] and the scales game's
- * `SidewaysScalePick`; a screen reader hears [name], which tells the games' buttons apart). The backpack is sized in dp
+ * game draws in [content] at the size the button gives them (the notes' [SidewaysPickButton]; a screen reader hears [name]; the scales
+ * game's button grows with what is chosen and has its own, [SidewaysScaleCorner], since 2026-12-08). The backpack is sized in dp
  * so large text leaves the word its room. The beads are 12 dp (11 until 2026-12-01), or fewer dp where seven of them would
  * come within [SidewaysGeometry.pickDotSize]'s 9 dp of the outline (all fifteen notes on the 100 dp
  * column), sized from the button's own width, which is the column's. The word keeps 6 dp from the
@@ -264,33 +266,45 @@ internal fun SidewaysPickShell(
     // The word's floor is in dp, as a floor in sp doubles with the text and the 100 dp column then has no room for "Odaberi" at the largest size.
     ChunkyButton(
         onClick = onChoose,
-        shape = RoundedCornerShape(30.dp),
-        depth = 5.dp,
+        shape = RoundedCornerShape(SidewaysGeometry.PICK_ROUND.dp),
+        depth = SidewaysGeometry.PICK_DEPTH.dp,
         modifier = modifier
             .fillMaxWidth()
-            .height(84.dp)
+            .height(SidewaysGeometry.PICK_FACE.dp)
             .semantics { contentDescription = description },
     ) {
         BoxWithConstraints {
             val dot = SidewaysGeometry.pickDotSize(maxWidth.value, beads).dp
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(horizontal = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(SidewaysGeometry.PICK_WORD_GAP.dp),
+                modifier = Modifier.padding(horizontal = SidewaysGeometry.PICK_WORD_SIDE.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Emoji(BACKPACK_EMOJI, size = 24.dp)
-                    Text(
-                        text = stringResource(R.string.pick_notes),
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 22.sp, lineHeight = 1.25.em),
-                        maxLines = 1,
-                        autoSize = shrinkTo(ColumnWordFloor, 22.sp),
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                }
+                SidewaysPickWord()
                 content(dot)
             }
         }
+    }
+}
+
+/**
+ * The backpack and the word of the Pick button in the column, in a row: the backpack a picture of 24 dp, the word 22 sp that shrinks to
+ * the room, to [ColumnWordFloor] at the least, 4 dp from it. The notes games' button ([SidewaysPickShell]) and the scales game's
+ * ([SidewaysScaleCorner]) have this row. [modifier] is the row's: the scales game's holds it to its own height
+ * ([ScalePickTrayGeometry.CORNER_WORD], the backpack's text box), so larger text takes none of its rows' room. With [hidden] the word is hidden
+ * from a screen reader, which hears the button's name. The backpack is tagged "pick_word_backpack", for the tests that read both buttons' rows.
+ */
+@Composable
+internal fun SidewaysPickWord(modifier: Modifier = Modifier, hidden: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
+        Emoji(BACKPACK_EMOJI, size = 24.dp, modifier = Modifier.testTag("pick_word_backpack"))
+        Text(
+            text = stringResource(R.string.pick_notes),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 22.sp, lineHeight = 1.25.em),
+            maxLines = 1,
+            autoSize = shrinkTo(ColumnWordFloor, 22.sp),
+            modifier = Modifier.weight(1f, fill = false).then(if (hidden) Modifier.semantics { hideFromAccessibility() } else Modifier),
+        )
     }
 }
 

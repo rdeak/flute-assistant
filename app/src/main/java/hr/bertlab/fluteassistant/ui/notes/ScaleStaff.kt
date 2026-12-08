@@ -55,7 +55,6 @@ import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.reduceMotion
 import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
-import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.COLUMN_STEP
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.MARGIN
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.PILL_HEIGHT
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.PILL_WIDTH
@@ -102,7 +101,8 @@ private var SemanticsPropertyReceiver.scaleStaffMotion by ScaleStaffMotionKey
  * pill and no ❓. The newest notes stand at the right; once the columns are full ([ScaleStaffGeometry.columns]) each new
  * note slides the row a column to the left and the oldest goes off under the clef's side. Ledger lines run from c1 to
  * c4, and a sign is the round's as if it were one bar (so a natural follows a sharp that has gone off the staff).
- * Everything stands at a size in dp; the staff keeps its own 10 dp margins, so the card holding it is padded 0.
+ * Everything stands at a size in dp (the lines 16 dp apart at most, since 2026-12-08); the staff keeps its own 10 dp margins, so the card
+ * holding it is padded 0.
  *
  * Motion: a miss shakes the slot (6 dp each way, 300 ms, each time the round's misses grow) and a new note slides the row
  * (250 ms). With the phone's "remove animations" ([reduceMotion]) neither moves: the row jumps and the slot stands still.
@@ -175,8 +175,8 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
             val count = motion.count()
             val slotX = px(slotDp + motion.shake())
 
-            // A head with its ledger lines and its sign, and the name pill under its column.
-            fun note(sprite: DrawnHead, name: AnnotatedString, centreX: Float) {
+            // A head with its ledger lines and its sign, and the name pill under its column, which is clipped at [namesFrom] on the left.
+            fun note(sprite: DrawnHead, name: AnnotatedString, centreX: Float, namesFrom: Float) {
                 val y = yOf(sprite.pitch.place)
                 drawLedgerLines(colors.text, sprite.pitch.place, centreX, ledgerHalf, width = line, yOf = ::yOf)
                 sprite.sign?.let { sign ->
@@ -189,35 +189,37 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
                     edge = colors.outline, edgeWidth = px(ScaleStaffGeometry.headEdge(gap)),
                 )
                 // Her own note: the letter's colour filled. The note the slot gives: a dashed outline in the colour, the card's fill.
-                val pill = Offset(centreX - px(PILL_WIDTH) / 2, px(frame.pillsTop))
-                val pillSize = Size(px(PILL_WIDTH), px(PILL_HEIGHT))
-                val corner = CornerRadius(pillSize.height / 2)
-                if (sprite.shown) {
-                    val half = px(ScaleStaffGeometry.PILL_OUTLINE) / 2
-                    drawRoundRect(colors.card, pill, pillSize, corner)
-                    drawRoundRect(
-                        noteColor(sprite.pitch), pill + Offset(half, half), Size(pillSize.width - 2 * half, pillSize.height - 2 * half),
-                        CornerRadius(pillSize.height / 2 - half),
-                        style = Stroke(
-                            px(ScaleStaffGeometry.PILL_OUTLINE),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(px(ScaleStaffGeometry.PILL_DASH_ON), px(ScaleStaffGeometry.PILL_DASH_OFF))),
-                        ),
+                clipRect(left = namesFrom) {
+                    val pill = Offset(centreX - px(PILL_WIDTH) / 2, px(frame.pillsTop))
+                    val pillSize = Size(px(PILL_WIDTH), px(PILL_HEIGHT))
+                    val corner = CornerRadius(pillSize.height / 2)
+                    if (sprite.shown) {
+                        val half = px(ScaleStaffGeometry.PILL_OUTLINE) / 2
+                        drawRoundRect(colors.card, pill, pillSize, corner)
+                        drawRoundRect(
+                            noteColor(sprite.pitch), pill + Offset(half, half), Size(pillSize.width - 2 * half, pillSize.height - 2 * half),
+                            CornerRadius(pillSize.height / 2 - half),
+                            style = Stroke(
+                                px(ScaleStaffGeometry.PILL_OUTLINE),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(px(ScaleStaffGeometry.PILL_DASH_ON), px(ScaleStaffGeometry.PILL_DASH_OFF))),
+                            ),
+                        )
+                    } else {
+                        drawRoundRect(noteColor(sprite.pitch), pill, pillSize, corner)
+                    }
+                    val text = measurer.measure(
+                        name,
+                        TextStyle(fontSize = px(ScaleStaffGeometry.PILL_FONT).toSp(), fontWeight = FontWeight.ExtraBold, color = if (sprite.shown) colors.text else InkOnFill),
+                        maxLines = 1,
+                        softWrap = false,
                     )
-                } else {
-                    drawRoundRect(noteColor(sprite.pitch), pill, pillSize, corner)
+                    drawText(text, topLeft = Offset(centreX - text.size.width / 2f, pill.y + (pillSize.height - text.size.height) / 2f))
                 }
-                val text = measurer.measure(
-                    name,
-                    TextStyle(fontSize = px(ScaleStaffGeometry.PILL_FONT).toSp(), fontWeight = FontWeight.ExtraBold, color = if (sprite.shown) colors.text else InkOnFill),
-                    maxLines = 1,
-                    softWrap = false,
-                )
-                drawText(text, topLeft = Offset(centreX - text.size.width / 2f, pill.y + (pillSize.height - text.size.height) / 2f))
             }
 
             // The slot, Hear's: a pale yellow capsule with a dashed ink outline, the ❓ in it or the note it gives.
             if (!round.roundOver) {
-                val half = px(ScaleStaffGeometry.SLOT_HALF_WIDTH)
+                val half = px(ScaleStaffGeometry.slotHalfWidth(gap))
                 val topLeft = Offset(slotX - half, px(frame.slotTop))
                 val slot = Size(half * 2, px(frame.slotBottom - frame.slotTop))
                 drawSlot(
@@ -232,15 +234,20 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
                     drawTextCentred(question, Offset(slotX, topLeft.y + slot.height / 2))
                 }
             }
-            // The notes she has played: clipped at the key signature's side, so the oldest slides off and never over the clef.
-            clipRect(left = px(firstDp - COLUMN_STEP / 2)) {
+            // The notes she has played: clipped at the key signature's side, so the oldest slides off and never over the clef; the heads,
+            // signs and ledger lines just right of where the ledger line of the column gone off ends (a first column's sign stands whole). The names are
+            // clipped at their column's edge, narrower than that: a sign hangs over the column before, but the pill of a column gone off
+            // the left is not seen.
+            val namesFrom = px(ScaleStaffGeometry.pillsClipLeft(firstDp))
+            clipRect(left = px(ScaleStaffGeometry.clipLeft(firstDp, gap))) {
                 sprites.forEachIndexed { index, sprite ->
                     if (!sprite.shown) {
-                        note(sprite, names[index], px(ScaleStaffGeometry.headX(olderFrom + index, count, columns, firstDp)))
+                        note(sprite, names[index], px(ScaleStaffGeometry.headX(olderFrom + index, count, columns, firstDp)), namesFrom)
                     }
                 }
             }
-            sprites.lastOrNull()?.takeIf { it.shown }?.let { note(it, names.last(), slotX) }
+            // The note the slot gives stands whole, shaken or not: its name is not clipped.
+            sprites.lastOrNull()?.takeIf { it.shown }?.let { note(it, names.last(), slotX, namesFrom = 0f) }
         }
     }
 }

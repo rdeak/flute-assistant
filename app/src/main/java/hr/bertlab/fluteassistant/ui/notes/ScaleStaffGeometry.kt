@@ -20,14 +20,16 @@ import kotlin.math.sign
  * true size): plain numbers, so the JVM tests pin them, and what the staff draws ([drawn]) as a function the screen
  * only reads.
  *
- * The staff is drawn small and at real proportions, as the approved mockup drew it (the gate ruling of 2026-12-03: the
- * first build put Hear's shares, 0.45 of the line gap, on a gap of 20, and the heads floated small): a line gap of at most
+ * The staff is drawn at real proportions, as the approved mockup drew it (the gate ruling of 2026-12-03: the first build
+ * put Hear's shares, 0.45 of the line gap, on a gap of 20, and the heads floated small): a line gap of at most
  * [MAX_LINE_GAP] is the staff space, and the clef, the signs and the heads are the music font's own at it (an em is four
- * spaces), so a head is one space tall and fills its space, as the drawing's did (heads 12.4 by 9.2 at a gap of 9). The
- * places are fixed for the round ([places]), so nothing jumps while she plays. A note stands in a
- * column [COLUMN_STEP] wide, its name in a pill of [PILL_WIDTH] under it; the next place is the slot at the right of the
- * played notes. How many columns there are depends on the card's width and the key signature alone ([columns]), worked
- * out for the largest line gap so a smaller gap on a short card only leaves room to spare.
+ * spaces), so a head is one space tall and fills its space, as the drawing's did (heads 12.4 by 9.2 at a gap of 9). Since
+ * 2026-12-08 that gap is 16 dp, 1.6 times the 10 it was (the user: "game itself has very small notes lines, I think it
+ * should be bigger"; spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The staff"). The places are fixed
+ * for the round ([places]), so nothing jumps while she plays. A note stands in a column [COLUMN_STEP] wide, its name in a
+ * pill of [PILL_WIDTH] under it; the next place is the slot at the right of the played notes, as wide as a head and its
+ * sign need ([slotHalfWidth]). How many columns there are depends on the card's width and the key signature alone
+ * ([columns]), worked out for the largest line gap so a smaller gap on a short card only leaves room to spare.
  */
 internal object ScaleStaffGeometry {
     /** A column's width: the played notes stand this far apart. */
@@ -41,13 +43,14 @@ internal object ScaleStaffGeometry {
     const val NAMES_GAP = 16f
 
     /**
-     * The largest gap between two lines, and so the staff space the heads, clef and signs are drawn at: the most under
-     * which four signs of a key (E major, A-flat major and f minor, the game's most) and four columns of notes stand on a
-     * 360 dp phone's card (314 dp inside), beside five columns on a 411 dp phone's (365). The strict limit is 10.29 dp; 10 (a
-     * head 10 dp tall and 11.8 wide, the drawing's 9.2 by 12.4) keeps 2 dp of the 314 for what a layout rounds away.
-     * `ScaleStaffGeometryTest` pins both ends: the columns at this gap, and three columns half a dp above it.
+     * The largest gap between two lines, and so the staff space the heads, clef and signs are drawn at: 16 dp since 2026-12-08
+     * (10 from 2026-12-03, chosen to keep five notes in sight on a 411 dp phone; the user found the staff too small). 16 is the
+     * most at which a head with a sharp before it still clears the head before it at [COLUMN_STEP]: 8.4 dp of air, where the
+     * sharp's left edge stands 26.2 dp from its head's middle. The staff is as wide as its card, 371 dp on a 411 dp phone and
+     * 320 on a 360 dp one, and beside the slot it keeps there at least three played notes on the first and two on the second,
+     * in every key ([columns]). `ScaleStaffGeometryTest` pins the cap, the clearance and the counts.
      */
-    const val MAX_LINE_GAP = 10f
+    const val MAX_LINE_GAP = 16f
 
     /** The staff keeps this margin from the card's edge on every side, as the mockup's lines do. */
     const val MARGIN = 10f
@@ -59,18 +62,20 @@ internal object ScaleStaffGeometry {
     private const val LEDGER_HALF = 1f
 
     /**
-     * The slot, Hear's dashed capsule: half its width, as wide as a name pill so the note it gives and the pill under it
-     * stand in one column and a head's sign stands clear of the outline (at 17 the sharp touched it, in the first render),
-     * and the outline's thickness. Its dashes are 6 dp on and 4 off, as Hear's.
+     * The slot, Hear's dashed capsule: [SLOT_HALF_LEAST], the least its half width is (half a name pill, so the note it gives and
+     * the pill under it stand in one column: its width until 2026-12-08, and still its width at a small gap); [SLOT_AIR], the air
+     * between a sharp's left edge and the outline's middle (at 17 the sharp touched it, in the first render of 2026-12-03); and
+     * the outline's thickness. Its dashes are 6 dp on and 4 off, as Hear's. Its half width at a given gap is [slotHalfWidth].
      */
-    const val SLOT_HALF_WIDTH = PILL_WIDTH / 2
+    const val SLOT_HALF_LEAST = 19f
+    const val SLOT_AIR = 2f
     const val SLOT_STROKE = 3f
 
     /**
      * The head Hear's ink edge ([NoteStaffSymbols.HEAD_EDGE], 2.5 dp) is drawn on, as its height in dp: Hear's head formula
      * ([NoteStaffSymbols.HEAD_SHARE] of its line gap) at the line gap of the user's Galaxy A55, about 47 dp, which is 21. One
-     * phone's measure, used only to scale the edge: the scales staff's edge is the same share of its own head, so a head 10 dp
-     * tall has an edge of 1.2 dp (the gate ruling of 2026-12-03; 1.3 dp fixed before).
+     * phone's measure, used only to scale the edge: the scales staff's edge is the same share of its own head, so a head 16 dp
+     * tall has an edge of 1.9 dp (1.2 dp on the 10 dp head of 2026-12-03 to 2026-12-08, and 1.3 dp fixed before that).
      */
     private const val HEAR_HEAD = NoteStaffSymbols.HEAD_SHARE * 47f
 
@@ -105,17 +110,39 @@ internal object ScaleStaffGeometry {
     const val SHAKE_DP = 6f
 
     /**
-     * The dots under the card (the mockup's), at their most: a dot, the air between two, the rise a step gives, and the row's height.
-     * A round whose row fits its room is drawn at these ([dotsLook]).
+     * The dots under the card at their most: a dot, the air between two, the rise a step gives, the row's height and a dot's ink edge. A round
+     * whose row fits its room is drawn at these ([dotsLook]). Since 2026-12-08 the dots are 12 dp, 4 apart, rising 2.4 dp a step in a row
+     * 40 dp tall (7, 3, 1.4 and 32 from 2026-12-03; the user, looking at the drawing: the dots are small; spec
+     * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The dots"). The edge, [DOT_OUTLINE], is the share of a 12 dp dot that 1.4
+     * dp was of 7, and the rise 2.4 the share of a step that 1.4 was: the picture is the old one drawn larger.
      */
-    const val DOT_SIZE = 7f
-    const val DOT_GAP = 3f
-    const val DOT_RISE = 1.4f
-    const val DOTS_HEIGHT = 32f
-    const val DOT_OUTLINE = 1.4f
+    const val DOT_SIZE = 12f
+    const val DOT_GAP = 4f
+    const val DOT_RISE = 2.4f
+    const val DOTS_HEIGHT = 40f
+    const val DOT_OUTLINE = 2.4f
 
-    /** The least air between two dots: a longer row stands this close before its dots shrink ([dotsLook]). */
+    /**
+     * The least air between two dots, as it was from 2026-12-04: a longer row stands this close before its dots shrink at last
+     * ([dotsLook]).
+     */
     const val DOT_GAP_LEAST = 0.6f
+
+    /**
+     * A longer row's dots first stand this close, still at [DOT_SIZE] (2026-12-08), and then shrink at this gap, down to [DOT_SIZE_SMALL]
+     * ([dotsLook]).
+     */
+    const val DOT_GAP_CLOSER = 2f
+
+    /** The dot of 2026-12-04, 7 dp: where the smaller dots stop, and the rule of that day (closer to [DOT_GAP_LEAST], then smaller) goes on. */
+    const val DOT_SIZE_SMALL = 7f
+
+    /**
+     * The dashes of a ring to come, as shares of the dot's size: 3 dp on and 2 off for the 7 dp dot they were drawn for, the same share of
+     * a dot at any size, so a 12 dp ring has the same count of dashes a 7 dp ring had.
+     */
+    const val DOT_DASH_ON = 3f / 7f
+    const val DOT_DASH_OFF = 2f / 7f
 
     /** The air under the lowest dot, in the row's height: the lowest dot's middle stands its radius and this over the row's foot. */
     private const val DOT_FOOT_AIR = 2f
@@ -184,23 +211,49 @@ internal object ScaleStaffGeometry {
 
     /**
      * How many played notes stand beside the slot on a card [widthDp] wide under [key]: as many columns as fit between the
-     * key signature and the margin with a pill's room kept for the slot's, at least one. 5 on the user's phone (the card
-     * is 366 dp inside) under two sharps, and 4 on a 360 dp phone's (314) under four signs.
+     * key signature and the margin with the slot's room kept for the next place, at least one. The staff is as wide as its card
+     * (the card's outline does not inset it): 371 dp on a 411 dp phone and 320 on a 360 dp one. At the 16 dp gap of 2026-12-08
+     * that is five, five, four, four and three for none to four signs on the first, and four, three, three, three and two on
+     * the second (five and four under two signs at 10 dp, until then).
      */
     fun columns(widthDp: Float, key: KeySignature): Int = columnsAt(widthDp, key, MAX_LINE_GAP)
 
-    /** [columns] for a staff space of [gap] (the test pins that [MAX_LINE_GAP] is the largest that shows four on 314 dp). */
+    /** [columns] for a staff space of [gap]: the key signature and the slot take their room at that gap. */
     fun columnsAt(widthDp: Float, key: KeySignature, gap: Float): Int =
-        ((widthDp - MARGIN - notesLeft(key, gap) - PILL_WIDTH) / COLUMN_STEP).toInt().coerceAtLeast(1)
+        ((widthDp - MARGIN - notesLeft(key, gap) - 2 * slotHalfWidth(gap)) / COLUMN_STEP).toInt().coerceAtLeast(1)
 
     /**
      * The middle of the first column: what the columns leave of the width (under a column's step) is shared between the
      * key signature's side and the margin's, so the row stands in the middle of its room.
      */
     fun firstColumnX(widthDp: Float, key: KeySignature): Float {
-        val spare = (widthDp - MARGIN - notesLeft(key) - PILL_WIDTH - columns(widthDp, key) * COLUMN_STEP).coerceAtLeast(0f)
-        return notesLeft(key) + PILL_WIDTH / 2 + spare / 2
+        val half = slotHalfWidth(MAX_LINE_GAP)
+        val spare = (widthDp - MARGIN - notesLeft(key) - 2 * half - columns(widthDp, key) * COLUMN_STEP).coerceAtLeast(0f)
+        return notesLeft(key) + half + spare / 2
     }
+
+    /** The air between the end of a gone-off column's ledger line and the heads' clip ([clipLeft]), at least a pixel on any screen. */
+    const val CLIP_AIR = 1f
+
+    /**
+     * Where the played notes are clipped on the left, in dp, when the staff is drawn at the staff space [gap]: [CLIP_AIR] right of where the
+     * ledger line of the column that has gone off ends, a step left of the first column's middle and a staff space ([ledgerHalf]) to the
+     * right of its own. The clip is there so the oldest note slides off and never over the clef or the key signature, and so that none of
+     * that ledger line is seen: a clip any further right cuts a sign of the first column (until 2026-12-08 half a column step, 22 dp,
+     * cut the left stroke of a sharp, which stands 26.2 dp left of its head's middle at 16 dp), and a clip on the line's end or left of
+     * it shows a sliver of the line (0.2 dp of it at 16 dp when the clip was the slot's half width; on the end itself one pixel of it,
+     * looked at 2026-12-08: a clip's edge is rounded out to a whole pixel). At 16 dp it is 27 dp left of the middle, 0.8 dp left of a
+     * sharp's left edge; at a smaller gap the line is shorter and the clip further left, the sign nearer, and it stays right of the last
+     * key sign ([firstColumnX] leaves the room at the largest gap). `ScaleStaffGeometryTest` pins both sides at every gap.
+     */
+    fun clipLeft(firstColumnX: Float, gap: Float): Float = firstColumnX - (COLUMN_STEP - ledgerHalf(gap)) + CLIP_AIR
+
+    /**
+     * Where the names are clipped on the left: the first column's own edge, half a [COLUMN_STEP] left of its middle (the clip the
+     * whole row had until 2026-12-08). The sign of the first column hangs further left than that ([clipLeft]), over the end of the
+     * pill of the column before; that pill, 25 dp left of the first middle at its nearest, is gone off the staff and is not seen.
+     */
+    fun pillsClipLeft(firstColumnX: Float): Float = firstColumnX - COLUMN_STEP / 2
 
     /**
      * The row's place while a note slides in, as a count of notes that is a whole number when the row is at rest ([drawnCount]):
@@ -260,6 +313,15 @@ internal object ScaleStaffGeometry {
     fun signOffset(sign: Accidental, gap: Float): Float = -(headHalfWidth(gap) + SIGN_GAP + signHalfWidth(sign, gap))
 
     /**
+     * Half the slot's width at a staff space [gap] (2026-12-08): a head's half width, the air between a sign and its head, a
+     * sharp's width (the widest sign) and [SLOT_AIR], so the slot that holds a note with its sign (the tonic at the start, a note
+     * after its second miss) keeps the sign inside its outline; at least [SLOT_HALF_LEAST], the width it had. 28.2 dp at 16, and the
+     * least at 10 or under. The first column stands this far from the key signature ([firstColumnX]).
+     */
+    fun slotHalfWidth(gap: Float): Float =
+        maxOf(SLOT_HALF_LEAST, headHalfWidth(gap) + SIGN_GAP + MusicSymbols.widthOf(Accidental.SHARP) * gap + SLOT_AIR)
+
+    /**
      * What the dot of each note of the round looks like: a played note's is [DotLook.PLAYED], or [DotLook.FAINT] when it was
      * shown (the spec's "faint one for a shown note") or the phone did not hear it (a note taken as played because she played
      * the next, which counts a faint star as a shown note's does, though its mark is [ScaleMark.SECOND]); the one she is on
@@ -278,24 +340,38 @@ internal object ScaleStaffGeometry {
     data class DotsLook(val size: Float, val gap: Float, val rise: Float)
 
     /**
-     * What a row of [total] dots is drawn at in [room] dp (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "The new kinds in a
-     * round": a chromatic scale over two octaves is 49 notes, a row of 487 dp at today's size, wider than a phone). A row that fits
-     * [room] at [DOT_SIZE] and [DOT_GAP] is drawn at them, as the two-octave scale's 29 dots always were. A longer one first stands
-     * closer, its gap down to [DOT_GAP_LEAST], and then smaller, at that gap, until the row is as wide as [room]. The rise a step is
-     * [DOT_RISE], or what keeps the highest dot inside the row's [DOTS_HEIGHT]: every round goes up to its top note and back, so the
-     * hill is at most half the dots (a dominant seventh's last note, the tonic, stands a step over its first, and its hill is no higher).
-     * A room of nothing or less gives dots of no size, a round of none too.
+     * What a row of [total] dots is drawn at in [room] dp. The first of these that holds (2026-12-08, spec
+     * `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The dots"; the second and third are new, the fourth and fifth are the rule
+     * of 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "The new kinds in a round": a chromatic scale over two octaves is 49
+     * notes, wider than a phone at 7 dp):
+     *
+     * 1. the row fits [room] at [DOT_SIZE] and [DOT_GAP]: drawn at them;
+     * 2. dots of [DOT_SIZE] standing closer, their gap at least [DOT_GAP_CLOSER];
+     * 3. smaller dots [DOT_GAP_CLOSER] apart, the size at least [DOT_SIZE_SMALL];
+     * 4. dots of [DOT_SIZE_SMALL] standing closer, their gap at least [DOT_GAP_LEAST];
+     * 5. smaller dots [DOT_GAP_LEAST] apart, until the row is as wide as [room].
+     *
+     * So no row has dots smaller than it had until 2026-12-08. On a 411 dp phone's 371 dp, one octave (15 dots) is 12 dp, two octaves
+     * (29) 10.9 and a chromatic scale over two octaves (49) 7. The rise a step is [DOT_RISE] in proportion to the size ([DOT_SIZE] is its
+     * full), or what keeps the highest dot inside the row's [DOTS_HEIGHT]: every round goes up to its top note and back, so the hill is at
+     * most half the dots (a dominant seventh's last note, the tonic, stands a step over its first, and its hill is no higher). A room of
+     * nothing or less gives dots of no size, a round of none too.
      */
     fun dotsLook(total: Int, room: Float): DotsLook {
+        val count = total.coerceAtLeast(1)
         val between = (total - 1).coerceAtLeast(1)
-        val closer = (room - total * DOT_SIZE) / between
+        val gapOfLarge = (room - total * DOT_SIZE) / between
+        val gapOfSmall = (room - total * DOT_SIZE_SMALL) / between
+        val sizeAtCloser = (room + DOT_GAP_CLOSER) / count - DOT_GAP_CLOSER
         val (size, gap) = when {
             room > 0f && fullWidth(total) <= room -> DOT_SIZE to DOT_GAP
-            closer >= DOT_GAP_LEAST -> DOT_SIZE to closer
-            else -> ((room + DOT_GAP_LEAST) / total.coerceAtLeast(1) - DOT_GAP_LEAST).coerceAtLeast(0f) to DOT_GAP_LEAST
+            gapOfLarge >= DOT_GAP_CLOSER -> DOT_SIZE to gapOfLarge
+            sizeAtCloser >= DOT_SIZE_SMALL -> sizeAtCloser to DOT_GAP_CLOSER
+            gapOfSmall >= DOT_GAP_LEAST -> DOT_SIZE_SMALL to gapOfSmall
+            else -> ((room + DOT_GAP_LEAST) / count - DOT_GAP_LEAST).coerceAtLeast(0f) to DOT_GAP_LEAST
         }
         val hill = ((total - 1) / 2).coerceAtLeast(1)
-        return DotsLook(size, gap, min(DOT_RISE, (DOTS_HEIGHT - DOT_FOOT_AIR - size) / hill))
+        return DotsLook(size, gap, min(DOT_RISE * size / DOT_SIZE, (DOTS_HEIGHT - DOT_FOOT_AIR - size) / hill))
     }
 
     /**
@@ -314,10 +390,10 @@ internal object ScaleStaffGeometry {
     /** The dots' row is [total] dots of [look]'s size with its gap between: none for a round of none (not a gap less than nothing). */
     fun dotsWidth(total: Int, look: DotsLook): Float = (total * (look.size + look.gap) - look.gap).coerceAtLeast(0f)
 
-    /** The row of [total] dots at their most ([DOT_SIZE] and [DOT_GAP]): 287 dp for the 29 of two octaves, 487 for a chromatic scale's 49. */
+    /** The row of [total] dots at their most ([DOT_SIZE] and [DOT_GAP]): 460 dp for the 29 of two octaves, 780 for a chromatic scale's 49. */
     fun fullWidth(total: Int): Float = dotsWidth(total, DotsLook(DOT_SIZE, DOT_GAP, DOT_RISE))
 
-    /** The middle of a dot [steps] up the hill ([dotRises]) from the top of the row ([DOTS_HEIGHT], 32 dp): the lowest stands its radius and a little air over the foot. */
+    /** The middle of a dot [steps] up the hill ([dotRises]) from the top of the row ([DOTS_HEIGHT], 40 dp): the lowest stands its radius and a little air over the foot. */
     fun dotCentreY(steps: Int, look: DotsLook): Float = DOTS_HEIGHT - (look.size / 2 + DOT_FOOT_AIR) - steps * look.rise
 
     /**

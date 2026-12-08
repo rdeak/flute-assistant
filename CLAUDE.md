@@ -163,7 +163,11 @@ tab's CLAUDE.md; these rules hold on all of them:
   screen, and judges nothing but which note: no timing, no tick, no sound and no number, and a range is words). Since 2026-12-04
   (the user's "ok" on the drawing, in place of "keys, then three choices"; `ui/notes/CLAUDE.md`) it asks chromatic scales and sevenths
   too, Pick is four pictures and then a page of stickers, and how far is set on the scale's name, with no figure; the user turned down a
-  "More" chip ("looks very packed"), and a fifth tile on the grid was dropped in the design the user approved.
+  "More" chip ("looks very packed"), and a fifth tile on the grid was dropped in the design the user approved. Since 2026-12-08
+  (the user: "game itself has very small notes lines, I think it should be bigger, and it should show everyhting that has been
+  selected", then "A, let's make this bigger also"; `ui/notes/CLAUDE.md`) the staff and the dots are larger and Pick shows every
+  chosen thing: upright a tray under the name button that never ends in "…", on a phone's side the button in the column's corner, which
+  ends in "…" only on the summary of a short phone with a very long list.
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
   press on the logo; since stage 2 they hold the app's ways to the web, a button to the website's tunes page and, since

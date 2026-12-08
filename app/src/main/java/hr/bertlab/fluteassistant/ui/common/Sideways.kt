@@ -149,9 +149,21 @@ internal object SidewaysGeometry {
 
     /**
      * What the Pick button keeps free of dots on each side: its outline, the curve of its corner beside
-     * the dots, and some air. The row of dots is then at most the column's width less twice this.
+     * the dots, and some air. The row of dots is then at most the column's width less twice this. The scales game's corner button keeps the same
+     * for its rows (`ScalePickTrayGeometry.cornerRowsRoom`).
      */
-    private const val PICK_DOT_INSET = 9f
+    const val PICK_DOT_INSET = 9f
+
+    /**
+     * The Pick button's frame in the column, which the notes games' button (`SidewaysPickShell`) and the scales game's (`SidewaysScaleCorner`)
+     * both read, so the two cannot drift apart (one home since 2026-12-08): 84 dp tall at the least, its corners [PICK_ROUND] dp round
+     * whatever its height, its shadow [PICK_DEPTH] dp, the word [PICK_WORD_SIDE] dp from its sides and [PICK_WORD_GAP] dp over what is under it.
+     */
+    const val PICK_FACE = 84f
+    const val PICK_ROUND = 30f
+    const val PICK_DEPTH = 5f
+    const val PICK_WORD_SIDE = 6f
+    const val PICK_WORD_GAP = 4f
 
     /**
      * The size of a dot on the Pick button, for [letters] dots in a column [columnWidth] wide: the

@@ -58,14 +58,18 @@ import org.junit.runner.RunWith
  * the longest title in Croatian and in English. Then Pick (since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"):
  * its four pictures and each page, with a few things chosen as the approved drawing has them, at the tab's own 412 x 692, its minimum
  * 411 x 602 and 360 x 640; the four pictures and the scales' page in Croatian at 360 x 602; each at twice the text at 360 x 640 in both
- * languages; the four pictures by night; and the Pick button with one, five and seven keys, by day and by night. Then a phone on its side (2026-12-03, [SidewaysHost], the content beside the
+ * languages; the four pictures by night; and Pick with one, five and seven keys, by day and by night (the tray since 2026-12-08). Then a phone on its side (2026-12-03, [SidewaysHost], the content beside the
  * rail): the question and the summary at 915 x 411, 800 x 360 and 640 x 360 dp, the night, the second miss, a key of four signs and Croatian at twice the text at 640 x 360;
  * and Pick on its side (2026-12-04): the four pictures, the Scales page and the Sevenths page at the three phones and the cutout's 595 x 360, at 640 x 360 also in
  * Croatian at twice the text, the other two pages at 640 x 360 and the four pictures by night.
  * Then the name button (2026-12-04): the two longest names at 360 x 640 in both languages, at the text's size and at twice it, and
  * each kind at 412 x 692, a seventh by night too. Then the dots of the long rounds (2026-12-04): a chromatic scale over two octaves (49 notes) in
  * the middle at 360 x 640 and 412 x 692 and on its side at 640 x 360, and the dominant seventh in G over two octaves with its last note, the tonic a
- * step up from the foot, next at 412 x 692. The JVM's
+ * step up from the foot, next at 412 x 692. Then Pick as the tray (2026-12-08): seven, thirteen and all forty-two things, by day and by
+ * night at 412 x 692 and in English and Croatian at 360 x 640, thirteen in Croatian at twice the text, and the summary with all forty-two
+ * at the tab's least height. Then Pick in the column's corner on its side (2026-12-08): seven things and all forty-two, the question and the
+ * summary at 915 x 411 and 640 x 360 (the forty-two at 800 x 360 and 595 x 360 too, on the question by night too), and the summary's forty-two
+ * in Croatian at twice the text at 640 x 360. The JVM's
  * fonts and emoji are not a phone's: the emulator's pictures are. A capture is now and then blank (a few KB) when many run in one go:
  * run that picture again on its own.
  */
@@ -253,13 +257,13 @@ class ScalesGatePictures {
     @Test fun page_sevenths_twice_the_text_croatian_360x640() =
         pick("pick-sevenths-twice-the-text-croatian-360x640", narrow, ScaleKind.SEVENTH, Locale.forLanguageTag("hr"), fontScale = 2f)
 
-    /** The Pick word on a 360 dp phone in Croatian (its rounded end, 2026-12-04), at the text's size and at twice it. */
+    /** The Pick word on a 360 dp phone in Croatian (its rounded end, 2026-12-04; the tray's word since 2026-12-08), at the text's size and at twice it. */
     @Test fun pick_word_croatian_360x640() = picture("pick-word-croatian-360x640", narrow, state(d, played = 3, progress = someProgress), Locale.forLanguageTag("hr"))
 
     @Test fun pick_word_croatian_twice_the_text_360x640() =
         picture("pick-word-croatian-twice-the-text-360x640", narrow, state(d, played = 3, progress = someProgress), Locale.forLanguageTag("hr"), fontScale = 2f)
 
-    /** The Pick button with one key's scale (a fresh install), five and seven (five beads and the plain one), at the tab's own size. */
+    /** Pick with one key's scale (a fresh install), five and seven keys, at the tab's own size: since 2026-12-08 the tray, a bead for every key. */
     private fun keys(vararg keys: ScaleKey) = ScaleChoice.DEFAULT.copy(items = keys.mapTo(mutableSetOf(), ::KeyScale))
 
     @Test fun pick_one_key_412x692() = picture("pick-one-key-412x692", tab, state(d, played = 3, choice = ScaleChoice.DEFAULT, progress = someProgress))
@@ -280,7 +284,7 @@ class ScalesGatePictures {
         night = true,
     )
 
-    /** Seven keys whose labels are the widest, in Croatian (the final review of 2026-12-03): beads B, Es, As, fis, d and the plain one. */
+    /** Seven keys whose labels are the widest, in Croatian (the final review of 2026-12-03): beads B, Es, As, fis, d, g and c on the tray. */
     @Test fun pick_seven_keys_croatian_es_fis_412x692() = picture(
         "pick-seven-keys-croatian-es-fis-412x692", tab,
         state(
@@ -451,4 +455,73 @@ class ScalesGatePictures {
     @Test fun long_round_dominant_seventh_412x692() = picture("long-round-dominant-seventh-412x692", tab, dominantAtTheEnd)
 
     @Test fun sideways_long_round_chromatic_640x360() = sideways("sideways-long-round-chromatic-640x360", least, chromaticMiddle)
+
+    // Pick as the tray (2026-12-08, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The hero row upright" and "The tray"):
+    // seven things, thirteen and all forty-two, D major's round ringed, at the tab's own 412 x 692 by day and by night and at 360 x 640 in
+    // English and in Croatian; thirteen in Croatian at twice the text; and the summary with the forty-two at the tab's least height.
+    private fun tray(name: String, size: DpSize, choice: ScaleChoice, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f, night: Boolean = false, over: Boolean = false) =
+        picture(name, size, state(d, played = 9, over = over, firstTries = if (over) 26 else null, choice = choice, progress = someProgress), locale, fontScale, night = night)
+
+    private val croatian = Locale.forLanguageTag("hr")
+
+    @Test fun tray_seven_412x692() = tray("tray-seven-412x692", tab, sevenThings)
+
+    @Test fun tray_seven_night_412x692() = tray("tray-seven-night-412x692", tab, sevenThings, night = true)
+
+    @Test fun tray_seven_360x640() = tray("tray-seven-360x640", narrow, sevenThings)
+
+    @Test fun tray_seven_croatian_360x640() = tray("tray-seven-croatian-360x640", narrow, sevenThings, croatian)
+
+    @Test fun tray_thirteen_412x692() = tray("tray-thirteen-412x692", tab, thirteenThings)
+
+    @Test fun tray_thirteen_night_412x692() = tray("tray-thirteen-night-412x692", tab, thirteenThings, night = true)
+
+    @Test fun tray_thirteen_360x640() = tray("tray-thirteen-360x640", narrow, thirteenThings)
+
+    @Test fun tray_thirteen_croatian_360x640() = tray("tray-thirteen-croatian-360x640", narrow, thirteenThings, croatian)
+
+    @Test fun tray_thirteen_croatian_twice_the_text_360x640() = tray("tray-thirteen-croatian-twice-the-text-360x640", narrow, thirteenThings, croatian, fontScale = 2f)
+
+    @Test fun tray_everything_412x692() = tray("tray-everything-412x692", tab, everyThing)
+
+    @Test fun tray_everything_night_412x692() = tray("tray-everything-night-412x692", tab, everyThing, night = true)
+
+    @Test fun tray_everything_360x640() = tray("tray-everything-360x640", narrow, everyThing)
+
+    @Test fun tray_everything_croatian_360x640() = tray("tray-everything-croatian-360x640", narrow, everyThing, croatian)
+
+    @Test fun tray_everything_summary_411x602() = tray("tray-everything-summary-411x602", minimum, everyThing, over = true)
+
+    // Pick in the column's corner on a phone's side (2026-12-08, "A phone on its side"): seven things and all forty-two, D major's round ringed,
+    // the question and the summary at the phones the layout is drawn for and the cutout's 595 x 360; the summary's forty-two at 640 x 360 in
+    // Croatian at twice the text, and the question's by night.
+    private fun corner(name: String, phone: Phone, choice: ScaleChoice, over: Boolean = false, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f, night: Boolean = false) =
+        sideways(name, phone, state(d, played = 9, over = over, firstTries = if (over) 26 else null, choice = choice, progress = someProgress), locale, fontScale, night = night)
+
+    @Test fun corner_seven_question_915x411() = corner("corner-seven-question-915x411", wide, sevenThings)
+
+    @Test fun corner_seven_question_640x360() = corner("corner-seven-question-640x360", least, sevenThings)
+
+    @Test fun corner_everything_question_915x411() = corner("corner-everything-question-915x411", wide, everyThing)
+
+    @Test fun corner_everything_question_800x360() = corner("corner-everything-question-800x360", middle, everyThing)
+
+    @Test fun corner_everything_question_640x360() = corner("corner-everything-question-640x360", least, everyThing)
+
+    @Test fun corner_everything_question_595x360() = corner("corner-everything-question-595x360", cutout, everyThing)
+
+    @Test fun corner_everything_question_night_640x360() = corner("corner-everything-question-night-640x360", least, everyThing, night = true)
+
+    @Test fun corner_seven_summary_915x411() = corner("corner-seven-summary-915x411", wide, sevenThings, over = true)
+
+    @Test fun corner_seven_summary_640x360() = corner("corner-seven-summary-640x360", least, sevenThings, over = true)
+
+    @Test fun corner_everything_summary_915x411() = corner("corner-everything-summary-915x411", wide, everyThing, over = true)
+
+    @Test fun corner_everything_summary_640x360() = corner("corner-everything-summary-640x360", least, everyThing, over = true)
+
+    @Test fun corner_everything_summary_595x360() = corner("corner-everything-summary-595x360", cutout, everyThing, over = true)
+
+    @Test fun corner_everything_summary_croatian_twice_the_text_640x360() =
+        corner("corner-everything-summary-croatian-twice-the-text-640x360", least, everyThing, over = true, locale = croatian, fontScale = 2f)
 }

@@ -27,10 +27,14 @@ change that part).
 - The scales game's pieces (since 2026-12-03): `ScalesScreen.kt` (its line `ScalesLine`, hero row with the name button
   `ScaleNameButton` and its `RangeBars`, summary and the thing's `ScaleSticker`), `ScaleStaff` and `ScaleStaffGeometry` (the running
   staff, the dots and every number of both), `ScaleDots`, Pick (since 2026-12-04 two levels: `ScalePictures.kt`, the four pictures,
-  and `ScalesPage` in `ScalesPicker.kt`, a kind's page; `ScalesPickerGeometry`), `ScalesSideways` and `ScalesSidewaysGeometry`,
-  `ScaleUiState`. Pick's tiles are the grid's (`PictureTile` and `MiniStaff`, `GameGrid.kt`), and a level of Pick and the grid share
-  one double-tap guard (`DoubleTapWait.kt`): a change to them changes the grid too (it stayed the same to the byte when they were
-  shared). The shared microphone card (`ui/common`'s `MicrophonePage`, the flute's too since 2026-12-03) is Hold's. How it works and
+  and `ScalesPage` in `ScalesPicker.kt`, a kind's page; `ScalesPickerGeometry`), Pick's button on the game screen (since 2026-12-08:
+  `ScalePickTray.kt` upright, with `ScaleRowAndTray`, `ScalePickTray` and `ScalePickRows`; `SidewaysScaleCorner` on its side; and
+  `ScalePickTrayGeometry`, which works out the rows of both), `ScalesSideways` and `ScalesSidewaysGeometry`, `ScaleUiState`.
+  `SidewaysPickWord` (`NotesSideways.kt`) and `SidewaysGeometry.PICK_*` (`ui/common`) are the backpack and word, and the frame, of both
+  the corner and the notes games' sideways Pick: a change to them changes theirs. Pick's tiles are the grid's (`PictureTile` and
+  `MiniStaff`, `GameGrid.kt`), and a level of Pick and the grid share one double-tap guard (`DoubleTapWait.kt`): a change to them
+  changes the grid too (it stayed the same to the byte when they were shared).
+  The shared microphone card (`ui/common`'s `MicrophonePage`, the flute's too since 2026-12-03) is Hold's. How it works and
   why: `DESIGN.md`, "Scales".
 
 ## Rules
@@ -125,11 +129,11 @@ change that part).
   thing's sticker (a key's scale and its arpeggio are two stickers since 2026-12-04), one with a shown note takes one back (never
   below empty), one with a note the phone did not hear but none shown leaves it as it was (the user's ruling of 2026-12-03: a skipped
   note earns nothing in a memory game, and the phone's miss costs nothing), and five fifths is learned for good; a scales round adds
-  nothing to the notes' sticker book. No number on the screen: Pick's beads end in a plain "…" after five things, a Pick tile's in a
-  "…" that is itself one of the beads it holds (five things and "…" in six at 411 dp, `tileBeads`), and a range is words and a picture
-  of three bars. A bead says its thing's whole label (B♭, f♯; Es, fis: never the first letter alone, which made E and E♭, A and A♭, f
-  and f♯ one bead), fitted to the bead (`BeadRow`). Pick's row labels grow
-  with the text (13 sp) and stay one size; every sticker and chip takes a tap in 48 x 48 dp at least, its drawing unchanged
+  nothing to the notes' sticker book. No number on the screen: Pick's button on the game screen shows every chosen thing but for the one "…"
+  of the sideways summary (2026-12-08, below), a Pick tile's beads end in a "…" that is itself one of the beads it holds (five things
+  and "…" in six at 411 dp, `tileBeads`), and a range is words and a picture of three bars. A bead says its thing's whole label (B♭,
+  f♯; Es, fis: never the first letter alone, which made E and E♭, A and A♭, f and f♯ one bead), fitted to the bead (`PickBead`). Pick's
+  row labels grow with the text (13 sp) and stay one size; every sticker and chip takes a tap in 48 x 48 dp at least, its drawing unchanged
   (`HitAreas`), and no chip's tap area meets a sticker's (`FORMS_GAP`, 2026-12-07: where they met, a tap just over a chip went to the
   nearer sticker). The staff's spoken name follows the shape: "Your scale" (a chromatic scale too), "Your arpeggio" (a seventh too).
   Turned down by the spec, do not add: a note shown before she plays it, a tick, a speed control, a level or a badge, a view that only
@@ -141,6 +145,24 @@ change that part).
   page may be empty. No level scrolls at 360 x 602 dp, or at 640 x 360 on its side. How far is each thing's own and is set only by a tap
   on the scale's name (`ScaleNameButton`): no figure, and no button on the summary or while the fingering shows. Do not add a third chip
   "More" (turned down by the user, "looks very packed") or a fifth tile on the grid (dropped in the design the user approved).
+- **Scales: the bigger staff, the tray and the dots** (2026-12-08, `DESIGN.md`, "Scales": "The card and the staff", "Pick's button, the
+  tray", "The dots", and sideways "Pick in the column's corner"; spec
+  `docs/superpowers/specs/2026-12-08-scales-bigger-staff-and-pick-tray-design.md`; the user: "game itself has very small notes lines, I
+  think it should be bigger, and it should show everyhting that has been selected so user knows what is picked", then "A, let's make this
+  bigger also"):
+  - The staff's line gap is 16 dp at most (`ScaleStaffGeometry.MAX_LINE_GAP`; 10 until then) and no card draws it smaller than it was.
+    Two promises hold at 16: at least three played notes in sight on a 411 dp phone in every key, at least two on a 360 dp one. The row
+    has two clip lines, the heads and signs at `clipLeft` and the name pills at `pillsClipLeft`: one clip for both cut a first column's sharp.
+  - Pick on the game screen shows everything chosen. Upright it is a tray, a full-width button under the full-width name button (the
+    fingering, or the summary's headline), and it never ends in "…" there. It is one button: no bead takes a tap of its own, and a screen
+    reader hears "Choose scales". Its word has a room of its own, so large text never takes the beads'. On a phone on its side Pick stays
+    in the column: on the question its foot stands on the column's foot and it grows upward, on the summary it stands centred between the
+    ⬅️ and Again. It never reaches the ⬅️ or Again. It shows everything chosen but for one plain "…" on the summary, where even 12 dp
+    beads do not hold the choice. Do not put Pick back beside the name, nor bring back a cap of five beads.
+  - The tab's least height for the question and the summary is 602 dp plus the tray's growth (`ScalePickTrayGeometry.growth`), so the
+    card under a taller tray is never less than at 602; the picker, Find, Hear and Hold keep 602.
+  - The dots are 12 dp at most in a row 40 dp tall, and never smaller than the rule of 2026-12-04 made them (`dotsLook`).
+  - The notes games' and Hold's Pick (`PickButton`, `PickShell`, `SidewaysPickButton`) and Pick's two levels are as they were, to the pixel.
 - Sideways the tab never scrolls at 360 dp tall or more: scrolling would fight the slide. The round's places are 28 dp and
   7 apart on every phone there (since 2026-12-03, when the ⬅️'s 48 dp took the place of the three pills' 102: they were
   23 and 4 under 400 dp tall from Hold's third pill, 2026-11-28, and 28 and 7 before it).
@@ -166,7 +188,7 @@ change that part).
 | The grid, opening a game, the ⬅️ and the way back | "The two games" |
 | Hear: phrases, the staircase, the slots, the pace, who starts a phrase | "Hear" |
 | Hold: its rules and numbers, the balloon, the microphone, the tick, the summary's 🎈 | "Hold" |
-| Scales: rules, stray window and sweep, staff and dots, name button, Pick, sticker, stored names, recordings | "Scales" |
+| Scales: rules, stray window and sweep, staff and dots, name button, Pick (pictures, pages, the tray), sticker, stored names, recordings | "Scales"; the corner on its side: "Sideways" |
 | Progress per note, the picker's keys, the summary's keys and its fit | "The sticker book" |
 | The burst, the perfect round | "Celebrations" |
 | A phone on its side; a tablet | "Sideways", "Tablets" |
@@ -179,7 +201,7 @@ change that part).
   `HoldGameTest`, `HoldGeometryTest`, `HoldPathTest` (real detector, synthetic flute), and the scales game's `ScaleGameTest`
   (every rule from hand-made frames), `ScalePathTest` (the real detector over a synthetic flute: slurred, tongued, sharp, flat,
   a breath's dip, a voice, and the eight chromatic scales and sevenths), `ScaleItemTest`, `ScaleChoiceTest`, `ScaleProgressTest`,
-  `ScaleStaffGeometryTest`, `ScalePickBeadsTest`, `ScalesPickerGeometryTest`, `ScalesSidewaysGeometryTest`.
+  `ScaleStaffGeometryTest`, `ScalePickTrayGeometryTest`, `ScalesPickerGeometryTest`, `ScalesSidewaysGeometryTest`.
 - `NotesViewModelTest`: the sound, the waits, the saving and the log lines (the scales cases too: its microphone only while the staff
   is on screen, the recording, the saving of the sticker, the name button). `NotesScreenListeningTest`: the stateful screen's
   lifecycle effects and the view model open one scales microphone together. `NoteInWordsTest` and `LabelsTest` (the scales game's
