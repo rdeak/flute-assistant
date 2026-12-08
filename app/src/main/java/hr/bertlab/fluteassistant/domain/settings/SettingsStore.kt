@@ -12,7 +12,7 @@ import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 /**
  * Small key-value persistence for "where the user left off": the last metronome settings, the note the tuner tunes to
  * and its mode, the notes the reading game asks and how well each note is known, what the scales game practises and how
- * well each key is known, which book of the flute tab's shelf is open (the books themselves are files since 2026-11-26,
+ * well each thing is known, which book of the flute tab's shelf is open (the books themselves are files since 2026-11-26,
  * `BookStore`), the day or night choice. Synchronous by design (tiny values, read once at ViewModel creation).
  */
 interface SettingsStore {
@@ -42,10 +42,13 @@ interface SettingsStore {
     /** The sticker book: how well each note is known, decoded leniently (see NoteProgress). */
     fun loadNoteProgress(): NoteProgress
     fun saveNoteProgress(progress: NoteProgress)
-    /** What the scales game practises (since 2026-12-03): the keys, scale and/or arpeggio, the minor's forms and how far; decoded leniently, [ScaleChoice.DEFAULT] until one is stored. */
+    /**
+     * What the scales game practises (since 2026-12-03; since 2026-12-04 the things of each kind, the minor's forms and each thing's
+     * range): decoded leniently, [ScaleChoice.DEFAULT] until one is stored, and a kind never stored is its default (see ScaleChoice.decode).
+     */
     fun loadScaleChoice(): ScaleChoice
     fun saveScaleChoice(choice: ScaleChoice)
-    /** The scales game's stickers: how well each key is known, decoded leniently (see ScaleProgress). */
+    /** The scales game's stickers: how well each thing is known (a key's scale and its arpeggio apart), decoded leniently (see ScaleProgress). */
     fun loadScaleProgress(): ScaleProgress
     fun saveScaleProgress(progress: ScaleProgress)
     /** The notes that flew a balloon for a full bar in Hold, kept for good; an entry that is no note of the staff is dropped. */

@@ -155,7 +155,7 @@
     <string name="scales_game">🪜 Scales</string>
     <!-- What a screen reader calls the scales game's staff; it never says the notes (no number, and the dots say the progress) -->
     <string name="scale_staff">Your scale</string>
-    <!-- The same staff when the round is an arpeggio -->
+    <!-- The same staff when the round is an arpeggio or (since 2026-12-04) a seventh -->
     <string name="scale_staff_arpeggio">Your arpeggio</string>
     <!-- The scales game's one line (2026-12-03): the %1$s of start and this_one is the note, its octave figure raised on screen -->
     <string name="scale_start">🪈 Start on %1$s</string>
@@ -167,6 +167,11 @@
     <string name="scale_title_major">%1$s major</string>
     <string name="scale_title_minor">%1$s minor</string>
     <string name="scale_title_minor_form">%1$s minor, %2$s</string>
+    <!-- Since 2026-12-04, a chromatic scale's and a seventh's names: %1$s is the note it starts on (a dominant seventh's, the key it
+         is in, a major's), small in Croatian but for the key (scale_note_small_in_title) -->
+    <string name="scale_title_chromatic">Chromatic from %1$s</string>
+    <string name="scale_title_dominant">Seventh in %1$s</string>
+    <string name="scale_title_diminished">Seventh from %1$s</string>
     <string name="scale_form_natural">natural</string>
     <string name="scale_form_harmonic">harmonic</string>
     <string name="scale_form_melodic">melodic</string>
@@ -174,21 +179,43 @@
     <string name="scale_span_octave">one octave</string>
     <string name="scale_span_twelfth">a twelfth</string>
     <string name="scale_span_two_octaves">two octaves</string>
-    <!-- The scales game's Pick (2026-12-03): the hero row's title while choosing, the five row labels beside the stickers and the chips,
-         the two chips of Play (the form chips and the range chips are scale_form_* and scale_span_*), and the Pick button's accessibility
-         name (its word is pick_notes, as the notes game's) -->
-    <string name="scales_title">Which scales?</string>
+    <!-- The name button (2026-12-04): a seventh's second line says its kind before the range, the two joined by scale_name_parts
+         ("dominant, two octaves"), which also joins the thing's spoken name and that line into the button's name for a screen reader;
+         a screen reader hears its click as scale_further. -->
+    <string name="scale_seventh_dominant">dominant</string>
+    <string name="scale_seventh_diminished">diminished</string>
+    <string name="scale_name_parts">%1$s, %2$s</string>
+    <string name="scale_further">Go further</string>
+    <!-- A key's arpeggio as a screen reader hears it on its sticker, a tile and the name button (2026-12-04), never shown: %1$s is its
+         title ("G major arpeggio"), so it is not taken for the key's scale, whose sticker is read by its title alone -->
+    <string name="scale_spoken_arpeggio">%1$s arpeggio</string>
+    <!-- The scales game's Pick (2026-12-03): the row labels beside the stickers and the forms' chips (the chips are scale_form_*),
+         and the Pick button's accessibility name (its word is pick_notes, as the notes game's). The rows Play and How far went on
+         2026-12-04, with their words, and the title "Which scales?" with them. -->
     <string name="scale_row_major">Major</string>
     <string name="scale_row_minor">Minor</string>
-    <string name="scale_row_play">Play</string>
     <string name="scale_row_forms">Minor as</string>
-    <string name="scale_row_span">How far</string>
-    <string name="scale_play_scale">🪜 Scale</string>
-    <string name="scale_play_arpeggio">🔺 Arpeggio</string>
     <string name="choose_scales">Choose scales</string>
+    <!-- Since 2026-12-04 Pick opens on four pictures (spec 2026-12-04-scales-lighter-pick-design.md, "Pick"): its title in the hero
+         row, then each tile's emoji and word, which is its page's title too (the emoji is drawn as a picture before the words). -->
+    <string name="scales_pick_title">🎒 What shall we play?</string>
+    <string name="scale_kind_scales">🪜 Scales</string>
+    <string name="scale_kind_arpeggios">🔺 Arpeggios</string>
+    <string name="scale_kind_chromatic">🌈 Chromatic</string>
+    <string name="scale_kind_sevenths">🔻 Sevenths</string>
+    <!-- The labels over the short pages' lines: the chromatic scales' and the sevenths' two -->
+    <string name="scale_row_start_on">Start on</string>
+    <string name="scale_row_dominant_in">Dominant, in</string>
+    <string name="scale_row_diminished_on">Diminished, start on</string>
+    <!-- A tile as a screen reader hears it, never shown: %1$s is its word, %2$s what is chosen in it, each by its spoken name,
+         joined by scale_name_parts ("Arpeggios: G major arpeggio, E minor arpeggio"); with nothing chosen its word alone -->
+    <string name="scale_tile_spoken">%1$s: %2$s</string>
     <!-- A key's name is its tonic's note name (note_names_natural, _sharp, _flat), small for a minor on a sticker; in a title
          or a spoken name English keeps the capital ("F♯ minor") and Croatian writes it small ("fis-mol"). -->
     <bool name="scale_minor_small_in_title">false</bool>
+    <!-- A note a chromatic scale or the diminished seventh starts on, in its title: English keeps the capital ("Chromatic from C♯"),
+         Croatian writes it small ("Kromatska od cis"). -->
+    <bool name="scale_note_small_in_title">false</bool>
     <!-- Hold's line (2026-11-28): waiting, while she holds (never 💨, the sign for faster air), between two balloons. -->
     <string name="hold_play">🎈 Play and hold</string>
     <string name="hold_steady">🍃 Soft and steady</string>
@@ -202,6 +229,8 @@
     <string name="back_to_games">Back to the games</string>
     <!-- The same key on the picker, where it closes the picker (as OK does) and not the game: named for what it does -->
     <string name="back_to_game">Back to the game</string>
+    <!-- The same key on a page of the scales game's Pick (2026-12-04), where it goes back to Pick's four pictures: spoken only -->
+    <string name="back_to_pictures">Back to the pictures</string>
     <!-- The speaker bubble that plays the phrase again; accessibility name only -->
     <string name="hear_again">Hear it again</string>
     <!-- Feedback line while the phrase sounds and the staff takes no answer -->

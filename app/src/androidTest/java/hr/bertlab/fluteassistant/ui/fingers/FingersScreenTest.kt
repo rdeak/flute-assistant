@@ -280,7 +280,7 @@ class FingersScreenTest {
     /** The Croatian names are the longer ones. */
     @Test
     fun in_croatian_on_a_narrow_phone_the_hand_names_stand_under_their_keys() =
-        assertTheHandNamesStandByTheirKeys(width = 360, locale = Locale("hr"))
+        assertTheHandNamesStandByTheirKeys(width = 360, locale = Locale.forLanguageTag("hr"))
 
     /**
      * In a pane narrower than any phone (a third of a foldable) the names cannot keep to their brackets, but they stay
@@ -332,7 +332,7 @@ class FingersScreenTest {
 
     @Test
     fun croatian_writes_h_and_names_the_hands() {
-        show(FingerPick(11), Locale("hr"))
+        show(FingerPick(11), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("H").assertIsSelected()
         compose.onAllNodesWithText("Lijeva ruka", useUnmergedTree = true)[0].assertIsDisplayed()
         compose.onAllNodesWithText("Desna ruka", useUnmergedTree = true)[0].assertIsDisplayed()
@@ -342,7 +342,7 @@ class FingersScreenTest {
     /** The pill has its own line over the chart since the names went under it (2026-11-24). */
     @Test
     fun on_a_narrow_phone_in_croatian_the_pill_stands_over_the_chart() {
-        show(FingerPick(8), Locale("hr"), width = 360)
+        show(FingerPick(8), Locale.forLanguageTag("hr"), width = 360)
         listOf("gis1", "gis2", "gis3").forEachIndexed { i, name ->
             val pill = compose.onNodeWithText(name, useUnmergedTree = true)
             val chart = bounds("Grif za $name")
@@ -358,7 +358,7 @@ class FingersScreenTest {
 
     @Test
     fun signed_names_stay_whole_on_the_narrowest_keys_at_the_largest_text() {
-        show(FingerPick(0, true), Locale("hr"), width = 360, fontScale = 2f)
+        show(FingerPick(0, true), Locale.forLanguageTag("hr"), width = 360, fontScale = 2f)
         listOf("Cis", "Es", "Fis", "Gis", "B").forEach {
             assertWhole(it, compose.onNodeWithText(it, useUnmergedTree = true), 2f)
         }

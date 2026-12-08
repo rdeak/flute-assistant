@@ -223,17 +223,24 @@ pushing numbers on the child's long notes, replay her rounds with `HoldRules().w
 The notes tab's fourth game, scales (`ui/notes/DESIGN.md`, "Scales"), is kept by the same `FileSessionRecorder` (it is the view
 model's `ScaleRecorder` as well): one round a session, from its first listening to its end (the round over, a fresh round, the view
 model cleared), in `sessions/<yyyy-MM-dd_HH-mm-ss>-scale/` (`FileSessionRecorder.SCALE_SUFFIX`). The newest `KEEP` (20) are kept of each of
-the three kinds, so rounds never push out runs waiting to be pulled. The microphone closed for the picker and opened again goes on in the
-same session (`session.reopened`, as Hold's: the replay frames each opening apart). A round that was never listened to is not recorded.
+the three kinds, so rounds never push out runs waiting to be pulled. The microphone closed for Pick (either of its levels) and opened again
+with nothing changed goes on in the same session (`session.reopened`, as Hold's: the replay frames each opening apart); a change in Pick is a
+fresh round. A tap on the scale's name (since 2026-12-04) is a fresh round too: its `notes.scale_far` (`key`, `shape`, `span`: the thing
+and its new range) is the last log line of the session it ends, before `session.end`, and the round it starts, the same thing further, is
+a session of its own. A round that was never listened to is not recorded.
 A recording of a round is a child's playing: it never goes into git (`/sessions/` is ignored), as every session.
 
 - `session.log`: `session.start` with `kind=scale`, the scale (`tonic=<LETTER>,<alter>,<octave>`, `mode`, `shape`, `span`), its `notes` (MIDI,
-  space-separated, as `ScaleNotes.of` wrote them then), the `seed` of the round's own random and the scale before it (`previous`, spelled
-  `G,0,4,MAJOR,SCALE,OCTAVE`), which draw the round again, and the room's `floor`; `session.rules` with the tracker's rules and then
-  `ScaleRules`' (`highCents`, `strayMs`, `lowestSlip`); then every log line written while it was open (`notes.scale_note` and
-  `notes.scale_round`: `notes.scale` is logged before the recorder opens, so it is not in the file); one `session.note` for each note credited (`frame`: the row it was credited on, `index`, `wanted`: MIDI, `heard`: MIDI or `none`
-  where the phone did not hear it, `mark`: `first`, `second` or `shown`; one frame can credit two); `session.end` with `frames` and
-  `marks` (`first,second,shown,...`, a note each).
+  space-separated, as `ScaleNotes.of` wrote them then; since 2026-12-04 the game asks every shape, and the scale says it all with no new
+  field: a chromatic scale's or a seventh's `mode` is `MAJOR`, which it does not read, and a dominant seventh's `tonic` is its key, G4 for
+  the seventh that starts on D4; the thing's stored name, which `notes.scale key=` logs, is not recorded, as `notes.scale` comes before the
+  file opens, and a key's scale and its arpeggio are told apart by `shape`), the `seed` of the round's own random and the scale before it
+  (`previous`, spelled `G,0,4,MAJOR,SCALE,OCTAVE`), which draw the round again, and the room's `floor`; `session.rules` with the tracker's
+  rules and then `ScaleRules`' (`highCents`, `strayMs`, `lowestSlip`); then every log line written while it was open (`notes.scale_note`,
+  `notes.scale_round` and, when a tap on the scale's name ends the round, `notes.scale_far`: `notes.scale` is logged before the recorder
+  opens, so it is not in the file); one `session.note` for each note credited (`frame`: the row it was credited on, `index`, `wanted`: MIDI,
+  `heard`: MIDI or `none` where the phone did not hear it, `mark`: `first`, `second` or `shown`; one frame can credit two); `session.end`
+  with `frames` and `marks` (`first,second,shown,...`, a note each).
 - `frames.csv`: `frame,ms,f,p,level,minLevel,decision,sounding,onset,index,wanted,misses,line,floor` (`FileSessionRecorder.SCALE_HEADER`):
   the tracker's answer, then the round after the frame: the place of the note wanted (`index`), that note (`wanted`, empty once the round
   is over), the misses on it, the line (`ScaleLine`) and the room's floor.

@@ -5,7 +5,7 @@ package hr.bertlab.fluteassistant.domain.notes
 
 /**
  * A count for each of some things as the settings keep it, one `"<name>:<count>"` string each: the sticker book's notes
- * ([NoteProgress]) and the scales game's keys ([ScaleProgress]) are stored alike and read back alike, leniently.
+ * ([NoteProgress]) and the scales game's things ([ScaleProgress], a set a kind) are stored alike and read back alike, leniently.
  */
 internal object StoredCounts {
 

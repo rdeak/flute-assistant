@@ -93,7 +93,7 @@ class SharedActionsTest {
     @Test
     fun the_microphone_card_speaks_croatian() {
         compose.setContent {
-            LocaleProvider(Locale("hr")) {
+            LocaleProvider(Locale.forLanguageTag("hr")) {
                 MicrophonePermissionCard(onRequestPermission = {}, onOpenSettings = {}, onDismiss = {})
             }
         }
@@ -107,7 +107,7 @@ class SharedActionsTest {
     fun the_cards_two_pills_fit_a_narrow_phone_at_large_text() {
         // "Not now" is the only way back to the tune: it must stay whole, on one line, inside the card, beside Settings.
         compose.setContent {
-            LocaleProvider(Locale("hr")) {
+            LocaleProvider(Locale.forLanguageTag("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
                     Box(Modifier.width(360.dp)) {
                         MicrophonePermissionCard(onRequestPermission = {}, onOpenSettings = {}, onDismiss = {})

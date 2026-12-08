@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -34,28 +35,31 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasTestTag
 import hr.bertlab.fluteassistant.domain.listen.MicAccess
+import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.Flight
 import hr.bertlab.fluteassistant.domain.notes.HoldLine
 import hr.bertlab.fluteassistant.domain.notes.HoldPhase
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
+import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleLine
-import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.domain.notes.SeventhChord
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.scales.Mode
-import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.ui.common.BackKey
+import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
@@ -430,7 +434,7 @@ class NotesSidewaysTest {
 
     @Test
     fun the_hear_prompt_is_whole_in_the_panel_in_croatian() =
-        assertTheHearPromptIsWhole(Locale("hr"), "❓ Nađi sljedeću notu", "Crtovlje, pritisni gdje ide sljedeća nota i pusti")
+        assertTheHearPromptIsWhole(Locale.forLanguageTag("hr"), "❓ Nađi sljedeću notu", "Crtovlje, pritisni gdje ide sljedeća nota i pusti")
 
     @Test
     fun the_hear_prompt_is_whole_in_the_panel_at_twice_the_text() =
@@ -438,7 +442,7 @@ class NotesSidewaysTest {
 
     @Test
     fun the_hear_prompt_is_whole_in_the_panel_in_croatian_at_twice_the_text() =
-        assertTheHearPromptIsWhole(Locale("hr"), "❓ Nađi sljedeću notu", "Crtovlje, pritisni gdje ide sljedeća nota i pusti", fontScale = 2f)
+        assertTheHearPromptIsWhole(Locale.forLanguageTag("hr"), "❓ Nađi sljedeću notu", "Crtovlje, pritisni gdje ide sljedeća nota i pusti", fontScale = 2f)
 
     @Test
     fun the_hear_prompt_is_whole_in_the_panel_at_large_text() =
@@ -446,7 +450,7 @@ class NotesSidewaysTest {
 
     @Test
     fun the_hear_prompt_is_whole_in_the_panel_in_croatian_at_large_text() =
-        assertTheHearPromptIsWhole(Locale("hr"), "❓ Nađi sljedeću notu", "Crtovlje, pritisni gdje ide sljedeća nota i pusti", fontScale = 1.5f)
+        assertTheHearPromptIsWhole(Locale.forLanguageTag("hr"), "❓ Nađi sljedeću notu", "Crtovlje, pritisni gdje ide sljedeća nota i pusti", fontScale = 1.5f)
 
     /**
      * The sideways staff is upright's `NoteStaff` with the phrase: E F G with two placed and the phrase
@@ -870,9 +874,9 @@ class NotesSidewaysTest {
     /**
      * What a row of [count] dots of [size] dp comes to on this screen: each dot and each gap is
      * rounded to whole pixels on its own, so the row is a dp or two off the plain sum (about 4 dp
-     * more at the 800 wide phone's density).
+     * more at the 800 wide phone's density, [density]).
      */
-    private fun rowOfDots(count: Int, size: Float): Float =
+    private fun rowOfDots(count: Int, size: Float, density: Float = this.density): Float =
         (count * (size * density).roundToInt() + (count - 1) * (SidewaysGeometry.PICK_DOT_GAP * density).roundToInt()) / density
 
     /**
@@ -880,12 +884,19 @@ class NotesSidewaysTest {
      * constraints, so its width being the dots and their gaps (and not less) is what shows that no
      * dot was squeezed. And it keeps its distance from Pick's outline: 9 dp either side, less the
      * pixels the rounding above can add to a row, 3.25 either side for seven dots, and a half for
-     * the edges themselves.
+     * the edges themselves. [density] is the host's (the scales tests' host is [ScalesOnItsSide]'s).
      */
-    private fun assertTheDotsFit(what: String, size: Float, count: Int, each: Phone, button: SemanticsNodeInteraction = pick()) {
+    private fun assertTheDotsFit(
+        what: String,
+        size: Float,
+        count: Int,
+        each: Phone,
+        button: SemanticsNodeInteraction = pick(),
+        density: Float = this.density,
+    ) {
         val dots = bounds(dotsOfPick())
         val pick = bounds(button)
-        assertNear("$each, $what: the dots' width", rowOfDots(count, size).dp, width(dotsOfPick()), tolerance = 1f)
+        assertNear("$each, $what: the dots' width", rowOfDots(count, size, density).dp, width(dotsOfPick()), tolerance = 1f)
         assertNear("$each, $what: a dot's height", size.dp, height(dotsOfPick()), tolerance = 1f)
         val least = 9f - 4f / density
         val left = (dots.left - pick.left).value
@@ -929,7 +940,7 @@ class NotesSidewaysTest {
      * edge, less a pixel for the rounding of the padding, and it is not cut short or split.
      */
     private fun assertTheWordClearsTheOutline(fontScale: Float) {
-        show(asking(60), locale = Locale("hr"), fontScale = fontScale)
+        show(asking(60), locale = Locale.forLanguageTag("hr"), fontScale = fontScale)
         listOf(Phone(640, 360), Phone(800, 360)).forEach { each ->
             on(each)
             val pick = bounds(compose.onNodeWithContentDescription("Odaberi note").assertIsDisplayed())
@@ -993,11 +1004,11 @@ class NotesSidewaysTest {
 
     @Test
     fun the_feedback_lines_fit_the_panel_in_croatian() =
-        assertTheFeedbackFits(Locale("hr"), 1f, "🎉 Tako je!", "🙈 Probaj opet", "👆 Povuci i pusti")
+        assertTheFeedbackFits(Locale.forLanguageTag("hr"), 1f, "🎉 Tako je!", "🙈 Probaj opet", "👆 Povuci i pusti")
 
     @Test
     fun the_feedback_lines_fit_the_panel_in_croatian_at_large_text() =
-        assertTheFeedbackFits(Locale("hr"), 1.5f, "🎉 Tako je!", "🙈 Probaj opet", "👆 Povuci i pusti")
+        assertTheFeedbackFits(Locale.forLanguageTag("hr"), 1.5f, "🎉 Tako je!", "🙈 Probaj opet", "👆 Povuci i pusti")
 
     @Test
     fun the_feedback_lines_fit_the_panel_in_english_at_large_text() =
@@ -1033,14 +1044,14 @@ class NotesSidewaysTest {
 
     @Test
     fun the_headlines_fit_in_croatian() = assertTheHeadlinesFit(
-        Locale("hr"),
+        Locale.forLanguageTag("hr"),
         1f,
         mapOf(10 to "🏆 Nevjerojatno!", 7 to "🌟 Odlično!", 4 to "👍 Dobro!", 0 to "💪 Vježbaj dalje!"),
     )
 
     @Test
     fun the_headlines_fit_in_croatian_at_large_text() = assertTheHeadlinesFit(
-        Locale("hr"),
+        Locale.forLanguageTag("hr"),
         1.5f,
         mapOf(10 to "🏆 Nevjerojatno!", 7 to "🌟 Odlično!", 4 to "👍 Dobro!", 0 to "💪 Vježbaj dalje!"),
     )
@@ -1054,7 +1065,7 @@ class NotesSidewaysTest {
 
     @Test
     fun the_headlines_fit_in_croatian_at_the_largest_text() = assertTheHeadlinesFit(
-        Locale("hr"),
+        Locale.forLanguageTag("hr"),
         2f,
         mapOf(10 to "🏆 Nevjerojatno!", 7 to "🌟 Odlično!", 4 to "👍 Dobro!", 0 to "💪 Vježbaj dalje!"),
     )
@@ -1078,7 +1089,7 @@ class NotesSidewaysTest {
         val keys: List<String>,
     )
 
-    private val croatianButtons = ButtonWords(Locale("hr"), "Odaberi note", "Odaberi", "Koje note?", "Zvuk", "U redu", "Opet", listOf("c3", "h1", "c1"))
+    private val croatianButtons = ButtonWords(Locale.forLanguageTag("hr"), "Odaberi note", "Odaberi", "Koje note?", "Zvuk", "U redu", "Opet", listOf("c3", "h1", "c1"))
     private val englishButtons = ButtonWords(Locale.ENGLISH, "Choose notes", "Pick", "Which notes?", "Sound", "OK", "Again", listOf("C6", "B4", "C4"))
 
     /**
@@ -1204,7 +1215,6 @@ class NotesSidewaysTest {
         }
     }
 
-    private val threePhones = listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360))
     private fun holdStage() = compose.onNodeWithTag("hold_stage")
     private fun holdCard() = compose.onNodeWithTag("hold_card")
     private fun chart() = compose.onNodeWithContentDescription("Fingering for G4")
@@ -1407,13 +1417,13 @@ class NotesSidewaysTest {
     fun sideways_the_tile_words_keep_whole_at_twice_the_text() = assertTheTileWordsAreWhole(Locale.ENGLISH, tileWords, 2f)
 
     @Test
-    fun sideways_the_tile_words_keep_whole_in_croatian() = assertTheTileWordsAreWhole(Locale("hr"), tileWordsHr, 1f)
+    fun sideways_the_tile_words_keep_whole_in_croatian() = assertTheTileWordsAreWhole(Locale.forLanguageTag("hr"), tileWordsHr, 1f)
 
     @Test
-    fun sideways_the_tile_words_keep_whole_in_croatian_at_large_text() = assertTheTileWordsAreWhole(Locale("hr"), tileWordsHr, 1.5f)
+    fun sideways_the_tile_words_keep_whole_in_croatian_at_large_text() = assertTheTileWordsAreWhole(Locale.forLanguageTag("hr"), tileWordsHr, 1.5f)
 
     @Test
-    fun sideways_the_tile_words_keep_whole_in_croatian_at_twice_the_text() = assertTheTileWordsAreWhole(Locale("hr"), tileWordsHr, 2f)
+    fun sideways_the_tile_words_keep_whole_in_croatian_at_twice_the_text() = assertTheTileWordsAreWhole(Locale.forLanguageTag("hr"), tileWordsHr, 2f)
 
     /** For Find, Hear and Hold, at 360 and 411 tall: the ⬅️, the places and Pick, each clear of the next, the places 14 dp under the key. */
     @Test
@@ -1507,7 +1517,7 @@ class NotesSidewaysTest {
 
     @Test
     fun holds_longest_line_stays_whole_beside_the_balloon() {
-        language = Locale("hr")
+        language = Locale.forLanguageTag("hr")
         showHold(balloon().copy(line = HoldLine.OUT_OF_AIR), at = Phone(640, 360))
         val words = "😮‍💨 Možda nema zraka? Udahni"
         compose.assertWholeWords(Phone(640, 360), words)
@@ -1545,119 +1555,71 @@ class NotesSidewaysTest {
 
     @Test
     fun croatians_clear_note_line_stays_whole_beside_the_balloon() {
-        language = Locale("hr")
+        language = Locale.forLanguageTag("hr")
         showHold(balloon().copy(line = HoldLine.CLEAR_NOTE), at = Phone(640, 360))
         val clear = "🎵 Odsviraj jedan dug, čist ton"
         compose.assertWholeWords(Phone(640, 360), clear)
         assertInTheCard(Phone(640, 360), "the line", word(clear))
     }
 
-    // ---- The scales game (2026-12-03): the question, the picker and the summary on their side ----
+    // ---- The scales game (2026-12-03): the question, Pick and the summary on their side; Pick's own levels are
+    // `ScalesPickSidewaysTest`'s (2026-12-04) ----
     // The sizes were drawn at 915 x 411, 800 x 360 and 640 x 360 and settled at the gate: the staff beside the words where the
     // card is 567 dp or more inside (915, 800) and over them below (640), the dots across the card's foot.
 
-    private lateinit var scalesUi: MutableState<ScaleUiState>
-    private val scaleOnScreen = mutableListOf<Boolean>()
-    private val scaleKeysToggled = mutableListOf<ScaleKey>()
-    private val scalePlaysToggled = mutableListOf<Shape>()
-    private val scaleSpansChosen = mutableListOf<Span>()
-
-    /** D major over two octaves (29 notes) with [played] of them played: what the gate's pictures show. */
-    private fun scalesQuestion(played: Int = 9) = scalesUiState(key = ScaleKey.D_MAJOR, span = Span.TWO_OCTAVES, played = played)
-
-    private fun scalesSummary() = scalesUiState(key = ScaleKey.D_MAJOR, span = Span.TWO_OCTAVES, over = true, summaryUp = true, firstTries = 26)
-
-    /** Every key chosen and learned: the fullest picker, and the most that hangs over a sticker. */
-    private val everyScaleKey = scalesUiState(
-        key = ScaleKey.D_MAJOR, span = Span.TWO_OCTAVES, played = 9,
-        choice = ScaleChoice(ScaleKey.entries.toSet(), ScaleChoice.PLAYS.toSet(), ScaleChoice.FORMS.toSet(), Span.OCTAVE),
-        progress = ScaleProgress(ScaleKey.entries.associateWith { ScaleProgress.LEARNED_AT }),
-    )
-
-    /** The tab on the scales game on its side, in [language] at [textScale] (both may change while it is up). */
-    private fun showScales(initial: ScaleUiState = scalesQuestion(), at: Phone = Phone(915, 411)) {
-        phone = at
-        state = mutableStateOf(asking(60).copy(game = NotesGame.SCALES))
-        scalesUi = mutableStateOf(initial)
-        compose.setContent {
-            LocaleProvider(language) {
-                back.Watch()
-                SidewaysHost(width = phone.width, height = phone.height, fontScale = textScale, sideways = sideways) {
-                    val forced = LocalDensity.current.density
-                    SideEffect { density = forced }
-                    NotesContent(
-                        state = state.value,
-                        actions = NotesActions(
-                            onPlayAgain = { playAgainRequests++ },
-                            onTogglePracticeNote = { toggled += it },
-                            onCloseGame = { closed += it },
-                            onScaleOnScreen = { scaleOnScreen += it },
-                            onToggleScaleKey = { scaleKeysToggled += it },
-                            onToggleScalePlay = { scalePlaysToggled += it },
-                            onChooseScaleSpan = { scaleSpansChosen += it },
-                        ),
-                        scales = scalesUi.value,
-                    )
-                }
-            }
-        }
-    }
-
-    private fun scalesPick() = compose.onNodeWithContentDescription("Choose scales")
-
-    /**
-     * The three phones the layout was drawn for and a 640 dp phone with a camera cutout. The window is called sideways at its full 640
-     * dp and `MainFrame` takes the cutout off the tab's width afterwards (`EndCutout`, about 45 dp: the emulator's hole), so the app gives
-     * the tab what a 595 x 360 dp window gives, a card of 387 dp and 381 inside, and the words and the picker are held to that too.
-     */
-    private val scalesPhones = threePhones + Phone(595, 360)
-
-    private fun openScalesPicker() {
-        scalesPick().performClick()
-        compose.waitForIdle()
-    }
-
-    private fun scalesCard(tag: String = "scales_card") = compose.onNodeWithTag(tag)
-
-    private fun scalesStaffDrawn() = compose.onNodeWithContentDescription("Your scale").fetchSemanticsNode().config[ScaleStaffDrawnKey]
+    /** The tab on the scales game on its side, and the steps the scales tests take there (shared with `ScalesPickSidewaysTest`). */
+    private val scales = ScalesOnItsSide(compose)
 
     @Test
     fun scales_the_back_key_heads_the_column_on_all_three_screens() {
-        showScales()
+        scales.show()
         threePhones.forEach { each ->
-            on(each)
+            scales.on(each)
             assertTheKeyHeads("the scales question", each)
         }
-        openScalesPicker()
+        scales.openPicker()
         threePhones.forEach { each ->
-            on(each)
-            assertTheKeyHeads("the scales picker", each, description = backToGame)
+            scales.on(each)
+            assertTheKeyHeads("the scales picker's four pictures", each, description = backToGame)
         }
-        word("OK").performClick()
-        compose.runOnIdle { scalesUi.value = scalesSummary() }
+        compose.onNodeWithTag(scales.tileTag(ScaleKind.SEVENTH)).performClick()
+        scales.letPickSettle()
+        threePhones.forEach { each ->
+            scales.on(each)
+            assertTheKeyHeads("the scales picker's page", each, description = "Back to the pictures")
+        }
+        scales.pressOk()
+        scales.pressOk()
+        compose.runOnIdle { scales.ui.value = scales.summary() }
         compose.waitForIdle()
         threePhones.forEach { each ->
-            on(each)
+            scales.on(each)
             assertTheKeyHeads("the scales summary", each)
         }
         // And the key goes back to the grid from the question and the summary, as on every game.
         backKey().performClick()
-        assertEquals(listOf("back_key"), closed)
+        assertEquals(listOf("back_key"), scales.closed)
     }
 
     @Test
     fun scales_nothing_scrolls_at_360_tall() {
-        showScales(everyScaleKey)
+        scales.show(scales.everyScaleKey)
         val small = listOf(Phone(640, 360), Phone(800, 360))
         fun assertNoScroll(screen: String) = small.forEach { each ->
-            on(each)
+            scales.on(each)
             assertEquals("$each, $screen: something scrolls", 0, compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size)
         }
         assertNoScroll("the question")
-        openScalesPicker()
-        assertNoScroll("the picker")
-        word("OK").performClick()
-        compose.runOnIdle { scalesUi.value = scalesSummary() }
+        scales.openPicker()
+        assertNoScroll("the four pictures")
+        for (kind in ScaleKind.entries) {
+            compose.onNodeWithTag(scales.tileTag(kind)).performClick()
+            scales.letPickSettle()
+            assertNoScroll("the page $kind")
+            scales.pressOk()
+        }
+        scales.pressOk()
+        compose.runOnIdle { scales.ui.value = scales.summary() }
         compose.waitForIdle()
         assertNoScroll("the summary")
     }
@@ -1665,9 +1627,9 @@ class NotesSidewaysTest {
     /** The card is the page's: from the rail (8 dp margin) to the column (8 dp from it), the page's height less its margins, on all three screens. */
     @Test
     fun scales_the_staff_card_runs_from_the_rail_to_the_column() {
-        showScales()
+        scales.show()
         fun assertTheCardRunsFromTheRailToTheColumn(each: Phone, screen: String, tag: String) {
-            val card = bounds(scalesCard(tag).assertIsDisplayed())
+            val card = bounds(scales.card(tag).assertIsDisplayed())
             assertNear("$each, $screen: the card's left is the margin", 8.dp, card.left)
             assertNear("$each, $screen: the card's top is the margin", 8.dp, card.top)
             assertNear("$each, $screen: the card's right", (8f + each.cardWidth).dp, card.right)
@@ -1676,19 +1638,19 @@ class NotesSidewaysTest {
             assertNear("$each, $screen: 8 dp between the card and the column", columnLeft, card.right + 8.dp)
         }
         threePhones.forEach { each ->
-            on(each)
+            scales.on(each)
             assertTheCardRunsFromTheRailToTheColumn(each, "the question", "scales_card")
         }
-        openScalesPicker()
+        scales.openPicker()
         threePhones.forEach { each ->
-            on(each)
+            scales.on(each)
             assertTheCardRunsFromTheRailToTheColumn(each, "the picker", "scales_picker_card")
         }
         word("OK").performClick()
-        compose.runOnIdle { scalesUi.value = scalesSummary() }
+        compose.runOnIdle { scales.ui.value = scales.summary() }
         compose.waitForIdle()
         threePhones.forEach { each ->
-            on(each)
+            scales.on(each)
             assertTheCardRunsFromTheRailToTheColumn(each, "the summary", "scales_summary_card")
         }
     }
@@ -1700,12 +1662,12 @@ class NotesSidewaysTest {
      */
     @Test
     fun scales_the_staff_is_beside_the_words_on_the_wide_phones_and_over_them_on_the_narrow_one() {
-        showScales()
+        scales.show()
         listOf(
             Triple(Phone(915, 411), false, 5), Triple(Phone(800, 360), false, 5), Triple(Phone(640, 360), true, 7), Triple(Phone(595, 360), true, 6),
         ).forEach { (each, over, columns) ->
-            on(each)
-            val card = bounds(scalesCard().assertIsDisplayed())
+            scales.on(each)
+            val card = bounds(scales.card().assertIsDisplayed())
             val staff = bounds(compose.onNodeWithTag("scales_staff").assertIsDisplayed())
             val line = bounds(word("❓ Play the next note").assertIsDisplayed())
             val name = bounds(compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true).assertIsDisplayed())
@@ -1721,13 +1683,115 @@ class NotesSidewaysTest {
                 assertTrue("$each: the line $line is over the name $name", line.bottom <= name.top + SLACK)
                 assertNear("$each: the staff's width", 340.dp, staff.right - staff.left)
             }
-            assertEquals("$each: notes beside the slot", columns, scalesStaffDrawn().heads.size)
+            assertEquals("$each: notes beside the slot", columns, scales.staffDrawn().heads.size)
             assertInTheCard(each, "the name", compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true))
             // The dots across the foot: centred in the card, under the staff, inside the card.
             assertNear("$each: the dots are centred", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
             assertTrue("$each: the dots $dots are under the staff $staff", staff.bottom <= dots.top + SLACK)
             assertTrue("$each: the dots $dots are inside the card $card", dots.bottom <= card.bottom && dots.left >= card.left && dots.right <= card.right)
         }
+    }
+
+    /** The name is the button on its side too (2026-12-04): beside the line or under it, a tap takes the thing one step further. */
+    @Test
+    fun scales_the_name_button_goes_further_on_every_phone() {
+        scales.show()
+        scales.phones.forEachIndexed { index, each ->
+            scales.on(each)
+            val button = compose.onNodeWithTag("scale_hero_pill").assertIsDisplayed()
+            button.assert(SemanticsMatcher("its click is named Go further") { it.config[SemanticsActions.OnClick].label == "Go further" })
+            button.performClick()
+            assertEquals("$each", index + 1, scales.furthers)
+        }
+    }
+
+    /**
+     * Every line of [nameButtonLines] (every second line a seventh can have, since 2026-12-07, and the other kinds' longest titles) whole on
+     * every phone on its side, the stacked 640 and 595 dp ones the tightest (the button 205 dp wide there), in both languages at the
+     * text's size and at twice it, inside the button and clear of its bars, and the bars and words clear of the rounded ends' outline.
+     *
+     * The words are held 2 dp from the outline at their box's middle height, not 1 dp at their letters' top and foot as upright
+     * (2026-12-08): that middle height cannot see the letters' foot, where the curve is nearer. A line that shrinks to its room ends at the
+     * button's end room whatever the button's width. Measured at the letters' foot (where each line ends, its advance), with the end room
+     * of 13 dp the fullest lines here keep "dominantni, jedna oktava" 0.83 dp clear of the outline's inner edge at 595 x 360, "dominantni,
+     * dvije oktave" 3.24 at 640 x 360, and every other line 4.5 dp or more (the ink about 0.6 dp more); with the end room of 11 they stood
+     * past it at 640 x 360 ("dominantni, dvije oktave" by 1.39 dp), and the stacked name made 4 dp wider did not help, so it kept its width.
+     */
+    @Test
+    fun scales_the_name_buttons_longest_lines_are_whole_on_every_phone() {
+        val names = nameButtonLines
+        scales.show(names.getValue(Locale.ENGLISH).first().first)
+        for ((locale, cases) in names) {
+            for (scale in listOf(1f, 2f)) {
+                compose.runOnIdle {
+                    scales.language = locale
+                    scales.textScale = scale
+                }
+                for (each in scales.phones) {
+                    scales.on(each)
+                    for ((shown, title, second) in cases) {
+                        compose.runOnIdle { scales.ui.value = shown }
+                        compose.waitForIdle()
+                        val case = "$each, ${locale.language}, $scale times the text, \"$second\""
+                        val face = bounds(compose.onNodeWithTag("scale_hero_pill").assertIsDisplayed())
+                        val bars = bounds(compose.onNode(SemanticsMatcher.keyIsDefined(RangeBarsDrawnKey), useUnmergedTree = true))
+                        assertClearOfTheRoundEnds(case, face, bars, listOf(title, second).map { compose.onNodeWithText(it, useUnmergedTree = true) }, atTheLetters = false)
+                        listOf(title, second).forEach { word ->
+                            val node = compose.onNodeWithText(word, useUnmergedTree = true)
+                            assertWhole("$case: \"$word\"", node, textScale = scale)
+                            val box = bounds(node)
+                            assertTrue("$case: \"$word\" $box stands inside the button $face", box.top >= face.top && box.bottom <= face.bottom + 0.5.dp && box.right <= face.right)
+                        }
+                        val words = bounds(compose.onNodeWithText(second, useUnmergedTree = true))
+                        assertTrue("$case: the bars $bars clear \"$second\" $words", bars.right <= words.left)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * A chromatic round over two octaves has 49 dots (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "The new kinds in a
+     * round"): across the card's foot they stand [ScalesSidewaysGeometry.FOOT_SIDE] clear of the card's inside either side, so the first
+     * and the last stand clear of its round corners, and where today's 487 dp is more than that leaves (the 640 dp phone and the cutout's
+     * 595 dp one) the row is as wide as the room, closer and smaller; on the two wider phones it stands as it did. The node is as wide as
+     * the row is drawn (a layout cuts a row that is too wide short and leaves the dots where they were drawn), and the row stays centred.
+     */
+    @Test
+    fun scales_the_dots_of_a_chromatic_round_fill_the_foot_where_they_do_not_fit_clear_of_the_corners() {
+        scales.show(scalesUiState(item = ChromaticScale.FROM_G, span = Span.TWO_OCTAVES, played = 24))
+        val todays = ScaleStaffGeometry.fullWidth(49)
+        val filled = mutableListOf<Int>()
+        scales.phones.forEach { each ->
+            scales.on(each)
+            val card = bounds(scales.card().assertIsDisplayed())
+            val row = compose.onNodeWithContentDescription("Round progress, 24 of 49 notes").assertIsDisplayed()
+            val dots = bounds(row)
+            val look = compose.onNode(SemanticsMatcher.keyIsDefined(ScaleDotsLookKey)).fetchSemanticsNode().config[ScaleDotsLookKey]
+            val drawn = ScaleStaffGeometry.dotsWidth(49, look)
+            assertNear("$each: the row drawn is the node's width", drawn.dp, dots.right - dots.left, 1f)
+            // The card's inside as the screen measures it: the card less its outline, which a layout rounds to whole pixels. It is not
+            // the geometry's (426 dp at 640 x 360, a room of 394): the host fits the tab to the window by scaling the density (1.9375 px
+            // a dp there), and the layout rounds each 8 dp margin (15.5 px), the 100 dp column (193.75) and the 3 dp outline (5.81) to
+            // whole pixels, so the card is 835 px, 430.97 dp and not 432, its inside 424.77 dp and the room 392.77. The geometry's numbers
+            // are right where a dp is a whole number of pixels.
+            val outline = with(Density(scales.density)) { OutlineWidth.roundToPx().toDp() }
+            val room = ScalesSidewaysGeometry.dotsRoom((card.right - card.left - outline * 2).value)
+            if (todays > room) {
+                filled += each.width
+                assertEquals("$each: the row drawn is as wide as the room", room, drawn, 0.01f)
+            } else {
+                assertEquals("$each: a dot stays 7 dp", 7f, look.size, 0f)
+                assertEquals("$each: with 3 dp between two", 3f, look.gap, 0f)
+                assertEquals("$each: so the row is 487 dp", todays, drawn, 0.01f)
+            }
+            assertTrue("$each: a dot of ${look.size} dp is not under 4", look.size >= 4f)
+            assertNear("$each: the dots are centred", (card.left + card.right) / 2, (dots.left + dots.right) / 2)
+            val clear = ScalesSidewaysGeometry.FOOT_SIDE.dp + OutlineWidth
+            assertTrue("$each: the dots $dots stand ${ScalesSidewaysGeometry.FOOT_SIDE} dp in from the card's inside $card", dots.left >= card.left + clear - SLACK && dots.right <= card.right - clear + SLACK)
+            assertTrue("$each: the dots $dots are inside the card's height $card", dots.top >= card.top && dots.bottom <= card.bottom)
+        }
+        assertEquals("the phones whose room is under 487 dp", listOf(640, 595), filled)
     }
 
     /** Whole, and inside the card, and clear of the staff and of each other: every screen's words at twice the text, in both languages, on the three phones and the cutout's 595 dp one. */
@@ -1742,7 +1806,7 @@ class NotesSidewaysTest {
             "F♯ minor, harmonic", "two octaves", listOf("🏆 Amazing!", "🌟 Great job!", "👍 Good work!", "💪 Keep practising!"), "G major", "one octave",
         )
         val croatian = Words(
-            Locale("hr"), listOf("🪈 Kreni od fis1", "❓ Odsviraj sljedeću notu", "👀 Pokušaj ponovno", "👀 Ova: h1", "🎉 To je to!"),
+            Locale.forLanguageTag("hr"), listOf("🪈 Kreni od fis1", "❓ Odsviraj sljedeću notu", "👀 Pokušaj ponovno", "👀 Ova: h1", "🎉 To je to!"),
             "fis-mol, harmonijska", "dvije oktave", listOf("🏆 Nevjerojatno!", "🌟 Odlično!", "👍 Dobro!", "💪 Vježbaj dalje!"), "G-dur", "jedna oktava",
         )
         val key = ScaleKey.F_SHARP_MINOR
@@ -1750,17 +1814,17 @@ class NotesSidewaysTest {
             key = key, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, played = played, misses = misses, missCount = misses, over = over,
         )
         val states = listOf(round(0), round(3), round(3, 1), round(3, 2), round(3, over = true))
-        textScale = 2f
-        showScales(states.first())
+        scales.textScale = 2f
+        scales.show(states.first())
         for (words in listOf(english, croatian)) {
-            compose.runOnIdle { language = words.locale }
-            for (each in scalesPhones) {
-                on(each)
+            compose.runOnIdle { scales.language = words.locale }
+            for (each in scales.phones) {
+                scales.on(each)
                 val case = "$each, ${words.locale.language}, twice the text"
-                states.zip(words.lines).forEachIndexed { index, (scales, line) ->
-                    compose.runOnIdle { scalesUi.value = scales }
+                states.zip(words.lines).forEachIndexed { index, (shown, line) ->
+                    compose.runOnIdle { scales.ui.value = shown }
                     compose.waitForIdle()
-                    val card = bounds(scalesCard().assertIsDisplayed())
+                    val card = bounds(scales.card().assertIsDisplayed())
                     val lineNode = compose.onNodeWithText(line, useUnmergedTree = true).assertIsDisplayed()
                     assertWhole("$case: line $index", lineNode, textScale = 2f)
                     // Shrunk to fit is whole too, so the size is looked at: no line is set smaller than 25 dp (a line is 1.2 of its font), the 12 dp floor
@@ -1771,10 +1835,10 @@ class NotesSidewaysTest {
                     assertTrue("$case: \"$line\" $box is inside the card $card", box.left >= card.left && box.right <= card.right && box.top >= card.top && box.bottom <= card.bottom)
                     val staff = bounds(compose.onNodeWithTag("scales_staff"))
                     assertTrue("$case: \"$line\" $box clears the staff $staff", box.left >= staff.right - SLACK || box.top >= staff.bottom - SLACK)
-                    // The name's place: the pill, or after a second miss the fingering, never both, inside the card and clear of the line.
+                    // The name's place: its button, or after a second miss the fingering, never both, inside the card and clear of the line.
                     val pill = compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true)
                     val fingering = compose.onNodeWithTag("scale_fingering", useUnmergedTree = true)
-                    val place = if (scales.round.revealed) {
+                    val place = if (shown.round.revealed) {
                         pill.assertDoesNotExist()
                         bounds(fingering.assertIsDisplayed()).also { assertTrue("$case: the fingering $it is narrower than the tuner's 205 dp", it.right - it.left >= 204.dp) }
                     } else {
@@ -1783,164 +1847,39 @@ class NotesSidewaysTest {
                     }
                     assertTrue("$case: the name's place $place is inside the card $card", place.left >= card.left && place.right <= card.right && place.top >= card.top && place.bottom <= card.bottom)
                     assertTrue("$case: the line $box clears the name's place $place", box.right <= place.left + SLACK || box.bottom <= place.top + SLACK)
-                    if (scales.round.line == ScaleLine.START) {
-                        // Both words stand whole inside the pill, as upright's do.
+                    if (shown.round.line == ScaleLine.START) {
+                        // Both words stand whole inside the button, as upright's do.
                         listOf(words.title, words.range).forEach { word ->
                             val node = compose.onNodeWithText(word, useUnmergedTree = true)
                             assertWhole("$case: \"$word\"", node, textScale = 2f)
                             val wordBox = bounds(node)
-                            assertTrue("$case: \"$word\" $wordBox stands inside the pill $place", wordBox.top >= place.top && wordBox.bottom <= place.bottom + 0.5.dp)
+                            assertTrue("$case: \"$word\" $wordBox stands inside the button $place", wordBox.top >= place.top && wordBox.bottom <= place.bottom + 0.5.dp)
                         }
                     }
                 }
-                // The shortest title has the room to grow, so it is the pill's height that holds it.
-                compose.runOnIdle { scalesUi.value = scalesUiState() }
+                // The shortest title has the room to grow, so it is the button's height that holds it.
+                compose.runOnIdle { scales.ui.value = scalesUiState() }
                 compose.waitForIdle()
                 val pill = bounds(compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true))
                 listOf(words.shortTitle, words.shortRange).forEach { word ->
                     val node = compose.onNodeWithText(word, useUnmergedTree = true)
                     assertWhole("$case: \"$word\"", node, textScale = 2f)
-                    assertTrue("$case: \"$word\" ${bounds(node)} stands inside the pill $pill", bounds(node).top >= pill.top && bounds(node).bottom <= pill.bottom + 0.5.dp)
+                    assertTrue("$case: \"$word\" ${bounds(node)} stands inside the button $pill", bounds(node).top >= pill.top && bounds(node).bottom <= pill.bottom + 0.5.dp)
                 }
                 listOf(15, 11, 7, 2).zip(words.headlines).forEach { (score, headline) ->
                     compose.runOnIdle {
                         // One octave: 15 notes, so a score of 15 is a perfect round and 11, 7 and 2 are the other three headlines.
-                        scalesUi.value = scalesUiState(key = key, mode = Mode.HARMONIC_MINOR, over = true, summaryUp = true, firstTries = score)
+                        scales.ui.value = scalesUiState(key = key, mode = Mode.HARMONIC_MINOR, over = true, summaryUp = true, firstTries = score)
                     }
                     compose.waitForIdle()
-                    val card = bounds(scalesCard("scales_summary_card").assertIsDisplayed())
+                    val card = bounds(scales.card("scales_summary_card").assertIsDisplayed())
                     val node = compose.onNodeWithText(headline, useUnmergedTree = true).assertIsDisplayed()
                     assertWhole("$case: headline", node, textScale = 2f)
                     val box = bounds(node)
                     assertTrue("$case: \"$headline\" $box is inside the card $card", box.left >= card.left && box.right <= card.right && box.top >= card.top && box.bottom <= card.bottom)
                 }
-                compose.runOnIdle { scalesUi.value = states.first() }
+                compose.runOnIdle { scales.ui.value = states.first() }
                 compose.waitForIdle()
-            }
-        }
-    }
-
-    /**
-     * The picker's card holds its title, the nine majors in one line and the eight minors in one, the five labels, the eight chips and
-     * nothing scrolls, in both languages at the normal text and at twice it, on the three phones and the cutout's 595 dp one: the keys are
-     * 56, 51, 34 and 29 dp wide and
-     * 46 tall, a chip 32 tall, and the learned stars that hang over the keys stand inside.
-     */
-    @Test
-    fun scales_pick_sideways_fits_the_card() {
-        class PickerWords(val locale: Locale, val title: String, val chips: List<String>, val labels: List<String>, val ok: String)
-        val english = PickerWords(
-            Locale.ENGLISH, "Which scales?",
-            listOf("🪜 Scale", "🔺 Arpeggio", "natural", "harmonic", "melodic", "one octave", "a twelfth", "two octaves"),
-            listOf("Major", "Minor", "Play", "Minor as", "How far"), "OK",
-        )
-        val croatian = PickerWords(
-            Locale("hr"), "Koje ljestvice?",
-            listOf("🪜 Ljestvica", "🔺 Akord", "prirodna", "harmonijska", "melodijska", "jedna oktava", "duodecima", "dvije oktave"),
-            listOf("Dur", "Mol", "Sviraj", "Mol kao", "Koliko daleko"), "U redu",
-        )
-        showScales(everyScaleKey)
-        openScalesPicker()
-        val keyWidths = mapOf(Phone(915, 411).toString() to 56.dp, Phone(800, 360).toString() to 51.dp, Phone(640, 360).toString() to 34.dp, Phone(595, 360).toString() to 29.dp)
-        // The unclipped bounds are in the host's forced dp, which a conversion of pixels by the emulator's density would not be.
-        fun boundsOf(matcher: SemanticsMatcher): List<DpRect> {
-            val all = compose.onAllNodes(matcher, useUnmergedTree = true)
-            return (0 until all.fetchSemanticsNodes().size).map { all[it].getUnclippedBoundsInRoot() }
-        }
-        for (words in listOf(english, croatian)) {
-            for (scale in listOf(1f, 2f)) {
-                compose.runOnIdle {
-                    language = words.locale
-                    textScale = scale
-                }
-                compose.waitForIdle()
-                for (each in scalesPhones) {
-                    on(each)
-                    val case = "$each, ${words.locale.language}, text $scale"
-                    val card = bounds(scalesCard("scales_picker_card").assertIsDisplayed())
-                    val inner = DpRect(card.left + 3.dp, card.top + 3.dp, card.right - 3.dp, card.bottom - 3.dp)
-                    fun assertInsideTheCard(what: String, box: DpRect, hang: Dp = 0.dp) = assertTrue(
-                        "$case: $what $box (and $hang under it) is not inside the card's inner box $inner",
-                        box.left >= inner.left - 0.5.dp && box.right <= inner.right + 0.5.dp && box.top >= inner.top - 0.5.dp && box.bottom + hang <= inner.bottom + 0.5.dp,
-                    )
-                    assertEquals("$case: something scrolls", 0, compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size)
-                    val title = compose.onNodeWithText(words.title).assertIsDisplayed()
-                    assertWhole("$case: the title", title, textScale = scale)
-                    assertInsideTheCard("the title", bounds(title))
-                    // The seventeen stickers: two lines, the majors' nine over the minors' eight, each its size, all inside with their stars.
-                    val stickers = boundsOf(SemanticsMatcher.keyIsDefined(ScaleStickerDrawnKey))
-                    assertEquals("$case: the seventeen stickers", 17, stickers.size)
-                    assertEquals("$case: two lines of stickers", 2, stickers.map { it.top.value.roundToInt() }.distinct().size)
-                    stickers.forEach {
-                        assertNear("$case: a sticker's width", keyWidths.getValue(each.toString()), it.right - it.left)
-                        assertNear("$case: a sticker's height", 46.dp, it.bottom - it.top)
-                        assertInsideTheCard("a sticker", it, hang = 4.dp)
-                    }
-                    val stars = boundsOf(hasTestTag("key_star"))
-                    assertEquals("$case: a star on each key", 17, stars.size)
-                    stars.forEach { assertInsideTheCard("a star", it) }
-                    words.labels.forEach {
-                        val label = compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed()
-                        assertWhole("$case: the label \"$it\"", label, textScale = scale)
-                        assertInsideTheCard("the label \"$it\"", bounds(label))
-                    }
-                    words.chips.forEach {
-                        val chip = compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed()
-                        assertWhole("$case: the chip \"$it\"", chip, textScale = scale)
-                        assertInsideTheCard("the chip \"$it\"", bounds(chip), hang = 3.dp)
-                        assertTrue("$case: the chip \"$it\" stands under the stickers", bounds(chip).top >= stickers.maxOf { sticker -> sticker.bottom })
-                    }
-                    // OK is the column's, low, as the notes picker's.
-                    val ok = word(words.ok).assertIsDisplayed()
-                    assertInside(each, "OK", ok, shadow = 8.dp)
-                    assertNear("$case: OK's bottom", each.height.dp - 16.dp, bounds(ok).bottom)
-                }
-            }
-        }
-    }
-
-    /**
-     * By the bounds the screen draws, not the formula: the picker's sticker line (from its label to the last major's right edge) stands in the
-     * middle of the card, and the rule and every row of chips end where the stickers end (within what the nineteen children of a line round
-     * to whole pixels, half a pixel each: `rounding`, 6 dp at the 800 dp phone's 1.5 px a dp, less on a phone), on the three phones and the
-     * 595 dp one, at the normal text in English and at twice it in Croatian; and the title keeps clear of the card's edge at twice the text.
-     */
-    @Test
-    fun scales_the_pickers_line_is_centred_and_its_rule_and_chips_end_where_the_stickers_end() {
-        showScales(everyScaleKey)
-        openScalesPicker()
-        fun sticker(): List<DpRect> {
-            val all = compose.onAllNodes(SemanticsMatcher.keyIsDefined(ScaleStickerDrawnKey), useUnmergedTree = true)
-            return (0 until all.fetchSemanticsNodes().size).map { all[it].getUnclippedBoundsInRoot() }
-        }
-        listOf(Triple(Locale.ENGLISH, 1f, listOf("🔺 Arpeggio", "melodic", "two octaves")), Triple(Locale("hr"), 2f, listOf("🔺 Akord", "melodijska", "dvije oktave"))).forEach { (locale, scale, lastChips) ->
-            compose.runOnIdle {
-                language = locale
-                textScale = scale
-            }
-            compose.waitForIdle()
-            for (each in scalesPhones) {
-                on(each)
-                val case = "$each, ${locale.language}, text $scale"
-                val rounding = 10f / density
-                val card = bounds(scalesCard("scales_picker_card").assertIsDisplayed())
-                val majors = sticker().sortedBy { it.top.value }.take(9)
-                val label = bounds(word(if (locale.language == "hr") "Dur" else "Major"))
-                val left = label.left
-                val right = majors.maxOf { it.right }
-                assertNear("$case: the line's middle", (card.left + card.right) / 2, (left + right) / 2, rounding / 2)
-                val rule = bounds(compose.onNodeWithTag("scales_picker_rule").assertIsDisplayed())
-                assertNear("$case: the rule starts at the label", left, rule.left, 1.5f)
-                assertNear("$case: the rule ends where the stickers do", right, rule.right, rounding)
-                lastChips.forEach { chip ->
-                    assertNear("$case: \"$chip\" ends where the stickers do", right, bounds(word(chip).assertIsDisplayed()).right, rounding)
-                }
-                // The title's row ends where the stickers do too (it is wider than the title, which shrinks into it), so the title keeps clear of the edge.
-                val titleRow = bounds(compose.onNodeWithTag("scales_picker_title").assertIsDisplayed())
-                assertNear("$case: the title's row ends where the stickers do", right, titleRow.right, rounding)
-                val title = bounds(word(if (locale.language == "hr") "Koje ljestvice?" else "Which scales?"))
-                assertTrue("$case: the title $title is inside its row $titleRow", title.right <= titleRow.right + 0.5.dp)
-                assertTrue("$case: the title $title is 12 dp or more from the card's edge ${card.right}", card.right - title.right >= 12.dp)
             }
         }
     }
@@ -1948,16 +1887,16 @@ class NotesSidewaysTest {
     /** The summary: the trophy beside the headline over the key's sticker, the dots across the foot, and the column's ⬅️, Pick and Again, in that order down it. */
     @Test
     fun scales_the_summary_sideways_has_the_trophy_the_sticker_and_again() {
-        showScales(scalesSummary())
+        scales.show(scales.summary())
         threePhones.forEach { each ->
-            on(each)
-            val card = bounds(scalesCard("scales_summary_card").assertIsDisplayed())
+            scales.on(each)
+            val card = bounds(scales.card("scales_summary_card").assertIsDisplayed())
             val trophy = bounds(compose.onNodeWithContentDescription("Right first time: 26 of 29").assertIsDisplayed())
             val headline = bounds(word("🌟 Great job!").assertIsDisplayed())
             val sticker = bounds(compose.onNodeWithTag("scale_sticker", useUnmergedTree = true).assertIsDisplayed())
             val dots = bounds(compose.onNodeWithContentDescription("Round progress, 29 of 29 notes").assertIsDisplayed())
             val key = bounds(backKey())
-            val pick = bounds(scalesPick().assertIsDisplayed())
+            val pick = bounds(scales.pick().assertIsDisplayed())
             val again = bounds(word("Again").assertIsDisplayed())
             compose.onNodeWithContentDescription("D major").assertExists()
             assertTrue("$each: the trophy $trophy is left of the headline $headline", trophy.right <= headline.left + SLACK)
@@ -1969,14 +1908,14 @@ class NotesSidewaysTest {
             assertTrue("$each: the dots $dots are under the sticker $sticker", dots.top >= sticker.bottom - SLACK)
             assertTrue("$each: the column is the key, Pick, Again", key.bottom <= pick.top && pick.bottom <= again.top)
             assertNear("$each: Again's bottom", (each.height - 16f).dp, again.bottom)
-            assertInside(each, "Pick", scalesPick(), shadow = 5.dp)
+            assertInside(each, "Pick", scales.pick(), shadow = 5.dp)
             assertInside(each, "Again", word("Again"), shadow = 8.dp)
         }
         word("Again").performClick()
-        assertEquals(1, playAgainRequests)
-        scalesPick().performClick()
+        assertEquals(1, scales.playAgainRequests)
+        scales.pick().performClick()
         compose.waitForIdle()
-        word("Which scales?").assertIsDisplayed()
+        word(scales.picturesTitle).assertIsDisplayed()
     }
 
     /**
@@ -1986,47 +1925,54 @@ class NotesSidewaysTest {
      */
     @Test
     fun scales_a_turn_keeps_the_picker_open_and_the_microphone_as_it_was() {
-        showScales()
+        scales.show()
         compose.waitForIdle()
-        assertEquals("the staff is on screen as the question stands, sideways", listOf(true), scaleOnScreen)
-        compose.runOnIdle { sideways = false }
+        assertEquals("the staff is on screen as the question stands, sideways", listOf(true), scales.onScreen)
+        compose.runOnIdle { scales.sideways = false }
         compose.waitForIdle()
-        compose.runOnIdle { sideways = true }
+        compose.runOnIdle { scales.sideways = true }
         compose.waitForIdle()
-        assertEquals("a turn and back: the microphone neither closes nor opens", listOf(true), scaleOnScreen)
+        assertEquals("a turn and back: the microphone neither closes nor opens", listOf(true), scales.onScreen)
 
-        openScalesPicker()
-        assertEquals("the picker takes the staff from the screen", listOf(true, false), scaleOnScreen)
-        word("Which scales?").assertIsDisplayed()
+        scales.openPicker()
+        assertEquals("the picker takes the staff from the screen", listOf(true, false), scales.onScreen)
+        word(scales.picturesTitle).assertIsDisplayed()
         word("Which notes?").assertDoesNotExist()
+        compose.onNodeWithTag(scales.tileTag(ScaleKind.SCALE)).performClick()
+        scales.letPickSettle()
         compose.onNodeWithContentDescription("C major").performClick()
-        assertEquals(listOf(ScaleKey.C_MAJOR), scaleKeysToggled)
+        assertEquals(listOf(KeyScale(ScaleKey.C_MAJOR)), scales.itemsToggled)
 
-        compose.runOnIdle { sideways = false }
+        // A turn keeps the page open (2026-12-04): upright it is the same page, and on its side again too.
+        compose.runOnIdle { scales.sideways = false }
         compose.waitForIdle()
-        word("Which scales?").assertIsDisplayed()
+        compose.onNodeWithTag(scales.stickerTag(KeyScale(ScaleKey.D_MAJOR))).assertExists()
+        word(scales.picturesTitle).assertDoesNotExist()
         word("Which notes?").assertDoesNotExist()
-        compose.runOnIdle { sideways = true }
+        compose.runOnIdle { scales.sideways = true }
         compose.waitForIdle()
-        word("Which scales?").assertIsDisplayed()
+        compose.onNodeWithTag(scales.stickerTag(KeyScale(ScaleKey.D_MAJOR))).assertIsDisplayed()
+        word(scales.picturesTitle).assertDoesNotExist()
         word("Which notes?").assertDoesNotExist()
-        assertEquals("under the picker the staff stays away over a turn", listOf(true, false), scaleOnScreen)
+        assertEquals("under the picker the staff stays away over a turn", listOf(true, false), scales.onScreen)
 
+        // The page came up anew in this layout, so it takes no touch for a double tap's time first.
+        scales.letPickSettle()
         compose.onNodeWithContentDescription("D major").performClick()
-        compose.onNodeWithText("🔺 Arpeggio").performClick()
-        compose.onNodeWithText("two octaves").performClick()
-        assertEquals(listOf(ScaleKey.C_MAJOR, ScaleKey.D_MAJOR), scaleKeysToggled)
-        assertEquals(listOf(Shape.ARPEGGIO), scalePlaysToggled)
-        assertEquals(listOf(Span.TWO_OCTAVES), scaleSpansChosen)
-        assertEquals("the notes' practice notes were never touched", emptyList<Int>(), toggled)
+        compose.onNodeWithText("harmonic").performClick()
+        assertEquals(listOf(KeyScale(ScaleKey.C_MAJOR), KeyScale(ScaleKey.D_MAJOR)), scales.itemsToggled)
+        assertEquals(listOf(Mode.HARMONIC_MINOR), scales.formsToggled)
+        assertEquals("the notes' practice notes were never touched", emptyList<Int>(), scales.toggled)
 
-        // OK closes it, the staff is back, and a turn at that moment is still one microphone.
-        word("OK").performClick()
+        // OK goes back to the four pictures and OK there closes Pick: the staff is back, and a turn at that moment is still one microphone.
+        scales.pressOk()
+        word(scales.picturesTitle).assertIsDisplayed()
+        assertEquals("the four pictures keep the staff away", listOf(true, false), scales.onScreen)
+        scales.pressOk()
+        assertEquals(listOf(true, false, true), scales.onScreen)
+        compose.runOnIdle { scales.sideways = false }
         compose.waitForIdle()
-        assertEquals(listOf(true, false, true), scaleOnScreen)
-        compose.runOnIdle { sideways = false }
-        compose.waitForIdle()
-        assertEquals(listOf(true, false, true), scaleOnScreen)
+        assertEquals(listOf(true, false, true), scales.onScreen)
     }
 
     /**
@@ -2035,7 +1981,7 @@ class NotesSidewaysTest {
      */
     @Test
     fun scales_a_turn_keeps_the_summary() {
-        showScales(scalesSummary())
+        scales.show(scales.summary())
         compose.waitForIdle()
         fun assertTheSummaryStands(page: String) {
             compose.onNodeWithContentDescription("Right first time: 26 of 29").assertExists("$page: the trophy")
@@ -2044,16 +1990,16 @@ class NotesSidewaysTest {
             compose.onNodeWithContentDescription("Your scale").assertDoesNotExist()
         }
         assertTheSummaryStands("sideways")
-        compose.runOnIdle { sideways = false }
+        compose.runOnIdle { scales.sideways = false }
         compose.waitForIdle()
         assertTheSummaryStands("upright")
-        compose.runOnIdle { sideways = true }
+        compose.runOnIdle { scales.sideways = true }
         compose.waitForIdle()
         assertTheSummaryStands("turned back")
         word("Again").assertIsDisplayed()
-        assertEquals("a turn played nothing again", 0, playAgainRequests)
-        assertEquals("a turn went nowhere", emptyList<String>(), closed)
-        assertEquals("the staff was never on screen", listOf(false), scaleOnScreen)
+        assertEquals("a turn played nothing again", 0, scales.playAgainRequests)
+        assertEquals("a turn went nowhere", emptyList<String>(), scales.closed)
+        assertEquals("the staff was never on screen", listOf(false), scales.onScreen)
     }
 
     /**
@@ -2063,14 +2009,14 @@ class NotesSidewaysTest {
     @Test
     fun scales_a_turn_says_the_line_again() {
         compose.mainClock.autoAdvance = false
-        showScales()
+        scales.show()
         compose.mainClock.advanceTimeByFrame()
         val said = { compose.onNodeWithContentDescription("Play the next note", useUnmergedTree = true) }
         said().assertDoesNotExist()
         compose.mainClock.advanceTimeBy(SAY_ANEW_MS + 100)
         compose.assertAnnounced("❓ Play the next note", said = "Play the next note")
         listOf(false, true).forEach { turnedTo ->
-            compose.runOnIdle { sideways = turnedTo }
+            compose.runOnIdle { scales.sideways = turnedTo }
             compose.waitForIdle()
             compose.mainClock.advanceTimeByFrame()
             compose.mainClock.advanceTimeByFrame()
@@ -2085,17 +2031,19 @@ class NotesSidewaysTest {
      */
     @Test
     fun scales_the_pick_button_with_six_beads_fits_the_column() {
-        val six = ScaleChoice.DEFAULT.copy(keys = setOf(ScaleKey.C_MAJOR, ScaleKey.G_MAJOR, ScaleKey.D_MAJOR, ScaleKey.A_MAJOR, ScaleKey.E_MAJOR, ScaleKey.F_MAJOR))
-        showScales(scalesQuestion().copy(choice = six))
+        val six = ScaleChoice.DEFAULT.copy(
+            items = setOf(ScaleKey.C_MAJOR, ScaleKey.G_MAJOR, ScaleKey.D_MAJOR, ScaleKey.A_MAJOR, ScaleKey.E_MAJOR, ScaleKey.F_MAJOR).mapTo(mutableSetOf(), ::KeyScale),
+        )
+        scales.show(scales.question().copy(choice = six))
         threePhones.forEach { each ->
-            on(each)
-            assertTheDotsFit("the scales question", 12f, 6, each, scalesPick())
+            scales.on(each)
+            assertTheDotsFit("the scales question", 12f, 6, each, scales.pick(), scales.density)
         }
-        compose.runOnIdle { scalesUi.value = scalesSummary().copy(choice = six) }
+        compose.runOnIdle { scales.ui.value = scales.summary().copy(choice = six) }
         compose.waitForIdle()
         threePhones.forEach { each ->
-            on(each)
-            assertTheDotsFit("the scales summary", 12f, 6, each, scalesPick())
+            scales.on(each)
+            assertTheDotsFit("the scales summary", 12f, 6, each, scales.pick(), scales.density)
         }
     }
 
@@ -2106,7 +2054,7 @@ class NotesSidewaysTest {
     @Test
     fun the_panels_feedback_floor_is_in_dp() {
         assertEquals(9.dp, PanelFeedbackFloor)
-        assertTheFeedbackFits(Locale("hr"), 2f, "🎉 Tako je!", "🙈 Probaj opet", "👆 Povuci i pusti")
+        assertTheFeedbackFits(Locale.forLanguageTag("hr"), 2f, "🎉 Tako je!", "🙈 Probaj opet", "👆 Povuci i pusti")
     }
 
     private companion object {

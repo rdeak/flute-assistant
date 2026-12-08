@@ -14,18 +14,24 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
+import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
+import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.domain.notes.SeventhChord
 import hr.bertlab.fluteassistant.domain.scales.Mode
-import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
@@ -49,10 +55,17 @@ import org.junit.runner.RunWith
  * D major over two octaves with nine notes played and F♯5 next, the second miss on F♯5, and the summary, each at the design
  * phone's 412 x 855 dp and at its tab's own 412 x 692 dp; then the first state again on a 360 dp wide phone, with the keys
  * that need the most room beside the notes (A-flat major and E major, four signs); and, at twice the text on a 360 dp phone,
- * the longest title in Croatian and in English. Then Pick (2026-12-03): the picker open, with a few keys chosen, at 412 x 855, at the
- * tab's own 412 x 692 and its minimum 411 x 602, at 360 dp, in Croatian and at twice the text, with every key chosen; and the Pick
- * button with one, five and seven keys, by day and by night. Then a phone on its side (2026-12-03, [SidewaysHost], the content beside the
- * rail): the question, the picker and the summary at 915 x 411, 800 x 360 and 640 x 360 dp, the night, the second miss, a key of four signs and Croatian at twice the text at 640 x 360. The JVM's
+ * the longest title in Croatian and in English. Then Pick (since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"):
+ * its four pictures and each page, with a few things chosen as the approved drawing has them, at the tab's own 412 x 692, its minimum
+ * 411 x 602 and 360 x 640; the four pictures and the scales' page in Croatian at 360 x 602; each at twice the text at 360 x 640 in both
+ * languages; the four pictures by night; and the Pick button with one, five and seven keys, by day and by night. Then a phone on its side (2026-12-03, [SidewaysHost], the content beside the
+ * rail): the question and the summary at 915 x 411, 800 x 360 and 640 x 360 dp, the night, the second miss, a key of four signs and Croatian at twice the text at 640 x 360;
+ * and Pick on its side (2026-12-04): the four pictures, the Scales page and the Sevenths page at the three phones and the cutout's 595 x 360, at 640 x 360 also in
+ * Croatian at twice the text, the other two pages at 640 x 360 and the four pictures by night.
+ * Then the name button (2026-12-04): the two longest names at 360 x 640 in both languages, at the text's size and at twice it, and
+ * each kind at 412 x 692, a seventh by night too. Then the dots of the long rounds (2026-12-04): a chromatic scale over two octaves (49 notes) in
+ * the middle at 360 x 640 and 412 x 692 and on its side at 640 x 360, and the dominant seventh in G over two octaves with its last note, the tonic a
+ * step up from the foot, next at 412 x 692. The JVM's
  * fonts and emoji are not a phone's: the emulator's pictures are. A capture is now and then blank (a few KB) when many run in one go:
  * run that picture again on its own.
  */
@@ -77,12 +90,12 @@ class ScalesGatePictures {
         misses: Int = 0,
         over: Boolean = false,
         firstTries: Int? = null,
-        mode: Mode = Mode.MAJOR,
+        mode: Mode? = null,
         choice: ScaleChoice = ScaleChoice.DEFAULT,
-        progress: ScaleProgress = ScaleProgress(mapOf(key to 3)),
+        progress: ScaleProgress = ScaleProgress(mapOf(KeyScale(key) to 3)),
     ): ScaleUiState = scalesUiState(
         key = key, mode = mode, span = span, played = played, misses = misses, over = over, summaryUp = over, firstTries = firstTries,
-        progress = progress, startProgress = ScaleProgress(mapOf(key to 2)), choice = choice,
+        progress = progress, startProgress = ScaleProgress(mapOf(KeyScale(key) to 2)), choice = choice,
     )
 
     private fun save(
@@ -94,6 +107,7 @@ class ScalesGatePictures {
         openPicker: Boolean = false,
         night: Boolean = false,
         phone: Phone? = null,
+        page: ScaleKind? = null,
     ) {
         val themed: @Composable () -> Unit = {
             LocaleProvider(locale) {
@@ -111,6 +125,11 @@ class ScalesGatePictures {
         compose.mainClock.autoAdvance = false
         if (openPicker) {
             compose.onNodeWithContentDescription(if (locale.language == "hr") "Odaberi ljestvice" else "Choose scales").performClick()
+            if (page != null) {
+                // The four pictures come first: let them compose before their tile is tapped.
+                compose.mainClock.advanceTimeBy(500)
+                compose.onNodeWithTag("scale_tile_${page.name}").performClick()
+            }
         }
         // The summary's sticker rises after 400 ms and takes 900: the picture is the end of it.
         compose.mainClock.advanceTimeBy(3_000)
@@ -135,9 +154,17 @@ class ScalesGatePictures {
     private fun picture(name: String, size: DpSize, scales: ScaleUiState, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f, openPicker: Boolean = false, night: Boolean = false) =
         save(name, size, scales, locale, fontScale, openPicker, night)
 
-    /** A phone on its side, by its window (915 x 411, 800 x 360, 640 x 360 are the ones the layout is drawn for). */
-    private fun sideways(name: String, phone: Phone, scales: ScaleUiState, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f, openPicker: Boolean = false, night: Boolean = false) =
-        save(name, DpSize.Zero, scales, locale, fontScale, openPicker, night, phone)
+    /** A phone on its side, by its window (915 x 411, 800 x 360, 640 x 360 are the ones the layout is drawn for), Pick open on [page] if asked. */
+    private fun sideways(
+        name: String,
+        phone: Phone,
+        scales: ScaleUiState,
+        locale: Locale = Locale.ENGLISH,
+        fontScale: Float = 1f,
+        openPicker: Boolean = false,
+        night: Boolean = false,
+        page: ScaleKind? = null,
+    ) = save(name, DpSize.Zero, scales, locale, fontScale, openPicker, night, phone, page)
 
     private val d = ScaleKey.D_MAJOR
     private val design = DpSize(412.dp, 855.dp)
@@ -145,34 +172,95 @@ class ScalesGatePictures {
     private val narrow = DpSize(360.dp, 640.dp)
     private val minimum = DpSize(411.dp, 602.dp)
 
-    /** What the picker's pictures have chosen: C (learned), G (three fifths), D (one), E minor (two) and F-sharp minor (none), as the drawing has a few. */
+    private val gScale = KeyScale(ScaleKey.G_MAJOR)
+
+    /**
+     * What Pick's pictures have chosen, as the approved drawing has it: the scales of G (learned), D (three fifths), A, E, F, A minor and E
+     * minor (two), the arpeggio of G (one), the chromatic scale from G, no seventh; the G major scale over a twelfth.
+     */
     private val someKeys = ScaleChoice(
-        setOf(ScaleKey.C_MAJOR, ScaleKey.G_MAJOR, ScaleKey.D_MAJOR, ScaleKey.E_MINOR, ScaleKey.F_SHARP_MINOR),
-        setOf(Shape.SCALE, Shape.ARPEGGIO), setOf(Mode.NATURAL_MINOR, Mode.HARMONIC_MINOR), Span.TWELFTH,
+        listOf(ScaleKey.G_MAJOR, ScaleKey.D_MAJOR, ScaleKey.A_MAJOR, ScaleKey.E_MAJOR, ScaleKey.F_MAJOR, ScaleKey.A_MINOR, ScaleKey.E_MINOR)
+            .mapTo(mutableSetOf<ScaleItem>(), ::KeyScale) + KeyArpeggio(ScaleKey.G_MAJOR) + ChromaticScale.FROM_G,
+        setOf(Mode.NATURAL_MINOR, Mode.HARMONIC_MINOR), mapOf(gScale to Span.TWELFTH),
     )
-    private val someProgress = ScaleProgress(mapOf(ScaleKey.C_MAJOR to 5, ScaleKey.G_MAJOR to 3, ScaleKey.D_MAJOR to 1, ScaleKey.E_MINOR to 2))
+    private val someProgress = ScaleProgress(
+        mapOf(KeyScale(ScaleKey.G_MAJOR) to 5, KeyScale(ScaleKey.D_MAJOR) to 3, KeyScale(ScaleKey.E_MINOR) to 2, KeyArpeggio(ScaleKey.G_MAJOR) to 1),
+    )
 
-    private fun picker(name: String, size: DpSize, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f, choice: ScaleChoice = someKeys) =
-        picture(name, size, state(ScaleKey.G_MAJOR, span = choice.span, choice = choice, progress = someProgress), locale, fontScale, openPicker = true)
+    /** Pick open on [page] (its four pictures with none), the round under it G major's. */
+    private fun pick(name: String, size: DpSize, page: ScaleKind? = null, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f, night: Boolean = false) =
+        save(name, size, state(ScaleKey.G_MAJOR, span = someKeys.rangeOf(gScale), choice = someKeys, progress = someProgress), locale, fontScale, openPicker = true, night = night, page = page)
 
-    @Test fun picker_412x855() = picker("picker-412x855", design)
+    private val narrowMinimum = DpSize(360.dp, 602.dp)
 
-    @Test fun picker_412x692() = picker("picker-412x692", tab)
+    @Test fun pictures_412x692() = pick("pick-pictures-412x692", tab)
 
-    @Test fun picker_411x602() = picker("picker-411x602", minimum)
+    @Test fun pictures_411x602() = pick("pick-pictures-411x602", minimum)
 
-    @Test fun picker_360x640() = picker("picker-360x640", narrow)
+    @Test fun pictures_360x640() = pick("pick-pictures-360x640", narrow)
 
-    @Test fun picker_croatian_360x602() = picker("picker-croatian-360x602", DpSize(360.dp, 602.dp), Locale("hr"))
+    @Test fun pictures_croatian_360x602() = pick("pick-pictures-croatian-360x602", narrowMinimum, locale = Locale.forLanguageTag("hr"))
 
-    @Test fun picker_twice_the_text_croatian_360x640() = picker("picker-twice-the-text-croatian-360x640", narrow, Locale("hr"), fontScale = 2f)
+    @Test fun pictures_twice_the_text_english_360x640() = pick("pick-pictures-twice-the-text-english-360x640", narrow, fontScale = 2f)
 
-    @Test fun picker_twice_the_text_english_360x640() = picker("picker-twice-the-text-english-360x640", narrow, fontScale = 2f)
+    @Test fun pictures_twice_the_text_croatian_360x640() = pick("pick-pictures-twice-the-text-croatian-360x640", narrow, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
 
-    @Test fun picker_every_key_412x692() = picker("picker-every-key-412x692", tab, choice = ScaleChoice(ScaleKey.entries.toSet(), ScaleChoice.PLAYS.toSet(), ScaleChoice.FORMS.toSet(), Span.OCTAVE))
+    @Test fun pictures_night_412x692() = pick("pick-pictures-night-412x692", tab, night = true)
 
-    /** The Pick button with one key (a fresh install), five and seven (five beads and the plain one), at the tab's own size. */
-    private fun keys(vararg keys: ScaleKey) = ScaleChoice.DEFAULT.copy(keys = keys.toSet())
+    @Test fun page_scales_412x692() = pick("pick-scales-412x692", tab, ScaleKind.SCALE)
+
+    @Test fun page_scales_411x602() = pick("pick-scales-411x602", minimum, ScaleKind.SCALE)
+
+    @Test fun page_scales_360x640() = pick("pick-scales-360x640", narrow, ScaleKind.SCALE)
+
+    @Test fun page_scales_croatian_360x602() = pick("pick-scales-croatian-360x602", narrowMinimum, ScaleKind.SCALE, Locale.forLanguageTag("hr"))
+
+    @Test fun page_scales_twice_the_text_english_360x640() = pick("pick-scales-twice-the-text-english-360x640", narrow, ScaleKind.SCALE, fontScale = 2f)
+
+    @Test fun page_scales_twice_the_text_croatian_360x640() =
+        pick("pick-scales-twice-the-text-croatian-360x640", narrow, ScaleKind.SCALE, Locale.forLanguageTag("hr"), fontScale = 2f)
+
+    @Test fun page_arpeggios_412x692() = pick("pick-arpeggios-412x692", tab, ScaleKind.ARPEGGIO)
+
+    @Test fun page_arpeggios_411x602() = pick("pick-arpeggios-411x602", minimum, ScaleKind.ARPEGGIO)
+
+    @Test fun page_arpeggios_360x640() = pick("pick-arpeggios-360x640", narrow, ScaleKind.ARPEGGIO)
+
+    @Test fun page_arpeggios_twice_the_text_english_360x640() = pick("pick-arpeggios-twice-the-text-english-360x640", narrow, ScaleKind.ARPEGGIO, fontScale = 2f)
+
+    @Test fun page_arpeggios_twice_the_text_croatian_360x640() =
+        pick("pick-arpeggios-twice-the-text-croatian-360x640", narrow, ScaleKind.ARPEGGIO, Locale.forLanguageTag("hr"), fontScale = 2f)
+
+    @Test fun page_chromatic_412x692() = pick("pick-chromatic-412x692", tab, ScaleKind.CHROMATIC)
+
+    @Test fun page_chromatic_411x602() = pick("pick-chromatic-411x602", minimum, ScaleKind.CHROMATIC)
+
+    @Test fun page_chromatic_360x640() = pick("pick-chromatic-360x640", narrow, ScaleKind.CHROMATIC)
+
+    @Test fun page_chromatic_twice_the_text_english_360x640() = pick("pick-chromatic-twice-the-text-english-360x640", narrow, ScaleKind.CHROMATIC, fontScale = 2f)
+
+    @Test fun page_chromatic_twice_the_text_croatian_360x640() =
+        pick("pick-chromatic-twice-the-text-croatian-360x640", narrow, ScaleKind.CHROMATIC, Locale.forLanguageTag("hr"), fontScale = 2f)
+
+    @Test fun page_sevenths_412x692() = pick("pick-sevenths-412x692", tab, ScaleKind.SEVENTH)
+
+    @Test fun page_sevenths_411x602() = pick("pick-sevenths-411x602", minimum, ScaleKind.SEVENTH)
+
+    @Test fun page_sevenths_360x640() = pick("pick-sevenths-360x640", narrow, ScaleKind.SEVENTH)
+
+    @Test fun page_sevenths_twice_the_text_english_360x640() = pick("pick-sevenths-twice-the-text-english-360x640", narrow, ScaleKind.SEVENTH, fontScale = 2f)
+
+    @Test fun page_sevenths_twice_the_text_croatian_360x640() =
+        pick("pick-sevenths-twice-the-text-croatian-360x640", narrow, ScaleKind.SEVENTH, Locale.forLanguageTag("hr"), fontScale = 2f)
+
+    /** The Pick word on a 360 dp phone in Croatian (its rounded end, 2026-12-04), at the text's size and at twice it. */
+    @Test fun pick_word_croatian_360x640() = picture("pick-word-croatian-360x640", narrow, state(d, played = 3, progress = someProgress), Locale.forLanguageTag("hr"))
+
+    @Test fun pick_word_croatian_twice_the_text_360x640() =
+        picture("pick-word-croatian-twice-the-text-360x640", narrow, state(d, played = 3, progress = someProgress), Locale.forLanguageTag("hr"), fontScale = 2f)
+
+    /** The Pick button with one key's scale (a fresh install), five and seven (five beads and the plain one), at the tab's own size. */
+    private fun keys(vararg keys: ScaleKey) = ScaleChoice.DEFAULT.copy(items = keys.mapTo(mutableSetOf(), ::KeyScale))
 
     @Test fun pick_one_key_412x692() = picture("pick-one-key-412x692", tab, state(d, played = 3, choice = ScaleChoice.DEFAULT, progress = someProgress))
 
@@ -199,7 +287,7 @@ class ScalesGatePictures {
             d, played = 3, progress = someProgress,
             choice = keys(ScaleKey.B_FLAT_MAJOR, ScaleKey.E_FLAT_MAJOR, ScaleKey.A_FLAT_MAJOR, ScaleKey.F_SHARP_MINOR, ScaleKey.D_MINOR, ScaleKey.G_MINOR, ScaleKey.C_MINOR),
         ),
-        Locale("hr"),
+        Locale.forLanguageTag("hr"),
     )
 
     @Test fun mid_round_412x855() = picture("mid-round-412x855", design, state(d, played = 9))
@@ -221,7 +309,7 @@ class ScalesGatePictures {
     @Test fun mid_round_e_major_360x640() = picture("mid-round-e-major-360x640", narrow, state(ScaleKey.E_MAJOR, played = 9))
 
     @Test fun twice_the_text_croatian_360x640() = picture(
-        "twice-the-text-croatian-360x640", narrow, state(ScaleKey.F_SHARP_MINOR, played = 3, mode = Mode.HARMONIC_MINOR), Locale("hr"), fontScale = 2f,
+        "twice-the-text-croatian-360x640", narrow, state(ScaleKey.F_SHARP_MINOR, played = 3, mode = Mode.HARMONIC_MINOR), Locale.forLanguageTag("hr"), fontScale = 2f,
     )
 
     @Test fun twice_the_text_english_360x640() = picture("twice-the-text-english-360x640", narrow, state(ScaleKey.F_SHARP_MINOR, played = 3, mode = Mode.HARMONIC_MINOR), fontScale = 2f)
@@ -239,13 +327,53 @@ class ScalesGatePictures {
 
     @Test fun sideways_question_640x360() = sideways("sideways-question-640x360", least, state(d, played = 9))
 
-    @Test fun sideways_picker_915x411() = sideways("sideways-picker-915x411", wide, state(ScaleKey.G_MAJOR, span = someKeys.span, choice = someKeys, progress = someProgress), openPicker = true)
+    private val pickerState get() = state(ScaleKey.G_MAJOR, span = someKeys.rangeOf(gScale), choice = someKeys, progress = someProgress)
 
-    @Test fun sideways_picker_800x360() = sideways("sideways-picker-800x360", middle, state(ScaleKey.G_MAJOR, span = someKeys.span, choice = someKeys, progress = someProgress), openPicker = true)
+    // Pick on its side (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"): the four pictures in one row, the Scales page
+    // and the Sevenths page at the three phones and the cutout's 595 x 360; at 640 x 360 also in Croatian at twice the text; the
+    // Arpeggios and Chromatic pages at 640 x 360; the four pictures by night.
+    private val cutout = Phone(595, 360)
 
-    @Test fun sideways_picker_640x360() = sideways("sideways-picker-640x360", least, state(ScaleKey.G_MAJOR, span = someKeys.span, choice = someKeys, progress = someProgress), openPicker = true)
+    @Test fun sideways_pictures_915x411() = sideways("sideways-pictures-915x411", wide, pickerState, openPicker = true)
 
-    @Test fun sideways_picker_595x360() = sideways("sideways-picker-595x360", Phone(595, 360), state(ScaleKey.G_MAJOR, span = someKeys.span, choice = someKeys, progress = someProgress), openPicker = true)
+    @Test fun sideways_pictures_800x360() = sideways("sideways-pictures-800x360", middle, pickerState, openPicker = true)
+
+    @Test fun sideways_pictures_640x360() = sideways("sideways-pictures-640x360", least, pickerState, openPicker = true)
+
+    @Test fun sideways_pictures_595x360() = sideways("sideways-pictures-595x360", cutout, pickerState, openPicker = true)
+
+    @Test fun sideways_pictures_twice_the_text_croatian_640x360() =
+        sideways("sideways-pictures-twice-the-text-croatian-640x360", least, pickerState, Locale.forLanguageTag("hr"), fontScale = 2f, openPicker = true)
+
+    @Test fun sideways_pictures_night_640x360() = sideways("sideways-pictures-night-640x360", least, pickerState, openPicker = true, night = true)
+
+    @Test fun sideways_page_scales_915x411() = sideways("sideways-page-scales-915x411", wide, pickerState, openPicker = true, page = ScaleKind.SCALE)
+
+    @Test fun sideways_page_scales_800x360() = sideways("sideways-page-scales-800x360", middle, pickerState, openPicker = true, page = ScaleKind.SCALE)
+
+    @Test fun sideways_page_scales_640x360() = sideways("sideways-page-scales-640x360", least, pickerState, openPicker = true, page = ScaleKind.SCALE)
+
+    @Test fun sideways_page_scales_595x360() = sideways("sideways-page-scales-595x360", cutout, pickerState, openPicker = true, page = ScaleKind.SCALE)
+
+    @Test fun sideways_page_scales_twice_the_text_croatian_640x360() = sideways(
+        "sideways-page-scales-twice-the-text-croatian-640x360", least, pickerState, Locale.forLanguageTag("hr"), fontScale = 2f, openPicker = true, page = ScaleKind.SCALE,
+    )
+
+    @Test fun sideways_page_sevenths_915x411() = sideways("sideways-page-sevenths-915x411", wide, pickerState, openPicker = true, page = ScaleKind.SEVENTH)
+
+    @Test fun sideways_page_sevenths_800x360() = sideways("sideways-page-sevenths-800x360", middle, pickerState, openPicker = true, page = ScaleKind.SEVENTH)
+
+    @Test fun sideways_page_sevenths_640x360() = sideways("sideways-page-sevenths-640x360", least, pickerState, openPicker = true, page = ScaleKind.SEVENTH)
+
+    @Test fun sideways_page_sevenths_595x360() = sideways("sideways-page-sevenths-595x360", cutout, pickerState, openPicker = true, page = ScaleKind.SEVENTH)
+
+    @Test fun sideways_page_sevenths_twice_the_text_croatian_640x360() = sideways(
+        "sideways-page-sevenths-twice-the-text-croatian-640x360", least, pickerState, Locale.forLanguageTag("hr"), fontScale = 2f, openPicker = true, page = ScaleKind.SEVENTH,
+    )
+
+    @Test fun sideways_page_arpeggios_640x360() = sideways("sideways-page-arpeggios-640x360", least, pickerState, openPicker = true, page = ScaleKind.ARPEGGIO)
+
+    @Test fun sideways_page_chromatic_640x360() = sideways("sideways-page-chromatic-640x360", least, pickerState, openPicker = true, page = ScaleKind.CHROMATIC)
 
     /** The phone the app really gives a 640 dp window with a camera cutout: the tab less about 45 dp, 595 dp wide as the tests have it. */
     @Test fun sideways_question_595x360() = sideways("sideways-question-595x360", Phone(595, 360), state(d, played = 9))
@@ -263,6 +391,64 @@ class ScalesGatePictures {
     @Test fun sideways_four_signs_640x360() = sideways("sideways-four-signs-640x360", least, state(ScaleKey.A_FLAT_MAJOR, played = 9))
 
     @Test fun sideways_twice_the_text_croatian_640x360() = sideways(
-        "sideways-twice-the-text-croatian-640x360", least, state(ScaleKey.F_SHARP_MINOR, played = 3, mode = Mode.HARMONIC_MINOR), Locale("hr"), fontScale = 2f,
+        "sideways-twice-the-text-croatian-640x360", least, state(ScaleKey.F_SHARP_MINOR, played = 3, mode = Mode.HARMONIC_MINOR), Locale.forLanguageTag("hr"), fontScale = 2f,
     )
+
+    // The name button (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "How far"): the two longest names at 360 x 640 in both languages, at the text's size
+    // and at twice it ("e-mol, harmonijska" over a twelfth, "Septakord u G-duru" with "dominantni, dvije oktave"), then each kind at the
+    // tab's own 412 x 692, its emoji and its bars (one, two, three filled), and the seventh by night.
+
+    /** [item]'s round over [span] in [mode], three notes played, its sticker three fifths. */
+    private fun named(item: ScaleItem, span: Span, mode: Mode? = null): ScaleUiState = scalesUiState(
+        item = item, mode = mode, span = span, played = 3,
+        progress = ScaleProgress(mapOf(item to 3)), startProgress = ScaleProgress(mapOf(item to 2)),
+    )
+
+    private val eMinorTwelfth get() = named(KeyScale(ScaleKey.E_MINOR), Span.TWELFTH, Mode.HARMONIC_MINOR)
+    private val dominantTwoOctaves get() = named(SeventhChord.DOMINANT_IN_G, Span.TWO_OCTAVES)
+
+    @Test fun name_button_e_minor_croatian_360x640() = picture("name-button-e-minor-croatian-360x640", narrow, eMinorTwelfth, Locale.forLanguageTag("hr"))
+
+    @Test fun name_button_e_minor_croatian_twice_the_text_360x640() =
+        picture("name-button-e-minor-croatian-twice-the-text-360x640", narrow, eMinorTwelfth, Locale.forLanguageTag("hr"), fontScale = 2f)
+
+    @Test fun name_button_seventh_croatian_360x640() = picture("name-button-seventh-croatian-360x640", narrow, dominantTwoOctaves, Locale.forLanguageTag("hr"))
+
+    @Test fun name_button_seventh_croatian_twice_the_text_360x640() =
+        picture("name-button-seventh-croatian-twice-the-text-360x640", narrow, dominantTwoOctaves, Locale.forLanguageTag("hr"), fontScale = 2f)
+
+    @Test fun name_button_e_minor_english_360x640() = picture("name-button-e-minor-english-360x640", narrow, eMinorTwelfth)
+
+    @Test fun name_button_e_minor_english_twice_the_text_360x640() =
+        picture("name-button-e-minor-english-twice-the-text-360x640", narrow, eMinorTwelfth, fontScale = 2f)
+
+    @Test fun name_button_seventh_english_360x640() = picture("name-button-seventh-english-360x640", narrow, dominantTwoOctaves)
+
+    @Test fun name_button_seventh_english_twice_the_text_360x640() =
+        picture("name-button-seventh-english-twice-the-text-360x640", narrow, dominantTwoOctaves, fontScale = 2f)
+
+    @Test fun name_button_scale_412x692() = picture("name-button-scale-412x692", tab, named(KeyScale(ScaleKey.G_MAJOR), Span.OCTAVE))
+
+    @Test fun name_button_arpeggio_412x692() = picture("name-button-arpeggio-412x692", tab, named(KeyArpeggio(ScaleKey.E_MINOR), Span.TWELFTH))
+
+    @Test fun name_button_chromatic_412x692() = picture("name-button-chromatic-412x692", tab, named(ChromaticScale.FROM_C_SHARP, Span.TWO_OCTAVES))
+
+    @Test fun name_button_seventh_412x692() = picture("name-button-seventh-412x692", tab, named(SeventhChord.DIMINISHED_FROM_E_FLAT, Span.OCTAVE))
+
+    @Test fun name_button_seventh_night_412x692() = picture("name-button-seventh-night-412x692", tab, dominantTwoOctaves, night = true)
+
+    // The dots of the long rounds (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "The new kinds in a round"): a chromatic scale
+    // over two octaves has 49 dots, which a 360 dp phone's page holds only closer and smaller; its middle is the top of the hill. The dominant
+    // seventh's last note, the tonic it resolves to, is next and stands a step up from the foot.
+    private val chromaticMiddle get() = scalesUiState(item = ChromaticScale.FROM_G, span = Span.TWO_OCTAVES, played = 24)
+
+    private val dominantAtTheEnd get() = scalesUiState(item = SeventhChord.DOMINANT_IN_G, span = Span.TWO_OCTAVES, played = 17)
+
+    @Test fun long_round_chromatic_360x640() = picture("long-round-chromatic-360x640", narrow, chromaticMiddle)
+
+    @Test fun long_round_chromatic_412x692() = picture("long-round-chromatic-412x692", tab, chromaticMiddle)
+
+    @Test fun long_round_dominant_seventh_412x692() = picture("long-round-dominant-seventh-412x692", tab, dominantAtTheEnd)
+
+    @Test fun sideways_long_round_chromatic_640x360() = sideways("sideways-long-round-chromatic-640x360", least, chromaticMiddle)
 }

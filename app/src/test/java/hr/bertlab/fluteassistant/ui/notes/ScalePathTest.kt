@@ -3,11 +3,14 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
+import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.ScaleFrames.G_MAJOR
 import hr.bertlab.fluteassistant.domain.notes.ScaleFrames.game
 import hr.bertlab.fluteassistant.domain.notes.ScaleGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleMark
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
+import hr.bertlab.fluteassistant.domain.notes.SeventhChord
 import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.Scale
 import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
@@ -81,6 +84,52 @@ class ScalePathTest {
             val notes = ScaleNotes.of(scale)
             assertAllFirst(notes, hear(game(scale), FluteSound.render(FluteSound.line(line(notes), cents = -40.0))))
         }
+    }
+
+    /**
+     * The eight rounds the game asks besides the scales and arpeggios (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`,
+     * "The new kinds in a round"): the chromatic scale from G over an octave and from D, C-sharp and F over two octaves, the dominant
+     * sevenths in G, A and B-flat and the diminished seventh from E-flat over two octaves. Named as the log names them. The two tests
+     * below keep a part of the 252 rounds a one-off test played on 2026-12-04 (350 and 200 ms a note, from 45 cents flat to 45 sharp,
+     * every note a first try; it took 45 s): each round tongued and slurred in tune, and slurred and quick at the two ends.
+     */
+    private val newRounds: List<Pair<String, Scale>> = listOf<Pair<ScaleItem, Span>>(
+        ChromaticScale.FROM_G to Span.OCTAVE,
+        ChromaticScale.FROM_D to Span.TWO_OCTAVES,
+        ChromaticScale.FROM_C_SHARP to Span.TWO_OCTAVES,
+        ChromaticScale.FROM_F to Span.TWO_OCTAVES,
+        SeventhChord.DOMINANT_IN_G to Span.TWO_OCTAVES,
+        SeventhChord.DOMINANT_IN_A to Span.TWO_OCTAVES,
+        SeventhChord.DOMINANT_IN_B_FLAT to Span.TWO_OCTAVES,
+        SeventhChord.DIMINISHED_FROM_E_FLAT to Span.TWO_OCTAVES,
+    ).map { (item, span) -> "${item.storedName} over ${span.name}" to item.scale(span) }
+
+    /**
+     * Every one of [newRounds] played as [sound] makes it (from the round's notes) and heard by a game of its own, every note a first
+     * try. The rounds that were not are all named, with how many notes the game credited, their marks (fi first try, se second, sh shown)
+     * and its misses, before the test fails once.
+     */
+    private fun assertNewRoundsFirstTries(how: String, sound: (List<Pitch>) -> DoubleArray) {
+        val failures = newRounds.mapNotNull { (name, scale) ->
+            val notes = ScaleNotes.of(scale)
+            val state = hear(game(scale), FluteSound.render(sound(notes)))
+            if (runCatching { assertAllFirst(notes, state) }.isSuccess) return@mapNotNull null
+            val marks = state.played.joinToString(" ") { it.mark.word.take(2) }
+            "$name, $how: ${state.played.size} of ${notes.size} credited, marks $marks, ${state.missCount} misses"
+        }
+        assertTrue("${failures.size} of ${newRounds.size} rounds missed a note:\n" + failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun `the eight new rounds, tongued and slurred, all first tries`() {
+        assertNewRoundsFirstTries("tongued, 350 ms") { FluteSound.line(line(it), changeStopMs = 60) }
+        assertNewRoundsFirstTries("slurred, 350 ms") { FluteSound.line(line(it)) }
+    }
+
+    @Test
+    fun `the eight new rounds slurred and quick, 45 cents flat and 45 sharp, all first tries`() {
+        assertNewRoundsFirstTries("slurred, 200 ms, 45 cents flat") { FluteSound.line(line(it, ms = 200), cents = -45.0) }
+        assertNewRoundsFirstTries("slurred, 200 ms, 45 cents sharp") { FluteSound.line(line(it, ms = 200), cents = 45.0) }
     }
 
     @Test

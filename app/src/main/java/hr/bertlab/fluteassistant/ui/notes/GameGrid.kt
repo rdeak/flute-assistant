@@ -3,10 +3,12 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
+import android.graphics.Paint.Align as GlyphAlign
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,11 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,10 +31,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +42,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -55,24 +50,29 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
-import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.score.Letter
+import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
+import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
 import hr.bertlab.fluteassistant.ui.common.TabSide
 import hr.bertlab.fluteassistant.ui.common.WordFloor
+import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.common.drawStaffLines
 import hr.bertlab.fluteassistant.ui.common.drawTextCentred
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.common.staffY
+import hr.bertlab.fluteassistant.ui.common.zoomedBy
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Sun
-import kotlinx.coroutines.delay
 
 /**
  * The notes tab's grid of games, which every visit opens on (2026-12-03, spec `2026-12-03-notes-game-grid-design.md`): a
@@ -82,28 +82,15 @@ import kotlinx.coroutines.delay
  *
  * Upright ([GameGridUpright]) the tiles are two to a row; on a phone on its side ([GameGridSideways]) they stand in one.
  *
- * A tile sees no touch until a double tap's time has passed since the grid came up (`doubleTapTimeoutMillis`, nothing
+ * A tile sees no touch until a double tap's time has passed since the grid came up ([seesNoTouchForADoubleTap], nothing
  * shows it): the ⬅️ that closes a game, and Hold card's Not now, lie where a tile stands once the grid replaces the game, so
- * the second tap of a double tap would open a game the child did not choose. It is a pointer filter on the grid, in the
- * initial pass, that consumes every touch while the wait lasts, so a tile never sees the press (no press look, no click) and
- * a press that began in the wait does not become a click when it is let go after it, as a slow double tap's second tap is. The
- * wait is kept here, above the two layouts, so a turn of the phone neither starts it again nor gives it a second one. A screen
- * reader's own activation of a tile is not a touch and is not held back.
+ * the second tap of a double tap would open a game the child did not choose. The wait is kept here, above the two layouts, so
+ * a turn of the phone neither starts it again nor gives it a second one. A screen reader's own activation of a tile is not a
+ * touch and is not held back.
  */
 @Composable
 internal fun GameGrid(games: List<NotesGame>, onOpen: (NotesGame) -> Unit, modifier: Modifier = Modifier) {
-    val waitMillis = LocalViewConfiguration.current.doubleTapTimeoutMillis
-    var waited by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(waitMillis)
-        waited = true
-    }
-    val guarded = modifier.pointerInput(waited) {
-        if (waited) return@pointerInput
-        awaitPointerEventScope {
-            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-        }
-    }
+    val guarded = modifier.seesNoTouchForADoubleTap()
     if (LocalSideways.current) GameGridSideways(games, onOpen, guarded) else GameGridUpright(games, onOpen, guarded)
 }
 
@@ -183,7 +170,14 @@ private val SideTileGap = 14.dp
 
 /** A sideways picture is as wide as its tile less this (the drawing's 24: the tile's air and outline, each side), at most [SidePictureMost] times its upright size. */
 private val SidePictureAir = 24.dp
-private const val SidePictureMost = 1.5f
+
+/**
+ * The most and the least a tile's picture is drawn on its side, times its upright size: the grid's, and Pick's tiles' since 2026-12-04
+ * (`ScalesSidewaysGeometry.tilePictureScale`). Never under the least: a tile narrower than its air would make the scale negative, and a
+ * negative [Density] is an error.
+ */
+internal const val SidePictureMost = 1.5f
+internal const val SidePictureLeast = 0.1f
 
 /**
  * How many times its upright size (150 x 100 dp) a picture is drawn in a tile [tileWidth] wide: as wide as the tile less its
@@ -192,8 +186,6 @@ private const val SidePictureMost = 1.5f
  */
 private fun sidePictureScale(tileWidth: Dp): Float =
     minOf(SidePictureMost, (tileWidth - SidePictureAir) / TilePictureWidth).coerceAtLeast(SidePictureLeast)
-
-private const val SidePictureLeast = 0.1f
 
 /**
  * The most a sideways tile's word is, by the tile's width (the drawing's): 24 sp where the tile is 150 dp or wider, 20 from
@@ -240,55 +232,96 @@ private class TileLook(val shape: Shape, val gap: Dp, val wordSize: TextUnit, va
 private val UprightLook = TileLook(TileShape, TileGap, TileWordSize)
 
 /**
- * One game's tile: a [ChunkyButton]-style card (white by day, the raised colour by night, the ink outline and the shadow)
- * with the game's picture over its emoji and word (`find_note`, `hear_game`, `hold_game`, as the pills said them, and
- * `scales_game`). The
- * word shrinks to [WordFloor] before it is cut, in dp as the pills' did, since a floor in sp doubles at the largest text;
- * the picture keeps its size in dp. The picture is hidden from a screen reader (the tile's word names the game) and tagged
- * `tile_picture_<game>` for a test. A sideways tile's picture is drawn at [TileLook.pictureScale] times its size by
- * raising the density under it (as the tablets' zoom does), so every dp of it, its ❓ and its balloon's letter grow
- * together and its bounds are its true size.
+ * One game's tile ([PictureTile]): the game's picture over its emoji and word (`find_note`, `hear_game`, `hold_game`, as the pills
+ * said them, and `scales_game`). The picture is hidden from a screen reader (the tile's word names the game) and tagged
+ * `tile_picture_<game>` for a test. A sideways tile's picture is drawn at [TileLook.pictureScale] times its size ([PictureAtScale]),
+ * so every dp of it, its ❓ and its balloon's letter grow together and its bounds are its true size.
  */
 @Composable
 private fun GameTile(game: NotesGame, onClick: () -> Unit, modifier: Modifier = Modifier, look: TileLook = UprightLook) {
-    val wordStyle = MaterialTheme.typography.titleLarge.copy(fontSize = look.wordSize, lineHeight = 1.25.em)
     val tag = "tile_picture_${game.name.lowercase()}"
-    ChunkyButton(
+    PictureTile(
+        word = stringResource(game.labelRes()),
         onClick = onClick,
         shape = look.shape,
-        color = FluteTheme.colors.raised,
         depth = TileDepth,
+        gap = look.gap,
+        wordSize = look.wordSize,
+        modifier = modifier,
+    ) {
+        val scale = look.pictureScale
+        if (scale == null) {
+            GamePicture(
+                game,
+                Modifier
+                    .widthIn(max = TilePictureWidth)
+                    .fillMaxWidth()
+                    .height(TilePictureHeight)
+                    .clearAndSetSemantics { testTag = tag },
+            )
+        } else {
+            PictureAtScale(scale) {
+                GamePicture(game, Modifier.size(TilePictureWidth, TilePictureHeight).clearAndSetSemantics { testTag = tag })
+            }
+        }
+    }
+}
+
+/**
+ * A tile's [picture] drawn at [scale] times its size, on its side: under a density [scale] times the one around it ([zoomedBy], as the
+ * tablets' tab is zoomed), so every dp of it grows or shrinks together and its bounds are its true size. The grid's pictures and, since
+ * 2026-12-04, Pick's tiles' staves (`ScalePictures.kt`).
+ */
+@Composable
+internal fun PictureAtScale(scale: Float, picture: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDensity provides LocalDensity.current.zoomedBy(scale), content = picture)
+}
+
+/**
+ * A picture tile of the notes tab, the grid's games' and, since 2026-12-04, Pick's four pictures' (`ScalePictures.kt`): a
+ * [ChunkyButton]-style card in [shape] (white by day, the raised colour by night, the ink outline, [depth] of shadow, the press) with
+ * its [picture] over its [word] and whatever comes [under] them, [gap] apart and [air] from the outline. The word is one line, at
+ * [wordSize] at most, and shrinks to [WordFloor] before it is cut, in dp as the pills' did, since a floor in sp doubles at the largest
+ * text; the picture keeps its size in dp. [wordModifier] goes on the word after its width (Pick's tiles cap its height and hide it from
+ * a screen reader).
+ */
+@Composable
+internal fun PictureTile(
+    word: String,
+    onClick: () -> Unit,
+    shape: Shape,
+    depth: Dp,
+    gap: Dp,
+    wordSize: TextUnit,
+    modifier: Modifier = Modifier,
+    air: PaddingValues = PaddingValues(horizontal = TileAir),
+    wordModifier: Modifier = Modifier,
+    under: @Composable () -> Unit = {},
+    picture: @Composable () -> Unit,
+) {
+    val wordStyle = MaterialTheme.typography.titleLarge.copy(fontSize = wordSize, lineHeight = 1.25.em)
+    ChunkyButton(
+        onClick = onClick,
+        shape = shape,
+        color = FluteTheme.colors.raised,
+        depth = depth,
         modifier = modifier,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(look.gap, Alignment.CenterVertically),
-            modifier = Modifier.padding(horizontal = TileAir),
+            verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+            modifier = Modifier.padding(air),
         ) {
-            val scale = look.pictureScale
-            if (scale == null) {
-                GamePicture(
-                    game,
-                    Modifier
-                        .widthIn(max = TilePictureWidth)
-                        .fillMaxWidth()
-                        .height(TilePictureHeight)
-                        .clearAndSetSemantics { testTag = tag },
-                )
-            } else {
-                val outer = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(outer.density * scale, outer.fontScale)) {
-                    GamePicture(game, Modifier.size(TilePictureWidth, TilePictureHeight).clearAndSetSemantics { testTag = tag })
-                }
-            }
+            picture()
             Text(
-                text = stringResource(game.labelRes()),
+                text = word,
                 style = wordStyle,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                autoSize = shrinkTo(WordFloor, look.wordSize),
-                modifier = Modifier.fillMaxWidth(),
+                autoSize = shrinkTo(WordFloor, wordSize),
+                modifier = Modifier.fillMaxWidth().then(wordModifier),
             )
+            under()
         }
     }
 }
@@ -303,10 +336,10 @@ private fun GameTile(game: NotesGame, onClick: () -> Unit, modifier: Modifier = 
 private fun GamePicture(game: NotesGame, modifier: Modifier) {
     when (game) {
         NotesGame.FIND -> MiniStaff(heads = emptyList(), slotAt = 0.5f, modifier = modifier)
-        NotesGame.HEAR -> MiniStaff(heads = listOf(0.3f to NOTE_G4, 0.5f to NOTE_B4), slotAt = 0.7f, modifier = modifier)
+        NotesGame.HEAR -> MiniStaff(heads = listOf(MiniHead(0.3f, PITCH_G4), MiniHead(0.5f, PITCH_B4)), slotAt = 0.7f, modifier = modifier)
         NotesGame.HOLD -> BalloonStill(NOTE_G4, modifier)
         NotesGame.SCALES -> MiniStaff(
-            heads = listOf(0.2f to NOTE_E4, 0.36f to NOTE_F4, 0.52f to NOTE_G4, 0.68f to NOTE_A4),
+            heads = listOf(MiniHead(0.2f, PITCH_E4), MiniHead(0.36f, PITCH_F4), MiniHead(0.52f, PITCH_G4), MiniHead(0.68f, PITCH_A4)),
             slotAt = 0.84f,
             modifier = modifier,
         )
@@ -317,41 +350,59 @@ private fun GamePicture(game: NotesGame, modifier: Modifier) {
  * The notes the pictures draw: G4 on the staff's second line and B4 on its third, and G's colour on Hold's balloon; the
  * scales game's run E4 (the bottom line), F4, G4 and A4, a step apart.
  */
-private const val NOTE_E4 = 64
-private const val NOTE_F4 = 65
 private const val NOTE_G4 = 67
-private const val NOTE_A4 = 69
-private const val NOTE_B4 = 71
+private val PITCH_E4 = Pitch(Letter.E, 0, 4)
+private val PITCH_F4 = Pitch(Letter.F, 0, 4)
+private val PITCH_G4 = Pitch(Letter.G, 0, 4)
+private val PITCH_A4 = Pitch(Letter.A, 0, 4)
+private val PITCH_B4 = Pitch(Letter.B, 0, 4)
 
 /** A tile's staff as drawn in the approved mockup: 70 dp tall in the middle of the picture, its lines [MiniGap] apart. */
 private val MiniStaffHeight = 70.dp
 private val MiniGap = 7.dp
 
+/** Half a [MiniStaff] head's width and height, and the room between a head and the sharp before it. */
+private val MiniHeadHalf = DpSize(5.4.dp, 4.dp)
+private val MiniSignGap = 1.dp
+
 /**
- * A small staff for a tile: five lines in the theme's text colour, a head at each of [heads] (a share of the width and a
- * note, in the note's letter colour with the ink edge the staff's heads have) and, at the [slotAt] share of the width, Find's
- * slot, a pale yellow capsule with a dashed outline and its ❓, the note still to find. Sized in dp so it does not follow the
- * text size.
+ * A head of a [MiniStaff]: where it stands across, [at] a share of the picture's width, and its written [pitch], which places it on the
+ * staff and colours it (its letter's colour, so G♯ is G's); a sharp pitch has its ♯ before it (since 2026-12-04, Pick's chromatic tile).
+ */
+internal data class MiniHead(val at: Float, val pitch: Pitch)
+
+/**
+ * A small staff for a tile: five lines in the theme's text colour, a head at each of [heads] (in its letter's colour with the ink edge
+ * the staff's heads have, a sharp's ♯ in the music font before it, as the scales staff draws a sign) and, at the [slotAt] share of the
+ * width, Find's slot, a pale yellow capsule with a dashed outline and its ❓, the note still to find; no slot with [slotAt] null (Pick's
+ * four pictures, since 2026-12-04, `ScalePictures.kt`). Sized in dp so it does not follow the text size.
  */
 @Composable
-private fun MiniStaff(heads: List<Pair<Float, Int>>, slotAt: Float, modifier: Modifier) {
+internal fun MiniStaff(heads: List<MiniHead>, slotAt: Float?, modifier: Modifier) {
     val colors = FluteTheme.colors
     val measurer = rememberTextMeasurer()
-    val headColours = heads.map { (_, midi) -> noteColor(midi) }
+    val symbols = rememberMusicPaint()
+    val headColours = heads.map { noteColor(it.pitch) }
     Canvas(modifier) {
         val top = (size.height - MiniStaffHeight.toPx()) / 2
         val gap = MiniGap.toPx()
         // The bottom line, and a place's half gap each step up: the staff's own positions (the lines are 2, 4, 6, 8 and 10).
         val bottom = top + MiniStaffHeight.toPx() / 2 + 2 * gap
         drawStaffLines(colors.text, 4.dp.toPx(), size.width - 4.dp.toPx(), 1.4.dp.toPx()) { staffY(it, bottom, gap) }
-        heads.forEachIndexed { index, (share, midi) ->
-            val centre = Offset(share * size.width, staffY(StaffNotes.positionOf(midi), bottom, gap))
-            val half = Size(5.4.dp.toPx(), 4.dp.toPx())
+        heads.forEachIndexed { index, head ->
+            val centre = Offset(head.at * size.width, staffY(head.pitch.place, bottom, gap))
+            val half = Size(MiniHeadHalf.width.toPx(), MiniHeadHalf.height.toPx())
+            if (head.pitch.alter > 0) {
+                val signHalf = MusicSymbols.widthOf(Accidental.SHARP) * gap / 2
+                val x = centre.x - half.width - MiniSignGap.toPx() - signHalf
+                drawMusicSymbol(symbols, MusicSymbols.SHARP, x, centre.y, MusicSymbols.em(gap), colors.text, GlyphAlign.CENTER)
+            }
             rotate(-20f, pivot = centre) {
                 drawOval(headColours[index], centre - Offset(half.width, half.height), half * 2f)
                 drawOval(colors.outline, centre - Offset(half.width, half.height), half * 2f, style = Stroke(1.2.dp.toPx()))
             }
         }
+        if (slotAt == null) return@Canvas
         val slotHalf = 10.dp.toPx()
         val slotTop = top + 6.dp.toPx()
         val slot = Size(slotHalf * 2, MiniStaffHeight.toPx() - 12.dp.toPx())

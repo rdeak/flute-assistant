@@ -359,7 +359,7 @@ class FluteSidewaysTest {
     /** The Croatian advice's long words in the 100 dp column at large text: smaller, never cut. */
     private fun assertCroatianAdviceFits(fontScale: Float) {
         phone = Phone(640, 360)
-        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)), Locale("hr"), fontScale = fontScale)
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)), Locale.forLanguageTag("hr"), fontScale = fontScale)
         listOf(
             state.value.copy(listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)) to "🎵 Odsviraj jedan dug, čist ton",
             state.value.copy(listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR)) to "📱 Dođi bliže mobitelu",
@@ -462,7 +462,7 @@ class FluteSidewaysTest {
     @Test
     fun sideways_the_ended_runs_line_and_the_arrows_fit() {
         val ended = Listening(index = 1, finishing = true, often = Often.LATE)
-        show(FluteUiState(score = score(twoNotes), listening = ended, marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)), Locale("hr"), fontScale = 2f)
+        show(FluteUiState(score = score(twoNotes), listening = ended, marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)), Locale.forLanguageTag("hr"), fontScale = 2f)
         val line = "➡️ Često kasniš. Probaj sporije"
         PHONES.forEach { each ->
             on(each)
@@ -616,7 +616,7 @@ class FluteSidewaysTest {
     @Test
     fun the_croatian_hint_stays_whole_at_large_text() {
         phone = Phone(640, 360)
-        show(FluteUiState(), Locale("hr"), fontScale = 1.5f)
+        show(FluteUiState(), Locale.forLanguageTag("hr"), fontScale = 1.5f)
         word(HINT_HR).assertIsDisplayed()
         assertWholeWords(HINT_HR)
         assertTrue("the hint runs into the keys", bounds(word(HINT_HR)).right <= bounds(key("c1")).left - 8.dp)
@@ -635,7 +635,7 @@ class FluteSidewaysTest {
     @Test
     fun croatian_buttons_fit_at_large_text() {
         phone = Phone(640, 360)
-        show(FluteUiState(score = score(twoNotes)), Locale("hr"), fontScale = 1.5f)
+        show(FluteUiState(score = score(twoNotes)), Locale.forLanguageTag("hr"), fontScale = 1.5f)
         listOf("Odsviraj", "Poslušaj me").forEach { name ->
             assertInside(name, word(name).assertIsDisplayed(), shadow = 8.dp)
             assertWhole(name)
@@ -646,7 +646,7 @@ class FluteSidewaysTest {
     @Test
     fun croatian_stop_and_ok_fit_at_large_text() {
         phone = Phone(640, 360)
-        show(FluteUiState(score = score(twoNotes)), Locale("hr"), fontScale = 1.5f)
+        show(FluteUiState(score = score(twoNotes)), Locale.forLanguageTag("hr"), fontScale = 1.5f)
         compose.onNodeWithContentDescription("Brzina: Zec, dodirni za promjenu").performClick()
         assertInside("OK", word("U redu").assertIsDisplayed(), shadow = 8.dp)
         assertWhole("U redu")
@@ -770,7 +770,7 @@ class FluteSidewaysTest {
     @Test
     fun the_microphone_cards_way_back_is_whole_in_croatian_at_large_text() {
         phone = Phone(640, 360)
-        show(FluteUiState(score = score(twoNotes), micDenied = true, micBlocked = true), Locale("hr"), fontScale = 1.5f)
+        show(FluteUiState(score = score(twoNotes), micDenied = true, micBlocked = true), Locale.forLanguageTag("hr"), fontScale = 1.5f)
         listOf("Postavke", "Ne sad", "Da").forEach { name ->
             assertInside(name, word(name).assertIsDisplayed(), shadow = 8.dp)
             assertWhole(name)
@@ -855,7 +855,7 @@ class FluteSidewaysTest {
 
     @Test
     fun the_croatian_line_at_large_text_keeps_its_height_in_a_short_window() = assertLineInShortWindows(
-        Locale("hr"),
+        Locale.forLanguageTag("hr"),
         1.5f,
         "🙈 Aplikacija još ne zna zapisati ovu pjesmu",
         listOf("Lizalica, otvorena pjesmica", "Keks, 5 nota", "Muffin, prazna pjesmica", "Krafna, prazna pjesmica", "Sladoled, prazna pjesmica", "Bombon, prazna pjesmica"),

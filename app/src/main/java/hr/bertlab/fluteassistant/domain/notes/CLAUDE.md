@@ -33,14 +33,24 @@ of Hold do not hold. A note the phone did not hear is `PlayedNote(wanted, heard 
 draws its dot faint, as a shown note's. After the last note frames change nothing: `sounding` and the tracker's result stay where the
 last frame left them, so the wake lock (`ScaleUiState.isBusy`) and the recorder check `roundOver`.
 
-What she picked and how well she knows it (the same spec, "Pick"): `ScaleKey` (the seventeen keys, each tonic at its lowest
-on the flute, C major over one octave from C5), `ScaleChoice` (keys, scale and/or arpeggio, the minor's forms, how far; its
-turns and the next one drawn) and `ScaleProgress` (a round with every note heard and none shown fills a fifth of a key's sticker, one with a
-shown note takes one back, never below empty, one with a note the phone did not hear but none shown leaves it as it was (the user's
-ruling of 2026-12-03), a full key stays full; never reset), kept by `SettingsStore` under
-`scale_keys`, `scale_play`, `scale_forms`, `scale_span` and `scale_progress`. What must not be broken: a `ScaleKey` is stored
-by name, so no entry is renamed or moved (append only; `ScaleChoiceTest` pins the names); `turns()` goes by the order of the
-keys, the plays and the forms, never by iterating a set (SharedPreferences returns sets in no order, and a round drawn from a
-seed must replay); a minor key has one arpeggio, the natural minor's, whatever the forms; a choice keeps at least one of each
-part, and `decode` looks names up in the lists, never `valueOf`, so another build's names and a play or form of the wrong
-kind are dropped.
+What she picked and how well she knows it (the same spec, "Pick"; since 2026-12-04 spec
+`docs/superpowers/specs/2026-12-04-scales-lighter-pick-design.md`, "What can be chosen" and "How far"): `ScaleKey` (the seventeen keys,
+each tonic at its lowest on the flute, C major over one octave from C5); `ScaleItem.kt`, the forty-two things she can choose, each a
+sticker of its own on its kind's page (`ScaleKind`: a key's scale `KeyScale` and its arpeggio `KeyArpeggio`, seventeen each, four
+`ChromaticScale`s from G, D, C♯ and F, four `SeventhChord`s, dominant in G, A and B♭ and diminished from E♭; `ScaleItems` lists them in
+Pick's order); `ScaleChoice` (the chosen things, the minor's forms, each thing's range; its turns, the next one drawn, `further` for the
+name button and `again`, the same thing in the same form at its new range) and `ScaleProgress` (a round with every note heard and none
+shown fills a fifth of its thing's sticker, one with a shown note takes one back, never below empty, one with a note the phone did not
+hear but none shown leaves it as it was (the user's ruling of 2026-12-03), a full sticker stays full; never reset; a key's scale and
+its arpeggio fill apart), kept by `SettingsStore` under `scale_keys`, `scale_arpeggios`, `scale_chromatic`, `scale_sevenths`,
+`scale_forms`, `scale_ranges`, `scale_progress`, `scale_arpeggio_progress`, `scale_chromatic_progress` and `scale_seventh_progress`.
+What must not be broken: a thing is stored by name within its kind (a key's scale and arpeggio by the `ScaleKey`'s name, the others by
+their own) and `scale_ranges` stores `ScaleKind`'s names, so no entry of `ScaleKey`, `ChromaticScale`, `SeventhChord` or `ScaleKind` is
+renamed or moved (append only; `ScaleChoiceTest` pins the keys' names, `ScaleItemTest` the others'); `turns()` goes by Pick's order
+(`ScaleItems.ALL`, a minor scale's forms in `ScaleChoice.FORMS`' order), never by iterating a set (SharedPreferences returns sets
+in no order, and a round drawn from a seed must replay); a minor key has one arpeggio, the natural minor's, whatever the forms; a
+seventh goes one octave or two, never a twelfth; a choice keeps at least one thing over the four kinds together (a kind may have none)
+and one form; and `decode` looks names up in the lists, never `valueOf`, so another build's names are dropped, a kind never stored is
+its default (the G major scale for the scales, nothing for the others), one stored empty stays empty, and a range a thing cannot take
+reads as its first (`rangeOf`). `scale_play` and `scale_span` (2026-12-03) are read and written by nothing since 2026-12-04 and never
+used again. A chromatic scale and a seventh are written in `Mode.MAJOR`, which they do not read, as the website's files are.

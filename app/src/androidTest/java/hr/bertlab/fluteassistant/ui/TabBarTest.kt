@@ -97,7 +97,7 @@ class TabBarTest {
         show()
         val words = mapOf(
             Locale.ENGLISH to TAB_WORDS,
-            Locale("hr") to TAB_WORDS_HR,
+            Locale.forLanguageTag("hr") to TAB_WORDS_HR,
         )
         val misses = mutableListOf<String>()
         for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for ((language, list) in words) {
@@ -125,7 +125,7 @@ class TabBarTest {
     fun every_tab_stands_on_the_same_lines_at_every_width_and_text_size() {
         show()
         val misses = mutableListOf<String>()
-        for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for (language in listOf(Locale.ENGLISH, Locale("hr"))) {
+        for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for (language in listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))) {
             compose.runOnIdle {
                 width = w
                 scale = s
@@ -182,7 +182,7 @@ class TabBarTest {
     @Test
     fun the_croatian_words_are_one_size_on_the_users_phone() {
         show()
-        compose.runOnIdle { locale = Locale("hr") }
+        compose.runOnIdle { locale = Locale.forLanguageTag("hr") }
         compose.waitForIdle()
         val heights = TAB_WORDS_HR.associateWith { word ->
             val layouts = mutableListOf<TextLayoutResult>()

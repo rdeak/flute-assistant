@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -33,6 +34,22 @@ fun width(node: SemanticsNodeInteraction): Dp = bounds(node).let { it.right - it
 
 fun height(node: SemanticsNodeInteraction): Dp = bounds(node).let { it.bottom - it.top }
 
+/**
+ * Test helper: how far in from its side the inside of a pill-shaped [face]'s [outline] reaches at the height [y] (its ends half circles,
+ * as `CircleShape` draws a button wider than tall, the outline drawn inside them): what stands nearer the side than this at that height
+ * runs into the outline (the scales game's name button, 2026-12-04, whose second line ran into the curve at 360 dp). Measured to the
+ * outline's inner edge, a circle [outline] smaller than the face's end, since 2026-12-07: the end's outer edge with the outline's width
+ * added across reaches less far in near the curve's foot (13.2 dp against 15.1 at the name button's bars), so a bar that met the outline
+ * there passed. A height in the outline's own band, top or bottom, reaches the end's centre.
+ */
+fun DpRect.roundEndInset(y: Dp, outline: Dp = OutlineWidth): Dp {
+    val radius = (bottom - top) / 2
+    val inner = (radius - outline).value
+    val off = (y - (top + radius)).value
+    if (abs(off) >= inner) return radius
+    return Dp(radius.value - kotlin.math.sqrt(inner * inner - off * off))
+}
+
 /** A test host's forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
 const val NEAR_DP = 2f
 
@@ -59,6 +76,25 @@ fun assertInside(phone: Phone, what: String, node: SemanticsNodeInteraction, sha
     val bottom = phone.height.dp + INSIDE_SLACK
     assertTrue("$phone: $what starts at ${b.left} x ${b.top}", b.left >= -INSIDE_SLACK && b.top >= -INSIDE_SLACK)
     assertTrue("$phone: $what ends at ${b.right} x ${b.bottom + shadow}, the room is $right x $bottom", b.right <= right && b.bottom + shadow <= bottom)
+}
+
+/**
+ * Test helper: where [node] takes a tap, in pixels of the root: its bounds and, where it is smaller than the least tap target, the room
+ * around it that Compose also gives it (`ViewConfiguration.minimumTouchTargetSize`, which the scales game's Pick sets row by row). Where
+ * two such areas meet, Compose gives a tap to the nearer target, so a tap just outside one may fall to the other.
+ */
+fun tapArea(node: SemanticsNodeInteraction): Rect = node.fetchSemanticsNode().touchBoundsInRoot
+
+/**
+ * Test helper: no tap area of [these] meets one of [those] (each named by its key, as [tapArea] reads them); touching at an edge is not
+ * meeting. [case] names the phone.
+ */
+fun assertTapAreasApart(case: String, these: Map<String, Rect>, those: Map<String, Rect>) {
+    these.forEach { (one, area) ->
+        those.forEach { (other, otherArea) ->
+            assertFalse("$case: the tap areas of $one $area and $other $otherArea meet", area.overlaps(otherArea))
+        }
+    }
 }
 
 /** Test helper: the layout of the one text that reads [text], as it is drawn. Text cut short still reads as displayed, so a test asks this. */

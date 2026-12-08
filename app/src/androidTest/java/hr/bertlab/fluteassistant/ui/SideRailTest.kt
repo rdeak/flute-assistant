@@ -148,7 +148,7 @@ class SideRailTest {
 
     @Test
     fun words_stay_inside_the_rail_in_croatian_at_large_text() {
-        show(height = 360, locale = Locale("hr"), fontScale = 1.5f)
+        show(height = 360, locale = Locale.forLanguageTag("hr"), fontScale = 1.5f)
         AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
         assertTheFlagAndItsShadowEndInside(height = 360, button = "Jezik")
     }
@@ -174,7 +174,7 @@ class SideRailTest {
 
     @Test
     fun words_stay_inside_the_rail_in_croatian_at_the_largest_text() {
-        show(height = 360, width = 640, locale = Locale("hr"), fontScale = 2f)
+        show(height = 360, width = 640, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
         AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
         assertTheFlagAndItsShadowEndInside(height = 360, button = "Jezik")
     }
@@ -192,7 +192,7 @@ class SideRailTest {
 
     @Test
     fun words_stay_inside_the_rail_on_a_window_320_tall_in_croatian_at_the_largest_text() {
-        show(height = 320, width = 640, locale = Locale("hr"), fontScale = 2f)
+        show(height = 320, width = 640, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
         AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
     }
 
@@ -241,7 +241,7 @@ class SideRailTest {
     fun the_emoji_and_the_word_share_the_cell_at_360() = assertTheEmojiAndTheWordShareTheCell(height = 360)
 
     @Test
-    fun the_emoji_and_the_word_share_the_cell_at_360_at_the_largest_text() = assertTheEmojiAndTheWordShareTheCell(height = 360, fontScale = 2f, locale = Locale("hr"))
+    fun the_emoji_and_the_word_share_the_cell_at_360_at_the_largest_text() = assertTheEmojiAndTheWordShareTheCell(height = 360, fontScale = 2f, locale = Locale.forLanguageTag("hr"))
 
     @Test
     fun the_emoji_and_the_word_share_the_cell_at_411_at_the_largest_text() = assertTheEmojiAndTheWordShareTheCell(height = 411, fontScale = 2f)
@@ -257,7 +257,7 @@ class SideRailTest {
     fun every_tab_stands_alike_in_its_cell() {
         show(width = 640)
         val misses = mutableListOf<String>()
-        for (height in listOf(300, 320, 360, 411)) for (fontScale in listOf(1f, 2f)) for (locale in listOf(Locale.ENGLISH, Locale("hr"))) {
+        for (height in listOf(300, 320, 360, 411)) for (fontScale in listOf(1f, 2f)) for (locale in listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))) {
             compose.runOnIdle {
                 railHeight = height
                 railFontScale = fontScale
@@ -329,7 +329,7 @@ class SideRailTest {
 
     @Test
     fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_short_rail_in_croatian_at_the_largest_text() =
-        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 360, look = RailLookShort, locale = Locale("hr"), fontScale = 2f)
+        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 360, look = RailLookShort, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
 
     @Test
     fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_taller_rail() =
@@ -337,7 +337,7 @@ class SideRailTest {
 
     @Test
     fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_taller_rail_in_croatian_at_the_largest_text() =
-        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 411, look = RailLook, locale = Locale("hr"), fontScale = 2f)
+        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 411, look = RailLook, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
 
     /**
      * On a window too short for its cells the pill is laid out smaller, not drawn smaller: its outline stays the
@@ -365,7 +365,7 @@ class SideRailTest {
 
     @Test
     fun words_stay_inside_the_taller_rail_in_croatian_at_the_largest_text() {
-        show(height = 411, width = 915, locale = Locale("hr"), fontScale = 2f)
+        show(height = 411, width = 915, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
         AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
     }
 
@@ -376,7 +376,7 @@ class SideRailTest {
      */
     @Test
     fun the_flag_names_the_language_of_the_words_in_croatian() {
-        show(height = 360, locale = Locale("hr"))
+        show(height = 360, locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Jezik")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Hrvatski"))
     }

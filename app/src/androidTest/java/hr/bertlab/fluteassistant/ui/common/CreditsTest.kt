@@ -125,7 +125,7 @@ class CreditsTest {
 
     @Test
     fun in_croatian_the_website_is_its_croatian_home_page() {
-        show(Locale("hr"))
+        show(Locale.forLanguageTag("hr"))
         logo().performTouchInput { longClick() }
         website().performClick()
         assertEquals(listOf("https://flute-assistant.bertlab.hr/hr/"), websites)
@@ -165,7 +165,7 @@ class CreditsTest {
 
     @Test
     fun the_version_is_in_croatian_on_a_croatian_phone() {
-        show(Locale("hr"))
+        show(Locale.forLanguageTag("hr"))
         logo().performTouchInput { longClick() }
         compose.onNodeWithText("Verzija", substring = true).assertIsDisplayed()
     }
@@ -189,7 +189,7 @@ class CreditsTest {
 
     @Test
     fun the_flute_s_credit_speaks_croatian() {
-        show(Locale("hr"))
+        show(Locale.forLanguageTag("hr"))
         logo().performTouchInput { longClick() }
         compose.onNodeWithText("flauta iz zbirke zvukova MuseScore General", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Frank Wen, Michael Cowgill i S. Christian Collins", substring = true).assertIsDisplayed()
@@ -213,7 +213,7 @@ class CreditsTest {
 
     @Test
     fun the_credits_are_in_croatian_on_a_croatian_phone() {
-        show(Locale("hr"))
+        show(Locale.forLanguageTag("hr"))
         logo().performTouchInput { longClick() }
         compose.onNodeWithText("Autorska prava", substring = true).assertIsDisplayed()
         compose.onNodeWithText("U redu").assertIsDisplayed()
@@ -263,7 +263,7 @@ class CreditsTest {
         }
         val words = mapOf(
             Locale.ENGLISH to listOf("Tune library", "Open a tune file", "OK"),
-            Locale("hr") to listOf("Knjižnica pjesama", "Otvori datoteku s pjesmom", "U redu"),
+            Locale.forLanguageTag("hr") to listOf("Knjižnica pjesama", "Otvori datoteku s pjesmom", "U redu"),
         )
         for ((language, buttons) in words) {
             compose.runOnIdle { locale = language }
@@ -304,7 +304,7 @@ class CreditsTest {
 
     @Test
     fun in_croatian_the_library_is_its_croatian_page() {
-        show(Locale("hr"))
+        show(Locale.forLanguageTag("hr"))
         logo().performTouchInput { longClick() }
         compose.onNodeWithText("Knjižnica pjesama", substring = true).performClick()
         assertEquals(listOf("https://flute-assistant.bertlab.hr/hr/tunes/"), asked)
@@ -332,7 +332,7 @@ class CreditsTest {
 
     @Test
     fun in_croatian_the_file_button_says_so() {
-        show(Locale("hr"))
+        show(Locale.forLanguageTag("hr"))
         logo().performTouchInput { longClick() }
         compose.onNodeWithText("Otvori datoteku s pjesmom", substring = true).assertIsDisplayed()
     }

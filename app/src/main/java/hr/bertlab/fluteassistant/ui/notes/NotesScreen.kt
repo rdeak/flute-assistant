@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -63,10 +64,9 @@ import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
-import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.notes.ScaleItem
+import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.scales.Mode
-import hr.bertlab.fluteassistant.domain.scales.Shape
-import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.LineLook
@@ -152,10 +152,9 @@ fun NotesScreen(
             onMicrophoneNotNow = viewModel::onHoldNotNow,
             onHoldOnScreen = viewModel::onHoldOnScreen,
             onScaleOnScreen = viewModel::onScaleOnScreen,
-            onToggleScaleKey = viewModel::toggleScaleKey,
-            onToggleScalePlay = viewModel::toggleScalePlay,
+            onToggleScaleItem = viewModel::toggleScaleItem,
             onToggleScaleForm = viewModel::toggleScaleForm,
-            onChooseScaleSpan = viewModel::chooseScaleSpan,
+            onScaleFurther = viewModel::scaleFurther,
         )
     }
     NotesContent(state = state, actions = actions, modifier = modifier, hold = hold, scales = scales, microphone = microphone)
@@ -192,11 +191,11 @@ class NotesActions(
     val onHoldOnScreen: (Boolean) -> Unit = {},
     /** The scales game's staff came on screen (true) or left it, for the picker, the summary, the microphone card or the grid (false). */
     val onScaleOnScreen: (Boolean) -> Unit = {},
-    /** The scales game's Pick: a key, a scale or an arpeggio, a form of the minor switched on or off, and how far. */
-    val onToggleScaleKey: (ScaleKey) -> Unit = {},
-    val onToggleScalePlay: (Shape) -> Unit = {},
+    /** The scales game's Pick: a thing (a key's scale or arpeggio, a chromatic scale, a seventh) or a form of the minor switched on or off. */
+    val onToggleScaleItem: (ScaleItem) -> Unit = {},
     val onToggleScaleForm: (Mode) -> Unit = {},
-    val onChooseScaleSpan: (Span) -> Unit = {},
+    /** The scales game's name button (2026-12-04): the thing of the round one step further, and the round afresh on it. */
+    val onScaleFurther: () -> Unit = {},
 )
 
 /** Which of the tab's three screens is up. The picker is opened over either of the others and wins. */
@@ -244,10 +243,13 @@ fun NotesContent(
  *
  * The scales game (2026-12-03, `ScalesScreen.kt`) takes the same places: its line beside the ⬅️, the scale's name beside Pick
  * (the wanted note's fingering after a second miss), its running staff as the card and its dots under it, and as the summary
- * the trophy, the key's sticker and Again. Its Pick ([ScalePickButton], the chosen keys as beads with their letters) opens
- * [ScalesPicker] in the card, under the title "Which scales?", with no dots under it (the approved drawing has none); OK, the ⬅️
- * and the phone's Back close it as they do the notes picker. On a phone on its side [NotesSideways] hands the scales game's three
- * screens to [ScalesSideways], [ScalesPickerSideways] and [ScalesSummarySideways] (`ScalesSideways.kt`).
+ * the trophy, the sticker of the thing played and Again. Its Pick ([ScalePickButton], the chosen things as beads with their letters)
+ * opens, since 2026-12-04 (spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"), on four pictures ([ScalePictures]) in the card,
+ * under the title "🎒 What shall we play?", with no dots under it (the approved drawing has none), every time; a picture opens its
+ * page ([ScalesPage]) under its own emoji and word. On a page OK, the ⬅️ and the phone's Back go back to the four pictures; on the four
+ * pictures they close Pick as they do the notes picker. The page is kept as a turn of the phone keeps the picker open. On a phone
+ * on its side [NotesSideways] hands the scales game's three screens to [ScalesSideways], [ScalesPickerSideways] and
+ * [ScalesSummarySideways] (`ScalesSideways.kt`).
  */
 @Composable
 private fun OpenGame(
@@ -268,13 +270,22 @@ private fun OpenGame(
     val summary = holding?.round?.summary(state.progress) ?: state.summary(flown)
     // Kept above the branch, so the picker stays open when the phone turns; it is the game's, so it closes with it.
     var choosingNotes by rememberSaveable { mutableStateOf(false) }
+    // The scales game's Pick: the page open on it, null for its four pictures (2026-12-04), kept as the picker is, upright and on its
+    // side. Pick opens on the four pictures every time with nothing to set back: every way out of Pick (OK, the ⬅️, the phone's Back)
+    // goes from a page to the four pictures first and only from there out, and leaving the game for the grid takes the state with it.
+    var scalePage by rememberSaveable { mutableStateOf<ScaleKind?>(null) }
+    val page = scalePage
+    val openPick = { choosingNotes = true }
+    // One level back on the picker, the one rule for OK, the ⬅️ and the phone's Back there, upright and on its side: on a page of the
+    // scales game's Pick back to its four pictures, anywhere else out of the picker.
+    val pickerBack: () -> Unit = if (page != null) ({ scalePage = null }) else ({ choosingNotes = false })
     // Without the microphone the game's card takes the whole tab, upright and on its side: no back row, and its own Back.
     val cardShown = (holding != null || scaling != null) && !microphone.granted
 
-    // The phone's Back closes the picker as its OK does; otherwise, in a game it goes to the grid (never over Hold's card,
-    // whose own handler says Not now, which goes to the grid too). The two are never both on, so the order they were
+    // The phone's Back on the picker goes one level back as its OK does ([pickerBack]); otherwise, in a game it goes to the grid (never
+    // over Hold's card, whose own handler says Not now, which goes to the grid too). The two are never on at once, so the order they were
     // added in decides nothing. On the grid there is no handler: Back is the phone's.
-    BackHandler(enabled = choosingNotes) { choosingNotes = false }
+    BackHandler(enabled = choosingNotes) { pickerBack() }
     BackHandler(enabled = !choosingNotes && !cardShown) { actions.onCloseGame("back_button") }
 
     // A phrase plays as it comes on screen, never under the picker: a note switched there draws one the
@@ -312,16 +323,17 @@ private fun OpenGame(
         return
     }
 
-    // The ⬅️, for both layouts: on the picker it closes the picker as its OK does, elsewhere it goes back to the grid.
-    val onBack: () -> Unit = if (view == NotesView.PICKER) ({ choosingNotes = false }) else ({ actions.onCloseGame("back_key") })
+    // The ⬅️, for both layouts: on the picker it goes one level back as its OK does ([pickerBack]), elsewhere it goes back to the grid.
+    val onBack: () -> Unit = if (view == NotesView.PICKER) pickerBack else ({ actions.onCloseGame("back_key") })
 
-    // A phone on its side has its own layout ([NotesSideways]): the same screens, arranged for the width.
+    // A phone on its side has its own layout ([NotesSideways]): the same screens, arranged for the width. OK there is [pickerBack] too,
+    // what each level's OK does upright.
     if (LocalSideways.current) {
         NotesSideways(
             state = state,
             view = view,
-            onChoose = { choosingNotes = true },
-            onChosen = { choosingNotes = false },
+            onChoose = openPick,
+            onChosen = pickerBack,
             onBack = onBack,
             actions = actions,
             modifier = modifier,
@@ -329,6 +341,8 @@ private fun OpenGame(
             flown = flown,
             hold = holding,
             scales = scaling,
+            scalePage = page,
+            onOpenScalePage = { scalePage = it },
         )
         return
     }
@@ -350,7 +364,7 @@ private fun OpenGame(
             // What to do, in the room beside the ⬅️, while a note is asked for (since 2026-11-18, the user: "move ... below
             // buttons find and hear"; it stood under the staff): every tab keeps one order, the words first, the buttons
             // under them, the content last. The picker and the summary have no such line, and the ⬅️ stays where it is.
-            BackRow(picker = view == NotesView.PICKER, onBack = onBack) {
+            BackRow(picker = view == NotesView.PICKER, page = page != null, onBack = onBack) {
                 if (view == NotesView.QUESTION) {
                     when {
                         scaling != null -> ScalesLine(scaling)
@@ -364,16 +378,22 @@ private fun OpenGame(
             // keys, or the notes.
             val pick: @Composable () -> Unit = {
                 if (scaling != null) {
-                    ScalePickButton(scaling.choice, scaling.progress) { choosingNotes = true }
+                    ScalePickButton(scaling.choice, scaling.progress, openPick)
                 } else {
-                    PickButton(state.practiceNotes, state.progress) { choosingNotes = true }
+                    PickButton(state.practiceNotes, state.progress, openPick)
                 }
             }
             when (view) {
-                NotesView.PICKER -> PickerTitleRow(if (scaling != null) R.string.scales_title else R.string.choose_notes_title)
+                NotesView.PICKER -> if (scaling != null) {
+                    // The four pictures' title, or the page's: its tile's emoji and word.
+                    val (emoji, words) = emojiAndWords(stringResource(page?.let(::scaleKindRes) ?: R.string.scales_pick_title))
+                    PickerTitleRow(emoji, words)
+                } else {
+                    PickerTitleRow(BACKPACK_EMOJI, stringResource(R.string.choose_notes_title))
+                }
                 NotesView.SUMMARY -> SummaryHeroRow(scaling?.round?.score ?: summary.score, scaling?.round?.notes?.size ?: summary.of, pick)
                 NotesView.QUESTION -> when {
-                    scaling != null -> ScalesHeroRow(scaling, pick)
+                    scaling != null -> ScalesHeroRow(scaling, actions.onScaleFurther, pick)
                     holding != null -> HoldHeroRow(holding, pick)
                     else -> QuestionHeroRow(state, placing, actions.onHearAgain, pick)
                 }
@@ -392,13 +412,24 @@ private fun OpenGame(
                 val whole = Modifier.fillMaxWidth().weight(1f)
                 when (view) {
                     NotesView.PICKER -> if (scaling != null) {
-                        ScalesPicker(
-                            choice = scaling.choice,
-                            progress = scaling.progress,
-                            actions = actions,
-                            onDone = { choosingNotes = false },
-                            modifier = whole,
-                        )
+                        if (page == null) {
+                            ScalePictures(
+                                choice = scaling.choice,
+                                progress = scaling.progress,
+                                onOpen = { scalePage = it },
+                                onDone = { choosingNotes = false },
+                                modifier = whole,
+                            )
+                        } else {
+                            ScalesPage(
+                                kind = page,
+                                choice = scaling.choice,
+                                progress = scaling.progress,
+                                actions = actions,
+                                onDone = { scalePage = null },
+                                modifier = whole,
+                            )
+                        }
                     } else {
                         PracticeNotePicker(
                             selected = state.practiceNotes,
@@ -449,8 +480,14 @@ private fun OpenGame(
             // The round's stars last, under whatever is on screen: how far the round has come and
             // how many notes are left, read after the answer rather than before it.
             if (scaling != null) {
-                // Not under the picker: the drawing has no dots there, and their room is the picker's.
-                if (view != NotesView.PICKER) ScaleDots(scaling.round)
+                // Not under the picker: the drawing has no dots there, and their room is the picker's. Their room is measured where they
+                // stand, the column's width in pixels as the layout has it: the screen's width less the padding in dp is not that where
+                // a dp is not a whole number of pixels, and a row as wide as that room was past the node it was cut to.
+                if (view != NotesView.PICKER) {
+                    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        ScaleDots(scaling.round, room = maxWidth)
+                    }
+                }
             } else if (holding != null) {
                 BalloonRow(flights = holding.round.flights, roundOver = holding.round.roundOver)
             } else {
@@ -479,7 +516,7 @@ private fun ReportShown(shown: Boolean, report: (Boolean) -> Unit) {
  * and the line's 40, with the gap between (spec `2026-12-03-notes-game-grid-design.md`).
  */
 @Composable
-private fun BackRow(picker: Boolean, onBack: () -> Unit, words: @Composable () -> Unit) {
+private fun BackRow(picker: Boolean, page: Boolean, onBack: () -> Unit, words: @Composable () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BackRowGap),
@@ -487,7 +524,7 @@ private fun BackRow(picker: Boolean, onBack: () -> Unit, words: @Composable () -
             .fillMaxWidth()
             .height(BackRowHeight),
     ) {
-        GameBackKey(picker, onBack)
+        GameBackKey(picker, onBack, page = page)
         // The words' room is the row's whole height, so a line shorter than the key stands level with its middle.
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) { words() }
     }
@@ -496,12 +533,19 @@ private fun BackRow(picker: Boolean, onBack: () -> Unit, words: @Composable () -
 /**
  * The round ⬅️ key of every game screen, [BackKeySize] across (a `ChunkyButton`): upright at the start of the [BackRow], on
  * its side at the head of the right column (`NotesSideways`), so one key and one name in both. On the [picker] [onBack]
- * closes the picker as its OK does and a screen reader hears "Back to the game"; elsewhere it goes back to the grid and is
+ * closes the picker as its OK does and a screen reader hears "Back to the game"; on a [page] of the scales game's Pick (since
+ * 2026-12-04) it goes back to the four pictures and is "Back to the pictures"; elsewhere it goes back to the grid and is
  * "Back to the games".
  */
 @Composable
-internal fun GameBackKey(picker: Boolean, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(if (picker) R.string.back_to_game else R.string.back_to_games)
+internal fun GameBackKey(picker: Boolean, onBack: () -> Unit, modifier: Modifier = Modifier, page: Boolean = false) {
+    val description = stringResource(
+        when {
+            !picker -> R.string.back_to_games
+            page -> R.string.back_to_pictures
+            else -> R.string.back_to_game
+        },
+    )
     ChunkyButton(
         onClick = onBack,
         shape = CircleShape,
@@ -537,8 +581,20 @@ private val HeroSideWidth = 116.dp
 /** The smallest a picker's title gets, upright and the scales picker's on its side, in dp: 14 sp at the normal text size, and not doubled at the largest (`ui/CLAUDE.md`). */
 internal val PickerTitleFloor = 14.dp
 
+/**
+ * A title written as its emoji, a space and its words ("🎒 What shall we play?", "🪜 Scales"; 2026-12-04): the emoji, which a title row
+ * draws as a picture in dp so large text does not grow it, and the words, which a screen reader hears.
+ */
+internal fun emojiAndWords(title: String): Pair<String, String> = title.substringBefore(' ') to title.substringAfter(' ')
+
 /** The floor of the Pick word, in dp as a floor in sp doubles at the largest text size. */
 private val PickWordFloor = 8.dp
+
+/** Pick's room at its sides for the beads, the backpack's and the word's room from the sides, the backpack's size and its gap to the word. */
+private val PickSide = 6.dp
+private val PickWordSide = 9.dp
+private val PickBackpack = 20.dp
+private val PickWordGap = 4.dp
 
 /** The most the Pick word is tall: past it a short word, which has the width to grow, pushes the dots into the outline. */
 private val PickWordHeight = 36.dp
@@ -575,12 +631,12 @@ private fun QuestionHeroRow(state: NotesRound, placing: Int?, onHearAgain: () ->
 }
 
 /**
- * The row above the stage while choosing, [HeroRowHeight] tall: the picker's [title] alone ("Which notes?", the scales game's
- * "Which scales?") beside its backpack, in the middle, one line that shrinks to fit, so that large text neither wraps nor
- * outgrows the row.
+ * The row above the stage while choosing, [HeroRowHeight] tall: the picker's [words] alone ("Which notes?"; the scales game's
+ * "What shall we play?", or a page's word, "Scales", since 2026-12-04) beside its [emoji] (the backpack, or the page's), in the middle,
+ * one line that shrinks to fit, so that large text neither wraps nor outgrows the row.
  */
 @Composable
-private fun PickerTitleRow(@StringRes title: Int) {
+private fun PickerTitleRow(emoji: String, words: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -588,10 +644,10 @@ private fun PickerTitleRow(@StringRes title: Int) {
             .fillMaxWidth()
             .height(HeroRowHeight),
     ) {
-        // The backpack is a picture, in dp like the Pick button's; the title is the row's words.
-        Emoji(BACKPACK_EMOJI, size = 32.dp)
+        // The emoji is a picture, in dp like the Pick button's backpack; the title is the row's words.
+        Emoji(emoji, size = 32.dp)
         Text(
-            text = stringResource(title),
+            text = words,
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp),
             maxLines = 1,
             autoSize = shrinkTo(PickerTitleFloor, 30.sp),
@@ -684,8 +740,8 @@ internal fun StreakFlames(streak: Int, modifier: Modifier = Modifier) {
  * "🎒 Pick" over a bead with its letter in the colour of each letter among the chosen notes ([LetterDots], sized by
  * [uprightBeadSize]), solid for a letter whose chosen notes are all known ([progress]) and pale otherwise. As on the
  * sideways button,
- * the backpack is in dp, as a picture, and the word keeps 6 dp from the outline and shrinks to fit the
- * rest, so large text neither splits "Odaberi" nor pushes the row off the button.
+ * the backpack is in dp, as a picture, and the word keeps clear of the rounded ends and shrinks to fit the
+ * rest, so large text neither splits "Odaberi" nor pushes the row off the button ([PickShell]).
  */
 @Composable
 private fun PickButton(practiceNotes: Set<Int>, progress: NoteProgress, onChoose: () -> Unit) =
@@ -696,6 +752,12 @@ private fun PickButton(practiceNotes: Set<Int>, progress: NoteProgress, onChoose
 /**
  * The Pick button upright: "🎒 Pick" and, under it, whatever the game puts there ([beads]); the notes' own are [PickButton]'s and
  * the scales game's [ScalePickButton]'s. A screen reader hears [name], which tells the games' buttons apart.
+ *
+ * The backpack and the word stand [PickWordSide] in from the button's sides, the backpack's text box held to its 20 dp picture
+ * ([PickBackpack]: the box is wider than the picture and stood over its own room) and [PickWordGap] before the word (2026-12-04: the
+ * end of "Odaberi" touched the outline's rounded end on a 360 dp phone, at the text's size and at twice it, the word 6 dp from the
+ * side where the curve reaches 7 at its letters' tops). At the text's size the word keeps its size; larger text shrinks it into the
+ * room, to [PickWordFloor] at the least.
  */
 @Composable
 internal fun PickShell(@StringRes name: Int, onChoose: () -> Unit, beads: @Composable () -> Unit) {
@@ -712,10 +774,18 @@ internal fun PickShell(@StringRes name: Int, onChoose: () -> Unit, beads: @Compo
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(horizontal = 6.dp),
+            modifier = Modifier.padding(horizontal = PickSide),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Emoji(BACKPACK_EMOJI, size = 20.dp, modifier = Modifier.testTag("pick_backpack"))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(PickWordGap),
+                modifier = Modifier.padding(horizontal = PickWordSide - PickSide),
+            ) {
+                Emoji(
+                    BACKPACK_EMOJI,
+                    size = PickBackpack,
+                    modifier = Modifier.testTag("pick_backpack").width(PickBackpack).wrapContentWidth(unbounded = true),
+                )
                 Text(
                     stringResource(R.string.pick_notes),
                     style = wordStyle,

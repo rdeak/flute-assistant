@@ -11,9 +11,10 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleTurn
 
 /**
  * The scales game as the screen gets it (2026-12-03, spec `2026-12-03-notes-scales-game-design.md`): the [turn] drawn (its
- * key and scale), the [round] ([ScaleState], the game's own), what Pick chose ([choice]), each key's sticker now
- * ([progress]) and as the round began ([startProgress], where the summary's sticker fills from), and where its microphone
- * stands, as Hold's ([HoldUiState]; what the phone says of the microphone is [MicAccess], kept once for both games).
+ * thing and scale; a thing since 2026-12-04, a key until then), the [round] ([ScaleState], the game's own), what Pick chose
+ * ([choice]), each thing's sticker now ([progress]) and as the round began ([startProgress], where the summary's sticker fills
+ * from), and where its microphone stands, as Hold's ([HoldUiState]; what the phone says of the microphone is [MicAccess], kept
+ * once for both games).
  *
  * [summaryUp]: the summary is up, a green second ([NotesViewModel.FEEDBACK_MS]) after the last note, so "🎉 That's it!" is
  * seen first. [micFailed]: the microphone would not open. [listening]: the microphone is open. Whether the staff is on

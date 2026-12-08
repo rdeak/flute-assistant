@@ -342,7 +342,7 @@ class FluteScreenTest {
     fun the_two_button_labels_fit_a_narrow_phone_in_croatian() {
         state = mutableStateOf(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
         compose.setContent {
-            LocaleProvider(Locale("hr")) {
+            LocaleProvider(Locale.forLanguageTag("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(
@@ -378,7 +378,7 @@ class FluteScreenTest {
         )
         state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = lines.first().first))
         compose.setContent {
-            LocaleProvider(Locale("hr")) {
+            LocaleProvider(Locale.forLanguageTag("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
@@ -400,7 +400,7 @@ class FluteScreenTest {
 
     @Test
     fun croatian_copy() {
-        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), note(64, HoldLength.QUARTER)))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), note(64, HoldLength.QUARTER)))), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("Odsviraj").assertExists()
         compose.onNodeWithText("Poslušaj me").assertExists()
         compose.onNodeWithContentDescription("Obriši zadnju notu").assertExists()
@@ -426,13 +426,13 @@ class FluteScreenTest {
 
     @Test
     fun a_sixteenth_is_read_out_in_croatian() {
-        show(FluteUiState(score = score(listOf(note(60, HoldLength.SIXTEENTH)))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.SIXTEENTH)))), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("c1, četvrtina dobe").assertExists()
     }
 
     @Test
     fun note_lengths_are_said_in_croatian() {
-        show(FluteUiState(score = score(listOf(note(60, HoldLength.EIGHTH), note(62, HoldLength.DOTTED_HALF)))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.EIGHTH), note(62, HoldLength.DOTTED_HALF)))), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("c1, pola dobe").assertExists()
         compose.onNodeWithContentDescription("d1, 3 dobe").assertExists()
     }
@@ -490,7 +490,7 @@ class FluteScreenTest {
     @Test
     fun rests_and_breaths_in_croatian() {
         // A breath between the two rests: side by side they are one silence (2026-11-26).
-        show(FluteUiState(score = score(listOf(rest(HoldLength.QUARTER), Breath, rest(HoldLength.EIGHTH)))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(rest(HoldLength.QUARTER), Breath, rest(HoldLength.EIGHTH)))), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Stanka, 1 doba").assertExists()
         compose.onNodeWithContentDescription("Stanka, pola dobe").assertExists()
         compose.onNodeWithContentDescription("Ovdje udahni").assertExists()
@@ -619,7 +619,7 @@ class FluteScreenTest {
 
     @Test
     fun a_merged_note_is_read_out_in_croatian() {
-        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(60, HoldLength.SIXTEENTH, joined = true)))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER), note(60, HoldLength.SIXTEENTH, joined = true)))), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("c1, 1 i četvrt dobe").assertExists()
     }
 
@@ -652,7 +652,7 @@ class FluteScreenTest {
 
     @Test
     fun the_time_signature_in_croatian() {
-        show(FluteUiState(), Locale("hr"), timeSignature = TimeSignature.SIX_EIGHT)
+        show(FluteUiState(), Locale.forLanguageTag("hr"), timeSignature = TimeSignature.SIX_EIGHT)
         compose.onNodeWithContentDescription("Mjera 6/8").assertExists()
     }
 
@@ -701,7 +701,7 @@ class FluteScreenTest {
 
     @Test
     fun the_knob_speaks_croatian() {
-        show(FluteUiState(), Locale("hr"))
+        show(FluteUiState(), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Brzina: Zec, dodirni za promjenu").assertIsDisplayed()
     }
 
@@ -829,7 +829,7 @@ class FluteScreenTest {
 
     @Test
     fun the_book_button_speaks_croatian() {
-        show(FluteUiState(openBook = 3), locale = Locale("hr"))
+        show(FluteUiState(openBook = 3), locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Pjesmica: Krafna, dodirni za promjenu").assertExists()
     }
 
@@ -1010,7 +1010,7 @@ class FluteScreenTest {
 
     @Test
     fun the_shelf_speaks_croatian() {
-        show(FluteUiState(books = threeNoteCookie), locale = Locale("hr"))
+        show(FluteUiState(books = threeNoteCookie), locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Pjesmica: Lizalica, dodirni za promjenu").performClick()
         compose.onNodeWithContentDescription("Lizalica, otvorena pjesmica").assertExists()
         compose.onNodeWithContentDescription("Keks, 3 note").assertExists()
@@ -1321,7 +1321,7 @@ class FluteScreenTest {
 
     @Test
     fun croatian_mic_card() {
-        show(FluteUiState(score = score(twoNotes), micDenied = true, micBlocked = true), Locale("hr"))
+        show(FluteUiState(score = score(twoNotes), micDenied = true, micBlocked = true), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("Smijem li slušati?").assertIsDisplayed()
         compose.onNodeWithText("Da").assertIsDisplayed()
         compose.onNodeWithText("Postavke").assertIsDisplayed()
@@ -1372,7 +1372,7 @@ class FluteScreenTest {
 
     @Test
     fun the_listening_room_speaks_croatian() {
-        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, countIn = true)), Locale("hr"))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, countIn = true)), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("🪈 Pripremi se: c1").assertIsDisplayed()
         state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, wrong = WrongNote(0, 64)))
         compose.onNodeWithContentDescription("Grif za c1").assertIsDisplayed()
@@ -1395,7 +1395,7 @@ class FluteScreenTest {
 
     @Test
     fun the_why_lines_speak_croatian() {
-        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, remark = StepMark.SHORT, faded = true)), Locale("hr"))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, remark = StepMark.SHORT, faded = true)), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("😮‍💨 Možda nema zraka? Udahni").assertIsDisplayed()
         state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, pitch = Pitch.HIGH))
         compose.onNodeWithText("⬇️ Malo niže").assertIsDisplayed()
@@ -1546,7 +1546,7 @@ class FluteScreenTest {
     @Test
     fun the_ended_runs_line_speaks_croatian() {
         val ended = onBeat(1).copy(finishing = true, often = Often.LATE)
-        show(FluteUiState(score = score(twoNotes), listening = ended), Locale("hr"))
+        show(FluteUiState(score = score(twoNotes), listening = ended), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("➡️ Često kasniš. Probaj sporije").assertIsDisplayed()
         state.value = state.value.copy(listening = ended.copy(often = Often.EARLY))
         compose.onNodeWithText("⬅️ Često žuriš. Pričekaj otkucaj").assertIsDisplayed()
@@ -1558,7 +1558,7 @@ class FluteScreenTest {
     fun the_longest_line_stays_whole_in_croatian_at_the_largest_text_on_a_narrow_phone() {
         state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = onBeat(1).copy(finishing = true, often = Often.LATE)))
         compose.setContent {
-            LocaleProvider(Locale("hr")) {
+            LocaleProvider(Locale.forLanguageTag("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
@@ -1574,7 +1574,7 @@ class FluteScreenTest {
     fun the_get_ready_line_stays_whole_in_croatian_at_the_largest_text_on_a_narrow_phone() {
         state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = onBeat(0, countIn = true)))
         compose.setContent {
-            LocaleProvider(Locale("hr")) {
+            LocaleProvider(Locale.forLanguageTag("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
@@ -2063,7 +2063,7 @@ class FluteScreenTest {
 
     @Test
     fun a_note_held_too_long_says_so_in_croatian() {
-        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, remark = StepMark.LONG), marks = mapOf(0 to StepMark.LONG)), Locale("hr"))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, remark = StepMark.LONG), marks = mapOf(0 to StepMark.LONG)), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("✋ Predugo, pusti ranije").assertIsDisplayed()
         compose.onNodeWithContentDescription("c1, 1 doba, predugo").assertExists()
     }
@@ -2087,7 +2087,7 @@ class FluteScreenTest {
 
     @Test
     fun a_joined_note_is_described_in_croatian() {
-        show(FluteUiState(score = score(slurred), marks = mapOf(1 to StepMark.TONGUED)), locale = Locale("hr"))
+        show(FluteUiState(score = score(slurred), marks = mapOf(1 to StepMark.TONGUED)), locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription(", spojeno s notom prije, jezikom, nije spojeno", substring = true).assertExists()
     }
 
@@ -2173,7 +2173,7 @@ class FluteScreenTest {
 
     @Test
     fun the_join_key_is_named_for_a_screen_reader_in_croatian() {
-        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))), Locale("hr"))
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Spoji sa sljedećom notom").assertExists()
     }
 
@@ -2227,12 +2227,12 @@ class FluteScreenTest {
     }
 
     @Test
-    fun while_the_sign_waits_croatian_names_are_whole_at_large_text() = assertSignedNamesWhole(Locale("hr"), 1.3f)
+    fun while_the_sign_waits_croatian_names_are_whole_at_large_text() = assertSignedNamesWhole(Locale.forLanguageTag("hr"), 1.3f)
 
     /** The final review of 2026-11-17: a signed name shrinks to fit at the largest text, as the black keys' did. */
     @Test
     fun while_the_sign_waits_the_names_are_whole_at_the_largest_text() {
-        assertSignedNamesWhole(Locale("hr"), 2f)
+        assertSignedNamesWhole(Locale.forLanguageTag("hr"), 2f)
     }
 
     @Test
@@ -2353,7 +2353,7 @@ class FluteScreenTest {
 
     @Test
     fun the_sign_key_is_named_for_a_screen_reader_in_croatian() {
-        show(FluteUiState(signWaiting = true), Locale("hr"))
+        show(FluteUiState(signWaiting = true), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Povisilica ili snizilica za sljedeću notu").assertIsSelected()
         compose.onNodeWithContentDescription("b1").assertIsEnabled() // h1's key writes b1 (B♭4)
         compose.onNodeWithContentDescription("es1").assertIsEnabled()
@@ -2372,7 +2372,7 @@ class FluteScreenTest {
 
     @Test
     fun a_black_note_is_named_with_its_sign_in_croatian() {
-        show(FluteUiState(score = score(signed)), Locale("hr"))
+        show(FluteUiState(score = score(signed)), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("fis1, 1 doba").assertExists()
     }
 
@@ -3034,7 +3034,7 @@ class FluteScreenTest {
 
     @Test
     fun in_croatian_the_pills_show_c1_to_h1_and_the_keys_carry_the_octave() {
-        show(FluteUiState(octave = 3), Locale("hr"))
+        show(FluteUiState(octave = 3), Locale.forLanguageTag("hr"))
         for (range in listOf("c1–h1", "c2–h2", "c3–h3", "c4")) compose.onNodeWithText(range, useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("Oktava 3").assertIsSelected()
         compose.onNodeWithContentDescription("Oktava 1").assertExists()
@@ -3216,7 +3216,7 @@ class FluteScreenTest {
 
     @Test
     fun a_waiting_tune_s_line_is_in_croatian() {
-        show(FluteUiState(incoming = waitingTune), locale = Locale("hr"))
+        show(FluteUiState(incoming = waitingTune), locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithText("🎵 Dodirni knjigu za novu pjesmu").assertIsDisplayed()
     }
 
@@ -3249,7 +3249,7 @@ class FluteScreenTest {
 
     @Test
     fun each_refusal_has_its_line_in_croatian() {
-        show(FluteUiState(incoming = Opened.Refused(Refusal.NOT_A_TUNE)), locale = Locale("hr"))
+        show(FluteUiState(incoming = Opened.Refused(Refusal.NOT_A_TUNE)), locale = Locale.forLanguageTag("hr"))
         for ((reason, line) in refusalLinesHr) {
             state.value = state.value.copy(incoming = Opened.Refused(reason))
             compose.onNodeWithText(line).assertIsDisplayed()
@@ -3282,7 +3282,7 @@ class FluteScreenTest {
     fun the_longest_line_is_whole_and_the_six_books_fit_the_smallest_phone() {
         state = mutableStateOf(FluteUiState(books = threeNoteCookie, incoming = Opened.Refused(Refusal.NOT_A_TUNE)))
         compose.setContent {
-            LocaleProvider(Locale("hr")) {
+            LocaleProvider(Locale.forLanguageTag("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                     Box(Modifier.size(360.dp, 470.dp)) {
                         FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
@@ -3341,7 +3341,7 @@ class FluteScreenTest {
 
     @Test
     fun a_written_d_sharp_is_named_in_croatian_as_written() {
-        show(FluteUiState(score = dSharpTune), Locale("hr"))
+        show(FluteUiState(score = dSharpTune), Locale.forLanguageTag("hr"))
         compose.onAllNodesWithText("dis2", useUnmergedTree = true).assertCountEquals(1)
         compose.onAllNodesWithText("es2", useUnmergedTree = true).assertCountEquals(0)
     }

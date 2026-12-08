@@ -14,7 +14,8 @@ change that part).
   `NoteProgress` (the sticker book), `NotesGame`; since 2026-11-28 Hold's rules: `HoldGame` (frames in, `HoldState` out),
   `HoldRules` (every number), `HoldRecorder` (what a debug build keeps of a round); since 2026-12-03 the scales game's, beside
   them: `ScaleGame` (frames in, `ScaleState` out), `ScaleRules`, `ScaleRecorder`, what she picked and how well she knows it
-  (`ScaleKey`, `ScaleChoice`, `ScaleProgress`) and `OwnNote` (the right-note rule Hold shares), told in `domain/notes/CLAUDE.md`.
+  (`ScaleKey`; since 2026-12-04 `ScaleItem.kt`, the forty-two things of four kinds, `ScaleKind`; `ScaleChoice`, `ScaleProgress`) and
+  `OwnNote` (the right-note rule Hold shares), told in `domain/notes/CLAUDE.md`.
 - `NotesViewModel`: keeps the current round, and Hold's and the scales game's beside it, and does what a round cannot: the sound, the
   waits, the storage and the log, and for Hold and the scales game the microphone and the recording (for Hold also the tick).
 - `NotesContent(state, actions, hold = ..., scales = ...)` shows the grid of games (`GameGrid.kt`, since 2026-12-03) while no game is open
@@ -23,10 +24,14 @@ change that part).
   `NoteStaff(state, ...)` is the one staff both draw. `PracticeNotePicker`, `RoundSummary`,
   `RoundProgress`, `Celebrations`; Hold's `HoldScreen.kt` (its line, hero row, microphone card), `HoldStage`,
   `HoldGeometry`, `HoldSideways`, `BalloonRow`, `HoldUiState`. How Hold works and why: `DESIGN.md`, "Hold".
-- The scales game's pieces (since 2026-12-03): `ScalesScreen.kt` (its line `ScalesLine`, hero row, summary and the key's
-  `ScaleSticker`), `ScaleStaff` and `ScaleStaffGeometry` (the running staff, the dots and every number of both), `ScaleDots`,
-  `ScalesPicker` and `ScalesPickerGeometry` (Pick), `ScalesSideways` and `ScalesSidewaysGeometry`, `ScaleUiState`. The shared
-  microphone card (`ui/common`'s `MicrophonePage`, the flute's too since 2026-12-03) is Hold's. How it works and why: `DESIGN.md`, "Scales".
+- The scales game's pieces (since 2026-12-03): `ScalesScreen.kt` (its line `ScalesLine`, hero row with the name button
+  `ScaleNameButton` and its `RangeBars`, summary and the thing's `ScaleSticker`), `ScaleStaff` and `ScaleStaffGeometry` (the running
+  staff, the dots and every number of both), `ScaleDots`, Pick (since 2026-12-04 two levels: `ScalePictures.kt`, the four pictures,
+  and `ScalesPage` in `ScalesPicker.kt`, a kind's page; `ScalesPickerGeometry`), `ScalesSideways` and `ScalesSidewaysGeometry`,
+  `ScaleUiState`. Pick's tiles are the grid's (`PictureTile` and `MiniStaff`, `GameGrid.kt`), and a level of Pick and the grid share
+  one double-tap guard (`DoubleTapWait.kt`): a change to them changes the grid too (it stayed the same to the byte when they were
+  shared). The shared microphone card (`ui/common`'s `MicrophonePage`, the flute's too since 2026-12-03) is Hold's. How it works and
+  why: `DESIGN.md`, "Scales".
 
 ## Rules
 
@@ -51,7 +56,9 @@ change that part).
   2026-12-03: the room they took is the game's). The way back is the round ⬅️ (`GameBackKey`, 48 dp, "Back to the games") and
   the phone's Back, which close the game and show the grid. The ⬅️ stands in one place on the question, the picker and the
   summary (at the start of the line's row upright, heading the right column sideways) and never moves. On the picker both it
-  and the phone's Back close the picker first, as OK does, and the key is named "Back to the game" there. Hold's microphone
+  and the phone's Back close the picker first, as OK does, and the key is named "Back to the game" there; on a page of the scales
+  game's Pick (since 2026-12-04) they go back to its four pictures, as the page's OK does, and the key is "Back to the pictures"
+  (`pickerBack`, one rule for the three, upright and on its side). Hold's microphone
   card has no ⬅️: its Not now, which is the phone's Back too, goes to the grid. On the grid Back is the phone's and leaves
   the app. Do not put a choice of games back on a game screen, nor a word or badge that explains the ⬅️.
 - The grid keeps every tile's word whole at twice the text on a 360 dp phone (the word shrinks to `WordFloor`, in dp; the
@@ -62,11 +69,15 @@ change that part).
   `closeGame` and `leaveTab`, which `startRound` hands `NotesRound.open` as `avoid` while the grid stands in for the game; the
   round it replaces is `open`'s `previous`, what carries over; Hold's balloon is the note it holds, not its round's hidden one). **After the scales game the next round avoids nothing** (2026-12-03: `lastSeen` is null
   there and `NotesRound.open` takes `avoid = null`): a scales staff shows a whole scale and no one note is "the" note the
-  child saw, so a Find, Hear or Hold round may open on any of the chosen notes, one that was in the scale too. And **a tile sees no touch for a double tap's time after the grid comes up** (`GameGrid`,
+  child saw, so a Find, Hear or Hold round may open on any of the chosen notes, one that was in the scale too. And **a tile sees no
+  touch for a double tap's time after the grid comes up** (`Modifier.seesNoTouchForADoubleTap`, `DoubleTapWait.kt`:
   `doubleTapTimeoutMillis`, a pointer filter that consumes the touch, so no press look and no click, also for a press let go
   after the wait; nothing shows it): the ⬅️ and Hold card's Not now lie where a tile stands, and the second tap of a double
-  tap must open no game the child did not tap.
-- Another note switched in the picker, or Again, starts a fresh round in the game that is open; opening Pick starts nothing.
+  tap must open no game the child did not tap. Since 2026-12-04 each level of the scales game's Pick wears the same guard (a tile
+  opens a page where a sticker then stands under the finger, and a page's OK stands where the four pictures' OK does); the ⬅️ and the
+  phone's Back are never held back.
+- Another note switched in the picker, or Again, starts a fresh round in the game that is open, and so does a tap on the scales
+  game's name button; opening Pick starts nothing.
 - A cancelled touch answers nothing (`change.isConsumed`, the gesture's `finally`).
 - A Hear phrase is asked for only while the staff is on screen: `OpenGame` (the open game, in `NotesContent`) calls
   `onPhraseShown` above the sideways branch, and the view model plays each `phraseId` once.
@@ -76,11 +87,15 @@ change that part).
 - Never rename a `NotesGame` entry: nothing stores the game since 2026-12-03, but its name is what the log writes
   (`notes.round game=HEAR` in capitals, `notes.game game=hear` in lower case; the scales game writes only `notes.game game=scales`, never a `notes.round`), and those lines are read by scripts, the
   sessions skill and old pulled sessions, so a name keeps its meaning. Stored by name, never rename: the keys
-  `note_progress`, `practice_notes` and `hold_flown`, and since 2026-12-03 the scales game's `scale_keys`, `scale_play`, `scale_forms`,
-  `scale_span` and `scale_progress`, with the `ScaleKey` entries they hold (append at the end only, never reorder or rename;
-  `ScaleChoiceTest` pins the names). `NotesGame.SCALES` was appended last. `notes_game` (the remembered game, until 2026-12-03) and
-  `hold_beats` (Hold's climb, until 2026-11-28) are read and written by nothing now, and `SettingsStore` no longer has
-  their methods: a phone keeps the old values, so do not reuse either name.
+  `note_progress`, `practice_notes` and `hold_flown`, and the scales game's (since 2026-12-03; since 2026-12-04 a set of chosen things
+  and one of stickers for each kind) `scale_keys`, `scale_arpeggios`, `scale_chromatic`, `scale_sevenths`, `scale_forms`, `scale_ranges`,
+  `scale_progress`, `scale_arpeggio_progress`, `scale_chromatic_progress` and `scale_seventh_progress`, with the names they hold: the
+  `ScaleKey` entries, the `ChromaticScale` and `SeventhChord` entries and, in `scale_ranges`, the `ScaleKind` entries (append at the end
+  only, never reorder or rename; `ScaleChoiceTest` pins the keys' names, `ScaleItemTest` the others'; a name is looked up in its list,
+  never with `valueOf`). `NotesGame.SCALES` was appended last. `notes_game` (the remembered game, until 2026-12-03), `hold_beats`
+  (Hold's climb, until 2026-11-28), and `scale_play` and `scale_span` (the scales game's scale and/or arpeggio and its one range for all,
+  until 2026-12-04) are read and written by nothing now (`SettingsStore` no longer has methods for `notes_game` and `hold_beats`,
+  and its scales methods pass `scale_play` and `scale_span` by): a phone keeps the old values, so do not reuse any of these names.
 - **Hold** (2026-11-28, `DESIGN.md`, "Hold"): every balloon asks a full bar, four beats at 60 (the user after the child's
   first test); a balloon pops only when full, as the prize (the child's idea), and a dropped one shrinks and never pops;
   no sound with the pop; loudness, tuning and time held past full are never
@@ -90,8 +105,9 @@ change that part).
   balloon is on screen (not under the picker, on the summary, on the grid or with the tab left), and the tick is a run's
   (`Owner.RUN`), ended at once on a drop; Hold adds nothing to the sticker book; a recording of a round is a child's
   playing and is never committed.
-- **Scales** (2026-12-03, `DESIGN.md`, "Scales"; spec `docs/superpowers/specs/2026-12-03-notes-scales-game-design.md`): she plays a
-  scale or an arpeggio from memory and the game waits for each note. Nothing is judged but which note: not timing, speed, breaths,
+- **Scales** (2026-12-03, `DESIGN.md`, "Scales"; spec `docs/superpowers/specs/2026-12-03-notes-scales-game-design.md`, and for Pick and
+  how far `2026-12-04-scales-lighter-pick-design.md`): she plays a scale or an arpeggio from memory, since 2026-12-04 a chromatic scale
+  or a seventh too, and the game waits for each note. Nothing is judged but which note: not timing, speed, breaths,
   tongued or slurred, loudness or tuning within the semitone, and the app plays no sound in a round. A right note is the wanted one in
   its own octave or the semitone above it locked within 75 cents (`isOwnNote`, one rule with Hold's). A wrong note is another note's
   start that holds `ScaleRules.strayMs` (120 ms) and is judged only on a frame the tracker shows (never while the next note locks, nor
@@ -105,16 +121,26 @@ change that part).
   it holds the window) is taken as played, `second`, and its dot is faint. The first miss shakes the slot ("Try again"), the second shows the note and its fingering
   (a faint dot): no note is shown but the tonic and a note after its second miss. The microphone is open only while the staff is on
   screen (not under the picker, on the summary, on the grid or with the tab left), the screen awake only while a note sounds, and
-  without the permission the card is Hold's, Not now to the grid. A round with every note heard and none shown fills a fifth of its key's
-  sticker, one with a shown note takes one back (never below empty), one with a note the phone did not hear but none shown
-  leaves it as it was (the user's ruling of 2026-12-03: a skipped note earns nothing in a memory game, and the phone's miss
-  costs nothing), and five fifths is learned for good; a scales round adds nothing to the
-  notes' sticker book. No number on the screen: Pick's beads end in a plain "…" after five keys, a range is words. A bead says its
-  key's whole label (B♭, f♯; Es, fis: never the first letter alone, which made E and E♭, A and A♭, f and f♯ one bead), fitted to the
-  bead (`BeadRow`). Pick's row labels grow with the text (13 sp) and stay one size; every sticker and chip takes a tap in 48 x 48 dp
-  at least, its drawing unchanged (`HitAreas`). The staff's spoken name follows the shape: "Your scale", "Your arpeggio". Turned down by the
-  spec, do not add: a note shown before she plays it, a tick, a speed control, a level or a badge, a view that only explains. A
-  recording of a round is a child's playing and is never committed.
+  without the permission the card is Hold's, Not now to the grid. A round with every note heard and none shown fills a fifth of its
+  thing's sticker (a key's scale and its arpeggio are two stickers since 2026-12-04), one with a shown note takes one back (never
+  below empty), one with a note the phone did not hear but none shown leaves it as it was (the user's ruling of 2026-12-03: a skipped
+  note earns nothing in a memory game, and the phone's miss costs nothing), and five fifths is learned for good; a scales round adds
+  nothing to the notes' sticker book. No number on the screen: Pick's beads end in a plain "…" after five things, a Pick tile's in a
+  "…" that is itself one of the beads it holds (five things and "…" in six at 411 dp, `tileBeads`), and a range is words and a picture
+  of three bars. A bead says its thing's whole label (B♭, f♯; Es, fis: never the first letter alone, which made E and E♭, A and A♭, f
+  and f♯ one bead), fitted to the bead (`BeadRow`). Pick's row labels grow
+  with the text (13 sp) and stay one size; every sticker and chip takes a tap in 48 x 48 dp at least, its drawing unchanged
+  (`HitAreas`), and no chip's tap area meets a sticker's (`FORMS_GAP`, 2026-12-07: where they met, a tap just over a chip went to the
+  nearer sticker). The staff's spoken name follows the shape: "Your scale" (a chromatic scale too), "Your arpeggio" (a seventh too).
+  Turned down by the spec, do not add: a note shown before she plays it, a tick, a speed control, a level or a badge, a view that only
+  explains. A recording of a round is a child's playing and is never committed.
+- **Scales: Pick and how far** (2026-12-04, `DESIGN.md`, "Scales": "Pick" and "The hero row"; the user's "ok" on the drawing, in place
+  of "keys, then three choices", whose Play and How far rows are gone): Pick opens on its four pictures every time, and no way out of it
+  leaves a page open (`ScalesPickSidewaysTest`'s `scales_pick_always_opens_on_the_four_pictures`); a page holds its kind's stickers and
+  nothing else; OK, the ⬅️ and the phone's Back go one level back. At least one thing stays chosen over the four pages together, and a
+  page may be empty. No level scrolls at 360 x 602 dp, or at 640 x 360 on its side. How far is each thing's own and is set only by a tap
+  on the scale's name (`ScaleNameButton`): no figure, and no button on the summary or while the fingering shows. Do not add a third chip
+  "More" (turned down by the user, "looks very packed") or a fifth tile on the grid (dropped in the design the user approved).
 - Sideways the tab never scrolls at 360 dp tall or more: scrolling would fight the slide. The round's places are 28 dp and
   7 apart on every phone there (since 2026-12-03, when the ⬅️'s 48 dp took the place of the three pills' 102: they were
   23 and 4 under 400 dp tall from Hold's third pill, 2026-11-28, and 28 and 7 before it).
@@ -127,8 +153,9 @@ change that part).
   them without asking.
 - Log event names under `FA.Notes` are stable: `notes.phrase`, `notes.round`, `notes.known`, `notes.game` and `notes.grid`
   (a tile opened a game; the grid came back and by what), Hold's `notes.hold`, `notes.balloon`, `notes.hold_round`,
-  `notes.hold_error`, and the scales game's `notes.scale`, `notes.scale_note`, `notes.scale_round`, `notes.scale_error`
-  (`DESIGN.md`, "Logging").
+  `notes.hold_error`, and the scales game's `notes.scale`, `notes.scale_note`, `notes.scale_round`, `notes.scale_error` and, since
+  2026-12-04, `notes.scale_far` (the name button; `notes.scale`'s `key` is the thing's stored name since that day; `DESIGN.md`,
+  "Logging").
 
 ## Read first (`DESIGN.md`)
 
@@ -139,7 +166,7 @@ change that part).
 | The grid, opening a game, the ⬅️ and the way back | "The two games" |
 | Hear: phrases, the staircase, the slots, the pace, who starts a phrase | "Hear" |
 | Hold: its rules and numbers, the balloon, the microphone, the tick, the summary's 🎈 | "Hold" |
-| Scales: its rules, the stray window and its sweep, the staff, Pick, the sticker, the recordings | "Scales" |
+| Scales: rules, stray window and sweep, staff and dots, name button, Pick, sticker, stored names, recordings | "Scales" |
 | Progress per note, the picker's keys, the summary's keys and its fit | "The sticker book" |
 | The burst, the perfect round | "Celebrations" |
 | A phone on its side; a tablet | "Sideways", "Tablets" |
@@ -151,14 +178,16 @@ change that part).
   `StaffNotesTest`, `NoteStaffColumnsTest`, `NoteStaffSymbolsTest`, `LetterDotsTest`, `RoundSummaryFitTest`, and Hold's
   `HoldGameTest`, `HoldGeometryTest`, `HoldPathTest` (real detector, synthetic flute), and the scales game's `ScaleGameTest`
   (every rule from hand-made frames), `ScalePathTest` (the real detector over a synthetic flute: slurred, tongued, sharp, flat,
-  a breath's dip, a voice), `ScaleChoiceTest`, `ScaleProgressTest`, `ScaleStaffGeometryTest`, `ScalePickBeadsTest`,
-  `ScalesPickerGeometryTest`, `ScalesSidewaysGeometryTest`.
+  a breath's dip, a voice, and the eight chromatic scales and sevenths), `ScaleItemTest`, `ScaleChoiceTest`, `ScaleProgressTest`,
+  `ScaleStaffGeometryTest`, `ScalePickBeadsTest`, `ScalesPickerGeometryTest`, `ScalesSidewaysGeometryTest`.
 - `NotesViewModelTest`: the sound, the waits, the saving and the log lines (the scales cases too: its microphone only while the staff
-  is on screen, the recording, the saving of the sticker). `NotesScreenListeningTest`: the stateful screen's lifecycle effects and the
-  view model open one scales microphone together. `NoteInWordsTest` and `LabelsTest` (the scales game's words in both languages,
-  every one with its own Croatian; every key's label and its name in a title, which are worked out from the note names, `scaleKeyLabel`
-  and `scaleKeyInTitle`, and no two keys sharing a label).
-- On the emulator: `NotesScreenTest`, `NotesSidewaysTest` (what each pins is listed in
+  is on screen, the recording, the saving of the sticker, the name button). `NotesScreenListeningTest`: the stateful screen's
+  lifecycle effects and the view model open one scales microphone together. `NoteInWordsTest` and `LabelsTest` (the scales game's
+  words in both languages, every one with its own Croatian; every key's label and its name in a title, which are worked out from the
+  note names, `scaleKeyLabel` and `scaleKeyInTitle`, and no two keys sharing a label; the chromatic scales' and the sevenths' labels
+  and titles).
+- On the emulator: `NotesScreenTest`, `NotesSidewaysTest`, `ScalesPickSidewaysTest` (the scales game's Pick on its side, since
+  2026-12-04, with its helper `ScalesOnItsSide`: a pass of the notes classes runs it too; what each pins is listed in
   `DESIGN.md`, "Tests"), and the notes cases of `TabletFitTest` (the grid, the question, the picker and the summary at
   every tablet size, both text scales, both languages; the scales game's too). A recorded scales round: `FileSessionRecorderTest`,
   `ScaleReplayTest` and `StrayWindowSweepTest` (testDebug, the `sessions` skill). `ScalesGatePictures` is a picture tool, not a

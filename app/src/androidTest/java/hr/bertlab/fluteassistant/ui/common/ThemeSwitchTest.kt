@@ -104,7 +104,7 @@ class ThemeSwitchTest {
 
     @Test
     fun the_button_is_named_in_the_current_language() {
-        show(dark = false, locale = Locale("hr"))
+        show(dark = false, locale = Locale.forLanguageTag("hr"))
         button("Tamna tema").assertExists()
     }
 

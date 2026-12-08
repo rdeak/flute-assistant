@@ -174,7 +174,7 @@ class TunerScreenTest {
 
     @Test
     fun croatian_identify_mode_uses_the_school_names() {
-        show(identifying(493.88), Locale("hr")) // B4 is h1 in Croatia
+        show(identifying(493.88), Locale.forLanguageTag("hr")) // B4 is h1 in Croatia
         compose.onNodeWithContentDescription("Tvoj ton je h1, u svojoj kućici. Savršeno").assertIsDisplayed()
         compose.onNodeWithText("Koji?").assertIsDisplayed()
     }
@@ -282,7 +282,7 @@ class TunerScreenTest {
         show(listening(430.0), size = DpSize(360.dp, 653.dp))
         val lines = mapOf(
             Locale.ENGLISH to listOf("🔧 Push the head joint in a little", "🔧 Pull the head joint out a little"),
-            Locale("hr") to listOf("🔧 Gurni glavu flaute malo unutra", "🔧 Izvuci glavu flaute malo van"),
+            Locale.forLanguageTag("hr") to listOf("🔧 Gurni glavu flaute malo unutra", "🔧 Izvuci glavu flaute malo van"),
         )
         for ((language, texts) in lines) {
             for (scale in listOf(1f, 1.5f, 2f)) {
@@ -314,7 +314,7 @@ class TunerScreenTest {
 
     @Test
     fun croatian_advice_uses_the_informal_form() {
-        show(listening(430.0), Locale("hr"))
+        show(listening(430.0), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("🔧 Gurni glavu flaute malo unutra").assertIsDisplayed()
     }
 
@@ -343,14 +343,14 @@ class TunerScreenTest {
 
     @Test
     fun croatian_names_the_target_note_the_school_way() {
-        show(listening(493.88, targetMidi = 71), Locale("hr")) // B4, called h1 in Croatia
+        show(listening(493.88, targetMidi = 71), Locale.forLanguageTag("hr")) // B4, called h1 in Croatia
         compose.onNodeWithContentDescription("Tvoj ton je h1, u svojoj kućici. Savršeno").assertIsDisplayed()
         compose.onNodeWithText("🎉 Savršeno!").assertIsDisplayed()
     }
 
     @Test
     fun croatian_silence_names_the_note_to_play() {
-        show(listening(null, targetMidi = 69), Locale("hr"))
+        show(listening(null, targetMidi = 69), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("👂 Odsviraj a1").assertIsDisplayed()
     }
 
@@ -418,7 +418,7 @@ class TunerScreenTest {
         show(listening(430.0))
         compose.onNodeWithText("🔧 Push the head joint in a little")
             .assert(SemanticsMatcher("its action is named How to tune") { it.config[SemanticsActions.OnClick].label == "How to tune" })
-        compose.runOnIdle { locale = Locale("hr") }
+        compose.runOnIdle { locale = Locale.forLanguageTag("hr") }
         compose.onNodeWithText("🔧 Gurni glavu flaute malo unutra")
             .assert(SemanticsMatcher("its action is named Kako ugoditi flautu") { it.config[SemanticsActions.OnClick].label == "Kako ugoditi flautu" })
     }
@@ -448,7 +448,7 @@ class TunerScreenTest {
     fun the_line_is_said_to_a_screen_reader_without_its_emoji() {
         show(listening(440.0))
         compose.assertAnnounced("🎉 Perfect!", said = "Perfect!")
-        compose.runOnIdle { locale = Locale("hr") } // the same line: its words change at once
+        compose.runOnIdle { locale = Locale.forLanguageTag("hr") } // the same line: its words change at once
         compose.assertAnnounced("🎉 Savršeno!", said = "Savršeno!")
     }
 
@@ -634,7 +634,7 @@ class TunerScreenTest {
      */
     @Test
     fun the_line_stands_over_the_card_and_the_flute_under_the_window() {
-        show(listening(null), Locale("hr"), size = A55Tab)
+        show(listening(null), Locale.forLanguageTag("hr"), size = A55Tab)
         val pill = compose.onNodeWithText("Ugodi").getUnclippedBoundsInRoot()
         val prompt = compose.onNodeWithText("👂 Odsviraj a1").getUnclippedBoundsInRoot()
         val card = compose.onNodeWithTag(TUNER_STAGE_TAG).getUnclippedBoundsInRoot()

@@ -12,6 +12,7 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.KeySignaturePlaces
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import kotlin.math.min
+import kotlin.math.sign
 
 /**
  * Where everything of the scales game's running staff and of its dots stands, in dp (spec
@@ -103,15 +104,21 @@ internal object ScaleStaffGeometry {
     const val SHAKE_MS = 300
     const val SHAKE_DP = 6f
 
-    /** The dots under the card (the mockup's): a dot, the air between two, the rise a note gives, the row's height. */
+    /**
+     * The dots under the card (the mockup's), at their most: a dot, the air between two, the rise a step gives, and the row's height.
+     * A round whose row fits its room is drawn at these ([dotsLook]).
+     */
     const val DOT_SIZE = 7f
     const val DOT_GAP = 3f
     const val DOT_RISE = 1.4f
     const val DOTS_HEIGHT = 32f
     const val DOT_OUTLINE = 1.4f
 
-    /** The lowest dot's middle stands this far over the row's foot: its radius and a little air. */
-    const val DOT_BASE = DOT_SIZE / 2 + 2f
+    /** The least air between two dots: a longer row stands this close before its dots shrink ([dotsLook]). */
+    const val DOT_GAP_LEAST = 0.6f
+
+    /** The air under the lowest dot, in the row's height: the lowest dot's middle stands its radius and this over the row's foot. */
+    private const val DOT_FOOT_AIR = 2f
 
     /** What a dot under the card looks like: [PLAYED] in its note's colour, [FAINT] for a shown note or one not heard, [NEXT] yellow, [TO_COME] dashed. */
     enum class DotLook { PLAYED, FAINT, NEXT, TO_COME }
@@ -267,14 +274,51 @@ internal object ScaleStaffGeometry {
         }
     }
 
-    /** How high the dot of note [index] of [total] stands over the lowest: the way up to the top note and back, [DOT_RISE] dp a note. */
-    fun dotRise(index: Int, total: Int): Float = min(index, total - 1 - index) * DOT_RISE
+    /** What a row of dots is drawn at, in dp: [size] a dot, [gap] of air between two, [rise] a step of the hill. */
+    data class DotsLook(val size: Float, val gap: Float, val rise: Float)
 
-    /** The dots' row is [total] dots [DOT_SIZE] wide with [DOT_GAP] between. */
-    fun dotsWidth(total: Int): Float = total * (DOT_SIZE + DOT_GAP) - DOT_GAP
+    /**
+     * What a row of [total] dots is drawn at in [room] dp (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "The new kinds in a
+     * round": a chromatic scale over two octaves is 49 notes, a row of 487 dp at today's size, wider than a phone). A row that fits
+     * [room] at [DOT_SIZE] and [DOT_GAP] is drawn at them, as the two-octave scale's 29 dots always were. A longer one first stands
+     * closer, its gap down to [DOT_GAP_LEAST], and then smaller, at that gap, until the row is as wide as [room]. The rise a step is
+     * [DOT_RISE], or what keeps the highest dot inside the row's [DOTS_HEIGHT]: every round goes up to its top note and back, so the
+     * hill is at most half the dots (a dominant seventh's last note, the tonic, stands a step over its first, and its hill is no higher).
+     * A room of nothing or less gives dots of no size, a round of none too.
+     */
+    fun dotsLook(total: Int, room: Float): DotsLook {
+        val between = (total - 1).coerceAtLeast(1)
+        val closer = (room - total * DOT_SIZE) / between
+        val (size, gap) = when {
+            room > 0f && fullWidth(total) <= room -> DOT_SIZE to DOT_GAP
+            closer >= DOT_GAP_LEAST -> DOT_SIZE to closer
+            else -> ((room + DOT_GAP_LEAST) / total.coerceAtLeast(1) - DOT_GAP_LEAST).coerceAtLeast(0f) to DOT_GAP_LEAST
+        }
+        val hill = ((total - 1) / 2).coerceAtLeast(1)
+        return DotsLook(size, gap, min(DOT_RISE, (DOTS_HEIGHT - DOT_FOOT_AIR - size) / hill))
+    }
 
-    /** The middle of the dot of note [index] of [total], from the top of the row ([DOTS_HEIGHT], 32 dp): the rise of two octaves is under 20 of it. */
-    fun dotCentreY(index: Int, total: Int): Float = DOTS_HEIGHT - DOT_BASE - dotRise(index, total)
+    /**
+     * How many steps up the hill each dot of a round stands ([DotsLook.rise] dp a step): none for the first note, a step more for a note
+     * higher than the one before it and a step less for a lower one. A round that goes up to its top note and back is the hill the dots
+     * always had, and a dominant seventh's last note, the tonic it resolves to over the dominant it began on, stands a step up from the foot.
+     */
+    fun dotRises(notes: List<Pitch>): List<Int> {
+        var steps = 0
+        return notes.mapIndexed { index, note ->
+            if (index > 0) steps += (note.midi - notes[index - 1].midi).sign
+            steps
+        }
+    }
+
+    /** The dots' row is [total] dots of [look]'s size with its gap between: none for a round of none (not a gap less than nothing). */
+    fun dotsWidth(total: Int, look: DotsLook): Float = (total * (look.size + look.gap) - look.gap).coerceAtLeast(0f)
+
+    /** The row of [total] dots at their most ([DOT_SIZE] and [DOT_GAP]): 287 dp for the 29 of two octaves, 487 for a chromatic scale's 49. */
+    fun fullWidth(total: Int): Float = dotsWidth(total, DotsLook(DOT_SIZE, DOT_GAP, DOT_RISE))
+
+    /** The middle of a dot [steps] up the hill ([dotRises]) from the top of the row ([DOTS_HEIGHT], 32 dp): the lowest stands its radius and a little air over the foot. */
+    fun dotCentreY(steps: Int, look: DotsLook): Float = DOTS_HEIGHT - (look.size / 2 + DOT_FOOT_AIR) - steps * look.rise
 
     /**
      * What the staff draws for [round] under [key] with [columns] columns, [signs] being the round's own

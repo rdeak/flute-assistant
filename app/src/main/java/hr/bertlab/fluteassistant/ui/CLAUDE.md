@@ -73,7 +73,9 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   language list and shows the flute tab (`TabRoute.select`), whose shelf takes it (`flute/CLAUDE.md`).
 - **The phone's Back** is the way back the screen itself shows, wherever one is open: OK on the
   notes picker and the flute's speed panel, the ⬅️ on a notes game (the picker's closes the picker, a game's goes to the
-  grid, since 2026-12-03), a tap on the open book on the shelf, Not now on the
+  grid, since 2026-12-03; on a page of the scales game's Pick, since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`,
+  the ⬅️, OK and the phone's Back go back to its four pictures first, and from the four pictures they close Pick: one rule,
+  `pickerBack` in `notes/NotesScreen.kt`'s `OpenGame`), a tap on the open book on the shelf, Not now on the
   flute's microphone card and on the notes tab's Hold card (since 2026-11-28) and scales card (since 2026-12-03), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
   tempo wheel first. On the tuner the Fingers tab's flute opened, it goes back to the Fingers tab (since 2026-11-18,
   the user's ask; `MainScreen`'s `BackToTab`, composed before the tab so the guide takes Back first) until a tab is

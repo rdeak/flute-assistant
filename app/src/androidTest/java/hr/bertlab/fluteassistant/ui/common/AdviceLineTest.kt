@@ -54,7 +54,7 @@ class AdviceLineTest {
 
     private val longest = mapOf(
         Locale.ENGLISH to listOf(TunerAdvice.OUT_OF_AIR to "😮‍💨 Maybe out of air? Big breath first", TunerAdvice.HEAD_JOINT_OUT to "🔧 Pull the head joint out a little"),
-        Locale("hr") to listOf(TunerAdvice.OUT_OF_AIR to "😮‍💨 Možda nema zraka? Udahni", TunerAdvice.HEAD_JOINT_IN to "🔧 Gurni glavu flaute malo unutra"),
+        Locale.forLanguageTag("hr") to listOf(TunerAdvice.OUT_OF_AIR to "😮‍💨 Možda nema zraka? Udahni", TunerAdvice.HEAD_JOINT_IN to "🔧 Gurni glavu flaute malo unutra"),
     )
 
     @Test

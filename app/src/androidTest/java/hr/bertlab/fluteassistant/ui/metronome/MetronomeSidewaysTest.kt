@@ -281,7 +281,7 @@ class MetronomeSidewaysTest {
 
     @Test
     fun fits_at_large_text_in_croatian() {
-        show(locale = Locale("hr"), fontScale = 1.5f)
+        show(locale = Locale.forLanguageTag("hr"), fontScale = 1.5f)
         listOf(Phone(915, 411), Phone(640, 360)).forEach { each ->
             listOf(false, true).forEach { playing ->
                 assertFits(each, TimeSignature.SIX_EIGHT, playing, play = "Sviraj", stop = "Stani", ring = "Prsten tempa, povuci po njemu za promjenu brzine")

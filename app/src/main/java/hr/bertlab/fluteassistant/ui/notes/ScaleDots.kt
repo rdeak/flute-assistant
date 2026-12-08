@@ -20,15 +20,16 @@ import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.ui.common.RETRY_STAR_ALPHA
 import hr.bertlab.fluteassistant.ui.common.noteColor
-import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DOT_GAP
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DOT_OUTLINE
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DOT_SIZE
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DotLook
+import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DotsLook
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Sun
 
@@ -36,18 +37,26 @@ import hr.bertlab.fluteassistant.ui.theme.Sun
 internal val ScaleDotsDrawnKey = SemanticsPropertyKey<List<DotLook>>("ScaleDots")
 private var SemanticsPropertyReceiver.scaleDotsDrawn by ScaleDotsDrawnKey
 
+/** What size, gap and rise [ScaleDots] draws its row at, for a test to read ([ScaleStaffGeometry.dotsLook]). */
+internal val ScaleDotsLookKey = SemanticsPropertyKey<DotsLook>("ScaleDotsLook")
+private var SemanticsPropertyReceiver.scaleDotsLook by ScaleDotsLookKey
+
 /**
- * How far she is in the scales round, under the card (spec "What she sees"; the mockup's "hill"): a dot a note, rising to
- * the top note and falling back ([ScaleStaffGeometry.dotRise]), 7 dp wide and 3 apart. A played note's dot is filled in its
- * letter's colour with the ink edge, a faint one (a shown note, or one the phone did not hear) the same at a faint star's
- * strength ([RETRY_STAR_ALPHA]), the one she is on is the sun's yellow, and the rest are dashed rings. The row is as wide as
- * its dots (287 dp for two octaves, the most) and 32 dp tall, the height of the notes game's other rows of places; the screen
- * centres it. For a screen reader it is one node, "Round progress, 9 of 29 notes", as the stars' row says it.
+ * How far she is in the scales round, under the card (spec "What she sees"; the mockup's "hill"): a dot a note, rising a step to a
+ * higher note and falling a step to a lower one ([ScaleStaffGeometry.dotRises]), 7 dp wide and 3 apart where the row fits [room], the
+ * width the screen gives it. A longer round's (a chromatic scale over two octaves has 49) stand closer, then smaller, and rise gentler
+ * ([ScaleStaffGeometry.dotsLook], 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`), so the row fits every phone. A played
+ * note's dot is filled in its letter's colour with the ink edge, a faint one (a shown note, or one the phone did not hear) the same at a
+ * faint star's strength ([RETRY_STAR_ALPHA]), the one she is on is the sun's yellow, and the rest are dashed rings. The row is 32 dp
+ * tall, the height of the notes game's other rows of places, and as wide as its dots; the screen centres it. For a screen reader it is
+ * one node, "Round progress, 9 of 29 notes", as the stars' row says it.
  */
 @Composable
-internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier) {
+internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier, room: Dp) {
     val looks = remember(round.notes, round.played) { ScaleStaffGeometry.dots(round) }
     val total = looks.size
+    val rises = remember(round.notes) { ScaleStaffGeometry.dotRises(round.notes) }
+    val look = remember(total, room) { ScaleStaffGeometry.dotsLook(total, room.value) }
     val description = pluralStringResource(R.plurals.round_progress, total, round.played.size, total)
     val colors = FluteTheme.colors
     val letters = remember(round.notes) { round.notes.map(::noteColor) }
@@ -55,27 +64,30 @@ internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier) {
     val fadePaint = remember { Paint().apply { alpha = RETRY_STAR_ALPHA } }
     Canvas(
         modifier
-            .size(ScaleStaffGeometry.dotsWidth(total).dp, ScaleStaffGeometry.DOTS_HEIGHT.dp)
+            .size(ScaleStaffGeometry.dotsWidth(total, look).dp, ScaleStaffGeometry.DOTS_HEIGHT.dp)
             .clearAndSetSemantics {
                 contentDescription = description
                 scaleDotsDrawn = looks
+                scaleDotsLook = look
             },
     ) {
         val d = density
-        val radius = DOT_SIZE / 2 * d
-        val edge = DOT_OUTLINE * d
+        val radius = look.size / 2 * d
+        // A smaller dot keeps its proportions: its edge and the dashes of a ring to come are the same share of it.
+        val share = look.size / DOT_SIZE
+        val edge = DOT_OUTLINE * share * d
         fun filled(centre: Offset, fill: Color) {
             drawCircle(fill, radius, centre)
             drawCircle(colors.outline, radius - edge / 2, centre, style = Stroke(edge))
         }
-        // The ring of a note to come: one stroke for the picture, not one for each of up to twenty-eight dots.
-        val dashed = Stroke(edge, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * d, 2f * d)))
-        looks.forEachIndexed { index, look ->
+        // The ring of a note to come: one stroke for the picture, not one for each of up to forty-eight dots.
+        val dashed = Stroke(edge, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * share * d, 2f * share * d)))
+        looks.forEachIndexed { index, dot ->
             val centre = Offset(
-                (index * (DOT_SIZE + DOT_GAP) + DOT_SIZE / 2) * d,
-                ScaleStaffGeometry.dotCentreY(index, total) * d,
+                (index * (look.size + look.gap) + look.size / 2) * d,
+                ScaleStaffGeometry.dotCentreY(rises[index], look) * d,
             )
-            when (look) {
+            when (dot) {
                 DotLook.PLAYED -> filled(centre, letters[index])
                 DotLook.FAINT -> faint(fadePaint, centre, radius) { filled(centre, letters[index]) }
                 DotLook.NEXT -> filled(centre, Sun)

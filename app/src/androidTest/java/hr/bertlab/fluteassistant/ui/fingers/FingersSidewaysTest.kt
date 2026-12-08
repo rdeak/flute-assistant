@@ -198,7 +198,7 @@ class FingersSidewaysTest {
 
     @Test
     fun croatian_at_the_largest_text_fits() {
-        show(FingerPick(8), locale = Locale("hr"), fontScale = 2f)
+        show(FingerPick(8), locale = Locale.forLanguageTag("hr"), fontScale = 2f)
         listOf("gis1", "gis2", "gis3").forEach { name ->
             assertWhole(name, compose.onNodeWithText(name, useUnmergedTree = true), 2f)
             assertTrue("$name's flute is inside the card", bounds("Grif za $name").isInside(card()))

@@ -13,11 +13,14 @@ import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.BeatStrength
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.HoldFrames.quiet
 import hr.bertlab.fluteassistant.domain.notes.HoldFrames.tone
 import hr.bertlab.fluteassistant.domain.notes.HoldPhase
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
+import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
+import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
@@ -33,6 +36,7 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleMark
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.notes.ScaleRules
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
+import hr.bertlab.fluteassistant.domain.notes.SeventhChord
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.Scale
@@ -2134,8 +2138,12 @@ class NotesViewModelTest {
     /** The line [event] makes in the log, as `LogLine` writes it (null as `none`, text with a space quoted). */
     private fun line(event: FakeLogger.Event): String = LogLine.format(event.event, *event.fields.toList().toTypedArray())
 
+    /** G major's scale, a fresh install's, and its arpeggio: a thing each, with stickers of their own. */
+    private val gScale = KeyScale(ScaleKey.G_MAJOR)
+    private val gArpeggio = KeyArpeggio(ScaleKey.G_MAJOR)
+
     /** G major and D major chosen: two turns, so a draw that avoids the one just played shows. */
-    private val twoKeys = ScaleChoice.DEFAULT.toggledKey(ScaleKey.D_MAJOR)
+    private val twoKeys = ScaleChoice.DEFAULT.toggled(KeyScale(ScaleKey.D_MAJOR))
 
     @Test
     fun `the scales tile opens a round of the chosen scale`() {
@@ -2145,7 +2153,7 @@ class NotesViewModelTest {
         assertEquals(NotesGame.SCALES, vm.state.value.game)
         assertTrue(vm.state.value.gameOpen)
         assertEquals(scale, vm.scales.value.turn.scale)
-        assertEquals(ScaleKey.G_MAJOR, vm.scales.value.turn.key)
+        assertEquals(gScale, vm.scales.value.turn.item)
         assertEquals(ScaleNotes.of(scale), vm.scaleRound.notes)
         assertTrue(vm.scaleRound.played.isEmpty())
         assertFalse(vm.scales.value.summaryUp)
@@ -2168,7 +2176,7 @@ class NotesViewModelTest {
         vm.openGame(NotesGame.HOLD)
         assertTrue(logger.events("notes.scale").isEmpty())
         assertEquals("the stored choice is what the game shows", ScaleChoice.DEFAULT, vm.scales.value.choice)
-        assertEquals(ScaleKey.G_MAJOR, vm.scales.value.turn.key)
+        assertEquals(gScale, vm.scales.value.turn.item)
     }
 
     @Test
@@ -2279,8 +2287,8 @@ class NotesViewModelTest {
         vm.onScaleOnScreen(false) // Pick is open
         val drawn = logger.events("notes.scale").size
 
-        vm.toggleScaleKey(ScaleKey.D_MAJOR)
-        assertEquals(setOf(ScaleKey.G_MAJOR, ScaleKey.D_MAJOR), settings.scaleChoice.keys)
+        vm.toggleScaleItem(KeyScale(ScaleKey.D_MAJOR))
+        assertEquals(setOf(gScale, KeyScale(ScaleKey.D_MAJOR)), settings.scaleChoice.items)
         assertEquals(settings.scaleChoice, vm.scales.value.choice)
         assertEquals(drawn + 1, logger.events("notes.scale").size)
         assertTrue(vm.scaleRound.played.isEmpty())
@@ -2288,37 +2296,73 @@ class NotesViewModelTest {
         assertEquals(NotesGame.SCALES, vm.state.value.game)
         assertEquals("the round thrown away is ended", 1, scaleRecorder.ended.size)
 
-        vm.toggleScalePlay(Shape.ARPEGGIO)
-        assertEquals(setOf(Shape.SCALE, Shape.ARPEGGIO), settings.scaleChoice.play)
+        vm.toggleScaleItem(SeventhChord.DOMINANT_IN_A)
+        assertEquals(setOf(gScale, KeyScale(ScaleKey.D_MAJOR), SeventhChord.DOMINANT_IN_A), settings.scaleChoice.items)
         vm.toggleScaleForm(Mode.HARMONIC_MINOR)
         assertEquals(setOf(Mode.NATURAL_MINOR, Mode.HARMONIC_MINOR), settings.scaleChoice.forms)
-        vm.chooseScaleSpan(Span.TWO_OCTAVES)
-        assertEquals(Span.TWO_OCTAVES, settings.scaleChoice.span)
-        assertEquals(drawn + 4, logger.events("notes.scale").size)
-        assertEquals(Span.TWO_OCTAVES, vm.scales.value.turn.scale.span)
+        assertEquals(drawn + 3, logger.events("notes.scale").size)
 
-        // The last of a row stays on: nothing changes, nothing is drawn or logged.
-        vm.toggleScaleKey(ScaleKey.G_MAJOR)
-        vm.toggleScalePlay(Shape.SCALE)
+        // Of any kind, the last thing stays on: nothing changes, nothing is drawn or logged; so does the last form.
+        vm.toggleScaleItem(gScale)
+        vm.toggleScaleItem(KeyScale(ScaleKey.D_MAJOR))
+        vm.toggleScaleForm(Mode.NATURAL_MINOR)
+        assertEquals(drawn + 6, logger.events("notes.scale").size)
         val before = vm.scales.value
         val lines = logger.events.size
-        vm.toggleScaleKey(ScaleKey.D_MAJOR) // the last key
-        vm.toggleScalePlay(Shape.ARPEGGIO) // the last play
-        vm.chooseScaleSpan(Span.TWO_OCTAVES) // the span already chosen
+        vm.toggleScaleItem(SeventhChord.DOMINANT_IN_A) // the last thing
+        vm.toggleScaleForm(Mode.HARMONIC_MINOR) // the last form
         assertEquals(before, vm.scales.value)
         assertEquals(lines, logger.events.size)
-        assertEquals(setOf(ScaleKey.D_MAJOR), settings.scaleChoice.keys)
-        assertEquals(setOf(Shape.ARPEGGIO), settings.scaleChoice.play)
+        assertEquals(setOf(SeventhChord.DOMINANT_IN_A), settings.scaleChoice.items)
+        assertEquals(setOf(Mode.HARMONIC_MINOR), settings.scaleChoice.forms)
+        assertEquals(SeventhChord.DOMINANT_IN_A, vm.scales.value.turn.item)
+    }
+
+    @Test
+    fun `a thing switched on in Pick is saved, and so is its page left empty`() = runTest(dispatcher) {
+        val vm = scaling()
+        vm.toggleScaleItem(ChromaticScale.FROM_C_SHARP)
+        vm.toggleScaleItem(gScale)
+        assertEquals("the scales' page is empty, the chromatic scale chosen", setOf(ChromaticScale.FROM_C_SHARP), settings.scaleChoice.items)
+        assertEquals(ChromaticScale.FROM_C_SHARP, vm.scales.value.turn.item)
+        assertEquals(Shape.CHROMATIC, vm.scales.value.turn.scale.shape)
     }
 
     @Test
     fun `the stored choice is the one the game draws from`() {
-        settings.scaleChoice = ScaleChoice(setOf(ScaleKey.E_MINOR), setOf(Shape.SCALE), setOf(Mode.HARMONIC_MINOR), Span.TWELFTH)
+        val eMinor = KeyScale(ScaleKey.E_MINOR)
+        settings.scaleChoice = ScaleChoice(setOf(eMinor), setOf(Mode.HARMONIC_MINOR), mapOf(eMinor to Span.TWELFTH))
         val vm = viewModel()
         vm.openGame(NotesGame.SCALES)
-        assertEquals(ScaleKey.E_MINOR, vm.scales.value.turn.key)
+        assertEquals(eMinor, vm.scales.value.turn.item)
         assertEquals(Mode.HARMONIC_MINOR, vm.scales.value.turn.scale.mode)
         assertEquals(Span.TWELFTH, vm.scales.value.turn.scale.span)
+    }
+
+    @Test
+    fun `a round of a chromatic scale is logged by its stored name and its shape`() {
+        settings.scaleChoice = ScaleChoice(setOf(ChromaticScale.FROM_G), setOf(Mode.NATURAL_MINOR))
+        val vm = viewModel()
+        vm.openGame(NotesGame.SCALES)
+        val notes = ScaleNotes.of(ChromaticScale.FROM_G.scale(Span.OCTAVE)).joinToString(" ") { it.midi.toString() }
+        assertEquals("67 68 69 70 71 72 73 74 75 76 77 78 79 78 77 76 75 74 73 72 71 70 69 68 67", notes)
+        assertEquals(
+            "notes.scale key=FROM_G mode=MAJOR shape=CHROMATIC span=OCTAVE notes=\"$notes\"",
+            line(logger.events("notes.scale").single()),
+        )
+    }
+
+    @Test
+    fun `a round of a seventh is logged by its stored name, its shape and its range`() {
+        val dominant = SeventhChord.DOMINANT_IN_G
+        settings.scaleChoice = ScaleChoice(setOf(dominant), setOf(Mode.NATURAL_MINOR), mapOf(dominant to Span.TWO_OCTAVES))
+        val vm = viewModel()
+        vm.openGame(NotesGame.SCALES)
+        val drawn = logger.events("notes.scale").single()
+        assertEquals("DOMINANT_IN_G", drawn["key"])
+        assertEquals("DOMINANT_SEVENTH", drawn["shape"])
+        assertEquals("TWO_OCTAVES", drawn["span"])
+        assertEquals(62, vm.scaleRound.notes.first().midi)
     }
 
     @Test
@@ -2352,7 +2396,8 @@ class NotesViewModelTest {
         val vm = scaling()
         hear(tongued(gMajor))
         assertTrue(vm.scaleRound.roundOver)
-        assertEquals(1, settings.scaleProgress.fifthsOf(ScaleKey.G_MAJOR))
+        assertEquals(1, settings.scaleProgress.fifthsOf(gScale))
+        assertEquals("the arpeggio's sticker is its own", 0, settings.scaleProgress.fifthsOf(gArpeggio))
         assertEquals(settings.scaleProgress, vm.scales.value.progress)
         assertEquals("where the round began", ScaleProgress.EMPTY, vm.scales.value.startProgress)
         val round = logger.events("notes.scale_round").single()
@@ -2376,36 +2421,49 @@ class NotesViewModelTest {
 
     @Test
     fun `a round with a shown note takes a fifth back`() = runTest(dispatcher) {
-        settings.scaleProgress = ScaleProgress(mapOf(ScaleKey.G_MAJOR to 3))
+        settings.scaleProgress = ScaleProgress(mapOf(gScale to 3))
         val vm = scaling()
-        assertEquals(ScaleProgress(mapOf(ScaleKey.G_MAJOR to 3)), vm.scales.value.startProgress)
+        assertEquals(ScaleProgress(mapOf(gScale to 3)), vm.scales.value.startProgress)
         hear(tongued(listOf(G4)) + tone(76, 400.0) + quiet(200.0) + tone(76, 400.0) + quiet(200.0) + tongued(gMajor.drop(1)))
         assertTrue(vm.scaleRound.roundOver)
         assertTrue(vm.scaleRound.anyShown)
-        assertEquals(2, settings.scaleProgress.fifthsOf(ScaleKey.G_MAJOR))
+        assertEquals(2, settings.scaleProgress.fifthsOf(gScale))
         assertEquals("notes.scale_round first=14 shown=1 notes=15", line(logger.events("notes.scale_round").single()))
-        assertEquals("the start is kept for the summary's sticker", 3, vm.scales.value.startProgress.fifthsOf(ScaleKey.G_MAJOR))
+        assertEquals("the start is kept for the summary's sticker", 3, vm.scales.value.startProgress.fifthsOf(gScale))
     }
 
     @Test
     fun `a note the phone did not hear blocks the fifth and takes nothing back`() = runTest(dispatcher) {
-        settings.scaleProgress = ScaleProgress(mapOf(ScaleKey.G_MAJOR to 2))
+        settings.scaleProgress = ScaleProgress(mapOf(gScale to 2))
         val vm = scaling()
         hear(tongued(listOf(G4)) + tone(71, 400.0) + quiet(100.0) + tongued(gMajor.drop(3)))
         assertTrue(vm.scaleRound.roundOver)
         assertEquals(PlayedNote(gMajor[1], null, ScaleMark.SECOND), vm.scaleRound.played[1])
-        assertEquals("the user's ruling of 2026-12-03: no fifth more, none back", 2, settings.scaleProgress.fifthsOf(ScaleKey.G_MAJOR))
-        assertEquals(2, vm.scales.value.progress.fifthsOf(ScaleKey.G_MAJOR))
+        assertEquals("the user's ruling of 2026-12-03: no fifth more, none back", 2, settings.scaleProgress.fifthsOf(gScale))
+        assertEquals(2, vm.scales.value.progress.fifthsOf(gScale))
         assertEquals("notes.scale_round first=14 shown=0 notes=15", line(logger.events("notes.scale_round").single()))
     }
 
     @Test
     fun `a learned key stays learned`() = runTest(dispatcher) {
-        settings.scaleProgress = ScaleProgress(mapOf(ScaleKey.G_MAJOR to ScaleProgress.LEARNED_AT))
+        settings.scaleProgress = ScaleProgress(mapOf(gScale to ScaleProgress.LEARNED_AT))
         val vm = scaling()
         hear(tongued(listOf(G4)) + tone(76, 400.0) + quiet(200.0) + tone(76, 400.0) + quiet(200.0) + tongued(gMajor.drop(1)))
         assertTrue(vm.scaleRound.anyShown)
-        assertEquals(ScaleProgress.LEARNED_AT, settings.scaleProgress.fifthsOf(ScaleKey.G_MAJOR))
+        assertEquals(ScaleProgress.LEARNED_AT, settings.scaleProgress.fifthsOf(gScale))
+    }
+
+    @Test
+    fun `a finished arpeggio round fills the arpeggio's sticker and leaves the scale's`() = runTest(dispatcher) {
+        settings.scaleChoice = ScaleChoice(setOf(gArpeggio), setOf(Mode.NATURAL_MINOR))
+        settings.scaleProgress = ScaleProgress(mapOf(gScale to 2, gArpeggio to 1))
+        val vm = scaling()
+        assertEquals(gArpeggio, vm.scales.value.turn.item)
+        hear(tongued(ScaleNotes.of(gArpeggio.scale(Span.OCTAVE))))
+        assertTrue(vm.scaleRound.roundOver)
+        assertEquals(2, settings.scaleProgress.fifthsOf(gArpeggio))
+        assertEquals("the scale's sticker is not the arpeggio's", 2, settings.scaleProgress.fifthsOf(gScale))
+        assertEquals(settings.scaleProgress, vm.scales.value.progress)
     }
 
     @Test
@@ -2508,7 +2566,7 @@ class NotesViewModelTest {
     fun `the scales game hears with a tracker of its own`() = runTest(dispatcher) {
         // D major slurred 40 cents flat through the real detector: with Hold's tracker (a five-frame median) it stalled at
         // the seventh of fifteen notes (ScalePathTest); with the scales game's own (three) every note is a first try.
-        settings.scaleChoice = ScaleChoice(setOf(ScaleKey.D_MAJOR), setOf(Shape.SCALE), setOf(Mode.NATURAL_MINOR), Span.OCTAVE)
+        settings.scaleChoice = ScaleChoice(setOf(KeyScale(ScaleKey.D_MAJOR)), setOf(Mode.NATURAL_MINOR))
         val vm = scaling()
         val notes = vm.scaleRound.notes
         assertEquals(62, notes.first().midi)
@@ -2684,5 +2742,174 @@ class NotesViewModelTest {
         vm.onHoldNotNow()
         assertFalse(vm.state.value.gameOpen)
         assertEquals("not_now", logger.events("notes.grid").single()["via"])
+    }
+
+    // ---- The name button (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "How far"): a tap takes the thing one step
+    // further, saves it and starts the round afresh on the same thing ----
+
+    @Test
+    fun `the name button takes this scale one step further and starts it again`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor.take(3)))
+        assertEquals(3, vm.scaleRound.played.size)
+        val before = logger.events.size
+
+        vm.scaleFurther()
+        val turn = vm.scales.value.turn
+        assertEquals("the same thing", gScale, turn.item)
+        assertEquals("in the same form", Mode.MAJOR, turn.scale.mode)
+        assertEquals("at the next range", Span.TWELFTH, turn.scale.span)
+        assertEquals(ScaleNotes.of(G_MAJOR.copy(span = Span.TWELFTH)), vm.scaleRound.notes)
+        assertTrue("nothing played", vm.scaleRound.played.isEmpty())
+        assertFalse(vm.scaleRound.roundOver)
+        assertEquals("saved with its range", Span.TWELFTH, settings.scaleChoice.rangeOf(gScale))
+        assertEquals(setOf(gScale), settings.scaleChoice.items)
+        assertEquals(settings.scaleChoice, vm.scales.value.choice)
+        assertTrue(vm.state.value.gameOpen)
+        assertEquals(NotesGame.SCALES, vm.state.value.game)
+
+        // Logged: the step, then the fresh round.
+        val logged = logger.events.drop(before)
+        assertEquals(listOf("notes.scale_far", "notes.scale"), logged.map { it.event })
+        val far = logged.first()
+        assertEquals('d', far.level)
+        assertEquals(LogTags.NOTES, far.tag)
+        assertEquals("notes.scale_far key=G_MAJOR shape=SCALE span=TWELFTH", line(far))
+        assertEquals("G_MAJOR", logged[1]["key"])
+        assertEquals("TWELFTH", logged[1]["span"])
+
+        // The round it replaced is ended as any replaced round is, and the staff, still on screen, hears the new one.
+        assertEquals("the round thrown away is ended", 1, scaleRecorder.ended.size)
+        assertEquals(3, scaleRecorder.ended.single().played.size)
+        runCurrent()
+        assertTrue("the microphone is open again", vm.scales.value.listening)
+        assertEquals(2, engine.subscriptions)
+        assertEquals("a new recording", 2, scaleRecorder.started.size)
+        assertEquals(G_MAJOR.copy(span = Span.TWELFTH), scaleRecorder.started.last().scale)
+        assertEquals("the round it replaced is named", G_MAJOR, scaleRecorder.started.last().previous)
+        hear(tongued(listOf(G4)))
+        assertEquals(listOf(PlayedNote(G4, 67, ScaleMark.FIRST)), vm.scaleRound.played)
+    }
+
+    @Test
+    fun `after the furthest it goes round again`() = runTest(dispatcher) {
+        val vm = scaling()
+        vm.scaleFurther()
+        vm.scaleFurther()
+        assertEquals(Span.TWO_OCTAVES, vm.scales.value.turn.scale.span)
+        assertEquals(Span.TWO_OCTAVES, settings.scaleChoice.rangeOf(gScale))
+        vm.scaleFurther()
+        assertEquals(Span.OCTAVE, vm.scales.value.turn.scale.span)
+        assertEquals(gScale, vm.scales.value.turn.item)
+        assertEquals("back at its first, as a fresh install's", ScaleChoice.DEFAULT, settings.scaleChoice)
+        assertEquals(listOf("TWELFTH", "TWO_OCTAVES", "OCTAVE"), logger.events("notes.scale_far").map { it["span"] })
+        assertEquals(listOf("OCTAVE", "TWELFTH", "TWO_OCTAVES", "OCTAVE"), logger.events("notes.scale").map { it["span"] })
+    }
+
+    @Test
+    fun `a seventh has two steps`() = runTest(dispatcher) {
+        val dominant = SeventhChord.DOMINANT_IN_G
+        settings.scaleChoice = ScaleChoice(setOf(dominant), setOf(Mode.NATURAL_MINOR))
+        val vm = scaling()
+        vm.scaleFurther()
+        assertEquals(dominant, vm.scales.value.turn.item)
+        assertEquals(Span.TWO_OCTAVES, vm.scales.value.turn.scale.span)
+        assertEquals("notes.scale_far key=DOMINANT_IN_G shape=DOMINANT_SEVENTH span=TWO_OCTAVES", line(logger.events("notes.scale_far").single()))
+        vm.scaleFurther()
+        assertEquals("no twelfth for a seventh: round again", Span.OCTAVE, vm.scales.value.turn.scale.span)
+        assertEquals(Span.OCTAVE, settings.scaleChoice.rangeOf(dominant))
+        assertEquals(listOf("TWO_OCTAVES", "OCTAVE"), logger.events("notes.scale_far").map { it["span"] })
+    }
+
+    /** A minor key's arpeggio is one turn, the natural minor's, whatever the forms: the next round is that arpeggio a step further. */
+    @Test
+    fun `a minor key's arpeggio goes further as itself`() = runTest(dispatcher) {
+        val eArpeggio = KeyArpeggio(ScaleKey.E_MINOR)
+        settings.scaleChoice = ScaleChoice(setOf(eArpeggio), ScaleChoice.FORMS.toSet())
+        val vm = scaling()
+        vm.scaleFurther()
+        val turn = vm.scales.value.turn
+        assertEquals(eArpeggio, turn.item)
+        assertEquals(eArpeggio.scale(Span.TWELFTH), turn.scale)
+        assertEquals(ScaleNotes.of(eArpeggio.scale(Span.TWELFTH)), vm.scaleRound.notes)
+        assertEquals(Span.TWELFTH, settings.scaleChoice.rangeOf(eArpeggio))
+        assertEquals("notes.scale_far key=E_MINOR shape=ARPEGGIO span=TWELFTH", line(logger.events("notes.scale_far").single()))
+    }
+
+    /** A chromatic scale steps as a scale does: one octave, a twelfth, two octaves. */
+    @Test
+    fun `a chromatic scale goes further as itself`() = runTest(dispatcher) {
+        val chromatic = ChromaticScale.FROM_G
+        settings.scaleChoice = ScaleChoice(setOf(chromatic), setOf(Mode.NATURAL_MINOR))
+        val vm = scaling()
+        vm.scaleFurther()
+        assertEquals(chromatic, vm.scales.value.turn.item)
+        assertEquals(chromatic.scale(Span.TWELFTH), vm.scales.value.turn.scale)
+        vm.scaleFurther()
+        assertEquals(chromatic.scale(Span.TWO_OCTAVES), vm.scales.value.turn.scale)
+        assertEquals(ScaleNotes.of(chromatic.scale(Span.TWO_OCTAVES)), vm.scaleRound.notes)
+        assertEquals(Span.TWO_OCTAVES, settings.scaleChoice.rangeOf(chromatic))
+        assertEquals(
+            listOf("notes.scale_far key=FROM_G shape=CHROMATIC span=TWELFTH", "notes.scale_far key=FROM_G shape=CHROMATIC span=TWO_OCTAVES"),
+            logger.events("notes.scale_far").map(::line),
+        )
+    }
+
+    @Test
+    fun `tapped in the green second after the last note, no summary comes up over the fresh round`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor))
+        assertTrue(vm.scaleRound.roundOver)
+        assertFalse(vm.scales.value.listening)
+        advanceTimeBy(NotesViewModel.FEEDBACK_MS / 2L)
+
+        vm.scaleFurther()
+        advanceTimeBy(NotesViewModel.FEEDBACK_MS.toLong())
+        assertFalse("the summary that was waiting stays down", vm.scales.value.summaryUp)
+        assertFalse(vm.scaleRound.roundOver)
+        assertTrue(vm.scaleRound.played.isEmpty())
+        assertEquals(Span.TWELFTH, vm.scales.value.turn.scale.span)
+        assertEquals("the new round starts from the sticker the last one saved", settings.scaleProgress, vm.scales.value.startProgress)
+        // A round that was over opens the microphone again for the new one, as Again does, with a new recording.
+        assertTrue(vm.scales.value.listening)
+        assertEquals(2, scaleRecorder.started.size)
+        assertEquals("the round that ended was ended once", 1, scaleRecorder.ended.size)
+    }
+
+    @Test
+    fun `tapped on a minor's harmonic round, the next round is its harmonic again`() = runTest(dispatcher) {
+        val eMinor = KeyScale(ScaleKey.E_MINOR)
+        settings.scaleChoice = ScaleChoice(setOf(eMinor), ScaleChoice.FORMS.toSet())
+        val vm = scaling()
+        // Again draws another form each time (never the one just played): on to the harmonic.
+        repeat(20) { if (vm.scales.value.turn.scale.mode != Mode.HARMONIC_MINOR) vm.resetRound() }
+        assertEquals(Mode.HARMONIC_MINOR, vm.scales.value.turn.scale.mode)
+        repeat(3) { step ->
+            vm.scaleFurther()
+            assertEquals("step $step: the same form, not drawn", Mode.HARMONIC_MINOR, vm.scales.value.turn.scale.mode)
+            assertEquals(eMinor, vm.scales.value.turn.item)
+        }
+        assertEquals(listOf(Span.TWELFTH, Span.TWO_OCTAVES, Span.OCTAVE), logger.events("notes.scale_far").map { Span.valueOf(it["span"] as String) })
+        assertEquals("one range for all its forms", Span.OCTAVE, settings.scaleChoice.rangeOf(eMinor))
+        assertEquals(ScaleChoice.FORMS.toSet(), settings.scaleChoice.forms)
+    }
+
+    @Test
+    fun `outside the scales game it does nothing`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.scaleFurther() // the grid, before any game
+        for (game in listOf(NotesGame.FIND, NotesGame.HEAR, NotesGame.HOLD)) {
+            vm.openGame(game)
+            val round = vm.state.value
+            vm.scaleFurther()
+            assertEquals("$game: its round goes on", round, vm.state.value)
+        }
+        vm.openGame(NotesGame.SCALES)
+        vm.closeGame("back_key")
+        vm.scaleFurther() // the grid the scales game went back to
+        assertEquals(ScaleChoice.DEFAULT, settings.scaleChoice)
+        assertEquals(ScaleChoice.DEFAULT, vm.scales.value.choice)
+        assertTrue(logger.events("notes.scale_far").isEmpty())
+        assertEquals("only the tile drew a round", 1, logger.events("notes.scale").size)
     }
 }

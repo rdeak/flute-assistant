@@ -217,7 +217,7 @@ class FakeSettingsStore(
     var openBook: Int? = 0,
     var theme: ThemeChoice = ThemeChoice.SYSTEM,
     var noteProgress: NoteProgress = NoteProgress.EMPTY,
-    /** The scales game's choice and each key's sticker (since 2026-12-03). */
+    /** The scales game's choice and each thing's sticker (since 2026-12-03; things, not keys, since 2026-12-04). */
     var scaleChoice: ScaleChoice = ScaleChoice.DEFAULT,
     var scaleProgress: ScaleProgress = ScaleProgress.EMPTY,
     /** Hold's length and the notes that keep their balloon (since 2026-11-28). */

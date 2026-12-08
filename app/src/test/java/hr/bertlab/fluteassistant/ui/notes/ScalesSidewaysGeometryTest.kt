@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
+import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.Scale
@@ -75,9 +76,51 @@ class ScalesSidewaysGeometryTest {
     }
 
     @Test
+    fun `the dots' room is what 16 dp clear of the card's inside either side leaves`() {
+        assertEquals(394f, ScalesSidewaysGeometry.dotsRoom(426f), 0f)
+        assertEquals(349f, ScalesSidewaysGeometry.dotsRoom(381f), 0f)
+        assertEquals(645f, ScalesSidewaysGeometry.dotsRoom(677f), 0f)
+    }
+
+    @Test
     fun `the dots' strip is the dots and four dp`() {
         assertEquals(36f, ScalesSidewaysGeometry.FOOT, 0f)
-        assertTrue("two octaves' 29 dots are 287 dp, which stand across any of the three cards", ScaleStaffGeometry.dotsWidth(29) <= 426f)
+        // Two octaves' 29 dots are 287 dp: they stand as they did across the narrowest of the cards, 426 dp inside.
+        val look = ScaleStaffGeometry.dotsLook(29, ScalesSidewaysGeometry.dotsRoom(426f))
+        assertEquals(287f, ScaleStaffGeometry.dotsWidth(29, look), 0f)
+        assertEquals(7f, look.size, 0f)
+        assertEquals(3f, look.gap, 0f)
+    }
+
+    /**
+     * A chromatic round over two octaves is 49 dots (2026-12-04): 371.8 dp at the least gap and today's size, which the 640 dp phone's
+     * card (426 dp inside, 394 dp of room) holds at 7 dp a dot and the cutout's 595 dp one (381, 349 of room) only smaller. The strip
+     * keeps 16 dp clear either side: the card's corners are 32 dp round.
+     */
+    @Test
+    fun `49 dots fill the strip where 487 dp is more than it holds, 16 dp clear of its inside either side`() {
+        assertEquals(16f, ScalesSidewaysGeometry.FOOT_SIDE, 0f)
+        val cards = inside.map { it.first } + 381f
+        // 49 dots of 7 dp and 3 apart are 487 dp: the two phones with room for it keep them so, and the other two cards' rows fill their room.
+        val todays = ScaleStaffGeometry.fullWidth(49)
+        assertEquals(487f, todays, 0f)
+        assertEquals(listOf(426f, 381f), cards.filter { todays > ScalesSidewaysGeometry.dotsRoom(it) })
+        cards.forEach { inner ->
+            val room = ScalesSidewaysGeometry.dotsRoom(inner)
+            val look = ScaleStaffGeometry.dotsLook(49, room)
+            val width = ScaleStaffGeometry.dotsWidth(49, look)
+            assertTrue("$inner: $width dp over the room $room", width <= room + 0.001f)
+            assertTrue("$inner: a dot of ${look.size} dp is under 4", look.size >= 4f)
+            if (todays > room) {
+                assertEquals("$inner: the row is as wide as the room", room, width, 0.01f)
+            } else {
+                assertEquals("$inner: a dot stays 7 dp", 7f, look.size, 0f)
+                assertEquals("$inner: and the gap 3 dp", 3f, look.gap, 0f)
+                assertEquals("$inner: so the row is 487 dp", todays, width, 0.01f)
+            }
+        }
+        assertEquals("a dot stays 7 dp at 640 dp", 7f, ScaleStaffGeometry.dotsLook(49, ScalesSidewaysGeometry.dotsRoom(426f)).size, 0f)
+        assertTrue("and shrinks at the cutout's 595 dp", ScaleStaffGeometry.dotsLook(49, ScalesSidewaysGeometry.dotsRoom(381f)).size < 7f)
     }
 
     @Test
@@ -88,13 +131,74 @@ class ScalesSidewaysGeometryTest {
         assertEquals(listOf(46f, 46f, 46f), keys.map { it.height.value })
     }
 
-    /** A card shorter than the three phones' lowers the stickers to their least before anything scrolls: 46 from 310 dp inside, 34 from 286. */
+    /**
+     * A card shorter than the three phones' lowers the stickers to their least before anything scrolls: 46 from 224 dp inside, 34 from
+     * 201 (220 and 197 until the chips' least gap grew to [ScalesPickerGeometry.FORMS_GAP], 2026-12-07; 310 and 286 until the rows Play and
+     * How far and the rule went, 2026-12-04).
+     */
     @Test
     fun `the picker's stickers are as tall as the height leaves, between 34 and 46`() {
-        assertEquals(46f, ScalesSidewaysGeometry.pickerKeys(426f, 310f).height.value, 0f)
-        assertEquals(36f, ScalesSidewaysGeometry.pickerKeys(426f, 290f).height.value, 0f)
-        assertEquals(34f, ScalesSidewaysGeometry.pickerKeys(426f, 270f).height.value, 0f)
-        assertEquals(34f, ScalesSidewaysGeometry.pickerKeys(426f, 200f).height.value, 0f)
+        assertEquals(46f, ScalesSidewaysGeometry.pickerKeys(426f, 224f).height.value, 0f)
+        assertEquals(45f, ScalesSidewaysGeometry.pickerKeys(426f, 223f).height.value, 0f)
+        assertEquals(36f, ScalesSidewaysGeometry.pickerKeys(426f, 204f).height.value, 0f)
+        assertEquals(34f, ScalesSidewaysGeometry.pickerKeys(426f, 201f).height.value, 0f)
+        assertEquals(34f, ScalesSidewaysGeometry.pickerKeys(426f, 150f).height.value, 0f)
+    }
+
+    /** The cards' insides of the three phones and the cutout's 595 dp one. */
+    private val widths = inside.map { it.first } + 381f
+
+    /** A tile's width in a card [inner] wide inside: a quarter of the row the screen pads [ScalesSidewaysGeometry.PICTURES_SIDE] in from it. */
+    private fun tileIn(inner: Float): Float = ScalesSidewaysGeometry.tileWidth(inner - 2 * ScalesSidewaysGeometry.PICTURES_SIDE)
+
+    /**
+     * Pick's four pictures on its side (2026-12-04): one row of four, 8 dp in from the card's inside and 8 apart, so a tile is 159.25,
+     * 136.5, 96.5 and 85.25 dp wide on the three phones and the cutout's 595 dp one.
+     */
+    @Test
+    fun `the four pictures stand in one row, a quarter of the card each`() {
+        assertEquals(listOf(159.25f, 136.5f, 96.5f, 85.25f), widths.map(::tileIn))
+        widths.forEach { width ->
+            val row = 4 * tileIn(width) + 3 * ScalesSidewaysGeometry.PICTURES_GAP + 2 * ScalesSidewaysGeometry.PICTURES_SIDE
+            assertEquals("$width: the row is the card's inside", width, row, 0.01f)
+        }
+    }
+
+    /**
+     * A tile's word has the tile less its outline and 6 dp of air either side: 67.25 dp at 595, where the longest word, "Septakordi" (and
+     * "Kromatske"), needs 62 at the 12 dp floor (Nunito, measured 2026-12-04; the emoji stands over the word on its side, so it needs none).
+     */
+    @Test
+    fun `a tile's word has room for the longest word at the floor on the narrowest phone`() {
+        assertEquals(listOf(141.25f, 118.5f, 78.5f, 67.25f), widths.map { ScalesSidewaysGeometry.tileWordRoom(tileIn(it)) })
+        assertTrue("4 dp or more beside \"Septakordi\" at 595", ScalesSidewaysGeometry.tileWordRoom(tileIn(381f)) - 62f >= 4f)
+    }
+
+    /** A tile's small staff is drawn as wide as its word's room, its upright 104 dp times this, at most one and a half times (as the grid's pictures). */
+    @Test
+    fun `a tile's picture grows with the tile up to one and a half times`() {
+        val scales = widths.map { ScalesSidewaysGeometry.tilePictureScale(tileIn(it)) }
+        listOf(141.25f, 118.5f, 78.5f, 67.25f).zip(scales).forEach { (room, scale) -> assertEquals(room / 104f, scale, 0.001f) }
+        assertEquals("never more than one and a half times", 1.5f, ScalesSidewaysGeometry.tilePictureScale(400f), 0f)
+    }
+
+    /**
+     * Never less than the grid's least either ([SidePictureLeast]): a tile no wider than its outline and air would make the scale nothing or
+     * less, and a density of nothing or less is an error. The two share their most and their least.
+     */
+    @Test
+    fun `a tile's picture is never drawn at nothing or less, the grid's least`() {
+        assertEquals(SidePictureLeast, ScalesSidewaysGeometry.tilePictureScale(18f), 0f)
+        assertEquals(SidePictureLeast, ScalesSidewaysGeometry.tilePictureScale(10f), 0f)
+        assertEquals(SidePictureLeast, ScalesSidewaysGeometry.tilePictureScale(-40f), 0f)
+        assertEquals(SidePictureMost, ScalesSidewaysGeometry.tilePictureScale(400f), 0f)
+    }
+
+    /** As many beads as the tile's width gives, with its own air, the plain "…" counted: six at 915, five at 800, three at 640 and two at 595. */
+    @Test
+    fun `a tile on its side holds six beads at 915, five at 800, three at 640 and two at 595`() {
+        val holds = widths.map { ScalesPickerGeometry.tileBeads(tileIn(it).dp, ScalesSidewaysGeometry.SIDEWAYS_TILE_AIR.dp) }
+        assertEquals(listOf(6, 5, 3, 2), holds)
     }
 
     /**

@@ -53,7 +53,7 @@ class NoteInWordsTest {
     private fun raised(text: AnnotatedString): List<String> =
         text.spanStyles.filter { it.item.baselineShift != null }.map { text.text.substring(it.start, it.end) }
 
-    private val croatian = Locale("hr")
+    private val croatian = Locale.forLanguageTag("hr")
 
     @Test
     fun a_note_stands_where_the_string_has_it_in_english() {

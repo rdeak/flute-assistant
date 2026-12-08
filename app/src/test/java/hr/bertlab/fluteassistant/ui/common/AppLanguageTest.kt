@@ -11,8 +11,8 @@ class AppLanguageTest {
 
     @Test
     fun `croatian locales map to croatian`() {
-        assertEquals(AppLanguage.CROATIAN, AppLanguage.fromLocale(Locale("hr")))
-        assertEquals(AppLanguage.CROATIAN, AppLanguage.fromLocale(Locale("hr", "HR")))
+        assertEquals(AppLanguage.CROATIAN, AppLanguage.fromLocale(Locale.forLanguageTag("hr")))
+        assertEquals(AppLanguage.CROATIAN, AppLanguage.fromLocale(Locale.forLanguageTag("hr-HR")))
     }
 
     @Test

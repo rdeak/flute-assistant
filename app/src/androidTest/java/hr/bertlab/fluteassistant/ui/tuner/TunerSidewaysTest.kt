@@ -281,7 +281,7 @@ class TunerSidewaysTest {
 
     @Test
     fun an_error_moves_nothing_in_croatian_at_the_largest_text() =
-        assertAnErrorMovesNothing(2f, message = "Sada ne mogu slušati.", locale = Locale("hr"))
+        assertAnErrorMovesNothing(2f, message = "Sada ne mogu slušati.", locale = Locale.forLanguageTag("hr"))
 
     /**
      * A camera hole takes width from the tab, so an 800 wide phone may leave 780 or 750: they keep the
@@ -494,10 +494,10 @@ class TunerSidewaysTest {
     fun the_longest_english_words_fit() = assertTheWordsFit(Locale.ENGLISH, 1f)
 
     @Test
-    fun the_longest_croatian_words_fit() = assertTheWordsFit(Locale("hr"), 1f)
+    fun the_longest_croatian_words_fit() = assertTheWordsFit(Locale.forLanguageTag("hr"), 1f)
 
     @Test
-    fun the_longest_croatian_words_fit_at_large_text() = assertTheWordsFit(Locale("hr"), 1.5f)
+    fun the_longest_croatian_words_fit_at_large_text() = assertTheWordsFit(Locale.forLanguageTag("hr"), 1.5f)
 
     @Test
     fun the_longest_english_words_fit_at_large_text() = assertTheWordsFit(Locale.ENGLISH, 1.5f)
@@ -507,11 +507,11 @@ class TunerSidewaysTest {
     fun the_longest_english_words_fit_at_the_largest_text() = assertTheWordsFit(Locale.ENGLISH, 2f)
 
     @Test
-    fun the_longest_croatian_words_fit_at_the_largest_text() = assertTheWordsFit(Locale("hr"), 2f)
+    fun the_longest_croatian_words_fit_at_the_largest_text() = assertTheWordsFit(Locale.forLanguageTag("hr"), 2f)
 
     @Test
     fun the_modes_fit_in_croatian_at_large_text() {
-        show(listening(null), locale = Locale("hr"), fontScale = 1.5f)
+        show(listening(null), locale = Locale.forLanguageTag("hr"), fontScale = 1.5f)
         PHONES.forEach { each ->
             on(each)
             listOf("Koji?", "Ugodi").forEach { name ->
@@ -625,7 +625,7 @@ class TunerSidewaysTest {
 
     @Test
     fun the_microphone_card_fits_in_croatian_at_large_text() {
-        showCard(dismissible = true, locale = Locale("hr"), fontScale = 1.5f)
+        showCard(dismissible = true, locale = Locale.forLanguageTag("hr"), fontScale = 1.5f)
         PHONES.forEach { each ->
             on(each)
             listOf("Smijem li slušati?", "Samo slušam. Ništa se ne sprema.").forEach { line ->

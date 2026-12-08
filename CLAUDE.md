@@ -91,7 +91,8 @@ rules moved out of the ViewModels):
   score, its line of what sounds and `Duration`), `domain/engrave` (the book's rules), `domain/perform` (Play's
   timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook). Since
   2026-12-02 `domain/scales` spells a scale or arpeggio by letters (the website's scale files are written from it, and since
-  2026-12-03 the notes tab's scales game plays from it).
+  2026-12-03 the notes tab's scales game plays from it, every shape it writes since 2026-12-04: the chromatic scales and the
+  sevenths too, which `domain/notes/ScaleItem` lists beside the keys).
 - `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
   a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
   `domain/flute/OpenedFile` and waiting in the `TuneInbox` for the flute's shelf; spec
@@ -158,8 +159,11 @@ tab's CLAUDE.md; these rules hold on all of them:
   with a fresh round like every other; a dropped balloon never pops, and loudness is never judged), and the scales
   game, the notes tab's fourth (2026-12-03, `ui/notes/CLAUDE.md`: the user's picks of 2026-12-03, in
   conversation and from true-size mockups: she plays a scale or an arpeggio from memory and the game waits for each note, the staff
-  runs, Pick is keys and then three choices with the chosen keys' letters on its beads; it listens, only while its staff is on
-  screen, and judges nothing but which note: no timing, no tick, no sound and no number, and a range is words).
+  runs, the chosen things' letters stand on Pick's beads; it listens, only while its staff is on
+  screen, and judges nothing but which note: no timing, no tick, no sound and no number, and a range is words). Since 2026-12-04
+  (the user's "ok" on the drawing, in place of "keys, then three choices"; `ui/notes/CLAUDE.md`) it asks chromatic scales and sevenths
+  too, Pick is four pictures and then a page of stickers, and how far is set on the scale's name, with no figure; the user turned down a
+  "More" chip ("looks very packed"), and a fifth tile on the grid was dropped in the design the user approved.
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
   press on the logo; since stage 2 they hold the app's ways to the web, a button to the website's tunes page and, since

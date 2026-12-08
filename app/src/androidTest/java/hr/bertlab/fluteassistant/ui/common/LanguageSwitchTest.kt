@@ -123,7 +123,7 @@ class LanguageSwitchTest {
 
     @Test
     fun tapping_the_current_language_changes_nothing() {
-        show(AppLanguage.CROATIAN, Locale("hr"))
+        show(AppLanguage.CROATIAN, Locale.forLanguageTag("hr"))
         button("Jezik").performClick()
         compose.onNodeWithContentDescription("Hrvatski").assertIsSelected().performClick()
         assertNull(chosen)
@@ -131,7 +131,7 @@ class LanguageSwitchTest {
 
     @Test
     fun tapping_the_current_language_closes_the_list() {
-        show(AppLanguage.CROATIAN, Locale("hr"))
+        show(AppLanguage.CROATIAN, Locale.forLanguageTag("hr"))
         button("Jezik").performClick()
         compose.onNodeWithContentDescription("Hrvatski").performClick()
         compose.onNodeWithContentDescription("Hrvatski").assertDoesNotExist()
@@ -139,7 +139,7 @@ class LanguageSwitchTest {
 
     @Test
     fun the_button_is_named_in_the_current_language() {
-        show(AppLanguage.CROATIAN, Locale("hr"))
+        show(AppLanguage.CROATIAN, Locale.forLanguageTag("hr"))
         button("Jezik").assertExists()
     }
 }

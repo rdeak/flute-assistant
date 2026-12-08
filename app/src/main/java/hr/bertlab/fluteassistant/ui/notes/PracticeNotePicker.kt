@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -170,21 +169,15 @@ internal fun NoteRows(
 internal fun keyShape(height: Dp) = RoundedCornerShape(height * 0.4f)
 
 /**
- * A key that is off, the look of every picker of the tab (a note, a scales key, a chip): dashed and plain in its [shape],
- * with no fill and no shadow, and a tap chooses it ([onClick]). It is a box to tick, or with [radio], one of a group of
- * which exactly one is on, a radio button.
+ * A key that is off, the look of every picker of the tab (a note, a scales sticker, a chip): dashed and plain in its [shape],
+ * with no fill and no shadow, and a tap chooses it ([onClick]). It is a box to tick (the scales picker's one group of which
+ * exactly one was on, How far, went on 2026-12-04, and with it the radio button this had for it).
  */
 @Composable
-internal fun Modifier.offKey(shape: Shape, radio: Boolean = false, onClick: () -> Unit): Modifier =
+internal fun Modifier.offKey(shape: Shape, onClick: () -> Unit): Modifier =
     dashedBorder(OutlineWidth / 2, FluteTheme.colors.border, shape)
         .clip(shape)
-        .then(
-            if (radio) {
-                Modifier.selectable(selected = false, role = Role.RadioButton, onClick = onClick)
-            } else {
-                Modifier.toggleable(value = false, role = Role.Checkbox) { onClick() }
-            },
-        )
+        .toggleable(value = false, role = Role.Checkbox) { onClick() }
 
 /**
  * A chosen note as a sticker of the sticker book: the pale tint of its letter's colour, which the
@@ -263,7 +256,8 @@ internal fun NoteKey(
  *
  * The star, and whatever [extra] draws at a corner, hang outside the outline, so they are drawn beside the key and not in
  * it ([chunky] clips what it holds to the key's shape): whatever holds a sticker must not clip it. [modifier] is the
- * caller's, before the size; [inner] comes after it (a hop, or what a test reads).
+ * caller's, before the size; [inner] comes after it (a hop, or what a test reads); [button] is on the key itself, the node a tap
+ * switches and a screen reader hears (a scales sticker's tag on Pick's pages, since 2026-12-04).
  */
 @Composable
 internal fun StickerFace(
@@ -277,6 +271,7 @@ internal fun StickerFace(
     modifier: Modifier = Modifier,
     inner: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    button: Modifier = Modifier,
     extra: @Composable BoxScope.() -> Unit = {},
     label: @Composable (color: Color, picture: Boolean) -> Unit,
 ) {
@@ -316,13 +311,13 @@ internal fun StickerFace(
                 shape = shape,
                 color = tint,
                 depth = NoteKeyDepth,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().then(button),
                 content = inside,
             )
         } else {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.fillMaxSize().chunky(shape, tint, colors.outline, NoteKeyDepth),
+                modifier = Modifier.fillMaxSize().then(button).chunky(shape, tint, colors.outline, NoteKeyDepth),
                 content = inside,
             )
         }

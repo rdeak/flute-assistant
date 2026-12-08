@@ -132,19 +132,19 @@ class GuideShots {
 
     @Test fun listen_en() = listen("en-listen", Locale.ENGLISH)
 
-    @Test fun listen_hr() = listen("hr-listen", Locale("hr"))
+    @Test fun listen_hr() = listen("hr-listen", Locale.forLanguageTag("hr"))
 
     @Test fun which_en() = which("en-which", Locale.ENGLISH)
 
-    @Test fun which_hr() = which("hr-which", Locale("hr"))
+    @Test fun which_hr() = which("hr-which", Locale.forLanguageTag("hr"))
 
     @Test fun howtotune_en() = howToTune("en-howtotune", Locale.ENGLISH)
 
-    @Test fun howtotune_hr() = howToTune("hr-howtotune", Locale("hr"))
+    @Test fun howtotune_hr() = howToTune("hr-howtotune", Locale.forLanguageTag("hr"))
 
     @Test fun hold_en() = balloon("en-hold", Locale.ENGLISH)
 
-    @Test fun hold_hr() = balloon("hr-hold", Locale("hr"))
+    @Test fun hold_hr() = balloon("hr-hold", Locale.forLanguageTag("hr"))
 
     private companion object {
         /** How long a picture stands for the screenshot. */

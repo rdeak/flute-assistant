@@ -10,12 +10,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
+import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
+import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.domain.notes.SeventhChord
 import hr.bertlab.fluteassistant.domain.scales.Mode
-import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.settings.StoredTunes
 import hr.bertlab.fluteassistant.domain.settings.ThemeChoice
@@ -142,7 +145,7 @@ class SharedPreferencesSettingsStoreTest {
         assertEquals(setOf(62, 64), store().loadHoldFlown())
     }
 
-    // ---- The scales game (2026-12-03): the choice and each key's sticker ----
+    // ---- The scales game (2026-12-03): the choice and each thing's sticker (things of four kinds since 2026-12-04) ----
 
     @Test
     fun a_fresh_store_gives_the_default_scale_choice_and_no_scale_progress() {
@@ -152,24 +155,70 @@ class SharedPreferencesSettingsStoreTest {
     }
 
     @Test
-    fun the_scale_choice_and_progress_read_back_as_saved_under_their_own_keys() {
+    fun a_choice_and_a_progress_of_all_four_kinds_with_ranges_read_back_as_saved_under_their_own_keys() {
+        val eMinor = KeyScale(ScaleKey.E_MINOR)
         val choice = ScaleChoice(
-            setOf(ScaleKey.D_MAJOR, ScaleKey.E_MINOR), setOf(Shape.SCALE, Shape.ARPEGGIO),
-            setOf(Mode.HARMONIC_MINOR, Mode.MELODIC_MINOR), Span.TWELFTH,
+            setOf(KeyScale(ScaleKey.D_MAJOR), eMinor, KeyArpeggio(ScaleKey.D_MAJOR), ChromaticScale.FROM_C_SHARP, SeventhChord.DOMINANT_IN_B_FLAT),
+            setOf(Mode.HARMONIC_MINOR, Mode.MELODIC_MINOR),
+            mapOf(eMinor to Span.TWELFTH, SeventhChord.DOMINANT_IN_B_FLAT to Span.TWO_OCTAVES, ChromaticScale.FROM_G to Span.TWO_OCTAVES),
         )
-        val progress = ScaleProgress(mapOf(ScaleKey.D_MAJOR to 2, ScaleKey.E_MINOR to 5))
+        val progress = ScaleProgress(
+            mapOf(KeyScale(ScaleKey.D_MAJOR) to 2, eMinor to 5, KeyArpeggio(ScaleKey.D_MAJOR) to 1, ChromaticScale.FROM_F to 3, SeventhChord.DIMINISHED_FROM_E_FLAT to 4),
+        )
 
         store().saveScaleChoice(choice)
         store().saveScaleProgress(progress)
 
         assertEquals(choice, store().loadScaleChoice())
         assertEquals(progress, store().loadScaleProgress())
-        assertEquals(setOf("scale_keys", "scale_play", "scale_forms", "scale_span", "scale_progress"), raw.all.keys)
+        assertEquals(
+            setOf(
+                "scale_keys", "scale_arpeggios", "scale_chromatic", "scale_sevenths", "scale_forms", "scale_ranges",
+                "scale_progress", "scale_arpeggio_progress", "scale_chromatic_progress", "scale_seventh_progress",
+            ),
+            raw.all.keys,
+        )
         assertEquals(setOf("D_MAJOR", "E_MINOR"), raw.getStringSet("scale_keys", null))
-        assertEquals(setOf("SCALE", "ARPEGGIO"), raw.getStringSet("scale_play", null))
+        assertEquals(setOf("D_MAJOR"), raw.getStringSet("scale_arpeggios", null))
+        assertEquals(setOf("FROM_C_SHARP"), raw.getStringSet("scale_chromatic", null))
+        assertEquals(setOf("DOMINANT_IN_B_FLAT"), raw.getStringSet("scale_sevenths", null))
         assertEquals(setOf("HARMONIC_MINOR", "MELODIC_MINOR"), raw.getStringSet("scale_forms", null))
-        assertEquals("TWELFTH", raw.getString("scale_span", null))
+        assertEquals(
+            setOf("SCALE/E_MINOR:TWELFTH", "SEVENTH/DOMINANT_IN_B_FLAT:TWO_OCTAVES", "CHROMATIC/FROM_G:TWO_OCTAVES"),
+            raw.getStringSet("scale_ranges", null),
+        )
         assertEquals(setOf("D_MAJOR:2", "E_MINOR:5"), raw.getStringSet("scale_progress", null))
+        assertEquals(setOf("D_MAJOR:1"), raw.getStringSet("scale_arpeggio_progress", null))
+        assertEquals(setOf("FROM_F:3"), raw.getStringSet("scale_chromatic_progress", null))
+        assertEquals(setOf("DIMINISHED_FROM_E_FLAT:4"), raw.getStringSet("scale_seventh_progress", null))
+    }
+
+    /**
+     * A phone with a build of 2026-12-03 holds `scale_keys`, `scale_play`, `scale_forms`, `scale_span` and `scale_progress`: its keys
+     * read as those keys' scales, its forms as they were, no arpeggio (the old `scale_play` is read by nothing), every range the first
+     * (nor is `scale_span`), and its stickers as the scales'. Saving writes neither of the two old names again.
+     */
+    @Test
+    fun a_choice_stored_by_the_build_of_2026_12_03_reads_as_those_keys_scales() {
+        assertTrue(
+            raw.edit()
+                .putStringSet("scale_keys", setOf("A_MINOR", "D_MAJOR", "H_MAJOR"))
+                .putStringSet("scale_play", setOf("SCALE", "ARPEGGIO"))
+                .putStringSet("scale_forms", setOf("MAJOR", "MELODIC_MINOR"))
+                .putString("scale_span", "TWO_OCTAVES")
+                .putStringSet("scale_progress", setOf("A_MINOR:9", "H_MAJOR:2", "G_MAJOR:x", "D_MAJOR:2"))
+                .commit(),
+        )
+
+        val choice = store().loadScaleChoice()
+        assertEquals(ScaleChoice(setOf(KeyScale(ScaleKey.A_MINOR), KeyScale(ScaleKey.D_MAJOR)), setOf(Mode.MELODIC_MINOR)), choice)
+        assertTrue("every range the first", choice.turns().all { it.scale.span == Span.OCTAVE })
+        assertEquals(ScaleProgress(mapOf(KeyScale(ScaleKey.A_MINOR) to 5, KeyScale(ScaleKey.D_MAJOR) to 2)), store().loadScaleProgress())
+
+        store().saveScaleChoice(choice.toggled(KeyArpeggio(ScaleKey.D_MAJOR)))
+        assertEquals("the old values are left as they were, and not written again", setOf("SCALE", "ARPEGGIO"), raw.getStringSet("scale_play", null))
+        assertEquals("TWO_OCTAVES", raw.getString("scale_span", null))
+        assertEquals(setOf(KeyScale(ScaleKey.A_MINOR), KeyScale(ScaleKey.D_MAJOR), KeyArpeggio(ScaleKey.D_MAJOR)), store().loadScaleChoice().items)
     }
 
     @Test
@@ -177,18 +226,28 @@ class SharedPreferencesSettingsStoreTest {
         assertTrue(
             raw.edit()
                 .putStringSet("scale_keys", setOf("A_MINOR", "H_MAJOR"))
-                .putStringSet("scale_play", setOf("CHROMATIC"))
+                .putStringSet("scale_sevenths", setOf("DOMINANT_IN_C", "DIMINISHED_FROM_E_FLAT"))
                 .putStringSet("scale_forms", setOf("MAJOR", "MELODIC_MINOR"))
-                .putString("scale_span", "FOUR_OCTAVES")
-                .putStringSet("scale_progress", setOf("A_MINOR:9", "H_MAJOR:2", "G_MAJOR:x", "D_MAJOR:2"))
+                .putStringSet("scale_ranges", setOf("SCALE/A_MINOR:FOUR_OCTAVES", "SEVENTH/DIMINISHED_FROM_E_FLAT:TWELFTH", "nonsense", "SCALE/A_MINOR"))
+                .putStringSet("scale_chromatic_progress", setOf("FROM_G:9", "FROM_X:2", "G_MAJOR:2"))
                 .commit(),
         )
 
         assertEquals(
-            ScaleChoice(setOf(ScaleKey.A_MINOR), ScaleChoice.DEFAULT.play, setOf(Mode.MELODIC_MINOR), Span.OCTAVE),
+            ScaleChoice(setOf(KeyScale(ScaleKey.A_MINOR), SeventhChord.DIMINISHED_FROM_E_FLAT), setOf(Mode.MELODIC_MINOR)),
             store().loadScaleChoice(),
         )
-        assertEquals(ScaleProgress(mapOf(ScaleKey.A_MINOR to 5, ScaleKey.D_MAJOR to 2)), store().loadScaleProgress())
+        assertEquals(ScaleProgress(mapOf(ChromaticScale.FROM_G to 5)), store().loadScaleProgress())
+    }
+
+    /** A page may be empty: the scales' set saved empty stays empty, where one never saved would be G major's scale. */
+    @Test
+    fun a_page_stored_empty_stays_empty() {
+        val choice = ScaleChoice(setOf(ChromaticScale.FROM_D), setOf(Mode.NATURAL_MINOR))
+        store().saveScaleChoice(choice)
+
+        assertEquals(emptySet<String>(), raw.getStringSet("scale_keys", null))
+        assertEquals(choice, store().loadScaleChoice())
     }
 
     @Test
@@ -196,7 +255,7 @@ class SharedPreferencesSettingsStoreTest {
         store().saveTheme(ThemeChoice.DARK)
         store().saveNoteProgress(NoteProgress(mapOf(60 to 3)))
 
-        store().saveScaleChoice(ScaleChoice.DEFAULT.toggledKey(ScaleKey.C_MAJOR))
+        store().saveScaleChoice(ScaleChoice.DEFAULT.toggled(KeyScale(ScaleKey.C_MAJOR)))
 
         assertEquals(ThemeChoice.DARK, store().loadTheme())
         assertEquals(NoteProgress(mapOf(60 to 3)), store().loadNoteProgress())

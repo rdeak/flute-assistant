@@ -76,7 +76,7 @@ class TuningGuideTest {
                 }
             }
         }
-        for (language in listOf(Locale.ENGLISH, Locale("hr"))) {
+        for (language in listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))) {
             for (night in listOf(false, true)) {
                 for (each in GuideCard.entries) {
                     compose.runOnIdle {
@@ -107,7 +107,7 @@ class TuningGuideTest {
                 FluteAssistantTheme { NoteRing(72, filled = false) }
             }
         }
-        for ((language, label) in listOf(Locale.ENGLISH to "C5", Locale("hr") to "c2")) {
+        for ((language, label) in listOf(Locale.ENGLISH to "C5", Locale.forLanguageTag("hr") to "c2")) {
             compose.runOnIdle { locale = language }
             compose.waitForIdle()
             val text = compose.onNodeWithText(label).fetchSemanticsNode().config[SemanticsProperties.Text].single()
@@ -262,7 +262,7 @@ class TuningGuideTest {
         showOnItsSide()
         set { state = guide(GuideCard.HEAD_JOINT) }
         compose.onNodeWithText("🎯 Tune on A4").assertIsDisplayed()
-        set { locale = Locale("hr") }
+        set { locale = Locale.forLanguageTag("hr") }
         compose.onNodeWithText("🎯 Ugodi na a1").assertIsDisplayed()
     }
 
@@ -275,7 +275,7 @@ class TuningGuideTest {
             compose.onNodeWithText("tap it to hear it", substring = true).assertIsDisplayed()
             assertEquals("$how: Hear", 0, compose.onAllNodes(hasText("tap 🔊 Hear", substring = true)).fetchSemanticsNodes().size)
         }
-        set { locale = Locale("hr") }
+        set { locale = Locale.forLanguageTag("hr") }
         both { how ->
             compose.onNodeWithText("dodirni ga da ga čuješ", substring = true).assertIsDisplayed()
             assertEquals("$how: Slušaj", 0, compose.onAllNodes(hasText("dodirni 🔊 Slušaj", substring = true)).fetchSemanticsNodes().size)
@@ -291,7 +291,7 @@ class TuningGuideTest {
             compose.onNodeWithText("the way the tuner says", substring = true).assertIsDisplayed()
             assertEquals("$how: the old line", 0, compose.onAllNodes(hasText("line under the tuner", substring = true)).fetchSemanticsNodes().size)
         }
-        set { locale = Locale("hr") }
+        set { locale = Locale.forLanguageTag("hr") }
         both { how ->
             compose.onNodeWithText("kako kaže štimer", substring = true).assertIsDisplayed()
             assertEquals("$how: mali redak", 0, compose.onAllNodes(hasText("mali redak", substring = true)).fetchSemanticsNodes().size)
@@ -316,7 +316,7 @@ class TuningGuideTest {
     fun screen_readers_hear_the_buttons_not_the_pictures() {
         showOnItsSide()
         set { state = guide(GuideCard.EACH_NOTE) }
-        mapOf(Locale.ENGLISH to listOf("Back", "Next", "Close"), Locale("hr") to listOf("Natrag", "Dalje", "Zatvori")).forEach { (language, names) ->
+        mapOf(Locale.ENGLISH to listOf("Back", "Next", "Close"), Locale.forLanguageTag("hr") to listOf("Natrag", "Dalje", "Zatvori")).forEach { (language, names) ->
             set { locale = language }
             both { how -> names.forEach { compose.onNodeWithContentDescription(it).assertExists("$how in $language: $it") } }
         }
@@ -350,7 +350,7 @@ class TuningGuideTest {
         }
     }
 
-    private val languages = listOf(Locale.ENGLISH, Locale("hr"))
+    private val languages = listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))
     private val scales = listOf(1f, 1.5f, 2f)
 
     @Test

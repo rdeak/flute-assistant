@@ -3,9 +3,16 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
+import hr.bertlab.fluteassistant.domain.engrave.Engraver
+import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
+import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
 import hr.bertlab.fluteassistant.domain.notes.PlayedNote
+import hr.bertlab.fluteassistant.domain.notes.ScaleItem
+import hr.bertlab.fluteassistant.domain.notes.ScaleItems
+import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleMark
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
+import hr.bertlab.fluteassistant.domain.notes.SeventhChord
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.Scale
@@ -16,6 +23,9 @@ import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
+import hr.bertlab.fluteassistant.domain.tuner.Accidental.FLAT
+import hr.bertlab.fluteassistant.domain.tuner.Accidental.NATURAL
+import hr.bertlab.fluteassistant.domain.tuner.Accidental.SHARP
 import hr.bertlab.fluteassistant.ui.common.KeySignaturePlaces
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DotLook
@@ -225,28 +235,238 @@ class ScaleStaffGeometryTest {
         assertEquals(List(notes.size) { DotLook.PLAYED }, ScaleStaffGeometry.dots(round))
     }
 
+    /** The round of [item] over [span], the notes it plays. */
+    private fun notesOf(item: ScaleItem, span: Span) = ScaleNotes.of(item.scale(span))
+
+    private val gMajorTwoOctaves get() = notesOf(g4, Mode.MAJOR, Span.TWO_OCTAVES)
+    private val chromaticTwoOctaves get() = notesOf(ChromaticScale.FROM_G, Span.TWO_OCTAVES)
+
+    /** What a layout and a float's sums leave: a thousandth of a dp, which no screen draws. */
+    private val tolerance = 0.001f
+
+    /**
+     * What a row of [notes] in a room [room] dp wide is drawn as: its width within the room, and every dot inside the row's own
+     * height, the highest with its top at or under the row's top and the lowest with its foot at or over the row's foot.
+     */
+    private fun assertDotsFit(case: String, notes: List<Pitch>, room: Float) {
+        val look = ScaleStaffGeometry.dotsLook(notes.size, room)
+        val width = ScaleStaffGeometry.dotsWidth(notes.size, look)
+        assertTrue("$case in $room: $width wide, over the room", width <= room + tolerance)
+        ScaleStaffGeometry.dotRises(notes).forEachIndexed { i, steps ->
+            val y = ScaleStaffGeometry.dotCentreY(steps, look)
+            assertTrue("$case in $room, dot $i: top ${y - look.size / 2}, over the row's", y - look.size / 2 >= -tolerance)
+            assertTrue("$case in $room, dot $i: foot ${y + look.size / 2}, under the row's", y + look.size / 2 <= ScaleStaffGeometry.DOTS_HEIGHT + tolerance)
+        }
+    }
+
     @Test
-    fun `the dots rise to the top note and fall back`() {
-        val rise = List(15) { ScaleStaffGeometry.dotRise(it, 15) }
-        assertEquals(0f, rise.first(), 0f)
-        assertEquals(0f, rise.last(), 0f)
-        assertEquals(rise.max(), rise[7], 0f)
+    fun `a round of 29 keeps today's dots`() {
+        // Two octaves of a scale: 287 dp at 7 dp a dot and 3 apart, in the 320 dp a 360 dp phone's page has, and in a room twice that.
+        assertEquals(29, gMajorTwoOctaves.size)
+        listOf(320f, 372f, 640f).forEach { room ->
+            val look = ScaleStaffGeometry.dotsLook(29, room)
+            assertEquals("size in $room", 7f, look.size, 0f)
+            assertEquals("gap in $room", 3f, look.gap, 0f)
+            assertEquals("rise in $room", 1.4f, look.rise, 0f)
+            assertEquals(287f, ScaleStaffGeometry.dotsWidth(29, look), 0f)
+        }
+    }
+
+    @Test
+    fun `49 notes fit 320 dp and 372 dp`() {
+        assertEquals(49, chromaticTwoOctaves.size)
+        listOf(320f, 372f).forEach { room ->
+            val look = ScaleStaffGeometry.dotsLook(49, room)
+            assertTrue("a dot of ${look.size} dp in $room is under 4", look.size >= 4f)
+            assertTrue("a rise of ${look.rise} dp a step is no more than today's", look.rise <= 1.4f)
+            assertDotsFit("49 notes", chromaticTwoOctaves, room)
+        }
+    }
+
+    /** 372 dp leaves 29/48 dp between 7 dp dots, a little over the 0.6 least: it is the gap that gives, not the size. */
+    @Test
+    fun `a longer round first stands closer and then smaller`() {
+        val roomy = ScaleStaffGeometry.dotsLook(49, 372f)
+        assertEquals(7f, roomy.size, 0f)
+        assertEquals(29f / 48f, roomy.gap, 0.001f)
+        val tight = ScaleStaffGeometry.dotsLook(49, 320f)
+        assertEquals("at the gap's least, then the size gives", 0.6f, tight.gap, 0f)
+        assertTrue("a dot of ${tight.size} dp", tight.size in 4f..7f)
+        // As the round grows in a 320 dp room: never bigger, never farther, and the size stays while the gap has room to give.
+        val looks = (29..60).map { ScaleStaffGeometry.dotsLook(it, 320f) }
+        looks.zipWithNext().forEach { (shorter, longer) ->
+            assertTrue("$shorter, $longer", longer.size <= shorter.size && longer.gap <= shorter.gap)
+            if (longer.gap > 0.6f) assertEquals("the size holds until the gap is at its least", 7f, longer.size, 0f)
+        }
+    }
+
+    /**
+     * A row that is exactly as wide as its room ([ScaleStaffGeometry.fullWidth]: 287 dp for 29 dots) is the edge of the first case: it
+     * keeps today's dots, up to 34 of them (a longer hill's 1.4 dp a step would pass the row's 32 dp). A hair under it the gap gives
+     * and the size stays.
+     */
+    @Test
+    fun `a round that fits its room exactly keeps today's dots`() {
+        assertEquals(7f, ScaleStaffGeometry.fullWidth(1), 0f)
+        assertEquals(287f, ScaleStaffGeometry.fullWidth(29), 0f)
+        assertEquals(487f, ScaleStaffGeometry.fullWidth(49), 0f)
+        listOf(1, 15, 29, 34).forEach { total ->
+            val room = ScaleStaffGeometry.fullWidth(total)
+            val look = ScaleStaffGeometry.dotsLook(total, room)
+            assertEquals("size of $total in $room", 7f, look.size, 0f)
+            assertEquals("gap of $total in $room", 3f, look.gap, 0f)
+            assertEquals("rise of $total in $room", 1.4f, look.rise, 0f)
+            assertEquals("width of $total in $room", room, ScaleStaffGeometry.dotsWidth(total, look), 0f)
+        }
+        val under = ScaleStaffGeometry.dotsLook(29, ScaleStaffGeometry.fullWidth(29) - 0.01f)
+        assertEquals("the size stays", 7f, under.size, 0f)
+        assertTrue("and the gap gives, a hair: ${under.gap}", under.gap < 3f && under.gap > 2.99f)
+    }
+
+    /**
+     * No room at all is a row of dots with no size, never one of a negative size (a draw of it would throw) and never a throw of its own;
+     * a round of none included, which has no dot to draw and is the same as the others.
+     */
+    @Test
+    fun `a room of nothing or less gives dots of no size`() {
+        listOf(0, 1, 15, 29, 49, 60).forEach { total ->
+            listOf(0f, -1f, -50f).forEach { room ->
+                val look = ScaleStaffGeometry.dotsLook(total, room)
+                assertEquals("size of $total in $room", 0f, look.size, 0f)
+                assertEquals("gap of $total in $room", ScaleStaffGeometry.DOT_GAP_LEAST, look.gap, 0f)
+                assertTrue("rise of $total in $room: ${look.rise}", look.rise > 0f)
+                val gaps = maxOf(total - 1, 0) * ScaleStaffGeometry.DOT_GAP_LEAST
+                assertEquals("width of $total in $room: the gaps alone", gaps, ScaleStaffGeometry.dotsWidth(total, look), 0.001f)
+            }
+        }
+    }
+
+    @Test
+    fun `a round of one note is one dot, as large as the room lets it be`() {
+        val one = ScaleStaffGeometry.dotsLook(1, 320f)
+        assertEquals(7f, one.size, 0f)
+        assertEquals(3f, one.gap, 0f)
+        assertEquals(1.4f, one.rise, 0f)
+        assertEquals("one dot is as wide as itself, with no gap", 7f, ScaleStaffGeometry.dotsWidth(1, one), 0f)
+        val tight = ScaleStaffGeometry.dotsLook(1, 5f)
+        assertEquals("in a room narrower than a dot it is the room's width", 5f, tight.size, 0f)
+        assertEquals(5f, ScaleStaffGeometry.dotsWidth(1, tight), 0f)
+        assertEquals(listOf(0), ScaleStaffGeometry.dotRises(listOf(Pitch(Letter.G, 0, 4))))
+    }
+
+    /** A round of none draws no dot: no rise and no width, where the row's width was a gap less than nothing. */
+    @Test
+    fun `a round of none is a row of no width`() {
+        assertEquals(emptyList<Int>(), ScaleStaffGeometry.dotRises(emptyList()))
+        listOf(320f, 0f, -50f).forEach { room ->
+            val look = ScaleStaffGeometry.dotsLook(0, room)
+            assertTrue("size in $room: ${look.size}", look.size >= 0f)
+            assertEquals("width in $room", 0f, ScaleStaffGeometry.dotsWidth(0, look), 0f)
+        }
+    }
+
+    @Test
+    fun `the hill of an up-and-back round is today's`() {
+        // Two octaves of G major, and A melodic minor, which rises on F sharp and G sharp and falls on their naturals.
+        val aMelodic = notesOf(Pitch(Letter.A, 0, 4), Mode.MELODIC_MINOR, Span.TWO_OCTAVES)
+        listOf(gMajorTwoOctaves, aMelodic, notesOf(g4, Mode.MAJOR, Span.OCTAVE)).forEach { notes ->
+            val total = notes.size
+            assertEquals(List(total) { minOf(it, total - 1 - it) }, ScaleStaffGeometry.dotRises(notes))
+        }
+        val rise = ScaleStaffGeometry.dotRises(notesOf(g4, Mode.MAJOR, Span.OCTAVE))
+        assertEquals(0, rise.first())
+        assertEquals(0, rise.last())
+        assertEquals(rise.max(), rise[7])
         assertTrue("strictly rising to the top: $rise", (0 until 7).all { rise[it + 1] > rise[it] })
-        assertTrue("and falling back the way it came: $rise", (0 until 15).all { rise[it] == rise[14 - it] })
-        assertEquals("1.4 dp a step", 1.4f * 7, rise[7], 0.001f)
+        assertEquals("1.4 dp a step", 1.4f * 7, ScaleStaffGeometry.dotsLook(15, 320f).rise * rise[7], 0.001f)
+    }
+
+    @Test
+    fun `a chromatic scale's hill is a step a semitone, and an arpeggio's a step a note`() {
+        val rises = ScaleStaffGeometry.dotRises(chromaticTwoOctaves)
+        assertEquals(24, rises.max())
+        assertEquals(List(49) { minOf(it, 48 - it) }, rises)
+        val arpeggio = notesOf(KeyArpeggio(ScaleKey.G_MAJOR), Span.OCTAVE)
+        assertEquals(listOf(0, 1, 2, 3, 2, 1, 0), ScaleStaffGeometry.dotRises(arpeggio))
+    }
+
+    @Test
+    fun `a dominant seventh's last dot stands one step up`() {
+        // G dominant: D F-sharp A C over two octaves and back, then the tonic G it resolves to, a fourth over the D it began on.
+        val notes = notesOf(SeventhChord.DOMINANT_IN_G, Span.TWO_OCTAVES)
+        assertEquals(Pitch(Letter.G, 0, 4), notes.last())
+        val rises = ScaleStaffGeometry.dotRises(notes)
+        assertEquals(18, rises.size)
+        assertEquals("it begins at the foot", 0, rises.first())
+        assertEquals("the highest note is the top of the hill", 8, rises.max())
+        assertEquals("the dominant it came back to is at the foot", 0, rises[rises.size - 2])
+        assertEquals("the tonic is a step over it", 1, rises.last())
+        val look = ScaleStaffGeometry.dotsLook(notes.size, 320f)
+        assertEquals(
+            "a rise's height over the foot dot",
+            look.rise,
+            ScaleStaffGeometry.dotCentreY(0, look) - ScaleStaffGeometry.dotCentreY(rises.last(), look),
+            tolerance,
+        )
+        // The diminished seventh goes up and back to where it began.
+        val diminished = ScaleStaffGeometry.dotRises(notesOf(SeventhChord.DIMINISHED_FROM_E_FLAT, Span.TWO_OCTAVES))
+        assertEquals(List(17) { minOf(it, 16 - it) }, diminished)
+    }
+
+    @Test
+    fun `a rise a step keeps the highest dot inside the row`() {
+        // A twelfth of a chromatic scale (39 notes) fits 426 dp at today's size and gap, and its 19 steps at 1.4 dp would be over the 32 dp.
+        val twelfth = notesOf(ChromaticScale.FROM_G, Span.TWELFTH)
+        assertEquals(39, twelfth.size)
+        val look = ScaleStaffGeometry.dotsLook(39, 426f)
+        assertEquals(7f, look.size, 0f)
+        assertEquals(3f, look.gap, 0f)
+        assertTrue("a rise of ${look.rise} dp a step, under 1.4", look.rise < 1.4f)
+        assertDotsFit("a chromatic twelfth", twelfth, 426f)
+    }
+
+    /** Every thing the game asks, over every range it takes, in the rooms a phone gives the row: upright 320 and 372 dp, sideways 426 and more. */
+    @Test
+    fun `every round's dots fit the room and the row's height`() {
+        ScaleItems.ALL.forEach { item ->
+            item.spans.forEach { span ->
+                listOf(320f, 372f, 426f).forEach { room -> assertDotsFit("${item.storedName} over $span", notesOf(item, span), room) }
+            }
+        }
     }
 
     @Test
     fun `the dots of two octaves stand in a row inside the card with room for their rise`() {
-        val width = ScaleStaffGeometry.dotsWidth(29)
+        val look = ScaleStaffGeometry.dotsLook(29, 320f)
+        val width = ScaleStaffGeometry.dotsWidth(29, look)
         assertEquals(29 * 10 - 3f, width, 0f)
         assertTrue("$width inside 320 dp", width <= 320f)
-        // Every dot of the highest row stands inside the row's 32 dp, rise and all.
-        (0 until 29).forEach { i ->
-            val y = ScaleStaffGeometry.dotCentreY(i, 29)
-            assertTrue("dot $i: top ${y - ScaleStaffGeometry.DOT_SIZE / 2}", y - ScaleStaffGeometry.DOT_SIZE / 2 >= 0f)
-            assertTrue("dot $i: foot ${y + ScaleStaffGeometry.DOT_SIZE / 2}", y + ScaleStaffGeometry.DOT_SIZE / 2 <= ScaleStaffGeometry.DOTS_HEIGHT)
-        }
+        assertDotsFit("two octaves of G major", gMajorTwoOctaves, 320f)
+    }
+
+    /**
+     * A chromatic scale is signed as the round were one bar and under no key signature (2026-12-04, spec
+     * `2026-12-04-scales-lighter-pick-design.md`, "The new kinds in a round"): a sharp on each black note going up, a flat on each
+     * coming down, and a natural on a white note whose place had a sharp (up) or a flat (down) before it, as a book prints it. E and B,
+     * which have no black note over them, never have a sign.
+     */
+    @Test
+    fun `a chromatic scale from G - sharps up, flats down, a natural where the way up had a sharp`() {
+        val scale = ChromaticScale.FROM_G.scale(Span.OCTAVE)
+        val notes = ScaleNotes.of(scale)
+        assertEquals(KeySignature.NONE, ScaleNotes.keyFor(scale))
+        val up = listOf(
+            // G  G♯    A   A♯    B   C     C♯     D   D♯    E   F     F♯     G
+            null, SHARP, null, SHARP, null, null, SHARP, null, SHARP, null, null, SHARP, null,
+        )
+        val down = listOf(
+            // G♭  F♮    E   E♭    D♮       D♭    C♮       B   B♭    A♮       A♭    G♮
+            FLAT, NATURAL, null, FLAT, NATURAL, FLAT, NATURAL, null, FLAT, NATURAL, FLAT, NATURAL,
+        )
+        assertEquals(25, notes.size)
+        assertEquals(up + down, Engraver.signsInOneBar(notes, ScaleNotes.keyFor(scale)))
+        // The letters those signs are on: a sharp on the letter below the black note going up, a flat on the letter above coming down.
+        assertEquals("G G A A B C C D D E F F G".split(" ") + "G F E E D D C B B A A G".split(" "), notes.map { it.letter.name })
     }
 
     // ---- where the row and the slot stand while a note slides in ----

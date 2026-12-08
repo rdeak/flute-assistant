@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
+import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
@@ -104,7 +105,9 @@ private val StaffCardPadding = 10.dp
  * The whole game sideways: the picker, the summary or the question, as [view] says (`NotesContent` keeps
  * that, so the picker stays open when the phone turns). The round ⬅️ heads the right column of all of them, the same
  * key as upright's, and does what `OpenGame` says once for both layouts ([onBack]): on the picker it closes the picker as OK
- * does, elsewhere it goes back to the grid.
+ * does, elsewhere it goes back to the grid. The scales game's Pick has the page open on it ([scalePage], null for its four
+ * pictures, since 2026-12-04), which a tile opens ([onOpenScalePage]); on a page the ⬅️ goes back to the four pictures and says
+ * so, as upright, and OK ([onChosen]) is `OpenGame`'s for the level that is up.
  */
 @Composable
 internal fun NotesSideways(
@@ -119,12 +122,14 @@ internal fun NotesSideways(
     flown: Set<Int> = emptySet(),
     hold: HoldUiState? = null,
     scales: ScaleUiState? = null,
+    scalePage: ScaleKind? = null,
+    onOpenScalePage: (ScaleKind) -> Unit = {},
 ) {
-    val back: @Composable () -> Unit = { GameBackKey(picker = view == NotesView.PICKER, onBack = onBack) }
+    val back: @Composable () -> Unit = { GameBackKey(picker = view == NotesView.PICKER, onBack = onBack, page = scalePage != null) }
     Box(modifier.fillMaxSize()) {
         when (view) {
             NotesView.PICKER -> if (scales != null) {
-                ScalesPickerSideways(scales, back, actions, onChosen)
+                ScalesPickerSideways(scales, scalePage, onOpenScalePage, back, actions, onChosen)
             } else {
                 PickerSideways(state, back, actions.onTogglePracticeNote, actions.onToggleSound, onChosen, flown)
             }
@@ -134,7 +139,7 @@ internal fun NotesSideways(
                 SummarySideways(state, summary, back, onChoose, actions.onPlayAgain)
             }
             NotesView.QUESTION -> if (scales != null) {
-                ScalesSideways(scales, back, onChoose)
+                ScalesSideways(scales, back, onChoose, actions.onScaleFurther)
             } else if (hold != null) {
                 HoldSideways(
                     hold = hold,
@@ -317,7 +322,7 @@ private fun PickerSideways(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    SidewaysPickerTitle(R.string.choose_notes_title, floor = WordFloor) { Emoji(BACKPACK_EMOJI, fontSize = 32) }
+                    SidewaysPickerTitle(stringResource(R.string.choose_notes_title), floor = WordFloor) { Emoji(BACKPACK_EMOJI, fontSize = 32) }
                     NoteRows(
                         selected = state.practiceNotes,
                         onToggle = onTogglePracticeNote,
@@ -412,10 +417,13 @@ internal fun SidewaysSummary(
     }
 }
 
-/** OK low in a picker's column: it closes the picker ([onChosen]), the notes' and the scales game's. */
+/**
+ * OK low in a picker's column ([onChosen]): it closes the notes' picker, and on the scales game's Pick goes from a page to the four
+ * pictures and from them out of Pick. The scales game's hands it the [modifier] that holds its level's touches back for a double tap's time.
+ */
 @Composable
-internal fun SidewaysOk(onChosen: () -> Unit) =
-    SidewaysActionButton(icon = AppIcons.Done, text = stringResource(R.string.choose_notes_done), color = ActionGo, onClick = onChosen)
+internal fun SidewaysOk(onChosen: () -> Unit, modifier: Modifier = Modifier) =
+    SidewaysActionButton(icon = AppIcons.Done, text = stringResource(R.string.choose_notes_done), color = ActionGo, onClick = onChosen, modifier = modifier)
 
 /** Again low in a summary's column, the notes games' and the scales game's. */
 @Composable
@@ -423,16 +431,16 @@ internal fun SidewaysAgain(onPlayAgain: () -> Unit) =
     SidewaysActionButton(icon = AppIcons.Again, text = stringResource(R.string.play_again), color = ActionGo, onClick = onPlayAgain)
 
 /**
- * A picker's title in its card on a phone on its side: its backpack ([emoji], each picker's at its own size) and [title] in
- * one line that shrinks to the room the backpack leaves, to [floor] at the least, so that at the largest text it does not
+ * A picker's title in its card on a phone on its side: its picture ([emoji], each picker's at its own size) and the [title]'s
+ * words in one line that shrinks to the room the picture leaves, to [floor] at the least, so that at the largest text it does not
  * wrap and take the rows' height.
  */
 @Composable
-internal fun SidewaysPickerTitle(@StringRes title: Int, floor: Dp, modifier: Modifier = Modifier, emoji: @Composable () -> Unit) {
+internal fun SidewaysPickerTitle(title: String, floor: Dp, modifier: Modifier = Modifier, emoji: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         emoji()
         Text(
-            text = stringResource(title),
+            text = title,
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 1.2.em),
             maxLines = 1,
             autoSize = shrinkTo(floor, 28.sp),
