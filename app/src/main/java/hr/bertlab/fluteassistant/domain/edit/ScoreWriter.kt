@@ -426,7 +426,7 @@ class ScoreWriter(score: Score = Score()) {
      */
     fun retime(time: TimeSignature): Boolean {
         if (held != null || time == score.time) return false
-        score = Engraver.write(tune, time, score.tempo, score.key, score.pickup)
+        score = Engraver.write(tune, time, score.tempo, score.key, score.pickup).copy(piano = score.piano)
         pickupAtPress = score.pickup
         return true
     }
@@ -434,13 +434,14 @@ class ScoreWriter(score: Score = Score()) {
     /**
      * The line, in order, is now [items]: the score is written again from the bar the change reaches back to. A line now
      * empty is a plain tune again (since stage 2): the key signature and the pickup go with the last step, so the next
-     * key starts a tune of its own. While a key is held the pickup is the one it went down under ([pickupAtPress]), as
+     * key starts a tune of its own. The piano part stays through every change (since 2026-12-08), a wiped line's too. While a key is held the pickup is the one it went down under ([pickupAtPress]), as
      * far as the line reaches: where the line was shorter than it a moment ago, the whole tune is written under it again.
      */
     private fun write(items: List<LineItem>) {
         score = when {
-            items.isEmpty() -> Score(score.time, score.tempo)
-            held != null && score.pickup != pickupAtPress -> Engraver.write(items, score.time, score.tempo, score.key, pickupAtPress)
+            items.isEmpty() -> Score(score.time, score.tempo, piano = score.piano)
+            held != null && score.pickup != pickupAtPress ->
+                Engraver.write(items, score.time, score.tempo, score.key, pickupAtPress).copy(piano = score.piano)
             else -> Engraver.replace(score, items)
         }
     }

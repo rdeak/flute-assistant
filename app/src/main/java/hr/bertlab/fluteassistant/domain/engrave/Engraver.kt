@@ -56,7 +56,8 @@ object Engraver {
      * [items] put in order ([Line.order]) and written in [time]'s bars, at [tempo], under [key] and after a [pickup]: a
      * first bar that long (since stage 2). A pickup is more than nothing and less than a bar; any other is none. It is
      * how long the first bar is, so a line that ends inside it has as pickup what it holds, and an empty one none: a
-     * file can say no more ([Score.pickup] is read back from the first bar), and a book reads back as it was saved.
+     * file can say no more ([Score.pickup] is read back from the first bar), and a book reads back as it was saved. It
+     * has no piano part: a caller that has one carries it over.
      */
     fun write(
         items: List<LineItem>,
@@ -85,7 +86,9 @@ object Engraver {
         val changed = (0 until common).firstOrNull { old.items[it] != items[it] } ?: common
         if (changed == old.items.size && changed == items.size) return score
         // A line that now ends inside the pickup's bar makes it that short ([write]): the whole tune, one bar, again.
-        if (items.map { it.duration }.sum() < score.pickup) return write(items, score.time, score.tempo, score.key, score.pickup)
+        if (items.map { it.duration }.sum() < score.pickup) {
+            return write(items, score.time, score.tempo, score.key, score.pickup).copy(piano = score.piano)
+        }
         var measure = old.startMeasure.getOrElse(maxOf(changed - 1, 0)) { 0 }
         while (measure > 0 && old.cuts[measure] == null) measure--
         val cut = old.cuts.getOrNull(measure) ?: 0
@@ -107,7 +110,7 @@ object Engraver {
     fun adopt(score: Score): Score {
         val bar = bar(score.time)
         val pickup = score.pickup.takeIf { it > Duration.ZERO && it < bar && score.measures.firstOrNull()?.duration == it } ?: Duration.ZERO
-        val adopted = Score(score.time, score.tempo, key = score.key, pickup = pickup)
+        val adopted = Score(score.time, score.tempo, key = score.key, pickup = pickup, piano = score.piano)
         val notes = score.measures.flatMap { it.notes }
         val tieStart = notes.indices.map { i ->
             val note = notes[i]
@@ -177,7 +180,7 @@ object Engraver {
      * what was read is kept, the writing is the app's.
      */
     fun regular(score: Score): Score =
-        if (isRegular(score)) score else write(score.line.items, score.time, score.tempo, score.key, score.pickup)
+        if (isRegular(score)) score else write(score.line.items, score.time, score.tempo, score.key, score.pickup).copy(piano = score.piano)
 
     /**
      * [items], in order, written [startAt] into a bar (none: from its start): each item's pieces per bar, a note's tied in

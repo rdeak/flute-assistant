@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -119,6 +120,8 @@ fun FluteScreen(
             onStepTapped = viewModel::onStepTapped,
             onStageTapped = viewModel::onStageTapped,
             onTogglePlayback = viewModel::togglePlayback,
+            onFluteNap = viewModel::onFluteNap,
+            onPianoNap = viewModel::onPianoNap,
             onYourTurn = { if (mic.isGranted()) viewModel.startListening() else mic.request() },
             onStop = viewModel::stopRun,
             onBpmChange = viewModel::setBpm,
@@ -164,6 +167,10 @@ class FluteActions(
     val onStageTapped: () -> Unit = {},
     /** Play. */
     val onTogglePlayback: () -> Unit = {},
+    /** Play's flute picture tapped: it falls asleep or wakes (since 2026-12-08). */
+    val onFluteNap: () -> Unit = {},
+    /** Play's piano picture tapped: it falls asleep or wakes. */
+    val onPianoNap: () -> Unit = {},
     /** "Your turn"; the stateful entry asks for the microphone first if need be. */
     val onYourTurn: () -> Unit = {},
     /** The one wide Stop while the tune runs. */
@@ -422,7 +429,8 @@ private fun TuneAndKeys(
 ) {
     val sideways = LocalSideways.current
     val zoom = LocalTabZoom.current
-    val fits = tabHeight >= FitsHeight
+    // Play of a tune with a piano, upright (since 2026-12-08): the flute's card, the piano's under it, the line and Stop.
+    val duet = state.isDuet && !sideways
     // What the tab's height has over its least goes to the staff's box first, up to the room c⁴ needs (since
     // 2026-11-18), then to the keys: on a zoomed tab into their height, else round them.
     val spare = (tabHeight - FitsHeight).value
@@ -437,8 +445,14 @@ private fun TuneAndKeys(
     val staffPlace = rememberLazyListState()
     // The room a tune that goes above c³ needs over the staff (since 2026-11-18), worked out once per tune: while
     // listening the state changes on every microphone frame.
-    val needed = remember(state.score) { StaffGeometry.roomOver(state.tune) }
-    val staff = StaffGeometry.fit(running, sideways, zoom, tabHeight.value, needed, uprightStaffBox)
+    val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
+    val staff = if (duet) {
+        StaffGeometry.Fit(StaffGeometry.duetScale(needed, (tabHeight - DuetRestHeight).value), needed)
+    } else {
+        StaffGeometry.fit(running, sideways, zoom, tabHeight.value, needed, uprightStaffBox)
+    }
+    // In a duet the staff takes what the tab leaves it: a hundredth of a dp under it is float rounding, not a staff too tall.
+    val fits = if (duet) tabHeight + 0.01.dp >= DuetRestHeight + tuneStaffHeight(staff.scale, staff.room) else tabHeight >= FitsHeight
     // The walking animal's hop: it hops only on the staff, so only while the tune runs.
     val flash = rememberBeatFlash(state.beatPulse, running)
     val animal = if (running) {
@@ -452,7 +466,7 @@ private fun TuneAndKeys(
     val tune: @Composable (Modifier) -> Unit = { tuneModifier ->
         Box(tuneModifier.fillMaxWidth()) {
             TuneStaff(
-                score = state.score,
+                score = state.shownScore,
                 litIndex = state.litIndex,
                 heldIndex = state.heldIndex,
                 marks = state.marks,
@@ -466,23 +480,43 @@ private fun TuneAndKeys(
                 selectedIndex = state.selected,
                 onStepTap = actions.onStepTapped.takeUnless { running },
                 leadIn = state.stones,
+                modifier = if (duet) Modifier.padding(start = PianoGeometry.PICTURE_ROOM.dp).testTag(FLUTE_LINES_TAG) else Modifier,
             )
-            SpeedKnob(
-                bpm = metronome.config.bpm,
-                running = running,
-                onClick = onSpeed,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(y = StaffGeometry.knobTop(staff.scale, staff.room).dp),
-            )
-            BookButton(
-                sweet = Sweet.entries[state.openBook],
-                running = running,
-                onClick = onShelf,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(y = StaffGeometry.bookButtonTop(staff.scale, staff.room).dp),
-            )
+            if (duet) {
+                // The flute's picture in front of its lines, on their middle line; the knob and the book are not shown.
+                InstrumentKey(
+                    picture = R.drawable.ic_part_flute,
+                    name = stringResource(R.string.flute_part_flute),
+                    awake = !state.fluteAsleep,
+                    sounds = state.fluteSounds,
+                    pulse = state.beatPulse,
+                    onClick = actions.onFluteNap,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset(
+                            x = InstrumentKeyShift,
+                            y = ((StaffGeometry.MIDDLE_LINE_Y + staff.room) * staff.scale - INSTRUMENT_KEY_HEIGHT / 2).dp,
+                        )
+                        .size(INSTRUMENT_KEY_WIDTH.dp, INSTRUMENT_KEY_HEIGHT.dp),
+                )
+            } else {
+                SpeedKnob(
+                    bpm = metronome.config.bpm,
+                    running = running,
+                    onClick = onSpeed,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset(y = StaffGeometry.knobTop(staff.scale, staff.room).dp),
+                )
+                BookButton(
+                    sweet = Sweet.entries[state.openBook],
+                    running = running,
+                    onClick = onShelf,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset(y = StaffGeometry.bookButtonTop(staff.scale, staff.room).dp),
+                )
+            }
         }
     }
     // A tap on the stage beside the notes lets the chosen step go (since 2026-11-24); a note, the knob and the book take
@@ -517,7 +551,7 @@ private fun TuneAndKeys(
                 text = stringResource(R.string.flute_play),
                 color = ActionGo,
                 onClick = actions.onTogglePlayback,
-                enabled = !state.isEmpty,
+                enabled = state.canPlay,
                 stacked = true,
                 modifier = Modifier.weight(1f),
             )
@@ -543,7 +577,12 @@ private fun TuneAndKeys(
     val line: @Composable (Boolean) -> Unit = { wrap -> AdviceLine(lineText, wrap = wrap) }
     if (sideways) {
         if (running) {
-            FluteRunningSideways(tune = tune, line = { line(true) }, onStop = actions.onStop)
+            val pictures: (@Composable () -> Unit)? = if (state.isDuet) {
+                { DuetPictures(state, actions) }
+            } else {
+                null
+            }
+            FluteRunningSideways(tune = tune, line = { line(true) }, onStop = actions.onStop, pictures = pictures)
         } else {
             FluteWritingSideways(tune = tune, keys = keys, buttons = playRow, stageModifier = stageTap)
         }
@@ -561,6 +600,7 @@ private fun TuneAndKeys(
             tune(Modifier)
         }
         if (running) {
+            if (duet) PianoCard(state, staff.scale, staffPlace, onNap = actions.onPianoNap)
             // The keys' room: the listening room in it, and one wide Stop where Play was.
             Box(
                 contentAlignment = Alignment.Center,
@@ -659,3 +699,35 @@ private val ListenRoomGap = 12.dp
 
 /** The advice line's own height, for the short screen where the keys' room is not spread by weight. */
 private val AdviceLineHeight = 28.dp
+
+/**
+ * Upright, in Play of a tune with a piano, what the tab holds besides the flute's staff: the column's padding, the flute's
+ * card's padding, the piano's card, the line's least height, Stop with its shadow, and the three gaps between them.
+ */
+private val DuetRestHeight: Dp
+    get() = TabPaddingHeight + StagePadding * 2 + TabGap * 3 + PianoGeometry.CARD.dp + AdviceLineHeight + BigActionHeight + PlayShadow
+
+/** On a phone on its side, in Play of a tune with a piano: the two parts' pictures side by side, the column's width between them. */
+@Composable
+private fun DuetPictures(state: FluteUiState, actions: FluteActions) {
+    Row(horizontalArrangement = Arrangement.spacedBy(INSTRUMENT_KEYS_GAP.dp), modifier = Modifier.fillMaxWidth()) {
+        InstrumentKey(
+            picture = R.drawable.ic_part_flute,
+            name = stringResource(R.string.flute_part_flute),
+            awake = !state.fluteAsleep,
+            sounds = state.fluteSounds,
+            pulse = state.beatPulse,
+            onClick = actions.onFluteNap,
+            modifier = Modifier.weight(1f).height(INSTRUMENT_KEY_HEIGHT.dp),
+        )
+        InstrumentKey(
+            picture = R.drawable.ic_part_piano,
+            name = stringResource(R.string.flute_part_piano),
+            awake = !state.pianoAsleep,
+            sounds = state.pianoSounds,
+            pulse = state.beatPulse,
+            onClick = actions.onPianoNap,
+            modifier = Modifier.weight(1f).height(INSTRUMENT_KEY_HEIGHT.dp),
+        )
+    }
+}

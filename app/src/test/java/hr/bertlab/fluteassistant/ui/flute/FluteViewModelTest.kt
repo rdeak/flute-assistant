@@ -112,7 +112,7 @@ class FluteViewModelTest {
     /** The one owner of the metronome's tempo and beat, as the app has it: made over the store when first asked for. */
     private val metronome by lazy { MetronomeSettings(settings) }
 
-    private fun viewModel() = FluteViewModel(settings, store, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route)
+    private fun viewModel() = FluteViewModel(settings, store, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
 
     /** Stores [items] as the open book's tune, in the metronome's beat at its speed, as the app saves a book. */
     private fun storeTune(items: List<LineItem>) {
@@ -3083,7 +3083,7 @@ class FluteViewModelTest {
     fun `nothing is written or saved before the shelf has loaded`() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         val gated = GatedBooks(gate, List(Songbook.SIZE) { if (it == 0) score(n(67, 4)) else Score() })
-        val vm = FluteViewModel(settings, gated, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route)
+        val vm = FluteViewModel(settings, gated, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
         vm.onKeyPressed(0)
         vm.onKeyReleased(0)
         vm.onRestPressed()
@@ -3105,7 +3105,7 @@ class FluteViewModelTest {
     @Test
     fun `before the shelf has loaded the empty staff shows the metronome's beat`() = runTest(dispatcher) {
         settings.config = MetronomeConfig(timeSignature = TimeSignature.THREE_FOUR)
-        val vm = FluteViewModel(settings, GatedBooks(CompletableDeferred(), emptyList()), metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route)
+        val vm = FluteViewModel(settings, GatedBooks(CompletableDeferred(), emptyList()), metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
         assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
     }
 
@@ -3215,7 +3215,7 @@ class FluteViewModelTest {
     @Test
     fun `the open book is overwritten in place`() = runTest(dispatcher) {
         val books = GatedBooks(CompletableDeferred(Unit), List(Songbook.SIZE) { if (it == 0) score(n(60, 4)) else Score() })
-        val vm = FluteViewModel(settings, books, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route)
+        val vm = FluteViewModel(settings, books, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
         runCurrent()
         inbox.offer(Opened.Tune(fileTune))
         runCurrent()
@@ -3324,7 +3324,7 @@ class FluteViewModelTest {
         val gate = CompletableDeferred<Unit>()
         val books = GatedBooks(gate, List(Songbook.SIZE) { Score() })
         inbox.offer(Opened.Tune(fileTune))
-        val vm = FluteViewModel(settings, books, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route)
+        val vm = FluteViewModel(settings, books, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
         runCurrent()
         assertNull(vm.current.incoming)
         assertTrue(books.saved.isEmpty())

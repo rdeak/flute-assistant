@@ -30,12 +30,14 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleRecorder
 import hr.bertlab.fluteassistant.domain.notes.ScaleRules
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.perform.PlayAsk
 import hr.bertlab.fluteassistant.domain.scales.Scale
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.settings.StoredTunes
 import hr.bertlab.fluteassistant.domain.settings.ThemeChoice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
+import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 import hr.bertlab.fluteassistant.playback.BackgroundPlayback
 import kotlinx.coroutines.flow.Flow
@@ -166,6 +168,14 @@ class FakeFluteTonePlayer : FluteTonePlayer {
     /** Runs at each hush, before it is counted: for a test that needs to know what had happened by then. */
     var onHush: () -> Unit = {}
 
+    /** The piano's asks Play sent, in order, one list a moment that had any (since 2026-12-08). */
+    val pianoAsked = mutableListOf<List<PlayAsk>>()
+    var pianoOffCount = 0
+    var preparePianoCount = 0
+
+    /** Every moment Play sent ([play]), as sent. */
+    val moments = mutableListOf<List<PlayAsk>>()
+
     override fun open() {
         openCount++
         isOpen = true
@@ -200,6 +210,28 @@ class FakeFluteTonePlayer : FluteTonePlayer {
         closeCount++
         isOpen = false
         sounding = null
+    }
+
+    /** The flute's asks go to [noteOn], [glide] and [noteOff], so a test of the flute alone reads as before. */
+    override fun play(asks: List<PlayAsk>, volume: Float) {
+        moments += asks
+        for (ask in asks) {
+            when (ask) {
+                is PlayAsk.FluteOn -> noteOn(NoteMath.midiToFrequency(ask.midi), volume)
+                is PlayAsk.FluteGlide -> glide(NoteMath.midiToFrequency(ask.midi), volume)
+                PlayAsk.FluteOff -> noteOff()
+                is PlayAsk.PianoOn, is PlayAsk.PianoOff -> Unit
+            }
+        }
+        asks.filter { it is PlayAsk.PianoOn || it is PlayAsk.PianoOff }.takeIf { it.isNotEmpty() }?.let { pianoAsked += it }
+    }
+
+    override fun pianoOff() {
+        pianoOffCount++
+    }
+
+    override fun preparePiano() {
+        preparePianoCount++
     }
 }
 

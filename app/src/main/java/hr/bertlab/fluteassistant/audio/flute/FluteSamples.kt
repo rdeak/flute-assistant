@@ -159,39 +159,7 @@ class FluteSamples(private val open: (String) -> InputStream) {
         )
     }
 
-    /** The file [name] of the folder, a 16-bit mono WAV: its sample rate and its samples. */
-    private fun readWav(name: String): Pair<Int, ShortArray> {
-        val bytes = open(name).use { it.readBytes() }
-        val wav = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        if (bytes.size < 12 || tag(wav, 0) != "RIFF" || tag(wav, 8) != "WAVE") throw IOException("$name is not a WAV file")
-        var sampleRate = 0
-        var at = 12
-        while (at + 8 <= bytes.size) {
-            val id = tag(wav, at)
-            val size = wav.getInt(at + 4)
-            val body = at + 8
-            // Against what is left, not as a sum: a size near the largest Int would wrap round past the check.
-            if (size < 0 || size > bytes.size - body) throw IOException("$name: chunk $id runs past the end")
-            when (id) {
-                "fmt " -> {
-                    if (size < FORMAT_BYTES) throw IOException("$name: a format chunk of $size bytes")
-                    val format = wav.getShort(body).toInt()
-                    val channels = wav.getShort(body + 2).toInt()
-                    val bits = wav.getShort(body + 14).toInt()
-                    if (format != 1 || channels != 1 || bits != 16) throw IOException("$name: not 16-bit mono PCM")
-                    sampleRate = wav.getInt(body + 4)
-                }
-                "data" -> {
-                    if (sampleRate <= 0) throw IOException("$name: data before fmt")
-                    return sampleRate to ShortArray(size / 2) { wav.getShort(body + 2 * it) }
-                }
-            }
-            at = body + size + (size and 1)
-        }
-        throw IOException("$name has no data")
-    }
-
-    private fun tag(buffer: ByteBuffer, at: Int): String = String(ByteArray(4) { buffer.get(at + it) }, Charsets.US_ASCII)
+    private fun readWav(name: String): Pair<Int, ShortArray> = readMonoWav(name, open)
 
     companion object {
         /** c1 / C4 and c4 / C7, the flute's range ([hr.bertlab.fluteassistant.domain.tuner.FluteRange]). */
@@ -204,9 +172,6 @@ class FluteSamples(private val open: (String) -> InputStream) {
 
         /** The fields of a line of the list before its notes' rooms. */
         private const val FIELDS = 11
-
-        /** A WAV's format chunk for PCM: the format, the channels, the rate, the byte rate, the block and the bits. */
-        private const val FORMAT_BYTES = 16
     }
 }
 
@@ -342,9 +307,46 @@ internal class RoomVoice {
 }
 
 /** The curve through [y1] and [y2], [t] of the way along, that the four points make (Hermite). */
-private fun hermite(y0: Float, y1: Float, y2: Float, y3: Float, t: Float): Float {
+internal fun hermite(y0: Float, y1: Float, y2: Float, y3: Float, t: Float): Float {
     val c1 = 0.5f * (y2 - y0)
     val c2 = y0 - 2.5f * y1 + 2f * y2 - 0.5f * y3
     val c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2)
     return ((c3 * t + c2) * t + c1) * t + y1
 }
+
+/** The file [name], opened by [open], a 16-bit mono WAV: its sample rate and its samples. The flute's files and the piano's. */
+internal fun readMonoWav(name: String, open: (String) -> InputStream): Pair<Int, ShortArray> {
+    val bytes = open(name).use { it.readBytes() }
+    val wav = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+    if (bytes.size < 12 || tag(wav, 0) != "RIFF" || tag(wav, 8) != "WAVE") throw IOException("$name is not a WAV file")
+    var sampleRate = 0
+    var at = 12
+    while (at + 8 <= bytes.size) {
+        val id = tag(wav, at)
+        val size = wav.getInt(at + 4)
+        val body = at + 8
+        // Against what is left, not as a sum: a size near the largest Int would wrap round past the check.
+        if (size < 0 || size > bytes.size - body) throw IOException("$name: chunk $id runs past the end")
+        when (id) {
+            "fmt " -> {
+                if (size < WAV_FORMAT_BYTES) throw IOException("$name: a format chunk of $size bytes")
+                val format = wav.getShort(body).toInt()
+                val channels = wav.getShort(body + 2).toInt()
+                val bits = wav.getShort(body + 14).toInt()
+                if (format != 1 || channels != 1 || bits != 16) throw IOException("$name: not 16-bit mono PCM")
+                sampleRate = wav.getInt(body + 4)
+            }
+            "data" -> {
+                if (sampleRate <= 0) throw IOException("$name: data before fmt")
+                return sampleRate to ShortArray(size / 2) { wav.getShort(body + 2 * it) }
+            }
+        }
+        at = body + size + (size and 1)
+    }
+    throw IOException("$name has no data")
+}
+
+private fun tag(buffer: ByteBuffer, at: Int): String = String(ByteArray(4) { buffer.get(at + it) }, Charsets.US_ASCII)
+
+/** A WAV's format chunk for PCM: the format, the channels, the rate, the byte rate, the block and the bits. */
+private const val WAV_FORMAT_BYTES = 16

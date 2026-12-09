@@ -120,6 +120,20 @@ internal object StaffGeometry {
     /** The scale of the running staff upright with [room] over it: [RunningStaffScale], or less, so it is never taller than a tune up to c³ runs. */
     fun runningScale(room: Float): Float = minOf(RunningStaffScale, TOTAL_HEIGHT * RunningStaffScale / (TOTAL_HEIGHT + room))
 
+    /** The running staff's scale upright in Play of a tune with a piano, where the box has the room (since 2026-12-08). */
+    const val DUET_SCALE = 1.2f
+
+    /**
+     * The scale of the flute's staff upright in Play of a tune with a piano (since 2026-12-08, spec
+     * `2026-12-08-flute-piano-design.md`, "Seeing it in Play"), when the tune needs [room] over it and the tab leaves its
+     * box [height]: [DUET_SCALE], or less, so a tune above c³ is no taller than one up to c³ (c⁴ at 0.96); less again where
+     * [height] is short, but never under the writing size (1, or that, where it is smaller); below it the tab scrolls.
+     */
+    fun duetScale(room: Float, height: Float): Float {
+        val most = minOf(DUET_SCALE, TOTAL_HEIGHT * DUET_SCALE / (TOTAL_HEIGHT + room))
+        return (height / (TOTAL_HEIGHT + room)).coerceIn(minOf(1f, most), most)
+    }
+
     /** How the staff is drawn in a tab: its [scale], and the [room] over it that it is drawn with. */
     data class Fit(val scale: Float, val room: Float)
 

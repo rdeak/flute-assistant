@@ -14,6 +14,7 @@ import dagger.hilt.components.SingletonComponent
 import hr.bertlab.fluteassistant.audio.flute.AudioTrackFluteTonePlayer
 import hr.bertlab.fluteassistant.audio.flute.FluteSamples
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
+import hr.bertlab.fluteassistant.audio.flute.PianoSamples
 import hr.bertlab.fluteassistant.audio.AndroidOutputRoute
 import hr.bertlab.fluteassistant.audio.OutputRoute
 import hr.bertlab.fluteassistant.audio.metronome.AudioTrackMetronomePlayer
@@ -37,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import java.io.File
 import javax.inject.Singleton
+import kotlin.time.TimeSource
 
 /**
  * Everything both build types bind the same way: the audio engines, the settings and the
@@ -91,11 +93,21 @@ abstract class AppModule {
         @Provides
         fun provideMonotonicClock(): MonotonicClock = MonotonicClock { SystemClock.elapsedRealtime() }
 
+        /** Play's clock (since 2026-12-08): the system's monotonic time, a test's scheduler in the tests. */
+        @Provides
+        fun providePlayClock(): TimeSource.WithComparableMarks = TimeSource.Monotonic
+
         /** The flute's voice (`assets/flute`): one for the whole app, so each note is read once. */
         @Provides
         @Singleton
         fun provideFluteSamples(@ApplicationContext context: Context): FluteSamples =
             FluteSamples { name -> context.assets.open("${FluteSamples.FOLDER}/$name") }
+
+        /** The piano's voice (`assets/piano`, since 2026-12-08): one for the whole app, read once, as a tune with one comes. */
+        @Provides
+        @Singleton
+        fun providePianoSamples(@ApplicationContext context: Context): PianoSamples =
+            PianoSamples { name -> context.assets.open("${PianoSamples.FOLDER}/$name") }
 
         /** One for the whole app: both tabs that use the tempo and the beat share it. */
         @Provides

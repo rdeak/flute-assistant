@@ -172,7 +172,7 @@ class TonesAgainstTunerTest {
     /** The flute's own notes, as its keys play them, wavering as its flutist played them: while one sounds, the tuner shows no other note. */
     @Test
     fun theTunerHearsEveryKeyOfTheFluteAsItsOwnNote() = listening { frames, say ->
-        val player = AudioTrackFluteTonePlayer(logger, samples)
+        val player = AudioTrackFluteTonePlayer(logger, samples, AppModule.providePianoSamples(InstrumentationRegistry.getInstrumentation().targetContext))
         player.open()
         val wrong = mutableListOf<String>()
         try {

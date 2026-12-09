@@ -34,7 +34,7 @@
     <string name="credits_website_link">https://flute-assistant.bertlab.hr/</string>
     <string name="credits_copyright">Copyright © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
-    <string name="credits_flute_sound">The flute\'s sound is the flute of MuseScore General, a soundfont by Frank Wen, Michael Cowgill and S. Christian Collins, used under the MIT License.</string>
+    <string name="credits_flute_sound">The flute\'s and the piano\'s sounds are from MuseScore General, a soundfont by Frank Wen, Michael Cowgill and S. Christian Collins, used under the MIT License.</string>
     <string name="credits_done">OK</string>
     <!-- The credits' one button (since stage 2): it opens the website's tune library in the phone's browser -->
     <string name="credits_library">Tune library</string>
@@ -374,6 +374,9 @@
     <string name="flute_often_missed">🐢 Try a slower speed</string>
     <!-- The speed panel's bell, for a screen reader: Listen to me's tick on or off. -->
     <string name="flute_tick">Tick while you play</string>
+    <!-- Play of a tune with a piano: each part's picture, a switch that puts it to sleep (spoken only). -->
+    <string name="flute_part_flute">Flute</string>
+    <string name="flute_part_piano">Piano</string>
     <!-- Octave naming for noteLabel(): false = scientific pitch notation (C4 is middle C), true = the
          Helmholtz-style names Croatian music schools use (c1 is middle C, c2 above it). -->
     <bool name="note_octaves_helmholtz">false</bool>

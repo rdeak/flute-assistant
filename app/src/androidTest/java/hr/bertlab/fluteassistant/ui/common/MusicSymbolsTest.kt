@@ -32,7 +32,7 @@ class MusicSymbolsTest {
 
     @Test
     fun the_font_has_every_symbol_the_staves_draw() {
-        assertEquals(16, MusicSymbols.ALL.size)
+        assertEquals(18, MusicSymbols.ALL.size)
         val paint = paint()
         MusicSymbols.ALL.forEach { assertTrue("U+%04X is in the font".format(it.first().code), paint.hasGlyph(it)) }
     }
@@ -52,6 +52,11 @@ class MusicSymbolsTest {
             width("the clef's width", CLEF_WIDTH, G_CLEF)
             rise("the clef's rise", CLEF_RISE, G_CLEF)
             drop("the clef's drop", CLEF_DROP, G_CLEF)
+            width("the bass clef's width", F_CLEF_WIDTH, F_CLEF)
+            rise("the bass clef's rise", F_CLEF_RISE, F_CLEF)
+            drop("the bass clef's drop", F_CLEF_DROP, F_CLEF)
+            width("the down flag's width", FLAG_DOWN_WIDTH, FLAG_EIGHTH_DOWN)
+            rise("the down flag's rise", FLAG_DOWN_RISE, FLAG_EIGHTH_DOWN)
             width("a black head's width", NOTE_WIDTH, NOTE_BLACK)
             width("a half head's width", NOTE_WIDTH, NOTE_HALF)
             width("a whole head's width", WHOLE_WIDTH, NOTE_WHOLE)

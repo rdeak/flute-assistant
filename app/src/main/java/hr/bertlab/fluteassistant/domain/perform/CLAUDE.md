@@ -4,7 +4,7 @@ Play's timing (spec `2026-11-26-musicxml-score-model-design.md`, "Play"): `Pulse
 counts it, and `Playback.steps` turns a line into a `PlayStep` per note and silence, with the clicks inside it and the
 note's end. Since 2026-11-27 `Timetable` lays the same line on the beat for Listen to me (spec
 `2026-11-27-flute-listen-on-the-beat-design.md`; the run is `domain/flute/BeatRun`). Plain Kotlin; the view model plays
-the steps, and the run on the beat and the animal's hop in it go by the timetable (`ListenRun`, the old run, walked
+the steps (since 2026-12-08 as `Performance`'s moments, below), and the run on the beat and the animal's hop in it go by the timetable (`ListenRun`, the old run, walked
 Play's clicks until it was removed in Task 12 of 2026-11-27).
 
 What must not be broken:
@@ -36,3 +36,15 @@ What must not be broken:
   last slot.
 - **`placeAt` and `leadIn` count in written time**, `Duration` to the sixteenth, never in clicks added up as doubles, so a click's
   place in a slot is exactly Play's `Moment.at`.
+- **Play is one timetable for the flute and the piano** (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`,
+  "Hearing it"): `Performance.of(items, piano, pulse, startAt)` gives a `PlayMoment` for each time something happens, at
+  its ms from the tune's first step: the flute's step and the place in it, whether a click falls, the piano's step that
+  begins, and its `asks` (`PlayAsk`: what ends first, then what starts), which go to the sound together. The flute's
+  times are `Playback.steps`' to the ms, the running sum of its rounded steps; a piano time is the start of the flute
+  step it falls in plus its own distance into it, so the two never drift apart. With no piano the moments are
+  `Playback`'s, to the ms (`PerformanceTest`): a tune without a piano plays as before. A key struck twice in one moment
+  is asked once; a key the other hand holds is struck again and let go at the later end. Play lasts until both parts
+  have ended.
+- **`scoreToPlay` adds only Play's rest**: when the piano goes on past the flute's line, the line gets a rest up to the
+  piano's end (rounded up to a sixteenth), for Play alone and never saved. Otherwise it returns the very score it was
+  given: the view model tells the two apart by `!==` and keeps `playScore` null for a tune without a piano.

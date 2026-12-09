@@ -332,7 +332,8 @@ sustained tone never skips samples). `AudioTrackFluteTonePlayer` (`FluteTonePlay
 shows; `AudioTrackReferenceTonePlayer` (the tuner's note and the notes game's) has one that the first note opens and
 that closes itself when it has had nothing to play for two seconds; it reads the files when it is made, off the
 caller's thread (`ToneStream.preload`), so its first note waits only for its track. It logs `tone.track_open`, `tone.track_closed`
-and `tone.error` (`reason=load_failed` when the notes cannot be read), the other stream the same under `reference.`.
+and `tone.error` (`reason=load_failed` when the notes cannot be read; since 2026-12-08 `reason=piano_load_failed` when the
+piano's cannot, "The piano in Play"), the other stream the same under `reference.`.
 How soon a key is heard is the part of the track's buffer in use: the thread's blocking writes keep it full, so a
 block is heard once all of it has played. Since 2026-12-02 (the review of that day, the user's "ok") a stream uses
 three blocks of it and takes a block more whenever the track ran dry, up to the whole (`audio/BufferTuner`,
@@ -865,7 +866,8 @@ user's "move metronome animal to top so it moves on top line where it stands dur
 phase; when a note has longer duration the animal should not jump more than once in one place", and
 their pick "A" of three moving true-size mockups, `.superpowers/brainstorm/*/content/animal-walk.html`:
 B glided steadily with the music, C also let the staff stand still and turn a page at the right
-edge; before, it bounced in place in the marks row under the names). `StaffAnimal` carries
+edge; before, it bounced in place in the marks row under the names; since 2026-12-08, upright in Play of a tune with a
+piano, the knob and the book are not shown and the flute's picture key stands there, "The piano in Play"). `StaffAnimal` carries
 `FluteUiState.animalIndex`, `animalHalfBeat` (the last click's `playingHalfBeat` in Play, the walk's
 `halfBeat` in Your turn, 0 while it waits at a head), the speed's emoji, the one `rememberBeatFlash` of the tab and `waiting` in Your turn
 (gone with the old run, 2026-11-27: on the beat the animal never waits, and `StaffAnimal` carries no `waiting`). The
@@ -1143,7 +1145,7 @@ sounded on, a whole note at the knob's slowest for six seconds). A tap while a k
 Log events (tag `FA.Flute`): `tone.track_open` (rate, block,
 buffer and, since 2026-12-02, capacity frames: the buffer is the part of the track's in use) / `tone.track_closed`
 (underruns, and since then the buffer frames it ended with) / `tone.error` (reason; `load_failed` since 2026-11-28, when the
-flute's notes cannot be read), `flute.note` (midi, heldMs,
+flute's notes cannot be read; `piano_load_failed` since 2026-12-08, the piano's, once), `flute.note` (midi, heldMs,
 length, added: false at the cap, joined: joined to the note before, since 2026-11-16; replaced: it took the place of the
 step chosen on the staff, since 2026-11-24; per note ended), `flute.select` (index: the step chosen on the staff, `none`
 when it is let go; reason: tap; key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the
@@ -1158,7 +1160,10 @@ since 2026-11-18), `flute.rest` (heldMs, length, added, replaced, per rest
 ended), `flute.rejoin` (midi: the note gone on with, E♭ for E's key when the ♯♭ key wrote it; `none` for the rest; gapMs: a key let go of and pressed again within
 `HOLD_REJOIN_MS`, or the rest key at any time, went on with its note or rest, so the `flute.note`
 or `flute.rest` before it was not the end of that step), `flute.breath` (added: false at the cap or right after a breath; replaced: it took the chosen step's place), `flute.play` (notes,
-rests, bpm, time, and since 2026-11-28 leadIn, the count-in's clicks, and tick, whether they sound), `flute.play_done`, `flute.stop`
+rests, bpm, time, and since 2026-11-28 leadIn, the count-in's clicks, and tick, whether they sound; since 2026-12-08 piano,
+the piano's notes, only when it has any, while notes and rests stay the child's line, never Play's added rest),
+`flute.play_done`, `flute.nap` (part: flute or piano, asleep: true when its picture in Play was tapped asleep, false when
+it woke; since 2026-12-08, "The piano in Play"), `flute.stop`
 (reason: pill, key, erase, leave, speed, book or file, the last since stage 2: a tune from a file came in or was
 placed; so every `flute.play` has a closing line), `flute.erase`
 (left; selected: the step chosen on the staff was the one erased, since 2026-11-24), `flute.speed_open` (bpm, time: the metronome's, when the knob opens the panel) and
@@ -1867,6 +1872,152 @@ Your turn's are counted from the bar's start (`Score.startAt`), so the first cli
 bar's one, as a band counts in. A file's repeats are written out before the staff sees them (`domain/score/Repeats`):
 the staff never draws a repeat sign, an ending or a D.C.; stage 3 may.
 
+## The piano in Play
+
+Since 2026-12-08 (spec `docs/superpowers/specs/2026-12-08-flute-piano-design.md`, approved by the user the same day;
+plan `docs/superpowers/plans/2026-12-08-flute-piano-hear-it.md`; the rulings taken while building are in its ledger,
+`.superpowers/sdd/2026-12-08-flute-piano-hear-it/progress.md`) a tune can have a piano part beside its flute part, and
+Play plays both. The user: "add piano accompaniment ... it should be playful, engaging and require low cognitive
+effort, it is going to be used by primary school child", and "it should be only on play view on flute tab": Listen to me
+has no piano. A child who learns the flute plays alone at home; a piano makes a short tune into music, and with the
+app's flute asleep the child can play their own flute with it. This is stage 1, "Hear it": the sound, the part in a
+tune, in a file and in a book, and Play's screen. Stage 2, "Write it" (the child writes the piano with the keys they
+know, through a 🪈 | 🎹 toggle), gets its plan after stage 1's gate, and the two are released together: until stage 2
+only a file brings a piano, and only another file placed in its book takes it away.
+
+**What the user chose.** Two piano lines under the flute's (the user: "soluition 1 and 3 are more how I have imagine
+it"). Picture chords, a picture a bar, were turned down; a piano the app makes by itself was set aside (the user wanted
+the player to enter the notes, and some chords would be wrong). Solution 1's friends, a robot and a bear, were drawn four
+ways and went ("on play I don't like how is communicated what is flute and piano"): each part is its instrument's
+picture, two drawn for this in one style (the user: "and use concert flute for flute icon", "change piano icon to match
+style of flute"), a silver concert flute and a short keyboard (`ic_part_flute`, `ic_part_piano`). The 🪈 emoji stays
+where the app showed it (the tab, the lines). Of a file's piano the user said "yes" to hearing all of it, showing what
+fits and writing simple notes. The drawing, a true-size phone that works:
+`.superpowers/brainstorm/90046-1796743228/content/piano-matching-icons.html`.
+
+**The part** (`domain/score`). `Score.piano` is a `PianoPart`: timed notes (`PianoNote`: a `Pitch`, its `start` and
+`length`, its `Hand`, `UPPER` or `LOWER`) and where the part ends, so a silence at its end is kept. Its time is its own,
+`PianoTime`, 48 ticks to the quarter (a sixteenth 12, a triplet eighth 16), counted from where the flute's line starts
+(`Score.startAt`); a `Duration` turns into it exactly, and `Duration` did not change (the user was promised that
+triplets touch nothing of the flute's). It is a list beside the flute's measures, not a second `Score` (Claude's call in
+the spec): as a `Score`, chords, voices and triplets would reach the flute's `Duration`, engraver, keys and Listen to me;
+the price is a piano drawn more simply than a book prints it. A step (`PianoStep`, what stage 2 lets the child tap) is
+all the notes struck at one moment, or a silence, worked out from the notes and never stored. Every change to the
+flute's line carries the piano over. Wiping the flute's line keeps it: the flute is a plain tune again (its key and
+pickup go with its last step, as before), and the piano's notes stay where they are; only its bar lines move (ledger,
+Task 2). A tune is empty only when both parts are, so Play is live for a tune with only a piano (`canPlay`), while
+Listen to me still needs a flute note (`canListen`).
+
+**One timetable** (`domain/perform/Performance`). Play's clicks, flute notes and piano notes are one list of moments
+(`PlayMoment`), each at its ms from the tune's first step, walked by one loop and sent to one output. The flute's times
+are `Playback.steps`' to the ms (the running sum of its rounded steps), so a tune without a piano keeps its times; a
+piano time is the start of the flute step it falls in plus its own distance into it, so the two never drift apart (the
+plan's call). A moment's asks (`PlayAsk`: what ends first, then what starts) go to the sound as one command
+(`FluteTonePlayer.play`, `ToneCommand.Together`), so notes written together start in one block of sound. The loop waits
+for each moment by `playClock` from the tune's start (`TimeSource.Monotonic` in the app, the test scheduler's in the
+tests), not by adding waits up, so a late main thread catches up. Play ends when both parts have: when the piano goes on
+alone, `Performance.scoreToPlay` gives the flute's line a rest to the piano's end, and the animal walks it. That rest is
+Play's alone (`FluteUiState.playScore`, never saved): the staff, the count-in and `Playing`'s indices read `shownScore`,
+and the writer, the saving and `flute.play`'s notes read the child's score. The count-in is as before.
+
+**The sound** (`audio/flute`). The Grand Piano of MuseScore General, the soundfont of the app's flute, as FluidSynth
+2.6.3 plays it (velocity 80, no reverb or chorus), in eighteen files made once on the laptop by `tools/PianoSamples.java`:
+every fifth key, each playing the two keys either side of its own, 16-bit mono at 24 kHz, 4.75 MB in all (`PianoSamples`,
+`assets/piano`; the spec allowed 5). `PianoSynth` plays them in the flute's own stream: 24 keys at once, one more fading
+another out over the hush's time; a key let go dies away in 250 ms, with no pedal; the tuning is FluidSynth's,
+stretched at the ends as a real piano's. Its keys are added after the flute's block, and the sum goes through
+`SoftLimiter` only in a block where the piano sounds; elsewhere the block is the flute's, bit for bit. The files are read
+once, by `preparePiano()`, on a thread of their own, when a tune with a piano is on the stage of the shown tab (the tab
+shown, the shelf loaded, a book opened, a file placed). Until then the piano is silent and the flute plays on; a read
+that fails is logged once (`tone.error reason=piano_load_failed`) and not tried again until the app starts anew.
+`hush()` silences the piano too, so Listen to me opens on silence. The licence is in the flute's three places
+(`assets/piano/LICENSE.txt`, `NOTICE`, and the credits' line `credits_flute_sound`, which names both sounds).
+
+**How loud.** In a tune with a piano the flute plays at `DUET_VOLUME`, half of `TONE_VOLUME`, and the piano at
+`PIANO_LEVEL` of that. At the flute's own volume the two together went past the limiter's knee so often that it bent
+them 15 to 25 dB under the sound, a crackle on the strikes; at half, 40 dB under or more (`PianoToFileTest`,
+`CLEAN_DB`). So a tune with a piano is about 6 dB quieter than one without. The volume is fixed for the whole Play by
+whether the tune has a piano, never by a nap, so waking a part never makes the flute jump (ledger, Task 4). The level:
+on 2026-12-09 the user heard four files on the A55's own speaker (`PianoToFileTest`: a piano alone, and the flute with
+a left hand at 0.35, 0.5 and 0.7), said the piano sounds good and the level "between 2 and 3", and asked for a
+recommendation. It was 0.5, the second file: with both hands under the flute (the tune doubled) only 0.5 stays clean
+(44.2 dB; 34.0 at 0.6, 27.8 at 0.7), and a right hand sounds louder on that speaker than the left hand they heard.
+Change either only by ear, on the phone's own speaker, and keep the duet clean.
+
+**Upright, two cards** (`TuneAndKeys` in `FluteScreen.kt`, while `isDuet`: Play, and a piano with a note). The flute's
+card, then the piano's (`PianoCard`, 150 dp), the line and Stop. Each card has its part's picture key in front of its
+lines (`InstrumentKey`, 56 by 70 dp, 3 dp left of the card's inner edge, `InstrumentKeyShift`; the flute's centred on its
+staff's middle line), and both cards' lines start at the same place right of it (`PianoGeometry.PICTURE_ROOM`). The speed
+knob and the book, faded in Play before, are not shown, so nothing else stands by the pictures. The flute's staff is
+drawn at `StaffGeometry.duetScale`: `DUET_SCALE`, 1.2 times the writing size (4/3 before), to make up most of the room
+the picture takes, between five and six beats in sight on the user's phone where there were nearly seven; a tune above
+c³ smaller in the same card (c⁴ at 0.96); on a short tab smaller again, never under the writing size, and below that the
+tab scrolls (`DuetRestHeight` is all the tab holds besides the staff; a hundredth of a dp is allowed for float sums).
+The piano's lines (`PianoStaff`) are one canvas with no row of its own: it reads the flute row's place and stands each
+piano moment under the flute's place for it (`PianoGeometry.RowTimes`), so it scrolls with the flute's. Its lines are 10
+dp apart while what is drawn fits with 6 dp of air to the card's edge (`PianoGeometry.fit`, `EDGE`; the first render had
+a low C's ledger line and a lit ring touching the border), closer when notes reach far off the lines, never under 7.5
+(`LEAST_GAP`; the plan's call: three ledger lines both ways do not fit at 10). A treble and a bass clef, the time's
+figures and the bar lines stand at the flute's places, all in the staff's ink; no key signature (the spec's "nothing to
+remember", one drawing for Play and the writing stage). A head
+is hollow for a half or longer and black for less, with one flag under a quarter; stems as a book's, down from the
+middle line up; no beams, triplet figures or slurs. A note held over a bar line is drawn as a book prints it (the final
+review of 2026-12-09, after the user's "follow book approach for every note" of 2026-11-25; drawn once at its start until
+then): a head in each bar it sounds in, each piece the length it has in its bar, those after the first at their bar's
+start (`PianoPage`, `PianoChord.tiedIn`), each tied to the head before by an arc under the heads, over them when the stem
+goes down (`drawTie`), shown from its first head before the next comes into view, and kept inside the card with its air as
+a head is (`PianoGeometry.reach` counts it). In rule 1 a moment of tied heads only comes last, so a note struck just before
+or after a bar line is never pushed out by a held one; a head tied in from a head rule 1 or 2 left out is drawn as struck,
+with its sign. A head tied in is no note struck: it carries no sign
+and is never lit; the bars it is held through show no rest (it sounds, so it is no silence). A black note carries its own
+sign (♯ or ♭), whatever the key, with no memory through the bar; a white note has none. The sounding step (`pianoStep`, the last step
+begun, until Play ends) has its heads in their letters' colours with a thin yellow ring, only while the piano is awake. For the piano the music font gained two symbols on
+2026-12-09, the bass clef and an eighth's flag on a stem down (`MusicSymbols.F_CLEF`, `FLAG_EIGHTH_DOWN`):
+`tools/cut-music-font.py` keeps eighteen.
+
+**What fits** (`domain/engrave/PianoPage`, the spec's three rules). In Play the flute's line alone sets the spacing. For
+each hand: (1) its moments are taken strongest first, a bar's start, then the beats, then the half beats, then the rest
+from the left, and a moment is drawn only 12 dp or more from every one already drawn; (2) of more than three notes at one
+moment, the lowest and the highest are drawn; (3) a note more than three ledger lines off its staff is not drawn. Rules
+3 and 2 come first, so a moment with nothing left to draw takes no place from one that has (ledger, Task 7). A hand
+silent for a bar has a whole-bar rest, always drawn; a shorter silence of both hands has its rests, as the app writes
+rests (`Engraver.rests`, on the sixteenths), each a moment of its hand in rule 1. The same drawing is meant to serve
+stage 2's writing stage, where rule 1 leaves nothing out.
+
+**The pictures, and sleep.** A picture key is white in both themes; while its part sounds (`fluteSounds`,
+`pianoSounds`) a yellow ring stands round it and the picture hops on the beat. A tap puts its part to sleep
+(`onFluteNap`, `onPianoNap`; `fluteAsleep`, `pianoAsleep` in `FluteUiState`): the key turns grey, the picture at 0.45, with a 💤 at its top right, and its part is silent
+from that moment (the flute's note ends at once; the piano's keys are let go, `pianoOff()`). A second tap wakes it, and
+it plays from its next note. With 🪈 asleep the child plays their own flute with the piano. A sleeping piano's lines
+fade; the flute's never do, as the child reads them. A nap stays through Stop, ends with another book or a placed file,
+and is never stored. To a screen reader each key is a switch, "Flute" / "Flauta" and "Piano" / "Klavir"
+(`flute_part_flute`, `flute_part_piano`), on while awake; the piano's lines say nothing. No word or number is added on
+the screen.
+
+**On its side** there is no height for a second card (Claude's call in the spec): the piano is heard and not drawn. The
+flute's card is as before, with the knob and the book (only upright takes them out, for the piano card's room; the spec
+named only the pictures, ledger Task 7), and the two picture keys stand side by side, 8 dp apart, over Stop in the right
+column (`FluteRunningSideways`' `pictures`). A tablet grows as it does.
+
+**From a file, in a book.** A file opens as any file does, with no new screen, word or line: its piano is a part with
+two staves or one that calls itself a keyboard, its flute the first other part, and a piano never makes a file refused
+(`data/musicxml/CLAUDE.md`, "A piano in the file"). A book's file holds the piano as a second part, and placing a file's
+tune in a book replaces both parts (`SONGBOOK.md`, "A book with a piano").
+
+**Known, and open.** A flute note made longer in the middle moves the flute's later notes, and the piano does not follow
+(stage 2's matter). After the flute's line of a tune with a pickup is wiped, the piano's bars are counted from its first
+note (ledger, Task 2). The stage's gate is open: the user plays their own flute and piano file on the phone's speaker
+and reads the Croatian; that file goes through the limiter's measure first, and if it is under 40 dB, `DUET_VOLUME`
+comes down to fit (ledger, "Open"). The rulings taken while building (ledger, Tasks 2 to 7) are Claude's and have not
+been put to the user.
+
+Tests: `PianoPartTest`, `PianoCarriedTest` (every change keeps the piano), `PerformanceTest` (with no piano, Playback's
+moments to the ms), `PianoPageTest`, `PianoSynthTest`, `PianoToFileTest` (the listening files and the limiter's
+measure), `ToneRenderLoopTest`, `PianoFileTest`, `PianoBookTest` (a book with no piano is the bytes of before),
+`FlutePianoTest` (a tune without a piano plays as before; naps; Listen to me never asks for a piano note),
+`PianoGeometryTest`, and `FluteDuetTest` (the two cards, the pictures, the fit at 412 by 653 dp; on the JVM and the
+emulator).
+
 ## Sideways
 
 Since 2026-11-05 (spec `docs/superpowers/specs/2026-11-05-landscape-design.md`, "Flute" and "Turning the
@@ -1896,7 +2047,8 @@ speed panel's `TempoWheelState` live above the branch, so an open panel or shelf
   lines 21 dp apart, still bigger than upright at rest). The advice line is at the top of the column, wrapping
   (`AdviceLine(wrap = true)`, 19 sp, up to four lines, shrinking before it would cut or split a word), and Stop
   is low in it, in Listen to me's corner, under the thumb that started Your turn. The walking animal, the faded
-  knob and book and the heard-note bubble stay as they are.
+  knob and book and the heard-note bubble stay as they are. In Play of a tune with a piano (since 2026-12-08) the two
+  parts' picture keys stand over Stop and the piano has no card ("The piano in Play").
 - **Speed panel** (`FluteSpeedSideways`): the metronome's `MetronomeStageSideways` with OK in Play's place.
 - **The shelf**: one row of six books, `SONGBOOK.md`.
 - **The microphone card** is the shared one (`ui/tuner/CLAUDE.md`); Your turn adds "Not now" to its column.

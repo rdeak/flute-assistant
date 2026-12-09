@@ -60,7 +60,7 @@ internal class MadeSilence(val at: Int, val count: Int, val length: Duration)
 
 /**
  * Reads one line of music out of a MusicXML text, with Android's own pull parser (on the JVM, kxml2, the same parser):
- * namespaces off, a DOCTYPE read past and nothing fetched. The line is the first `part`'s first staff (`staff` absent or
+ * namespaces off, a DOCTYPE read past and nothing fetched. The line is one `part`'s (the first, or the flute's beside a piano) first staff (`staff` absent or
  * 1) and the first voice met there; `backup` and `forward` move a cursor through the bar, so another voice never lands
  * in the line, and time the line's voice leaves empty before its next note (a `forward`, a cue note left out) is a
  * silence written as the app writes rests. Of notes joined by `chord` the highest is kept; grace and cue notes are left
@@ -88,8 +88,11 @@ internal object MusicXmlParser {
         isValidating = false
     }.newPullParser()
 
-    /** One pass over [parser]'s input, which it must have; throws whatever the parser throws. */
-    fun parse(parser: XmlPullParser, maxNotes: Int = Int.MAX_VALUE): Parsed = Walk(parser, maxNotes).run()
+    /**
+     * One pass over [parser]'s input, which it must have, reading the line from the [part]-th `part` (the first is 0; a
+     * file with a piano names the flute's, `MusicXmlParts`); throws whatever the parser throws.
+     */
+    fun parse(parser: XmlPullParser, maxNotes: Int = Int.MAX_VALUE, part: Int = 0): Parsed = Walk(parser, maxNotes, part).run()
 
     /**
      * The pickup of a tune whose bars are [measures] in bars [bar] long (since stage 2): the first measure's length when it
@@ -119,6 +122,16 @@ internal object MusicXmlParser {
             notes.addAll(silence.at, restsOf(from, silence.length, time, breath))
         }
         return Measure(notes)
+    }
+
+    /**
+     * A measure of silence [length] long in bars of [time], written as the parser writes one, with what [placed] needs to
+     * write it again where it stands: what the flute rests through where only the piano plays (spec
+     * `2026-12-08-flute-piano-design.md`, "From a file"). [length] is at most a bar.
+     */
+    fun silent(length: Duration, time: TimeSignature): Pair<Measure, List<MadeSilence>> {
+        val rests = restsOf(Duration.ZERO, length, time, breath = false)
+        return Measure(rests) to listOf(MadeSilence(0, rests.size, length))
     }
 
     /** Calls [action] at the start of every element inside [name], the parser standing on [name]'s start, until its end. */
@@ -190,7 +203,7 @@ private class RawNote {
 }
 
 /** One pass's state: see [MusicXmlParser]. Times are counted in the file's own divisions until they are written. */
-private class Walk(private val parser: XmlPullParser, private val maxNotes: Int) {
+private class Walk(private val parser: XmlPullParser, private val maxNotes: Int, private val part: Int) {
     private var root: String? = null
     private var parts = 0
     private var inPart = false
@@ -237,7 +250,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int)
     private fun start() {
         if (root == null) root = parser.name
         when {
-            parser.name == "part" -> inPart = ++parts == 1
+            parser.name == "part" -> inPart = parts++ == part
             !inPart -> Unit
             parser.name == "measure" -> {
                 // Past the most bars a tune is played through, reading stops (the final review of stage 2): no file

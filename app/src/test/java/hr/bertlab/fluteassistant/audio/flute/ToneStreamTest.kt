@@ -10,6 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.util.Queue
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
@@ -359,5 +360,33 @@ class ToneStreamTest {
         const val RATE = 48_000
         const val BLOCK = 256
         const val WAIT_S = 20L
+    }
+
+    /** The flute's stream with a piano whose files cannot be read (since 2026-12-08): the flute plays, one line says why. */
+    @Test
+    fun `a piano whose files cannot be read leaves the flute sounding`() {
+        val broken = PianoSamples { throw IOException("no piano") }
+        val stream = ToneStream(logger, appFluteSamples, "TEST", event = "tone", threadName = "ToneStreamTest", piano = broken) {
+            Output(gate, isInitialised = true).also(outputs::add)
+        }.also { stream = it }
+        stream.preparePiano()
+        await("the piano's files tried") { logger.events("tone.error").isNotEmpty() }
+        stream.preparePiano() // a tune with a piano on the stage again: not tried again
+        stream.send(ToneCommand.Together(listOf(ToneCommand.On(440.0, 0.5f), ToneCommand.PianoOn(60))))
+        gate.allow(200)
+        assertTrue(outputs.single().loud > 0)
+        assertEquals("piano_load_failed", logger.events("tone.error").single()["reason"])
+    }
+
+    /** The final review of 2026-12-09: an Error while reading the piano (out of memory on a small phone) is told, not the app's end. */
+    @Test
+    fun `a piano that runs out of memory while it loads is told once and ends nothing`() {
+        val starved = PianoSamples { throw OutOfMemoryError("no room for the piano") }
+        val stream = ToneStream(logger, appFluteSamples, "TEST", event = "tone", threadName = "ToneStreamTest", piano = starved) {
+            Output(gate, isInitialised = true).also(outputs::add)
+        }.also { stream = it }
+        stream.preparePiano()
+        await("the piano's files tried") { logger.events("tone.error").isNotEmpty() }
+        assertEquals("piano_load_failed", logger.events("tone.error").single()["reason"])
     }
 }

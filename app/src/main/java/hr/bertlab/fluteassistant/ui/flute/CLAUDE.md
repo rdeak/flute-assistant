@@ -333,6 +333,26 @@ change that part). The songbook is in `SONGBOOK.md`.
   books, a tap on a book places it over what the book held, and Back, the tab left or a language switch let it go.
   Nothing from a file is ever shown as words or logged. Nothing starts under the shelf: the phone's yes to the
   microphone can come after a slow file was read, and `startListening` does nothing while one waits (2026-11-27).
+- **A piano beside the flute, heard in Play only** (since 2026-12-08, stage 1 "Hear it"; the user: "add piano
+  accompaniment", "it should be only on play view on flute tab"; spec
+  `docs/superpowers/specs/2026-12-08-flute-piano-design.md`, `DESIGN.md`, "The piano in Play"). In stage 1 only a file
+  brings one; stage 2, writing it, is released with it. A tune with no piano note is as before: Play's times to the ms,
+  its book file to the byte, its Play and Listen to me screens to the pixel (`playScore` stays null; `PerformanceTest`,
+  `PianoBookTest`, `FlutePianoTest`, `FluteDuetTest`). Play has one line: the count-in, `Performance`, `Playing`'s
+  indices and the staff read `state.shownScore` (with a piano that goes on past the flute, a rest to its end, never
+  saved), and the writer, the saving and `flute.play`'s notes read the child's score; it waits for each moment by
+  `playClock` from the tune's start and sends a moment's asks together (`FluteTonePlayer.play`). Listen to me has no
+  piano: it never asks for a piano note, `hush()` silences the piano before the microphone opens, and a tune of only a
+  piano cannot start it. Upright, while `isDuet`: the flute's card with its picture key (`InstrumentKey`) where the knob
+  and the book stood (neither is shown), at `StaffGeometry.duetScale`, then the piano's card (`PianoCard`, 150 dp), the
+  line and Stop. On its side: no piano card, the knob and the book stay, the two picture keys over Stop. A tap on a
+  picture puts its part to sleep (grey with 💤, silent from that moment); a sleeping piano's lines fade, the flute's never
+  do (the child reads them), and the piano's step is lit only while it is awake. A nap stays through Stop, ends with
+  another book or a placed file, and is never stored. The flute's volume is fixed for the whole Play by whether the tune
+  has a piano (`DUET_VOLUME`), never by a nap. No word or number on the screen: each picture is a switch to a screen
+  reader ("Flute", "Piano"), and the piano's lines say nothing. Turned down, do not bring back: picture chords, a piano
+  the app makes up, and the robot and bear friends (the user: "on play I don't like how is communicated what is flute
+  and piano").
 - Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment (the book files' three,
   `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`; a file's
   `flute.file_open` and `flute.file_refused` in `data/musicxml/FileOpener`), and with what each means in `DESIGN.md`
@@ -357,6 +377,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | Choosing a step on the staff, changing or removing it | "Changing a note" |
 | Books and the shelf; a tune from a file waiting on it | `SONGBOOK.md` |
 | The key signature and the pickup on the staff | "Key signatures and pickups" |
+| The piano in Play: its part, the one timetable, its sound and level, the two cards, the picture keys and naps, a file's or a book's piano | "The piano in Play"; the spec `2026-12-08-flute-piano-design.md` |
 
 ## Sessions (debug builds only)
 

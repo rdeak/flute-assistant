@@ -104,7 +104,8 @@ music font's clef's foot; 167 for the drawn clef's hook before) down to the bott
 both scales). At `RunningStaffScale` the cell grows and the button does not; only its position
 follows the scaled geometry. It shows on an empty tune too, and while the tune runs it stays, faded
 and not pressable, still showing its sweet (the knob is inert then too; the sweet stays because,
-unlike the animal, it does not walk the staff). The book fades as one layer: `LittleBook` fades
+unlike the animal, it does not walk the staff). Since 2026-12-08, upright in Play of a tune with a piano, neither the
+book nor the knob is shown: the flute's picture key stands there (`DESIGN.md`, "The piano in Play"). The book fades as one layer: `LittleBook` fades
 its page edges and cover together and passes `fade = false` to its `ChunkyButton`, since a cover
 faded on its own would show the page edges behind it through its open edge. Only the cover is
 pressable and carries the description; `FluteScreenTest` checks the cover's 48 x 64 and that the
@@ -168,6 +169,16 @@ tune's speed (on the knob's ring) and beat, and the book opens. With a refusal, 
 again: the screen hands every tap on) only opens it and the refusal goes. Back, leaving the tab or switching the language lets it go (`dropIncoming`, `flute.file_dropped` for a
 tune). The speed panel and the shelf the button opened close when a tune comes in. Nothing from the file is shown as
 words: no title, no name. Logged: `flute.file_placed` (book, replaced, notes, key, pickup) and `flute.file_dropped`.
+
+A book with a piano (since 2026-12-08, spec `docs/superpowers/specs/2026-12-08-flute-piano-design.md`, "In a book";
+`DESIGN.md`, "The piano in Play"): a book's tune may carry a piano part, which in stage 1 only a file brings. Its file
+holds the piano as a second part (`data/books/CLAUDE.md`); a book with no piano is written byte for byte as before.
+Placing a file's tune in a book replaces both parts: the book's piano goes with its tune, and a file with no piano leaves
+the book with none. Nothing else takes a piano out of a book until stage 2 (the child writing a piano), which is
+released with stage 1: the flute's 🧽 never wipes it, not even with the flute's last note, as the child cannot see it while
+writing. A book with only a piano is not empty (`Book.isEmpty`): its cover's label is white with no notes, not the dashed
+empty one, and a screen reader hears "Cookie, 0 notes", as covers show and count the flute's notes only. Opening a book
+or placing a file wakes both of Play's pictures, and a book with a piano has its sound read ahead (`preparePiano`).
 
 Sideways (2026-11-05, spec `docs/superpowers/specs/2026-11-05-landscape-design.md`, "The shelf of tunes"):
 the six books stand side by side in one row, like a real shelf, with no right column, as tapping a book is

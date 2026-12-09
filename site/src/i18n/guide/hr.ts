@@ -194,7 +194,7 @@ export const guideHr: Guide = {
     why: 'Dugi pritisak način je ulaska za roditelje, pa s djetetovih ekrana ništa ne vodi izvan aplikacije. Tipka Knjižnica pjesama i adresa stranice jedini su putovi iz aplikacije na internet i obje su ovdje.',
     how: 'Tipkom „Knjižnica pjesama“ pronađite nove skladbe: dodirnite pjesmu na stranici, otvorite je aplikacijom Flute Assistant i odaberite knjigu. Datoteku od nastavnika najprije spremite na mobitel, a zatim je odaberite tipkom „Otvori datoteku s pjesmom“: dodir na datoteku u upravitelju datoteka možda uopće neće ponuditi Flute Assistant.',
     shotAlt:
-      'Zasluge iznad ekrana Flauta: ime i verzija aplikacije, tipke Knjižnica pjesama i Otvori datoteku s pjesmom, adresa stranice, autorska prava, retci o robotu i zvuku flaute te tipka U redu.',
+      'Zasluge iznad ekrana Flauta: ime i verzija aplikacije, tipke Knjižnica pjesama i Otvori datoteku s pjesmom, adresa stranice, autorska prava, retci o robotu i zvukovima flaute i klavira te tipka U redu.',
   },
   toChapters: 'Sva poglavlja',
   cta: {

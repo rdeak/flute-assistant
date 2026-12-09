@@ -97,9 +97,39 @@ data class FluteUiState(
      * refusal, said in a line; null for nothing. Never saved.
      */
     val incoming: Opened? = null,
+    /**
+     * The tune as Play plays it, while it plays one whose piano goes on past the flute's line: the flute's line with a
+     * rest to the piano's end (`Performance.scoreToPlay`, since 2026-12-08); null otherwise. Never saved.
+     */
+    val playScore: Score? = null,
+    /** The piano's step sounding in Play now (an index into its `steps`); null when Play is not in one. */
+    val pianoStep: Int? = null,
+    /** The flute's picture was tapped asleep: Play leaves its notes out (since 2026-12-08). Until another tune comes. */
+    val fluteAsleep: Boolean = false,
+    /** The piano's picture was tapped asleep: Play leaves its notes out. Until another tune comes. */
+    val pianoAsleep: Boolean = false,
 ) {
-    /** What sounds, in order: the score's line, read once per score. A step is an index into it. */
-    val tune: List<LineItem> get() = score.line.items
+    /** The score the staff shows: Play's while it plays one ([playScore]), else the child's [score]. */
+    val shownScore: Score get() = playScore ?: score
+
+    /** What sounds, in order: the shown score's line, read once per score. A step is an index into it. */
+    val tune: List<LineItem> get() = shownScore.line.items
+
+    /** Whether the tune has a piano with a note in it (since 2026-12-08). */
+    val hasPiano: Boolean get() = score.piano.notes.isNotEmpty()
+
+    /** Whether Play has something to play: a step of the flute's, or a piano note. */
+    val canPlay: Boolean get() = !isEmpty || hasPiano
+
+    /** Play plays the flute and the piano together. */
+    val isDuet: Boolean get() = isPlaying && hasPiano
+
+    /** The flute sounds in Play now: a note of its line, and it is awake. */
+    val fluteSounds: Boolean get() = !fluteAsleep && sounding?.let { tune.getOrNull(it.index) is Sounding } == true
+
+    /** The piano sounds in Play now: a step of its with notes, and it is awake. */
+    val pianoSounds: Boolean
+        get() = !pianoAsleep && isPlaying && pianoStep?.let { score.piano.steps.getOrNull(it)?.notes?.isNotEmpty() } == true
 
     /**
      * Whether the ⌒ key has a note to join the next one to: the last step is a note and the tune is not full, or, with a

@@ -111,7 +111,8 @@ internal fun FluteWritingSideways(
  * two buttons are gone, the card widens to the right column, and the column holds the advice at its
  * top and Stop low on the right, in Listen to me's corner, under the thumb that started the run.
  * [tune] comes drawn at `SidewaysGeometry.runningStaffScale`. [line] is the one line of words, the advice or
- * "Get ready: B4" through the count-in of a "Your turn", which the caller builds for both layouts. The fingering a wrong note brings upright
+ * "Get ready: B4" through the count-in of a "Your turn", which the caller builds for both layouts; [pictures], in Play of a tune
+ * with a piano, the two parts' keys, over Stop (the piano has no card here). The fingering a wrong note brings upright
  * does not show here: the column is 116 dp wide and the diagram would be about 23 dp tall; its line,
  * "Check your fingers", is one of the advices and does.
  */
@@ -121,17 +122,29 @@ internal fun FluteRunningSideways(
     line: @Composable () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
+    pictures: (@Composable () -> Unit)? = null,
 ) {
+    val stop: @Composable () -> Unit = {
+        SidewaysActionButton(
+            icon = AppIcons.Stop,
+            text = stringResource(R.string.stop),
+            color = ActionStop,
+            onClick = onStop,
+        )
+    }
     SidewaysPage(
         modifier = modifier,
         column = {
             line()
-            SidewaysActionButton(
-                icon = AppIcons.Stop,
-                text = stringResource(R.string.stop),
-                color = ActionStop,
-                onClick = onStop,
-            )
+            if (pictures == null) {
+                stop()
+            } else {
+                // Play of a tune with a piano (since 2026-12-08): the two parts' pictures over Stop.
+                Column(verticalArrangement = Arrangement.spacedBy(TabGap)) {
+                    pictures()
+                    stop()
+                }
+            }
         },
     ) { card ->
         Stage(verticalArrangement = Arrangement.Center, modifier = card) {

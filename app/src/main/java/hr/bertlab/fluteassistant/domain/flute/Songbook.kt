@@ -13,8 +13,11 @@ import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
  * speed knob and the metronome's stage change the open book; a book that is closed keeps its own.
  */
 data class Book(val score: Score = Score()) {
-    /** True when the book has no step at all; a book holding only a rest is not empty (a breath never stands alone). */
-    val isEmpty: Boolean get() = score.line.items.isEmpty()
+    /**
+     * True when the book has no step at all, neither the flute's nor the piano's (since 2026-12-08); a book holding only a
+     * rest is not empty (a breath never stands alone).
+     */
+    val isEmpty: Boolean get() = score.line.items.isEmpty() && score.piano.isEmpty
 
     /** How many notes the staff draws: a sounding note of the line each (a tie is one note); rests and breaths are not counted. */
     val noteCount: Int get() = score.line.items.count { it is Sounding }

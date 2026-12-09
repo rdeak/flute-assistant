@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.ui.flute
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import hr.bertlab.fluteassistant.audio.DUET_VOLUME
 import hr.bertlab.fluteassistant.audio.OutputRoute
 import hr.bertlab.fluteassistant.audio.TONE_VOLUME
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
@@ -35,6 +36,8 @@ import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Performance
+import hr.bertlab.fluteassistant.domain.perform.PlayAsk
 import hr.bertlab.fluteassistant.domain.perform.Playback
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
@@ -60,6 +63,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import kotlin.math.roundToLong
+import kotlin.time.TimeSource
 
 /**
  * The flute tab. The rules are plain classes in `domain` (the score and its keys in `domain/score`, `engrave`,
@@ -76,7 +80,9 @@ import kotlin.math.roundToLong
  * - **Play.** Since 2026-11-28 it counts in first, as a run does ([countIn]: the stones of `Timetable.leadIn`, a tick
  *   for each with the bell on, [Playing.stone]). Then [Playback.steps] says when each step sounds and where the
  *   metronome's clicks fall; [FluteUiState.beatPulse] counts them for the animal's hop and
- *   [Playing.at] says how far into the playing step the last one fell.
+ *   [Playing.at] says how far into the playing step the last one fell. Since 2026-12-08 one loop plays a [Performance]:
+ *   the flute's steps and a piano's notes as moments, each waited for by [playClock] from the tune's first step, a
+ *   moment's sounds sent together ([FluteTonePlayer.play]); a part whose picture was tapped asleep is left out.
  * - **Your turn**, on the beat since 2026-11-27 ([BeatRun]). [startListening] lays the tune on the beat ([Timetable]),
  *   opens the session, starts the run's own tick ([MetronomePlayer], owner RUN, at the metronome's pulse as it is then,
  *   silent with the bell off, [setTick]; no tick, no run) and opens the tuner's microphone ([TunerEngine]). After a bar's
@@ -116,7 +122,8 @@ import kotlin.math.roundToLong
  * second tap dropped it, since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed or leave: a waiting sign
  * dropped), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in, since
  * 2026-11-18), `flute.play` (notes, rests, bpm, time; since 2026-11-28 leadIn: the clicks of its count-in, a stone each,
- * and tick: whether a tick sounds for them), `flute.play_done`,
+ * and tick: whether a tick sounds for them; since 2026-12-08 piano: its notes, only when it has any), `flute.play_done`,
+ * `flute.nap` (part: flute or piano, asleep: whether its picture was tapped asleep, since 2026-12-08),
  * `flute.stop` (reason: pill, key, erase, leave, speed or book), `flute.erase` (left; selected: the chosen step erased),
  * `flute.speed_open` and `flute.speed_done` (bpm, time), `flute.shelf_open` (book: the open
  * one's index), `flute.book_open` (from, to, notes: the steps in the book opened, bpm and time:
@@ -156,6 +163,8 @@ class FluteViewModel @Inject constructor(
     private val inbox: TuneInbox,
     private val player: MetronomePlayer,
     private val outputRoute: OutputRoute,
+    /** Play's clock (since 2026-12-08): each moment waits for its own time from the tune's start, so a late one catches up. */
+    private val playClock: TimeSource.WithComparableMarks,
 ) : ViewModel() {
 
     /** Empty in the metronome's beat until the shelf has loaded ([load]). */
@@ -170,6 +179,9 @@ class FluteViewModel @Inject constructor(
     /** Grows the held key's note or rest at each of [HoldLength.growAtMs] while the key stays down. */
     private var growJob: Job? = null
     private var playbackJob: Job? = null
+
+    /** Whether the tab is on the screen ([enterTab] to [leaveTab]): only then are the piano's files read ahead. */
+    private var shown = false
     private var activationJob: Job? = null
 
     /** The microphone, while "Your turn" listens. */
@@ -228,6 +240,7 @@ class FluteViewModel @Inject constructor(
         writer.open(scores[open])
         loaded = true
         _state.update { it.copy(score = writer.score, openBook = open, books = scores.map(::Book)) }
+        preparePiano()
         // What came in from a file waits for the books (a file can be what starts the app), then shows on the shelf.
         viewModelScope.launch { inbox.opened.collect(::onIncoming) }
         metronome.config.map { it.timeSignature }.distinctUntilChanged().collect(::onBeat)
@@ -271,7 +284,10 @@ class FluteViewModel @Inject constructor(
         books.save(index, tune)
         shelf[index] = Book(tune)
         inbox.clear()
-        _state.update { it.withoutMarks().copy(score = writer.score, openBook = index, books = shelf, incoming = null) }
+        _state.update {
+            it.withoutMarks().copy(score = writer.score, openBook = index, books = shelf, incoming = null, fluteAsleep = false, pianoAsleep = false)
+        }
+        preparePiano()
         logger.i(
             LogTags.FLUTE,
             "flute.file_placed",
@@ -318,6 +334,8 @@ class FluteViewModel @Inject constructor(
     /** The tab came on screen: open the output now so the first press is not late. */
     fun enterTab() {
         tonePlayer.open()
+        shown = true
+        preparePiano()
     }
 
     /**
@@ -326,6 +344,7 @@ class FluteViewModel @Inject constructor(
      * its shelf is on the screen.
      */
     fun leaveTab() {
+        shown = false
         clearStage(reason = "leave")
         dropIncoming()
         tonePlayer.close()
@@ -410,54 +429,91 @@ class FluteViewModel @Inject constructor(
             stopPlayback(reason = "pill")
             return
         }
-        if (_state.value.isEmpty || _state.value.isListening) return
+        if (!_state.value.canPlay || _state.value.isListening) return
         hushTap(silence = true)
         endHeld()
         dropWaiting(reason = "play")
-        val items = writer.tune
+        val score = writer.score
+        // The tune as Play plays it: with a piano that goes on past the flute's line, a rest to its end (never saved).
+        val played = Performance.scoreToPlay(score)
+        val items = played.line.items
         val pulse = pulse()
-        val timetable = Timetable.of(items, pulse, writer.score.startAt)
+        val timetable = Timetable.of(items, pulse, played.startAt)
         // The step the count-in leads to: the first note or rest. A tune with neither has nothing to count in.
         val first = timetable.slots.firstOrNull()?.index
         val tick = if (first != null && _state.value.tick) startPlayTick(pulse, timetable.leadIn) else null
+        val pianoNotes = score.piano.notes.size
         logger.d(
             LogTags.FLUTE,
             "flute.play",
-            "notes" to items.count { it is Sounding },
-            "rests" to items.count { it is Silence },
+            "notes" to score.line.items.count { it is Sounding },
+            "rests" to score.line.items.count { it is Silence },
             *pulse.fields(),
             "leadIn" to if (first != null) timetable.leadIn else 0,
             "tick" to (tick != null),
+            *(if (pianoNotes > 0) arrayOf("piano" to pianoNotes) else emptyArray()),
         )
+        val performance = Performance.of(items, played.piano, pulse, played.startAt)
+        // A tune with a piano plays its flute softer, the piano under it, the whole Play through (`DUET_VOLUME`).
+        val volume = if (_state.value.hasPiano) DUET_VOLUME else TONE_VOLUME
+        _state.update { it.copy(playScore = played.takeIf { p -> p !== score }) }
         // Undispatched, so the animal stands on the count-in's first stone before this call returns.
         playbackJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             if (first != null) countIn(tick, first, timetable)
-            for (step in Playback.steps(items, pulse, writer.score.startAt)) {
+            // Each moment at its own time from here: a main thread that was late catches up, never drifts.
+            val start = playClock.markNow()
+            for (moment in performance.moments) {
+                val wait = moment.atMs - start.elapsedNow().inWholeMilliseconds
+                if (wait > 0) delay(wait)
                 _state.update {
-                    it.copy(playing = Playing(step.index), beatPulse = if (step.clickAtStart) it.beatPulse + 1 else it.beatPulse)
+                    it.copy(
+                        playing = Playing(moment.index, moment.at),
+                        beatPulse = if (moment.click) it.beatPulse + 1 else it.beatPulse,
+                        pianoStep = moment.pianoStep ?: it.pianoStep,
+                    )
                 }
-                // A slurred note glides on from the note before with no new attack (a tie is one step).
-                when {
-                    step.midi == null -> Unit
-                    step.joined -> tonePlayer.glide(NoteMath.midiToFrequency(step.midi), TONE_VOLUME)
-                    else -> tonePlayer.noteOn(NoteMath.midiToFrequency(step.midi), TONE_VOLUME)
-                }
-                var waited = 0L
-                for (moment in step.inside) {
-                    delay(moment.atMs - waited)
-                    waited = moment.atMs
-                    if (moment.at == null) {
-                        tonePlayer.noteOff()
-                    } else {
-                        _state.update { it.copy(playing = Playing(step.index, moment.at), beatPulse = it.beatPulse + 1) }
-                    }
-                }
-                delay(step.durationMs - waited)
+                val asks = moment.asks.filter(::awake)
+                if (asks.isNotEmpty()) tonePlayer.play(asks, volume)
             }
+            val rest = performance.lengthMs - start.elapsedNow().inWholeMilliseconds
+            if (rest > 0) delay(rest)
             playbackJob = null
-            _state.update { it.copy(playing = null) }
+            _state.update(::ended)
             logger.d(LogTags.FLUTE, "flute.play_done")
         }
+    }
+
+    /** Whether [ask]'s part is awake: a part asleep is left out of Play from the moment it was tapped. */
+    private fun awake(ask: PlayAsk): Boolean = when (ask) {
+        is PlayAsk.FluteOn, is PlayAsk.FluteGlide, PlayAsk.FluteOff -> !_state.value.fluteAsleep
+        is PlayAsk.PianoOn, is PlayAsk.PianoOff -> !_state.value.pianoAsleep
+    }
+
+    /** [state] with Play over: nothing playing, and Play's own score and piano step gone. */
+    private fun ended(state: FluteUiState): FluteUiState = state.copy(playing = null, playScore = null, pianoStep = null)
+
+    /**
+     * The flute's picture in Play was tapped (since 2026-12-08): it falls asleep, and a note it holds ends, or it wakes and
+     * plays from its next note on (`flute.nap`).
+     */
+    fun onFluteNap() {
+        val asleep = !_state.value.fluteAsleep
+        _state.update { it.copy(fluteAsleep = asleep) }
+        if (asleep && _state.value.isPlaying) tonePlayer.play(listOf(PlayAsk.FluteOff), if (_state.value.hasPiano) DUET_VOLUME else TONE_VOLUME)
+        logger.d(LogTags.FLUTE, "flute.nap", "part" to "flute", "asleep" to asleep)
+    }
+
+    /** The piano's picture in Play was tapped: it falls asleep, every key it holds let go, or it wakes (`flute.nap`). */
+    fun onPianoNap() {
+        val asleep = !_state.value.pianoAsleep
+        _state.update { it.copy(pianoAsleep = asleep) }
+        if (asleep && _state.value.isPlaying) tonePlayer.pianoOff()
+        logger.d(LogTags.FLUTE, "flute.nap", "part" to "piano", "asleep" to asleep)
+    }
+
+    /** The piano's files are read ahead while a tune with a piano is on the stage of the shown tab. */
+    private fun preparePiano() {
+        if (shown && _state.value.hasPiano) tonePlayer.preparePiano()
     }
 
     /**
@@ -757,8 +813,11 @@ class FluteViewModel @Inject constructor(
                 score = writer.score,
                 openBook = index,
                 books = s.books.toMutableList().also { it[open] = Book(leaving) },
+                fluteAsleep = false,
+                pianoAsleep = false,
             )
         }
+        preparePiano()
         logger.d(
             LogTags.FLUTE,
             "flute.book_open",
@@ -823,7 +882,8 @@ class FluteViewModel @Inject constructor(
         playTick = null
         playbackJob = null
         tonePlayer.noteOff()
-        _state.update { it.copy(playing = null) }
+        tonePlayer.pianoOff()
+        _state.update(::ended)
         logger.d(LogTags.FLUTE, "flute.stop", "reason" to reason)
     }
 

@@ -193,7 +193,7 @@ export const guideEn: Guide = {
     why: 'A long press is a grown-up’s way in, so nothing on a child’s screens leads out of the app. The Tune library button and the website’s address are the app’s only ways to the web, and both sit here.',
     how: 'Use “Tune library” to find new pieces: tap a tune on the page, open it with Flute Assistant and choose a book. For a file from a teacher, save it on the phone first, then pick it with “Open a tune file”: tapping the file in a file manager may not offer Flute Assistant at all.',
     shotAlt:
-      'The credits over the Flute screen: the app’s name and version, the Tune library and Open a tune file buttons, the website’s address, the copyright, the lines about the robot and the flute’s sound, and an OK button.',
+      'The credits over the Flute screen: the app’s name and version, the Tune library and Open a tune file buttons, the website’s address, the copyright, the lines about the robot and the flute’s and the piano’s sounds, and an OK button.',
   },
   toChapters: 'All chapters',
   cta: {

@@ -84,4 +84,5 @@ it closed the guide).
 `FingersScreenTest`, `FingersSidewaysTest` and the two Fingers cases of `TabletFitTest` (screen tests, JVM and
 emulator); `FingeringDiagramTest` and `FingeringGeometryTest` for the chart; `SymbolStaffTest` (JVM) and
 `NoteOnStaffTest` (on a device the night ink, the text size, the sharp, the flat and the whole note's hollow) for the
-staff; `ui/common/MusicSymbolsTest` for the font's sixteen symbols (the sixteenth's flag and rest since 2026-11-25) and their measured sizes.
+staff; `ui/common/MusicSymbolsTest` for the font's eighteen symbols (the sixteenth's flag and rest since 2026-11-25, the piano's bass clef and
+flag on a stem down since 2026-12-09) and their measured sizes.

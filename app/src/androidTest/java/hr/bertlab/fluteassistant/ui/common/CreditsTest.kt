@@ -177,13 +177,17 @@ class CreditsTest {
         compose.onNodeWithText("Creative Commons 3.0 Attribution", substring = true).assertIsDisplayed()
     }
 
-    /** The flute's sound is the flute of the soundfont MuseScore General (MIT, since 2026-11-30): the line names its makers and the licence. */
+    /**
+     * The flute's sound is the flute of the soundfont MuseScore General (MIT, since 2026-11-30), and the piano's its piano
+     * (2026-12-09): the line names both, its makers and the licence.
+     */
     @Test
     fun the_credits_attribute_the_flute_s_sound() {
         show()
         logo().performTouchInput { longClick() }
         compose.onNodeWithText("MuseScore General, a soundfont by Frank Wen, Michael Cowgill and S. Christian Collins", substring = true)
             .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("The flute's and the piano's sounds", substring = true).assertIsDisplayed()
         compose.onNodeWithText("used under the MIT License", substring = true).assertIsDisplayed()
     }
 
@@ -191,7 +195,7 @@ class CreditsTest {
     fun the_flute_s_credit_speaks_croatian() {
         show(Locale.forLanguageTag("hr"))
         logo().performTouchInput { longClick() }
-        compose.onNodeWithText("flauta iz zbirke zvukova MuseScore General", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Zvukovi flaute i klavira su iz zbirke zvukova MuseScore General", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Frank Wen, Michael Cowgill i S. Christian Collins", substring = true).assertIsDisplayed()
         compose.onNodeWithText("licencije MIT", substring = true).assertIsDisplayed()
     }

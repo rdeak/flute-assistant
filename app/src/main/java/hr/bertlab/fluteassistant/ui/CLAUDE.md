@@ -53,7 +53,8 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   in the app, so a review that flags it starts here, see `DESIGN.md`). Keep them: `NOTICE` section 7(b)
   needs the author credit and CC BY the robot's line; and keep the flute's line (`credits_flute_sound`, since
   2026-11-30: the sound is the flute of the soundfont MuseScore General, and the line names its three makers and the
-  MIT License; the licence's own condition, its notice in every copy, is met by `assets/flute/LICENSE.txt` in the app
+  MIT License; since 2026-12-08 the same line names the piano's sound, from the same soundfont; the licence's own
+  condition, its notice in every copy, is met by `assets/flute/LICENSE.txt` and `assets/piano/LICENSE.txt` in the app
   and by `NOTICE`, so no licence text comes onto a screen). The website's address is a link since 2026-11-28 (the user: "make
   web page clickable to open in browser"; plain text before): a tap opens the home page in the app's language
   (`credits_website_link`, `/` or `/hr/`) through `openInBrowser`, not logged. Since stage 2 (2026-11-26) they hold one button,

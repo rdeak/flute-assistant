@@ -17,7 +17,7 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
 /**
- * The music symbols the staves draw from the bundled font, `res/font/flute_music.otf`: a cut of Steinberg's Bravura
+ * The music symbols the staves draw from the bundled font (the piano's bass clef and down flag since 2026-12-09), `res/font/flute_music.otf`: a cut of Steinberg's Bravura
  * (SIL OFL 1.1, renamed "Flute Assistant Music"; `tools/cut-music-font.py`, `NOTICE`), since 2026-11-24 (specs
  * `2026-11-24-fingers-music-symbols-and-book-chart-design.md`, `2026-11-24-flute-staff-music-symbols-design.md`,
  * `2026-11-24-notes-staff-music-symbols-design.md`). The Fingers tab's staff (`ui/fingers/SymbolStaff`), the flute
@@ -30,10 +30,12 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental
 object MusicSymbols {
     /** The symbols, by their SMuFL names. */
     const val G_CLEF = "\uE050"
+    const val F_CLEF = "\uE062"
     const val NOTE_BLACK = "\uE0A4"
     const val NOTE_HALF = "\uE0A3"
     const val NOTE_WHOLE = "\uE0A2"
     const val FLAG_EIGHTH = "\uE240"
+    const val FLAG_EIGHTH_DOWN = "\uE241"
     const val FLAG_SIXTEENTH = "\uE242"
     const val REST_WHOLE = "\uE4E3"
     const val REST_HALF = "\uE4E4"
@@ -49,7 +51,7 @@ object MusicSymbols {
     /** Every symbol the font must hold: what `tools/cut-music-font.py` keeps. */
     val ALL: List<String> = listOf(
         G_CLEF, NOTE_BLACK, NOTE_HALF, NOTE_WHOLE, FLAG_EIGHTH, FLAG_SIXTEENTH, REST_WHOLE, REST_HALF, REST_QUARTER,
-        REST_EIGHTH, REST_SIXTEENTH, SHARP, FLAT, NATURAL, DOT, BREATH,
+        REST_EIGHTH, REST_SIXTEENTH, SHARP, FLAT, NATURAL, DOT, BREATH, F_CLEF, FLAG_EIGHTH_DOWN,
     )
 
     /** The treble clef: its width, its reach over and under its G line, and where along it its highest point stands. */
@@ -57,6 +59,14 @@ object MusicSymbols {
     const val CLEF_RISE = 4.392f
     const val CLEF_DROP = 2.632f
     const val CLEF_TOP_X = 1.82f
+
+    /**
+     * The bass clef (since 2026-12-09, the piano's lower staff): its width and its reach over and under its F line, the
+     * staff's second from the top.
+     */
+    const val F_CLEF_WIDTH = 2.736f
+    const val F_CLEF_RISE = 1.048f
+    const val F_CLEF_DROP = 2.54f
 
     /** The heads: a black or half head's width, a whole head's, and half a head's height. */
     const val NOTE_WIDTH = 1.18f
@@ -66,6 +76,10 @@ object MusicSymbols {
     /** An eighth's flag, hanging from its stem's top: its width and how far it hangs. */
     const val FLAG_WIDTH = 1.056f
     const val FLAG_DROP = 3.24f
+
+    /** An eighth's flag on a stem down (since 2026-12-09, the piano's), rising from its stem's foot: its width and how far it rises. */
+    const val FLAG_DOWN_WIDTH = 1.224f
+    const val FLAG_DOWN_RISE = 3.232f
 
     /** A sixteenth's two flags (since 2026-11-25), hanging from its stem's top: their width, their reach over it and how far they hang. */
     const val FLAG_SIXTEENTH_WIDTH = 1.116f

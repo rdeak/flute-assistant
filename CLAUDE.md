@@ -92,7 +92,10 @@ rules moved out of the ViewModels):
   timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook). Since
   2026-12-02 `domain/scales` spells a scale or arpeggio by letters (the website's scale files are written from it, and since
   2026-12-03 the notes tab's scales game plays from it, every shape it writes since 2026-12-04: the chromatic scales and the
-  sevenths too, which `domain/notes/ScaleItem` lists beside the keys).
+  sevenths too, which `domain/notes/ScaleItem` lists beside the keys). Since 2026-12-08 a score can carry a piano part,
+  heard in Play only (spec `docs/superpowers/specs/2026-12-08-flute-piano-design.md`): `domain/score/PianoPart` (its own
+  time, 48 ticks a quarter), `domain/perform/Performance` (one timetable for both parts) and `domain/engrave/PianoPage`
+  (what its card draws); its sound is `audio/flute/PianoSynth`, in the flute's stream.
 - `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
   a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
   `domain/flute/OpenedFile` and waiting in the `TuneInbox` for the flute's shelf; spec
@@ -133,7 +136,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   main screens; an "advanced mode" is the intended home for those features.
 - Two numbers are meant to be there, keep them: the metronome's tempo figure (also in the flute's
   speed panel) and the time signature's figures on the flute's staff, the one number the user asked
-  for on a main screen. The notes game's summary and Your turn show no number, and Your turn has no
+  for on a main screen (and on the piano's lines under it in Play since 2026-12-08, the same figures: the piano spec,
+  "The stage while 🎹 is chosen"). The notes game's summary and Your turn show no number, and Your turn has no
   summary, but for the ended run's one line when a third of its notes were missed, late or early ("🐢 Try a
   slower speed", "➡️ Often late. Try a slower speed", "⬅️ Often early. Wait for the tick"; since 2026-11-27,
   when the beat began to lead Your turn, `ui/flute/CLAUDE.md`; it took the place of the line about speed,

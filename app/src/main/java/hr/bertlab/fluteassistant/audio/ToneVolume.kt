@@ -11,6 +11,14 @@ package hr.bertlab.fluteassistant.audio
 const val TONE_VOLUME = 0.8f
 
 /**
+ * How loud the flute is in a tune with a piano, and the piano under it ([hr.bertlab.fluteassistant.audio.flute.PIANO_LEVEL]
+ * of it): half of [TONE_VOLUME]. A struck piano's peaks stand several times above its loudness, and at the flute's own
+ * volume the two together went past [SoftLimiter]'s knee so often that it bent them 15 to 25 dB under the sound, a
+ * crackle on the strikes; at half, 40 dB under or more (`PianoToFileTest`). A tune without a piano is as loud as ever.
+ */
+const val DUET_VOLUME = TONE_VOLUME / 2
+
+/**
  * How loud a tone is at full volume: the peak of a sine as loud, a comfortable level, about where the metronome's
  * clicks sit. Since the flute's voice is a recording (2026-11-28, `audio/flute/FluteSamples`) a note's own peaks reach
  * up to 1.85 times this, where the tool holds a tongued accent (it prints each recording's): at [TONE_VOLUME] about

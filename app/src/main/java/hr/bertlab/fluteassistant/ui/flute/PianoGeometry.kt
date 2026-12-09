@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.ui.flute
+
+import hr.bertlab.fluteassistant.domain.engrave.LineMark
+import hr.bertlab.fluteassistant.domain.engrave.PianoChord
+import hr.bertlab.fluteassistant.domain.engrave.PianoPage
+import hr.bertlab.fluteassistant.domain.engrave.StepPart
+import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoTime
+
+/**
+ * The geometry of Play's piano card (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "Seeing it in Play";
+ * drawn in `piano-matching-icons.html`): [CARD] tall, the grand staff's two five-line staves [LINE_GAP] between lines where
+ * what is drawn leaves the room, never closer than [LEAST_GAP], and every piano moment under the flute's place for it
+ * ([xOf]). Sizes are in dp as drawn; along the row, dp at rest, as the flute's own row counts them.
+ */
+internal object PianoGeometry {
+    /** The card's height. */
+    const val CARD = 150f
+
+    /** The gap between two lines where the card has the room, and the least it is ever drawn at. */
+    const val LINE_GAP = 10f
+    const val LEAST_GAP = 7.5f
+
+    /** The least room, in spaces, over the upper staff, between the two and under the lower: 150 dp at [LINE_GAP]. */
+    private const val MIN_TOP = 2.1f
+    private const val MIN_MIDDLE = 2.8f
+    private const val MIN_BOTTOM = 2.1f
+
+    /** How many steps [fit] takes to the gap: enough for it to stand within a hundredth of a dp. */
+    private const val FIT_STEPS = 8
+
+    /** The air, in dp, between whatever is drawn and the card's edge, which its border and a lit head's ring take. */
+    const val EDGE = 6f
+
+    /**
+     * A tie into a head (a note held over a bar line, `PianoChord.tiedIn`), under the heads or over them when the stem goes
+     * down: how far off its head's middle it starts, in spaces; how far its curve's middle bends on from there (half
+     * [TIE_RISE]); how far into a head's width its ends begin; its line's width in dp.
+     */
+    const val TIE_OFF = 0.55f
+    const val TIE_RISE = 0.9f
+    const val TIE_IN = 0.45f
+    const val TIE_WIDTH = 1.3f
+
+    /** A stem, in spaces from its farthest head; half a head's height. */
+    const val STEM = 3.5f
+    const val HEAD_HALF = 0.5f
+
+    /** A whole note's ticks: no stem from here. A half's: a hollow head from here. A quarter's: a flag under it. */
+    const val WHOLE_TICKS = PianoTime.PER_QUARTER * 4
+    const val HALF_TICKS = PianoTime.PER_QUARTER * 2
+    const val QUARTER_TICKS = PianoTime.PER_QUARTER
+
+    /** The picture's room before the lines, in both cards: the key's 56 dp. */
+    const val PICTURE_ROOM = 56f
+
+    /** Where [note] stands on its hand's staff: places off the staff's bottom line (E4 on the upper, G2 on the lower). */
+    fun place(note: PianoNote): Int = PianoPage.place(note)
+
+    /** Whether [chord] has a stem: a note in it shorter than a whole. */
+    fun hasStem(chord: PianoChord): Boolean = chord.notes.minOf { it.length.ticks } < WHOLE_TICKS
+
+    /** Whether [chord]'s stem goes down, as a book's: when its notes stand as far or farther over the middle line as under it. */
+    fun stemDown(chord: PianoChord): Boolean = chord.notes.maxOf { place(it) } + chord.notes.minOf { place(it) } >= 8
+
+    /** Spaces from a staff's top line down to [place]. */
+    fun down(place: Int): Float = (8 - place) / 2f
+
+    /**
+     * Where [chord]'s heads, stem and ties reach, in spaces from its staff's top line, downward: the top and the bottom. A
+     * tie's arc goes under its head, or over it with the stem down, [TIE_REACH] from the head's middle.
+     */
+    fun reach(chord: PianoChord): Pair<Float, Float> {
+        val high = down(chord.notes.maxOf { place(it) })
+        val low = down(chord.notes.minOf { place(it) })
+        val (top, bottom) = when {
+            !hasStem(chord) -> (high - HEAD_HALF) to (low + HEAD_HALF)
+            stemDown(chord) -> (high - HEAD_HALF) to (low + STEM)
+            else -> (high - STEM) to (low + HEAD_HALF)
+        }
+        val tied = chord.notes.filter { it.pitch.midi in chord.tiedIn }.map { down(place(it)) }
+        return when {
+            tied.isEmpty() -> top to bottom
+            stemDown(chord) -> minOf(top, tied.min() - TIE_REACH) to bottom
+            else -> top to maxOf(bottom, tied.max() + TIE_REACH)
+        }
+    }
+
+    /** How far a tie's arc reaches from its head's middle, in spaces: its bend's middle, and its line's half at the least gap. */
+    private const val TIE_REACH = TIE_OFF + TIE_RISE / 2 + TIE_WIDTH / 2 / LEAST_GAP
+
+    /** The grand staff as drawn: the [gap] between lines, and each staff's top line, in dp from the card's top. */
+    data class Lines(val gap: Float, val upper: Float, val lower: Float)
+
+    /**
+     * The lines that hold [page]: [LINE_GAP] apart while the card has the room for what reaches over, between and under the
+     * staves, [EDGE] from its edges, else closer, never under [LEAST_GAP]; there the room between the staves gives way, so
+     * whatever is drawn over the upper staff and under the lower stays inside the card, with its air.
+     */
+    fun fit(page: PianoPage): Lines {
+        var upperOver = 0f
+        var upperUnder = 0f
+        var lowerOver = 0f
+        var lowerUnder = 0f
+        for (chord in page.chords) {
+            val (top, bottom) = reach(chord)
+            val over = maxOf(0f, -top)
+            val under = maxOf(0f, bottom - 4f)
+            if (chord.hand == Hand.UPPER) {
+                upperOver = maxOf(upperOver, over)
+                upperUnder = maxOf(upperUnder, under)
+            } else {
+                lowerOver = maxOf(lowerOver, over)
+                lowerUnder = maxOf(lowerUnder, under)
+            }
+        }
+        val middle = maxOf(MIN_MIDDLE, upperUnder + lowerOver)
+        // The air to the edge is in dp, so in spaces it grows as the gap shrinks: the gap is found by steps, each smaller.
+        var gap = LINE_GAP
+        repeat(FIT_STEPS) {
+            val spaces = 8f + maxOf(MIN_TOP, upperOver + EDGE / gap) + middle + maxOf(MIN_BOTTOM, lowerUnder + EDGE / gap)
+            gap = (CARD / spaces).coerceIn(LEAST_GAP, LINE_GAP)
+        }
+        val top = maxOf(MIN_TOP, upperOver + EDGE / gap)
+        val bottom = maxOf(MIN_BOTTOM, lowerUnder + EDGE / gap)
+        val between = minOf(middle, CARD / gap - 8f - top - bottom)
+        return Lines(gap, top * gap, (top + 4f + between) * gap)
+    }
+
+    /**
+     * Where the piano's [time] stands along the flute's row: in dp at rest from the row's first mark, on [starts] (where the
+     * row lays its [marks], `StaffGeometry.itemStarts`) for the line [tune]. Inside a piece of a flute note or rest, its
+     * head and that share of the piece's room, so it passes over the bar lines as the row does; past the line's end, its
+     * last piece's end.
+     */
+    fun xOf(time: PianoTime, tune: List<LineItem>, marks: List<LineMark>, starts: List<Float>): Float =
+        RowTimes(tune, marks, starts).x(time)
+
+    /** The pieces of a row, laid out once, for [x] to find a time's place in. */
+    class RowTimes(tune: List<LineItem>, marks: List<LineMark>, starts: List<Float>) {
+        private val begins = mutableListOf<Int>()
+        private val ticks = mutableListOf<Int>()
+        private val heads = mutableListOf<Float>()
+        private val rooms = mutableListOf<Float>()
+
+        init {
+            var at = 0
+            var item = 0
+            for ((i, mark) in marks.withIndex()) {
+                if (mark !is LineMark.Step) continue
+                while (item < mark.index) at += PianoTime.of(tune[item++].duration).ticks
+                val layout = StaffGeometry.layout(mark)
+                var piece = at
+                for ((k, part) in mark.parts.filterIsInstance<StepPart.Length>().withIndex()) {
+                    val length = PianoTime.of(part.length.duration).ticks
+                    begins += piece
+                    ticks += length
+                    heads += starts[i] + layout.heads[k]
+                    rooms += StaffGeometry.slotWidth(part.length)
+                    piece += length
+                }
+            }
+        }
+
+        /** Where [time] stands, as [xOf] says; 0 on a row with nothing on it. */
+        fun x(time: PianoTime): Float {
+            if (begins.isEmpty()) return 0f
+            val found = begins.binarySearch(time.ticks)
+            val k = if (found >= 0) found else maxOf(0, -found - 2)
+            val share = ((time.ticks - begins[k]).toFloat() / ticks[k]).coerceIn(0f, 1f)
+            return heads[k] + share * rooms[k]
+        }
+    }
+}

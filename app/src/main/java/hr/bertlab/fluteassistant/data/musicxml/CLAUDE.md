@@ -4,7 +4,9 @@ A score as MusicXML 4.0 text and back (spec `2026-11-26-musicxml-score-model-des
 `MusicXmlReader` (Android's own pull parser; on the JVM tests kxml2, the same parser), `MusicXmlNames` for the words of
 both. A book on the phone is one of these files (`../books/CLAUDE.md`). Since stage 2 (spec
 `2026-11-26-musicxml-tunes-in-design.md`) a file from elsewhere comes in too: `MusicXmlFile` reads it, `FileOpener`
-takes it from Android, and both readers walk the file with one `MusicXmlParser`.
+takes it from Android, and both readers walk the file with one `MusicXmlParser`. Since 2026-12-08 a score's piano too
+(spec `2026-12-08-flute-piano-design.md`, "From a file" and "In a book"): `MusicXmlParts` says which part is which,
+`PianoParser` reads a piano, and a book writes its piano as a second part.
 
 What must not be broken:
 
@@ -22,7 +24,14 @@ What must not be broken:
   score the app could have written; text that is not XML or holds no part, and whatever else the parser trips on, is a
   `MusicXmlException`. A number that is not finite (`NaN`) is read as none, and a speed is brought onto the knob's ring
   (40 to 200).
-- `<duration>` is the only place a `Duration`'s divisions are written; `<divisions>` is always 4.
+- **A score's piano is a second part, `P2`** (since 2026-12-08), written only when the piano is not empty: "Piano", the
+  tune's key and time, two staves with a G and an F clef, bars numbered as the flute's, a note over a bar line as tied
+  pieces, voice 1 and staff 1 for the upper hand, voice 5 and staff 2 for the lower, no `<type>`. A score with no piano
+  is written byte for byte as before (`a book with no piano is the bytes of before`); every piano reads back as it was
+  (`PianoBookTest`, 500 random pianos), and the file is valid against the schema. The books' reader reads a book's second
+  part as its piano (`MusicXmlReader`), and a piano it cannot read costs the book only its piano.
+- `<duration>` is the only place a `Duration`'s divisions are written; `<divisions>` is always 4 in the flute's part
+  (the piano's `P2` counts in its own ticks, `PianoTime.PER_QUARTER`, 48).
 
 ## A file from elsewhere (since stage 2)
 
@@ -42,7 +51,8 @@ What must not be broken:
   it inflates. A DOCTYPE is read past and
   its DTD never fetched; a file that declares an entity, or uses one but XML's own five and character references, is
   unreadable (Android's parser would read it as nothing). `score-timewise` is not a tune.
-- **What is read**: the first part's first staff and the first voice met there (a note with no `voice` is voice 1), a
+- **What is read**: the flute's part (the first part; beside a piano, the first other part: "A piano in the file"
+  below), its first staff and the first voice met there (a note with no `voice` is voice 1), a
   chord's highest note, a cue's time but not its note, a whole-bar rest (as long as its bar, or as its own duration in
   a shorter one) and a `forward` as the app writes rests, split from where the measure stands in its bar: the parser
   writes them as if the measure began its bar and notes them down (`MadeSilence`), and `MusicXmlFile`, which alone
@@ -62,6 +72,28 @@ What must not be broken:
   dotted quarter at 60 in 6/8 is 180); a mark in a note the app does not write, or with no number, leaves it to
   `sound tempo` (the same review: such a mark was left out and the tune opened at 120). Nothing from a file is ever shown as words or
   logged: no title, no name, no lyric.
+- **A piano in the file** (since 2026-12-08; `MusicXmlParts.roles`, `PianoParser`). The piano is the first part with two
+  staves or more; with none, the first part that calls itself a keyboard, with the next such part (side by side or not)
+  as its lower hand. A part calls itself a keyboard by an `instrument-sound` of `keyboard.` or "piano" or "klavir" in its
+  part or instrument name; only when no part does, by a MIDI program 1 to 8, and never a part named or sounding as a flute
+  ("flute", "flauta", "flauto", "flöte", "flûte", "piccolo"; `wind.flutes`): programs are what a careless export gets
+  wrong (the final review of 2026-12-09: a flute left at program 1 beside a one-staff piano was read as its left hand;
+  `a flute given a piano's program beside a one-staff piano stays the flute`). Two staves win over a keyboard's name or
+  program wherever the part stands, so a flute stays the flute in a file whose program gave every part MIDI program 1
+  (`a flute marked as a piano is still the flute`). The flute is the first other part, judged exactly as
+  before; in a file that is only a piano, the right hand's tune (the line's rules above) is the flute's and every other
+  note is the piano's. Of the piano everything that sounds is read: both staves, every voice, chords, ties as one note,
+  triplets and any other division, in ticks rounded from each bar's start; grace and cue notes are left out. Its bars are
+  played where the flute's are, through the same repeats, each within the flute's bar (a note that begins past its end is
+  left out, one that sounds past it is cut there). A bar where the flute has nothing and the piano plays is a rest in the
+  flute's line, and a bar at either end is left out only when both parts are empty there. Limits: 4,000 piano notes and
+  1,200 quarters of the tune (`PianoParser.MAX_NOTES`, `MAX_QUARTERS`; 1,200 so Play's rest after the flute stays one
+  item Compose can lay out, `PianoTailWidthTest`); past them the rest is not read. Key, time and
+  pickup are the flute's part's; the speed is the flute's part's, else the first part's (MuseScore writes the tempo mark
+  over the top staff only, and a piano is often there; a file with no piano is unchanged, its flute being the first
+  part). **The piano never makes a file refused**: whatever its reading trips on, the flute's tune is read as with no
+  piano (`a piano that cannot be read leaves the flute's tune`), and a piano that plays nothing is none. Part names are
+  only searched, never kept or logged.
 - **The way in** (`FileOpener`, `MainActivity`, `ViewIntent`, the manifest): a file picked with the credits' 📂 Open a
   tune file (Android's own picker, every type), or a "view" of a MusicXML file (both of its types, the `content` and
   `file` schemes), or of `application/octet-stream`, `application/xml`, `text/xml`, `application/zip` or

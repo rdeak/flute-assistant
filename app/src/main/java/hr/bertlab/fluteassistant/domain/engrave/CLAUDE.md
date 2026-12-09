@@ -35,3 +35,18 @@ What must not be broken:
   bar, which the caller must know: a pickup's measure begins `Score.startAt` into the bar (`data/musicxml/CLAUDE.md`).
   A part ends within its bar: `piecesOf` refuses one that would not (`IllegalArgumentException`, the review of
   2026-11-28), where its walk never ended.
+- **Whatever makes a new `Score` from an old one carries its `piano`** (since 2026-12-08; `PianoCarriedTest`). `write`
+  makes a score with no piano, so its callers copy it over (`replace`, `regular`, `ScoreWriter`'s new beat); `adopt` and
+  `ScoreWriter`'s wiped line hand it to the new `Score` themselves. A new caller of `write` must copy it too.
+- **`PianoPage` is what Play's piano card draws** (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "What
+  fits"): the flute's line alone sets the spacing, and a piano moment stands under the flute's place for it. For each
+  hand, the spec's three rules: (1) moments are taken strongest first (a bar's start, the beats, the half beats, then from
+  the left), each drawn only `MIN_APART` (12 dp) or more from every one already drawn; (2) of more than three notes at a
+  moment, the lowest and the highest are drawn; (3) a note more than three ledger lines off its staff is not drawn
+  (`LOWEST_PLACE`, `HIGHEST_PLACE`). Rules 3 and 2 come first, so a moment with nothing left to draw takes no place. A
+  note held over a bar line is a head in each bar it sounds in, the book's way (since 2026-12-09): a piece of its length
+  in that bar, tied in (`PianoChord.tiedIn`). In rule 1 a moment of tied heads only comes after every other, so a held
+  note never pushes a struck one out; a head tied in from a head not drawn is drawn as struck (its sign, lit), since a
+  tie from nothing would read as another note. A
+  hand silent for a bar has a whole-bar rest, always drawn; a shorter silence of both hands has its rests, written by
+  `rests` on the sixteenths (one rest rule app-wide), each a moment of its hand in rule 1.

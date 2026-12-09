@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A piano, the picture on Play's piano key (since 2026-12-08): the drawing's PIANO, piano-matching-icons.html. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="50dp"
+    android:height="31dp"
+    android:viewportWidth="120"
+    android:viewportHeight="74">
+    <group android:translateX="60" android:translateY="37">
+        <path
+            android:fillColor="#B4C3D8"
+            android:strokeColor="#1F2440"
+            android:strokeWidth="4"
+            android:strokeLineJoin="round"
+            android:pathData="M-39,-33 H39 A8,8 0 0 1 47,-25 V25 A8,8 0 0 1 39,33 H-39 A8,8 0 0 1 -47,25 V-25 A8,8 0 0 1 -39,-33 Z" />
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:pathData="M-37,-23 H4" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#1F2440"
+            android:strokeWidth="4"
+            android:strokeLineJoin="round"
+            android:pathData="M-47,-13 H47 V25 A8,8 0 0 1 39,33 H-39 A8,8 0 0 1 -47,25 Z" />
+        <path
+            android:strokeColor="#1F2440"
+            android:strokeWidth="4"
+            android:pathData="M-23.5,-13 V33 M0,-13 V33 M23.5,-13 V33" />
+        <path
+            android:fillColor="#1F2440"
+            android:pathData="M-28,-13 H-19 A2,2 0 0 1 -17,-11 V10 A2,2 0 0 1 -19,12 H-28 A2,2 0 0 1 -30,10 V-11 A2,2 0 0 1 -28,-13 Z M-4.5,-13 H4.5 A2,2 0 0 1 6.5,-11 V10 A2,2 0 0 1 4.5,12 H-4.5 A2,2 0 0 1 -6.5,10 V-11 A2,2 0 0 1 -4.5,-13 Z M19,-13 H28 A2,2 0 0 1 30,-11 V10 A2,2 0 0 1 28,12 H19 A2,2 0 0 1 17,10 V-11 A2,2 0 0 1 19,-13 Z" />
+    </group>
+</vector>

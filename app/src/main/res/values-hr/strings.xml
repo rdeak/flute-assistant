@@ -29,7 +29,7 @@
     <string name="credits_website_link">https://flute-assistant.bertlab.hr/hr/</string>
     <string name="credits_copyright">Autorska prava © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">Android robot preuzet je ili izmijenjen iz djela koje je stvorio i podijelio Google te se koristi u skladu s uvjetima licencije Creative Commons 3.0 Attribution.</string>
-    <string name="credits_flute_sound">Zvuk flaute je flauta iz zbirke zvukova MuseScore General, čiji su autori Frank Wen, Michael Cowgill i S. Christian Collins, korištena u skladu s uvjetima licencije MIT.</string>
+    <string name="credits_flute_sound">Zvukovi flaute i klavira su iz zbirke zvukova MuseScore General, čiji su autori Frank Wen, Michael Cowgill i S. Christian Collins, korišteni u skladu s uvjetima licencije MIT.</string>
     <string name="credits_done">U redu</string>
     <string name="credits_library">Knjižnica pjesama</string>
     <string name="credits_library_url">https://flute-assistant.bertlab.hr/hr/tunes/</string>
@@ -299,6 +299,9 @@
     <string name="flute_often_early">⬅️ Često žuriš. Pričekaj otkucaj</string>
     <string name="flute_often_missed">🐢 Probaj sporije</string>
     <string name="flute_tick">Otkucaji dok sviraš</string>
+    <!-- Play of a tune with a piano: each part's picture, a switch that puts it to sleep (spoken only). -->
+    <string name="flute_part_flute">Flauta</string>
+    <string name="flute_part_piano">Klavir</string>
     <!-- Croatian music schools name octaves c1, c2, c3 (jednocrtna, dvocrtna, trocrtna), with
          the one-lined octave starting at middle C -->
     <bool name="note_octaves_helmholtz">true</bool>

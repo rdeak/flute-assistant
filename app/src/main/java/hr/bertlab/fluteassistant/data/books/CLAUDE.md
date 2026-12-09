@@ -32,4 +32,8 @@ What must not be broken:
 - A book's file keeps the tune's key signature (`<key><fifths>`) and pickup (the first measure `implicit="yes"`) since
   stage 2: a tune placed from a file is saved like any other, over what the book held (the shelf asks no more, the
   user's call), and reads back the same (`FileBookStoreTest`).
+- **A book's file carries the tune's piano** (since 2026-12-08) as a second part, `P2` (`../musicxml/CLAUDE.md`), only
+  when there is one, and reads it back the same (`PianoBookTest`, `FileBookStoreTest`); a book with no piano is the bytes
+  of before. A piano that cannot be read costs the book only its piano, never the flute's tune. A book that holds only a
+  piano is not empty (`Score.isEmpty`), so its file stays.
 - Never commit a phone's books or settings: they are a child's tunes (root `CLAUDE.md`, "Git rules").

@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
+
+package hr.bertlab.fluteassistant.ui.flute
+
+import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.engrave.LineMark
+import hr.bertlab.fluteassistant.domain.engrave.PianoChord
+import hr.bertlab.fluteassistant.domain.engrave.PianoPage
+import hr.bertlab.fluteassistant.domain.engrave.StaffLine
+import hr.bertlab.fluteassistant.domain.engrave.StepPart
+import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
+import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.domain.score.randomKey
+import hr.bertlab.fluteassistant.domain.score.randomPickup
+import hr.bertlab.fluteassistant.domain.score.randomScore
+import hr.bertlab.fluteassistant.domain.score.rest
+import hr.bertlab.fluteassistant.domain.score.score
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Where Play's piano card draws: under the flute's row ([PianoGeometry.xOf]), and inside its card ([PianoGeometry.fit]). */
+class PianoGeometryTest {
+
+    @Test
+    fun `a piano note under a flute note stands at its head's x`() {
+        val random = Random(8)
+        for (time in TimeSignature.entries) repeat(40) {
+            val score = randomScore(random, time, randomKey(random), randomPickup(random, time))
+            val tune = score.line.items
+            val marks = StaffLine.of(score).marks
+            val scale = listOf(1f, 0.96f, 1.2f, 4f / 3f).random(random)
+            val starts = StaffGeometry.itemStarts(marks, scale, listOf(1f, 2.625f, 3.5f).random(random))
+            for ((i, mark) in marks.withIndex()) {
+                if (mark !is LineMark.Step) continue
+                var at = tune.take(mark.index).fold(Duration.ZERO) { sum, item -> sum + item.duration }
+                val heads = StaffGeometry.layout(mark).heads
+                for ((k, piece) in mark.parts.filterIsInstance<StepPart.Length>().withIndex()) {
+                    val head = starts[i] + heads[k]
+                    assertEquals("$time, the head of $mark's piece $k", head, PianoGeometry.xOf(PianoTime.of(at), tune, marks, starts), 0.001f)
+                    // Halfway into a piece is halfway into its room.
+                    val half = PianoTime(PianoTime.of(at).ticks + PianoTime.of(piece.length.duration).ticks / 2)
+                    val room = StaffGeometry.slotWidth(piece.length)
+                    assertEquals("$time, halfway into $mark's piece $k", head + room / 2, PianoGeometry.xOf(half, tune, marks, starts), 0.001f)
+                    at += piece.length.duration
+                }
+            }
+        }
+    }
+
+    /** Spaces from a staff's top line down to a note [place]s off its bottom line. */
+    private fun down(place: Int) = (8 - place) / 2f
+
+    /**
+     * The ink of [notes] struck together in one hand, in spaces from its staff's top line: each head half a space over and
+     * under its place, and a stem three and a half spaces on from the farthest head, down when the notes stand as far or
+     * farther over the middle line as under it, up otherwise; none on a whole note.
+     */
+    private fun ink(places: List<Int>, stem: Boolean): ClosedFloatingPointRange<Float> {
+        val top = down(places.max()) - 0.5f
+        val bottom = down(places.min()) + 0.5f
+        if (!stem) return top..bottom
+        return if (places.max() + places.min() >= 8) top..(down(places.min()) + 3.5f) else (down(places.max()) - 3.5f)..bottom
+    }
+
+    @Test
+    fun `whatever is drawn is inside the card, and the lines 10 apart where it can be`() {
+        val random = Random(9)
+        val tune = score(List(60) { rest(HoldLength.WHOLE) })
+        val wide: (PianoTime) -> Float = { it.ticks.toFloat() }
+        repeat(400) { round ->
+            // Single notes within the staves, or chords of two anywhere on the piano.
+            val inside = round % 2 == 0
+            val notes = List(1 + random.nextInt(60)) { n ->
+                val hand = if (random.nextBoolean()) Hand.UPPER else Hand.LOWER
+                val midi = when {
+                    !inside -> random.nextInt(PianoPart.LOWEST, PianoPart.HIGHEST + 1)
+                    hand == Hand.UPPER -> listOf(64, 65, 67, 69, 71, 72, 74, 76, 77).random(random)
+                    else -> listOf(43, 45, 47, 48, 50, 52, 53, 55, 57).random(random)
+                }
+                val start = 48 * if (inside) n else n / 2
+                val length = listOf(12, 24, 48, 96, 192).random(random)
+                // Inside, each note ends in its bar: one held over a bar line is a second head there, tied in (a chord).
+                PianoNote(Pitch.of(midi), PianoTime(start), PianoTime(if (inside) minOf(length, 192 - start % 192) else length), hand)
+            }
+            val page = PianoPage.of(tune.copy(piano = PianoPart.of(notes)), wide)
+            val lines = PianoGeometry.fit(page)
+            assertTrue("the gap ${lines.gap}", lines.gap in PianoGeometry.LEAST_GAP..PianoGeometry.LINE_GAP)
+            for (chord in page.chords) {
+                val top = if (chord.hand == Hand.UPPER) lines.upper else lines.lower
+                val places = chord.notes.map { PianoGeometry.place(it) }
+                val stem = chord.notes.minOf { it.length.ticks } < PianoTime.PER_QUARTER * 4
+                val reach = ink(places, stem)
+                val from = top + reach.start * lines.gap
+                val to = top + reach.endInclusive * lines.gap
+                // With air to the card's edge, which its border and a lit head's ring take.
+                val air = 6f
+                assertTrue("$chord reaches $from to $to in a card of ${PianoGeometry.CARD}", from >= air - 0.01f && to <= PianoGeometry.CARD - air + 0.01f)
+                for (y in tiesReach(chord, top, lines.gap)) {
+                    assertTrue("$chord: its tie reaches $y in a card of ${PianoGeometry.CARD}", y >= air - 0.01f && y <= PianoGeometry.CARD - air + 0.01f)
+                }
+            }
+            if (inside) {
+                assertEquals(PianoGeometry.LINE_GAP, lines.gap, 0.001f)
+                assertEquals(21f, lines.upper, 0.001f)
+                assertEquals(89f, lines.lower, 0.001f)
+            }
+        }
+    }
+
+    /** Where [chord]'s ties reach, in dp from the card's top: the far side of each arc, its line's half width too. */
+    private fun tiesReach(chord: PianoChord, top: Float, gap: Float): List<Float> {
+        val side = if (PianoGeometry.stemDown(chord)) -1 else 1
+        return chord.notes.filter { it.pitch.midi in chord.tiedIn }.map { note ->
+            top + (down(PianoGeometry.place(note)) + side * (PianoGeometry.TIE_OFF + PianoGeometry.TIE_RISE / 2)) * gap + side * PianoGeometry.TIE_WIDTH / 2
+        }
+    }
+
+    @Test
+    fun `a tie's arc is inside the card with its air, as the heads are`() {
+        // The lowest note drawn, G1, held over a bar line (its arc under it), and the highest, F6 (its arc over it).
+        val tune = score(List(4) { rest(HoldLength.WHOLE) })
+        for (note in listOf(PianoNote(Pitch.of(31), PianoTime(96), PianoTime(192), Hand.LOWER), PianoNote(Pitch.of(89), PianoTime(96), PianoTime(192), Hand.UPPER))) {
+            val page = PianoPage.of(tune.copy(piano = PianoPart.of(listOf(note))), { it.ticks.toFloat() })
+            val lines = PianoGeometry.fit(page)
+            val tied = page.chords.filter { it.tiedIn.isNotEmpty() }
+            assertEquals(1, tied.size)
+            for (chord in tied) {
+                for (y in tiesReach(chord, if (chord.hand == Hand.UPPER) lines.upper else lines.lower, lines.gap)) {
+                    assertTrue("$chord: its tie reaches $y in a card of ${PianoGeometry.CARD}", y >= PianoGeometry.EDGE - 0.01f && y <= PianoGeometry.CARD - PianoGeometry.EDGE + 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `duetScale is 1_2, and 0_96 for c4`() {
+        assertEquals(1.2f, StaffGeometry.duetScale(0f, 400f), 0.001f)
+        assertEquals(0.96f, StaffGeometry.duetScale(StaffGeometry.HIGH_ROOM, 400f), 0.005f)
+        // Less where the box is short, never under the writing size, nor over what fits a high tune.
+        assertEquals(289f / 257f, StaffGeometry.duetScale(0f, 289f), 0.001f)
+        assertEquals(1f, StaffGeometry.duetScale(0f, 200f), 0.001f)
+        assertEquals(0.96f, StaffGeometry.duetScale(StaffGeometry.HIGH_ROOM, 200f), 0.005f)
+        assertEquals(1.2f * 257f / (257f + 27f), StaffGeometry.duetScale(27f, 400f), 0.001f)
+    }
+}

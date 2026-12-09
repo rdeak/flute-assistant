@@ -29,5 +29,17 @@ What must not be broken:
   before a repeat and the pickup it goes back to into one bar (its `joined` hands the second of the two over with
   where it now begins in the bar, so the file reader can split its own rests from there). A walk is cut at `MAX_BARS` + 1, so no file loops it;
   an ending of several bars is one passage until its repeat sign (`RepeatsTest`, the Fife Book's Birdie Song).
+- **A piano part beside the flute's** (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "The piano part"):
+  `Score.piano`, a `PianoPart` (`PianoPart.EMPTY` by default). It is what sounds, timed notes (`PianoNote`: a `Pitch`,
+  its `start` and `length`, its `Hand`, `UPPER` or `LOWER`) and the part's `end`, in its own time, `PianoTime`, 48 ticks
+  to the quarter (`PER_QUARTER`), from where the flute's line starts (`Score.startAt`). A `Duration` turns into it
+  exactly (`PianoTime.of`); `Duration` did not change for it. It is a list beside the flute's measures, never a second
+  `Score` (the spec's choice: chords, voices and triplets would reach the flute's score, engraver, keys and Listen to
+  me). Only `PianoPart.of` makes one: A0 to C8, and one hand never holds one key twice (the earlier note is cut where the
+  later begins). Its steps (`PianoStep`) are worked out from the notes, never stored. A part with no note but an end is
+  a silence, not empty. **Every change to the flute's line carries it over** (`PianoCarriedTest`: every key, a new beat,
+  a file's check, a book's reading, the flute's line wiped). `Score.isEmpty` (and `Book.isEmpty`) is true only when both
+  parts are: code that asks whether the flute has notes reads `measures` or `line` (`MusicXmlWriter`'s pickup). A score
+  with no piano is the score of before, to the byte and the millisecond.
 - Tests write tunes with `TestLines.kt` (`androidTest/.../domain/score`, compiled into the JVM tests too): `n(midi,
   sixteenths)`, `s(sixteenths)`, `score(...)` (with a `key` and a `pickup` since stage 2), `randomScore`, and `Duration.sixteenths` for an expected number.
