@@ -1150,11 +1150,11 @@ length, added: false at the cap, joined: joined to the note before, since 2026-1
 step chosen on the staff, since 2026-11-24; per note ended), `flute.select` (index: the step chosen on the staff, `none`
 when it is let go; reason: tap; key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the
 touch screen split that key's hold, which goes on with its step chosen again); or play, listen, book, speed or leave
-when that let it go; since 2026-11-24), `flute.join`
+when that let it go; since 2026-11-24; and part, since stage 2 of the piano), `flute.join`
 (waiting: true when the ⌒ key set a join, false when its second tap cancelled one or there was nothing to join from;
-since 2026-11-16), `flute.join_cancel` (reason: rest, breath, erase, select (since 2026-11-24), play, listen, book, speed
-or leave: a waiting join dropped; since 2026-11-16), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its second tap
-dropped it; since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed or leave: a waiting sign
+since 2026-11-16), `flute.join_cancel` (reason: rest, breath, erase, select (since 2026-11-24), play, listen, book, speed,
+leave or part (since stage 2 of the piano): a waiting join dropped; since 2026-11-16), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its second tap
+dropped it; since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave or part: a waiting sign
 dropped; since 2026-11-17), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in;
 since 2026-11-18), `flute.rest` (heldMs, length, added, replaced, per rest
 ended), `flute.rejoin` (midi: the note gone on with, E♭ for E's key when the ♯♭ key wrote it; `none` for the rest; gapMs: a key let go of and pressed again within
@@ -1163,7 +1163,13 @@ or `flute.rest` before it was not the end of that step), `flute.breath` (added: 
 rests, bpm, time, and since 2026-11-28 leadIn, the count-in's clicks, and tick, whether they sound; since 2026-12-08 piano,
 the piano's notes, only when it has any, while notes and rests stay the child's line, never Play's added rest),
 `flute.play_done`, `flute.nap` (part: flute or piano, asleep: true when its picture in Play was tapped asleep, false when
-it woke; since 2026-12-08, "The piano in Play"), `flute.stop`
+it woke; since 2026-12-08, "The piano in Play"), `flute.part` (part: flute or piano, when the 🪈 | 🎹 toggle chose whose
+notes the keys write; since stage 2, "Writing the piano"), and with 🎹 chosen the piano's own, each with the flute's
+fields where it has one: `flute.piano_note` (midi, heldMs, length, added, replaced) and `flute.piano_rest` (heldMs,
+length, added, replaced) per key ended, `flute.piano_rejoin` (midi, gapMs), `flute.piano_select` (index, `none` when let
+go; reason: tap, key, rest, erase, or part, play, listen, book, speed, leave or file when that let it go),
+`flute.piano_erase` (left: the piano's steps; selected; not for 🧽 on a chosen silence, which changes nothing), `flute.piano_octave` (octave: 2 to 5), `flute.piano_sign`
+(waiting) and `flute.piano_sign_cancel` (reason, as `flute.sign_cancel`'s and file), `flute.stop`
 (reason: pill, key, erase, leave, speed, book or file, the last since stage 2: a tune from a file came in or was
 placed; so every `flute.play` has a closing line), `flute.erase`
 (left; selected: the step chosen on the staff was the one erased, since 2026-11-24), `flute.speed_open` (bpm, time: the metronome's, when the knob opens the panel) and
@@ -1881,9 +1887,8 @@ Play plays both. The user: "add piano accompaniment ... it should be playful, en
 effort, it is going to be used by primary school child", and "it should be only on play view on flute tab": Listen to me
 has no piano. A child who learns the flute plays alone at home; a piano makes a short tune into music, and with the
 app's flute asleep the child can play their own flute with it. This is stage 1, "Hear it": the sound, the part in a
-tune, in a file and in a book, and Play's screen. Stage 2, "Write it" (the child writes the piano with the keys they
-know, through a 🪈 | 🎹 toggle), gets its plan after stage 1's gate, and the two are released together: until stage 2
-only a file brings a piano, and only another file placed in its book takes it away.
+tune, in a file and in a book, and Play's screen. Stage 2, "Write it" (since 2026-12-09: the child writes the piano with
+the keys they know, through a 🪈 | 🎹 toggle), is the next section, "Writing the piano"; the two are released together.
 
 **What the user chose.** Two piano lines under the flute's (the user: "soluition 1 and 3 are more how I have imagine
 it"). Picture chords, a picture a bar, were turned down; a piano the app makes by itself was set aside (the user wanted
@@ -1984,8 +1989,10 @@ silent for a bar has a whole-bar rest, always drawn; a shorter silence of both h
 rests (`Engraver.rests`, on the sixteenths), each a moment of its hand in rule 1. The same drawing is meant to serve
 stage 2's writing stage, where rule 1 leaves nothing out.
 
-**The pictures, and sleep.** A picture key is white in both themes; while its part sounds (`fluteSounds`,
-`pianoSounds`) a yellow ring stands round it and the picture hops on the beat. A tap puts its part to sleep
+**The pictures, and sleep.** A picture key is white in both themes, and stands still: no ring, no hop (the user,
+2026-12-09, after Play on the phone: "maybe animation of instruments is distracting", and yes to still pictures; until then
+a yellow ring stood round the sounding part's picture, which hopped on the beat, and `fluteSounds` and `pianoSounds` said
+when; `FluteDuetTest` holds it still). A tap puts its part to sleep
 (`onFluteNap`, `onPianoNap`; `fluteAsleep`, `pianoAsleep` in `FluteUiState`): the key turns grey, the picture at 0.45, with a 💤 at its top right, and its part is silent
 from that moment (the flute's note ends at once; the piano's keys are let go, `pianoOff()`). A second tap wakes it, and
 it plays from its next note. With 🪈 asleep the child plays their own flute with the piano. A sleeping piano's lines
@@ -2005,7 +2012,7 @@ two staves or one that calls itself a keyboard, its flute the first other part, 
 tune in a book replaces both parts (`SONGBOOK.md`, "A book with a piano").
 
 **Known, and open.** A flute note made longer in the middle moves the flute's later notes, and the piano does not follow
-(stage 2's matter). After the flute's line of a tune with a pickup is wiped, the piano's bars are counted from its first
+(left so by stage 2, whose piano changes move no other note either). After the flute's line of a tune with a pickup is wiped, the piano's bars are counted from its first
 note (ledger, Task 2). The stage's gate is open: the user plays their own flute and piano file on the phone's speaker
 and reads the Croatian; that file goes through the limiter's measure first, and if it is under 40 dB, `DUET_VOLUME`
 comes down to fit (ledger, "Open"). The rulings taken while building (ledger, Tasks 2 to 7) are Claude's and have not
@@ -2017,6 +2024,119 @@ measure), `ToneRenderLoopTest`, `PianoFileTest`, `PianoBookTest` (a book with no
 `FlutePianoTest` (a tune without a piano plays as before; naps; Listen to me never asks for a piano note),
 `PianoGeometryTest`, and `FluteDuetTest` (the two cards, the pictures, the fit at 412 by 653 dp; on the JVM and the
 emulator).
+
+## Writing the piano
+
+Since 2026-12-09, stage 2 of the piano, "Write it" (spec `2026-12-08-flute-piano-design.md`, "Writing it (stage 2)";
+plan `docs/superpowers/plans/2026-12-09-flute-piano-write-it.md`; the rulings taken while building are in its ledger,
+`.superpowers/sdd/2026-12-09-flute-piano-write-it/progress.md`, and are Claude's, not put to the user). The first build of
+stage 1 had no way to see there was a piano while writing, and the user: "implemented flute tab is different from what I
+have approved, user don't see toggle in top right corner". The drawing is the one of stage 1
+(`piano-matching-icons.html`), whose numbers the stage keeps.
+
+**The toggle** (`PartToggle`, `domain/edit/Part`; the user: "on enter put it as togle same as was on very first design so
+user can see there is piano section also"). Two pictures in one outline (3 dp, radius 24, a 4 dp shadow), `ic_part_flute`
+and `ic_part_piano` at 50 dp wide in cells 62 by 34, each 48 tall to the finger; white, the chosen cell in
+`FluteColors.chosen` (at night the other cell is `raised`, navy, as every chosen pill: the chosen colour is near white
+there). Its right edge 6 dp inside the staff box's (`TOGGLE_RIGHT`), its top 10 dp over the box (`TOGGLE_TOP`), its shadow's
+end 35 dp under the box's top (`TOGGLE_SHADOW_END`). It is shown while the child writes, upright and on its side, never
+while the tune runs. A tap on the other picture (`FluteViewModel.onPart`) silences a tapped note, ends a held key, lets a
+chosen step go and drops a waiting ♯♭ or ⌒ (reason `part`), and asks for the piano's files (`preparePiano`), so the first
+piano key sounds; on the chosen one it does nothing. 🪈 is chosen when the app starts; the choice stays through Play,
+Listen to me and the books, and is never stored. To a screen reader: two buttons, "Write the flute" / "Piši za flautu" and
+"Write the piano" / "Piši za klavir" (`flute_write_flute`, `flute_write_piano`), the chosen one selected, as the octave
+pills. With 🪈 chosen the stage is the one before plus the toggle: Play, Listen to me and the writing staff of a tune
+up to d² are the same pixels outside the toggle's box (the plan's probe pictures).
+
+**No flute note under the toggle** (the user: "confirm this will not have issues with high notes for flute?"). Upright,
+the writing scale is at most `belowToggle` (its stem's top 2 dp under the toggle's shadow; (box - 37) / (143 + 9p) for the
+highest place p, read from `noteExtent`, the spec's table to 0.005); on its side the staff is first lowered in its card
+(`Fit.drop`) and drawn smaller only where the card has no room for that. A smaller staff never slides under the book: the
+row starts no further left than at full size (`writingClip`) and the book stands no higher than the clef's foot
+(`writingBookTop`). A c⁴ tune in the smallest box (257, 0.66) keeps its names' letters at 11.3 dp but most eighths lose
+their octave figure (the pill is too narrow); on the A55 (0.77) they keep it.
+
+**The keys while 🎹 is chosen** (`domain/edit/PianoKeys`, `PianoWriter`). Four octave pills, C2–B2 to C5–B5 (C–H, c–h,
+c¹–h¹, c²–h² in Croatian), C3–B3 first, the flute's octave kept apart; a screen reader hears "Octave 2" to "Octave 5", in
+Croatian "Velika oktava", "Mala oktava", "Oktava 1", "Oktava 2" (`flute_octave_great`, `flute_octave_small`). ⌒ and 😮‍💨 are
+not there (a piano has no breath, and a slur would change nothing one hears). The letters, ♯♭, 💤 and 🧽 keep the flute's
+rules: the lengths by the hold at the writing pace, the newest key winning, the rejoin window, the rest key going on with
+its silence, the cap of 200 steps (a key at the cap sounds and adds nothing). A letter's note is struck after everything
+has ended, at the part's end; from c¹ up it is the upper hand's, lower the lower's. A press goes to the chosen part's
+writer, a release to the writer that holds the key, so a finger on a key when the toggle is tapped is ended and its lift
+reaches nothing. A held 🧽 repeats in the part its hold began under (`onEraseLast(part)`; `eraseLast(part)` does nothing
+for the other part): the toggle tapped under a held sponge ends its repeat and erases nothing more (the final review: a
+tick in the frame before the key was drawn anew took one more step of the other part). A piano key let go of rings the
+rejoin window out (`HOLD_REJOIN_MS`, 60 ms) before it stops, so a press the touch screen splits in two is one sound,
+struck once; a press of another key in that window stops it first, and whatever takes the sound (a tap's sound, a key of
+the flute, Play, the toggle, a book) stops it at once (`pianoRinging`; the final review: a bounce struck the note again).
+
+**One owner of the tune.** `PianoWriter` reads the part from `ScoreWriter.score` and writes it through
+`ScoreWriter.piano(part)`, the one method `ScoreWriter` gained, and keeps no copy: a book opened under it is never written
+over. When the part it finds is not the one it last saw (by identity: another book, a placed file) it drops its chosen
+step, its waiting sign and its rejoin window first. Every piano change goes through `save()`, so it clears Your turn's
+marks as every write does. The flute's 🧽 never wipes the piano, even with the flute's last note (the child cannot see it
+there); with 🎹 chosen, 🧽 held wipes it step by step, and a book whose piano is wiped is the bytes of a book with none.
+
+**Changing a step** (the spec's table): a tap on a piano step chooses it and sounds it, a chord whole, each note its own
+length at the knob's speed as Play times it; a letter makes the whole step that one note, as long as the hold; 💤 or 🧽 makes
+it silent at once and lets it go (🧽 on a step already silent changes nothing, stores nothing and logs no
+`flute.piano_erase`, and the choice goes: `flute.piano_select` reason erase). The step stays in its place and no other note moves: a longer note rings on under the
+next steps, a shorter one leaves a silence; a note from an earlier step still sounding goes on under a new letter's note
+(unless it is the same key in the same hand, which a piano cannot strike twice: it is cut there) and stops at a step made silent. A tap
+beside the steps lets the choice go.
+
+**The stage** (`PianoWriting`, `PianoWritingGeometry`), in the flute's box, so no key moves. A block 206 dp tall stands
+centred between the toggle's shadow and the box's bottom (`blockTop`; on the A55's 292, from 60): the flute's names as
+small pills (23 dp, its rests 💤, its breaths not drawn; said by nothing; a tap on one chooses the piano step under it,
+whose cell runs the block's height: the user's yes at the final review), the piano's two lines, and a
+pill a step (36 dp) under them, at 170. The lines are 10 dp apart, closer (never under 7.5) where notes reach far, with
+the writing stage's own rooms (`PianoGeometry.fit` with 1.5, 2.6 and 2.6 spaces: Play's least rooms give 9.8 in 147 dp).
+They are drawn by Play's card's own code (`drawPianoLines`, `drawPianoNotes`, `PianoDrawing`), from `PianoPage` with
+`minApart` 0, so rule 1 leaves nothing out. A pill shows the note's name in its letter's colour (15.5 dp), a chord's cut
+in two, its highest letter over its lowest (11.5 dp each), a silence 💤; a name too wide shrinks to 9 dp and otherwise is
+not drawn. Bar lines run through the piano's pills, the full pill height as through the flute's names, but not through a
+pill whose name they would meet (1.5 dp of air round its letters): a step's first piece can be narrower than a beat, and
+its name then stands where the bar line falls. The staves above show the bar line there (the final review: a line broken
+round the name left stubs over and under it and a dot between a chord's two names; the name moved past the bar line, as
+the flute's names are, `StaffGeometry.stuck`, has no more room there, a quarter over the bar having 14.5 dp a side). The yellow column
+(`heldBand`) runs from 6 dp over the flute's pills to 6 dp under the piano's, where the next note goes, the held note's
+room while it grows; not while a step is chosen. The chosen or held step is ringed and its heads are in their letters'
+colours. The knob stays; the book's middle stands on the piano's pills' middle (in the smallest box it reaches 6 dp into
+the card's padding).
+
+**The spacing is the piano's.** Each step has the room a flute step of its length has (a beat's 29 dp a quarter), never
+under 29; a bar line takes its 10 dp where it falls, inside a step too; inside a step a time stands by its share of the
+step's room. Past the piano's end, and where it is empty, time runs at a beat a quarter, to the flute's end: the row is as
+long as the longer part. The flute's pills stretch from their start's place to their end's.
+
+**One row, never one wide node** (a file's 1,200 quarters of sixteenths is about 140,000 dp, and Compose stops at 262,143
+px). A `LazyRow` of cells (`RowCell`): each step's pieces cut at its bar lines (its first piece is its screen reader's
+button: its names low to high, or "Rest", then its length as a flute step says it, "C3, E3, G3, 2 beats", "Rest, 1
+beat", the names alone for a length no `Duration` writes; selected while chosen), the bar lines' slots (a slot inside a
+step is that step's, as its pill runs on over it, and a tap there chooses it; one between steps is no one's, and a tap
+there goes to the stage, as on the flute's staff: the final review), the column and the bars past it. To a screen reader
+the row is "Your piano, 3 notes" / "Tvoj klavir, 3 note" (`flute_piano_line`: its sounding steps, a chord one), as the
+flute's staff is "Your tune, 3 notes". It takes the taps, the scroll and the screen reader; the canvas under it draws only what
+is in view, from the row's place (`rowPx`), as Play's card reads the flute's row. The row's place lives in `TuneAndKeys`
+(`pianoPlace`, beside `staffPlace`).
+
+**The row follows as the flute's writing staff does** (`PianoWritingGeometry.follow`, `PianoLetGo`): the last piece before
+the column at its start (of a note while a key grows one), never a long step whole, and on as far as the column's end
+and 6 dp after it need; it glides, but the first time it stands. While a step is chosen or a key changes it, and once
+that is let go until a key writes at the end, it stays where the child has it. When the stage comes back (a turn, Stop,
+the toggle) it goes to the column, as the flute's staff goes to its anchor. On the narrowest row (640 by 360 on its
+side) a whole note kept before the column is cut at the clip, a sliver of its head beside the bass's time figure, as
+Play's card and the flute's staff cut heads.
+
+Turned down while drawing it, not to come back: a bear among the tools' keys ("it put bear on same level as regular
+note") and one picture before the lines that turned into the other (it hid that there is a piano).
+
+Tests: `PianoKeysTest` and `PianoWriterTest` (the flute's rules, one test feeding both writers the same presses),
+`PianoStepChangeTest` (a changed step moves no other note, over random parts), `ToggleGeometryTest`, `FlutePartTest`,
+`FlutePianoWritingTest`, `PianoWritingGeometryTest`, and on the JVM and the emulator `PartToggleTest`, `PianoKeysTest`
+(androidTest) and `PianoWritingTest` (the stage, its fit at 412 by 653 and 360 by 602 at twice the text, on its side, a
+4,800-step piano at density 4, the follow).
 
 ## Sideways
 

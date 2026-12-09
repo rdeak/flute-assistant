@@ -21,3 +21,12 @@ What must not be broken:
   `../engrave/CLAUDE.md`). A bounce of the key is the same hold; a new beat (`retime`) sets it afresh.
 - Which key drops a waiting ⌒ or ♯♭ is the writer's rule, and it says what it dropped (`Dropped`); the view model only
   shows and logs it.
+- **The piano's keys** (since stage 2 of the piano, 2026-12-09; `../../ui/flute/CLAUDE.md`, "Writing the piano"): `PianoWriter`
+  stands beside `ScoreWriter` with the flute's rules for a hold (its constants, `HoldLength` and its result types, never a
+  second copy of the numbers; `PianoWriterTest` feeds both writers the same presses and finds the same lengths), and
+  `PianoKeys` names what a key writes (octaves 2 to 5, a hand by pitch). **One owner of the tune**: it reads the part from
+  `ScoreWriter.score` and writes it through `ScoreWriter.piano(part)`, the one method `ScoreWriter` gained for it, and keeps
+  no copy, so a book opened under it is never written over; when the part it finds is not the one it last saw (by
+  identity), it drops its chosen step, sign and rejoin window first. A changed step stays in its place and no other note
+  moves (`PianoStepChangeTest`, over random parts); a note is added after everything has ended. `ScoreWriter`'s own rules
+  did not change for it.

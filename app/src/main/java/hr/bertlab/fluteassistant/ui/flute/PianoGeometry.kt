@@ -27,9 +27,9 @@ internal object PianoGeometry {
     const val LEAST_GAP = 7.5f
 
     /** The least room, in spaces, over the upper staff, between the two and under the lower: 150 dp at [LINE_GAP]. */
-    private const val MIN_TOP = 2.1f
-    private const val MIN_MIDDLE = 2.8f
-    private const val MIN_BOTTOM = 2.1f
+    const val MIN_TOP = 2.1f
+    const val MIN_MIDDLE = 2.8f
+    const val MIN_BOTTOM = 2.1f
 
     /** How many steps [fit] takes to the gap: enough for it to stand within a hundredth of a dp. */
     private const val FIT_STEPS = 8
@@ -98,11 +98,18 @@ internal object PianoGeometry {
     data class Lines(val gap: Float, val upper: Float, val lower: Float)
 
     /**
-     * The lines that hold [page]: [LINE_GAP] apart while the card has the room for what reaches over, between and under the
-     * staves, [EDGE] from its edges, else closer, never under [LEAST_GAP]; there the room between the staves gives way, so
-     * whatever is drawn over the upper staff and under the lower stays inside the card, with its air.
+     * The lines that hold [page] in a room [height] tall (Play's card, [CARD], or the piano's writing stage between its two
+     * rows of pills): [LINE_GAP] apart while the room has what reaches over, between and under the staves, [EDGE] from its
+     * edges, and at least [top], [middle] and [bottom] spaces there; else closer, never under [LEAST_GAP]; there the room
+     * between the staves gives way, so whatever is drawn over the upper staff and under the lower stays inside, with its air.
      */
-    fun fit(page: PianoPage): Lines {
+    fun fit(
+        page: PianoPage,
+        height: Float = CARD,
+        top: Float = MIN_TOP,
+        middle: Float = MIN_MIDDLE,
+        bottom: Float = MIN_BOTTOM,
+    ): Lines {
         var upperOver = 0f
         var upperUnder = 0f
         var lowerOver = 0f
@@ -119,17 +126,17 @@ internal object PianoGeometry {
                 lowerUnder = maxOf(lowerUnder, under)
             }
         }
-        val middle = maxOf(MIN_MIDDLE, upperUnder + lowerOver)
+        val inside = maxOf(middle, upperUnder + lowerOver)
         // The air to the edge is in dp, so in spaces it grows as the gap shrinks: the gap is found by steps, each smaller.
         var gap = LINE_GAP
         repeat(FIT_STEPS) {
-            val spaces = 8f + maxOf(MIN_TOP, upperOver + EDGE / gap) + middle + maxOf(MIN_BOTTOM, lowerUnder + EDGE / gap)
-            gap = (CARD / spaces).coerceIn(LEAST_GAP, LINE_GAP)
+            val spaces = 8f + maxOf(top, upperOver + EDGE / gap) + inside + maxOf(bottom, lowerUnder + EDGE / gap)
+            gap = (height / spaces).coerceIn(LEAST_GAP, LINE_GAP)
         }
-        val top = maxOf(MIN_TOP, upperOver + EDGE / gap)
-        val bottom = maxOf(MIN_BOTTOM, lowerUnder + EDGE / gap)
-        val between = minOf(middle, CARD / gap - 8f - top - bottom)
-        return Lines(gap, top * gap, (top + 4f + between) * gap)
+        val over = maxOf(top, upperOver + EDGE / gap)
+        val under = maxOf(bottom, lowerUnder + EDGE / gap)
+        val between = minOf(inside, height / gap - 8f - over - under)
+        return Lines(gap, over * gap, (over + 4f + between) * gap)
     }
 
     /**

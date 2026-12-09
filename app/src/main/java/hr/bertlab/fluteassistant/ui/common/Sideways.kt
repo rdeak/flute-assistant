@@ -184,7 +184,7 @@ internal object SidewaysGeometry {
     private fun innerWidth(cardWidth: Float): Float = cardWidth - CARD_CHROME
 
     /** The height the card's content has: the window less the card's margins above and below and its chrome. */
-    private fun innerHeight(height: Float): Float = height - 2 * MARGIN - CARD_CHROME
+    internal fun innerHeight(height: Float): Float = height - 2 * MARGIN - CARD_CHROME
 
     fun keysWidth(contentWidth: Float): Float = if (contentWidth < NARROW_CONTENT) KEYS_NARROW else KEYS
 

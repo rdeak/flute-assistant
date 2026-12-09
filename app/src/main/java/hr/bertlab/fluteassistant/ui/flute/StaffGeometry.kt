@@ -100,9 +100,12 @@ internal object StaffGeometry {
      * highest note stands where c³ stands with none.
      */
     fun roomOver(tune: List<LineItem>): Float {
-        val top = tune.filterIsInstance<Sounding>().maxOfOrNull { it.pitch.place } ?: return 0f
+        val top = highestPlace(tune) ?: return 0f
         return ((top - C3_PLACE) * STEP).coerceIn(0f, HIGH_ROOM)
     }
+
+    /** The place of [tune]'s highest note (c¹ = 0; a black note by its letter's place), none with no note. */
+    fun highestPlace(tune: List<LineItem>): Int? = tune.filterIsInstance<Sounding>().maxOfOrNull { it.pitch.place }
 
     /**
      * The staff's box upright while the child writes (since 2026-11-18): [TOTAL_HEIGHT] and what the tab's height has to
@@ -134,29 +137,88 @@ internal object StaffGeometry {
         return (height / (TOTAL_HEIGHT + room)).coerceIn(minOf(1f, most), most)
     }
 
-    /** How the staff is drawn in a tab: its [scale], and the [room] over it that it is drawn with. */
-    data class Fit(val scale: Float, val room: Float)
+    /**
+     * How the staff is drawn in a tab: its [scale], the [room] over it that it is drawn with and, on a phone on its side while
+     * the child writes, how far under the card's middle it stands ([drop]) to keep its highest note clear of the toggle.
+     */
+    data class Fit(val scale: Float, val room: Float, val drop: Float = 0f)
 
     /**
-     * How a tune that needs [needed] of room over the staff is drawn in a tab [tabHeight] tall. Upright, while the
-     * child writes, the staff's box ([uprightBox]) never changes, so the keys never move: the tune is drawn at full
-     * size while the box has its room, smaller where it has not, and with all the room the box has. On its side the
-     * card's height says how large the staff can be, and a zoomed tab ([zoom] over 1) draws it larger. While the tune
-     * runs it is drawn with the room it needs.
+     * The 🪈 | 🎹 toggle over the writing staff (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "Writing
+     * it (stage 2)"): its top [TOGGLE_TOP] over the staff's box, in the stage's padding, its right edge [TOGGLE_RIGHT] in from
+     * the box's, and its shadow's end [TOGGLE_SHADOW_END] under the box's top. Nothing the flute's notes draw comes within
+     * [TOGGLE_AIR] of it: a tune whose highest note would is drawn smaller ([belowToggle]). On a phone on its side the box is
+     * the card's content.
      */
-    fun fit(running: Boolean, sideways: Boolean, zoom: Float, tabHeight: Float, needed: Float, uprightBox: Float): Fit {
-        val scale = when {
-            !running && sideways -> minOf(
-                if (zoom > 1f) TabletGeometry.sidewaysStaffScale(zoom) else 1f,
-                SidewaysGeometry.restingStaffScale(tabHeight, TOTAL_HEIGHT + needed),
-            )
-            !running -> restingScale(needed, uprightBox)
-            sideways -> SidewaysGeometry.runningStaffScale(tabHeight, TOTAL_HEIGHT + needed)
-            else -> runningScale(needed)
+    const val TOGGLE_TOP = -10f
+    const val TOGGLE_SHADOW_END = 35f
+    const val TOGGLE_AIR = 2f
+    const val TOGGLE_RIGHT = 6f
+
+    /** How far under the box's top the highest note may reach: the toggle's shadow's end and its air. */
+    private const val UNDER_TOGGLE = TOGGLE_SHADOW_END + TOGGLE_AIR
+
+    /**
+     * How much of the staff below the highest note's reach, its stem, ring and ledger lines ([noteExtent]), at scale 1: what
+     * has to fit between [UNDER_TOGGLE] and the box's bottom. 143 + 9 a place over c¹.
+     */
+    private fun underReach(top: Int): Float = TOTAL_HEIGHT - noteExtent(top).start
+
+    /**
+     * The largest scale at which a writing staff in a box [box] tall, drawn at its bottom with all the box's room, keeps a
+     * highest note at the place [top] (c¹ = 0; a black note by its letter) clear of the toggle: (B - 37) / (143 + 9p), at
+     * most 1, and 1 with no note.
+     */
+    fun belowToggle(box: Float, top: Int?): Float =
+        if (top == null) 1f else minOf(1f, (box - UNDER_TOGGLE) / underReach(top))
+
+    /**
+     * How a tune that needs [needed] of room over the staff, whose highest note stands at the place [top] (none: no note),
+     * is drawn in a tab [tabHeight] tall. Upright, while the child writes, the staff's box ([uprightBox]) never changes, so
+     * the keys never move: the tune is drawn at full size while the box has its room and its highest note stays clear of the
+     * toggle ([belowToggle]), smaller where not, and with all the room the box has. On its side the card's height says how
+     * large the staff can be, and a zoomed tab ([zoom] over 1) draws it larger; while the child writes the staff stands lower
+     * than the card's middle where the toggle needs that ([drop]), and is drawn smaller only where the card has no room to
+     * lower it. While the tune runs there is no toggle, and the staff is drawn with the room it needs.
+     */
+    fun fit(running: Boolean, sideways: Boolean, zoom: Float, tabHeight: Float, needed: Float, uprightBox: Float, top: Int?): Fit =
+        when {
+            !running && sideways -> sidewaysWriting(zoom, tabHeight, needed, top)
+            !running -> {
+                val scale = minOf(restingScale(needed, uprightBox), belowToggle(uprightBox, top))
+                Fit(scale, uprightBox / scale - TOTAL_HEIGHT)
+            }
+            sideways -> Fit(SidewaysGeometry.runningStaffScale(tabHeight, TOTAL_HEIGHT + needed), needed)
+            else -> Fit(runningScale(needed), needed)
         }
-        val room = if (!running && !sideways) uprightBox / scale - TOTAL_HEIGHT else needed
-        return Fit(scale, room)
+
+    /**
+     * [fit] on a phone on its side while the child writes: the staff in the middle of the card's content, as before, unless
+     * its highest note would come under the toggle; then lower, as far as the card's bottom; then, bottom on the card's,
+     * smaller, (inner - 37) / (143 + 9p).
+     */
+    private fun sidewaysWriting(zoom: Float, tabHeight: Float, needed: Float, top: Int?): Fit {
+        val most = minOf(
+            if (zoom > 1f) TabletGeometry.sidewaysStaffScale(zoom) else 1f,
+            SidewaysGeometry.restingStaffScale(tabHeight, TOTAL_HEIGHT + needed),
+        )
+        if (top == null) return Fit(most, needed)
+        val inner = SidewaysGeometry.innerHeight(tabHeight)
+        val scale = minOf(most, (inner - UNDER_TOGGLE) / underReach(top))
+        val spare = (inner - (TOTAL_HEIGHT + needed) * scale) / 2
+        val reach = spare + (needed + noteExtent(top).start) * scale
+        return Fit(scale, needed, drop = (UNDER_TOGGLE - reach).coerceIn(0f, maxOf(0f, spare)))
     }
+
+    /**
+     * Where the writing staff's row of notes is clipped under [key] at [scale] (since stage 2 of the piano): as [notesClip]
+     * says, but never further left than [NOTES_CLIP], as a staff drawn smaller would slide under the book and the knob,
+     * which keep their size.
+     */
+    fun writingClip(key: KeySignature, scale: Float): Float = maxOf(notesClip(key) * scale, NOTES_CLIP)
+
+    /** Where the book button's top is on the writing staff (since stage 2 of the piano): as [bookButtonTop], never over the clef's foot. */
+    fun writingBookTop(scale: Float, room: Float): Float = maxOf(bookButtonTop(scale, room), (CLEF_BOTTOM + room) * scale)
 
     /** The muted arc under the pills of two joined steps (a slur, a tie by ⌒): [PILL_TIE_GAP] under them, dipping [PILL_TIE_DIP]. */
     const val PILL_TIE_GAP = 4f

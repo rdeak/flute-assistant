@@ -181,7 +181,10 @@ fun noteLabel(pitch: Pitch): String = noteLabel(LocalResources.current, pitch)
 /** [noteText] for a written note: its own name, its written octave raised. */
 @Composable
 @ReadOnlyComposable
-fun noteText(pitch: Pitch): AnnotatedString = labelText(noteLabelParts(LocalResources.current, pitch))
+fun noteText(pitch: Pitch): AnnotatedString = noteText(LocalResources.current, pitch)
+
+/** [noteText] for a written note named from [resources]: what a canvas measures to draw it (the piano's writing stage). */
+fun noteText(resources: Resources, pitch: Pitch): AnnotatedString = labelText(noteLabelParts(resources, pitch))
 
 /** A written note's colour: its letter's, the letter it is written on (D♯ is D's, A♭ is A's). */
 fun noteColor(pitch: Pitch): Color = NoteLetterColors[pitch.letter.ordinal]

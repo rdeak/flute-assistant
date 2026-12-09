@@ -14,6 +14,7 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength.HALF
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.QUARTER
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.SIXTEENTH
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.WHOLE
+import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.Book
@@ -2050,6 +2051,21 @@ class FluteViewModelTest {
         assertEquals("leave", leave)
         assertFalse(left.isListening)
         assertEquals(1, left.marks.size)
+    }
+
+    @Test
+    fun `a piano change clears Your turn's marks`() = runTest(dispatcher) {
+        val vm = listeningViewModel()
+        onBeat(60, after = 2.0)
+        vm.stopRun()
+        assertEquals(1, vm.current.marks.size)
+        vm.onPart(Part.PIANO)
+        assertEquals("choosing writes nothing", 1, vm.current.marks.size)
+        vm.onKeyPressed(0)
+        assertTrue(vm.current.marks.isEmpty())
+        vm.onKeyReleased(0)
+        assertEquals(1, vm.current.score.piano.notes.size)
+        assertEquals(3, vm.current.tune.size)
     }
 
     @Test

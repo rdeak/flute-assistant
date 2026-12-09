@@ -208,19 +208,23 @@ class FluteDuetTest {
     }
 
     @Test
-    fun the_sounding_parts_picture_is_ringed_and_a_sleeping_one_is_not() {
+    fun the_parts_pictures_stand_still_with_no_ring_while_the_tune_plays() {
+        // The user, 2026-12-09, after Play on the phone: "maybe animation of instruments is distracting", and yes to still
+        // pictures (stage 1 ringed the sounding part's and hopped it on the beat): a picture changes only on a tap.
         show(playing(duet))
+        compose.mainClock.autoAdvance = false
         compose.mainClock.advanceTimeBy(1_000)
-        assertTrue("the flute's picture is ringed", yellowAround("Flute") > 100)
-        assertTrue("the piano's picture is ringed", yellowAround("Piano") > 100)
-        state.value = playing(duet, pianoAsleep = true)
-        compose.mainClock.advanceTimeBy(1_000)
-        assertTrue("the flute's picture is ringed", yellowAround("Flute") > 100)
-        assertEquals("the sleeping piano's picture is not", 0, yellowAround("Piano"))
-        // Through a rest of the piano's, its picture is not ringed either.
-        state.value = playing(duet, pianoStep = null)
-        compose.mainClock.advanceTimeBy(1_000)
-        assertEquals(0, yellowAround("Piano"))
+        val before = compose.onNodeWithContentDescription("Flute").captureToImage().toPixelMap()
+        state.value = state.value.copy(beatPulse = state.value.beatPulse + 1)
+        compose.waitForIdle() // the beat reaches the screen (the paused clock does not recompose by itself)
+        compose.mainClock.advanceTimeBy(64) // a hop would still stand high here
+        val during = compose.onNodeWithContentDescription("Flute").captureToImage().toPixelMap()
+        assertEquals("no ring round the flute's picture", 0, yellowAround("Flute"))
+        assertEquals("no ring round the piano's picture", 0, yellowAround("Piano"))
+        var moved = 0
+        for (x in 0 until before.width) for (y in 0 until before.height) if (before[x, y] != during[x, y]) moved++
+        assertEquals("the flute's picture does not hop on the beat", 0, moved)
+        compose.mainClock.autoAdvance = true
     }
 
     @Test

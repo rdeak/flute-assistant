@@ -304,6 +304,9 @@
     <string name="flute_sign">Sharp or flat for the next note</string>
     <!-- An octave pill (2026-11-18), for a screen reader, with its octave's figure; the pill shows its notes (c1-h1) -->
     <string name="flute_octave">Octave %1$s</string>
+    <!-- The piano's first two octave pills, whose names have no figure in Croatian (C–H, c–h): a screen reader hears these (since stage 2 of the piano). -->
+    <string name="flute_octave_great">Great octave</string>
+    <string name="flute_octave_small">Small octave</string>
     <!-- The breath key (😮‍💨): a sign for the player to breathe, no sound and no time -->
     <string name="flute_breath">Breathe</string>
     <!-- Accessibility name of a breath sign on the staff -->
@@ -329,6 +332,11 @@
     <plurals name="flute_tune_line">
         <item quantity="one">Your tune, %1$d note</item>
         <item quantity="other">Your tune, %1$d notes</item>
+    </plurals>
+    <!-- Accessibility name of the piano's line on the flute tab's writing stage, with 🎹 chosen; the argument is how many of its steps sound (a chord is one) -->
+    <plurals name="flute_piano_line">
+        <item quantity="one">Your piano, %1$d note</item>
+        <item quantity="other">Your piano, %1$d notes</item>
     </plurals>
     <!-- Accessibility name of one note on the staff: the note (e.g. "C4") and its length in beats -->
     <plurals name="flute_note_beats">
@@ -377,6 +385,9 @@
     <!-- Play of a tune with a piano: each part's picture, a switch that puts it to sleep (spoken only). -->
     <string name="flute_part_flute">Flute</string>
     <string name="flute_part_piano">Piano</string>
+    <!-- The 🪈 | 🎹 toggle over the writing staff, to a screen reader: whose notes the keys write (stage 2 of the piano). -->
+    <string name="flute_write_flute">Write the flute</string>
+    <string name="flute_write_piano">Write the piano</string>
     <!-- Octave naming for noteLabel(): false = scientific pitch notation (C4 is middle C), true = the
          Helmholtz-style names Croatian music schools use (c1 is middle C, c2 above it). -->
     <bool name="note_octaves_helmholtz">false</bool>

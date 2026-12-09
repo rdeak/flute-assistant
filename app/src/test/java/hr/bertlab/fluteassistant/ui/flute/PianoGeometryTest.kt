@@ -71,6 +71,35 @@ class PianoGeometryTest {
     }
 
     @Test
+    fun `Play's card keeps the numbers it had before the writing stage shared its code`() {
+        // Stage 2 gave fit a room and three airs and PianoPage.of a nearest apart, for the writing stage; Play's card calls
+        // them with neither, and must draw as stage 1 did (the review of stage 2): its numbers, and the defaults are them.
+        assertEquals(150f, PianoGeometry.CARD)
+        assertEquals(2.1f, PianoGeometry.MIN_TOP)
+        assertEquals(2.8f, PianoGeometry.MIN_MIDDLE)
+        assertEquals(2.1f, PianoGeometry.MIN_BOTTOM)
+        assertEquals(12f, PianoPage.MIN_APART)
+        val random = Random(3)
+        val tune = score(List(20) { rest(HoldLength.WHOLE) })
+        val xOf: (PianoTime) -> Float = { it.ticks * 0.6f }
+        repeat(100) {
+            val notes = List(1 + random.nextInt(30)) { n ->
+                val hand = if (random.nextBoolean()) Hand.UPPER else Hand.LOWER
+                PianoNote(Pitch.of(random.nextInt(PianoPart.LOWEST, PianoPart.HIGHEST + 1)), PianoTime(24 * n), PianoTime(listOf(12, 16, 24, 48, 96).random(random)), hand)
+            }
+            val score = tune.copy(piano = PianoPart.of(notes))
+            val page = PianoPage.of(score, xOf)
+            val apart = PianoPage.of(score, xOf, PianoPage.MIN_APART)
+            assertEquals(apart.chords, page.chords)
+            assertEquals(apart.rests, page.rests)
+            assertEquals(
+                PianoGeometry.fit(page, PianoGeometry.CARD, PianoGeometry.MIN_TOP, PianoGeometry.MIN_MIDDLE, PianoGeometry.MIN_BOTTOM),
+                PianoGeometry.fit(page),
+            )
+        }
+    }
+
+    @Test
     fun `whatever is drawn is inside the card, and the lines 10 apart where it can be`() {
         val random = Random(9)
         val tune = score(List(60) { rest(HoldLength.WHOLE) })

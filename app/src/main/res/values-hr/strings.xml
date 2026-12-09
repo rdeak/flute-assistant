@@ -234,6 +234,9 @@
     <string name="flute_sign">Povisilica ili snizilica za sljedeću notu</string>
     <!-- An octave pill (2026-11-18), for a screen reader, with its octave's figure; the pill shows its notes (c1-h1) -->
     <string name="flute_octave">Oktava %1$s</string>
+    <!-- The piano's first two octave pills, whose names have no figure in Croatian (C–H, c–h): a screen reader hears these (since stage 2 of the piano). -->
+    <string name="flute_octave_great">Velika oktava</string>
+    <string name="flute_octave_small">Mala oktava</string>
     <string name="flute_breath">Udahni</string>
     <string name="flute_breath_here">Ovdje udahni</string>
     <string name="flute_time_signature">Mjera %1$d/%2$d</string>
@@ -256,6 +259,11 @@
         <item quantity="one">Tvoja pjesmica, %1$d nota</item>
         <item quantity="few">Tvoja pjesmica, %1$d note</item>
         <item quantity="other">Tvoja pjesmica, %1$d nota</item>
+    </plurals>
+    <plurals name="flute_piano_line">
+        <item quantity="one">Tvoj klavir, %1$d nota</item>
+        <item quantity="few">Tvoj klavir, %1$d note</item>
+        <item quantity="other">Tvoj klavir, %1$d nota</item>
     </plurals>
     <!-- Accessibility name of one note on the staff: the note (e.g. "C4") and its length in beats -->
     <plurals name="flute_note_beats">
@@ -302,6 +310,8 @@
     <!-- Play of a tune with a piano: each part's picture, a switch that puts it to sleep (spoken only). -->
     <string name="flute_part_flute">Flauta</string>
     <string name="flute_part_piano">Klavir</string>
+    <string name="flute_write_flute">Piši za flautu</string>
+    <string name="flute_write_piano">Piši za klavir</string>
     <!-- Croatian music schools name octaves c1, c2, c3 (jednocrtna, dvocrtna, trocrtna), with
          the one-lined octave starting at middle C -->
     <bool name="note_octaves_helmholtz">true</bool>

@@ -49,4 +49,6 @@ What must not be broken:
   note never pushes a struck one out; a head tied in from a head not drawn is drawn as struck (its sign, lit), since a
   tie from nothing would read as another note. A
   hand silent for a bar has a whole-bar rest, always drawn; a shorter silence of both hands has its rests, written by
-  `rests` on the sixteenths (one rest rule app-wide), each a moment of its hand in rule 1.
+  `rests` on the sixteenths (one rest rule app-wide), each a moment of its hand in rule 1. The piano's writing stage (since
+  stage 2, 2026-12-09) draws the same page with `minApart` 0, on its own spacing, so rule 1 leaves nothing out there; Play
+  keeps `MIN_APART`, the default.

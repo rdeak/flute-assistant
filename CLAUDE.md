@@ -95,7 +95,9 @@ rules moved out of the ViewModels):
   sevenths too, which `domain/notes/ScaleItem` lists beside the keys). Since 2026-12-08 a score can carry a piano part,
   heard in Play only (spec `docs/superpowers/specs/2026-12-08-flute-piano-design.md`): `domain/score/PianoPart` (its own
   time, 48 ticks a quarter), `domain/perform/Performance` (one timetable for both parts) and `domain/engrave/PianoPage`
-  (what its card draws); its sound is `audio/flute/PianoSynth`, in the flute's stream.
+  (what its card draws); its sound is `audio/flute/PianoSynth`, in the flute's stream. Since 2026-12-09 (stage 2) the child
+  writes it with the flute's keys under a 🪈 | 🎹 toggle: `domain/edit/PianoWriter` (beside `ScoreWriter`, which stays the
+  tune's one owner) and the writing stage `ui/flute/PianoWriting`.
 - `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
   a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
   `domain/flute/OpenedFile` and waiting in the `TuneInbox` for the flute's shelf; spec
@@ -136,8 +138,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   main screens; an "advanced mode" is the intended home for those features.
 - Two numbers are meant to be there, keep them: the metronome's tempo figure (also in the flute's
   speed panel) and the time signature's figures on the flute's staff, the one number the user asked
-  for on a main screen (and on the piano's lines under it in Play since 2026-12-08, the same figures: the piano spec,
-  "The stage while 🎹 is chosen"). The notes game's summary and Your turn show no number, and Your turn has no
+  for on a main screen (and on the piano's lines, under it in Play since 2026-12-08 and on its writing stage since
+  2026-12-09, the same figures: the piano spec, "The stage while 🎹 is chosen"). The notes game's summary and Your turn show no number, and Your turn has no
   summary, but for the ended run's one line when a third of its notes were missed, late or early ("🐢 Try a
   slower speed", "➡️ Often late. Try a slower speed", "⬅️ Often early. Wait for the tick"; since 2026-11-27,
   when the beat began to lead Your turn, `ui/flute/CLAUDE.md`; it took the place of the line about speed,
@@ -152,8 +154,9 @@ tab's CLAUDE.md; these rules hold on all of them:
   before proposing a change to it: the day/night switch (`ui/DESIGN.md`), the tuner's picture cards
   (`ui/tuner/CLAUDE.md`), the Fingers tab (`ui/fingers/CLAUDE.md`); on the flute (`ui/flute/CLAUDE.md`) the ⌒ and ♯♭
   keys, choosing a step to change, the octave pills (never hide the octave figure, work the octave out for the child or
-  move the notes over rows), the speed panel's bell (no word, no other setting, no volume) and the count-in's stepping
-  stones (no number, nothing that says "play" before beat one); on the notes tab (`ui/notes/CLAUDE.md`) the grid of games
+  move the notes over rows), the speed panel's bell (no word, no other setting, no volume), the count-in's stepping
+  stones (no number, nothing that says "play" before beat one) and the 🪈 | 🎹 toggle (two pictures, no word; the piano's
+  writing stage under it); on the notes tab (`ui/notes/CLAUDE.md`) the grid of games
   (no pills in a game, no game remembered), Hold (a dropped balloon never pops, loudness is never judged) and the scales
   game (judges only which note: no timing, tick, sound or number; a range is words; no "More" chip, no fifth tile); both
   listen only while their balloon or staff is on screen.

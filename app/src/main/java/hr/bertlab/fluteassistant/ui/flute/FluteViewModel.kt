@@ -18,6 +18,8 @@ import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.edit.PianoWriter
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.Book
@@ -42,6 +44,8 @@ import hr.bertlab.fluteassistant.domain.perform.Playback
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
@@ -115,15 +119,21 @@ import kotlin.time.TimeSource
  * per rest ended (heldMs, length, added, replaced), `flute.rejoin` (midi, none for the rest, gapMs) when a key let go of
  * goes on, `flute.breath` (added: false at the cap or right after a breath; replaced), `flute.select` (index: the step
  * chosen on the staff, none when let go; reason: tap; key or breath, the key that changed it (key with an index: a
- * split hold went on with its step, chosen again); or play, listen, book, speed or leave when that let it go; since
+ * split hold went on with its step, chosen again); or play, listen, book, speed, leave or part when that let it go; since
  * 2026-11-24), `flute.join` (waiting: true when the ⌒ key set a join, false when its
  * second tap cancelled one or there was nothing to join from), `flute.join_cancel` (reason: rest, breath, erase,
- * select, play, listen, book, speed or leave: a waiting join dropped), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its
- * second tap dropped it, since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed or leave: a waiting sign
+ * select, play, listen, book, speed, leave or part: a waiting join dropped), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its
+ * second tap dropped it, since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave or part: a waiting sign
  * dropped), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in, since
  * 2026-11-18), `flute.play` (notes, rests, bpm, time; since 2026-11-28 leadIn: the clicks of its count-in, a stone each,
  * and tick: whether a tick sounds for them; since 2026-12-08 piano: its notes, only when it has any), `flute.play_done`,
  * `flute.nap` (part: flute or piano, asleep: whether its picture was tapped asleep, since 2026-12-08),
+ * `flute.part` (part: flute or piano, when the toggle over the writing staff chose whose notes the keys write, since stage 2
+ * of the piano); with the piano chosen, its own: `flute.piano_note` (midi, heldMs, length, added, replaced) and
+ * `flute.piano_rest` (heldMs, length, added, replaced) per key ended, `flute.piano_rejoin` (midi, gapMs), `flute.piano_select`
+ * (index, none when let go; reason: tap, key, rest, erase, or part, play, listen, book, speed, leave or file when that let it
+ * go), `flute.piano_erase` (left: the piano's steps; selected), `flute.piano_octave` (octave: 2 to 5), `flute.piano_sign`
+ * (waiting) and `flute.piano_sign_cancel` (reason),
  * `flute.stop` (reason: pill, key, erase, leave, speed or book), `flute.erase` (left; selected: the chosen step erased),
  * `flute.speed_open` and `flute.speed_done` (bpm, time), `flute.shelf_open` (book: the open
  * one's index), `flute.book_open` (from, to, notes: the steps in the book opened, bpm and time:
@@ -169,6 +179,9 @@ class FluteViewModel @Inject constructor(
 
     /** Empty in the metronome's beat until the shelf has loaded ([load]). */
     private val writer = ScoreWriter(Score(time = metronome.config.value.timeSignature))
+
+    /** The piano's keys (since stage 2 of the piano): they write the piano of [writer]'s score, the one owner of the tune. */
+    private val piano = PianoWriter(writer)
     private val _state = MutableStateFlow(FluteUiState(score = writer.score, tick = settings.loadListenTick()))
 
     /** False until the shelf has loaded ([load]): until then nothing writes the tune, saves or opens a book. */
@@ -188,6 +201,16 @@ class FluteViewModel @Inject constructor(
     private var listenJob: Job? = null
     /** A tapped note sounding until its length is over ([soundStep]); null when none. */
     private var tapSoundJob: Job? = null
+    /** A tapped piano step's notes sounding until each one's length is over ([soundPianoStep]); null when none. */
+    private var pianoTapJob: Job? = null
+
+    /**
+     * A piano key the finger let go of rings the rejoin window out ([ScoreWriter.HOLD_REJOIN_MS]) before it stops, so a
+     * bounce the touch screen splits a press with goes on sounding, struck once (the review of stage 2); its note, and the
+     * stop that waits. Whatever takes the sound stops it at once ([hushPianoTap], [endHeld]).
+     */
+    private var pianoRinging: Int? = null
+    private var pianoRingJob: Job? = null
 
     /**
      * A "Your turn" on the beat in progress (since 2026-11-27): the [run] (with what it runs under, [BeatRun.setup], and
@@ -358,6 +381,7 @@ class FluteViewModel @Inject constructor(
      */
     fun onKeyPressed(key: Int) {
         if (!loaded) return
+        if (pianoChosen) return pianoPressed(key)
         if (!writer.takes(key, clock.nowMillis())) return // a key the keys do not have is not taken either
         hushTap(silence = false) // the key's own note takes the voice
         stopRunning(reason = "key")
@@ -368,20 +392,23 @@ class FluteViewModel @Inject constructor(
         writer.held?.midi?.let { tonePlayer.noteOn(NoteMath.midiToFrequency(it), TONE_VOLUME) }
     }
 
-    /** The finger lifted off (or slid off) the key [key]; ignored unless that key is the one held. */
+    /** The finger lifted off (or slid off) the key [key]; ignored unless that key is the one held, the flute's or the piano's. */
     fun onKeyReleased(key: Int) {
         if (holdsNote(key)) letGo()
+        if (holdsPianoNote(key)) letGoPiano(ringOn = true)
     }
 
     /** A screen reader activated the key [key]: sound the note it writes for one beat of the writing pace and add it, a quarter note. */
     fun onKeyActivated(key: Int) {
         onKeyPressed(key)
-        if (holdsNote(key)) letGoAfterTap { holdsNote(key) }
+        if (holdsNote(key)) letGoAfterTap({ holdsNote(key) }) { letGo(it) }
+        if (holdsPianoNote(key)) letGoAfterTap({ holdsPianoNote(key) }) { letGoPiano(it) }
     }
 
     /** A finger went down on the rest key: silence a held note and add a rest that grows while the key stays down, or go on with its rest. */
     fun onRestPressed() {
         if (!loaded) return
+        if (pianoChosen) return pianoPressed(key = null)
         hushTap(silence = true)
         stopRunning(reason = "key")
         activationJob?.cancel()
@@ -389,15 +416,17 @@ class FluteViewModel @Inject constructor(
         press(key = null)
     }
 
-    /** The finger lifted off (or slid off) the rest key; ignored unless the rest is the one held. */
+    /** The finger lifted off (or slid off) the rest key; ignored unless the rest is the one held, the flute's or the piano's. */
     fun onRestReleased() {
         if (holdsRest()) letGo()
+        if (holdsPianoRest()) letGoPiano()
     }
 
     /** A screen reader activated the rest key: a rest of one beat of the writing pace, a quarter rest. */
     fun onRestActivated() {
         onRestPressed()
-        letGoAfterTap(::holdsRest)
+        if (holdsRest()) letGoAfterTap(::holdsRest) { letGo(it) }
+        if (holdsPianoRest()) letGoAfterTap(::holdsPianoRest) { letGoPiano(it) }
     }
 
     /**
@@ -406,7 +435,7 @@ class FluteViewModel @Inject constructor(
      * rest key: the breath may take its place.
      */
     fun onBreath() {
-        if (!loaded) return
+        if (!loaded || pianoChosen) return // the piano has no breath
         hushTap(silence = true)
         stopRunning(reason = "key")
         endHeld()
@@ -513,7 +542,7 @@ class FluteViewModel @Inject constructor(
 
     /** The piano's files are read ahead while a tune with a piano is on the stage of the shown tab. */
     private fun preparePiano() {
-        if (shown && _state.value.hasPiano) tonePlayer.preparePiano()
+        if (shown && (_state.value.hasPiano || _state.value.writing == Part.PIANO)) tonePlayer.preparePiano()
     }
 
     /**
@@ -851,11 +880,16 @@ class FluteViewModel @Inject constructor(
     /**
      * Drops the step chosen on the staff, or else the last step of the tune; ignored while a key is held or the tune is
      * empty. Stops playback and listening first, and silences a tapped note: one taken out of the tune must not sound on.
+     * [part] is the part the sponge's hold began under (since stage 2 of the piano): a repeat of a hold begun before the
+     * toggle changed the part erases nothing, as its tick can come in the frame before the key is drawn anew; null (a call
+     * that is no hold's) erases in the chosen part.
      */
-    fun eraseLast() {
+    fun eraseLast(part: Part? = null) {
         if (!loaded) return
+        if (part != null && part != _state.value.writing) return
         hushTap(silence = true)
         stopRunning(reason = "erase")
+        if (pianoChosen) return erasePiano()
         val erase = writer.erase()
         if (erase.dropped.any) { // a waiting join or sign went first, and nothing was erased
             written()
@@ -866,6 +900,31 @@ class FluteViewModel @Inject constructor(
         written()
         save()
         logger.d(LogTags.FLUTE, "flute.erase", "left" to writer.tune.size, "selected" to erase.selected)
+    }
+
+    /**
+     * The sponge with 🎹 chosen: a waiting sign goes first, else the chosen step is made silent, or the piano's last step
+     * goes (`flute.piano_erase`). Nothing while a key is held or with nothing in the piano.
+     */
+    private fun erasePiano() {
+        val erase = piano.erase()
+        if (erase.dropped.any) { // a waiting sign went first, and nothing was erased
+            written()
+            logger.d(LogTags.FLUTE, "flute.piano_sign_cancel", "reason" to "erase")
+            return
+        }
+        if (!erase.erased) {
+            // A chosen silence: nothing to erase, and the choice goes, as after an erase; nothing stored.
+            if (erase.selected) {
+                written()
+                logPianoSelect(index = null, reason = "erase")
+            }
+            return
+        }
+        written()
+        save()
+        logger.d(LogTags.FLUTE, "flute.piano_erase", "left" to piano.part.steps.size, "selected" to erase.selected)
+        if (erase.selected) logPianoSelect(index = null, reason = "erase")
     }
 
     /**
@@ -1022,14 +1081,59 @@ class FluteViewModel @Inject constructor(
             // The hold that changed the chosen step goes on with it chosen again; the release before logged it let go.
             if (writer.held?.replaces == true) logger.d(LogTags.FLUTE, "flute.select", "index" to writer.selected, "reason" to "key")
         }
+        growJob = growing(press.elapsedMs, writer::grow)
+    }
+
+    /**
+     * The piano's letter key [key] (null: the rest key) went down, with 🎹 chosen (since stage 2 of the piano): the piano's
+     * writer adds its note or silence at the end, changes the chosen step or goes on with the key let go of, as the flute's
+     * keys do, and it grows while the key stays down. Its note sounds on the piano; a press over a held key lets that key go
+     * in the same moment. A change is saved; a hold that only goes on is not.
+     */
+    private fun pianoPressed(key: Int?) {
+        if (key != null && !piano.takes(key, clock.nowMillis())) return
+        val ringing = takeRinging() // before the hush, which would stop it: a bounce goes on with it
+        hushTap(silence = true)
+        stopRunning(reason = "key")
+        activationJob?.cancel()
+        val before = piano.held?.midi
+        val press = piano.press(key, clock.nowMillis())
+        if (press == null) {
+            ringing?.let { tonePlayer.play(listOf(PlayAsk.PianoOff(it)), TONE_VOLUME) }
+            return
+        }
+        val held = piano.held
+        val goesOn = ringing != null && press.rejoinGapMs != null && held?.midi == ringing
+        val asks = if (goesOn) {
+            emptyList()
+        } else {
+            listOfNotNull(ringing?.let(PlayAsk::PianoOff), before?.let(PlayAsk::PianoOff), held?.midi?.let(PlayAsk::PianoOn))
+        }
+        if (asks.isNotEmpty()) tonePlayer.play(asks, TONE_VOLUME)
+        growJob?.cancel()
+        written()
+        press.ended?.let(::logPianoEnded)
+        if (press.rejoinGapMs == null) {
+            save()
+            // The rest key on the chosen step made it silent at once and let it go.
+            if (held != null && held.isRest && held.replaces) logPianoSelect(index = null, reason = "rest")
+        } else {
+            logger.d(LogTags.FLUTE, "flute.piano_rejoin", "midi" to held?.midi, "gapMs" to press.rejoinGapMs)
+            if (held?.replaces == true && piano.selected != null) logPianoSelect(piano.selected, reason = "key")
+        }
+        growJob = growing(press.elapsedMs, piano::grow)
+    }
+
+    /** The held key's step grows at each of [HoldLength.growAtMs] at the writing pace, from [elapsedMs] held already, through [grow]. */
+    private fun growing(elapsedMs: Long, grow: (HoldLength) -> Unit): Job {
         val pulse = ScoreWriter.WRITING_PULSE
-        growJob = viewModelScope.launch {
-            var waited = press.elapsedMs
+        return viewModelScope.launch {
+            var waited = elapsedMs
             for (at in HoldLength.growAtMs(pulse)) {
                 if (at <= waited) continue
                 delay(at - waited)
                 waited = at
-                writer.grow(HoldLength.of(at, pulse))
+                grow(HoldLength.of(at, pulse))
                 written()
             }
         }
@@ -1041,8 +1145,11 @@ class FluteViewModel @Inject constructor(
      */
     private fun endHeld() {
         activationJob?.cancel()
+        stopRinging()
         letGo()
+        letGoPiano()
         writer.forget()
+        piano.forget()
     }
 
     /**
@@ -1055,11 +1162,28 @@ class FluteViewModel @Inject constructor(
         ended(if (heldMs == null) writer.release(now) else writer.release(now, heldMs))
     }
 
-    /** A screen reader's tap: the key just pressed is let go after one beat of the writing pace, if it is [stillHeld] then. */
-    private fun letGoAfterTap(stillHeld: () -> Boolean) {
+    /**
+     * The piano's held key is let go (since stage 2 of the piano): its note stops sounding, after the rejoin window when the
+     * finger let go of it ([ringOn], [pianoRinging]), and its step takes the length [heldMs] makes, by default the time since
+     * its press. Nothing held: nothing happens.
+     */
+    private fun letGoPiano(heldMs: Long? = null, ringOn: Boolean = false) {
+        val midi = piano.held?.midi
+        val now = clock.nowMillis()
+        val ended = (if (heldMs == null) piano.release(now) else piano.release(now, heldMs)) ?: return
+        if (midi != null && ringOn) ringOut(midi) else if (midi != null) tonePlayer.play(listOf(PlayAsk.PianoOff(midi)), TONE_VOLUME)
+        growJob?.cancel()
+        growJob = null
+        written()
+        save()
+        logPianoEnded(ended)
+    }
+
+    /** A screen reader's tap: the key just pressed is let go after one beat of the writing pace through [letGo], if it is [stillHeld] then. */
+    private fun letGoAfterTap(stillHeld: () -> Boolean, letGo: (Long) -> Unit) {
         activationJob = viewModelScope.launch {
             delay(ScoreWriter.TAP_MS)
-            if (stillHeld()) letGo(heldMs = ScoreWriter.TAP_MS)
+            if (stillHeld()) letGo(ScoreWriter.TAP_MS)
         }
     }
 
@@ -1090,12 +1214,32 @@ class FluteViewModel @Inject constructor(
         if (ended.replaced && writer.selected == null) logger.d(LogTags.FLUTE, "flute.select", "index" to null, "reason" to "key")
     }
 
+    private fun logPianoEnded(ended: ScoreWriter.Ended) {
+        if (ended.midi != null) {
+            logger.d(
+                LogTags.FLUTE, "flute.piano_note",
+                "midi" to ended.midi, "heldMs" to ended.heldMs, "length" to ended.length, "added" to ended.added, "replaced" to ended.replaced,
+            )
+            // The letter that changed the chosen step let the choice go; the rest key let it go as it went down.
+            if (ended.replaced && piano.selected == null) logPianoSelect(index = null, reason = "key")
+        } else {
+            logger.d(
+                LogTags.FLUTE, "flute.piano_rest",
+                "heldMs" to ended.heldMs, "length" to ended.length, "added" to ended.added, "replaced" to ended.replaced,
+            )
+        }
+    }
+
+    private fun logPianoSelect(index: Int?, reason: String) = logger.d(LogTags.FLUTE, "flute.piano_select", "index" to index, "reason" to reason)
+
     /** Shows what the writer holds: the tune, the key under a finger, whether a join or a sign waits, the octave and the chosen step. */
     private fun written() {
         _state.update {
             it.copy(
-                score = writer.score, held = writer.held, joinWaiting = writer.joinWaiting, signWaiting = writer.signWaiting,
+                score = writer.score, held = writer.held, joinWaiting = writer.joinWaiting,
+                signWaiting = if (it.writing == Part.PIANO) piano.signWaiting else writer.signWaiting,
                 octave = writer.octave, selected = writer.selected,
+                pianoOctave = piano.octave, pianoHeld = piano.held, pianoSelected = piano.selected,
             )
         }
     }
@@ -1105,7 +1249,7 @@ class FluteViewModel @Inject constructor(
      * was the chosen one ([ScoreWriter.select]). Nothing while the tune runs, whose staff takes no tap.
      */
     fun onStepTapped(index: Int) {
-        if (!loaded) return
+        if (!loaded || pianoChosen) return // with 🎹 chosen the flute's names are not tapped
         if (_state.value.isRunning) return
         soundStep(index)
         val before = writer.selected
@@ -1124,7 +1268,7 @@ class FluteViewModel @Inject constructor(
      * anything: the next note is written at the end ([ScoreWriter.canJoin]).
      */
     fun onJoin() {
-        if (!loaded) return
+        if (!loaded || pianoChosen) return // a slur would change nothing a piano plays
         stopRunning(reason = "key")
         val waiting = writer.join()
         written()
@@ -1138,6 +1282,12 @@ class FluteViewModel @Inject constructor(
     fun onSign() {
         if (!loaded) return
         stopRunning(reason = "key")
+        if (pianoChosen) {
+            val waiting = piano.sign()
+            written()
+            logger.d(LogTags.FLUTE, "flute.piano_sign", "waiting" to waiting)
+            return
+        }
         val waiting = writer.sign()
         written()
         logger.d(LogTags.FLUTE, "flute.sign", "waiting" to waiting)
@@ -1149,6 +1299,14 @@ class FluteViewModel @Inject constructor(
      * whose note goes on under its finger, and drops no waiting join or sign.
      */
     fun onOctave(octave: Int) {
+        if (pianoChosen) {
+            // The piano's own octaves, 2 to 5, kept apart from the flute's (since stage 2 of the piano).
+            if (!piano.chooseOctave(octave)) return
+            stopRunning(reason = "key")
+            written()
+            logger.d(LogTags.FLUTE, "flute.piano_octave", "octave" to octave)
+            return
+        }
         if (!writer.chooseOctave(octave)) return
         stopRunning(reason = "key")
         written()
@@ -1160,6 +1318,15 @@ class FluteViewModel @Inject constructor(
 
     /** Whether the note key [key] is the one held now. */
     private fun holdsNote(key: Int): Boolean = writer.held?.let { it.midi != null && it.key == key } == true
+
+    /** Whether the piano's rest key is the one held now. */
+    private fun holdsPianoRest(): Boolean = piano.held?.isRest == true
+
+    /** Whether the piano's letter key [key] is the one held now. */
+    private fun holdsPianoNote(key: Int): Boolean = piano.held?.let { it.midi != null && it.key == key } == true
+
+    /** Whether the keys write the piano (🎹 chosen on the toggle). */
+    private val pianoChosen: Boolean get() = _state.value.writing == Part.PIANO
 
     /** Ends a playback or a listening in progress, whichever is on, saying what ended it. */
     private fun stopRunning(reason: String) {
@@ -1186,11 +1353,71 @@ class FluteViewModel @Inject constructor(
      */
     fun onStageTapped() {
         if (_state.value.isRunning) return
+        if (pianoChosen) {
+            if (!piano.unselect()) return
+            written()
+            logPianoSelect(index = null, reason = "tap")
+            return
+        }
         val joinWaited = writer.joinWaiting
         if (!writer.unselect()) return
         written()
         logger.d(LogTags.FLUTE, "flute.select", "index" to null, "reason" to "tap")
         if (joinWaited && !writer.joinWaiting) logDropped(ScoreWriter.Dropped(join = true), reason = "select")
+    }
+
+    /**
+     * A picture of the 🪈 | 🎹 toggle over the writing staff (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`,
+     * "Writing it (stage 2)"): the keys write [part] from now on. The chosen one again does nothing. Another ends a held key
+     * with the length it made, silences a tapped note, lets a chosen step go and drops a waiting ♯♭ or ⌒ (reason `part`);
+     * choosing the piano reads its sound's files. Nothing while the tune runs, which shows no toggle.
+     */
+    fun onPart(part: Part) {
+        if (!loaded || _state.value.isRunning || _state.value.writing == part) return
+        hushTap(silence = true)
+        endHeld()
+        dropWaiting(reason = "part")
+        _state.update { it.copy(writing = part) }
+        written() // the sign the keys show is the chosen part's
+        preparePiano()
+        logger.d(LogTags.FLUTE, "flute.part", "part" to part.name.lowercase())
+    }
+
+    /**
+     * A tap on the step at [index] of the piano's part, with 🎹 chosen (since stage 2 of the piano): it sounds, a chord
+     * whole, and is chosen for the keys to change, or let go when it was the chosen one ([PianoWriter.select]). Nothing
+     * while the tune runs, or with the flute chosen.
+     */
+    fun onPianoStepTapped(index: Int) {
+        if (!loaded || !pianoChosen || _state.value.isRunning) return
+        soundPianoStep(index)
+        val before = piano.selected
+        val selected = piano.select(index)
+        if (selected == before) return // a tap while a key is held, or off the part
+        written()
+        logPianoSelect(selected, reason = "tap")
+    }
+
+    /**
+     * A tapped piano step sounds: each of its notes for its own length at the knob's speed, as Play times them
+     * ([Performance]); a silence is silence. Nothing while a key is held, which keeps the sound.
+     */
+    private fun soundPianoStep(index: Int) {
+        if (piano.held != null) return
+        hushTap(silence = true)
+        val step = piano.part.steps.getOrNull(index) ?: return
+        if (step.notes.isEmpty()) return
+        val alone = PianoPart.of(step.notes.map { it.copy(start = PianoTime.ZERO) })
+        val moments = Performance.of(emptyList(), alone, pulse(), Duration.ZERO).moments
+        // Undispatched: the chord sounds before the tap returns.
+        pianoTapJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            var at = 0L
+            for (moment in moments) {
+                if (moment.atMs > at) delay(moment.atMs - at)
+                at = moment.atMs
+                tonePlayer.play(moment.asks, TONE_VOLUME)
+            }
+        }
     }
 
     /**
@@ -1221,6 +1448,7 @@ class FluteViewModel @Inject constructor(
      * voice besides ([startListening]).
      */
     private fun hushTap(silence: Boolean) {
+        hushPianoTap()
         val job = tapSoundJob ?: return
         tapSoundJob = null
         if (!job.isActive) return
@@ -1228,13 +1456,54 @@ class FluteViewModel @Inject constructor(
         if (silence) tonePlayer.noteOff()
     }
 
-    /** Drops a waiting join and a waiting sign, and lets a chosen step go, shown and logged with what dropped them. */
+    /** [midi], the piano key let go of, stops after the rejoin window, unless a press goes on with it first ([takeRinging]). */
+    private fun ringOut(midi: Int) {
+        stopRinging()
+        pianoRinging = midi
+        pianoRingJob = viewModelScope.launch {
+            delay(ScoreWriter.HOLD_REJOIN_MS)
+            pianoRinging = null
+            pianoRingJob = null
+            tonePlayer.play(listOf(PlayAsk.PianoOff(midi)), TONE_VOLUME)
+        }
+    }
+
+    /** The key ringing out, its stop no longer waiting: the press that takes it stops it or goes on with it. */
+    private fun takeRinging(): Int? {
+        pianoRingJob?.cancel()
+        pianoRingJob = null
+        return pianoRinging.also { pianoRinging = null }
+    }
+
+    /** The key ringing out stops now. */
+    private fun stopRinging() {
+        takeRinging()?.let { tonePlayer.play(listOf(PlayAsk.PianoOff(it)), TONE_VOLUME) }
+    }
+
+    /** A tapped piano step's notes are let go at once, every piano key with them: whatever takes the sound comes first. */
+    private fun hushPianoTap() {
+        stopRinging()
+        val job = pianoTapJob ?: return
+        pianoTapJob = null
+        if (!job.isActive) return
+        job.cancel()
+        tonePlayer.pianoOff()
+    }
+
+    /**
+     * Drops a waiting join and a waiting sign, and lets a chosen step go, the flute's and the piano's, shown and logged
+     * with what dropped them.
+     */
     private fun dropWaiting(reason: String) {
         val dropped = writer.dropWaiting()
         val unselected = writer.unselect()
-        if (dropped.any || unselected) written()
+        val pianoDropped = piano.dropWaiting()
+        val pianoUnselected = piano.unselect()
+        if (dropped.any || unselected || pianoDropped.any || pianoUnselected) written()
         logDropped(dropped, reason)
         if (unselected) logger.d(LogTags.FLUTE, "flute.select", "index" to null, "reason" to reason)
+        if (pianoDropped.sign) logger.d(LogTags.FLUTE, "flute.piano_sign_cancel", "reason" to reason)
+        if (pianoUnselected) logPianoSelect(index = null, reason = reason)
     }
 
     /**
@@ -1276,6 +1545,8 @@ class FluteViewModel @Inject constructor(
 
     override fun onCleared() {
         tapSoundJob?.cancel()
+        pianoTapJob?.cancel()
+        pianoRingJob?.cancel()
         playbackJob?.cancel()
         activationJob?.cancel()
         growJob?.cancel()

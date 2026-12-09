@@ -41,6 +41,7 @@ import hr.bertlab.fluteassistant.domain.engrave.PianoRest
 import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.score.PianoNote
@@ -116,8 +117,6 @@ internal fun PianoCard(state: FluteUiState, scale: Float, listState: LazyListSta
                 picture = R.drawable.ic_part_piano,
                 name = stringResource(R.string.flute_part_piano),
                 awake = !state.pianoAsleep,
-                sounds = state.pianoSounds,
-                pulse = state.beatPulse,
                 onClick = onNap,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -142,33 +141,16 @@ internal fun PianoCard(state: FluteUiState, scale: Float, listState: LazyListSta
 internal fun PianoStaff(score: Score, lit: PianoStep?, awake: Boolean, scale: Float, listState: LazyListState, modifier: Modifier = Modifier) {
     val colors = FluteTheme.colors
     val paint = rememberMusicPaint()
-    val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val marks = remember(score) { StaffLine.of(score).marks }
     val starts = remember(marks, scale, density.density) { StaffGeometry.itemStarts(marks, scale, density.density) }
     val times = remember(score, starts) { PianoGeometry.RowTimes(score.line.items, marks, starts) }
-    val page = remember(score, times, scale) { PianoPage.of(score) { times.x(it) * scale } }
+    val page = remember(score, times, scale) { PianoPage.of(score, { times.x(it) * scale }) }
     val lines = remember(page) { PianoGeometry.fit(page) }
-    // Each chord as drawn, worked out once a page and not each frame (the final review of 2026-12-09).
-    val shapes = remember(page) { page.chords.map(::ChordShape) }
-    // Along the row, in dp at rest: each chord's place (in the chords' order, so never falling), each rest's, and each
-    // of the flute's bar lines.
-    val chordsX = remember(page, times) { FloatArray(page.chords.size) { times.x(page.chords[it].start) } }
-    val restsX = remember(page, times, score) { FloatArray(page.rests.size) { restX(page.rests[it], score, times) } }
-    // The rests by their place (a whole bar's stands in its bar's middle, after the other hand's shorter ones there).
-    val restsByX = remember(restsX) { restsX.indices.sortedBy { restsX[it] }.toIntArray() }
-    val restsSortedX = remember(restsByX) { FloatArray(restsByX.size) { restsX[restsByX[it]] } }
-    val tiesFrom = remember(page) { tiesFrom(page.chords) }
-    // How far the longest tie reaches back, in dp at rest: a chord this far past the view may have its arc in it.
-    val tieReach = remember(tiesFrom, chordsX) {
-        tiesFrom.withIndex().maxOfOrNull { (i, ties) -> ties.values.maxOfOrNull { chordsX[i] - chordsX[it] } ?: 0f } ?: 0f
-    }
-    val bars = remember(marks, starts) { barLinesOf(marks, starts) }
-    val figures = remember(measurer, score.time, lines.gap, density) {
-        val size = with(density) { (StaffGeometry.SIGNATURE_SIZE / StaffGeometry.LINE_GAP * lines.gap).dp.toPx().toSp() }
-        val style = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = size)
-        measurer.measure(score.time.beatsPerBar.toString(), style) to measurer.measure(score.time.noteValue.toString(), style)
-    }
+    // Each chord and rest as drawn, worked out once a page and not each frame (the final review of 2026-12-09), along the
+    // row in dp at rest, with the flute's bar lines.
+    val drawing = remember(page, times, score, marks, starts) { PianoDrawing(page, score, times::x, barLinesOf(marks, starts)) }
+    val figures = rememberPianoFigures(score.time, lines.gap)
     val ink = colors.text
     Canvas(
         modifier
@@ -178,66 +160,138 @@ internal fun PianoStaff(score: Score, lit: PianoStep?, awake: Boolean, scale: Fl
         val g = lines.gap.dp.toPx()
         val upper = lines.upper.dp.toPx()
         val lower = lines.lower.dp.toPx()
-        fun topOf(hand: Hand) = if (hand == Hand.UPPER) upper else lower
-        for (top in listOf(upper, lower)) {
-            for (line in 0..4) drawLine(ink, Offset(0f, top + line * g), Offset(size.width, top + line * g), LINE_WIDTH.dp.toPx())
-        }
-        drawLine(ink, Offset(0f, upper), Offset(0f, lower + 4 * g), SYSTEM_WIDTH.dp.toPx())
-        val em = 4 * g
-        drawMusicSymbol(paint, MusicSymbols.G_CLEF, 2.dp.toPx(), upper + 3 * g, em * CLEF_SHARE, ink)
-        drawMusicSymbol(paint, MusicSymbols.F_CLEF, 3.dp.toPx(), lower + g, em * CLEF_SHARE, ink)
-        val figureX = (StaffGeometry.signatureX(score.key) * scale).dp.toPx()
-        val drop = 0.35f * (StaffGeometry.SIGNATURE_SIZE / StaffGeometry.LINE_GAP) * g
-        for (top in listOf(upper, lower)) {
-            drawCentred(figures.first, figureX, top + g + drop, ink)
-            drawCentred(figures.second, figureX, top + 3 * g + drop, ink)
-        }
+        drawPianoLines(paint, upper, lower, g, figures, (StaffGeometry.signatureX(score.key) * scale).dp.toPx(), ink)
         val clip = (StaffGeometry.notesClip(score.key) * scale).dp.toPx()
         // The row's place: where its x = 0 stands now, and a dp at rest in px.
         val zero = rowPx(listState, starts, 0f, scale) ?: return@Canvas
-        val perDp = (scale).dp.toPx()
-        fun px(x: Float) = clip + zero + x * perDp
-        // What may be in view, in dp at rest, a dp wider each way than the checks below, which decide as before: only
-        // what stands there is looked at, found by a binary search, not every chord and rest of the tune each frame.
-        val viewFrom = (-3 * g - clip - zero) / perDp - 1f
-        val viewTo = (size.width + 3 * g - clip - zero) / perDp + 1f
-        clipRect(left = clip) {
-            for (x in bars) drawLine(ink, Offset(px(x), upper), Offset(px(x), lower + 4 * g), BAR_WIDTH.dp.toPx())
-            // The rests near the view, in the page's order (as drawn before), for one to overlap another as it did.
-            val nearRests = (restsSortedX.firstAbove(viewFrom, strictly = false) until restsSortedX.firstAbove(viewTo, strictly = true))
-                .map { restsByX[it] }.sorted()
-            for (i in nearRests) {
-                val rest = page.rests[i]
-                val x = px(restsX[i])
-                if (x > -3 * g && x < size.width + 3 * g) drawRest(paint, rest, x, topOf(rest.hand), g, ink)
+        drawPianoNotes(paint, drawing, upper, lower, g, clip, zero, (scale).dp.toPx(), lit, colors.litNote, ink)
+    }
+}
+
+/** The time's two figures for the piano's lines [gap] apart: the flute's figures' share of its own gap. */
+@Composable
+internal fun rememberPianoFigures(time: TimeSignature, gap: Float): Pair<TextLayoutResult, TextLayoutResult> {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(measurer, time, gap, density) {
+        val size = with(density) { (StaffGeometry.SIGNATURE_SIZE / StaffGeometry.LINE_GAP * gap).dp.toPx().toSp() }
+        val style = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = size)
+        measurer.measure(time.beatsPerBar.toString(), style) to measurer.measure(time.noteValue.toString(), style)
+    }
+}
+
+/**
+ * What drawing [page] needs that stays the same frame to frame, along the row in dp at rest ([xOf]): each chord's shape and
+ * place (in the chords' order, so never falling), each rest's, the rests by their place (a whole bar's stands in its bar's
+ * middle, after the other hand's shorter ones there), each tie's first head, how far the longest tie reaches back (a chord
+ * this far past the view may have its arc in it), and the [bars]' lines. Play's card and the piano's writing stage share it.
+ */
+internal class PianoDrawing(val page: PianoPage, score: Score, xOf: (PianoTime) -> Float, val bars: List<Float>) {
+    val shapes = page.chords.map(::ChordShape)
+    val chordsX = FloatArray(page.chords.size) { xOf(page.chords[it].start) }
+    val restsX = FloatArray(page.rests.size) { restX(page.rests[it], score, xOf) }
+    val restsByX = restsX.indices.sortedBy { restsX[it] }.toIntArray()
+    val restsSortedX = FloatArray(restsByX.size) { restsX[restsByX[it]] }
+
+    /** The bar lines' places, sorted, to draw only those near the view. */
+    val barsSortedX: FloatArray = bars.sorted().toFloatArray()
+    val tiesFrom = tiesFrom(page.chords)
+    val tieReach = tiesFrom.withIndex().maxOfOrNull { (i, ties) -> ties.values.maxOfOrNull { chordsX[i] - chordsX[it] } ?: 0f } ?: 0f
+}
+
+/**
+ * The grand staff's fixed part, [g] apart with the staves' top lines at [upper] and [lower]: the ten lines across, the line
+ * joining them, the two clefs and the time's [figures] at [figureX]. No key signature: a black note carries its own sign.
+ */
+internal fun DrawScope.drawPianoLines(
+    paint: Paint,
+    upper: Float,
+    lower: Float,
+    g: Float,
+    figures: Pair<TextLayoutResult, TextLayoutResult>,
+    figureX: Float,
+    ink: Color,
+) {
+    for (top in listOf(upper, lower)) {
+        for (line in 0..4) drawLine(ink, Offset(0f, top + line * g), Offset(size.width, top + line * g), LINE_WIDTH.dp.toPx())
+    }
+    drawLine(ink, Offset(0f, upper), Offset(0f, lower + 4 * g), SYSTEM_WIDTH.dp.toPx())
+    val em = 4 * g
+    drawMusicSymbol(paint, MusicSymbols.G_CLEF, 2.dp.toPx(), upper + 3 * g, em * CLEF_SHARE, ink)
+    drawMusicSymbol(paint, MusicSymbols.F_CLEF, 3.dp.toPx(), lower + g, em * CLEF_SHARE, ink)
+    val drop = 0.35f * (StaffGeometry.SIGNATURE_SIZE / StaffGeometry.LINE_GAP) * g
+    for (top in listOf(upper, lower)) {
+        drawCentred(figures.first, figureX, top + g + drop, ink)
+        drawCentred(figures.second, figureX, top + 3 * g + drop, ink)
+    }
+}
+
+/**
+ * [drawing]'s bar lines, rests, chords and ties right of [clip], the row's x = 0 at [zero] px and a dp at rest [perDp] px: only
+ * what may be in view, found by a binary search, not every chord and rest of the tune each frame. The [lit] step's heads in
+ * their letters' colours ([litColors]) with a thin yellow ring.
+ */
+internal fun DrawScope.drawPianoNotes(
+    paint: Paint,
+    drawing: PianoDrawing,
+    upper: Float,
+    lower: Float,
+    g: Float,
+    clip: Float,
+    zero: Float,
+    perDp: Float,
+    lit: PianoStep?,
+    litColors: List<Color>,
+    ink: Color,
+) {
+    val page = drawing.page
+    fun topOf(hand: Hand) = if (hand == Hand.UPPER) upper else lower
+    fun px(x: Float) = clip + zero + x * perDp
+    // What may be in view, in dp at rest, a dp wider each way than the checks below, which decide as before.
+    val viewFrom = (-3 * g - clip - zero) / perDp - 1f
+    val viewTo = (size.width + 3 * g - clip - zero) / perDp + 1f
+    clipRect(left = clip) {
+        // The bar lines near the view (a long file's hundreds are not drawn off it).
+        val barsX = drawing.barsSortedX
+        for (b in barsX.firstAbove(viewFrom, strictly = false) until barsX.firstAbove(viewTo, strictly = true)) {
+            val x = barsX[b]
+            drawLine(ink, Offset(px(x), upper), Offset(px(x), lower + 4 * g), BAR_WIDTH.dp.toPx())
+        }
+        // The rests near the view, in the page's order (as drawn before), for one to overlap another as it did.
+        val nearRests = (drawing.restsSortedX.firstAbove(viewFrom, strictly = false) until drawing.restsSortedX.firstAbove(viewTo, strictly = true))
+            .map { drawing.restsByX[it] }.sorted()
+        for (i in nearRests) {
+            val rest = page.rests[i]
+            val x = px(drawing.restsX[i])
+            if (x > -3 * g && x < size.width + 3 * g) drawRest(paint, rest, x, topOf(rest.hand), g, ink)
+        }
+        val chordsX = drawing.chordsX
+        for (i in chordsX.firstAbove(viewFrom, strictly = false) until chordsX.firstAbove(viewTo + drawing.tieReach, strictly = true)) {
+            val chord = page.chords[i]
+            val x = px(chordsX[i])
+            if (x < clip - 3 * g) continue
+            val top = topOf(chord.hand)
+            if (x <= size.width + 3 * g) {
+                val sounding = lit != null && chord.start == lit.start
+                drawChord(paint, drawing.shapes[i], x, top, g, ink, if (sounding) litColors else null)
             }
-            for (i in chordsX.firstAbove(viewFrom, strictly = false) until chordsX.firstAbove(viewTo + tieReach, strictly = true)) {
-                val chord = page.chords[i]
-                val x = px(chordsX[i])
-                if (x < clip - 3 * g) continue
-                val top = topOf(chord.hand)
-                if (x <= size.width + 3 * g) {
-                    val sounding = lit != null && chord.start == lit.start
-                    drawChord(paint, shapes[i], x, top, g, ink, if (sounding) colors.litNote else null)
-                }
-                // A tie shows from its first head: a note held from a wide bar's start has its arc before its next head
-                // comes into view (the final review of 2026-12-09).
-                for ((key, from) in tiesFrom[i]) {
-                    val fromX = px(chordsX[from])
-                    if (fromX <= size.width + 3 * g) drawTie(shapes[i], key, fromX, x, top, g, ink)
-                }
+            // A tie shows from its first head: a note held from a wide bar's start has its arc before its next head
+            // comes into view (the final review of 2026-12-09).
+            for ((key, from) in drawing.tiesFrom[i]) {
+                val fromX = px(chordsX[from])
+                if (fromX <= size.width + 3 * g) drawTie(drawing.shapes[i], key, fromX, x, top, g, ink)
             }
         }
     }
 }
 
-/** Where [rest] stands along the row: under its moment, or, for a whole bar's, in the middle of its bar. */
-private fun restX(rest: PianoRest, score: Score, times: PianoGeometry.RowTimes): Float {
-    if (!rest.wholeBar) return times.x(rest.at)
+/** Where [rest] stands along the row ([xOf]): under its moment, or, for a whole bar's, in the middle of its bar. */
+private fun restX(rest: PianoRest, score: Score, xOf: (PianoTime) -> Float): Float {
+    if (!rest.wholeBar) return xOf(rest.at)
     val bar = PianoTime.of(score.time.bar).ticks
     val first = rest.at == PianoTime.ZERO && score.pickup > Duration.ZERO
     val end = PianoTime(rest.at.ticks + if (first) PianoTime.of(score.pickup).ticks else bar)
-    return (times.x(rest.at) + times.x(minOf(end, score.piano.end))) / 2
+    return (xOf(rest.at) + xOf(minOf(end, score.piano.end))) / 2
 }
 
 /**
@@ -320,7 +374,7 @@ private fun FloatArray.firstAbove(value: Float, strictly: Boolean): Int {
  * on its right, -1 on its left with the stem down, else 0), each head's symbol, and which heads are struck now (a head
  * tied in from the bar before is not: never lit, and its sign is not written again).
  */
-private class ChordShape(chord: PianoChord) {
+internal class ChordShape(chord: PianoChord) {
     val notes = chord.notes.sortedBy { PianoGeometry.place(it) }
     val places = IntArray(notes.size) { PianoGeometry.place(notes[it]) }
     val down = PianoGeometry.stemDown(chord)

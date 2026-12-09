@@ -272,6 +272,8 @@ internal data class StaffInk(
  * [leadIn] (since 2026-11-28): the stones of the lead-in a run and Play count in over, a beat's room each before the
  * tune's first mark, which the [animal] steps over through the count-in while the staff keeps the stone before it at
  * its left (the running staff's one rule, [StaffGeometry.runKept]); none while the child writes.
+ * [writing] (since stage 2 of the piano): the child writes, and a staff drawn smaller keeps its row clear of the book
+ * ([StaffGeometry.writingClip]).
  */
 @Composable
 fun TuneStaff(
@@ -290,6 +292,7 @@ fun TuneStaff(
     selectedIndex: Int? = null,
     onStepTap: ((Int) -> Unit)? = null,
     leadIn: Int = 0,
+    writing: Boolean = false,
 ) {
     val colors = FluteTheme.colors
     // Remembered: a Paint is not a stable type, so the steps skip only while they are handed this same ink (the final
@@ -327,7 +330,7 @@ fun TuneStaff(
                 TuneMarks(
                     score = score, litIndex = litIndex, heldIndex = heldIndex, marks = marks, heardInstead = heardInstead, animal = animal,
                     listening = listening, ink = ink, measurer = measurer, listState = listState, joinWaiting = joinWaiting,
-                    selectedIndex = selectedIndex, onStepTap = onStepTap, leadIn = leadIn,
+                    selectedIndex = selectedIndex, onStepTap = onStepTap, leadIn = leadIn, writing = writing,
                 )
             }
         }
@@ -470,6 +473,7 @@ private fun TuneMarks(
     selectedIndex: Int?,
     onStepTap: ((Int) -> Unit)?,
     leadIn: Int,
+    writing: Boolean,
 ) {
     val s = LocalStaffScale.current
     val tune = score.line.items
@@ -554,7 +558,7 @@ private fun TuneMarks(
     // The row starts a little before the first step, so a ring round it is never cut off; after the key signature's room.
     Box(
         Modifier
-            .padding(start = (StaffGeometry.notesClip(score.key) * s).dp)
+            .padding(start = (if (writing) StaffGeometry.writingClip(score.key, s) else StaffGeometry.notesClip(score.key) * s).dp)
             .fillMaxSize()
             .onSizeChanged { rowWidth = with(density) { it.width.toDp().value } },
     ) {
@@ -816,7 +820,7 @@ private fun WalkingAnimal(animal: StaffAnimal, place: () -> Float, starts: List<
  * with its whole length, since 2026-11-25).
  */
 @Composable
-private fun lengthWords(name: String, length: Duration): String {
+internal fun lengthWords(name: String, length: Duration): String {
     val beats = length / Duration.QUARTER
     return when (length % Duration.QUARTER) {
         Duration.ZERO -> pluralStringResource(R.plurals.flute_note_beats, beats, name, beats)

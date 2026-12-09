@@ -312,14 +312,23 @@ class FluteSidewaysTest {
         assertNear("the bottom", listen.bottom, stop.bottom)
     }
 
-    /** A tune up to c⁴ (2026-11-18) needs 320 dp of staff: on a phone 360 dp tall it is drawn a little smaller and fits its card. */
+    /**
+     * A tune up to c⁴ (2026-11-18) needs 320 dp of staff: on a phone 360 dp tall it is drawn a little smaller and fits its card.
+     * Since stage 2 of the piano its c⁴ also keeps clear of the toggle (spec `2026-12-08-flute-piano-design.md`, "No flute note
+     * goes under the toggle"), which draws it smaller on every phone: the card's content as the box.
+     */
     @Test
     fun a_tune_up_to_c4_fits_its_card_on_every_phone() {
+        val c4Place = 21 // c⁴'s place on the staff, c¹ = 0
         show(FluteUiState(score = score(listOf(note(72, HoldLength.QUARTER), note(96, HoldLength.QUARTER)))))
         PHONES.forEach { each ->
             on(each)
             assertInside("$each: the staff", staff())
-            val scale = SidewaysGeometry.restingStaffScale(each.height.toFloat(), StaffGeometry.TOTAL_HEIGHT + StaffGeometry.HIGH_ROOM)
+            val height = each.height.toFloat()
+            val scale = minOf(
+                SidewaysGeometry.restingStaffScale(height, StaffGeometry.TOTAL_HEIGHT + StaffGeometry.HIGH_ROOM),
+                StaffGeometry.belowToggle(SidewaysGeometry.innerHeight(height), c4Place),
+            )
             assertNear("$each: the staff's height", tuneStaffHeight(scale, StaffGeometry.HIGH_ROOM), height(staff()), tolerance = 3f)
         }
     }

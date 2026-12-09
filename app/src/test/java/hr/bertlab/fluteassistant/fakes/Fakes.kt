@@ -173,6 +173,9 @@ class FakeFluteTonePlayer : FluteTonePlayer {
     var pianoOffCount = 0
     var preparePianoCount = 0
 
+    /** The piano keys sounding now: struck and not let go, by Play, a held key or a tapped step (since stage 2 of the piano). */
+    val pianoSounding = mutableSetOf<Int>()
+
     /** Every moment Play sent ([play]), as sent. */
     val moments = mutableListOf<List<PlayAsk>>()
 
@@ -186,6 +189,7 @@ class FakeFluteTonePlayer : FluteTonePlayer {
         hushCount++
         asked += "hush"
         sounding = null
+        pianoSounding.clear()
     }
 
     override fun noteOn(frequencyHz: Double, volume: Float) {
@@ -210,6 +214,7 @@ class FakeFluteTonePlayer : FluteTonePlayer {
         closeCount++
         isOpen = false
         sounding = null
+        pianoSounding.clear()
     }
 
     /** The flute's asks go to [noteOn], [glide] and [noteOff], so a test of the flute alone reads as before. */
@@ -220,7 +225,8 @@ class FakeFluteTonePlayer : FluteTonePlayer {
                 is PlayAsk.FluteOn -> noteOn(NoteMath.midiToFrequency(ask.midi), volume)
                 is PlayAsk.FluteGlide -> glide(NoteMath.midiToFrequency(ask.midi), volume)
                 PlayAsk.FluteOff -> noteOff()
-                is PlayAsk.PianoOn, is PlayAsk.PianoOff -> Unit
+                is PlayAsk.PianoOn -> pianoSounding += ask.midi
+                is PlayAsk.PianoOff -> pianoSounding -= ask.midi
             }
         }
         asks.filter { it is PlayAsk.PianoOn || it is PlayAsk.PianoOff }.takeIf { it.isNotEmpty() }?.let { pianoAsked += it }
@@ -228,6 +234,7 @@ class FakeFluteTonePlayer : FluteTonePlayer {
 
     override fun pianoOff() {
         pianoOffCount++
+        pianoSounding.clear()
     }
 
     override fun preparePiano() {

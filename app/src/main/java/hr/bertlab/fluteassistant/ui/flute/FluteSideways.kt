@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,6 +61,7 @@ private val KeysColumnMinHeight = (SidewaysGeometry.WRITING_MIN_HEIGHT - 2 * Sid
 @Composable
 internal fun FluteWritingSideways(
     tune: @Composable (Modifier) -> Unit,
+    toggle: @Composable (Modifier) -> Unit,
     keys: @Composable (Modifier, Dp, Dp) -> Unit,
     buttons: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
@@ -79,13 +82,17 @@ internal fun FluteWritingSideways(
                 .padding(margin),
         ) {
             Stage(
-                verticalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .testTag(FLUTE_STAGE_TAG)
                     .then(stageModifier),
             ) {
-                tune(Modifier)
+                // The staff in the card's middle, the toggle at its top right (since stage 2 of the piano).
+                Box(Modifier.fillMaxSize()) {
+                    tune(Modifier.align(Alignment.Center))
+                    toggle(Modifier.align(Alignment.TopEnd))
+                }
             }
             Column(
                 verticalArrangement = Arrangement.spacedBy(KeysToButtons),

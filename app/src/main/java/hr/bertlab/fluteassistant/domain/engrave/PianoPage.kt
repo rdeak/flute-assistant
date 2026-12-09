@@ -58,8 +58,12 @@ class PianoPage(val chords: List<PianoChord>, val rests: List<PianoRest>) {
         /** Where [note] stands on its hand's staff: places (lines and spaces) off the staff's bottom line. */
         fun place(note: PianoNote): Int = note.pitch.place - if (note.hand == Hand.UPPER) UPPER_BOTTOM else LOWER_BOTTOM
 
-        /** [score]'s piano as drawn, a moment standing at [xOf] (dp as drawn on the screen). */
-        fun of(score: Score, xOf: (PianoTime) -> Float): PianoPage {
+        /**
+         * [score]'s piano as drawn, a moment standing at [xOf] (dp as drawn on the screen) and two of one hand at least
+         * [minApart] apart (rule 1): the piano's writing stage, whose spacing is the piano's own, asks for 0, so rule 1
+         * leaves nothing out and rules 2 and 3 still hold.
+         */
+        fun of(score: Score, xOf: (PianoTime) -> Float, minApart: Float = MIN_APART): PianoPage {
             val piano = score.piano
             val bars = Bars(score)
             val rests = restsOf(score, bars)
@@ -99,8 +103,8 @@ class PianoPage(val chords: List<PianoChord>, val rests: List<PianoRest>) {
                     val x = xOf(at)
                     val below = drawnAt.floor(x)
                     val above = drawnAt.ceiling(x)
-                    if (below != null && x - below < MIN_APART - EPSILON) continue
-                    if (above != null && above - x < MIN_APART - EPSILON) continue
+                    if (below != null && x - below < minApart - EPSILON) continue
+                    if (above != null && above - x < minApart - EPSILON) continue
                     drawnAt += x
                     if (what is PianoChord) handChords += what else kept += what as PianoRest
                 }

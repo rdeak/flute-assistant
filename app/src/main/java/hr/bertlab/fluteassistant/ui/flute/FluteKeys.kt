@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,6 +51,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.edit.PianoKeys
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.ui.common.ChunkyKey
 import hr.bertlab.fluteassistant.ui.common.Emoji
@@ -125,6 +128,11 @@ private const val EraseRepeatMs = 120L
  * in the tune is a deliberate tap. A screen reader activates a key through [FluteActions.onKeyActivated]. A pill calls
  * [FluteActions.onOctave] as the finger goes down.
  *
+ * With [piano] (🎹 chosen on the toggle, since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "The keys while
+ * 🎹 is chosen") the same keys write the piano: its four octaves on the pills, C2–B2 to C5–B5 ([PianoKeys.OCTAVES]), the
+ * letters named for the piano's notes ([PianoKeys.inOctave]), and in the tools' row only ♯♭, 💤 and 🧽, in columns 1, 4 and
+ * 7: a piano has no breath, and a slur would change nothing it plays. Every key stands where it stands for the flute.
+ *
  * Every key row is [keyHeight] tall, [KeyHeight] unless the phone is on its side or the tab is zoomed, and the pills and
  * the two rows sit centred in the height they are given. A key's width comes from the width given, less [keyGap]
  * between each two keys. When each key came and where it stood before is in `DESIGN.md`, "The keys" and "Octaves".
@@ -143,6 +151,7 @@ fun FluteKeys(
     modifier: Modifier = Modifier,
     keyHeight: Dp = KeyHeight,
     keyGap: Dp = KeyGap,
+    piano: Boolean = false,
 ) {
     val groupLabel = stringResource(R.string.flute_keys)
     BoxWithConstraints(modifier = modifier) {
@@ -163,13 +172,13 @@ fun FluteKeys(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            OctavePills(octave, actions.onOctave, Modifier.width(keyWidth * KeysPerRow + keyGap * (KeysPerRow - 1)))
+            OctavePills(octave, actions.onOctave, piano, Modifier.width(keyWidth * KeysPerRow + keyGap * (KeysPerRow - 1)))
             Row(row, horizontalArrangement = Arrangement.spacedBy(keyGap, Alignment.CenterHorizontally)) {
                 for (letter in 0 until KeysPerRow) {
                     FluteKey(
                         letter = letter,
-                        note = FluteNotes.inOctave(letter, signWaiting, octave),
-                        white = FluteNotes.whiteIn(letter, octave),
+                        note = if (piano) PianoKeys.inOctave(letter, signWaiting, octave) else FluteNotes.inOctave(letter, signWaiting, octave),
+                        white = if (piano) PianoKeys.whiteIn(letter, octave) else FluteNotes.whiteIn(letter, octave),
                         lit = letter == litLetter,
                         onPress = actions.onKeyPressed,
                         onRelease = actions.onKeyReleased,
@@ -181,7 +190,7 @@ fun FluteKeys(
             Spacer(Modifier.height(KeyRowGap))
             Row(row, horizontalArrangement = Arrangement.spacedBy(keyGap, Alignment.CenterHorizontally)) {
                 SharpFlatKey(waiting = signWaiting, onSign = actions.onSign, modifier = key)
-                JoinKey(waiting = joinWaiting, enabled = joinEnabled, onJoin = actions.onJoin, modifier = key)
+                if (piano) Spacer(key) else JoinKey(waiting = joinWaiting, enabled = joinEnabled, onJoin = actions.onJoin, modifier = key)
                 Spacer(key)
                 RestKey(
                     lit = restLit,
@@ -190,9 +199,14 @@ fun FluteKeys(
                     onActivate = actions.onRestActivated,
                     modifier = key,
                 )
-                BreathKey(onBreath = actions.onBreath, modifier = key)
+                if (piano) Spacer(key) else BreathKey(onBreath = actions.onBreath, modifier = key)
                 Spacer(key)
-                EraseKey(enabled = eraseEnabled, chosen = eraseChosen, onErase = actions.onEraseLast, modifier = key)
+                // The sponge's hold is the part's: a toggle under a held sponge ends its repeat, which would go on into
+                // the other part's line (the review of stage 2 of the piano).
+                key(piano) {
+                    val part = if (piano) Part.PIANO else Part.FLUTE
+                    EraseKey(enabled = eraseEnabled, chosen = eraseChosen, onErase = { actions.onEraseLast(part) }, modifier = key)
+                }
             }
         }
     }
@@ -203,16 +217,21 @@ fun FluteKeys(
  * c²–h², c³–h³ and c⁴ alone (the user: "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; C4–B4 to C7 in
  * English), the chosen one ([octave]) in the chosen colour and down. A pill acts as the finger goes down ([onOctave]); its touch area
  * takes the room under it. A screen reader hears "Octave" and the octave's figure, so the pill of c⁴ and the key c⁴
- * are not one name.
+ * are not one name. With [piano], the piano's four (since stage 2 of the piano): C2–B2 to C5–B5, in Croatian C–H, c–h,
+ * c¹–h¹ and c²–h², where the first two have no figure and are heard as "Velika oktava" and "Mala oktava".
  */
 @Composable
-private fun OctavePills(octave: Int, onOctave: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun OctavePills(octave: Int, onOctave: (Int) -> Unit, piano: Boolean, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     Row(modifier = modifier.height(PillsHeight), horizontalArrangement = Arrangement.spacedBy(PillGap)) {
-        for (each in FluteNotes.OCTAVES) {
-            val low = FluteNotes.whiteIn(0, each)
-            // The highest white note the flute has in that octave: h, or c itself in the top one.
-            val high = (KeysPerRow - 1 downTo 0).firstNotNullOf { FluteNotes.inOctave(it, signed = false, octave = each) }
+        for (each in if (piano) PianoKeys.OCTAVES else FluteNotes.OCTAVES) {
+            val low = if (piano) PianoKeys.whiteIn(0, each) else FluteNotes.whiteIn(0, each)
+            // The highest white note the keys have in that octave: h, or c itself in the flute's top one.
+            val high = if (piano) {
+                PianoKeys.whiteIn(KeysPerRow - 1, each)
+            } else {
+                (KeysPerRow - 1 downTo 0).firstNotNullOf { FluteNotes.inOctave(it, signed = false, octave = each) }
+            }
             val lowName = noteText(low)
             val highName = noteText(high)
             val name = if (high == low) lowName else buildAnnotatedString {
@@ -221,15 +240,19 @@ private fun OctavePills(octave: Int, onOctave: (Int) -> Unit, modifier: Modifier
                 append(highName)
             }
             val figure = noteLabelParts(resources, low).second
-            OctavePill(name, figure, chosen = each == octave, onTap = { onOctave(each) }, modifier = Modifier.weight(1f).fillMaxHeight())
+            val label = when {
+                figure.isNotEmpty() -> resources.getString(R.string.flute_octave, figure)
+                each == 2 -> resources.getString(R.string.flute_octave_great) // C–H in Croatian: no figure
+                else -> resources.getString(R.string.flute_octave_small) // c–h
+            }
+            OctavePill(name, label, chosen = each == octave, onTap = { onOctave(each) }, modifier = Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
 
-/** One octave pill showing [name]: a button a screen reader hears as "Octave [figure]", selected while [chosen]. */
+/** One octave pill showing [name]: a button a screen reader hears as [label] ("Octave 5"), selected while [chosen]. */
 @Composable
-private fun OctavePill(name: AnnotatedString, figure: String, chosen: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.flute_octave, figure)
+private fun OctavePill(name: AnnotatedString, label: String, chosen: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier) {
     val colors = FluteTheme.colors
     val currentOnTap by rememberUpdatedState(onTap)
     Box(

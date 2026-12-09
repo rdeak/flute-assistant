@@ -335,9 +335,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   microphone can come after a slow file was read, and `startListening` does nothing while one waits (2026-11-27).
 - **A piano beside the flute, heard in Play only** (since 2026-12-08, stage 1 "Hear it"; the user: "add piano
   accompaniment", "it should be only on play view on flute tab"; spec
-  `docs/superpowers/specs/2026-12-08-flute-piano-design.md`, `DESIGN.md`, "The piano in Play"). In stage 1 only a file
-  brings one; stage 2, writing it, is released with it. A tune with no piano note is as before: Play's times to the ms,
-  its book file to the byte, its Play and Listen to me screens to the pixel (`playScore` stays null; `PerformanceTest`,
+  `docs/superpowers/specs/2026-12-08-flute-piano-design.md`, `DESIGN.md`, "The piano in Play"). A file brings one, and
+  since stage 2 the child writes it (the next rule); the two stages are released together. A tune with no piano note is
+  as before: Play's times to the ms, its book file to the byte, its Play and Listen to me screens to the pixel (`playScore` stays null; `PerformanceTest`,
   `PianoBookTest`, `FlutePianoTest`, `FluteDuetTest`). Play has one line: the count-in, `Performance`, `Playing`'s
   indices and the staff read `state.shownScore` (with a piano that goes on past the flute, a rest to its end, never
   saved), and the writer, the saving and `flute.play`'s notes read the child's score; it waits for each moment by
@@ -345,14 +345,33 @@ change that part). The songbook is in `SONGBOOK.md`.
   piano: it never asks for a piano note, `hush()` silences the piano before the microphone opens, and a tune of only a
   piano cannot start it. Upright, while `isDuet`: the flute's card with its picture key (`InstrumentKey`) where the knob
   and the book stood (neither is shown), at `StaffGeometry.duetScale`, then the piano's card (`PianoCard`, 150 dp), the
-  line and Stop. On its side: no piano card, the knob and the book stay, the two picture keys over Stop. A tap on a
-  picture puts its part to sleep (grey with 💤, silent from that moment); a sleeping piano's lines fade, the flute's never
-  do (the child reads them), and the piano's step is lit only while it is awake. A nap stays through Stop, ends with
+  line and Stop. On its side: no piano card, the knob and the book stay, the two picture keys over Stop. The
+  pictures stand still, no ring and no hop (the user, 2026-12-09: "maybe animation of instruments is distracting"); a tap on
+  one puts its part to sleep (grey with 💤, silent from that moment), the one change it shows; a sleeping piano's lines fade,
+  the flute's never do (the child reads them), and the piano's step is lit only while it is awake. A nap stays through Stop, ends with
   another book or a placed file, and is never stored. The flute's volume is fixed for the whole Play by whether the tune
   has a piano (`DUET_VOLUME`), never by a nap. No word or number on the screen: each picture is a switch to a screen
   reader ("Flute", "Piano"), and the piano's lines say nothing. Turned down, do not bring back: picture chords, a piano
-  the app makes up, and the robot and bear friends (the user: "on play I don't like how is communicated what is flute
+  the app makes up, a ring or a hop on the picture keys, and the robot and bear friends (the user: "on play I don't like how is communicated what is flute
   and piano").
+- **Writing the piano** (since stage 2, 2026-12-09; the user: "user don't see toggle in top right corner"; the spec's "Writing
+  it (stage 2)", `DESIGN.md`, "Writing the piano"). The 🪈 | 🎹 toggle (`PartToggle`) is the one new control: two pictures, no
+  word, at the writing stage's top right, upright and on its side, never while the tune runs; to a screen reader two
+  buttons, "Write the flute" and "Write the piano". 🪈 at start, kept through Play, Listen to me and the books, never stored.
+  A change (`onPart`) silences a tapped note, ends a held key, lets a chosen step go and drops a waiting ♯♭ or ⌒ (reason
+  `part`). With 🪈 the stage is the one before plus the toggle, and no flute note goes under it (`belowToggle`; on its side
+  `Fit.drop` lowers the staff first). With 🎹: octave pills C2–B2 to C5–B5 (C3–B3 first, the flute's octave kept apart), no
+  ⌒ or 😮‍💨, and the letters, ♯♭, 💤 and 🧽 keep the flute's rules (lengths, pace, newest key, rejoin, 200 steps); a note is
+  added after everything has ended, from c¹ up on the upper line. A press goes to the chosen part's writer, a release to the
+  writer that holds the key. **One owner**: `PianoWriter` reads and writes the part through `ScoreWriter` (`piano(part)`)
+  and keeps no copy; every piano change goes through `save()`. A changed step stays in its place and **no other note moves**;
+  the flute's 🧽 never wipes the piano, and a held 🧽 erases only in the part its hold began under (`onEraseLast(part)`). A piano
+  key let go of rings `HOLD_REJOIN_MS` out before it stops, so a bounce is one sound struck once; whatever takes the sound
+  stops it at once (`pianoRinging`). The stage (`PianoWriting`) is in the flute's box, so no key moves; its lines are drawn
+  by Play's card's code, nothing left out (`minApart` 0); the piano's steps set the spacing (never under 29 dp a step). It is
+  one `LazyRow` of pieces at most a bar wide, never one wide node, and the canvas draws only what is in view (a file's
+  piano can be 140,000 dp). The row follows as the flute's writing staff (`follow`, `PianoLetGo`). Turned down, do not bring
+  back: a bear among the tools' keys, one picture before the lines that turns into the other.
 - Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment (the book files' three,
   `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`; a file's
   `flute.file_open` and `flute.file_refused` in `data/musicxml/FileOpener`), and with what each means in `DESIGN.md`
@@ -378,6 +397,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | Books and the shelf; a tune from a file waiting on it | `SONGBOOK.md` |
 | The key signature and the pickup on the staff | "Key signatures and pickups" |
 | The piano in Play: its part, the one timetable, its sound and level, the two cards, the picture keys and naps, a file's or a book's piano | "The piano in Play"; the spec `2026-12-08-flute-piano-design.md` |
+| Writing the piano: the 🪈 \| 🎹 toggle and the staff under it, the piano's keys and writer, changing a step, its writing stage and row | "Writing the piano"; the spec's "Writing it (stage 2)" |
 
 ## Sessions (debug builds only)
 

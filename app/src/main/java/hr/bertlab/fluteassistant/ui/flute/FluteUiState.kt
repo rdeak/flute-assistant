@@ -4,6 +4,9 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.edit.Held
+import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.edit.PianoHeld
+import hr.bertlab.fluteassistant.domain.edit.PianoKeys
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
@@ -40,6 +43,8 @@ data class FluteUiState(
     val score: Score = Score(),
     /** The key under a finger right now, a note key sounding or the rest key, its step growing; null when none. */
     val held: Held? = null,
+    /** Whose notes the keys write, chosen with the 🪈 | 🎹 toggle (since stage 2 of the piano); the flute as the app starts, never stored. */
+    val writing: Part = Part.FLUTE,
     /** The step playing back; null when the tune does not play. */
     val playing: Playing? = null,
     /** What "Your turn" shows while the microphone is open and the child plays the tune; null otherwise. */
@@ -92,6 +97,12 @@ data class FluteUiState(
     val octave: Int = 1,
     /** The step chosen on the staff for the keys to change (since 2026-11-24); null when none. Never saved. */
     val selected: Int? = null,
+    /** The octave the letter keys write the piano in, 2 to 5 (C2–B2 to C5–B5), C3–B3 first; kept apart from the flute's [octave]. Not stored. */
+    val pianoOctave: Int = PianoKeys.FIRST_OCTAVE,
+    /** The piano's key under a finger, its note sounding (since stage 2 of the piano); null when none. */
+    val pianoHeld: PianoHeld? = null,
+    /** The piano's step chosen for the keys to change, an index into its steps; null when none. Never saved. */
+    val pianoSelected: Int? = null,
     /**
      * What came in from a file and waits on the shelf (since stage 2): its tune, for the book a tap gives it, or its
      * refusal, said in a line; null for nothing. Never saved.
@@ -115,6 +126,15 @@ data class FluteUiState(
     /** What sounds, in order: the shown score's line, read once per score. A step is an index into it. */
     val tune: List<LineItem> get() = shownScore.line.items
 
+    /** The octave the keys show and write in: the chosen part's ([pianoOctave] with 🎹, else [octave]). */
+    val keysOctave: Int get() = if (writing == Part.PIANO) pianoOctave else octave
+
+    /** Whether the sponge has something to take: the piano's part with 🎹 chosen, else the flute's line. */
+    val eraseEnabled: Boolean get() = if (writing == Part.PIANO) !score.piano.isEmpty else !isEmpty
+
+    /** Whether a step is chosen for the sponge to make silent or erase: the piano's with 🎹 chosen, else the flute's. */
+    val eraseChosen: Boolean get() = if (writing == Part.PIANO) pianoSelected != null else selected != null
+
     /** Whether the tune has a piano with a note in it (since 2026-12-08). */
     val hasPiano: Boolean get() = score.piano.notes.isNotEmpty()
 
@@ -123,13 +143,6 @@ data class FluteUiState(
 
     /** Play plays the flute and the piano together. */
     val isDuet: Boolean get() = isPlaying && hasPiano
-
-    /** The flute sounds in Play now: a note of its line, and it is awake. */
-    val fluteSounds: Boolean get() = !fluteAsleep && sounding?.let { tune.getOrNull(it.index) is Sounding } == true
-
-    /** The piano sounds in Play now: a step of its with notes, and it is awake. */
-    val pianoSounds: Boolean
-        get() = !pianoAsleep && isPlaying && pianoStep?.let { score.piano.steps.getOrNull(it)?.notes?.isNotEmpty() } == true
 
     /**
      * Whether the ⌒ key has a note to join the next one to: the last step is a note and the tune is not full, or, with a
@@ -177,15 +190,28 @@ data class FluteUiState(
 
     /**
      * The letter key drawn pressed: the playing note's letter while the keys show its octave (E's for an E♭; none while
-     * the pills are elsewhere), else the held key, which stays down under its finger when the octave changes.
+     * the pills are elsewhere), else the held key, which stays down under its finger when the octave changes. With 🎹
+     * chosen at rest, the piano's held key.
      */
     val litLetter: Int?
-        get() = sounding?.let { pitchAt(it.index)?.midi } // the key that writes that sound: a sound, not a spelling
-            ?.let { midi -> NoteSpelling.letterOf(midi).takeIf { FluteNotes.octaveOf(midi) == octave } }
-            ?: held?.key
+        get() = if (pianoKeys) {
+            pianoHeld?.key
+        } else {
+            sounding?.let { pitchAt(it.index)?.midi } // the key that writes that sound: a sound, not a spelling
+                ?.let { midi -> NoteSpelling.letterOf(midi).takeIf { FluteNotes.octaveOf(midi) == octave } }
+                ?: held?.key
+        }
 
-    /** Whether the rest key is drawn pressed: held, or its rest playing. */
-    val restLit: Boolean get() = held?.isRest == true || sounding?.let { tune.getOrNull(it.index) is Silence } == true
+    /** Whether the rest key is drawn pressed: held, or its rest playing; with 🎹 chosen at rest, the piano's held. */
+    val restLit: Boolean
+        get() = if (pianoKeys) {
+            pianoHeld?.isRest == true
+        } else {
+            held?.isRest == true || sounding?.let { tune.getOrNull(it.index) is Silence } == true
+        }
+
+    /** The keys write the piano and nothing runs: they show the piano's key under a finger. */
+    private val pianoKeys: Boolean get() = writing == Part.PIANO && !isRunning
 
     /** Play once its tune sounds: null through its count-in, on a stone, where no step is lit and no key is down. */
     private val sounding: Playing? get() = playing?.takeIf { it.stone == null }

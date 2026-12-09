@@ -12,6 +12,7 @@ import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Line
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
@@ -416,6 +417,14 @@ class ScoreWriter(score: Score = Score()) {
         selected = null
         forget()
         dropWaiting()
+    }
+
+    /**
+     * The piano's part is now [part] (since stage 2 of the piano, [PianoWriter]: the piano's keys write it through here, so
+     * the score has one owner). Nothing else changes: the flute's line, what is chosen and what waits stay.
+     */
+    fun piano(part: PianoPart) {
+        score = score.copy(piano = part)
     }
 
     /**
