@@ -93,6 +93,7 @@ class FluteSidewaysTest {
     private var micDismissals = 0
     private var speedOpens = 0
     private var speedDones = 0
+    private lateinit var shown: ShownView
     private var chosenSignature: TimeSignature? = null
     private val chosenBooks = mutableListOf<Int>()
 
@@ -104,12 +105,14 @@ class FluteSidewaysTest {
     /** [FluteScreenTest]'s `show`, inside a phone on its side. */
     private fun show(initial: FluteUiState, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
         state = mutableStateOf(initial)
+        // Upright the writing screen, where these tests hold their keys through a turn (since 2026-12-10).
+        shown = ShownView(FluteView.WRITING)
         metronome = mutableStateOf(MetronomeUiState(config = MetronomeConfig(bpm = 120)))
         compose.setContent {
             LocaleProvider(locale) {
                 SidewaysHost(width = phone.width, height = phone.height, fontScale = fontScale, sideways = sideways) {
                     FluteContent(
-                        state = state.value.ticked(),
+                        state = shown.of(state.value.ticked()),
                         metronome = metronome.value,
                         actions = FluteActions(
                             onKeyPressed = { pressed += it },
@@ -119,8 +122,15 @@ class FluteSidewaysTest {
                             onTogglePlayback = { playToggles++ },
                             onBpmChange = { bpm -> metronome.value = metronome.value.copy(config = metronome.value.config.withBpm(bpm)) },
                             onTimeSignatureChange = { chosenSignature = it },
-                            onSpeedOpen = { speedOpens++ },
-                            onSpeedDone = { speedDones++ },
+                            // As the view model: the speed panel is a screen of its own (since 2026-12-10).
+                            onSpeedOpen = {
+                                speedOpens++
+                                shown.view = FluteView.SPEED
+                            },
+                            onSpeedDone = {
+                                speedDones++
+                                shown.view = FluteView.FIRST
+                            },
                             onBookChosen = { chosenBooks += it },
                             onYourTurn = { yourTurns++ },
                             onStop = { stops++ },

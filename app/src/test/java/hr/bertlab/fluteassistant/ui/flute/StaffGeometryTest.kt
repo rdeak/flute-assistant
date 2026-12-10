@@ -610,15 +610,6 @@ class StaffGeometryTest {
     }
 
     @Test
-    fun `the staff's box takes the tab's spare height, up to the room c4 needs`() {
-        assertEquals(257f, StaffGeometry.uprightBox(-20f))
-        assertEquals(257f, StaffGeometry.uprightBox(0f))
-        assertEquals("a Galaxy A55: 653 of tab, 618 needed", 292f, StaffGeometry.uprightBox(35f))
-        assertEquals(320f, StaffGeometry.uprightBox(63f))
-        assertEquals(320f, StaffGeometry.uprightBox(150f))
-    }
-
-    @Test
     fun `a taller box draws a high tune at full size while it has the room`() {
         // The A55's box, 292 dp (the released 257 and 35 to spare): up to f3 at full size, c4 9% smaller.
         assertEquals(1f, StaffGeometry.restingScale(0f, box = 292f))
@@ -1052,9 +1043,10 @@ class StaffGeometryTest {
 
     @Test
     fun `the writing scale counts the rise`() {
-        // The spec's table: the A55's box (292) and the smallest phone's (257), a highest note at e2, g2, c3 and c4, with
-        // the full 24 dp under the staff.
-        val table = listOf(9 to (1f to 0.89f), 11 to (0.96f to 0.83f), 14 to (0.87f to 0.75f), 21 to (0.72f to 0.62f))
+        // A box of 292 and the writing screen's 257, a highest note at e2, g2, c3 and c4, with the full 24 dp under the
+        // staff. Since 2026-12-10 the toggle stands over the box upright, so the box's room alone sets the scale,
+        // box / (257 + room over + 24); the spec's table (0.89 to 0.62) counted the toggle in the box too.
+        val table = listOf(9 to (1f to 0.91f), 11 to (1f to 0.91f), 14 to (1f to 0.91f), 21 to (0.85f to 0.75f))
         for ((place, scales) in table) {
             val needed = ((place - 14) * StaffGeometry.STEP).coerceIn(0f, StaffGeometry.HIGH_ROOM)
             for ((box, expected) in listOf(292f to scales.first, 257f to scales.second)) {
@@ -1074,7 +1066,8 @@ class StaffGeometryTest {
             val box = 257f + random.nextInt(64)
             val top = if (random.nextInt(5) == 0) null else random.nextInt(22)
             val needed = top?.let { ((it - 14) * StaffGeometry.STEP).coerceIn(0f, StaffGeometry.HIGH_ROOM) } ?: 0f
-            val scale = minOf(StaffGeometry.restingScale(needed, box), StaffGeometry.belowToggle(box, top))
+            // The box's room alone since 2026-12-10, the toggle standing over the box upright.
+            val scale = StaffGeometry.restingScale(needed, box)
             assertEquals(StaffGeometry.Fit(scale, box / scale - StaffGeometry.TOTAL_HEIGHT), StaffGeometry.fit(false, false, 1f, 0f, needed, box, top))
             assertEquals(scale, StaffGeometry.fit(false, false, 1f, 0f, needed, box, top, under = 0f, fermataTop = null).scale)
         }

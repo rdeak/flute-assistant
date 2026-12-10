@@ -121,8 +121,8 @@ playback (`flute.stop`, reason `book`), a Your turn (`flute.listen_stop`, reason
 key as `openSpeed()` does and leaves the tone player open, and then `FluteContent` sets
 `choosingBook`.
 
-The shelf (`TuneShelf`, `Shelf.kt`): `FluteContent` keeps `choosingBook` in `rememberSaveable`, as it
-keeps `choosingSpeed`, so rotation and the language switch keep it open, and while it is true the
+The shelf (`TuneShelf`, `Shelf.kt`): `FluteContent` keeps `choosingBook` in `rememberSaveable` (the speed panel is the
+view model's `FluteUiState.view` since 2026-12-10), so rotation and the language switch keep it open, and while it is true the
 shelf takes the place of the stage, the keys and the Play row (leaving the tab drops it, and logs no
 closing line, as for the speed panel). Six `BookCover`s stand in two columns and three rows (sideways in one row, see below), always
 in the sweets' order (🍭 🍪 / 🧁 🍩 / 🍦 🍬), each a little book (`LittleBook` at the `ShelfBook` sizes,

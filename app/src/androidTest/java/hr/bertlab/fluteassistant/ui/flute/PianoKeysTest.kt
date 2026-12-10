@@ -66,7 +66,7 @@ class PianoKeysTest {
     private fun content(locale: Locale): @Composable () -> Unit = {
         LocaleProvider(locale) {
             FluteContent(
-                state = state.value.ticked(),
+                state = state.value.onWritingScreen().ticked(),
                 metronome = MetronomeUiState(config = MetronomeConfig(bpm = 100, timeSignature = state.value.score.time)),
                 actions = FluteActions(
                     // As the view model: the sponge on a chosen step makes it silent and lets the choice go; a hold begun

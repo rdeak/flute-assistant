@@ -35,7 +35,8 @@ import kotlin.math.roundToInt
  * Since 2026-11-18 (spec `2026-11-18-flute-every-octave-design.md`, Revision 3) the flute writes up to c⁴, five ledger
  * lines over the staff. Every number here stands: a tune that goes above c³ needs room over the staff ([roomOver], up
  * to [HIGH_ROOM]), and the staff is drawn that much lower in a box that much taller. Upright, while the child writes,
- * the box is this height and what the tab has to spare ([uprightBox]) and never changes; the staff stands at its
+ * the box is this height and never changes (since 2026-12-10; until then it took what the tab had to spare too, up to
+ * [HIGH_ROOM]); the staff stands at its
  * bottom, at full size while the box has the room the tune needs ([restingScale]). While the tune runs it has only the
  * room it needs and is no taller than before ([runningScale]): a tune with no note above c³ runs exactly as before.
  */
@@ -111,15 +112,10 @@ internal object StaffGeometry {
     fun highestPlace(tune: List<LineItem>): Int? = tune.filterIsInstance<Sounding>().maxOfOrNull { it.pitch.place }
 
     /**
-     * The staff's box upright while the child writes (since 2026-11-18): [TOTAL_HEIGHT] and what the tab's height has to
-     * [spare] over its least, up to [HIGH_ROOM]: 292 on a Galaxy A55, whose tab has 35 dp to spare, 320 from 63 dp.
-     */
-    fun uprightBox(spare: Float): Float = TOTAL_HEIGHT + spare.coerceIn(0f, HIGH_ROOM)
-
-    /**
      * The scale of the staff while the child writes, upright, when the tune needs [room] over it and its box is [box]
-     * tall (the released [TOTAL_HEIGHT] and what the tab's height has to spare, up to [HIGH_ROOM]): 1 while the box has
-     * the room, else what fits the tune in it, so the box and the keys under it never move.
+     * tall (the released [TOTAL_HEIGHT] at every height since 2026-12-10, the redesign's call 6; until then what the tab's
+     * height had to spare as well, up to [HIGH_ROOM]): 1 while the box has the room, else what fits the tune in it, so the
+     * box and the keys under it never move.
      */
     fun restingScale(room: Float, box: Float = TOTAL_HEIGHT): Float = minOf(1f, box / (TOTAL_HEIGHT + room))
 
@@ -148,9 +144,16 @@ internal object StaffGeometry {
      * room under the staff ([under], since 2026-12-09) makes the card taller, as while the tune runs.
      */
     fun duetScale(room: Float, height: Float, under: Float = 0f): Float {
-        val most = minOf(DUET_SCALE, TOTAL_HEIGHT * DUET_SCALE / (TOTAL_HEIGHT + room))
+        val most = duetCap(room)
         return (height / (TOTAL_HEIGHT + room + under)).coerceIn(minOf(1f, most), most)
     }
+
+    /**
+     * The most the flute's staff is drawn beside a piano when the tune needs [room] over it: [DUET_SCALE], or less, so a tune
+     * above c³ is no taller than one up to c³ (c⁴ at 0.96). Since 2026-12-10 the first screen's page caps a duet here too
+     * ([PageGeometry.scale]).
+     */
+    fun duetCap(room: Float): Float = minOf(DUET_SCALE, TOTAL_HEIGHT * DUET_SCALE / (TOTAL_HEIGHT + room))
 
     /**
      * How the staff is drawn in a tab: its [scale], the [room] over it that it is drawn with and, on a phone on its side while
@@ -163,8 +166,9 @@ internal object StaffGeometry {
      * The 🪈 | 🎹 toggle over the writing staff (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "Writing
      * it (stage 2)"): its top [TOGGLE_TOP] over the staff's box, in the stage's padding, its right edge [TOGGLE_RIGHT] in from
      * the box's, and its shadow's end [TOGGLE_SHADOW_END] under the box's top. Nothing the flute's notes draw comes within
-     * [TOGGLE_AIR] of it: a tune whose highest note would is drawn smaller ([belowToggle]). On a phone on its side the box is
-     * the card's content.
+     * [TOGGLE_AIR] of it. Since 2026-12-10 that holds on a phone on its side only, where the box is the card's content and
+     * the staff stands lower, or is drawn smaller, to keep clear of it ([fit]); upright the toggle stands on the writing
+     * screen's top row, over the box.
      */
     const val TOGGLE_TOP = -10f
     const val TOGGLE_SHADOW_END = 35f
@@ -193,7 +197,7 @@ internal object StaffGeometry {
      * The largest scale at which a writing staff in a box [box] tall, drawn at its bottom with all the box's room, keeps a
      * highest note at the place [top] (c¹ = 0; a black note by its letter) and a fermata whose top is [fermataTop] clear of
      * the toggle, with [under] of room under the staff (since 2026-12-09): (B - 37) / (143 + rise + 9p), at most 1, and 1
-     * with neither.
+     * with neither. Since 2026-12-10 the limit of the staff on its side alone, with its card's content for [box].
      */
     fun belowToggle(box: Float, top: Int?, under: Float = 0f, fermataTop: Float? = null): Float {
         val reach = reach(top, fermataTop) ?: return 1f
@@ -202,9 +206,10 @@ internal object StaffGeometry {
 
     /**
      * How a tune that needs [needed] of room over the staff, whose highest note stands at the place [top] (none: no note),
-     * is drawn in a tab [tabHeight] tall. Upright, while the child writes, the staff's box ([uprightBox]) never changes, so
-     * the keys never move: the tune is drawn at full size while the box has its room and its highest note stays clear of the
-     * toggle ([belowToggle]), smaller where not, and with all the room the box has. On its side the card's height says how
+     * is drawn in a tab [tabHeight] tall. Upright, while the child writes, the staff's box ([uprightBox], the writing
+     * screen's 257 at every height since 2026-12-10) never changes, so the keys never move: the tune is drawn at full size while the box has
+     * its room, smaller where not, and with all the room the box has (the toggle stood in the box until 2026-12-10, and
+     * a tune whose highest note came under it was drawn smaller still). On its side the card's height says how
      * large the staff can be, and a zoomed tab ([zoom] over 1) draws it larger; while the child writes the staff stands lower
      * than the card's middle where the toggle needs that ([drop]), and is drawn smaller only where the card has no room to
      * lower it. While the tune runs there is no toggle, and the staff is drawn with the room it needs.
@@ -228,7 +233,7 @@ internal object StaffGeometry {
         when {
             !running && sideways -> sidewaysWriting(zoom, tabHeight, needed, top, under, fermataTop)
             !running -> {
-                val scale = minOf(restingScale(needed + under, uprightBox), belowToggle(uprightBox, top, under, fermataTop))
+                val scale = restingScale(needed + under, uprightBox)
                 Fit(scale, uprightBox / scale - TOTAL_HEIGHT - under, under = under)
             }
             sideways -> Fit(SidewaysGeometry.runningStaffScale(tabHeight, TOTAL_HEIGHT + needed + under), needed, under = under)
@@ -247,7 +252,7 @@ internal object StaffGeometry {
         )
         val highest = reach(top, fermataTop) ?: return Fit(most, needed, under = under)
         val inner = SidewaysGeometry.innerHeight(tabHeight)
-        val scale = minOf(most, (inner - UNDER_TOGGLE) / underReach(highest, under))
+        val scale = minOf(most, belowToggle(inner, top, under, fermataTop))
         val spare = (inner - (TOTAL_HEIGHT + needed + under) * scale) / 2
         val reach = spare + (needed + highest) * scale
         return Fit(scale, needed, drop = (UNDER_TOGGLE - reach).coerceIn(0f, maxOf(0f, spare)), under = under)

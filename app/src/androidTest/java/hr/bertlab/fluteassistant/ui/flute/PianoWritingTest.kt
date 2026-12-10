@@ -100,7 +100,7 @@ class PianoWritingTest {
     private fun content(locale: Locale): @Composable () -> Unit = {
         LocaleProvider(locale) {
             FluteContent(
-                state = state.value.ticked(),
+                state = state.value.onWritingScreen().ticked(),
                 metronome = MetronomeUiState(config = MetronomeConfig(bpm = 100, timeSignature = state.value.score.time)),
                 actions = FluteActions(onPianoStepTapped = { tapped += it }, onStageTapped = { stageTaps++ }),
             )
@@ -133,10 +133,13 @@ class PianoWritingTest {
         }
     }
 
+    /** Whether the stage is shown on its side, where the toggle stands in the box (upright it stands over it). */
+    private var sideways = false
+
     /** Where the block stands in the stage's box: its top, from the box's top. */
     private fun blockTop(): Float {
         val box = bounds(PIANO_WRITING_TAG)
-        return PianoWritingGeometry.blockTop((box.bottom - box.top).value)
+        return PianoWritingGeometry.blockTop((box.bottom - box.top).value, toggle = sideways)
     }
 
     @Test
@@ -161,8 +164,9 @@ class PianoWritingTest {
     }
 
     @Test
-    fun the_knob_and_the_book_stay_and_the_book_stands_beside_the_pianos_pills() {
-        show(pianoChosen())
+    fun on_its_side_the_knob_and_the_book_stay_and_the_book_stands_beside_the_pianos_pills() {
+        // Upright the writing screen draws neither since 2026-12-10 (assertFits); on its side they stay, as before.
+        showSideways(640, 360)
         compose.onNode(hasContentDescription("Speed:", substring = true)).assertExists()
         val book = bounds(compose.onNode(hasContentDescription("Tune:", substring = true)))
         val box = bounds(PIANO_WRITING_TAG)
@@ -303,7 +307,7 @@ class PianoWritingTest {
     }
 
     /** Every piece of the stage inside its box and the box inside its card, the column under the toggle. */
-    private fun assertFits(case: String) {
+    private fun assertFits(case: String, sideways: Boolean = false) {
         val stage = bounds(FLUTE_STAGE_TAG)
         val box = bounds(PIANO_WRITING_TAG)
         assertTrue("$case: the stage's box inside the card", box.top >= stage.top && box.bottom <= stage.bottom)
@@ -315,11 +319,23 @@ class PianoWritingTest {
                 assertTrue("$case: $name inside the box", cell.top >= box.top && cell.bottom <= box.bottom + 0.5.dp)
             }
         }
-        val book = bounds(compose.onNode(hasContentDescription("Tune:", substring = true)))
-        assertTrue("$case: the book inside the card", book.top >= stage.top && book.bottom <= stage.bottom)
+        if (sideways) {
+            val book = bounds(compose.onNode(hasContentDescription("Tune:", substring = true)))
+            assertTrue("$case: the book inside the card", book.top >= stage.top && book.bottom <= stage.bottom)
+        } else {
+            // Upright the writing screen has no book and no knob (since 2026-12-10): the stage is the box alone.
+            compose.onNode(hasContentDescription("Tune:", substring = true)).assertDoesNotExist()
+            compose.onNode(hasContentDescription("Speed:", substring = true)).assertDoesNotExist()
+        }
         val column = bounds(PIANO_COLUMN_TAG)
         assertEquals(box.top.value + blockTop() - PianoWritingGeometry.COLUMN_AIR, column.top.value, 0.5f)
-        assertTrue("$case: the column under the toggle's shadow", column.top.value >= box.top.value + StaffGeometry.TOGGLE_SHADOW_END - 0.5f)
+        if (sideways) {
+            assertTrue("$case: the column under the toggle's shadow", column.top.value >= box.top.value + StaffGeometry.TOGGLE_SHADOW_END - 0.5f)
+        } else {
+            // Upright the toggle stands over the box (since 2026-12-10): the block is centred in all of it.
+            assertTrue("$case: the column inside the box", column.top >= box.top - 0.5.dp)
+            assertEquals("$case: the block centred in the box", blockTop(), (box.bottom - box.top).value - blockTop() - PianoWritingGeometry.BLOCK, 0.5f)
+        }
         assertTrue("$case: the toggle over the column", bounds(PART_TOGGLE_TAG).top < column.top)
     }
 
@@ -336,6 +352,7 @@ class PianoWritingTest {
     }
 
     private fun showSideways(width: Int, height: Int) {
+        sideways = true
         state = mutableStateOf(pianoChosen())
         val screen = content(Locale.ENGLISH)
         compose.setContent { SidewaysHost(width = width, height = height, content = screen) }
@@ -344,7 +361,7 @@ class PianoWritingTest {
         // The card's whole inside: its padding all round.
         assertEquals("$width: the box's top", (stage.top + StagePadding).value, box.top.value, 0.5f)
         assertEquals("$width: the box's bottom", (stage.bottom - StagePadding).value, box.bottom.value, 0.5f)
-        assertFits("$width by $height on its side")
+        assertFits("$width by $height on its side", sideways = true)
         compose.onNode(hasContentDescription("Speed:", substring = true)).assertExists()
     }
 

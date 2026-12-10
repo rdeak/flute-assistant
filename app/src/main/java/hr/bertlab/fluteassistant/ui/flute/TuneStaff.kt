@@ -4,12 +4,15 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import android.graphics.Paint
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -126,6 +129,7 @@ import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.merge
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -191,6 +195,9 @@ internal const val REST_SLEEP_TAG = "staff_rest_sleep"
 
 /** A step's name pill, for the tests to count and measure. */
 internal const val NAME_PILL_TAG = "staff_name_pill"
+
+/** A bar line's tick through the names, for the tests to count. */
+internal const val NAME_BAR_TAG = "staff_name_bar"
 
 /** The name in a step's pill (its room, a beat's), for the tests to see where it stands in a long pill. */
 internal const val NAME_TAG = "staff_name"
@@ -271,9 +278,9 @@ internal data class StaffInk(
  * [walkWithStaff]): the beat just played stays at the first place with what it earned, and a long note sliding out
  * keeps its name and its mark in the part of it still in view ([StaffGeometry.stuck]); where the row ends the animal
  * walks on over the last notes. The child can drag the staff back to look, and the next click brings it back. The row's place is
- * [listState], which a caller that draws the staff in more than one place (a phone on its side
- * lays Play and a run out differently) keeps above them, so the staff does not scroll in again
- * from its start each time it moves.
+ * [place], which a caller that draws the staff in more than one place (the first screen, writing, a run, a phone on its
+ * side) keeps above them: a staff that comes stands where the last one left it, the child's place kept and a followed
+ * place followed again at its own size ([RowPlace]).
  * While [tune] is empty a dashed hint sits on the lines instead.
  * The step at [selectedIndex], chosen for the keys to change (since 2026-11-24), is lit as well, and while one is
  * chosen the staff does not follow on by itself; with [onStepTap] (the writing staff, never the running one) a tap on
@@ -283,6 +290,11 @@ internal data class StaffInk(
  * its left (the running staff's one rule, [StaffGeometry.runKept]); none while the child writes.
  * [writing] (since stage 2 of the piano): the child writes, and a staff drawn smaller keeps its row clear of the book
  * ([StaffGeometry.writingClip]).
+ * [names] false (the first screen at rest, since 2026-12-10): the name pills and the bar lines' ticks through them are not
+ * drawn and their room stays blank;
+ * [hint] the empty staff's words and [onHintTap] the action a screen reader takes on them.
+ * [fromStart] (the first screen, since 2026-12-10): with nothing lit the staff follows its tune's start, where Play begins,
+ * not its end, where the next key writes.
  */
 @Composable
 fun TuneStaff(
@@ -295,7 +307,7 @@ fun TuneStaff(
     animal: StaffAnimal? = null,
     listening: Listening? = null,
     scale: Float = 1f,
-    listState: LazyListState = rememberLazyListState(),
+    place: RowPlace = rememberRowPlace(),
     joinWaiting: Boolean = false,
     room: Float = 0f,
     selectedIndex: Int? = null,
@@ -303,6 +315,10 @@ fun TuneStaff(
     leadIn: Int = 0,
     writing: Boolean = false,
     under: Float = 0f,
+    names: Boolean = true,
+    @StringRes hint: Int = R.string.flute_hint,
+    onHintTap: (() -> Unit)? = null,
+    fromStart: Boolean = false,
 ) {
     val colors = FluteTheme.colors
     // Remembered: a Paint is not a stable type, so the steps skip only while they are handed this same ink (the final
@@ -335,12 +351,13 @@ fun TuneStaff(
             KeySignatureMark(score.key)
             TimeSignatureMark(score.time, score.key, ink, measurer)
             if (score.line.items.isEmpty()) {
-                EmptyHint()
+                EmptyHint(hint, onHintTap)
             } else {
                 TuneMarks(
                     score = score, litIndex = litIndex, heldIndex = heldIndex, marks = marks, heardInstead = heardInstead, animal = animal,
-                    listening = listening, ink = ink, measurer = measurer, listState = listState, joinWaiting = joinWaiting,
-                    selectedIndex = selectedIndex, onStepTap = onStepTap, leadIn = leadIn, writing = writing,
+                    listening = listening, ink = ink, measurer = measurer, place = place, joinWaiting = joinWaiting,
+                    selectedIndex = selectedIndex, onStepTap = onStepTap, leadIn = leadIn, writing = writing, names = names,
+                    fromStart = fromStart,
                 )
             }
         }
@@ -418,18 +435,21 @@ private fun TimeSignatureMark(signature: TimeSignature, key: KeySignature, ink: 
 }
 
 /**
- * The dashed hint on the empty staff, after the time signature. A phone on its side can leave it
+ * The dashed hint on the empty staff, after the time signature: [hint]'s words (the writing staff's "👆 Tap or hold a note",
+ * the first screen's "✏️ Tap the lines to write a tune" since 2026-12-10), and with [onTap] (the first screen's) an action a
+ * screen reader can take, as a tap on the lines there opens writing. A phone on its side can leave it
  * half of upright's room (about 116 dp at 640 dp wide), where one line would lose its last words at
  * any size, so there it may take a second line, its line height following its size, as the style's
  * fixed one leaves the pill no room for two. It stops shrinking at a size in dp, as a floor in sp
  * would grow with the text size and push it out of the pill.
  */
 @Composable
-private fun EmptyHint() {
+private fun EmptyHint(@StringRes hint: Int, onTap: (() -> Unit)?) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
     val colors = FluteTheme.colors
-    val sideways = LocalSideways.current
+    // On its side, and the first screen's longer words on a narrow phone, two lines where one is too few.
+    val twoLines = LocalSideways.current || hint == R.string.flute_first_hint
     val style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
     Box(
         contentAlignment = Alignment.Center,
@@ -441,6 +461,7 @@ private fun EmptyHint() {
             )
             .fillMaxWidth()
             .height((StaffGeometry.HINT_HEIGHT * s).dp)
+            .then(if (onTap != null) Modifier.semantics { onClick { onTap(); true } } else Modifier)
             .drawBehind {
                 val radius = CornerRadius((StaffGeometry.HINT_RADIUS * s).dp.toPx())
                 drawRoundRect(colors.card, cornerRadius = radius)
@@ -452,11 +473,11 @@ private fun EmptyHint() {
             },
     ) {
         Text(
-            text = stringResource(R.string.flute_hint),
-            style = if (sideways) style.copy(lineHeight = 1.15.em) else style,
+            text = stringResource(hint),
+            style = if (twoLines) style.copy(lineHeight = 1.15.em) else style,
             color = colors.mutedText,
-            textAlign = if (sideways) TextAlign.Center else TextAlign.Unspecified,
-            maxLines = if (sideways) 2 else 1,
+            textAlign = if (twoLines) TextAlign.Center else TextAlign.Unspecified,
+            maxLines = if (twoLines) 2 else 1,
             autoSize = shrinkTo(HintFloor, 20.sp),
             modifier = Modifier.padding(horizontal = 12.dp),
         )
@@ -478,13 +499,16 @@ private fun TuneMarks(
     listening: Listening?,
     ink: StaffInk,
     measurer: TextMeasurer,
-    listState: LazyListState,
+    place: RowPlace,
     joinWaiting: Boolean,
     selectedIndex: Int?,
     onStepTap: ((Int) -> Unit)?,
     leadIn: Int,
     writing: Boolean,
+    names: Boolean,
+    fromStart: Boolean,
 ) {
+    val listState = place.list
     val s = LocalStaffScale.current
     val tune = score.line.items
     // What the staff draws, read off the score with no rule applied, once per score (since 2026-11-26).
@@ -506,8 +530,9 @@ private fun TuneMarks(
     val beamPlaces = remember(tune, places, beams) { beamPlaces(beams, tune, places) }
     val stemTops = remember(beamPlaces) { stemTops(beamPlaces) }
     // The writing staff's place: the last note before the lit step (so the note just written or sounding stays in view
-    // and the lit step comes second), else the lit step, else the staff's end (a bar line, once a bar is full).
-    val anchor = StaffLine.anchor(lineMarks, tune, litIndex)
+    // and the lit step comes second), else the lit step, else the staff's end (a bar line, once a bar is full). The first
+    // screen's, with nothing lit, is the tune's start (since 2026-12-10), where Play begins.
+    val anchor = if (fromStart && litIndex == null) 0 else StaffLine.anchor(lineMarks, tune, litIndex)
     var rowWidth by remember { mutableFloatStateOf(0f) }
     // Where the walking animal stands along the row, on the pixels the row lays its marks on ([itemStarts]).
     val animalX = animal?.let { animalX(it, tune, lineMarks, itemStarts, leadIn) }
@@ -541,10 +566,23 @@ private fun TuneMarks(
     // the animal is on a stone: the staff follows that too (the final review of 2026-11-28: a note tapped to hear it
     // before Listen to me held the staff at the tune's end through the whole count-in).
     val following = litIndex != null || kept != null
-    val letGo = remember { LetGoPlace() }
+    // Kept above the screens with the row's place (since 2026-12-10, plan call 14), so a staff that comes holds the child's
+    // place as this one would: a new screen or a turn neither follows on by itself nor scrolls in from the start.
+    val letGo = place.letGo
+    // A drag is the child's place too, kept as a step let go is: on the row, or on the page around it, which scrolls the
+    // row through a scrollable of its own ([RowPlace.drags]). Until 2026-12-10 a drag lasted only while this staff stood.
+    val nowTune by rememberUpdatedState(tune)
+    LaunchedEffect(place) {
+        merge(listState.interactionSource.interactions, place.drags.interactions).collect {
+            if (it is DragInteraction.Start) letGo.dragged(nowTune)
+        }
+    }
     // Where the animal is drawn along the row: on its way to [animalX] while it hops; not a number with no animal.
     val walk = remember { mutableFloatStateOf(Float.NaN) }
     val pxPerDp = s * density.density
+    // A staff that comes (another screen, a turn) is put at its place at once (since 2026-12-10): scrolled there, it
+    // swept the tune across on every screen change (from the first screen's start to writing's end).
+    val come = remember { Come() }
     LaunchedEffect(target, lineMarks, scroll, selectedIndex, leadEnd, animalX) {
         val holds = letGo.holds(selectedIndex, following, tune)
         val offset = with(density) { scroll.dp.roundToPx() }
@@ -559,9 +597,10 @@ private fun TuneMarks(
             }
             else -> {
                 walk.floatValue = Float.NaN
-                if (!holds) listState.animateScrollToItem(target, offset)
+                if (!holds) if (come.first) listState.scrollToItem(target, offset) else listState.animateScrollToItem(target, offset)
             }
         }
+        come.first = false
     }
     // While the tune runs a long step sliding out at the row's left keeps its name and its mark in view.
     val rowSlide = remember(listState, lead, animal != null) { if (animal != null) RowSlide(listState, lead) else null }
@@ -606,6 +645,7 @@ private fun TuneMarks(
                             stemTops = stemTops[mark.index] ?: emptyMap(),
                             rowSlide = rowSlide,
                             at = at,
+                            names = names,
                         )
                     }
                     is LineMark.Breath -> BreathMark(
@@ -614,7 +654,7 @@ private fun TuneMarks(
                         chosen = mark.index == selectedIndex,
                         onTap = onStepTap?.let { tap -> { tap(mark.index) } },
                     )
-                    LineMark.BarLine -> BarLineMark(ink)
+                    LineMark.BarLine -> BarLineMark(ink, names)
                 }
             }
         }
@@ -697,12 +737,55 @@ internal class RowSlide(private val listState: LazyListState, private val lead: 
 }
 
 /**
- * What the staff keeps of a step chosen and then let go (since 2026-11-24): whether one is [chosen] now, and the [tune]
- * as the choice left it, while which the staff does not follow on by itself. Read only by the scroll effect, never drawn.
+ * The flute row's place (since 2026-12-10, the redesign's plan, call 14), kept above every screen and a turn by
+ * `FluteContent`: where the row stands ([list]) and whether that is the child's place ([letGo]). A staff that comes (the
+ * first screen, writing, a run, a phone turned) stands where the last one left it: the child's place, a drag or a step
+ * chosen and let go, stays until the tune changes or something is lit; a place the staff followed its tune to is
+ * followed again, at the new staff's own size (the first screen draws the tune bigger than writing, plan call 4).
  */
-private class LetGoPlace {
+@Stable
+class RowPlace(val list: LazyListState) {
+    /** Drags on the page around the row, which scrolls [list] through a scrollable of its own (the first screen's). */
+    val drags = MutableInteractionSource()
+    internal val letGo = LetGoPlace()
+
+    /** Whether the row stands where the child put it while it shows [tune] (a drag, a step let go). */
+    fun keeps(tune: List<LineItem>): Boolean = letGo.tune == tune
+
+    /** How many times the child has put the row somewhere: a drag begun or a step let go. */
+    val moves: Int get() = letGo.moves
+}
+
+/** A [RowPlace] remembered where this is called; its [RowPlace.list] is saved as a list's place is. */
+@Composable
+fun rememberRowPlace(): RowPlace {
+    val list = rememberLazyListState()
+    return remember(list) { RowPlace(list) }
+}
+
+/** Whether a staff's place is yet to be asked for the first time since it came ([TuneMarks]' scroll effect). */
+private class Come {
+    var first = true
+}
+
+/**
+ * What the staff keeps of a step chosen and then let go (since 2026-11-24), or of a drag (since 2026-12-10): whether a
+ * step is [chosen] now, and the [tune] as the child left the place, while which the staff does not follow on by itself.
+ * Read only by the scroll effect, never drawn; kept in the row's [RowPlace].
+ */
+internal class LetGoPlace {
     var chosen = false
     var tune: List<LineItem>? = null
+
+    /** How many times the child has put the row somewhere ([RowPlace.moves]). */
+    var moves = 0
+        private set
+
+    /** The child dragged the row while it showed [tune]: the place is the child's, as after a step let go. */
+    fun dragged(tune: List<LineItem>) {
+        this.tune = tune
+        moves++
+    }
 
     /**
      * Whether the staff stays where the child has it, asked each time its place is: while a step is chosen
@@ -718,6 +801,7 @@ private class LetGoPlace {
             chosen = false
             if (!following) {
                 this.tune = tune
+                moves++
                 return true
             }
         }
@@ -867,6 +951,7 @@ private fun StaffStep(
     stemTops: Map<Int, Float> = emptyMap(),
     rowSlide: RowSlide? = null,
     at: Int = 0,
+    names: Boolean = true,
 ) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
@@ -917,7 +1002,8 @@ private fun StaffStep(
         val along: Modifier = rowSlide?.takeIf { layout.width > StaffGeometry.BEAT_WIDTH + layout.signRoom }?.let { row ->
             Modifier.graphicsLayer { translationX = StaffGeometry.stuck(layout, row.slid(at, s * density)) * s * density }
         } ?: Modifier
-        NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp), along)
+        // The first screen draws no names at rest (since 2026-12-10): their room stays, so nothing moves when they come.
+        if (names) NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp), along)
         MarkRow(
             mark, heard, heardNow, pitch, instead = instead, written = (item as? Sounding)?.pitch,
             modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room + under) * s).dp).then(along),
@@ -1006,7 +1092,8 @@ private fun PillBarLine() {
         modifier = Modifier
             .size(PillBarLineWidth, (StaffGeometry.PILL_HEIGHT * s).dp)
             .clip(RoundedCornerShape(PillBarLineWidth / 2))
-            .background(FluteTheme.colors.text),
+            .background(FluteTheme.colors.text)
+            .testTag(NAME_BAR_TAG),
     )
 }
 
@@ -1034,9 +1121,9 @@ private fun nameMost(s: Float): TextUnit {
     return if (most.value < floor.value) floor else most
 }
 
-/** A bar line across the staff, and through the names under it. */
+/** A bar line across the staff, and through the names under it while they are drawn ([names]; the room stays blank). */
 @Composable
-private fun BarLineMark(ink: StaffInk) {
+private fun BarLineMark(ink: StaffInk, names: Boolean) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
     val under = LocalStaffUnder.current
@@ -1050,7 +1137,7 @@ private fun BarLineMark(ink: StaffInk) {
                 }
             },
     ) {
-        Box(Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp)) { PillBarLine() }
+        if (names) Box(Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp)) { PillBarLine() }
     }
 }
 

@@ -148,6 +148,16 @@ internal object PianoGeometry {
     fun xOf(time: PianoTime, tune: List<LineItem>, marks: List<LineMark>, starts: List<Float>): Float =
         RowTimes(tune, marks, starts).x(time)
 
+    /**
+     * When the flute row's mark [index] of [marks] begins, as [xOf] counts time for the line [tune]: a step's start, and for a
+     * bar line or a sign the next step's (since 2026-12-10: the piano's writing row opens where the child left the flute's).
+     */
+    fun timeOf(tune: List<LineItem>, marks: List<LineMark>, index: Int): PianoTime {
+        val step = marks.asSequence().drop(index).filterIsInstance<LineMark.Step>().firstOrNull()
+        val items = step?.index ?: tune.size
+        return PianoTime((0 until items).sumOf { PianoTime.of(tune[it].duration).ticks })
+    }
+
     /** The pieces of a row, laid out once, for [x] to find a time's place in. */
     class RowTimes(tune: List<LineItem>, marks: List<LineMark>, starts: List<Float>) {
         private val begins = mutableListOf<Int>()

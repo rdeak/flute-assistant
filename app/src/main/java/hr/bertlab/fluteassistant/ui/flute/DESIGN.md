@@ -146,7 +146,39 @@ types with a dot, and the beams are written per level as MusicXML's `BeamValue`s
   it by its first step, a key, 💤 or 😮‍💨 replaces it whole, 🧽 erases it whole, a tap sounds its whole length. This
   replaced the rule of the morning that a tie between two presses keeps its two pills.
 
-The stage (the user's canvas of 2026-11-02, boards `Flute*.dc.html`, then changed by the user the
+The first screen (since 2026-12-10; spec `docs/superpowers/specs/2026-12-10-flute-tab-redesign-design.md`, the user's pick
+A, "The first screen (upright)"; plan `docs/superpowers/plans/2026-12-10-flute-tab-redesign.md`, Task 3). The tab opens on
+what reading and starting a tune need, top to bottom: the speed row with the knob alone at its start (`SpeedRow`,
+`PageGeometry.SPEED_ROW`, 59 dp with its shadow, no lift), the page (`FlutePage`, a `Stage` card from under the row to
+`PAGE_TO_PLAY`, 16 dp, over Play), and the Play row (`PlayRow`, Play and Listen to me). No key, no toggle: a tap on the
+flute's lines, or beside them on the page, opens writing with the flute (`flute.write_open`), a swipe scrolls the tune and
+opens nothing. The page stands at the tune's start, where Play begins (`TuneStaff`'s `fromStart`; Claude's call at the
+stage 1 gate: at the end, as the writing staff stands, the page's bigger size hid a two-bar tune's first note and cut its
+second, and the spec has Play read as "the first screen in motion: the same places"); writing stands at the end, where the
+next key writes, and the child's own place is kept between them ("The staff keeps its place"). The tune is drawn at the size every running screen fits (`PageGeometry.scale`: the room the listening room's
+fingering and line leave, or with a piano the duet's, capped by the running and the duet staff's own sizes), so nothing
+resizes when a run starts; under `LEAST_SCALE` (0.8) the screen scrolls. No names are drawn at rest (`TuneStaff`'s `names`
+false), nor a bar line's tick through them (since the stage 1 gate): their room stays, so the page does not change when Play brings them. With a piano each part takes its half
+(`PageGeometry.split`), centred in it: the flute's corner picture (`PartCorner`, 32 dp, flat, silent) over its clef, the
+line's band (28 dp) with the piano's at its left end and a 1 dp divider in the card's border colour from 8 dp right of it,
+then the piano's lines (Play's card's drawing, 150 dp), which follow the flute's row and whose tap opens writing with the
+piano (to a screen reader "Write the piano", as the strip, since the review of stage 1). With the flute alone the flute stands at the top, where it runs, and a slim dashed strip at the page's foot shows 🎹 ＋
+("Write the piano" to a screen reader; Claude's addition in the spec): its tap opens writing with the piano. An empty slot
+shows the empty staff with "✏️ Tap the lines to write a tune" (`flute_first_hint`, two lines where one is too few), which a
+screen reader can tap too. Today's book button stands at the page's left over the names' room until the slot drawer of
+stage 2 (`bookButtonTop`). The marks and loud and soft are drawn there as on the writing staff.
+
+The writing screen, upright (since 2026-12-10; spec "The writing screen (upright)"; plan, Task 4; `FluteWriting.kt`'s
+`WritingScreen`): a top row a finger tall (48 dp) with the 🪈 | 🎹 toggle at its start and ✓ OK at its end (`OkPill`:
+"OK" / "U redu", to a screen reader "Done writing" / "Gotovo s pisanjem", green, its word shrinking to `WordFloor`
+where it must, both 20 dp inside the tab's sides); the box (`WritingBox`, the released 257 dp at every height, call 6,
+"Octaves"), with the writing staff or, under 🎹, the piano's stage, its block centred in all the box ("The stage" of the
+piano); and the keys under it, at their least until stage 4 sizes them. No Play row, no knob (writing counts at 130
+whatever it says) and no book. ✓ OK and the phone's Back go back to the first screen (`closeWriting`, `flute.write_ok`
+how ok or back), and drop what waits as leaving the tab does (`dropWaiting`, reasons `ok` and `back`). Below its least,
+`WritingFitsHeight` (574), the screen scrolls; a zoomed tab's keys take what it has over it (`TabletGeometry.uprightKeyHeight`).
+
+The writing staff, the stage (the user's canvas of 2026-11-02, boards `Flute*.dc.html`, then changed by the user the
 same evening) holds `TuneStaff`, with the speed knob over its top left (described after this
 paragraph) and the book button under its clef (`SONGBOOK.md`): the staff and, under each note in the place the canvas gave
 the fingering, its name (`NameRow` / `NamePill`, `StaffGeometry.NAMES_TOP`): a pill in its letter's
@@ -211,8 +243,9 @@ stays in the staff at any font scale. The staff with its names is `TuneStaffHeig
 the keys never move; c³'s stem (87 dp above the top line) may reach 12 dp into the stage's padding
 and c¹'s ring and tie 8 dp into the gap above the names, which `StaffGeometryTest` checks for
 every height; with the names the stage fits a 412 x 915 phone without scrolling. The tab needs 618 dp
-upright since 2026-11-19 (610 for a day, with smaller pills) (`FitsHeight` in `FluteScreen.kt`: the stage, the pills and two key rows, the Play row, their
-gaps and the column's padding; what a phone has over it goes to the staff's box first, up to 63 dp, "Octaves"), 642
+upright since 2026-11-19 (610 for a day, with smaller pills) (`FitsHeight` in `FluteScreen.kt`, `RunningFitsHeight` since 2026-12-10: the stage, the pills and two key rows, the Play row, their
+gaps and the column's padding; until 2026-12-10 what a phone had over it went to the staff's box first, up to 63 dp; the writing
+screen's least is `WritingFitsHeight`, 574, its box 257 at every height, "Octaves"), 642
 before (three key rows; 628 while the black keys scrolled in rows of their own, 2026-11-16 to 17, "Sharps and flats"),
 and whatever a phone has over that goes over and under the keys, so that Stop
 stands where Play was; under it the keys keep their least height and the tab scrolls. Until 2026-11-10
@@ -425,7 +458,9 @@ before them, over f², and since 2026-11-17 the ♯♭ key beside c³, over d²,
 off c³ now lands on ♯♭ ("Sharps and flats").
 
 The speed knob and its panel (the user's pick of 2026-11-03 from three mockups, spec
-`docs/superpowers/specs/2026-11-03-flute-speed-knob-design.md`): the tune plays at the metronome
+`docs/superpowers/specs/2026-11-03-flute-speed-knob-design.md`; since 2026-12-10, upright at rest, the knob stands alone at
+the start of the first screen's speed row over the page, with no lift, plan call 9, and what follows of its place over
+the staff holds for today's writing and sideways screens until stage 5, `KNOB_LIFT` and `knobTop` with it): the tune plays at the metronome
 tab's tempo and in its time signature, and the flute now shows and sets both. `SpeedKnob` is the
 ring's knob moved to the staff, where printed music writes the tempo: a `ChunkyButton` in `Sun`,
 `CircleShape`, `SpeedKnobSize` (54 dp) across with a 5 dp shadow, laid by `FluteContent` over `TuneStaff`'s
@@ -473,9 +508,9 @@ turns the counter into the hop with `rememberBeatFlash(beatPulse, isPlaying)` an
 knob itself never hops: the walking animal does for the tune's own playback and the tab bar's drum for a
 running metronome (`MainScreen`). `beatPulse` is not reset when playback ends, only the hopping stops.
 
-A tap on the knob opens the panel. `FluteContent` keeps `choosingSpeed` in `rememberSaveable`, as
-`NotesContent` keeps `choosingNotes`, so rotation and the language switch keep it open, and while
-it is true shows, in place of the stage, the keys and the Play row, the metronome tab's own
+A tap on the knob opens the panel. Since 2026-12-10 the panel is a screen of the view model's (`FluteUiState.view` is
+`SPEED`; it was `choosingSpeed` in `FluteContent`'s `rememberSaveable` before): the Activity-scoped model outlives a turn
+and the language switch, so they keep it open. It shows, in place of the stage, the keys and the Play row, the metronome tab's own
 `MetronomeStage` (`ui/metronome/`: the beat bubbles with − / + over the ring and its in-place
 wheel, one composable shared with `MetronomeContent`, so the flute never redraws it) fed the live
 metronome state and `MetronomeViewModel`'s `setBpm` / `setTimeSignature` (every change is saved
@@ -485,15 +520,13 @@ no sponge, no sound (Play on the tune is the preview), and OK the way back (the 
 same since 2026-11-10, closing an open wheel first: `ui/DESIGN.md`, "The phone's Back"). The panel's column is `fitOrScroll` at
 the metronome's own least height (`MetronomeStageColumn`, which both tabs use) rather than `FitsHeight`, which describes the keys, so the ring shrinks on a
 short screen as on the metronome tab, and it carries `closesTempoWheel` with its own
-`rememberTempoWheelState()`. The knob's `onClick` calls `FluteViewModel.openSpeed()` and then sets
-`choosingSpeed`: it stops a tune playing back (`flute.stop`, reason `speed`) and ends a held key
-as `leaveTab()` does, and leaves the tone player open. OK clears `choosingSpeed` and calls
-`closeSpeed()`, which logs (the staff reads the metronome's time signature, so it is already
+`rememberTempoWheelState()`. The knob's `onClick` calls `FluteViewModel.openSpeed()`, which shows the panel: it stops a
+tune playing back (`flute.stop`, reason `speed`) and ends a held key as `leaveTab()` does, and leaves the tone player open.
+OK calls `closeSpeed()`, which shows the first screen again and logs (the staff reads the metronome's time signature, so it is already
 rewritten in the one chosen in the panel); a tempo change needs nothing more,
-since lengths are kept in beats and the next press and Play read the new pulse. Leaving the flute
-tab with the panel open drops it (`MainScreen` composes only the open tab, so `choosingSpeed` goes
-with `FluteContent`, as the notes picker's does): the child comes back to the tune, and no
-`flute.speed_done` is logged for it.
+since lengths are kept in beats and the next press and Play read the new pulse. Another tab chosen with the panel open
+drops it (`MainScreen`'s `onLeaveTab` calls `leftTab()`, since 2026-12-10, plan call 2): the child comes back to the first
+screen, and no `flute.speed_done` is logged for it. The app going to the background keeps it open.
 
 History since 2026-11-27: this paragraph and the ones after it, up to "Practice and Exam", tell the run that waited
 for each note (`ListenRun`), which no tap starts since then. How Your turn works now is "Your turn on the beat", the
@@ -945,7 +978,7 @@ staff's left edge, where the note before the lit one stands). Writing: a tap aft
 (which goes on sounding: `onJoin` never ends a held key), waits, the key down in its ring, read as selected, and a
 dashed arc running on from the note; the next note pressed is `TuneNote.joined`. A second tap, 💤, 😮‍💨, 🧽 (which
 cancels and erases nothing, and a hold of it goes no further: the next press erases; until 2026-12-10 the hold's first
-repeat erased, as the legato spec had it, Claude's call, turned at the user's yes to the review of that day), Play, Listen to me, the book, the speed panel and leaving the tab cancel it
+repeat erased, as the legato spec had it, Claude's call, turned at the user's yes to the review of that day), Play, Listen to me, the book, the speed panel, ✓ OK and Back on the writing screen (since 2026-12-10) and leaving the tab cancel it
 (`flute.join_cancel`); with nothing to join from (an empty tune, after a rest or a breath, the cap) the key is off (a grey key since 2026-12-01, `ui/CLAUDE.md`; faded before). A
 join to the same note is a tie, drawn as a tie at a bar line is and played as one sound, so a dotted quarter can be
 written as a quarter tied to an eighth (since 2026-11-25 drawn as the dotted quarter itself: "Sixteenths and ties drawn
@@ -1000,7 +1033,7 @@ waits the five keys show the names they will write, D, A and C6 are faded and wr
 nothing, not even a held key), and the key is down in its ring, selected for a screen reader, as ⌒ is while a join
 waits. One tap per note: a note key spends it, at the cap too; 💤 and 😮‍💨 leave it (a rest or a breath before a signed
 note contradicts nothing); a second tap, 🧽 (with a waiting join, both at once, nothing erased, and a hold of it goes no further), Play, Listen to me, the
-book, the speed panel and leaving the tab drop it (`flute.sign_cancel`), and it is never saved. A tap on it while a key
+book, the speed panel, ✓ OK and Back on the writing screen (since 2026-12-10) and leaving the tab drop it (`flute.sign_cancel`), and it is never saved. A tap on it while a key
 is held waits for the next press and ends the window in which a key let go of goes on (as ⌒ does). The writer knows a
 key held by its white key (`Held.key`): the face of E's key goes back from E♭ to E the moment a press spends the sign,
 and a 60 ms bounce goes on with the E♭ it wrote; the key's gesture is keyed on the white key alone, so neither that nor
@@ -1068,11 +1101,12 @@ The staff (a model that leaves every released number alone): a tune above c³ ne
 (`StaffGeometry.roomOver`: 9 dp for each staff step its highest note stands over c³, `HIGH_ROOM` 63 at c⁴, so with its
 room the highest note stands where c³ does with none); `TuneStaff` draws everything that much lower (`atStaff`, and the
 names, marks, signature and hint offset by it) in a box that much taller. Upright, while the child writes, the box is
-the released 257 dp and what the tab's height has over its least, up to 63 (`FluteScreen`; the tab needs 618 dp, so an
-A55's 653 give a box of 292 and a tab of 681 the full 320), and it never changes, so the keys never move; the staff
-is drawn with all the room the box has, and a tune at full size unless its highest note needs more than that
-(`restingScale(room, box)`: on the A55 up to g³ at full size, 9% smaller up to c⁴; my call, where the mock drew the
-whole staff 5% smaller). On a phone on its side the card's height sets the scale (`SidewaysGeometry.restingStaffScale`,
+the released 257 dp at every height (since 2026-12-10, the redesign's call 6, `WritingBox` in `FluteWriting.kt`; from
+2026-11-19 it took what the tab had over its least too, up to 63, so an A55's 653 gave a box of 292 and a tab of 681
+the full 320), and it never changes, so the keys never move; the staff is drawn with all the room the box has, and a
+tune at full size unless its highest note needs more than that (`restingScale(room, box)`: up to c³ at full size, a
+tune above it smaller, 0.80 up to c⁴, the call's cost; on the A55's 292 it was full size up to g³ and 9% smaller up to
+c⁴; my call, where the mock drew the whole staff 5% smaller). On a phone on its side the card's height sets the scale (`SidewaysGeometry.restingStaffScale`,
 0.96 at 360 dp tall for a tune up to c⁴). While the tune runs the staff has only the room its highest note needs and
 is no taller than before (`runningScale`, 1.07 up to c⁴), so the listening room keeps its height and a tune up to c³
 runs exactly as before; the animal, whose line does not scale, walks higher where 27 dp would put it over more than
@@ -1118,7 +1152,7 @@ place keeps it. 🧽 removes the chosen step and ends the choice, after a waitin
 step chosen it reads "Erase the chosen note" and a press that starts then erases once, never repeating on into the end
 of the tune (`EraseKey`'s `chosen`, decided as the finger goes down). A screen reader hears "selected" on the chosen
 step only, never "not selected" on the others. Play, Listen to me, the book, the speed panel and
-leaving the tab let it go (`FluteViewModel.dropWaiting`, the call that drops a waiting ⌒ and ♯♭; on the listening path
+leaving the tab let it go, and ✓ OK and Back on the writing screen (since 2026-12-10) (`FluteViewModel.dropWaiting`, the call that drops a waiting ⌒ and ♯♭; on the listening path
 this is the one change, and nothing in `ListenRun`, `TuneCheck`, `Listening`, `Joins` or `domain/listen` changed);
 it is never saved. The look (the user's pick, A, of three drawn at true size): the step lit as Play and Your turn light
 "this note", the yellow ring on its heads and pills, kept on; a key held on it adds the soft band of writing. Not taken:
@@ -1154,15 +1188,15 @@ length, added: false at the cap, joined: joined to the note before, since 2026-1
 step chosen on the staff, since 2026-11-24; per note ended), `flute.select` (index: the step chosen on the staff, `none`
 when it is let go; reason: tap; key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the
 touch screen split that key's hold, which goes on with its step chosen again); or play, listen, book, speed or leave
-when that let it go; since 2026-11-24; and part, since stage 2 of the piano; and sticker, a sticker put on the chosen step,
-since 2026-12-09), `flute.join`
+when that let it go; since 2026-11-24; and part, since stage 2 of the piano; and ok or back, writing left, since 2026-12-10;
+and sticker, a sticker put on the chosen step, since 2026-12-09), `flute.join`
 (waiting: true when the ⌒ key set a join, false when its second tap cancelled one or there was nothing to join from;
 since 2026-11-16), `flute.join_cancel` (reason: rest, breath, erase, select (since 2026-11-24), play, listen, book, speed,
-leave or part (since stage 2 of the piano), or stickers (the sticker key opened, since 2026-12-09): a waiting join dropped; since 2026-11-16), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its second tap
-dropped it; since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave, part or stickers: a
-waiting sign dropped; since 2026-11-17), `flute.stickers` (open; group: note or loud; reason: key, the sticker key itself; group, a group
+leave or part (since stage 2 of the piano), ok or back (writing left, since 2026-12-10), or stickers (the sticker key opened, since 2026-12-09): a waiting join dropped; since 2026-11-16), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its second tap
+dropped it; since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave, part, ok, back or
+stickers: a waiting sign dropped; since 2026-11-17), `flute.stickers` (open; group: note or loud; reason: key, the sticker key itself; group, a group
 pill; sticker, a sticker put on; or what closed the face: join, sign, rest, breath, erase, select, play, listen, book, speed,
-leave, part or file; since 2026-12-09), `flute.mark` (step; kind: staccato, accent, tenuto, fermata, pp, p, mp, mf, f, ff,
+leave, part, file, ok or back; since 2026-12-09), `flute.mark` (step; kind: staccato, accent, tenuto, fermata, pp, p, mp, mf, f, ff,
 crescendo or diminuendo; on: put on or taken off; a sticker placed, since 2026-12-09), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in;
 since 2026-11-18), `flute.rest` (heldMs, length, added, replaced, per rest
 ended), `flute.rejoin` (midi: the note gone on with, E♭ for E's key when the ♯♭ key wrote it; `none` for the rest; gapMs: a key let go of and pressed again within
@@ -1176,13 +1210,16 @@ it woke; since 2026-12-08, "The piano in Play"), `flute.part` (part: flute or pi
 notes the keys write; since stage 2, "Writing the piano"), and with 🎹 chosen the piano's own, each with the flute's
 fields where it has one: `flute.piano_note` (midi, heldMs, length, added, replaced) and `flute.piano_rest` (heldMs,
 length, added, replaced) per key ended, `flute.piano_rejoin` (midi, gapMs), `flute.piano_select` (index, `none` when let
-go; reason: tap, key, rest, erase, or part, play, listen, book, speed, leave or file when that let it go),
+go; reason: tap, key, rest, erase, or part, play, listen, book, speed, leave, file, ok or back when that let it go),
 `flute.piano_erase` (left: the piano's steps; selected; not for 🧽 on a chosen silence, which changes nothing), `flute.piano_octave` (octave: 2 to 5), `flute.piano_sign`
 (waiting) and `flute.piano_sign_cancel` (reason, as `flute.sign_cancel`'s and file), `flute.stop`
 (reason: pill, key, erase, leave, speed, book or file, the last since stage 2: a tune from a file came in or was
 placed; so every `flute.play` has a closing line), `flute.erase`
 (left; selected: the step chosen on the staff was the one erased, since 2026-11-24), `flute.speed_open` (bpm, time: the metronome's, when the knob opens the panel) and
 `flute.speed_done` (bpm, time, when OK closes it; leaving the tab with the panel open logs none);
+`flute.write_open` (part: flute or piano, when a tap on the first screen's lines opened writing with that part chosen) and
+`flute.write_ok` (how: ok or back, when ✓ OK or the phone's Back left writing; since 2026-12-10, spec
+`2026-12-10-flute-tab-redesign-design.md`);
 for the songbook, `flute.shelf_open` (book: the index of the open one, when the button opens the
 shelf), `flute.book_open` (from, to, notes, bpm, time: `to` is the book opened and `notes` its steps,
 rests and breaths counted, `bpm` and `time` what the metronome was set to, `none` when an empty
@@ -1281,7 +1318,7 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
 - **The room under the staff** (`MarkGeometry.under`, at most `UNDER_MOST`, 24): what the marks and the loudness line need
   under the notes, with `NAMES_AIR` (3) over the names; none for a tune with nothing under the staff, which draws as before
   to the pixel (the probe of Task 5 and 6: 35 pictures byte for byte). The writing staff stands that much higher in its box
-  (`restingScale` and `belowToggle` count it, and a fermata over the top note), so a tune with low marks may be drawn a
+  (`restingScale` counts it, and on its side `belowToggle`, with a fermata over the top note), so a tune with low marks may be drawn a
   little smaller (the user, 2026-12-09: "yes, that's fine"); the running card and the duet's card grow by it at the bottom
   (`duetScale`, `tuneStaffHeight`), the names, Your turn's marks row, the held band, the arcs under the pills and the book
   going down with it. The names keep their 11 dp floor below scale 0.647 (`nameMost`). Known: at the cap, c¹ with a staccato
@@ -1314,7 +1351,8 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
   review's finding that a hold erased from its first repeat, each erase saved with no undo), a step tapped closes it and is
   chosen, a tap on the stage beside the notes closes it as it lets the chosen step go (`flute.stickers` reason `select`;
   the final review of 2026-12-09: the face never outlives the step it writes on), and Play, Listen to me, a file, the book,
-  the speed panel, 🎹 and leaving the tab close it through `dropWaiting`.
+  the speed panel, 🎹, ✓ OK and Back on the writing screen (since 2026-12-10, reasons `ok` and `back`) and leaving the tab
+  close it through `dropWaiting`.
 - **Play sounds them** (Task 8; `domain/perform/CLAUDE.md`): a tune with no mark plays as before to the ms; in one with a
   loudness mark, a hairpin or an accent each note has a level (`Levels`, ff today's level and mf 0.7 of it, so an unmarked
   note there plays softer than before: the spec's call, there is no room above), a glide moving it too, and a hairpin over
@@ -2145,9 +2183,11 @@ have approved, user don't see toggle in top right corner". The drawing is the on
 user can see there is piano section also"). Two pictures in one outline (3 dp, radius 24, a 4 dp shadow), `ic_part_flute`
 and `ic_part_piano` at 50 dp wide in cells 62 by 34, each 48 tall to the finger; white, the chosen cell in
 `FluteColors.chosen` (at night the other cell is `raised`, navy, as every chosen pill: the chosen colour is near white
-there). Its right edge 6 dp inside the staff box's (`TOGGLE_RIGHT`), its top 10 dp over the box (`TOGGLE_TOP`), its shadow's
-end 35 dp under the box's top (`TOGGLE_SHADOW_END`). It is shown while the child writes, upright and on its side, never
-while the tune runs. A tap on the other picture (`FluteViewModel.onPart`) silences a tapped note, ends a held key, lets a
+there). On its side its right edge stands 6 dp inside the staff box's (`TOGGLE_RIGHT`), its top 10 dp over the box (`TOGGLE_TOP`),
+its shadow's end 35 dp under the box's top (`TOGGLE_SHADOW_END`); upright, since 2026-12-10 (the redesign, spec
+`2026-12-10-flute-tab-redesign-design.md`, "The writing screen (upright)"), it stands at the start of the writing screen's
+top row, left of ✓ OK (`OkPill`), over the box, which no longer holds it. It is shown while the child writes, upright
+and on its side, never while the tune runs. A tap on the other picture (`FluteViewModel.onPart`) silences a tapped note, ends a held key, lets a
 chosen step go and drops a waiting ♯♭ or ⌒ (reason `part`), and asks for the piano's files (`preparePiano`), so the first
 piano key sounds; on the chosen one it does nothing. 🪈 is chosen when the app starts; the choice stays through Play,
 Listen to me and the books, and is never stored. To a screen reader: two buttons, "Write the flute" / "Piši za flautu" and
@@ -2155,13 +2195,14 @@ Listen to me and the books, and is never stored. To a screen reader: two buttons
 pills. With 🪈 chosen the stage is the one before plus the toggle: Play, Listen to me and the writing staff of a tune
 up to d² are the same pixels outside the toggle's box (the plan's probe pictures).
 
-**No flute note under the toggle** (the user: "confirm this will not have issues with high notes for flute?"). Upright,
-the writing scale is at most `belowToggle` (its stem's top 2 dp under the toggle's shadow; (box - 37) / (143 + 9p) for the
-highest place p, read from `noteExtent`, the spec's table to 0.005); on its side the staff is first lowered in its card
-(`Fit.drop`) and drawn smaller only where the card has no room for that. A smaller staff never slides under the book: the
+**No flute note under the toggle** (the user: "confirm this will not have issues with high notes for flute?"). On its
+side the staff is first lowered in its card (`Fit.drop`) and drawn smaller only where the card has no room for that, to
+`belowToggle` at most (its stem's top 2 dp under the toggle's shadow; (box - 37) / (143 + 9p) for the highest place p, read
+from `noteExtent`). Upright the writing scale was at most `belowToggle` too, until 2026-12-10, when the toggle moved over the
+box onto the writing screen's top row: the box's room alone sets the scale there since (`restingScale`). A smaller staff never slides under the book: the
 row starts no further left than at full size (`writingClip`) and the book stands no higher than the clef's foot
-(`writingBookTop`). A c⁴ tune in the smallest box (257, 0.66) keeps its names' letters at 11.3 dp but most eighths lose
-their octave figure (the pill is too narrow); on the A55 (0.77) they keep it.
+(`writingBookTop`). A c⁴ tune in the box (257, 0.80 since 2026-12-10; 0.66 while the toggle stood in it) keeps its names'
+letters at 13.7 dp.
 
 **The keys while 🎹 is chosen** (`domain/edit/PianoKeys`, `PianoWriter`). Four octave pills, C2–B2 to C5–B5 (C–H, c–h,
 c¹–h¹, c²–h² in Croatian), C3–B3 first, the flute's octave kept apart; a screen reader hears "Octave 2" to "Octave 5", in
@@ -2196,7 +2237,9 @@ next steps, a shorter one leaves a silence; a note from an earlier step still so
 beside the steps lets the choice go.
 
 **The stage** (`PianoWriting`, `PianoWritingGeometry`), in the flute's box, so no key moves. A block 206 dp tall stands
-centred between the toggle's shadow and the box's bottom (`blockTop`; on the A55's 292, from 60): the flute's names as
+centred in the box upright, where the toggle stands over it on the writing screen's top row (since 2026-12-10, the
+review of stage 1 of the redesign: `blockTop` with `toggle` false, from 25.5 in the 257 box; until then from 60 in the
+A55's 292, under the toggle), and on its side between the toggle's shadow and the box's bottom (`blockTop`): the flute's names as
 small pills (23 dp, its rests 💤, its breaths not drawn; said by nothing; a tap on one chooses the piano step under it,
 whose cell runs the block's height: the user's yes at the final review), the piano's two lines, and a
 pill a step (36 dp) under them, at 170. The lines are 10 dp apart, closer (never under 7.5) where notes reach far, with
@@ -2211,8 +2254,8 @@ round the name left stubs over and under it and a dot between a chord's two name
 the flute's names are, `StaffGeometry.stuck`, has no more room there, a quarter over the bar having 14.5 dp a side). The yellow column
 (`heldBand`) runs from 6 dp over the flute's pills to 6 dp under the piano's, where the next note goes, the held note's
 room while it grows; not while a step is chosen. The chosen or held step is ringed and its heads are in their letters'
-colours. The knob stays; the book's middle stands on the piano's pills' middle (in the smallest box it reaches 6 dp into
-the card's padding).
+colours. On its side the knob stays and the book's middle stands on the piano's pills' middle; upright the writing screen
+draws neither since 2026-12-10 (the knob and today's book button are the first screen's), so the stage is the box alone.
 
 **The spacing is the piano's.** Each step has the room a flute step of its length has (a beat's 29 dp a quarter), never
 under 29; a bar line takes its 10 dp where it falls, inside a step too; inside a step a time stands by its share of the
@@ -2252,8 +2295,9 @@ Tests: `PianoKeysTest` and `PianoWriterTest` (the flute's rules, one test feedin
 Since 2026-11-05 (spec `docs/superpowers/specs/2026-11-05-landscape-design.md`, "Flute" and "Turning the
 phone"; what every tab shares sideways, and why the tab has one call site in `MainScreen`, is in
 `../DESIGN.md`). `FluteContent` builds the same pieces upright shows (the tune, the keys, the Play row)
-as local lambdas and `FluteSideways.kt` only says where they stand. `choosingSpeed`, `choosingBook` and the
-speed panel's `TempoWheelState` live above the branch, so an open panel or shelf survives a turn.
+as local lambdas and `FluteSideways.kt` only says where they stand. The screen shown (`FluteUiState.view`, the view
+model's since 2026-12-10), `choosingBook` and the speed panel's `TempoWheelState` live above the branch, so an open panel
+or shelf survives a turn.
 
 - **Writing** (`FluteWritingSideways`; mockup `fit-v2.html`, the user's pick: the same keys as upright):
   the rail, the staff's card, then the keys with Play and Listen to me under them. There is no right
@@ -2298,16 +2342,26 @@ speed panel's `TempoWheelState` live above the branch, so an open panel or shelf
   without the `finally`. `FluteSidewaysTest` cancels the gesture by a density change instead (that fails without
   the `finally`), and the real rotation with a finger down is checked by hand (`adb shell input swipe X Y X Y
   4000` in the background, then turn).
-- **The staff keeps its place.** `staffPlace`, the `LazyListState` of the staff's marks, is created in
-  `FluteContent`'s writing and running branch and passed to `TuneStaff`, so a turn, Play and Stop do not
-  restart the scroll from the start of the line. It is not created higher, so opening the speed panel or the
-  shelf still gives a new book's tune a fresh state.
+- **The staff keeps its place.** `staffPlace`, a `RowPlace` (`TuneStaff.kt`), is created in `FluteContent` above every
+  screen (since 2026-12-10, the redesign's plan, call 14; until then in its writing and running branch) and passed to
+  each `TuneStaff`, so a turn, the first screen and writing, Play and Stop keep the child's place. It holds the row's `LazyListState` and whether the place is the child's: a drag on the row or on the first
+  screen's page (`RowPlace.drags`, the page's own scrollable), or a step chosen and let go (`LetGoPlace`, which lived in
+  the staff until then). A staff that comes keeps the child's place until the tune changes or something is lit, so a
+  child who scrolls back to bar 1 and taps the lines writes on bar 1; otherwise each staff follows its own place: the
+  first screen the tune's start, writing its end (where the next key writes). A staff that comes is put at its place at
+  once (`scrollToItem`; scrolled, it swept the tune across on every screen change). A new book's
+  tune is another tune, so each staff goes to its own place for it. The piano's writing row opens where the child left
+  the flute's (`PianoWriting`'s `from`: the time of the flute row's first step in view, `PianoGeometry.timeOf`, held as a
+  step let go, since the review of stage 1), once for each time the child put the flute's row (`RowPlace.moves`): back on
+  🎹 with the flute unmoved, and otherwise, it follows its column, where it was written. A drag lasted only while its staff stood until 2026-12-10:
+  a turn then brought the staff back to its anchor (`FluteFirstScreenTest`, the two place tests).
 
 ## Tablets
 
 The one tab that adjusts anything on top of a tablet's zoom (`ui/DESIGN.md`, "Tablets"; spec
 `2026-11-06-tablet-design.md`), and only while `LocalTabZoom` is over 1. Upright the keys take half of
-what the height spares over `FitsHeight` and the staff's 63 dp (a third, with three rows, until 2026-11-18), from 58
+what the height spares over the writing screen's least (`WritingFitsHeight`, since 2026-12-10; `FitsHeight` and the
+staff's 63 dp before; a third, with three rows, until 2026-11-18), from 58
 up to 72 (`TabletGeometry.uprightKeyHeight`), about 104 dp
 on a 10-inch tablet: the phone's 58 left a band of nothing either side of them (from 2026-11-16 to 17
 the black keys' rows kept them 58 and scrolled). Sideways, writing, the keys'

@@ -17,8 +17,17 @@ change that part). The songbook is in `SONGBOOK.md`.
   the staff; which key drops a waiting join or sign is its rule too, it says what it dropped, `ScoreWriter.Dropped`, and
   the view model only shows and logs that; `HoldLength`), `data/musicxml` (the file) and `data/books` (the six book
   files and the one-time conversion). It replaced `Tune`, `TuneWriter`, `Bars` and `Joins`, which kept a press list.
-- `FluteContent(state, metronome, actions)` builds the tune, the keys and the Play row once, and
-  `FluteSideways.kt` only says where they stand. `TuneStaff` draws from `StaffGeometry` (plain dp; where a
+- Two screens upright since 2026-12-10 (spec `docs/superpowers/specs/2026-12-10-flute-tab-redesign-design.md`, plan
+  `docs/superpowers/plans/2026-12-10-flute-tab-redesign.md`): the **first screen** (`FluteFirstScreen.kt`'s `FirstScreen`:
+  the knob alone on the speed row, the page, `FlutePage.kt`, and the Play row) to read and start, and **writing**, opened
+  by a tap on the page's lines. Which one shows is the view model's (`FluteUiState.view`: `FIRST`, `WRITING` or `SPEED`,
+  the speed panel), so it outlives a turn and a re-creation; another tab chosen brings `FIRST` back (`leftTab`), the
+  background keeps it. The page draws the tune at the size every running screen fits (`PageGeometry`, call 4), no
+  names at rest (`TuneStaff`'s `names`) and the tune from its start, where Play begins (`fromStart`); writing stands at
+  its end. On its side and while the tune runs the screens are today's until stages 3 and 5.
+- `FluteContent(state, metronome, actions)` chooses the screen: upright at rest `FirstScreen` (`FluteFirstScreen.kt`) or
+  `WritingScreen` (`FluteWriting.kt`, since 2026-12-10), each laying out its own; while the tune runs and on its side
+  `TuneAndKeys` builds the tune, the keys and the Play row once, and `FluteSideways.kt` only says where they stand. `TuneStaff` draws from `StaffGeometry` (plain dp; where a
   step's heads, pills and bar lines stand is `StaffGeometry.layout`, the one place that knows a sign's room). Since
   2026-11-24 every symbol on it (clef, heads, flag, dot, rests, ♯ ♭ ♮, the breath comma) is the music font's
   (`ui/common/MusicSymbols`, the Fingers tab's too; spec `2026-11-24-flute-staff-music-symbols-design.md`). Every part of a
@@ -198,8 +207,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   `minLevel`), never by feel: `DESIGN.md`, "The room is not judged".
 - The engine's frames are buffered, never conflated: `NoteOnsetTracker` counts frames.
 - A turn of the phone stops nothing (`../CLAUDE.md`, "Rules"). `FluteKey` and `RestKey` release in a
-  `finally`, so a key held through a turn ends its note. `staffPlace` is created in `TuneAndKeys` (`FluteContent`'s tab itself, beside its three panels), above its writing and
-  running branch, so the staff keeps its scroll through a turn, Play and Stop.
+  `finally`, so a key held through a turn ends its note. `staffPlace` (a `RowPlace`) and `pianoPlace` are created in `FluteContent`, above every screen and the turn (since
+  2026-12-10, plan call 14; in `TuneAndKeys` before), so the staff keeps its scroll through a turn, Play and Stop, and from
+  the first screen into writing and back: a staff that comes keeps the child's place (a drag, a step let go) until the
+  tune changes or something is lit, and otherwise stands at its own place, the first screen at the tune's start and
+  writing at its end (`DESIGN.md`, "The staff keeps its place").
 - Text and emoji on the staff are sized in dp, so they stay in the staff at any text size.
 - **While the tune runs the animal keeps the row's second place** (since 2026-11-28; the child: "hard to follow
   animal, it moves erratic notes in mid tune", and the user's rule: "smooth scroll keeping on screen previous tone and
@@ -237,7 +249,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   next note pressed to the last one (`Sounding.slurred`, a slur or a tie in the file), one tap per pair; a tap while a
   key is held joins the held note and must not end it. A second tap, 💤, 😮‍💨, 🧽 (it cancels and erases nothing, and a hold of it goes no further:
   the next press erases, since 2026-12-10; `eraseLast` answers false), Play,
-  Listen to me, the book, the speed panel and leaving the tab cancel a waiting join; it is never saved. Off (a grey key) with
+  Listen to me, the book, the speed panel, ✓ OK and Back on the writing screen (since 2026-12-10) and leaving the tab cancel a waiting join; it is never saved. Off (a grey key) with
   nothing to join from. A join to the same note is a tie: one sound in Play, one note to Listen to me, as is a slur to
   the same letter in another octave (`HeardAsOne`), and since 2026-11-25 one note on the staff (the user: "follow
   book approach for every note"): written as the one note a book writes for its whole length, split only at a bar line
@@ -257,7 +269,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   (`NoteSpelling.blackOf`: C♯ E♭ F♯ G♯ B♭), in the chosen octave, one tap per note, as ⌒: while it waits the keys show
   those names (cis¹, C♯4), D and A are off (grey keys, `../CLAUDE.md`) and write nothing, and the key is down in its ring. A letter spends it; 💤
   and 😮‍💨 leave it; a second tap, 🧽 (with a waiting join, both, erasing nothing, and its hold goes no further), Play, Listen to me, the book, the
-  speed panel and leaving the tab drop it; an octave pill leaves it; never saved. A key always reports its letter, and
+  speed panel, ✓ OK and Back on the writing screen (since 2026-12-10) and leaving the tab drop it; an octave pill leaves it; never saved. A key always reports its letter, and
   its gesture is keyed on that alone: the name changes under the finger when a press spends the sign and when a pill
   is tapped, and a finger already on D when ♯♭ is tapped holds its note on (`Held.key`; the writer goes on with a
   bounce by the key, signed or not). Do not key a key's gesture on its name, its note or its off state. The
@@ -286,9 +298,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   the ⬇ ⬆ of the first build), or split the notes over rows that move (the high-notes key of the second): both were
   tested and failed. The staff: every released number in `StaffGeometry` stands; a tune above c³ needs room over the
   box (`roomOver`, 9 dp a step, 63 at c⁴) and is drawn that much lower (`TuneStaff`'s `atStaff`). Upright, while the
-  child writes, the box is the released 257 dp and what the tab's height has over its least (618), up to 63
-  (`FluteScreen`: 292 on an A55, 320 from 681 dp); it never changes, so the keys never move, and a tune is drawn at
-  full size unless its highest note needs more room than the box has (`restingScale`). While the tune runs it has only
+  child writes, the box is the released 257 dp at every height since 2026-12-10 (`FluteWriting.kt`'s `WritingBox`; the
+  redesign's call 6, the user's "go with recommendation": the keys take everything the tab has over 618; until then the
+  box took up to 63 of it, 292 on an A55, 320 from 681 dp); it never changes, so the keys never move, and a tune is drawn
+  at full size unless its highest note needs more room than the box has (`restingScale`: a tune up to c⁴ at 0.80). While the tune runs it has only
   the room its highest note needs and is no taller than before (`runningScale`), so a tune up to c³ runs exactly as
   before, upright; where the running staff is drawn smaller the animal walks higher (`animalY`, the user's "b,
   higher"), never over more than 4 dp of the top note's head. On its side the card's height sets the scale
@@ -309,7 +322,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   for the child; keep it, and never hush at a note's own end, which is the flute she picked); a tap while a key is held
   sounds nothing; 🧽 removes it
   once ("Erase the chosen note"), never repeating on into the end. Play, Listen to me, the book, the speed panel and
-  leaving the tab let it go, through `FluteViewModel.dropWaiting`, the one change on the listening path; never saved;
+  leaving the tab let it go, and ✓ OK and Back on the writing screen (since 2026-12-10), through `FluteViewModel.dropWaiting`, the one change on the listening path; never saved;
   nothing while a key is held or the tune runs: a key held on the chosen step keeps the choice until it is let go (a tap
   on a step or on the stage does nothing), and ⌒ is off and does nothing then, the next note being written at the end
   (`ScoreWriter.unselect`, `canJoin`). A tied note acts as one (since 2026-11-25, the user: "acts as one note"; one step
@@ -365,11 +378,12 @@ change that part). The songbook is in `SONGBOOK.md`.
   and piano").
 - **Writing the piano** (since stage 2, 2026-12-09; the user: "user don't see toggle in top right corner"; the spec's "Writing
   it (stage 2)", `DESIGN.md`, "Writing the piano"). The 🪈 | 🎹 toggle (`PartToggle`) is the one new control: two pictures, no
-  word, at the writing stage's top right, upright and on its side, never while the tune runs; to a screen reader two
+  word; upright at the start of the writing screen's top row, left of ✓ OK and over the box (since 2026-12-10), on its
+  side at the writing stage's top right; never while the tune runs; to a screen reader two
   buttons, "Write the flute" and "Write the piano". 🪈 at start, kept through Play, Listen to me and the books, never stored.
   A change (`onPart`) silences a tapped note, ends a held key, lets a chosen step go and drops a waiting ♯♭ or ⌒ (reason
-  `part`). With 🪈 the stage is the one before plus the toggle, and no flute note goes under it (`belowToggle`; on its side
-  `Fit.drop` lowers the staff first). With 🎹: octave pills C2–B2 to C5–B5 (C3–B3 first, the flute's octave kept apart), no
+  `part`). On its side no flute note goes under the toggle (`Fit.drop` lowers the staff first,
+  then it is drawn smaller, `belowToggle`'s limit); upright the toggle stands over the box, so nothing there keeps clear of it. With 🎹: octave pills C2–B2 to C5–B5 (C3–B3 first, the flute's octave kept apart), no
   ⌒ or 😮‍💨, and the letters, ♯♭, 💤 and 🧽 keep the flute's rules (lengths, pace, newest key, rejoin, 200 steps; and nothing
   begins past 1,200 quarters, `PianoPart.MAX_QUARTERS`, which the book's reader keeps no note past); a note is
   added after everything has ended, from c¹ up on the upper line. A press goes to the chosen part's writer, a release to the
@@ -399,7 +413,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   Open, the first two pills are its groups and the letter keys its stickers, each exactly what it writes; **no key moves**
   and the tools stay; a sticker that writes nothing is a grey key. Its rules are `ScoreWriter`'s (`domain/edit/CLAUDE.md`):
   the view model only shows and logs (`flute.stickers`, `flute.mark`), reading `stickersOpen` before ⌒, ♯♭, 💤, 😮‍💨 or 🧽
-  to log a close, which writes nothing (the rest key neither saves nor grows then; a held 🧽 goes no further, as after ⌒). The face is never stored; the group used
+  to log a close (and closes it, through `dropWaiting`, at Play, the book, the speed panel, 🎹, ✓ OK and Back on the
+  writing screen and leaving the tab), which writes nothing (the rest key neither saves nor grows then; a held 🧽 goes no further, as after ⌒). The face is never stored; the group used
   last is kept until the app ends. A sticker goes through `save()`. Pictures are in dp: twice the text grows nothing.
 - Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment (the book files' three,
   `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`; a file's
@@ -411,6 +426,8 @@ change that part). The songbook is in `SONGBOOK.md`.
 | Before changing | Read |
 |---|---|
 | The score, the line, lengths, bars and ties | the spec `2026-11-26-musicxml-score-model-design.md`, then the first paragraph (read its names as the note at its top says) |
+| The first screen: its page, the tune's size there, the corner pictures, the 🎹 ＋ strip, the empty slot's hint | "The first screen", the paragraph before "The stage" |
+| The writing screen: its top row, ✓ OK, the box, what OK and Back drop | "The writing screen, upright", the paragraph after "The first screen" |
 | The staff's drawing, the names row, its sizes | the second paragraph ("The stage") |
 | Key presses, the rejoin window, the rest key, Play | the same paragraph, from "`FluteViewModel` (Activity-scoped" |
 | The keys; the speed knob and its panel | "The keys", "The speed knob and its panel" |

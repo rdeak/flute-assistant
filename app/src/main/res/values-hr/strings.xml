@@ -202,6 +202,11 @@
     <string name="note_sound">Zvuk</string>
     <!-- Digital flute -->
     <string name="flute_hint">👆 Dodirni ili drži notu</string>
+    <!-- The first screen's empty slot (since 2026-12-10): a tap on the lines opens writing. -->
+    <string name="flute_first_hint">✏️ Dodirni crte i napiši pjesmu</string>
+    <!-- The writing screen's way back to the first screen (since 2026-12-10), and what a screen reader hears of it. -->
+    <string name="flute_write_ok">U redu</string>
+    <string name="flute_write_ok_spoken">Gotovo s pisanjem</string>
     <!-- The flute's two big buttons are the child speaking to the phone: "play it" (the phone
          plays the tune), "listen to me" (it listens to the child's flute). Not "Sviraj" /
          "Ti sviraj", which read as the app telling the child to play; not "Prati me", since

@@ -123,13 +123,14 @@ import kotlin.time.TimeSource
  * per rest ended (heldMs, length, added, replaced), `flute.rejoin` (midi, none for the rest, gapMs) when a key let go of
  * goes on, `flute.breath` (added: false at the cap or right after a breath; replaced), `flute.select` (index: the step
  * chosen on the staff, none when let go; reason: tap; key or breath, the key that changed it (key with an index: a
- * split hold went on with its step, chosen again); or play, listen, book, speed, leave or part when that let it go; or
+ * split hold went on with its step, chosen again); or play, listen, book, speed, leave, part, ok or back (writing left,
+ * since 2026-12-10) when that let it go; or
  * sticker, a sticker put on the chosen step; since 2026-11-24), `flute.join` (waiting: true when the ⌒ key set a join, false when its
  * second tap cancelled one or there was nothing to join from), `flute.join_cancel` (reason: rest, breath, erase,
- * select, play, listen, book, speed, leave, part, or stickers, the sticker key opened: a waiting join dropped), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its
- * second tap dropped it, since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave, part or
- * stickers: a waiting sign dropped), `flute.stickers` (open, group: note or loud, reason: key, group, sticker, or what closed it: join, sign,
- * rest, breath, erase, select, play, listen, book, speed, leave, part or file; when the sticker key's face opened, changed group
+ * select, play, listen, book, speed, leave, part, ok, back (writing left, since 2026-12-10), or stickers, the sticker key opened: a waiting join dropped), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its
+ * second tap dropped it, since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave, part, ok,
+ * back or stickers: a waiting sign dropped), `flute.stickers` (open, group: note or loud, reason: key, group, sticker, or what closed it: join, sign,
+ * rest, breath, erase, select, play, listen, book, speed, leave, part, file, ok or back; when the sticker key's face opened, changed group
  * or closed, since 2026-12-09), `flute.mark` (step, kind: staccato, accent, tenuto, fermata, pp to ff, crescendo or
  * diminuendo, on: put on or taken off; a sticker placed, since 2026-12-09), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in, since
  * 2026-11-18), `flute.play` (notes, rests, bpm, time; since 2026-11-28 leadIn: the clicks of its count-in, a stone each,
@@ -139,11 +140,12 @@ import kotlin.time.TimeSource
  * `flute.part` (part: flute or piano, when the toggle over the writing staff chose whose notes the keys write, since stage 2
  * of the piano); with the piano chosen, its own: `flute.piano_note` (midi, heldMs, length, added, replaced) and
  * `flute.piano_rest` (heldMs, length, added, replaced) per key ended, `flute.piano_rejoin` (midi, gapMs), `flute.piano_select`
- * (index, none when let go; reason: tap, key, rest, erase, or part, play, listen, book, speed, leave or file when that let it
- * go), `flute.piano_erase` (left: the piano's steps; selected), `flute.piano_octave` (octave: 2 to 5), `flute.piano_sign`
+ * (index, none when let go; reason: tap, key, rest, erase, or part, play, listen, book, speed, leave, file, ok or back when
+ * that let it go), `flute.piano_erase` (left: the piano's steps; selected), `flute.piano_octave` (octave: 2 to 5), `flute.piano_sign`
  * (waiting) and `flute.piano_sign_cancel` (reason),
  * `flute.stop` (reason: pill, key, erase, leave, speed or book), `flute.erase` (left; selected: the chosen step erased),
- * `flute.speed_open` and `flute.speed_done` (bpm, time), `flute.shelf_open` (book: the open
+ * `flute.speed_open` and `flute.speed_done` (bpm, time), `flute.write_open` (part: flute or piano, a tap on the first screen's
+ * lines opened writing with it chosen, since 2026-12-10) and `flute.write_ok` (how: ok or back, writing left), `flute.shelf_open` (book: the open
  * one's index), `flute.book_open` (from, to, notes: the steps in the book opened, bpm and time:
  * what the metronome must be set to, none for an empty book, which leaves it alone) and
  * `flute.shelf_close` (book, when the open book was picked again and nothing changed); while
@@ -283,7 +285,8 @@ class FluteViewModel @Inject constructor(
      */
     private fun onIncoming(opened: Opened?) {
         if (opened != null) clearStage(reason = "file")
-        _state.update { it.copy(incoming = opened) }
+        // The first screen under the shelf (since 2026-12-10): once the file is dealt with, no panel or writing comes back.
+        _state.update { it.copy(incoming = opened, view = if (opened != null) FluteView.FIRST else it.view) }
     }
 
     /**
@@ -382,6 +385,39 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
+     * Another tab was chosen on the bar or the rail (since 2026-12-10, plan call 2; `MainScreen`'s `onLeaveTab`): the first
+     * screen shows on the way back. The app going to the background or a language switch keep the screen ([leaveTab] alone).
+     */
+    fun leftTab() {
+        _state.update { it.copy(view = FluteView.FIRST) }
+    }
+
+    /**
+     * A tap on the lines of the first screen (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`): writing
+     * opens with [part] chosen, as the toggle chooses it ([onPart]). Nothing while the tune runs or before the books are read.
+     */
+    fun openWriting(part: Part) {
+        if (!loaded || _state.value.isRunning) return
+        onPart(part)
+        _state.update { it.copy(view = FluteView.WRITING) }
+        logger.d(LogTags.FLUTE, "flute.write_open", "part" to part.name.lowercase())
+    }
+
+    /**
+     * ✓ OK or the phone's Back on the writing screen ([how]): everything leaving writing must close closes, as a book switch
+     * does: a tapped note is silenced, a held key ends with the length it made, a waiting ♯♭ or ⌒ is dropped, the sticker
+     * face closes writing nothing and a chosen step is let go (reason `ok` or `back`). The tune is already saved.
+     */
+    fun closeWriting(how: WriteDone) {
+        val reason = how.name.lowercase()
+        hushTap(silence = true)
+        endHeld()
+        dropWaiting(reason)
+        _state.update { it.copy(view = FluteView.FIRST) }
+        logger.d(LogTags.FLUTE, "flute.write_ok", "how" to reason)
+    }
+
+    /**
      * A finger went down on the letter key [key] (0 = C to 6 = B, since 2026-11-18): sound the note it writes at once, its
      * own in the chosen octave, and add it to the tune, or go on with its note ([ScoreWriter]). While the ♯♭ key waits it
      * writes its letter's black note, and D and A do nothing but go on with a hold the touch screen split
@@ -471,6 +507,7 @@ class FluteViewModel @Inject constructor(
         hushTap(silence = true)
         endHeld()
         dropWaiting(reason = "play")
+        _state.update { it.copy(view = FluteView.FIRST) } // the first screen in motion (since 2026-12-10)
         val score = writer.score
         // The tune as Play plays it: with a piano that goes on past the flute's line, a rest to its end (never saved).
         val played = Performance.scoreToPlay(score)
@@ -663,6 +700,7 @@ class FluteViewModel @Inject constructor(
         tonePlayer.hush() // nor the room that rings on after the last note (the voice since 2026-11-30)
         dropWaiting(reason = "listen")
         if (!beginBeatRun()) return
+        _state.update { it.copy(view = FluteView.FIRST) } // the first screen in motion (since 2026-12-10)
         // Every frame, in order (the engine buffers, it does not conflate): the tracker counts frames, a gap being two in
         // a row, and the main thread is busiest right after a judged note, when the staff scrolls and the animal hops, which
         // is just when the next note's gap frames arrive. The finer frames: a short note is heard by them. A failure ends
@@ -806,6 +844,7 @@ class FluteViewModel @Inject constructor(
      */
     fun openSpeed() {
         clearStage(reason = "speed")
+        _state.update { it.copy(view = FluteView.SPEED) }
         logger.d(LogTags.FLUTE, "flute.speed_open", *pulse().fields())
     }
 
@@ -817,6 +856,7 @@ class FluteViewModel @Inject constructor(
 
     /** OK on the metronome's ring: the tune is back, its staff in the time signature chosen there (the screen reads the metronome's). */
     fun closeSpeed() {
+        _state.update { it.copy(view = FluteView.FIRST) }
         logger.d(LogTags.FLUTE, "flute.speed_done", *pulse().fields())
     }
 

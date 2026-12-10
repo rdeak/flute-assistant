@@ -62,6 +62,17 @@ internal class PianoWritingGeometry private constructor(
         }
     }
 
+    /** The row's item whose room holds [x]: the last that begins at or before it (the first with none). */
+    fun cellAt(x: Float): Int {
+        var low = 0
+        var high = cells.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (cells[middle].x <= x + 0.01f) low = middle + 1 else high = middle
+        }
+        return maxOf(0, low - 1)
+    }
+
     /** Where [time]'s head stands: [StaffGeometry.HEAD_X] into its room, after a bar line that falls on it. */
     fun xOf(time: PianoTime): Float = after(time.ticks) + StaffGeometry.HEAD_X
 
@@ -138,8 +149,15 @@ internal class PianoWritingGeometry private constructor(
 
         private const val PER_TICK = StaffGeometry.BEAT_WIDTH / PianoTime.PER_QUARTER
 
-        /** Where the block's top stands in a box [box] tall: centred between the toggle's shadow and the box's bottom. */
-        fun blockTop(box: Float): Float = StaffGeometry.TOGGLE_SHADOW_END + (box - StaffGeometry.TOGGLE_SHADOW_END - BLOCK) / 2
+        /**
+         * Where the block's top stands in a box [box] tall: centred between the toggle's shadow and the box's bottom while
+         * the [toggle] stands in the box (on its side), and in the whole box where it stands over it (upright, since
+         * 2026-12-10, the writing screen's top row).
+         */
+        fun blockTop(box: Float, toggle: Boolean = true): Float {
+            val over = if (toggle) StaffGeometry.TOGGLE_SHADOW_END else 0f
+            return over + (box - over - BLOCK) / 2
+        }
 
         /** Where the book's top stands in a box [box] tall: its middle on the piano's names' middle. */
         fun bookTop(box: Float): Float = blockTop(box) + BLOCK - PIANO_PILL / 2 - StaffGeometry.BOOK_BUTTON_HEIGHT / 2

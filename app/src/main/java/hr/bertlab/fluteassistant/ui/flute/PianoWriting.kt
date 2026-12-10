@@ -128,7 +128,10 @@ private const val GLYPH_DOWN = 0.2f
  * place (`rowPx`), as Play's card reads the flute's row.
  * The row follows the column as the flute's writing staff follows its line ([PianoWritingGeometry.follow]): what comes
  * just before the column at its start, and on as far as the column's end needs. While a step is chosen or a key changes it,
- * and once that is let go until a key writes at the end, it stays where the child has it ([PianoLetGo]).
+ * and once that is let go until a key writes at the end, it stays where the child has it ([PianoLetGo]). A stage that comes
+ * with [from] (since 2026-12-10: the time at the flute row's left, where the child left it) opens there and stays, as a step
+ * let go; with none it follows the column. [toggle]: the 🪈 | 🎹 toggle stands in the box (on its side), and the block
+ * keeps clear of it; upright it stands over the box (since 2026-12-10).
  */
 @Composable
 internal fun PianoWriting(
@@ -137,6 +140,8 @@ internal fun PianoWriting(
     onStepTap: (Int) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    from: () -> PianoTime? = { null },
+    toggle: Boolean = true,
 ) {
     val score = state.score
     val colors = FluteTheme.colors
@@ -164,7 +169,7 @@ internal fun PianoWriting(
     val lit = litIndex?.let(steps::getOrNull)
     val names = remember(resources, measurer, density) { PillNames(resources, measurer, density) }
     val pills = remember(geometry, steps) { PillRooms(geometry, steps) }
-    val top = PianoWritingGeometry.blockTop(box)
+    val top = PianoWritingGeometry.blockTop(box, toggle)
     val line = score.line.items
 
     // The row follows the column, and stays where the child has it while a step is chosen or changed and after.
@@ -175,6 +180,13 @@ internal fun PianoWriting(
     var rowWidth by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(geometry, chosen, replacing, rowWidth) {
         if (rowWidth <= 0f) return@LaunchedEffect
+        val start = if (firstPlace[0]) from() else null
+        if (start != null) {
+            firstPlace[0] = false
+            letGo.keep(score.piano)
+            listState.scrollToItem(geometry.cellAt(geometry.xOf(start)))
+            return@LaunchedEffect
+        }
         val growing = held != null && !replacing
         if (letGo.holds(choosing = chosen != null || replacing, following = growing, part = score.piano)) return@LaunchedEffect
         val (item, into) = geometry.follow(
@@ -310,6 +322,11 @@ internal fun PianoWriting(
 private class PianoLetGo {
     private var chosen = false
     private var part: PianoPart? = null
+
+    /** The child's place, kept from the flute's row as the stage came: held until [part] changes or a note grows. */
+    fun keep(part: PianoPart) {
+        this.part = part
+    }
 
     fun holds(choosing: Boolean, following: Boolean, part: PianoPart): Boolean {
         if (choosing) {

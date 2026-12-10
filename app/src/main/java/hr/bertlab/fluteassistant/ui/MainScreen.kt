@@ -170,8 +170,11 @@ fun MainScreen(
         when (left) {
             AppTab.NOTES -> notesViewModel.leaveTab()
             AppTab.FINGERS -> fingersViewModel.leave()
-            // These keep everything: the flute stops its own tune when it leaves the screen (`FluteScreen`).
-            AppTab.FLUTE, AppTab.METRONOME, AppTab.TUNER -> Unit
+            // The flute shows its first screen on the way back (since 2026-12-10); it stops its own tune when it leaves the
+            // screen (`FluteScreen`).
+            AppTab.FLUTE -> fluteViewModel.leftTab()
+            // These keep everything.
+            AppTab.METRONOME, AppTab.TUNER -> Unit
         }
     }
     // Every way to another tab: the tab that is left is told, then the new one shows.

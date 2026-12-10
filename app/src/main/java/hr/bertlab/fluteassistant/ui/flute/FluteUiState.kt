@@ -36,6 +36,16 @@ import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 data class Playing(val index: Int, val at: Duration = Duration.ZERO, val stone: Int? = null)
 
 /**
+ * The screen the flute tab shows upright (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`; plan, call 1):
+ * the first screen, to read the tune and start it; writing, opened by a tap on the lines; the speed panel, opened by the
+ * knob. Kept in the view model so OK, a file's arrival and a tab switch can each close a screen, and so it survives a turn.
+ */
+enum class FluteView { FIRST, WRITING, SPEED }
+
+/** How writing was left: ✓ OK, or the phone's Back. */
+enum class WriteDone { OK, BACK }
+
+/**
  * Immutable snapshot of everything the flute tab renders. The tab is in one of four ways at a
  * time, and each has its own part of the state: a key under a finger ([held]), the tune playing
  * back ([playing]), "Your turn" listening ([listening]), or none of them, the tune at rest.
@@ -128,6 +138,11 @@ data class FluteUiState(
     val fluteAsleep: Boolean = false,
     /** The piano's picture was tapped asleep: Play leaves its notes out. Until another tune comes. */
     val pianoAsleep: Boolean = false,
+    /**
+     * The screen shown (since 2026-12-10): the first screen as the tab opens and after OK, Play, Listen to me, a file's
+     * arrival or another tab chosen; writing after a tap on the lines; the speed panel after the knob. Never stored.
+     */
+    val view: FluteView = FluteView.FIRST,
 ) {
     /** The score the staff shows: Play's while it plays one ([playScore]), else the child's [score]. */
     val shownScore: Score get() = playScore ?: score

@@ -37,7 +37,8 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   Activity and stop a playing tune: `MainScreen` wraps the frame in `FluteAssistantTheme` itself.
 - Text on a bright fill is `InkOnFill`; a note's colour is `noteColor(midi)` for a sound and `noteColor(pitch)` for a written note (its letter's: D♯ is D's,
   since 2026-12-02). Everything pressable
-  is a `ChunkyButton` / `Modifier.chunky`; a key that is off (`ChunkyKey`, the flute's and Fingers' keys) is a crisp
+  is a `ChunkyButton` / `Modifier.chunky` (but places on a page, which keep no raised look: the staff's lines and steps,
+  the empty staff's dashed hint and, since 2026-12-10, the flute's first screen's dashed 🎹 ＋ strip); a key that is off (`ChunkyKey`, the flute's and Fingers' keys) is a crisp
   grey key, `track` with its whole outline and shadow, its name in the theme's muted text, whole, and an emoji or a
   picture at 0.45 (since 2026-12-01, the user's "keys B"; do not fade a whole key again); any other faded one goes through `fadedUnless` (`Modifier.alpha`
   cuts the shadow off flat). Emoji that are pictures are sized in dp, so large text does not grow
@@ -73,7 +74,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   `data/musicxml/FileOpener` and waits in the `TuneInbox`; `MainScreen` then closes the credits and the
   language list and shows the flute tab (`TabRoute.select`), whose shelf takes it (`flute/CLAUDE.md`).
 - **The phone's Back** is the way back the screen itself shows, wherever one is open: OK on the
-  notes picker and the flute's speed panel, the ⬅️ on a notes game (the picker's closes the picker, a game's goes to the
+  notes picker and the flute's speed panel, ✓ OK on the flute's writing screen (since 2026-12-10, to its first screen), the ⬅️ on a notes game (the picker's closes the picker, a game's goes to the
   grid, since 2026-12-03; on a page of the scales game's Pick, since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`,
   the ⬅️, OK and the phone's Back go back to its four pictures first, and from the four pictures they close Pick: one rule,
   `pickerBack` in `notes/NotesScreen.kt`'s `OpenGame`), a tap on the open book on the shelf, Not now on the

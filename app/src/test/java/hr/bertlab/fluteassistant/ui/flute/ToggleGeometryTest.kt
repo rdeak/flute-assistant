@@ -12,7 +12,9 @@ import org.junit.Test
 
 /**
  * The 🪈 | 🎹 toggle over the writing staff (spec `2026-12-08-flute-piano-design.md`, "Writing it (stage 2)"): no flute note
- * goes under it, a smaller staff keeps its row and its book where they were.
+ * goes under it, a smaller staff keeps its row and its book where they were. Since 2026-12-10 (spec
+ * `2026-12-10-flute-tab-redesign-design.md`, "The writing screen (upright)") the toggle stands over the box upright, on the
+ * writing screen's top row, so only the staff on its side keeps clear of it; upright the box's room alone sets the size.
  */
 class ToggleGeometryTest {
 
@@ -29,6 +31,7 @@ class ToggleGeometryTest {
 
     @Test
     fun `belowToggle is the spec's table`() {
+        // Its boxes are inputs: since 2026-12-10 it limits the staff on its side alone, in its card's inside.
         assertEquals(1f, StaffGeometry.belowToggle(292f, place(74)), 0f) // d2
         assertEquals(1f, StaffGeometry.belowToggle(292f, place(81)), 0f) // a2
         assertEquals(0.95f, StaffGeometry.belowToggle(292f, place(84)), 0.005f) // c3
@@ -41,16 +44,27 @@ class ToggleGeometryTest {
     }
 
     @Test
-    fun `nothing drawn comes within 2 dp of the toggle`() {
+    fun `a tune up to c4 is drawn at full size when the box has its 63`() {
+        // Upright the toggle is over the box (since 2026-12-10): no note is drawn smaller to keep clear of it.
+        val fit = StaffGeometry.fit(false, false, 1f, 681f, needed(place(96)), 320f, place(96))
+        assertEquals(1f, fit.scale, 0f)
+        // In the writing screen's 257 the same tune is drawn at 0.80 (call 6's cost), a tune up to c3 at full size.
+        assertEquals(0.80f, StaffGeometry.fit(false, false, 1f, 651f, needed(place(96)), 257f, place(96)).scale, 0.005f)
+        assertEquals(1f, StaffGeometry.fit(false, false, 1f, 651f, needed(place(84)), 257f, place(84)).scale, 0f)
+    }
+
+    @Test
+    fun `upright the staff stays in its box`() {
+        for (top in 0..21) for (box in 257..320) {
+            val fit = StaffGeometry.fit(false, false, 1f, 618f + (box - 257), needed(top), box.toFloat(), top)
+            assertTrue("upright top $top box $box: the staff in its box", (fit.room + StaffGeometry.TOTAL_HEIGHT) * fit.scale <= box + 0.01f)
+        }
+    }
+
+    @Test
+    fun `on its side nothing drawn comes within 2 dp of the toggle`() {
         val air = StaffGeometry.TOGGLE_AIR - 0.001f
         for (top in 0..21) {
-            // Upright: the box is fixed, the staff at its bottom.
-            for (box in 257..320) {
-                val tab = 618f + (box - 257)
-                val fit = StaffGeometry.fit(false, false, 1f, tab, needed(top), box.toFloat(), top)
-                assertTrue("upright top $top box $box: ${clearance(top, fit, 0f)}", clearance(top, fit, 0f) >= air)
-                assertTrue("upright top $top box $box: the staff in its box", (fit.room + StaffGeometry.TOTAL_HEIGHT) * fit.scale <= box + 0.01f)
-            }
             // On its side: the staff centred in the card, lower where the toggle needs it; a tablet's zoomed staff too.
             for (zoom in listOf(1f, 1.25f, 1.5f)) {
                 for (height in 340..820 step 4) {
@@ -97,10 +111,10 @@ class ToggleGeometryTest {
     }
 
     @Test
-    fun `the smallest name, c4 in a 257 box, is 11_3 dp, over its floor of 11`() {
+    fun `the smallest name, c4 in a 257 box, is 13_7 dp, over its floor of 11`() {
         val fit = StaffGeometry.fit(false, false, 1f, 618f, needed(place(96)), 257f, place(96))
-        // TuneStaff's names are 17 dp at full size, never under 11.
-        assertEquals(11.3f, 17 * fit.scale, 0.05f)
+        // TuneStaff's names are 17 dp at full size, never under 11 (11.3 while the toggle stood in the box).
+        assertEquals(13.65f, 17 * fit.scale, 0.05f)
         assertTrue(17 * fit.scale >= 11f)
     }
 }

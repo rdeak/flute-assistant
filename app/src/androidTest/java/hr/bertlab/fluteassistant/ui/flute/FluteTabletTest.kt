@@ -45,9 +45,10 @@ class FluteTabletTest {
 
     private val twoNotes = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
 
-    private fun show(first: TabletSize, initial: FluteUiState = FluteUiState(score = score(twoNotes))) {
+    /** Shows [initial] on [view]: the writing screen by default, where the keys are (since 2026-12-10). */
+    private fun show(first: TabletSize, initial: FluteUiState = FluteUiState(score = score(twoNotes)), view: FluteView = FluteView.WRITING) {
         size = first
-        state = initial
+        state = initial.copy(view = view)
         val metronome = MetronomeUiState(config = MetronomeConfig(bpm = 120))
         compose.setContent {
             LocaleProvider(Locale.ENGLISH) {
@@ -85,7 +86,7 @@ class FluteTabletTest {
 
     @Test
     fun upright_nothing_scrolls_and_play_ends_inside_the_room() {
-        show(TabletSize.TEN_UPRIGHT)
+        show(TabletSize.TEN_UPRIGHT, view = FluteView.FIRST)
         for (each in listOf(TabletSize.TEN_UPRIGHT, TabletSize.EIGHT_UPRIGHT)) {
             on(each)
             val play = bounds(compose.onNodeWithText("Play"))

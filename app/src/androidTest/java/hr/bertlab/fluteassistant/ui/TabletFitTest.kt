@@ -52,6 +52,7 @@ import hr.bertlab.fluteassistant.ui.fingers.FingersContent
 import hr.bertlab.fluteassistant.ui.flute.FluteActions
 import hr.bertlab.fluteassistant.ui.flute.FluteContent
 import hr.bertlab.fluteassistant.ui.flute.FluteUiState
+import hr.bertlab.fluteassistant.ui.flute.FluteView
 import hr.bertlab.fluteassistant.ui.flute.Playing
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeContent
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
@@ -196,16 +197,18 @@ class TabletFitTest {
     private val asking = asking()
 
     @Test
-    fun flute_writing_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune))) }
+    fun the_flute_first_screen_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune))) }
+
+    @Test
+    fun flute_writing_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune), view = FluteView.WRITING)) } // its own screen since 2026-12-10
 
     @Test
     fun a_running_tune_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune), playing = Playing(0))) }
 
     @Test
     fun the_speed_panel_fits() = assertFitsEverywhere(
-        opens = { compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick() },
         stays = R.string.fewer_beats,
-    ) { Flute(FluteUiState(score = score(tune))) }
+    ) { Flute(FluteUiState(score = score(tune), view = FluteView.SPEED)) } // the knob's panel, a screen of the view model's since 2026-12-10
 
     @Test
     fun the_shelf_fits() = assertFitsEverywhere(

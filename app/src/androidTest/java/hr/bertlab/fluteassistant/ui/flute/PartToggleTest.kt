@@ -63,7 +63,7 @@ class PartToggleTest {
     private fun content(state: FluteUiState): @Composable () -> Unit = {
         LocaleProvider(Locale.ENGLISH) {
             FluteContent(
-                state = state.ticked(),
+                state = state.onWritingScreen().ticked(),
                 metronome = MetronomeUiState(config = MetronomeConfig(bpm = 100, timeSignature = state.score.time)),
                 actions = FluteActions(onPart = { chosen += it }),
             )
@@ -84,7 +84,20 @@ class PartToggleTest {
     private fun assertNear(what: String, expected: androidx.compose.ui.unit.Dp, actual: androidx.compose.ui.unit.Dp) =
         assertTrue("$what: expected $expected, was $actual", abs((expected - actual).value) <= 0.5f)
 
-    /** The toggle stands 10 dp over the stage's content and 6 dp in from its right edge. */
+    /**
+     * Upright, since 2026-12-10, the toggle stands at the start of the writing screen's top row, left of ✓ OK, over the
+     * stage with its shadow.
+     */
+    private fun assertOnTopRow() {
+        val stage = bounds(FLUTE_STAGE_TAG)
+        val toggle = bounds(PART_TOGGLE_TAG)
+        val ok = compose.onNodeWithContentDescription("Done writing").getUnclippedBoundsInRoot()
+        assertNear("left", 20.dp, toggle.left)
+        assertTrue("the toggle $toggle left of OK $ok", toggle.right <= ok.left)
+        assertTrue("the toggle $toggle and its shadow over the stage $stage", toggle.bottom + 4.dp <= stage.top)
+    }
+
+    /** On its side the toggle stands 10 dp over the stage's content and 6 dp in from its right edge. */
     private fun assertInCorner() {
         val stage = bounds(FLUTE_STAGE_TAG)
         val toggle = bounds(PART_TOGGLE_TAG)
@@ -93,9 +106,9 @@ class PartToggleTest {
     }
 
     @Test
-    fun the_toggle_stands_at_the_top_right_of_the_writing_stage_the_flute_chosen() {
+    fun the_toggle_stands_at_the_start_of_the_writing_screens_top_row_the_flute_chosen() {
         show()
-        assertInCorner()
+        assertOnTopRow()
         compose.onNodeWithContentDescription("Write the flute").assertIsSelected()
         compose.onNodeWithContentDescription("Write the piano").assertIsNotSelected()
     }
@@ -134,12 +147,11 @@ class PartToggleTest {
     }
 
     @Test
-    fun the_toggle_keeps_clear_of_the_knob_at_360_dp_wide_and_at_twice_the_text() {
+    fun the_toggle_keeps_clear_of_ok_at_360_dp_wide_and_at_twice_the_text() {
+        // The knob it kept clear of until 2026-12-10 is the first screen's now; OK stands beside it.
         show(width = 360, height = 602, fontScale = 2f)
-        val knob = compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").getUnclippedBoundsInRoot()
-        val toggle = bounds(PART_TOGGLE_TAG)
-        assertTrue("knob $knob, toggle $toggle", knob.right <= toggle.left)
-        assertInCorner()
+        compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").assertDoesNotExist()
+        assertOnTopRow()
     }
 
     private fun assertNoToggle(state: FluteUiState) {

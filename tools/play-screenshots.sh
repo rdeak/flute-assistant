@@ -109,6 +109,11 @@ print(\"CDEFGAB\".index(letter) + 7 * (octave - lowest) + 1)" "$name")
   echo "$name -> staff position $pos"
 }
 
+# The flute opens on its first screen (since 2026-12-10): a tap on the lines opens writing, the empty slot's dashed hint
+# ("✏️ Tap the lines …") or, with a tune there, its row; ✓ OK ("Done writing" to a screen reader) goes back.
+open_writing() { tap "text ✏️ .*" || tap "desc (Your tune|Tvoja pjesmica).*"; $ADB shell sleep 1; }
+close_writing() { tap "desc (Done writing|Gotovo s pisanjem)"; $ADB shell sleep 1; }
+
 run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers tab, play, stop, target-mode pill, tune notes...
   local L=$1 TAB_FLUTE=$2 TAB_METRONOME=$3 TAB_TUNER=$4 TAB_NOTES=$5 TAB_FINGERS=$6 PLAY=$7 STOP=$8 TARGET=$9; shift 9
   local TUNE=("$@") last i n r x y
@@ -124,12 +129,14 @@ run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers
   # are held right after the start, so wait for the screen: a key held too early is lost.
   wait_node "$TAB_FLUTE" || return 1; $ADB shell sleep 1
   tap "$TAB_FLUTE"; $ADB shell sleep 1
+  open_writing
   # A note is as long as its key is held, in beats of the metronome's tempo (120 after pm clear,
   # so 500 ms is a beat): each a quarter note, then the last held past two beats during the shot,
   # so the held step's yellow band has grown to a half note, as on the canvas board.
   for n in "${TUNE[@]:0:$((${#TUNE[@]} - 1))}"; do hold "$n" 500; done
   r=$(find_node exact "$last"); read -r x y _ <<<"$r"
   $ADB shell input swipe "$x" "$y" "$x" "$y" 2500 & $ADB shell sleep 1.0; shot "$L" 1-flute; wait
+  close_writing
   # Metronome, running so a beat bubble is lit with the speed's animal on it.
   tap "$TAB_METRONOME"; $ADB shell sleep 1
   tap "$PLAY"; $ADB shell sleep 1.3; shot "$L" 2-metronome; tap "$STOP"
@@ -164,7 +171,9 @@ run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, list
   # Back only when the credits opened: on the flute tab it would send the app away and spoil every later shot.
   hold "Flute Assistant" 1200 && { $ADB shell sleep 1; shot "$L" credits; $ADB shell input keyevent 4; $ADB shell sleep 1; }
   [ "$GUIDE_ONLY" = credits ] && return 0
+  open_writing
   for n in "${TUNE[@]}"; do hold "$n" 500; done
+  close_writing
   # Play: past the count-in's bar (four clicks at 120), the animal on the tune's third note.
   tap "$PLAY"; $ADB shell sleep 3.2; shot "$L" play; $ADB shell sleep 4.5
   # Listen to me, resting: the count-in's stones and "Get ready".

@@ -140,7 +140,8 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   fit, so Play and the status line stay in view; only below a tab's minimum height
   does `Modifier.fitOrScroll` make it scroll (a fixed-height column, so weights still work). The
   notes tab scrolls a little on such phones rather than shrink the staff's places, and the flute
-  scrolls below its own `FitsHeight` as before (its speed panel, like the metronome tab, only
+  scrolls below its screens' own least heights as before (`RunningFitsHeight`; since 2026-12-10 the first screen's
+  `PageGeometry.LEAST_SCALE` and the writing screen's `WritingFitsHeight`) (its speed panel, like the metronome tab, only
   below the least height `MetronomeStageColumn` keeps).
 - The credits (`ui/common/Credits.kt`, the user's call on 2026-11-05): a long press on the app icon
   (`CreditsLogo`, in the top bar or at the top of the rail) opens a `Dialog` with the version, the
@@ -200,8 +201,9 @@ under the tab bar). Each panel that takes a tab's place takes Back as its own wa
 
 - the notes picker: as its OK (`OpenGame`, in `NotesContent`); a notes game: as its ⬅️, to the grid (since 2026-12-03; the picker's own
   Back, above, goes first); the grid has none, so Back there is the phone's;
-- the flute's speed panel: as its OK, after an open tempo wheel, which closes first; the shelf: as a tap on the open
-  book (`flute.shelf_close`); the microphone card: as Not now; a tune that runs, Play or Your turn: as Stop
+- the flute's speed panel: as its OK, after an open tempo wheel, which closes first; the flute's writing screen: as its
+  ✓ OK, to the first screen (since 2026-12-10, `flute.write_ok` with `how=back`; the first screen has none, so Back there
+  is the phone's); the shelf: as a tap on the open book (`flute.shelf_close`); the microphone card: as Not now; a tune that runs, Play or Your turn: as Stop
   (`FluteContent`, a handler in each branch, and Compose asks the one composed last first);
 - the metronome tab: an open tempo wheel closes (`MetronomeContent`);
 - the tuner tab: the guide to tuning the flute closes (`TuningGuide`, since 2026-11-14);
@@ -247,8 +249,8 @@ the tuner and the flute's Your turn must read from arm's length and need no tap 
   big beats' gaps and cap, the tuner's window and where its fingering stands. Some sizes stay local
   to the screen that draws them (the metronome's panel and well, the picker's keys), and `bigBeatUnit`
   is what the tests hold `BeatBubbles` to: no screen calls it. `CARD_CHROME` is 38 (the card's padding
-  and border) although the border takes no layout room, so the real inset is 32: upright's `FitsHeight`
-  counts the same 38, and the spare 6 dp gives c3's stem its room.
+  and border) although the border takes no layout room, so the real inset is 32: upright's least heights
+  (`RunningFitsHeight`, `WritingFitsHeight`) count the same 38, and the spare 6 dp gives c3's stem its room.
 - **The frame.** `SideRail` replaces `TitleBar` and `TabBar`: from the top the logo (`CreditsLogo`, its
   long press opens the credits), the five tabs as emoji over word in `AppTab` order with the open one's
   emoji in a pill of the chosen colour (`TabItem`, shared with the tab bar; the whole tab was the pill until 2026-11-25), and the flag (`AppLanguageSwitch`). It never

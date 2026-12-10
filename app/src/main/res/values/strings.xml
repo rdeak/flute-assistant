@@ -267,6 +267,11 @@
     <string name="note_sound">Sound</string>
     <!-- Digital flute (ui/flute): keys that sound while held, a line of the notes played, one Play button -->
     <string name="flute_hint">👆 Tap or hold a note</string>
+    <!-- The first screen's empty slot (since 2026-12-10): a tap on the lines opens writing. -->
+    <string name="flute_first_hint">✏️ Tap the lines to write a tune</string>
+    <!-- The writing screen's way back to the first screen (since 2026-12-10), and what a screen reader hears of it. -->
+    <string name="flute_write_ok">OK</string>
+    <string name="flute_write_ok_spoken">Done writing</string>
     <string name="flute_play">Play</string>
     <!-- The second big button (the feature called "Your turn" in code and docs): the phone listens to the child
          playing the tune on a real flute and marks each note. Worded as the child speaking to the phone, like

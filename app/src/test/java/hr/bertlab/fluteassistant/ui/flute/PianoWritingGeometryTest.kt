@@ -193,10 +193,21 @@ class PianoWritingGeometryTest {
     }
 
     @Test
-    fun `the block is centred under the toggle and inside the box, for every box 257 to 320 and on its side`() {
-        val upright = (257..320).map { it.toFloat() }
+    fun `upright the toggle stands over the box and the block is centred in all of it`() {
+        // Since 2026-12-10 the toggle stands on the writing screen's top row, over the 257 dp box (the review of stage 1:
+        // the block had kept a band for it, about 35 dp empty at the box's top).
+        val box = StaffGeometry.TOTAL_HEIGHT
+        val top = PianoWritingGeometry.blockTop(box, toggle = false)
+        assertEquals("centred", top, box - top - PianoWritingGeometry.BLOCK, 0.01f)
+        assertTrue("the column's top inside the box", top - PianoWritingGeometry.COLUMN_AIR >= 0f)
+        assertTrue("the column's bottom inside the box", top + PianoWritingGeometry.BLOCK + PianoWritingGeometry.COLUMN_AIR <= box + 0.01f)
+    }
+
+    @Test
+    fun `on its side the block is centred under the toggle and inside the box`() {
+        // Upright the boxes of 257 to 320 with the toggle in them went on 2026-12-10 (the redesign's call 6, and the test above).
         val sideways = (340..480).map { SidewaysGeometry.innerHeight(it.toFloat()) }
-        for (box in upright + sideways) {
+        for (box in sideways) {
             val top = PianoWritingGeometry.blockTop(box)
             val column = top - PianoWritingGeometry.COLUMN_AIR
             assertTrue("box $box: the column's top $column under the toggle", column >= StaffGeometry.TOGGLE_SHADOW_END - 0.01f)
@@ -204,10 +215,6 @@ class PianoWritingGeometryTest {
             assertTrue("box $box: the column's bottom $bottom inside it", bottom <= box + 0.01f)
             assertEquals("box $box: centred", top - StaffGeometry.TOGGLE_SHADOW_END, box - top - PianoWritingGeometry.BLOCK, 0.01f)
         }
-        // The A55's box: the flute's names at 60.5, the staves' top lines at 98.5 and 164.5, the piano's names at 230.5 to 266.5.
-        val top = PianoWritingGeometry.blockTop(292f)
-        assertEquals(60.5f, top, 0.01f)
-        assertEquals(230.5f, top + PianoWritingGeometry.BLOCK - PianoWritingGeometry.PIANO_PILL, 0.01f)
     }
 
     @Test
