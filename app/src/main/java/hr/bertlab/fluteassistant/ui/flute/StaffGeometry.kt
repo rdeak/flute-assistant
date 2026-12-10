@@ -97,11 +97,14 @@ internal object StaffGeometry {
     /**
      * The room [tune] needs over the box, in dp at rest: a step ([STEP]) for each place its highest note stands over
      * c³ (a black note counts by its letter's place), [HIGH_ROOM] at c⁴; none with no note above c³. With its room the
-     * highest note stands where c³ stands with none.
+     * highest note stands where c³ stands with none. Since 2026-12-09 a fermata over a high stem needs room as a note
+     * would ([MarkGeometry.fermataTop]: it may reach [OVERFLOW_TOP] over the box, as c³'s stem does), so a c⁴ with one
+     * needs [HIGH_ROOM] and the fermata's reach.
      */
     fun roomOver(tune: List<LineItem>): Float {
-        val top = highestPlace(tune) ?: return 0f
-        return ((top - C3_PLACE) * STEP).coerceIn(0f, HIGH_ROOM)
+        val notes = highestPlace(tune)?.let { ((it - C3_PLACE) * STEP).coerceIn(0f, HIGH_ROOM) } ?: 0f
+        val fermata = MarkGeometry.highestFermata(tune)?.let { -OVERFLOW_TOP - it } ?: 0f
+        return maxOf(notes, fermata)
     }
 
     /** The place of [tune]'s highest note (c¹ = 0; a black note by its letter's place), none with no note. */
@@ -123,6 +126,17 @@ internal object StaffGeometry {
     /** The scale of the running staff upright with [room] over it: [RunningStaffScale], or less, so it is never taller than a tune up to c³ runs. */
     fun runningScale(room: Float): Float = minOf(RunningStaffScale, TOTAL_HEIGHT * RunningStaffScale / (TOTAL_HEIGHT + room))
 
+    /** A name's letters in its pill: [NAME_SIZE] at the staff's scale, never under [NAME_FLOOR] (since 2026-12-09, [nameSize]). */
+    const val NAME_SIZE = 17f
+    const val NAME_FLOOR = 11f
+
+    /**
+     * The most a name's letters are at [scale]: [NAME_SIZE] times it, and never under [NAME_FLOOR], the least they shrink to,
+     * which a c¹-to-c⁴ tune with marks under it on the smallest phone (0.62) would pass (the spec's "the names keep the
+     * floor there").
+     */
+    fun nameSize(scale: Float): Float = maxOf(NAME_SIZE * scale, NAME_FLOOR)
+
     /** The running staff's scale upright in Play of a tune with a piano, where the box has the room (since 2026-12-08). */
     const val DUET_SCALE = 1.2f
 
@@ -130,18 +144,20 @@ internal object StaffGeometry {
      * The scale of the flute's staff upright in Play of a tune with a piano (since 2026-12-08, spec
      * `2026-12-08-flute-piano-design.md`, "Seeing it in Play"), when the tune needs [room] over it and the tab leaves its
      * box [height]: [DUET_SCALE], or less, so a tune above c³ is no taller than one up to c³ (c⁴ at 0.96); less again where
-     * [height] is short, but never under the writing size (1, or that, where it is smaller); below it the tab scrolls.
+     * [height] is short, but never under the writing size (1, or that, where it is smaller); below it the tab scrolls. The
+     * room under the staff ([under], since 2026-12-09) makes the card taller, as while the tune runs.
      */
-    fun duetScale(room: Float, height: Float): Float {
+    fun duetScale(room: Float, height: Float, under: Float = 0f): Float {
         val most = minOf(DUET_SCALE, TOTAL_HEIGHT * DUET_SCALE / (TOTAL_HEIGHT + room))
-        return (height / (TOTAL_HEIGHT + room)).coerceIn(minOf(1f, most), most)
+        return (height / (TOTAL_HEIGHT + room + under)).coerceIn(minOf(1f, most), most)
     }
 
     /**
      * How the staff is drawn in a tab: its [scale], the [room] over it that it is drawn with and, on a phone on its side while
-     * the child writes, how far under the card's middle it stands ([drop]) to keep its highest note clear of the toggle.
+     * the child writes, how far under the card's middle it stands ([drop]) to keep its highest note clear of the toggle;
+     * since 2026-12-09 the room [under] it for its marks ([MarkGeometry.under]): the names and marks rows that much lower.
      */
-    data class Fit(val scale: Float, val room: Float, val drop: Float = 0f)
+    data class Fit(val scale: Float, val room: Float, val drop: Float = 0f, val under: Float = 0f)
 
     /**
      * The 🪈 | 🎹 toggle over the writing staff (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "Writing
@@ -159,18 +175,30 @@ internal object StaffGeometry {
     private const val UNDER_TOGGLE = TOGGLE_SHADOW_END + TOGGLE_AIR
 
     /**
-     * How much of the staff below the highest note's reach, its stem, ring and ledger lines ([noteExtent]), at scale 1: what
-     * has to fit between [UNDER_TOGGLE] and the box's bottom. 143 + 9 a place over c¹.
+     * The highest the staff reaches at scale 1: the highest note's stem, ring and ledger lines ([noteExtent]) at the place
+     * [top], or its tune's highest fermata's top ([fermataTop], since 2026-12-09), whichever is higher; none with neither.
      */
-    private fun underReach(top: Int): Float = TOTAL_HEIGHT - noteExtent(top).start
+    private fun reach(top: Int?, fermataTop: Float?): Float? {
+        val note = top?.let { noteExtent(it).start }
+        return listOfNotNull(note, fermataTop).minOrNull()
+    }
+
+    /**
+     * How much of the staff below the highest [reach], with [under] of room under it, at scale 1: what has to fit between
+     * [UNDER_TOGGLE] and the box's bottom. 143 + 9 a place over c¹ with no room under.
+     */
+    private fun underReach(reach: Float, under: Float): Float = TOTAL_HEIGHT + under - reach
 
     /**
      * The largest scale at which a writing staff in a box [box] tall, drawn at its bottom with all the box's room, keeps a
-     * highest note at the place [top] (c¹ = 0; a black note by its letter) clear of the toggle: (B - 37) / (143 + 9p), at
-     * most 1, and 1 with no note.
+     * highest note at the place [top] (c¹ = 0; a black note by its letter) and a fermata whose top is [fermataTop] clear of
+     * the toggle, with [under] of room under the staff (since 2026-12-09): (B - 37) / (143 + rise + 9p), at most 1, and 1
+     * with neither.
      */
-    fun belowToggle(box: Float, top: Int?): Float =
-        if (top == null) 1f else minOf(1f, (box - UNDER_TOGGLE) / underReach(top))
+    fun belowToggle(box: Float, top: Int?, under: Float = 0f, fermataTop: Float? = null): Float {
+        val reach = reach(top, fermataTop) ?: return 1f
+        return minOf(1f, (box - UNDER_TOGGLE) / underReach(reach, under))
+    }
 
     /**
      * How a tune that needs [needed] of room over the staff, whose highest note stands at the place [top] (none: no note),
@@ -180,16 +208,31 @@ internal object StaffGeometry {
      * large the staff can be, and a zoomed tab ([zoom] over 1) draws it larger; while the child writes the staff stands lower
      * than the card's middle where the toggle needs that ([drop]), and is drawn smaller only where the card has no room to
      * lower it. While the tune runs there is no toggle, and the staff is drawn with the room it needs.
+     *
+     * The room [under] the staff for its marks (since 2026-12-09, [MarkGeometry.under]): while the child writes upright the
+     * box keeps its height and the staff stands that much higher in it, the names and the book where they were for that
+     * scale; while it runs the card grows by it at its bottom; on its side the staff's height counts it. A fermata over the
+     * highest note ([fermataTop]) counts toward the toggle.
      */
-    fun fit(running: Boolean, sideways: Boolean, zoom: Float, tabHeight: Float, needed: Float, uprightBox: Float, top: Int?): Fit =
+    fun fit(
+        running: Boolean,
+        sideways: Boolean,
+        zoom: Float,
+        tabHeight: Float,
+        needed: Float,
+        uprightBox: Float,
+        top: Int?,
+        under: Float = 0f,
+        fermataTop: Float? = null,
+    ): Fit =
         when {
-            !running && sideways -> sidewaysWriting(zoom, tabHeight, needed, top)
+            !running && sideways -> sidewaysWriting(zoom, tabHeight, needed, top, under, fermataTop)
             !running -> {
-                val scale = minOf(restingScale(needed, uprightBox), belowToggle(uprightBox, top))
-                Fit(scale, uprightBox / scale - TOTAL_HEIGHT)
+                val scale = minOf(restingScale(needed + under, uprightBox), belowToggle(uprightBox, top, under, fermataTop))
+                Fit(scale, uprightBox / scale - TOTAL_HEIGHT - under, under = under)
             }
-            sideways -> Fit(SidewaysGeometry.runningStaffScale(tabHeight, TOTAL_HEIGHT + needed), needed)
-            else -> Fit(runningScale(needed), needed)
+            sideways -> Fit(SidewaysGeometry.runningStaffScale(tabHeight, TOTAL_HEIGHT + needed + under), needed, under = under)
+            else -> Fit(runningScale(needed), needed, under = under)
         }
 
     /**
@@ -197,17 +240,17 @@ internal object StaffGeometry {
      * its highest note would come under the toggle; then lower, as far as the card's bottom; then, bottom on the card's,
      * smaller, (inner - 37) / (143 + 9p).
      */
-    private fun sidewaysWriting(zoom: Float, tabHeight: Float, needed: Float, top: Int?): Fit {
+    private fun sidewaysWriting(zoom: Float, tabHeight: Float, needed: Float, top: Int?, under: Float, fermataTop: Float?): Fit {
         val most = minOf(
             if (zoom > 1f) TabletGeometry.sidewaysStaffScale(zoom) else 1f,
-            SidewaysGeometry.restingStaffScale(tabHeight, TOTAL_HEIGHT + needed),
+            SidewaysGeometry.restingStaffScale(tabHeight, TOTAL_HEIGHT + needed + under),
         )
-        if (top == null) return Fit(most, needed)
+        val highest = reach(top, fermataTop) ?: return Fit(most, needed, under = under)
         val inner = SidewaysGeometry.innerHeight(tabHeight)
-        val scale = minOf(most, (inner - UNDER_TOGGLE) / underReach(top))
-        val spare = (inner - (TOTAL_HEIGHT + needed) * scale) / 2
-        val reach = spare + (needed + noteExtent(top).start) * scale
-        return Fit(scale, needed, drop = (UNDER_TOGGLE - reach).coerceIn(0f, maxOf(0f, spare)))
+        val scale = minOf(most, (inner - UNDER_TOGGLE) / underReach(highest, under))
+        val spare = (inner - (TOTAL_HEIGHT + needed + under) * scale) / 2
+        val reach = spare + (needed + highest) * scale
+        return Fit(scale, needed, drop = (UNDER_TOGGLE - reach).coerceIn(0f, maxOf(0f, spare)), under = under)
     }
 
     /**
@@ -217,8 +260,11 @@ internal object StaffGeometry {
      */
     fun writingClip(key: KeySignature, scale: Float): Float = maxOf(notesClip(key) * scale, NOTES_CLIP)
 
-    /** Where the book button's top is on the writing staff (since stage 2 of the piano): as [bookButtonTop], never over the clef's foot. */
-    fun writingBookTop(scale: Float, room: Float): Float = maxOf(bookButtonTop(scale, room), (CLEF_BOTTOM + room) * scale)
+    /**
+     * Where the book button's top is on the writing staff (since stage 2 of the piano): as [bookButtonTop], by the names
+     * ([under] the staff lower, since 2026-12-09), never over the clef's foot.
+     */
+    fun writingBookTop(scale: Float, room: Float, under: Float = 0f): Float = maxOf(bookButtonTop(scale, room + under), (CLEF_BOTTOM + room) * scale)
 
     /** The muted arc under the pills of two joined steps (a slur, a tie by ⌒): [PILL_TIE_GAP] under them, dipping [PILL_TIE_DIP]. */
     const val PILL_TIE_GAP = 4f
@@ -840,9 +886,17 @@ internal object StaffGeometry {
      * The slur from the head at [x0] (its centre at [headY0]) to the head at [x1] ([headY1]), passing under every
      * (x, lowest y) of [clear]: the heads between its ends and the lowest points of the ties under them. Its control
      * points lie a quarter of the way in from each end, on the line from end to end moved down by the belly, so the
-     * curve tilts with notes at different heights.
+     * curve tilts with notes at different heights. It never comes lower than [floor]: [SLUR_PILL_AIR] over the names, which
+     * stand lower by the room under the staff when the tune has marks (since 2026-12-09).
      */
-    fun slurCurve(x0: Float, headY0: Float, x1: Float, headY1: Float, clear: List<Pair<Float, Float>>): SlurCurve {
+    fun slurCurve(
+        x0: Float,
+        headY0: Float,
+        x1: Float,
+        headY1: Float,
+        clear: List<Pair<Float, Float>>,
+        floor: Float = NAMES_TOP - SLUR_PILL_AIR,
+    ): SlurCurve {
         val sx = x0 + SLUR_END_INSET
         val sy = headY0 + SLUR_END_DROP
         val ex = x1 - SLUR_END_INSET
@@ -860,7 +914,7 @@ internal object StaffGeometry {
         for (step in 1 until 50) {
             val t = step / 50f
             val chord = sy + (ey - sy) * xShare(t)
-            belly = minOf(belly, (NAMES_TOP - SLUR_PILL_AIR - chord) / (3 * t * (1 - t)))
+            belly = minOf(belly, (floor - chord) / (3 * t * (1 - t)))
         }
         val rise = (ey - sy) / 4
         return SlurCurve(sx, sy, sx + span / 4, sy + rise + belly, ex - span / 4, ey - rise + belly, ex, ey)

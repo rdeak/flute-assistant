@@ -7,6 +7,8 @@ import hr.bertlab.fluteassistant.domain.flute.HeardAsOne
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** One note or rest on the beat: from [start] to [end], in clicks from the first click of the tune's first bar. */
@@ -20,13 +22,24 @@ data class Timed(val index: Int, val item: LineItem, val start: Double, val end:
 data class Place(val index: Int, val at: Duration, val stone: Int? = null)
 
 /**
+ * A fermata's hold on the beat (since 2026-12-10, plan Task 11): written time stops [at] clicks from the start of the
+ * tune's first bar, where its item ends, for [ms]; no click falls in it.
+ */
+data class TimedHold(val at: Double, val ms: Double)
+
+/**
  * A line laid on the beat for Listen to me (since 2026-11-27, spec `2026-11-27-flute-listen-on-the-beat-design.md`), the
  * times Play plays it by. [slots]: its notes and rests in order (a breath has none; notes heard as one, [HeardAsOne], are
  * one slot at the first's index, as long as all of them). [countIn]: the clicks before the tune's first bar begins, one
  * bar's. [pulse]: the knob's. A tune with a pickup starts that far into its first bar, so after the count-in's bar the
  * clicks run on up to the pickup: all the clicks before the first slot are the [leadIn], a stone each on the staff.
+ *
+ * [holds] (since 2026-12-10, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "Your turn": the tick waits; plan
+ * Task 11): its fermatas' holds, in order, when it was given them ([of]), as Your turn's run is. Each is time with no
+ * click: [msAt] counts it from its place on and [clicksAt] stands still through it, while the slots, [placeAt] and
+ * [leadIn] stay in written time, as without it (the clicks keep their numbers). With none, every time is as before, to the bit.
  */
-data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse) {
+data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse, val holds: List<TimedHold> = emptyList()) {
 
     /** Each slot's start and end as written time from the start of the tune's first bar: a click's place in it is exact, as in Play. */
     private val written: List<Pair<Duration, Duration>> = slots.map { pulse.click.scaledBy(it.start) to pulse.click.scaledBy(it.end) }
@@ -48,8 +61,44 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse)
     val leadGapMs: Double
         get() = slots.firstOrNull()?.let { msAt(it.start) - msAt((leadIn - 1 - countIn).toDouble()) } ?: pulse.clickMs
 
-    /** When the place [clicks] into the tune's first bar is, in ms after the count-in's first click. */
-    fun msAt(clicks: Double): Double = (countIn + clicks) * pulse.clickMs
+    /**
+     * When the place [clicks] into the tune's first bar is, in ms after the count-in's first click: every hold at it or
+     * before it waited through (a hold's own place is where it ends, the next slot's start).
+     */
+    fun msAt(clicks: Double): Double {
+        val written = (countIn + clicks) * pulse.clickMs
+        return if (holds.isEmpty()) written else written + holds.sumOf { if (it.at <= clicks) it.ms else 0.0 }
+    }
+
+    /** [msAt]'s inverse: where in the tune [ms] after the count-in's first click is, in clicks; inside a hold, the hold's place. */
+    fun clicksAt(ms: Double): Double {
+        val (hold, passed) = locate(ms)
+        return hold?.at ?: ((ms - passed) / pulse.clickMs - countIn)
+    }
+
+    /** The hold [ms] after the count-in's first click falls in; null outside every hold. */
+    fun holdAt(ms: Double): TimedHold? = locate(ms).first
+
+    /**
+     * The click of a run heard last by [ms] after the count-in's first (that click is 0, and click n comes at
+     * `msAt(n - countIn)`): in a hold, the one before it, as the next waits for its end.
+     */
+    fun clickBefore(ms: Double): Int {
+        val (hold, passed) = locate(ms)
+        return if (hold != null) ceil(countIn + hold.at).toInt() - 1 else floor((ms - passed) / pulse.clickMs).toInt()
+    }
+
+    /** The hold [ms] falls in, if any, and the ms of the holds wholly before it. */
+    private fun locate(ms: Double): Pair<TimedHold?, Double> {
+        var passed = 0.0
+        for (hold in holds) {
+            val from = (countIn + hold.at) * pulse.clickMs + passed
+            if (ms < from) break
+            if (ms < from + hold.ms) return hold to passed
+            passed += hold.ms
+        }
+        return null to passed
+    }
 
     /** The slot whose time [clicks] falls in; null before the first and after the last. */
     fun slotAt(clicks: Double): Timed? = slots.firstOrNull { clicks >= it.start && clicks < it.end }
@@ -71,8 +120,12 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse)
     }
 
     companion object {
-        /** [items], a line in order (`Line.order`), on the beat at [pulse], the tune starting [startAt] into its first bar. */
-        fun of(items: List<LineItem>, pulse: Pulse, startAt: Duration = Duration.ZERO): Timetable {
+        /**
+         * [items], a line in order (`Line.order`), on the beat at [pulse], the tune starting [startAt] into its first bar,
+         * waiting through [holds] (its fermatas', [Holds.of]; none unless given: Your turn's run gives them, Play's
+         * count-in and a replay of a run whose tick did not wait do not).
+         */
+        fun of(items: List<LineItem>, pulse: Pulse, startAt: Duration = Duration.ZERO, holds: List<FermataHold> = emptyList()): Timetable {
             val click = pulse.click
             val slots = mutableListOf<Timed>()
             var at = startAt
@@ -89,7 +142,8 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse)
                 at += length
                 index = last + 1
             }
-            return Timetable(slots, countIn = pulse.timeSignature.beatsPerBar, pulse = pulse)
+            val timed = holds.map { TimedHold((startAt + it.at).inClicks(click), pulse.ms(it.length)) }
+            return Timetable(slots, countIn = pulse.timeSignature.beatsPerBar, pulse = pulse, holds = timed)
         }
 
         /** This written time in clicks of [click] (a quarter in x/4). */

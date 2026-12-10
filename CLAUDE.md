@@ -144,6 +144,10 @@ tab's CLAUDE.md; these rules hold on all of them:
   slower speed", "➡️ Often late. Try a slower speed", "⬅️ Often early. Wait for the tick"; since 2026-11-27,
   when the beat began to lead Your turn, `ui/flute/CLAUDE.md`; it took the place of the line about speed,
   "🐢 Slower than the 🐇", of 2026-11-14).
+- The score's own marks are not jargon (since 2026-12-09; spec `docs/superpowers/specs/2026-12-09-flute-marks-and-dynamics-design.md`,
+  okayed by the user): the loudness letters pp to ff, the hairpins, staccato, accent, tenuto and the fermata stand on the
+  flute's staff and its sticker key as a printed page draws them, in the music font. They are the okayed letters, as the
+  time signature's figures are the okayed number: no word or other marking comes with them (a screen reader says their names).
 - The user rejected a wider layout (−/+ beside the ring, a ten-button signature scroller, flags in
   the content area) as too packed: keep the screens this sparse. The one agreed exception is the
   sideways layout (a phone on its side, 2026-11-05; spec
@@ -155,8 +159,9 @@ tab's CLAUDE.md; these rules hold on all of them:
   (`ui/tuner/CLAUDE.md`), the Fingers tab (`ui/fingers/CLAUDE.md`); on the flute (`ui/flute/CLAUDE.md`) the ⌒ and ♯♭
   keys, choosing a step to change, the octave pills (never hide the octave figure, work the octave out for the child or
   move the notes over rows), the speed panel's bell (no word, no other setting, no volume), the count-in's stepping
-  stones (no number, nothing that says "play" before beat one) and the 🪈 | 🎹 toggle (two pictures, no word; the piano's
-  writing stage under it); on the notes tab (`ui/notes/CLAUDE.md`) the grid of games
+  stones (no number, nothing that says "play" before beat one) the 🪈 | 🎹 toggle (two pictures, no word; the piano's
+  writing stage under it) and the sticker key (since 2026-12-09: pictures only, its second face on the pills and the letter keys,
+  no key moving); on the notes tab (`ui/notes/CLAUDE.md`) the grid of games
   (no pills in a game, no game remembered), Hold (a dropped balloon never pops, loudness is never judged) and the scales
   game (judges only which note: no timing, tick, sound or number; a range is words; no "More" chip, no fifth tile); both
   listen only while their balloon or staff is on screen.

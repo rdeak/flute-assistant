@@ -65,8 +65,8 @@ change that part). The songbook is in `SONGBOOK.md`.
 - "Your turn" runs on the beat (since 2026-11-27; the child's teacher through the user: "tempo shouold be driver on
   listen to me feature on flute tab"; spec `2026-11-27-flute-listen-on-the-beat-design.md`, `DESIGN.md`, "Your turn on
   the beat"). Opt-in and score-free, no number, marks not saved. A bar's count-in (`Timetable.countIn`; with a pickup,
-  a bar and then up to it), then the tune at the knob's speed, at Play's times (`Timetable`), never waiting; rests are
-  walked and not judged. It ends after the last note's sound, by itself after `silentBars` bars of nothing (a written
+  a bar and then up to it), then the tune at the knob's speed, at Play's times (`Timetable`), never waiting for the
+  child (at a fermata the tick waits through its hold, as Play does: below); rests are walked and not judged. It ends after the last note's sound, by itself after `silentBars` bars of nothing (a written
   rest is not the child's silence and never counts: the final review of 2026-11-27, where a rest of two bars ended the
   run), or at Stop, Back, the speed panel, a book, a file or the tab left. One `BeatRun.Setup` goes to the run and to
   the recorder. The run that waited at each note (`ListenRun`, until 2026-11-27) is history (`DESIGN.md`, "Your turn
@@ -169,6 +169,13 @@ change that part). The songbook is in `SONGBOOK.md`.
   never the last note's nor one before a written repeat, and is the one mark that changes once given (`Step.given`).
   No ⬅️ ➡️ or ✂️ for a correction (another note, then the right one: faint ⭐); no ✂️ after another note or nothing. Another note shows the heard note's small bubble (`heardInstead`), nothing the
   grey dots, both after the run too. A tie or an octave slur (`HeardAsOne`) is one time and one mark, under its first.
+  Since 2026-12-09 the marks forgive (`domain/flute/CLAUDE.md`, "Rule 7, mark by mark"): a staccato note is never ⏳, a
+  fermata's never ✋, the note after its hold (rests between aside) never ➡️, and the note after a staccato note never ✂️;
+  nothing else changes, and the numbers stay. Since 2026-12-10 (plan Task 11, the spec's approach 1) **the tick waits at a
+  fermata**: the run's timetable and its tick take the same holds (`Holds.of`; `FluteViewModel.beginBeatRun`), the tick is
+  silent through each and comes back on the bar's own beat, the animal waits on the held note, and the next note's time is
+  the hold's end. What the run must keep through a hold is in `domain/flute/CLAUDE.md`, "The tick waits". A tune with no
+  fermata runs as before, to the bit; Play's count-in has no hold.
 - The lines (`Listening.advice`): "🪈 Get ready: B4" through the count-in (since 2026-11-28; "🪈 Play B4" before,
   which said play while a note played then counted for nothing), then nothing while things go right. A remark's line
   ("⬅️ Wait for the tick", "➡️ A little sooner", ⏳'s, ✋'s, ✂️'s, the tuner's "A little lower" or "higher", "👀 Check your
@@ -267,7 +274,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   (the user, the same night: "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; C4–B4 to C7 in English; a
   screen reader hears "Octave 1"), 40 dp tall with the name at 22 (the user, 2026-11-19: "very hard to read", the
   room taken from the staff's box), the chosen one in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) and down; seven letter keys named for the note they write in that octave (c¹, d³;
-  `FluteNotes.inOctave`, which `FluteKeys` asks for each letter); the tools in columns 1 2, 4 5 and 7 (♯♭ ⌒, 💤 😮‍💨, 🧽). A key
+  `FluteNotes.inOctave`, which `FluteKeys` asks for each letter); the tools in columns 1 2 3, 4 5 and 7 (♯♭ ⌒ and the sticker
+  key since 2026-12-09, 💤 😮‍💨, 🧽). A key
   writes exactly the note on it, and only a pill changes the octave (`ScoreWriter.chooseOctave`): it starts at 1, stays
   through Play, Listen to me and the books, and is not stored; the chosen pill again does nothing at all. In octave 4
   the keys read c⁴ to h⁴ and only c⁴ is live: the flute's range ends there. A pill acts as the finger goes down; tapped
@@ -372,6 +380,25 @@ change that part). The songbook is in `SONGBOOK.md`.
   one `LazyRow` of pieces at most a bar wide, never one wide node, and the canvas draws only what is in view (a file's
   piano can be 140,000 dp). The row follows as the flute's writing staff (`follow`, `PianoLetGo`). Turned down, do not bring
   back: a bear among the tools' keys, one picture before the lines that turns into the other.
+- **Marks and loud and soft on the staff** (since 2026-12-09; spec `docs/superpowers/specs/2026-12-09-flute-marks-and-dynamics-design.md`,
+  `DESIGN.md`, "Marks and loud and soft on the staff"). Where each stands is `MarkGeometry`, the drawing `StaffStickers.kt`.
+  A tune with no mark is drawn to the pixel as before: no room under the staff, no hairpin layer, the slurs' floor as it was.
+  Every mark is the staff's ink, the current note's too (`markInk`): never give a mark the lit colour. Under a slur the marks
+  stand inside it and the slur goes round them (`slurFor`). The room under the staff (`MarkGeometry.under`, at most 24 dp)
+  moves the names, the marks row, the held band, the pill arcs and the book down with it; the writing box never grows for it
+  (the staff stands higher and may be drawn smaller), the running card does. A step draws its own marks, so they scroll with
+  it; hairpins are a `RowLayer` (never one node as wide as the row) and end at the next loudness mark or hairpin, else the end.
+  A step says its marks after its name and length (`markWords`), in both languages. Text on the staff stays in dp.
+- **The sticker key** (since 2026-12-09, the plan of 2026-11-27 the user okayed; spec
+  `2026-12-09-flute-marks-and-dynamics-design.md`, "The keys"; `DESIGN.md`, "Marks and loud and soft on the staff"). It
+  stands in the tools' third column, upright and on its side; not with 🎹; off (a grey key) with no step to stick on. Its
+  picture (the music font's fermata over a p, (a) of three) was built as the default and kept as built at the user's "go
+  with recommendation" (2026-12-10): redraw it only on their pick (`StickerKeys.kt`'s `drawKeyFace`). Down it looks as ♯♭ waiting (its fill in the yellow ring), never the chosen colour.
+  Open, the first two pills are its groups and the letter keys its stickers, each exactly what it writes; **no key moves**
+  and the tools stay; a sticker that writes nothing is a grey key. Its rules are `ScoreWriter`'s (`domain/edit/CLAUDE.md`):
+  the view model only shows and logs (`flute.stickers`, `flute.mark`), reading `stickersOpen` before ⌒, ♯♭, 💤, 😮‍💨 or 🧽
+  to log a close, which writes nothing (the rest key neither saves nor grows then). The face is never stored; the group used
+  last is kept until the app ends. A sticker goes through `save()`. Pictures are in dp: twice the text grows nothing.
 - Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment (the book files' three,
   `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`; a file's
   `flute.file_open` and `flute.file_refused` in `data/musicxml/FileOpener`), and with what each means in `DESIGN.md`
@@ -397,6 +424,8 @@ change that part). The songbook is in `SONGBOOK.md`.
 | Books and the shelf; a tune from a file waiting on it | `SONGBOOK.md` |
 | The key signature and the pickup on the staff | "Key signatures and pickups" |
 | The piano in Play: its part, the one timetable, its sound and level, the two cards, the picture keys and naps, a file's or a book's piano | "The piano in Play"; the spec `2026-12-08-flute-piano-design.md` |
+| The marks and loud and soft on the staff: where each stands, the hairpins, the ink, slurs round them, the room under the staff | "Marks and loud and soft on the staff" |
+| The sticker key, its second face, what closes it | the same section, "The sticker key", "The second face" and "A sticker" |
 | Writing the piano: the 🪈 \| 🎹 toggle and the staff under it, the piano's keys and writer, changing a step, its writing stage and row | "Writing the piano"; the spec's "Writing it (stage 2)" |
 
 ## Sessions (debug builds only)

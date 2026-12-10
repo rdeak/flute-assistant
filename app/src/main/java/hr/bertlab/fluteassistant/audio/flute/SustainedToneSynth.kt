@@ -74,9 +74,10 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
      * Starts [frequencyHz] at [amplitude] (the peak of a sine as loud), at once; a held note is let go with a short dip.
      * It sounds until [noteOff], or with [lengthMs] for that long and then lets itself go, as [noteOff] would.
      * [steady] plays the file's steady note ([FluteSamples.steadyNote]) in place of the flute's own, which wavers: for
-     * a note that is listened to for its pitch. A note joined to it ([glide]) is steady too.
+     * a note that is listened to for its pitch. A note joined to it ([glide]) is steady too. With [swellTo] (Play's
+     * one-note hairpin, since 2026-12-10) its level moves evenly from [amplitude] to that over [swellMs].
      */
-    fun noteOn(frequencyHz: Double, amplitude: Float, lengthMs: Int = HELD, steady: Boolean = false) {
+    fun noteOn(frequencyHz: Double, amplitude: Float, lengthMs: Int = HELD, steady: Boolean = false, swellTo: Float? = null, swellMs: Int = 0) {
         require(frequencyHz > 0.0) { "frequency must be positive" }
         require(lengthMs == HELD || lengthMs > 0) { "a note's length must be positive" }
         glideWaiting = 0.0
@@ -84,19 +85,24 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
         val length = if (lengthMs == HELD) UNTIL_LET_GO else (sampleRate.toLong() * lengthMs / 1000).coerceAtLeast(1)
         val note = if (steady) samples.steadyNoteFor(frequencyHz) else samples.noteFor(frequencyHz)
         current = take().also { it.start(note, frequencyHz, amplitude, length) }
+        if (swellTo != null) current?.swellTo(swellTo, samplesFor(swellMs))
         keepRooms()
     }
 
     /**
-     * Moves the held note to [frequencyHz] with its level held: no fade, no new attack. On the same file it plays on
-     * at the new pitch; on another, that one comes in from its loop over [GLIDE_MS] while the old one goes, so nothing
-     * clicks, and the room of the file left rings on. A glide to another file while the one before still crosses over
-     * waits for that to end (30 ms at the most), so the file going is never dropped mid-crossfade. With nothing held
-     * it is [noteOn] at [amplitude].
+     * Moves the held note to [frequencyHz] with no new attack: no fade, its level held, or moving to [amplitude] over
+     * [GLIDE_MS] when that is another (a loudness mark under a slur, since 2026-12-09; a glide at the level it has
+     * changes nothing it did before). On the same file it plays on at the new pitch; on another, that one comes in from
+     * its loop over [GLIDE_MS] while the old one goes, so nothing clicks, and the room of the file left rings on. A glide
+     * to another file while the one before still crosses over waits for that to end (30 ms at the most), so the file
+     * going is never dropped mid-crossfade. With nothing held it is [noteOn] at [amplitude]. With [swellTo] the level
+     * then moves on evenly to that, over what is left of [swellMs] (a one-note hairpin under a slur, since 2026-12-10).
      */
-    fun glide(frequencyHz: Double, amplitude: Float) {
+    fun glide(frequencyHz: Double, amplitude: Float, swellTo: Float? = null, swellMs: Int = 0) {
         require(frequencyHz > 0.0) { "frequency must be positive" }
-        val line = current ?: return noteOn(frequencyHz, amplitude)
+        val line = current ?: return noteOn(frequencyHz, amplitude, swellTo = swellTo, swellMs = swellMs)
+        line.levelTo(amplitude)
+        if (swellTo != null) line.swellTo(swellTo, samplesFor(swellMs))
         glideWaiting = 0.0
         val left = line.voice.note
         val note = if (left?.isSteady == true) samples.steadyNoteFor(frequencyHz) else samples.noteFor(frequencyHz)
@@ -189,6 +195,18 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
         private var glideLeft = 0
         var gain = 0f
 
+        /**
+         * The level [gain] is moving to on a glide or a swell, by [gainStep] a sample for [gainLeft] more samples; [gain]
+         * itself when still.
+         */
+        private var gainTarget = 0f
+        private var gainStep = 0f
+        private var gainLeft = 0
+
+        /** A swell waiting for the level's move to end ([swellTo]): to [swellTarget] over [swellLeft] samples; 0 for none. */
+        private var swellTarget = 0f
+        private var swellLeft = 0
+
         /** The key is down: no release yet. */
         private var held = false
 
@@ -234,9 +252,41 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
             voice.start(note, frequencyHz, sampleRate, atLoop = false)
             roomOfNote = note.roomGain(midiOf(frequencyHz))
             gain = amplitude
+            gainTarget = amplitude
+            gainLeft = 0
+            swellLeft = 0
             held = true
             heldLeft = length
             noteOver = false
+        }
+
+        /**
+         * The held note's level moves to [amplitude] over [GLIDE_MS], and a swell under way or waiting ends; at the level
+         * it is heading to already, nothing changes (a swell goes on).
+         */
+        fun levelTo(amplitude: Float) {
+            if (amplitude == gainTarget) return
+            swellLeft = 0
+            moveGain(amplitude, glideSamples)
+        }
+
+        /**
+         * The level moves evenly to [amplitude] over [samples] counted from now: at once, or after a move under way, in
+         * what is left of them, and never in less than a glide's move (a swell shorter than the move is not a step).
+         */
+        fun swellTo(amplitude: Float, samples: Int) {
+            if (gainLeft > 0) {
+                swellTarget = amplitude
+                swellLeft = (samples - gainLeft).coerceAtLeast(glideSamples)
+            } else {
+                moveGain(amplitude, samples)
+            }
+        }
+
+        private fun moveGain(amplitude: Float, samples: Int) {
+            gainTarget = amplitude
+            gainLeft = samples
+            gainStep = (amplitude - gain) / samples
         }
 
         /** The same file on at [frequencyHz]: a tie, or a slur to a note of the same file. */
@@ -261,7 +311,9 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
         private fun begin() {
             if (!live) this@SustainedToneSynth.live++
             live = true
+            gainLeft = 0
             born = ++this@SustainedToneSynth.born
+            swellLeft = 0
             held = false
             heldLeft = UNTIL_LET_GO
             glideLeft = 0
@@ -321,6 +373,14 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
             // Before the sample, as a noteOff between two blocks is: a note of a length ends exactly as a key let go then.
             if (held && heldLeft != UNTIL_LET_GO && heldLeft-- == 0L) ownEnd()
             var out = 0f
+            if (gainLeft > 0) {
+                // Counted back from the target, so a long swell never drifts off its line and snaps at its end.
+                gain = if (--gainLeft == 0) gainTarget else gainTarget - gainStep * gainLeft
+                if (gainLeft == 0 && swellLeft > 0) {
+                    moveGain(swellTarget, swellLeft)
+                    swellLeft = 0
+                }
+            }
             if (!noteOver) {
                 var sample = voice.next()
                 if (glideLeft > 0) {
@@ -329,7 +389,7 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
                     sample = (sample * sin(HALF_PI - angle) + leaving.next() * sin(angle)).toFloat()
                     glideLeft--
                     // The file left is gone: a glide that waited for it goes now.
-                    if (glideLeft == 0 && glideWaiting > 0.0 && current === this) glide(glideWaiting, gain)
+                    if (glideLeft == 0 && glideWaiting > 0.0 && current === this) glide(glideWaiting, gainTarget)
                 }
                 if (held) {
                     followed += (sample * sample - followed) * followerRate

@@ -41,5 +41,14 @@ What must not be broken:
   a file's check, a book's reading, the flute's line wiped). `Score.isEmpty` (and `Book.isEmpty`) is true only when both
   parts are: code that asks whether the flute has notes reads `measures` or `line` (`MusicXmlWriter`'s pickup). A score
   with no piano is the score of before, to the byte and the millisecond.
+- **Marks** (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`): a written note and a rest carry
+  `Marks` (`Marks.kt`: articulations, a fermata, the loudness and the hairpin that start there; a rest's never have
+  articulations, a breath has none), and so does the line item they make (`Sounding`, `Silence`), because the keys change
+  the line and the engraver writes the score from it. `Line.of`: an item's articulations are its pieces' together, its
+  fermata any piece's, its loudness and hairpin its first piece's; one on a later piece goes to the next item that
+  begins unless it has its own, and at the tune's end is dropped. `Line.order`: two items joined keep the first's marks and
+  take what it lacks from the second (`Marks.joinedWith`: the first's articulations, either's fermata). A hairpin has no
+  end of its own: it runs to the next item with a loudness or a hairpin, else to the end. `Marks.NONE` is the default
+  everywhere, so a tune with no mark is every type, equality and engraved measure of before (`EngraverMarksTest`).
 - Tests write tunes with `TestLines.kt` (`androidTest/.../domain/score`, compiled into the JVM tests too): `n(midi,
   sixteenths)`, `s(sixteenths)`, `score(...)` (with a `key` and a `pickup` since stage 2), `randomScore`, and `Duration.sixteenths` for an expected number.

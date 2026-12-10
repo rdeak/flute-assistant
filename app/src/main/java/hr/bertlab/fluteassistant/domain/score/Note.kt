@@ -7,11 +7,13 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
 /**
  * One written note of the page, MusicXML's `note`: a [Pitched] note or a [Rest], with its written [value] (its type
- * and dots) and a [breath] mark after it (`notations/articulations/breath-mark`).
+ * and dots), a [breath] mark after it (`notations/articulations/breath-mark`) and its [marks] (since 2026-12-09: a rest's
+ * have no articulations).
  */
 sealed interface Note {
     val value: NoteValue
     val breath: Boolean
+    val marks: Marks
 }
 
 /**
@@ -30,7 +32,8 @@ data class Pitched(
     val beams: List<BeamValue> = emptyList(),
     val accidental: Accidental? = null,
     override val breath: Boolean = false,
+    override val marks: Marks = Marks.NONE,
 ) : Note
 
 /** A written rest (`rest`). */
-data class Rest(override val value: NoteValue, override val breath: Boolean = false) : Note
+data class Rest(override val value: NoteValue, override val breath: Boolean = false, override val marks: Marks = Marks.NONE) : Note

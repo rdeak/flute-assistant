@@ -11,6 +11,7 @@ import hr.bertlab.fluteassistant.audio.OutputRoute
 import hr.bertlab.fluteassistant.audio.TONE_VOLUME
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
 import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
+import hr.bertlab.fluteassistant.audio.metronome.ClickHold
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
 import hr.bertlab.fluteassistant.audio.tuner.listenIn
@@ -21,6 +22,8 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.PianoWriter
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
+import hr.bertlab.fluteassistant.domain.edit.Sticker
+import hr.bertlab.fluteassistant.domain.edit.StickerGroup
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
@@ -38,6 +41,7 @@ import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Holds
 import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.perform.PlayAsk
 import hr.bertlab.fluteassistant.domain.perform.Playback
@@ -119,14 +123,18 @@ import kotlin.time.TimeSource
  * per rest ended (heldMs, length, added, replaced), `flute.rejoin` (midi, none for the rest, gapMs) when a key let go of
  * goes on, `flute.breath` (added: false at the cap or right after a breath; replaced), `flute.select` (index: the step
  * chosen on the staff, none when let go; reason: tap; key or breath, the key that changed it (key with an index: a
- * split hold went on with its step, chosen again); or play, listen, book, speed, leave or part when that let it go; since
- * 2026-11-24), `flute.join` (waiting: true when the ⌒ key set a join, false when its
+ * split hold went on with its step, chosen again); or play, listen, book, speed, leave or part when that let it go; or
+ * sticker, a sticker put on the chosen step; since 2026-11-24), `flute.join` (waiting: true when the ⌒ key set a join, false when its
  * second tap cancelled one or there was nothing to join from), `flute.join_cancel` (reason: rest, breath, erase,
- * select, play, listen, book, speed, leave or part: a waiting join dropped), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its
- * second tap dropped it, since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave or part: a waiting sign
- * dropped), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in, since
+ * select, play, listen, book, speed, leave, part, or stickers, the sticker key opened: a waiting join dropped), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its
+ * second tap dropped it, since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave, part or
+ * stickers: a waiting sign dropped), `flute.stickers` (open, group: note or loud, reason: key, group, sticker, or what closed it: join, sign,
+ * rest, breath, erase, select, play, listen, book, speed, leave, part or file; when the sticker key's face opened, changed group
+ * or closed, since 2026-12-09), `flute.mark` (step, kind: staccato, accent, tenuto, fermata, pp to ff, crescendo or
+ * diminuendo, on: put on or taken off; a sticker placed, since 2026-12-09), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in, since
  * 2026-11-18), `flute.play` (notes, rests, bpm, time; since 2026-11-28 leadIn: the clicks of its count-in, a stone each,
- * and tick: whether a tick sounds for them; since 2026-12-08 piano: its notes, only when it has any), `flute.play_done`,
+ * and tick: whether a tick sounds for them; since 2026-12-08 piano: its notes, only when it has any; since 2026-12-09
+ * holds: its fermatas, each a hold, only when it has any), `flute.play_done`,
  * `flute.nap` (part: flute or piano, asleep: whether its picture was tapped asleep, since 2026-12-08),
  * `flute.part` (part: flute or piano, when the toggle over the writing staff chose whose notes the keys write, since stage 2
  * of the piano); with the piano chosen, its own: `flute.piano_note` (midi, heldMs, length, added, replaced) and
@@ -442,6 +450,7 @@ class FluteViewModel @Inject constructor(
         val breath = writer.breath()
         if (breath.added || breath.dropped.any) written()
         logDropped(breath.dropped, reason = "breath")
+        if (breath.dropped.stickers) return // it only closed the sticker face
         if (breath.added) save()
         logger.d(LogTags.FLUTE, "flute.breath", "added" to breath.added, "replaced" to breath.replaced)
         if (breath.replaced) logger.d(LogTags.FLUTE, "flute.select", "index" to null, "reason" to "breath")
@@ -472,6 +481,7 @@ class FluteViewModel @Inject constructor(
         val first = timetable.slots.firstOrNull()?.index
         val tick = if (first != null && _state.value.tick) startPlayTick(pulse, timetable.leadIn) else null
         val pianoNotes = score.piano.notes.size
+        val holds = score.line.items.count { it.marks.fermata }
         logger.d(
             LogTags.FLUTE,
             "flute.play",
@@ -481,6 +491,7 @@ class FluteViewModel @Inject constructor(
             "leadIn" to if (first != null) timetable.leadIn else 0,
             "tick" to (tick != null),
             *(if (pianoNotes > 0) arrayOf("piano" to pianoNotes) else emptyArray()),
+            *(if (holds > 0) arrayOf("holds" to holds) else emptyArray()),
         )
         val performance = Performance.of(items, played.piano, pulse, played.startAt)
         // A tune with a piano plays its flute softer, the piano under it, the whole Play through (`DUET_VOLUME`).
@@ -672,13 +683,16 @@ class FluteViewModel @Inject constructor(
     private fun beginBeatRun(): Boolean {
         val pulse = pulse()
         val tick = _state.value.tick
-        val timetable = Timetable.of(writer.tune, pulse, writer.score.startAt)
+        // The tick waits through each fermata's hold (since 2026-12-10, plan Task 11): the timetable and the tick take the
+        // same holds, the tick's counted from the session's first click.
+        val timetable = Timetable.of(writer.tune, pulse, writer.score.startAt, Holds.of(writer.tune, pulse.timeSignature))
+        val holds = timetable.holds.map { ClickHold(timetable.countIn + it.at, it.ms) }
         // What an earlier run measured of how late this phone hears its tick: where this run's beat is until its own
         // count-in measures it (it often cannot: its first click is never in the sound).
         val setup = BeatRun.Setup(writer.tune, timetable, floor = roomFloor, tickHeard = tick, tickLagMs = settings.loadTickLag())
         // The session first, so the tick's metronome.start line is in it (the final review); a refused tick closes it empty.
         recorder.start(setup) // the same value the run has: the session writes down what ran
-        val session = player.start(MetronomeConfig(pulse.bpm, pulse.timeSignature), MetronomePlayer.Owner.RUN, audible = tick)
+        val session = player.start(MetronomeConfig(pulse.bpm, pulse.timeSignature), MetronomePlayer.Owner.RUN, audible = tick, holds = holds)
         if (session == MetronomePlayer.NO_SESSION) {
             logger.w(LogTags.FLUTE, "flute.listen_refused", "reason" to "tick")
             recorder.end(emptyMap())
@@ -1069,6 +1083,11 @@ class FluteViewModel @Inject constructor(
      */
     private fun press(key: Int?) {
         val press = writer.press(key, clock.nowMillis()) ?: return // a key not taken; onKeyPressed asks first
+        if (press.dropped.stickers) { // the rest key only closed the sticker face: nothing written, held or grown
+            written()
+            logDropped(press.dropped, reason = "rest")
+            return
+        }
         growJob?.cancel()
         written()
         logDropped(press.dropped, reason = "rest") // only the rest key drops a waiting join
@@ -1240,6 +1259,7 @@ class FluteViewModel @Inject constructor(
                 signWaiting = if (it.writing == Part.PIANO) piano.signWaiting else writer.signWaiting,
                 octave = writer.octave, selected = writer.selected,
                 pianoOctave = piano.octave, pianoHeld = piano.held, pianoSelected = piano.selected,
+                stickersOpen = writer.stickersOpen, stickerGroup = writer.group,
             )
         }
     }
@@ -1254,7 +1274,12 @@ class FluteViewModel @Inject constructor(
         soundStep(index)
         val before = writer.selected
         val joinWaited = writer.joinWaiting
+        val faceOpen = writer.stickersOpen
         val selected = writer.select(index)
+        if (faceOpen && !writer.stickersOpen) { // a tap on a step closes the sticker face, whatever it chose
+            written()
+            logDropped(ScoreWriter.Dropped(stickers = true), reason = "select")
+        }
         if (selected == before) return // a tap while a key is held, or off the tune
         written()
         logger.d(LogTags.FLUTE, "flute.select", "index" to selected, "reason" to "tap")
@@ -1270,8 +1295,10 @@ class FluteViewModel @Inject constructor(
     fun onJoin() {
         if (!loaded || pianoChosen) return // a slur would change nothing a piano plays
         stopRunning(reason = "key")
+        val faceOpen = writer.stickersOpen
         val waiting = writer.join()
         written()
+        if (faceOpen) return logDropped(ScoreWriter.Dropped(stickers = true), reason = "join") // it only closed the face
         logger.d(LogTags.FLUTE, "flute.join", "waiting" to waiting)
     }
 
@@ -1288,9 +1315,51 @@ class FluteViewModel @Inject constructor(
             logger.d(LogTags.FLUTE, "flute.piano_sign", "waiting" to waiting)
             return
         }
+        val faceOpen = writer.stickersOpen
         val waiting = writer.sign()
         written()
+        if (faceOpen) return logDropped(ScoreWriter.Dropped(stickers = true), reason = "sign") // it only closed the face
         logger.d(LogTags.FLUTE, "flute.sign", "waiting" to waiting)
+    }
+
+    /**
+     * The sticker key (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "The keys"): its second face
+     * opens on the group used last, or a second tap closes it ([ScoreWriter.stickers]). A running tune stops, as for every
+     * tool key; a tapped note is silenced and a held key ended first, as the face takes the letter keys; opening drops a
+     * waiting join or sign. Refused with no step to put a sticker on. Nothing with 🎹 chosen, which has no sticker key.
+     */
+    fun onStickers() {
+        if (!loaded || pianoChosen) return
+        stopRunning(reason = "key")
+        hushTap(silence = true)
+        endHeld()
+        val wasOpen = writer.stickersOpen
+        val face = writer.stickers()
+        written()
+        logDropped(face.dropped, reason = "stickers")
+        if (face.open != wasOpen) logStickers(face.open, reason = "key")
+    }
+
+    /** A group pill on the open face: the letter keys show [group]'s stickers. The one shown again does nothing. */
+    fun onStickerGroup(group: StickerGroup) {
+        if (!writer.chooseGroup(group)) return
+        written()
+        logStickers(open = true, reason = "group")
+    }
+
+    /**
+     * A sticker on the open face: it is put on the step the writer names (the chosen one, else the last that is not a
+     * breath) or taken off ([ScoreWriter.stick]), saved, and the face closes and lets the choice go. One that writes
+     * nothing (staccato, accent or tenuto on a rest, a grey key) does nothing.
+     */
+    fun onSticker(sticker: Sticker) {
+        val chosen = writer.selected
+        val stuck = writer.stick(sticker) ?: return
+        written()
+        save()
+        logger.d(LogTags.FLUTE, "flute.mark", "step" to stuck.step, "kind" to stuck.kind.name.lowercase(), "on" to stuck.on)
+        logStickers(open = false, reason = "sticker")
+        if (chosen != null) logger.d(LogTags.FLUTE, "flute.select", "index" to null, "reason" to "sticker")
     }
 
     /**
@@ -1360,10 +1429,12 @@ class FluteViewModel @Inject constructor(
             return
         }
         val joinWaited = writer.joinWaiting
+        val faceOpen = writer.stickersOpen
         if (!writer.unselect()) return
         written()
         logger.d(LogTags.FLUTE, "flute.select", "index" to null, "reason" to "tap")
-        if (joinWaited && !writer.joinWaiting) logDropped(ScoreWriter.Dropped(join = true), reason = "select")
+        val dropped = ScoreWriter.Dropped(join = joinWaited && !writer.joinWaiting, stickers = faceOpen && !writer.stickersOpen)
+        if (dropped.any) logDropped(dropped, reason = "select")
     }
 
     /**
@@ -1508,12 +1579,17 @@ class FluteViewModel @Inject constructor(
 
     /**
      * What the writer dropped ([dropped]: which key or event drops what is the writer's rule), logged with what dropped
-     * it: `flute.join_cancel`, then `flute.sign_cancel`.
+     * it: `flute.join_cancel`, then `flute.sign_cancel`, then the sticker face closed (`flute.stickers`, since 2026-12-09).
      */
     private fun logDropped(dropped: ScoreWriter.Dropped, reason: String) {
         if (dropped.join) logger.d(LogTags.FLUTE, "flute.join_cancel", "reason" to reason)
         if (dropped.sign) logger.d(LogTags.FLUTE, "flute.sign_cancel", "reason" to reason)
+        if (dropped.stickers) logStickers(open = false, reason)
     }
+
+    /** The sticker key's face opened, showed another group or closed ([reason]: what did it). */
+    private fun logStickers(open: Boolean, reason: String) =
+        logger.d(LogTags.FLUTE, "flute.stickers", "open" to open, "group" to writer.group.name.lowercase(), "reason" to reason)
 
     /**
      * The metronome tab's pulse: its tempo, in its ring's range (a stored one from an older build

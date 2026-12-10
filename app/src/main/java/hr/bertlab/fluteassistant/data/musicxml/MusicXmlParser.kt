@@ -6,10 +6,14 @@ package hr.bertlab.fluteassistant.data.musicxml
 import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.flute.Gap
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.BarSigns
 import hr.bertlab.fluteassistant.domain.score.BeamValue
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hairpin
 import hr.bertlab.fluteassistant.domain.score.Letter
+import hr.bertlab.fluteassistant.domain.score.Loudness
+import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Measure
 import hr.bertlab.fluteassistant.domain.score.Note
 import hr.bertlab.fluteassistant.domain.score.NoteValue
@@ -69,7 +73,11 @@ internal class MadeSilence(val at: Int, val count: Int, val length: Duration)
  * `alter` outside −2..2 is [Gap.VALUE] and that note is not kept; a time the metronome has not, or a later one that
  * differs, [Gap.BEAT]; a later key that differs, [Gap.KEY]; more than [MusicXmlParser.parse]'s `maxNotes` kept, [Gap.LONG]
  * and reading stops. Kept of a note's marks: ties, slurs (numbered ones, one inside or over another, as the one slur
- * from the first start to the last stop), breath marks, signs and beams. The speed is the `metronome` mark in whatever
+ * from the first start to the last stop), breath marks, signs and beams, and since 2026-12-09 its articulations and
+ * fermata ([MusicXmlNames.articulationsOf]; a rest keeps only its fermata). A `direction` on the line's staff gives the
+ * note it stands at its loudness, an accent and a hairpin's start ([MusicXmlNames.dynamicOf], a wedge, the five hairpin
+ * words): the line note that begins at its time (the cursor at its start plus its `offset`), or with none the next one
+ * that begins after it, or with none the measure's last line note; a wedge's stop is not kept. The speed is the `metronome` mark in whatever
  * note it counts, told in clicks, else `sound tempo`. Each measure's
  * [BarSigns]: `repeat` and `ending` in its bar lines (an ending runs on until its stop), D.C. and Fine from `sound` or
  * from `words` that say so, and a jump from D.S., a segno or a coda in either. Every other element is read past, and no
@@ -117,9 +125,15 @@ internal object MusicXmlParser {
         for (silence in made.asReversed()) { // from the end, so the places before it stay
             val old = notes.subList(silence.at, silence.at + silence.count)
             val breath = old.last().breath
+            // Its marks as one silence's: the first loudness and hairpin met, a fermata on any of its rests.
+            val marks = Marks(
+                fermata = old.any { it.marks.fermata },
+                loudness = old.firstNotNullOfOrNull { it.marks.loudness },
+                hairpin = old.firstNotNullOfOrNull { it.marks.hairpin },
+            )
             old.clear()
             val from = startAt + Measure(notes.take(silence.at)).duration
-            notes.addAll(silence.at, restsOf(from, silence.length, time, breath))
+            notes.addAll(silence.at, restsOf(from, silence.length, time, breath, marks))
         }
         return Measure(notes)
     }
@@ -130,7 +144,7 @@ internal object MusicXmlParser {
      * `2026-12-08-flute-piano-design.md`, "From a file"). [length] is at most a bar.
      */
     fun silent(length: Duration, time: TimeSignature): Pair<Measure, List<MadeSilence>> {
-        val rests = restsOf(Duration.ZERO, length, time, breath = false)
+        val rests = restsOf(Duration.ZERO, length, time, breath = false, Marks.NONE)
         return Measure(rests) to listOf(MadeSilence(0, rests.size, length))
     }
 
@@ -155,10 +169,15 @@ internal object MusicXmlParser {
     }
 }
 
-/** A silence [length] long that begins [from] into a bar of [time], as the app writes its rests; the last with a breath mark when [breath]. */
-private fun restsOf(from: Duration, length: Duration, time: TimeSignature, breath: Boolean): List<Note> {
-    val rests = Engraver.rests(from, length, time).map { Rest(it) }
-    return if (breath && rests.isNotEmpty()) rests.dropLast(1) + rests.last().copy(breath = true) else rests
+/**
+ * A silence [length] long that begins [from] into a bar of [time], as the app writes its rests; the last with a breath
+ * mark when [breath], and [marks] where the engraver puts a silence's ([Marks.onPiece]).
+ */
+private fun restsOf(from: Duration, length: Duration, time: TimeSignature, breath: Boolean, marks: Marks): List<Note> {
+    val values = Engraver.rests(from, length, time)
+    return values.mapIndexed { k, value ->
+        Rest(value, breath = breath && k == values.lastIndex, marks = marks.onRest.onPiece(first = k == 0, last = k == values.lastIndex))
+    }
 }
 
 /** A number, or none for text that is not one or is not finite (`NaN`, `INF`). */
@@ -195,6 +214,16 @@ private class RawNote {
     var breath = false
     var accidental: Accidental? = null
 
+    /**
+     * Its articulations and fermata (since 2026-12-09), and a loudness written in its own notations (a `dynamics` there,
+     * as Finale writes sf and fp: the final review of 2026-12-09; a direction's is the usual place).
+     */
+    val articulations = mutableSetOf<Articulation>()
+    var fermata = false
+    var loudness: Loudness? = null
+
+    val marks: Marks get() = if (articulations.isEmpty() && !fermata && loudness == null) Marks.NONE else Marks(articulations.toSet(), fermata, loudness)
+
     /** Its `beam` elements by their number. */
     val beamLevels = mutableMapOf<Int, BeamValue>()
 
@@ -229,6 +258,9 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
     private var lineVoice: String? = null // the first voice met on the line's staff; none before its first note
     private var anchor: Int? = null // the line note a following chord's notes stand on, its index in [notes]
     private val openSlurs = mutableSetOf<Int>() // the numbers of the line's slurs open now ([slurs])
+    private val starts = mutableListOf<Double>() // where each note kept in the measure begins, in the file's divisions
+    private var direction: Direction? = null // the `direction` being read
+    private val waiting = mutableListOf<Pair<Double, Marks>>() // directions read, for a note that begins at or after their time
     private var kept = 0
     private var stopped = false
 
@@ -263,6 +295,8 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
                 if (measures.isEmpty() && notes == null) firstImplicit = parser.getAttributeValue(null, "implicit") == "yes"
                 notes = mutableListOf()
                 made = mutableListOf()
+                starts.clear()
+                waiting.clear()
                 bar = BarSigns(endings = openEnding.orEmpty())
                 cursor = 0L
                 lineEnd = 0L
@@ -279,16 +313,66 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
             parser.name == "ending" -> ending()
             parser.name == "segno" || parser.name == "coda" -> bar = bar.copy(jump = true)
             parser.name == "words" -> words(parser.nextText())
+            parser.name == "direction" -> direction = Direction(cursor)
+            direction == null -> Unit
+            parser.name == "dynamics" -> dynamics()
+            parser.name == "wedge" -> parser.getAttributeValue(null, "type")?.let(MusicXmlNames::hairpinOf)?.let { direction?.hairpin = it }
+            parser.name == "offset" -> parser.nextText().number()?.takeIf { it % 1.0 == 0.0 && kotlin.math.abs(it) <= MAX_DIVISIONS }?.let { direction?.offset = it.toLong() }
+            parser.name == "staff" -> direction?.staff = parser.nextText().trim().toIntOrNull()
         }
     }
 
-    /** A `sound`: the first speed, and D.C., Fine and the jumps it plays. */
+    /** A `dynamics` in the direction being read: its loudness and its accent ([MusicXmlNames.dynamicOf]). */
+    private fun dynamics() = MusicXmlParser.forEachChild(parser, "dynamics") {
+        val (loudness, accent) = MusicXmlNames.dynamicOf(parser.name)
+        direction?.let { d ->
+            loudness?.let { d.loudness = it }
+            if (accent) d.accent = true
+        }
+    }
+
+    /**
+     * The direction read to its end: on the line's staff and with a mark, it goes on the line note kept in this measure
+     * that begins at its time or after it, or waits for the next one kept ([keep]); one still waiting at the measure's end
+     * goes on its last line note ([ended]).
+     */
+    private fun directed() {
+        val read = direction ?: return
+        direction = null
+        if ((read.staff ?: 1) != 1 || read.marks.isEmpty || notes == null) return
+        val at = (read.at + read.offset).toDouble()
+        val index = starts.indexOfFirst { it >= at - EPSILON }
+        if (index >= 0) mark(index, read.marks) else waiting += at to read.marks
+    }
+
+    /** The note at [index] in this measure with the [marks] of a direction added: its loudness and hairpin, an accent beside its own. */
+    private fun mark(index: Int, marks: Marks) {
+        val notes = notes ?: return
+        val note = notes[index]
+        val own = note.marks
+        val given = Marks(
+            articulations = if (note is Rest) emptySet() else own.articulations + marks.articulations,
+            fermata = own.fermata,
+            loudness = marks.loudness ?: own.loudness,
+            hairpin = marks.hairpin ?: own.hairpin,
+        )
+        notes[index] = when (note) {
+            is Pitched -> note.copy(marks = given)
+            is Rest -> note.copy(marks = given)
+        }
+    }
+
+    /**
+     * A `sound`: the first speed, and D.C., Fine and the jumps it plays. Its children are read past: its own `offset` is
+     * when it plays, never where its direction stands (the final review of 2026-12-09).
+     */
     private fun sound() {
         if (soundTempo == null) soundTempo = parser.getAttributeValue(null, "tempo")?.number()
         fun has(name: String) = parser.getAttributeValue(null, name) != null
         if (parser.getAttributeValue(null, "dacapo") == "yes") bar = bar.copy(daCapo = true)
         if (has("fine")) bar = bar.copy(fine = true)
         if (has("dalsegno") || has("segno") || has("coda") || has("tocoda")) bar = bar.copy(jump = true)
+        MusicXmlParser.forEachChild(parser, "sound") {}
     }
 
     /** A bar line's `repeat`: a start, or an end played as often as `times` says (twice with none). */
@@ -306,8 +390,9 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         openEnding = if (parser.getAttributeValue(null, "type") == "start") numbers else null
     }
 
-    /** Words that say D.C. or Fine, or a jump (D.S., Coda); the words themselves are not kept. */
+    /** Words that say D.C. or Fine, or a jump (D.S., Coda), or in a direction a hairpin; the words themselves are not kept. */
     private fun words(text: String) {
+        MusicXmlNames.hairpinOfWords(text)?.let { hairpin -> direction?.let { it.hairpin = hairpin } }
         val said = text.trim().lowercase()
         when {
             said.startsWith("d.s") || said.startsWith("dal segno") || "coda" in said -> bar = bar.copy(jump = true)
@@ -323,6 +408,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
                 notes?.let { ended(it) }
                 notes = null
             }
+            parser.name == "direction" -> directed()
             parser.name == "part" -> inPart = false
         }
     }
@@ -454,6 +540,14 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
                     MusicXmlNames.beamOf(parser.nextText().trim())?.let { note.beamLevels[number] = it }
                 }
                 "breath-mark" -> note.breath = true
+                "staccato", "staccatissimo", "accent", "strong-accent", "tenuto", "detached-legato" ->
+                    note.articulations += MusicXmlNames.articulationsOf(parser.name)
+                "fermata" -> note.fermata = true
+                "dynamics" -> MusicXmlParser.forEachChild(parser, "dynamics") {
+                    val (loudness, accent) = MusicXmlNames.dynamicOf(parser.name)
+                    loudness?.let { note.loudness = it }
+                    if (accent) note.articulations += Articulation.ACCENT
+                }
             }
         }
         return note
@@ -481,13 +575,13 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         lineEnd = start + (raw.duration ?: 0L)
         val time = time
         val wholeBar = wholeBar(raw)
-        if (wholeBar != null && time != null) return keepSilence(Duration.ZERO, wholeBar, time, raw.breath)
+        if (wholeBar != null && time != null) return keepSilence(Duration.ZERO, wholeBar, time, raw.breath, raw.marks)
         val written = written(raw)
         if (written == null) {
             gaps += Gap.VALUE
             return
         }
-        keep(written)
+        keep(written, start.toDouble())
         if (written is Pitched) anchor = notes.lastIndex
     }
 
@@ -497,7 +591,17 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         val base = notes[at] as? Pitched ?: return
         val pitch = pitchOf(raw) ?: return
         val (slurStop, slurStart) = slurs(raw)
-        val marks = base.copy(slurStart = base.slurStart || slurStart, slurStop = base.slurStop || slurStop, breath = base.breath || raw.breath)
+        val own = raw.marks
+        val joined = if (own.isEmpty) {
+            base.marks
+        } else {
+            base.marks.copy(
+                articulations = base.marks.articulations + own.articulations,
+                fermata = base.marks.fermata || own.fermata,
+                loudness = base.marks.loudness ?: own.loudness,
+            )
+        }
+        val marks = base.copy(slurStart = base.slurStart || slurStart, slurStop = base.slurStop || slurStop, breath = base.breath || raw.breath, marks = joined)
         notes[at] = if (pitch.midi > base.pitch.midi) {
             marks.copy(pitch = pitch, tieStart = raw.tieStart, tieStop = raw.tieStop, accidental = raw.accidental)
         } else {
@@ -543,10 +647,10 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         } else {
             length?.let { d -> NoteValue.entries.firstOrNull { it.duration == d } }
         } ?: return null
-        if (raw.rest) return Rest(value, raw.breath)
+        if (raw.rest) return Rest(value, raw.breath, raw.marks.onRest)
         val pitch = pitchOf(raw) ?: return null
         val (slurStop, slurStart) = slurs(raw)
-        return Pitched(pitch, value, raw.tieStop, raw.tieStart, slurStop, slurStart, raw.beams, raw.accidental, raw.breath)
+        return Pitched(pitch, value, raw.tieStop, raw.tieStart, slurStop, slurStart, raw.beams, raw.accidental, raw.breath, raw.marks)
     }
 
     /** The pitch [raw] is written at: a letter, an octave 0 to 9, an alter −2 to 2 (one that is not a number is none); null otherwise. */
@@ -575,10 +679,14 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
      * Keeps a silence [length] long that begins [from] into this measure, as the app writes rests in a bar the measure
      * begins, and notes it down ([MadeSilence]) for when the measure's place in its bar is known.
      */
-    private fun keepSilence(from: Duration, length: Duration, time: TimeSignature, breath: Boolean = false) {
+    private fun keepSilence(from: Duration, length: Duration, time: TimeSignature, breath: Boolean = false, marks: Marks = Marks.NONE) {
         val notes = notes ?: return
         val at = notes.size
-        restsOf(from, length, time, breath).forEach(::keep)
+        var position = from
+        for (rest in restsOf(from, length, time, breath, marks)) {
+            keep(rest, position.divisions.toDouble() * divisions / Duration.PER_QUARTER)
+            position += rest.value.duration
+        }
         if (!stopped && notes.size > at) made += MadeSilence(at, notes.size - at, length)
     }
 
@@ -595,21 +703,34 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         return if (sixteenths > MAX_SIXTEENTHS) null else Duration(sixteenths.toInt())
     }
 
-    /** Keeps [note] in the measure, or stops reading when the line already holds `maxNotes`. A rest and a breath end every open slur ([slurs]). */
-    private fun keep(note: Note) {
+    /**
+     * Keeps [note], which begins [at] (the file's divisions) into the measure, or stops reading when the line already
+     * holds `maxNotes`. A rest and a breath end every open slur ([slurs]). The directions waiting for a note that begins
+     * at or after their time go on it.
+     */
+    private fun keep(note: Note, at: Double) {
         if (stopped) return
         if (kept == maxNotes) {
             gaps += Gap.LONG
             stopped = true
             return
         }
-        notes?.add(note)
+        val notes = notes ?: return
+        notes.add(note)
+        starts += at
         kept++
         if (note is Rest || note.breath) openSlurs.clear()
+        if (waiting.isNotEmpty()) {
+            val now = waiting.filter { it.first <= at + EPSILON }
+            waiting -= now.toSet()
+            now.forEach { mark(notes.lastIndex, it.second) }
+        }
     }
 
-    /** The measure read, with its signs. */
+    /** The measure read, with its signs; a direction still waiting goes on its last line note. */
     private fun ended(notes: List<Note>) {
+        if (notes.isNotEmpty()) waiting.forEach { mark(notes.lastIndex, it.second) }
+        waiting.clear()
         val measure = Measure(notes)
         measures += measure
         signs += bar
@@ -625,5 +746,22 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
 
         /** The highest ending number kept: a page prints a few; a larger number is not one. */
         const val MAX_ENDING = 99
+
+        /** How near two times in the file's divisions are the same: a direction's offset and a note's start are whole numbers. */
+        const val EPSILON = 1e-6
     }
+}
+
+/**
+ * A `direction` as it is read (since 2026-12-09): where it stands, the cursor [at] its start plus its [offset] (the file's
+ * divisions), its [staff] (none: the first), and what it gives the note there.
+ */
+private class Direction(val at: Long) {
+    var offset = 0L
+    var staff: Int? = null
+    var loudness: Loudness? = null
+    var accent = false
+    var hairpin: Hairpin? = null
+
+    val marks: Marks get() = Marks(if (accent) setOf(Articulation.ACCENT) else emptySet(), loudness = loudness, hairpin = hairpin)
 }

@@ -26,6 +26,7 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleGame
 import hr.bertlab.fluteassistant.domain.notes.ScaleMark
 import hr.bertlab.fluteassistant.domain.notes.ScaleRules
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
+import hr.bertlab.fluteassistant.domain.perform.Holds
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.Scale
@@ -33,10 +34,16 @@ import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.perform.Timetable
+import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hairpin
 import hr.bertlab.fluteassistant.domain.score.Letter
+import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Loudness
+import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.fakes.FakeLogger
@@ -144,6 +151,88 @@ class FileSessionRecorderTest {
         assertEquals("session.tune index=2 breath=true", lines[5])
         assertEquals("session.tune index=3 note=72 sixteenths=4", lines[6])
         assertEquals("session.audio rate=48000 source=UNPROCESSED window=4096 hop=2048", lines[7])
+    }
+
+    /** The `session.tune` lines a run over [tune] writes. */
+    private fun tuneLines(tune: List<LineItem>): List<String> {
+        val r = recorder()
+        r.start(BeatRun.Setup(tune, Timetable.of(tune, pulse)))
+        r.opened(48_000, "UNPROCESSED")
+        r.end(emptyMap())
+        return lines(sessions().single()).filter { it.startsWith("session.tune") }
+    }
+
+    // Since 2026-12-09 (plan Task 9) the two marks that change the judging are written, each only when set, so a replay
+    // judges a marked run alike; the marks that change nothing there (accent, tenuto, loudness, hairpins) are not.
+    @Test
+    fun `an unmarked tune's lines are as before`() {
+        val plain = listOf(note(71, QUARTER), rest(HALF), Breath, note(72, QUARTER, joined = true))
+        val before = listOf(
+            "session.tune index=0 note=71 sixteenths=4",
+            "session.tune index=1 rest=8",
+            "session.tune index=2 breath=true",
+            "session.tune index=3 note=72 sixteenths=4 joined=true",
+        )
+        assertEquals(before, tuneLines(plain))
+        folder.root.resolve("sessions").deleteRecursively()
+        val unjudged = Marks(setOf(Articulation.ACCENT, Articulation.TENUTO), loudness = Loudness.FF, hairpin = Hairpin.DIMINUENDO)
+        assertEquals(before, tuneLines(plain.map { if (it is Sounding) it.copy(marks = unjudged) else it }))
+    }
+
+    @Test
+    fun `staccato and fermata are written`() {
+        val tune = listOf(
+            note(71, QUARTER).copy(marks = Marks(setOf(Articulation.STACCATO, Articulation.ACCENT), fermata = true)),
+            rest(HALF).copy(marks = Marks(fermata = true)),
+            Breath,
+            note(72, QUARTER, joined = true).copy(marks = Marks(setOf(Articulation.STACCATO))),
+        )
+        val written = tuneLines(tune)
+        assertEquals(
+            listOf(
+                "session.tune index=0 note=71 sixteenths=4 staccato=true fermata=true",
+                "session.tune index=1 rest=8 fermata=true",
+                "session.tune index=2 breath=true",
+                "session.tune index=3 note=72 sixteenths=4 joined=true staccato=true",
+            ),
+            written,
+        )
+        // Read back as a replay reads them: the marks that judge, the accent not.
+        val read = written.map { Session.tuneItem(LogLine.parse(it).second) }
+        assertEquals(Marks(setOf(Articulation.STACCATO), fermata = true), read[0].marks)
+        assertEquals(Marks(fermata = true), read[1].marks)
+        assertEquals(Marks(setOf(Articulation.STACCATO)), read[3].marks)
+        assertTrue((read[3] as Sounding).slurred)
+    }
+
+    // Since 2026-12-10 (plan Task 11) a run's tick waits through each fermata's hold: the pulse line says how many, and a
+    // replay waits through them only then. The test build's runs wrote their fermatas with a tick that did not wait, so a
+    // session with no count replays on written time, as it ran.
+    private val fermataTune = listOf(note(71, QUARTER).copy(marks = Marks(fermata = true)), rest(HALF), Breath, note(72, QUARTER))
+
+    private fun keptWith(timetable: Timetable): File {
+        val r = recorder()
+        r.start(setup.copy(tune = fermataTune, timetable = timetable))
+        r.opened(48_000, "UNPROCESSED")
+        r.end(emptyMap())
+        return sessions().single()
+    }
+
+    @Test
+    fun `the pulse line counts the holds, and a replay waits through them`() {
+        val waited = Timetable.of(fermataTune, pulse, holds = Holds.of(fermataTune, pulse.timeSignature))
+        val dir = keptWith(waited)
+        val (_, pulseLine) = LogLine.parse(lines(dir)[2])
+        assertEquals("1", pulseLine["holds"])
+        assertEquals(waited.holds, BeatSession.load(dir).setup.timetable.holds)
+    }
+
+    @Test
+    fun `a session whose tick did not wait replays on written time`() {
+        val dir = keptWith(Timetable.of(fermataTune, pulse))
+        val (_, pulseLine) = LogLine.parse(lines(dir)[2])
+        assertEquals(mapOf("bpm" to "90", "time" to "4/4", "countIn" to "4"), pulseLine)
+        assertTrue(BeatSession.load(dir).setup.timetable.holds.isEmpty())
     }
 
     @Test

@@ -28,9 +28,12 @@ phone actually did) and `session.log` (the app's log format:
 2026-11-17), `session.rules` with every threshold in force (the tracker's constants and the run's, `ListenRun.Rules`;
 a `wholeNote` on a line of 2026-11-16 is read and ignored), `session.pulse` (with `start=` since stage 2 of
 2026-11-26 when the tune has a pickup: how far into a bar it starts, in sixteenths, so a replay counts its clicks from
-the bar as the run did; a session with no `start=` starts at the bar's one, as every one recorded before), one
+the bar as the run did; a session with no `start=` starts at the bar's one, as every one recorded before; since
+2026-12-10 `holds=`, how many fermatas the run's tick waited at, only when it did: `BeatSession` then waits through the
+tune's holds as the run did, and a session without it replays on written time, as the test build of 2026-12-09 ran), one
 `session.tune` per item (a line item since 2026-11-26: `note=` with `sixteenths=` and `joined=true` for a slur, `rest=`
-in sixteenths, or `breath=true`, a tie one item; one per press before, the length by its hold's name, `length=QUARTER`
+in sixteenths, or `breath=true`, a tie one item; since 2026-12-09 `staccato=true` on a note and `fermata=true` on a note
+or a rest, each only when set, the two marks the run judges by, which `Session.tuneItem` reads back; one per press before, the length by its hold's name, `length=QUARTER`
 and `rest=QUARTER`, which `Session` still reads), `session.audio` when the microphone opened, then every log line the app
 wrote while the run was open stamped `frame=<rows written before it> tag=<its tag> level=<d|i|w|e>`,
 so a line logged while frame 25 is processed says `frame=24`, and `session.end` with the marks; `flute.listen_stop` is

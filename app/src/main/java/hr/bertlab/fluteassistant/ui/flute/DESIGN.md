@@ -1051,7 +1051,8 @@ figure, `noteLabelParts`: 4 to 7 in English; not the range, or the pill of c⁴ 
 selected; seven letter keys, each named for the note
 it writes (`FluteNotes.inOctave(letter, signed, octave)`, which `FluteKeys` asks for each letter), off (a grey key, its name in the muted text, since 2026-12-01; faded before) where it writes none (D and A
 while ♯♭ waits; in octave 4 all but c⁴, which show d⁴ to h⁴ off, as the flute's range ends at c⁴; with ♯♭ waiting
-there, all seven); 12 dp; the tools in columns 1 2, 4 5 and 7. A pill acts as the finger goes down
+there, all seven); 12 dp; the tools in columns 1 2, 4 5 and 7 (since 2026-12-09 1 2 3: the sticker key in the third,
+"Marks and loud and soft on the staff"). A pill acts as the finger goes down
 (`FluteViewModel.onOctave`, `TuneWriter.chooseOctave`, `flute.octave`); the chosen one again does nothing at all (no
 log, the rejoin window stands). The octave starts at 1, is kept while the app is open (another book, Play and Listen
 to me leave it) and is not stored (my calls). A key is its letter: the gesture is keyed on it, `Held.key` holds it and
@@ -1150,18 +1151,23 @@ length, added: false at the cap, joined: joined to the note before, since 2026-1
 step chosen on the staff, since 2026-11-24; per note ended), `flute.select` (index: the step chosen on the staff, `none`
 when it is let go; reason: tap; key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the
 touch screen split that key's hold, which goes on with its step chosen again); or play, listen, book, speed or leave
-when that let it go; since 2026-11-24; and part, since stage 2 of the piano), `flute.join`
+when that let it go; since 2026-11-24; and part, since stage 2 of the piano; and sticker, a sticker put on the chosen step,
+since 2026-12-09), `flute.join`
 (waiting: true when the ⌒ key set a join, false when its second tap cancelled one or there was nothing to join from;
 since 2026-11-16), `flute.join_cancel` (reason: rest, breath, erase, select (since 2026-11-24), play, listen, book, speed,
-leave or part (since stage 2 of the piano): a waiting join dropped; since 2026-11-16), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its second tap
-dropped it; since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave or part: a waiting sign
-dropped; since 2026-11-17), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in;
+leave or part (since stage 2 of the piano), or stickers (the sticker key opened, since 2026-12-09): a waiting join dropped; since 2026-11-16), `flute.sign` (waiting: true when the ♯♭ key set a sign, false when its second tap
+dropped it; since 2026-11-17), `flute.sign_cancel` (reason: erase, play, listen, book, speed, leave, part or stickers: a
+waiting sign dropped; since 2026-11-17), `flute.stickers` (open; group: note or loud; reason: key, the sticker key itself; group, a group
+pill; sticker, a sticker put on; or what closed the face: join, sign, rest, breath, erase, select, play, listen, book, speed,
+leave, part or file; since 2026-12-09), `flute.mark` (step; kind: staccato, accent, tenuto, fermata, pp, p, mp, mf, f, ff,
+crescendo or diminuendo; on: put on or taken off; a sticker placed, since 2026-12-09), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in;
 since 2026-11-18), `flute.rest` (heldMs, length, added, replaced, per rest
 ended), `flute.rejoin` (midi: the note gone on with, E♭ for E's key when the ♯♭ key wrote it; `none` for the rest; gapMs: a key let go of and pressed again within
 `HOLD_REJOIN_MS`, or the rest key at any time, went on with its note or rest, so the `flute.note`
 or `flute.rest` before it was not the end of that step), `flute.breath` (added: false at the cap or right after a breath; replaced: it took the chosen step's place), `flute.play` (notes,
 rests, bpm, time, and since 2026-11-28 leadIn, the count-in's clicks, and tick, whether they sound; since 2026-12-08 piano,
-the piano's notes, only when it has any, while notes and rests stay the child's line, never Play's added rest),
+the piano's notes, only when it has any, while notes and rests stay the child's line, never Play's added rest; since
+2026-12-09 holds, the line's fermatas, only when it has any),
 `flute.play_done`, `flute.nap` (part: flute or piano, asleep: true when its picture in Play was tapped asleep, false when
 it woke; since 2026-12-08, "The piano in Play"), `flute.part` (part: flute or piano, when the 🪈 | 🎹 toggle chose whose
 notes the keys write; since stage 2, "Writing the piano"), and with 🎹 chosen the piano's own, each with the flute's
@@ -1241,7 +1247,104 @@ and inside the session log alone `session.reopened` (frame, samples, rate, sourc
 again inside one session, which no run does and a Hold round does when Pick is opened in the middle; the audio keeps
 the first opening's rate so the rows still line up with it, and `samples` says where in it the opening begins).
 
+## Marks and loud and soft on the staff
+
+Since 2026-12-09 (spec `docs/superpowers/specs/2026-12-09-flute-marks-and-dynamics-design.md`, "The staff"; plan
+`docs/superpowers/plans/2026-12-09-flute-marks-and-dynamics.md`, Tasks 5 and 6). Where each mark stands is `MarkGeometry`, in
+the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a first value for the A55 gate.
+
+- **Where each stands.** Stems are always up. Staccato and tenuto stand under the first head, staccato nearest, each moved
+  into the space under a staff or ledger line it would sit on (`LINE_DODGE`); the accent under the staff
+  (`ACCENT_UNDER_STAFF`), or under the head and its marks when that is lower; the fermata over the last head's stem or over
+  the staff, whichever is higher (a rest's over the staff; a whole note's as high as a stem would reach, `fermataTop` not
+  knowing the written value). pp to ff are centred under the first head, by their ink's middle (`MusicSymbols.LoudInk`: the
+  italic letters lean past their advance), on one line `LOUD_OVER_NAMES` (12) over the names. The marks are at the heads' em
+  (`MARK_SHARE`), the loudness marks at three quarters of the staff's (`LOUD_SHARE`), drawing 2's sizes.
+- **Hairpins** have no end of their own (`hairpins`): each runs to the next item with a loudness mark or a hairpin, else to
+  the end, so erasing the mark it ended at carries it on. Two lines, `HAIRPIN_OPEN` (12) open, `HAIRPIN_WIDTH` thick, their
+  middle `HAIRPIN_OVER_BASE` over the loudness line's baseline, from `HAIRPIN_END_AIR` after their item's loudness mark (or
+  `HAIRPIN_LEAD` before its head) to `HAIRPIN_END_AIR` before the next mark (or the end of the last item's room). One with
+  less than `HAIRPIN_LEAST` (8) of room (under short notes side by side the two marks leave none) is drawn that long, its
+  middle midway between the marks, touching their air: a hairpin the child stuck on is always seen (the final review of
+  2026-12-09; until then it was not drawn). Known: the steps are not widened for loudness marks, so two of them on short
+  notes side by side (mp and ff on two sixteenths) touch, and a hairpin between them is lost in them: left so at the
+  user's word (2026-12-10, "go with recommendation").
+- **The ink.** Every mark is the staff's ink (`markInk`), the current note's too: its letter's colour goes to its head, stem,
+  flag, dot and sign only (the spec's call).
+- **Under a slur** the marks stand inside it: the slur passes under them (`slurFor` clears their foot), and an end head with
+  marks starts or ends it `SLUR_UNDER_MARKS` under their foot. The room under the staff counts `SLUR_ROOM` (10) for a slur
+  under a marked note or a loudness mark, so a loudness mark stands under the slur and the slur keeps `SLUR_PILL_AIR` over
+  the names, whose floor moves down with the room (`slurCurve`'s `floor`). Marks under a tie are not moved for it.
+- **The room under the staff** (`MarkGeometry.under`, at most `UNDER_MOST`, 24): what the marks and the loudness line need
+  under the notes, with `NAMES_AIR` (3) over the names; none for a tune with nothing under the staff, which draws as before
+  to the pixel (the probe of Task 5 and 6: 35 pictures byte for byte). The writing staff stands that much higher in its box
+  (`restingScale` and `belowToggle` count it, and a fermata over the top note), so a tune with low marks may be drawn a
+  little smaller (the user, 2026-12-09: "yes, that's fine"); the running card and the duet's card grow by it at the bottom
+  (`duetScale`, `tuneStaffHeight`), the names, Your turn's marks row, the held band, the arcs under the pills and the book
+  going down with it. The names keep their 11 dp floor below scale 0.647 (`nameMost`). Known: at the cap, c¹ with a staccato
+  or an accent and f, ff or mf under it needs more than 24 dp, and the loudness mark stands over the foot of its marks
+  (`MarkGeometryTest` pins it); a loudness mark under the writing staff's last note may stand past the row's right edge.
+- **What scrolls.** A step draws its own marks and loudness (`drawStickers`, from `drawStep`), so they leave with it; the
+  hairpins are a `RowLayer` over the row, as the slurs, clipped at the row's sides only, so one whose start has slid out is
+  drawn from the row's edge, and no node is ever as wide as the row.
+- **The sticker key** (Task 7, `StickerKeys.kt`, the rules `ScoreWriter`'s): in the tools' third column, between ⌒ and 💤,
+  upright and on its side; not there with 🎹, as ⌒ and 😮‍💨 are not; off (a grey key) with no step to put a sticker on
+  (`FluteUiState.stickerKeyOn`, read from the score through `ScoreWriter.stickerTarget`, so a book, a placed file or a new
+  beat never leaves it stale). Its picture is the music font's fermata over a p, (a) of the side drawing's three: built as
+  the default, and kept as built at the user's "go with recommendation" (2026-12-10; no pick among the three was asked
+  for then); one drawing (`drawKeyFace`) to redraw should they pick another.
+  Down (the face open) it is ♯♭ waiting's look: its own fill sunk in the yellow ring (`TapKey`), not the chosen colour.
+  A tap stops a running tune (reason `key`, as every tool key), silences a tapped note, ends a held key and opens the face
+  on the group used last ("On a note" at the app's start; kept, never stored), dropping a waiting ⌒ or ♯♭; a second tap
+  closes it.
+- **The second face.** The first two pills are the groups, the picture each: "On a note" (accent, dot, line, fermata) and
+  "Loud and soft" (p, a small crescendo, f), the shown one chosen and down as an octave pill (`KeyPill`, the octave pills'
+  own); the other two places are empty. The letter keys show the group's stickers from C, each what it writes (`StickerFaceKey`):
+  a black head with its mark under it (the fermata over it); pp to ff; a crescendo's wedge for the hairpin; "On a note" leaves
+  keys 5 to 7 empty. A sticker that would write nothing (staccato, accent and tenuto on a rest) is a grey key
+  (`FluteUiState.stickersOff`). Every picture is drawn in dp at a fixed size, and only smaller where its key or pill is
+  narrower (`StickerPicture`): at twice the text nothing grows. No key moves: the tools stay, and the face's keys stand in
+  the pills' and letters' own places (`StickerKeysTest`).
+- **A sticker** goes on the chosen step, else the last that is not a breath, through `save()` (so Your turn's marks go);
+  the face closes and the choice is let go (`flute.select` reason `sticker`). Closing the face writes nothing: ⌒, ♯♭, 💤,
+  😮‍💨 and 🧽 only close it (a held 🧽 erases from its first repeat on, as after a waiting ⌒), a step tapped closes it and is
+  chosen, a tap on the stage beside the notes closes it as it lets the chosen step go (`flute.stickers` reason `select`;
+  the final review of 2026-12-09: the face never outlives the step it writes on), and Play, Listen to me, a file, the book,
+  the speed panel, 🎹 and leaving the tab close it through `dropWaiting`.
+- **Play sounds them** (Task 8; `domain/perform/CLAUDE.md`): a tune with no mark plays as before to the ms; in one with a
+  loudness mark, a hairpin or an accent each note has a level (`Levels`, ff today's level and mf 0.7 of it, so an unmarked
+  note there plays softer than before: the spec's call, there is no room above), a glide moving it too, and a hairpin over
+  one note swelling within it (since 2026-12-10, the user's yes: the long-note exercise, p < on one long note); staccato sounds half
+  its note, tenuto all of it, a fermata holds its note (both parts wait, and the animal on it) and `flute.play` says `holds`.
+  The levels are first values, for the ear on the A55's own speaker.
+- **Your turn forgives them** (Task 9, the test build's approach 3; `domain/flute/CLAUDE.md`, "Rule 7, mark by mark"):
+  in the test build the written time stayed and the tick ran on (it waits since Task 11, the next item); a staccato note is never ⏳, a fermata's never ✋, the note after its hold (rests
+  between aside: the hold eats them) never ➡️, and the note after a staccato note never ✂️, as Play strikes it fresh (the
+  final review of 2026-12-09). A session keeps `staccato` and `fermata` on its tune lines.
+- **The tick waits at a fermata** (Task 11, 2026-12-10, at the user's "go with task 11" after the test build; the spec's
+  approach 1). Your turn's timetable has the holds Play has (`Holds.of`: the held item's length, at least a click, at most
+  a bar), and its tick the same (`MetronomePlayer.start(…, holds)`, counted from the session's first click). Through a hold
+  no click falls and written time stands still: the animal waits on the held note, the live bubble stays under it, and
+  the next note's time is the hold's end, when the tick comes back on the bar's own beat. A start in the hold counts as
+  far before the next note as it began, so one just before the tick comes back is on time and a breath and the held note
+  again early in it are the held note's. A child who does not wait (a hold cut short, or played straight through) is
+  heard on their own time and told so: every note after the hold ⬅️ until they are back on the tick (one on time for its
+  note there ends it, so a child who came in early and then followed the tick is ⬅️ once), and at the end "⬅️ Often
+  early. Wait for the tick"
+  (the final review of Task 11, where the first build gave them another note, nothing heard and "🐢 Try a slower
+  speed"). A hold never makes a note too short (rule 1 reads the written end) and is not the
+  child's silence, and a repeat's quarter beat is as long as unmarked. The clocks and the tick's lag are measured
+  by the waited times, so the beat after a hold is where it was. `metronome.start` and the session's `session.pulse` say `holds`, only when there are any, and a replay waits only
+  then: the sessions of the test build of 2026-12-09, whose tick ran on, replay on written time. A tune with no fermata is
+  the run of before to the bit (`BeatRunHoldsTest`, `TimetableHoldsTest`, `ClickSchedulerHoldsTest`).
+- **The screen reader.** A step says its marks after its name and length and before what it earned (`markWords`): the
+  articulations, the fermata ("pause" / "korona"), the loudness, then "crescendo begins" / "počinje crescendo". The words are
+  the stickers' own names (`articulationWord`, `loudnessWord`).
+
 ## Your turn on the beat
+
+(At a fermata the tick waits through its hold since 2026-12-10: "Marks and loud and soft on the staff", "The tick waits
+at a fermata", and `domain/flute/CLAUDE.md`, "The tick waits". Everything below holds between the holds.)
 
 Since 2026-11-27 (spec `docs/superpowers/specs/2026-11-27-flute-listen-on-the-beat-design.md`, plan
 `docs/superpowers/plans/2026-11-27-flute-listen-on-the-beat.md`, the build's ledger

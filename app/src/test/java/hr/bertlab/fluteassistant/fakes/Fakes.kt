@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.fakes
 import hr.bertlab.fluteassistant.audio.OutputRoute
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
 import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
+import hr.bertlab.fluteassistant.audio.metronome.ClickHold
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.metronome.PlaybackState
 import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
@@ -63,6 +64,7 @@ class FakeMetronomePlayer : MetronomePlayer {
         val owner: MetronomePlayer.Owner,
         val audible: Boolean = true,
         val sounding: Int = Int.MAX_VALUE,
+        val holds: List<ClickHold> = emptyList(),
     )
 
     /** Every start, in order. */
@@ -75,18 +77,18 @@ class FakeMetronomePlayer : MetronomePlayer {
     /** Every start asked for, a refused one too. */
     var attempts = 0
 
-    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean, sounding: Int): Long {
+    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean, sounding: Int, holds: List<ClickHold>): Long {
         attempts++
         if (refuseStart) return MetronomePlayer.NO_SESSION
         val running = _playback.value
         // As the engine: the tab's start while the tab ticks keeps its session; anything else ends a running one first.
         if (running != null && owner == MetronomePlayer.Owner.METRONOME && running.owner == MetronomePlayer.Owner.METRONOME) {
-            started += Started(config, owner, audible, sounding)
+            started += Started(config, owner, audible, sounding, holds)
             update(config)
             return running.sessionId
         }
         if (running != null) stop()
-        started += Started(config, owner, audible, sounding)
+        started += Started(config, owner, audible, sounding, holds)
         playing = true
         _playback.value = PlaybackState(++lastSession, config, owner)
         return lastSession

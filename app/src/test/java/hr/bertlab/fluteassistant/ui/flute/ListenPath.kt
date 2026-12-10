@@ -58,7 +58,8 @@ object ListenPath {
 
     /**
      * Hears [frames] as one beat run over [tune], laid on [timetable]: click k is told to the run, at [clockMs] (what the
-     * clocks say of it; null: nothing), before the frame its due time falls in; [steps] collects every frame's step. The
+     * clocks say of it; null: nothing), before the frame its due time falls in (`Timetable.msAt`, after the holds before it
+     * when the timetable has any, as the run's tick waits through them); [steps] collects every frame's step. The
      * tracker runs under [tracker] from the room's [floor].
      */
     fun runBeat(
@@ -86,13 +87,14 @@ object ListenPath {
         recorder: ListenRecorder? = null,
     ): BeatRun {
         val run = BeatRun(setup)
-        val clickMs = setup.timetable.pulse.clickMs
+        val timetable = setup.timetable
         var nowMs = 0.0
         var click = 0
         var told: BeatRun.Timing? = null
         for (frame in frames.frames) {
             nowMs += frame.hopMs
-            while (click * clickMs < nowMs) {
+            // With no hold, click k's time is k clicks, to the bit.
+            while (timetable.msAt((click - timetable.countIn).toDouble()) < nowMs) {
                 val at = clockMs(click)
                 run.onClick(click, at)
                 recorder?.click(click, at)

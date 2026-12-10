@@ -26,9 +26,11 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.domain.notes.endedFrom
 import hr.bertlab.fluteassistant.domain.scales.Scale
 import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
+import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
@@ -113,20 +115,23 @@ class FileSessionRecorder(
     /**
      * A beat run (since 2026-11-27): the start line says `run=beat`, whether the tick sounds (`tick`) and, since 2026-12-02,
      * what the run was told of how late the phone hears its tick (`tickLag`, in ms, none for nothing), the rules are the
-     * tracker's and [BeatRun.Rules], the pulse line gives the count-in's clicks (`countIn`), and the frame table is
-     * [BEAT_HEADER]'s.
+     * tracker's and [BeatRun.Rules], the pulse line gives the count-in's clicks (`countIn`), and since 2026-12-10 how
+     * many fermatas the tick waited at (`holds`, only when it did: the replay waits through them then and only then),
+     * and the frame table is [BEAT_HEADER]'s.
      */
     override fun start(setup: BeatRun.Setup) = guarded {
         val s = open(Kind.RUN)
         note(s, "session.start", *startFacts(setup.floor), "run" to "beat", "tick" to setup.tickHeard, "tickLag" to setup.tickLagMs)
         note(s, "session.rules", *(setup.rules.fields() + setup.run.fields()).toTypedArray())
         val pulse = setup.timetable.pulse
-        // Where the tune starts in its bar (a pickup's place), in sixteenths, only when it is not the bar's start.
+        // Where the tune starts in its bar (a pickup's place), in sixteenths, only when it is not the bar's start; how many
+        // fermatas the tick waits at, only when it waits.
         val startAt = setup.timetable.startAt / Duration.SIXTEENTH
-        val start = listOfNotNull(("start" to startAt).takeIf { startAt > 0 })
+        val holds = setup.timetable.holds.size
+        val optional = listOfNotNull(("start" to startAt).takeIf { startAt > 0 }, ("holds" to holds).takeIf { holds > 0 })
         note(
             s, "session.pulse", "bpm" to pulse.bpm, "time" to pulse.timeSignature.label, "countIn" to setup.timetable.countIn,
-            *start.toTypedArray(),
+            *optional.toTypedArray(),
         )
         tune(s, setup.tune)
         s.csv.writeLine(BEAT_HEADER)
@@ -285,7 +290,8 @@ class FileSessionRecorder(
 
     /**
      * The line the run listens to, a length in sixteenths (since 2026-11-26, MusicXML; a hold's name, `length=QUARTER`,
-     * before: the session reader and tools/session-report.py read both).
+     * before: the session reader and tools/session-report.py read both). Since 2026-12-09 a step says `staccato=true` and
+     * `fermata=true`, each only when set: the two marks that change the judging, so a replay judges a marked run alike.
      */
     private fun tune(s: Session, tune: List<LineItem>) {
         tune.forEachIndexed { index, item ->
@@ -293,13 +299,22 @@ class FileSessionRecorder(
                 is Sounding -> {
                     // A note slurred to the one before says so (since 2026-11-16); older lines have no such field.
                     val joined = if (item.slurred) arrayOf("joined" to true) else emptyArray()
-                    note(s, "session.tune", "index" to index, "note" to item.midi, "sixteenths" to item.duration / Duration.SIXTEENTH, *joined)
+                    note(
+                        s, "session.tune", "index" to index, "note" to item.midi, "sixteenths" to item.duration / Duration.SIXTEENTH,
+                        *joined, *judged(item.marks),
+                    )
                 }
-                is Silence -> note(s, "session.tune", "index" to index, "rest" to item.duration / Duration.SIXTEENTH)
+                is Silence -> note(s, "session.tune", "index" to index, "rest" to item.duration / Duration.SIXTEENTH, *judged(item.marks))
                 Breath -> note(s, "session.tune", "index" to index, "breath" to true)
             }
         }
     }
+
+    /** The fields of the marks a run judges by: staccato and a fermata, each only when set. */
+    private fun judged(marks: Marks): Array<Pair<String, Any?>> = listOfNotNull(
+        ("staccato" to true).takeIf { Articulation.STACCATO in marks.articulations },
+        ("fermata" to true).takeIf { marks.fermata },
+    ).toTypedArray()
 
     override fun opened(sampleRate: Int, source: String) = guarded {
         val s = session ?: return@guarded

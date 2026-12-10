@@ -42,6 +42,12 @@ the flute's Play, a `RUN` session of which only the first `sounding` clicks are 
 - `PlaybackState.owner` says whose a session is. `MetronomeViewModel` does not adopt a `RUN` session and flashes for no
   session it did not start; the service shows none for it (`MetronomeService`'s `shownConfig()`, `MetronomeServiceTest`),
   so one taking over the tab's ends the notification. A run's tick never lights the tab or raises the notification.
+- `holds` (since 2026-12-10, plan Task 11): a run's tick waits at its tune's fermatas. Each `ClickHold` is a place in
+  clicks from the session's first (the count-in's included) and a length in ms; `ClickScheduler` makes the click after
+  each place wait for it, so the tick is silent through the hold and comes back on the bar's own beat, every click
+  numbered and accented as without it (`ClickSchedulerHoldsTest`). A tempo change (`retime`) keeps a hold that is due.
+  With none, every click is where it was, to the frame. Only Your turn gives them (`FluteViewModel.beginBeatRun`, from
+  the same `Timetable` the run judges by); Play's count-in gives none, as Play holds by itself.
 - `audible` false (the flute's bell off): `MetronomeRenderer(sampleRate, audible = false)` schedules and reports its
   clicks as any other session (the same `ClickEvent`s, so the same `audibleAtNanos`) and writes silence
   (`MetronomeRendererTest`). The tab's own playback is always heard. A silent session still asks for the audio focus
@@ -49,7 +55,8 @@ the flute's Play, a `RUN` session of which only the first `sounding` clicks are 
   pulled out end it, as any other: Listen to me has no run without its tick, with the bell off too.
 
 Log events (tag `FA.Metronome`, `FA.Playback`): Metronome: `metronome.start` (session, bpm, signature, and since
-2026-11-27 owner, METRONOME or RUN, and audible, true or false) / `stop` / `ended` / `focus_lost` / `noisy` /
+2026-11-27 owner, METRONOME or RUN, and audible, true or false; since 2026-12-10 `holds`, how many, only when the tick
+waits at any) / `stop` / `ended` / `focus_lost` / `noisy` /
 `track_open` (session, rate, block, buffer and, since 2026-12-02, capacity frames) / `track_closed` (underruns,
 shortWrites, and since then the buffer frames it ended with) / `error`; playback: `playback.error`.
 

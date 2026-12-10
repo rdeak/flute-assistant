@@ -34,26 +34,39 @@ class Performance(val moments: List<PlayMoment>, val lengthMs: Long) {
         /**
          * [items] (a line in order) and [piano] at [pulse], the line [startAt] into its first bar. Everything at one ms is
          * one moment. A piano key struck while the other hand holds it is struck again and let go with the later of the
-         * two; a key struck twice in one moment once.
+         * two; a key struck twice in one moment once. Since 2026-12-09 the marks play (spec
+         * `2026-12-09-flute-marks-and-dynamics-design.md`, "Play"): a flute note asks its level ([Levels]; 1 in a tune with
+         * none), and a fermata's hold ([Holds]) comes after its step, so everything later in both parts comes that much
+         * later and a piano key sounding at its end is held with it.
          */
         fun of(items: List<LineItem>, piano: PianoPart, pulse: Pulse, startAt: Duration): Performance {
             val built = sortedMapOf<Long, Moment>()
+            val levels = Levels.of(items)
+            val swells = if (levels == null) emptyMap() else Levels.swells(items)
             // The flute's steps: where each starts, in ms and in the piano's time.
             val starts = mutableListOf<Long>()
             val ticks = mutableListOf<PianoTime>()
             val indices = mutableListOf<Int>()
             var t = 0L
             var tick = PianoTime.ZERO
-            for (step in Playback.steps(items, pulse, startAt)) {
+            for (step in Playback.steps(items, pulse, startAt, Holds.of(items, pulse.timeSignature))) {
                 starts += t
                 ticks += tick
                 indices += step.index
+                // A tenuto note's end can stand here, made under its own step: the moment is this step's.
                 val start = built.getOrPut(t) { Moment(step.index, Duration.ZERO) }
+                start.index = step.index
+                start.at = Duration.ZERO
                 start.click = step.clickAtStart
+                val level = levels?.get(step.index) ?: 1f
+                // A one-note hairpin swells for as long as the note sounds: to its own end, or the next step's start.
+                val swell = swells[step.index]?.let { to ->
+                    PlayAsk.Swell(to, step.inside.firstOrNull { it.at == null }?.atMs ?: (step.durationMs + step.holdMs))
+                }
                 when {
                     step.midi == null -> Unit
-                    step.joined -> start.starts += PlayAsk.FluteGlide(step.midi)
-                    else -> start.starts += PlayAsk.FluteOn(step.midi)
+                    step.joined -> start.starts += PlayAsk.FluteGlide(step.midi, level, swell)
+                    else -> start.starts += PlayAsk.FluteOn(step.midi, level, swell)
                 }
                 var at = Duration.ZERO
                 for (inside in step.inside) {
@@ -66,7 +79,7 @@ class Performance(val moments: List<PlayMoment>, val lengthMs: Long) {
                         moment.click = true
                     }
                 }
-                t += step.durationMs
+                t += step.durationMs + step.holdMs
                 tick += PianoTime.of(items[step.index].duration)
             }
             var lengthMs = t

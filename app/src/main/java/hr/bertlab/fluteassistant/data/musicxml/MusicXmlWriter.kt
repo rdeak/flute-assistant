@@ -4,9 +4,12 @@
 package hr.bertlab.fluteassistant.data.musicxml
 
 import hr.bertlab.fluteassistant.domain.engrave.Engraver
+import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.BeamValue
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hairpin
 import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.Loudness
 import hr.bertlab.fluteassistant.domain.score.Measure
 import hr.bertlab.fluteassistant.domain.score.Note
 import hr.bertlab.fluteassistant.domain.score.NoteValue
@@ -27,6 +30,11 @@ import java.math.BigDecimal
  * with the attributes (divisions 4 to the quarter, the key signature, the time, the treble clef) and the speed; an empty
  * score is a part with that one empty measure, so its time and speed are kept. A pickup is measure 0, `implicit`, and
  * the full bars count from 1 (since stage 2). A note's children are in the schema's order.
+ *
+ * Marks (since 2026-12-09): a note's articulations in its `notations` beside the breath mark, then an upright fermata;
+ * its loudness and the hairpin starting at it one `direction` below, before it, and a hairpin's `wedge` stop in a
+ * direction of its own before the note it ends at (the next with a loudness or a hairpin), or after the last note of the
+ * last measure. A score with none is written byte for byte as before.
  */
 object MusicXmlWriter {
     fun write(score: Score): String = buildString {
@@ -50,10 +58,21 @@ object MusicXmlWriter {
         line(1, """<part id="P1">""")
         // A pickup is measure 0, marked implicit as MusicXML marks an upbeat; the full bars are numbered from 1 (stage 2).
         val pickup = score.pickup > Duration.ZERO && score.measures.isNotEmpty()
-        score.measures.ifEmpty { listOf(Measure(emptyList())) }.forEachIndexed { index, measure ->
+        var hairpin = false // a hairpin runs, to the next note with a loudness or a hairpin
+        val measures = score.measures.ifEmpty { listOf(Measure(emptyList())) }
+        measures.forEachIndexed { index, measure ->
             line(2, if (pickup && index == 0) """<measure number="0" implicit="yes">""" else """<measure number="${if (pickup) index else index + 1}">""")
             if (index == 0) opening(score)
-            measure.notes.forEach { line(3, note(it)) }
+            measure.notes.forEach {
+                val marks = it.marks
+                if (marks.loudness != null || marks.hairpin != null) {
+                    if (hairpin) line(3, WEDGE_STOP)
+                    line(3, direction(marks.loudness, marks.hairpin))
+                    hairpin = marks.hairpin != null
+                }
+                line(3, note(it))
+            }
+            if (hairpin && index == measures.lastIndex) line(3, WEDGE_STOP)
             line(2, "</measure>")
         }
         line(1, "</part>")
@@ -171,11 +190,29 @@ object MusicXmlWriter {
             if (pitched?.tieStart == true) append("""<tied type="start"/>""")
             if (pitched?.slurStop == true) append("""<slur type="stop" number="1"/>""")
             if (pitched?.slurStart == true) append("""<slur type="start" number="1"/>""")
-            if (note.breath) append("<articulations><breath-mark/></articulations>")
+            val articulations = Articulation.entries.filter { it in note.marks.articulations }
+            if (articulations.isNotEmpty() || note.breath) {
+                append("<articulations>")
+                articulations.forEach { append("<${MusicXmlNames.articulation(it)}/>") }
+                if (note.breath) append("<breath-mark/>")
+                append("</articulations>")
+            }
+            if (note.marks.fermata) append("""<fermata type="upright"/>""")
         }
         if (notations.isNotEmpty()) append("<notations>$notations</notations>")
         append("</note>")
     }
+
+    /** A loudness mark and a hairpin's start, one direction under the staff. */
+    private fun direction(loudness: Loudness?, hairpin: Hairpin?): String = buildString {
+        append("""<direction placement="below">""")
+        loudness?.let { append("<direction-type><dynamics><${MusicXmlNames.loudness(it)}/></dynamics></direction-type>") }
+        hairpin?.let { append("""<direction-type><wedge type="${MusicXmlNames.hairpin(it)}"/></direction-type>""") }
+        append("</direction>")
+    }
+
+    /** Where a hairpin ends: the next loudness or hairpin, or the tune's end. */
+    private const val WEDGE_STOP = """<direction placement="below"><direction-type><wedge type="stop"/></direction-type></direction>"""
 
     private fun StringBuilder.line(depth: Int, text: String) {
         repeat(depth) { append("  ") }
@@ -213,4 +250,51 @@ internal object MusicXmlNames {
 
     /** The note a click is in a time signature whose beat is a [noteValue]th note: `quarter` for x/4. */
     fun beatUnit(noteValue: Int): String = BEAT_UNITS.getValue(noteValue)
+
+    private val ARTICULATIONS = mapOf(Articulation.STACCATO to "staccato", Articulation.ACCENT to "accent", Articulation.TENUTO to "tenuto")
+
+    /** The element an articulation is written as. */
+    fun articulation(articulation: Articulation): String = ARTICULATIONS.getValue(articulation)
+
+    /**
+     * What an articulation element read means (since 2026-12-09), leniently: the app's three, a staccatissimo as a
+     * staccato, a strong accent as an accent, a detached legato as a staccato and a tenuto; none for any other.
+     */
+    fun articulationsOf(name: String): Set<Articulation> = when (name) {
+        "staccatissimo" -> setOf(Articulation.STACCATO)
+        "strong-accent" -> setOf(Articulation.ACCENT)
+        "detached-legato" -> setOf(Articulation.STACCATO, Articulation.TENUTO)
+        else -> ARTICULATIONS.entries.firstOrNull { it.value == name }?.let { setOf(it.key) }.orEmpty()
+    }
+
+    /** The dynamics element a loudness is written as: `pp` to `ff`. */
+    fun loudness(loudness: Loudness): String = loudness.name.lowercase()
+
+    /**
+     * What a dynamics element read means: a loudness, an accent, both or neither (since 2026-12-09), leniently: ppp and
+     * softer are pp, fff and louder ff; sf, sfz, sffz, fz, rf, rfz an accent, and sfp, sfpp and sfzp too, by their first
+     * part as fp is f; n, pf and other dynamics nothing.
+     */
+    fun dynamicOf(name: String): Pair<Loudness?, Boolean> = when {
+        name.length >= 3 && name.all { it == 'p' } -> Loudness.PP to false
+        name.length >= 3 && name.all { it == 'f' } -> Loudness.FF to false
+        name == "fp" -> Loudness.F to false
+        name in ACCENTS -> null to true
+        else -> Loudness.entries.firstOrNull { it.name.lowercase() == name } to false
+    }
+
+    private val ACCENTS = setOf("sf", "sfz", "sffz", "fz", "rf", "rfz", "sfp", "sfpp", "sfzp")
+
+    /** The wedge type a hairpin's start is written as. */
+    fun hairpin(hairpin: Hairpin): String = if (hairpin == Hairpin.CRESCENDO) "crescendo" else "diminuendo"
+
+    /** A wedge's type read as a hairpin's start: none for a stop or anything else. */
+    fun hairpinOf(type: String): Hairpin? = Hairpin.entries.firstOrNull { hairpin(it) == type }
+
+    /** Words that are a hairpin, in any case: "cresc.", "crescendo", "decresc.", "decrescendo", "dim."; none for any other. */
+    fun hairpinOfWords(text: String): Hairpin? = when (text.trim().lowercase()) {
+        "cresc.", "crescendo" -> Hairpin.CRESCENDO
+        "decresc.", "decrescendo", "dim." -> Hairpin.DIMINUENDO
+        else -> null
+    }
 }

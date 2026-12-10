@@ -53,12 +53,13 @@ internal fun DrawScope.drawStep(
     ink: StaffInk,
     stemTops: Map<Int, Float> = emptyMap(),
     slid: Float = 0f,
+    under: Float = 0f,
 ) {
     if (growing) {
         drawRoundRect(
             ink.band,
             topLeft = Offset(1f, BAND_TOP),
-            size = Size(layout.width - 2f, BAND_BOTTOM - BAND_TOP),
+            size = Size(layout.width - 2f, BAND_BOTTOM + under - BAND_TOP),
             cornerRadius = CornerRadius(BAND_RADIUS),
         )
     }
@@ -90,6 +91,8 @@ internal fun DrawScope.drawStep(
         }
         Breath -> Unit
     }
+    // The marks and loud and soft (since 2026-12-09), in the staff's ink whether the note is lit or not.
+    drawStickers(item, layout.heads, ink, under)
 }
 
 /**

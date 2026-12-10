@@ -8,6 +8,8 @@ import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.PianoHeld
 import hr.bertlab.fluteassistant.domain.edit.PianoKeys
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
+import hr.bertlab.fluteassistant.domain.edit.Sticker
+import hr.bertlab.fluteassistant.domain.edit.StickerGroup
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.Listening
@@ -104,6 +106,13 @@ data class FluteUiState(
     /** The piano's step chosen for the keys to change, an index into its steps; null when none. Never saved. */
     val pianoSelected: Int? = null,
     /**
+     * The sticker key's second face is open (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "The
+     * keys"): the pills show the two groups and the letter keys the group's stickers. The writer's state; never saved.
+     */
+    val stickersOpen: Boolean = false,
+    /** The group the face shows: the one used last, kept until the app ends and never stored. */
+    val stickerGroup: StickerGroup = StickerGroup.NOTE,
+    /**
      * What came in from a file and waits on the shelf (since stage 2): its tune, for the book a tap gives it, or its
      * refusal, said in a line; null for nothing. Never saved.
      */
@@ -150,6 +159,16 @@ data class FluteUiState(
      * ([ScoreWriter.canJoin]).
      */
     val canJoin: Boolean get() = ScoreWriter.canJoin(tune, selected, held)
+
+    /**
+     * The sticker key is on: the child's tune has a step to put a sticker on ([ScoreWriter.stickerTarget], the writer's
+     * own rule, read from the score so that no way the score comes leaves it stale).
+     */
+    val stickerKeyOn: Boolean get() = ScoreWriter.stickerTarget(score.line.items, selected) != null
+
+    /** The stickers that would write nothing on the face now, grey keys: staccato, accent and tenuto on a rest. */
+    val stickersOff: Set<Sticker>
+        get() = if (!stickersOpen) emptySet() else Sticker.entries.filterNotTo(mutableSetOf()) { ScoreWriter.canStick(score.line.items, selected, it) }
 
     /** [books] with the open entry's score replaced by [score], the tune as the child sees it now. */
     val shelf: List<Book>

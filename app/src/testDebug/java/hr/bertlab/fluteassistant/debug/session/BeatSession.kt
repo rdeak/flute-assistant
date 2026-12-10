@@ -15,6 +15,7 @@ import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.perform.Holds
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
@@ -51,6 +52,7 @@ class BeatSession(
             var rules = emptyMap<String, String>()
             var pulse = Pulse(60)
             var startAt = Duration.ZERO
+            var held = false
             val clicks = mutableListOf<Told>()
             val events = mutableListOf<String>()
             var ended: Map<Int, StepMark>? = null
@@ -63,6 +65,7 @@ class BeatSession(
                     "session.pulse" -> {
                         pulse = Pulse(f.getValue("bpm").toInt(), TimeSignature.entries.first { it.label == f.getValue("time") })
                         startAt = Session.startAt(f)
+                        held = f["holds"] != null
                     }
                     "session.tune" -> tune[f.getValue("index").toInt()] = Session.tuneItem(f)
                     "session.click" -> clicks += Told(
@@ -74,10 +77,13 @@ class BeatSession(
                 }
             }
             val items = tune.values.toList()
+            // A run whose tick waited at its fermatas says so (since 2026-12-10); one of the test build wrote its fermatas
+            // with a tick that did not wait, and replays on written time, as it ran.
+            val holds = if (held) Holds.of(items, pulse.timeSignature) else emptyList()
             // The rules recorded, the tracker's and the run's, each set on today's defaults: what is written down is what ran.
             val recorded = RecordedRules.read(rules, BeatRun.Rules(), BeatRun.Rules.NAMES, BeatRun.Rules::with)
             val setup = BeatRun.Setup(
-                items, Timetable.of(items, pulse, startAt), recorded.tracker, start["floor"]?.takeUnless { it == "none" }?.toFloat(), recorded.game,
+                items, Timetable.of(items, pulse, startAt, holds), recorded.tracker, start["floor"]?.takeUnless { it == "none" }?.toFloat(), recorded.game,
                 tickHeard = start["tick"] != "false",
                 tickLagMs = start["tickLag"]?.takeUnless { it == "none" }?.toDouble(),
             )

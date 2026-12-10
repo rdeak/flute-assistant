@@ -301,6 +301,24 @@
     <string name="flute_mark_other">druga nota</string>
     <string name="flute_mark_nothing">nije se čulo</string>
     <string name="flute_note_joined">%1$s, spojeno s notom prije</string>
+    <!-- A mark on a note or rest, as a screen reader says it after the step's name and length (and the sticker's own name) -->
+    <string name="flute_sticker_staccato">staccato</string>
+    <string name="flute_sticker_accent">naglasak</string>
+    <string name="flute_sticker_tenuto">tenuto</string>
+    <string name="flute_sticker_fermata">korona</string>
+    <string name="flute_sticker_pp">pianissimo</string>
+    <string name="flute_sticker_p">piano</string>
+    <string name="flute_sticker_mp">mezzopiano</string>
+    <string name="flute_sticker_mf">mezzoforte</string>
+    <string name="flute_sticker_f">forte</string>
+    <string name="flute_sticker_ff">fortissimo</string>
+    <!-- Said after a step's name where a hairpin begins under it -->
+    <string name="flute_hairpin_cresc_begins">počinje crescendo</string>
+    <string name="flute_hairpin_dim_begins">počinje decrescendo</string>
+    <string name="flute_stickers">Oznake, glasno i tiho</string>
+    <string name="flute_stickers_on_note">Na noti</string>
+    <string name="flute_stickers_loud">Glasno i tiho</string>
+    <string name="flute_sticker_hairpin">Crescendo ili decrescendo</string>
     <string name="flute_mark_heard">čujem %1$s</string>
     <string name="flute_ready_prompt">🪈 Pripremi se: %1$s</string>
     <string name="flute_often_late">➡️ Često kasniš. Probaj sporije</string>

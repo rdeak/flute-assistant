@@ -20,7 +20,10 @@ import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
+import hr.bertlab.fluteassistant.domain.score.Marks
+import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -1042,5 +1045,112 @@ class StaffGeometryTest {
         assertTrue("top ${centre - top}", centre - top <= StaffGeometry.REST_LIT_RADIUS)
         assertTrue("foot ${bottom - centre}", bottom - centre <= StaffGeometry.REST_LIT_RADIUS)
         assertEquals("the others' rings stay on the middle line", StaffGeometry.MIDDLE_LINE_Y, StaffGeometry.restLitY(NoteValue.QUARTER))
+    }
+
+    // The room under the staff (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "The room under the
+    // staff" and "Answered after the builder's check").
+
+    @Test
+    fun `the writing scale counts the rise`() {
+        // The spec's table: the A55's box (292) and the smallest phone's (257), a highest note at e2, g2, c3 and c4, with
+        // the full 24 dp under the staff.
+        val table = listOf(9 to (1f to 0.89f), 11 to (0.96f to 0.83f), 14 to (0.87f to 0.75f), 21 to (0.72f to 0.62f))
+        for ((place, scales) in table) {
+            val needed = ((place - 14) * StaffGeometry.STEP).coerceIn(0f, StaffGeometry.HIGH_ROOM)
+            for ((box, expected) in listOf(292f to scales.first, 257f to scales.second)) {
+                val fit = StaffGeometry.fit(false, false, 1f, 0f, needed, box, place, under = 24f)
+                assertEquals("place $place in $box", expected, fit.scale, 0.01f)
+                assertEquals(24f, fit.under)
+                // The box keeps its height, so the keys under it never move.
+                assertEquals(box, (StaffGeometry.TOTAL_HEIGHT + fit.room + fit.under) * fit.scale, 0.01f)
+            }
+        }
+    }
+
+    @Test
+    fun `a tune with no marks has the scale of before`() {
+        val random = kotlin.random.Random(61)
+        repeat(500) {
+            val box = 257f + random.nextInt(64)
+            val top = if (random.nextInt(5) == 0) null else random.nextInt(22)
+            val needed = top?.let { ((it - 14) * StaffGeometry.STEP).coerceIn(0f, StaffGeometry.HIGH_ROOM) } ?: 0f
+            val scale = minOf(StaffGeometry.restingScale(needed, box), StaffGeometry.belowToggle(box, top))
+            assertEquals(StaffGeometry.Fit(scale, box / scale - StaffGeometry.TOTAL_HEIGHT), StaffGeometry.fit(false, false, 1f, 0f, needed, box, top))
+            assertEquals(scale, StaffGeometry.fit(false, false, 1f, 0f, needed, box, top, under = 0f, fermataTop = null).scale)
+        }
+        // A tune with no mark: no room under, and the room over it as its highest note says.
+        val tune = listOf(n(60, 4), n(96, 4))
+        assertEquals(0f, MarkGeometry.under(tune))
+        assertEquals(StaffGeometry.HIGH_ROOM, StaffGeometry.roomOver(tune))
+    }
+
+    @Test
+    fun `the names keep their floor at 0_62`() {
+        assertEquals(17f, StaffGeometry.nameSize(1f))
+        assertEquals(17f * 0.66f, StaffGeometry.nameSize(0.66f), 0.0001f)
+        assertEquals(StaffGeometry.NAME_FLOOR, StaffGeometry.nameSize(0.62f))
+        assertEquals(11f, StaffGeometry.NAME_FLOOR)
+    }
+
+    @Test
+    fun `a fermata over the top note counts toward the toggle`() {
+        val c3 = n(84, 4).copy(marks = Marks(fermata = true))
+        val fermata = MarkGeometry.fermataTop(c3)!!
+        val plain = StaffGeometry.belowToggle(292f, 14)
+        val counted = StaffGeometry.belowToggle(292f, 14, fermataTop = fermata)
+        assertTrue("$counted $plain", counted < plain)
+        assertEquals((292f - StaffGeometry.TOGGLE_SHADOW_END - StaffGeometry.TOGGLE_AIR) / (StaffGeometry.TOTAL_HEIGHT - fermata), counted, 0.0001f)
+        // A fermata lower than the top note's stem changes nothing; nor does one with no note.
+        assertEquals(plain, StaffGeometry.belowToggle(292f, 14, fermataTop = StaffGeometry.noteExtent(14).start + 1f))
+        assertEquals(1f, StaffGeometry.belowToggle(292f, null))
+        assertTrue(StaffGeometry.belowToggle(257f, null, under = 24f, fermataTop = fermata) < 1f)
+    }
+
+    @Test
+    fun `roomOver counts a fermata over a high stem`() {
+        val c3 = n(84, 4).copy(marks = Marks(fermata = true))
+        val room = StaffGeometry.roomOver(listOf(c3))
+        assertEquals(-StaffGeometry.OVERFLOW_TOP - MarkGeometry.fermataTop(c3)!!, room, 0.001f)
+        assertTrue(room > 0f)
+        val c4 = n(96, 4).copy(marks = Marks(fermata = true))
+        assertEquals(StaffGeometry.HIGH_ROOM + MarkGeometry.FERMATA_AIR + MarkGeometry.fermataHeight(), StaffGeometry.roomOver(listOf(c4)), 0.001f)
+        // A fermata over a low note needs no room over the staff.
+        assertEquals(0f, StaffGeometry.roomOver(listOf(n(60, 4).copy(marks = Marks(fermata = true)))))
+    }
+
+    @Test
+    fun `the running card grows by under times the scale`() {
+        for (needed in listOf(0f, 27f, 63f)) {
+            val fit = StaffGeometry.fit(true, false, 1f, 700f, needed, 292f, 14, under = 17f)
+            assertEquals(StaffGeometry.runningScale(needed), fit.scale)
+            assertEquals(needed, fit.room)
+            assertEquals(17f, fit.under)
+            assertEquals((17f * fit.scale), (tuneStaffHeight(fit.scale, fit.room, fit.under) - tuneStaffHeight(fit.scale, fit.room)).value, 0.001f)
+        }
+    }
+
+    @Test
+    fun `duetScale counts under`() {
+        assertEquals(StaffGeometry.duetScale(0f, 400f), StaffGeometry.duetScale(0f, 400f, under = 0f))
+        val height = (StaffGeometry.TOTAL_HEIGHT + 24f) * 1.1f
+        assertEquals(1.1f, StaffGeometry.duetScale(0f, height, under = 24f), 0.0001f)
+        assertTrue(StaffGeometry.duetScale(0f, height, under = 24f) < StaffGeometry.duetScale(0f, height))
+        // Never under the writing size, nor over the duet's.
+        assertEquals(1f, StaffGeometry.duetScale(0f, 100f, under = 24f))
+        assertEquals(StaffGeometry.DUET_SCALE, StaffGeometry.duetScale(0f, 1000f, under = 24f))
+    }
+
+    @Test
+    fun `on its side the resting scale counts under`() {
+        for (height in listOf(300f, 360f, 411f)) {
+            val writing = StaffGeometry.fit(false, true, 1f, height, 0f, 292f, null, under = 24f)
+            assertEquals(SidewaysGeometry.restingStaffScale(height, StaffGeometry.TOTAL_HEIGHT + 24f), writing.scale)
+            assertEquals(24f, writing.under)
+            val running = StaffGeometry.fit(true, true, 1f, height, 9f, 292f, 15, under = 24f)
+            assertEquals(SidewaysGeometry.runningStaffScale(height, StaffGeometry.TOTAL_HEIGHT + 9f + 24f), running.scale)
+            assertEquals(24f, running.under)
+        }
+        // With no mark, as before.
+        assertEquals(SidewaysGeometry.restingStaffScale(360f, StaffGeometry.TOTAL_HEIGHT), StaffGeometry.fit(false, true, 1f, 360f, 0f, 292f, null).scale)
     }
 }

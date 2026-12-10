@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.ui.flute
 import hr.bertlab.fluteassistant.audio.TONE_VOLUME
 import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
 import hr.bertlab.fluteassistant.audio.metronome.ClickEvent
+import hr.bertlab.fluteassistant.audio.metronome.ClickHold
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.DOTTED_HALF
@@ -16,6 +17,8 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength.SIXTEENTH
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.WHOLE
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
+import hr.bertlab.fluteassistant.domain.edit.Sticker
+import hr.bertlab.fluteassistant.domain.edit.StickerGroup
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
@@ -49,6 +52,7 @@ import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
@@ -1522,6 +1526,26 @@ class FluteViewModelTest {
     /** A frame of silence the microphone took at [nanos] by the phone's clock. */
     private fun capturedAt(nanos: Long) = silent.copy(capturedAtNanos = nanos)
 
+    // Since 2026-12-10 (plan Task 11): the run's tick waits through each fermata's hold, a place the timetable gives,
+    // counted from the session's first click, the count-in's too. Play's count-in tick has none: Play holds by itself.
+    @Test
+    fun `Your turn's tick waits through each fermata's hold, and Play's count-in has none`() = runTest(dispatcher) {
+        storeTune(listOf(q(60), q(62).copy(marks = Marks(fermata = true)), q(64)))
+        val vm = viewModel()
+        vm.setBpm(90)
+        vm.startListening()
+        runCurrent()
+        // d's hold is a click, two clicks into the tune, after the count-in's four.
+        assertEquals(listOf(ClickHold(6.0, 60_000.0 / 90)), player.started.single().holds)
+        vm.stopRun()
+        runCurrent()
+        vm.togglePlayback()
+        runCurrent()
+        assertEquals(MetronomePlayer.Owner.RUN, player.started.last().owner)
+        assertEquals(2, player.started.size)
+        assertEquals(emptyList<ClickHold>(), player.started.last().holds)
+    }
+
     @Test
     fun `Listen to me starts the tick for the run, from beat one`() = runTest(dispatcher) {
         storeTune(listOf(q(60), q(62), q(64)))
@@ -2084,6 +2108,22 @@ class FluteViewModelTest {
         finished.eraseLast()
         assertTrue(finished.current.marks.isEmpty())
         assertTrue(finished.current.heardInstead.isEmpty())
+    }
+
+    @Test
+    fun `a sticker clears Your turn's marks, and opening the face does not`() = runTest(dispatcher) {
+        val vm = listeningViewModel()
+        onBeat(60, after = 2.0)
+        vm.stopRun()
+        assertEquals(1, vm.current.marks.size)
+        vm.onStickers()
+        assertTrue(vm.current.stickersOpen)
+        assertEquals("opening writes nothing", 1, vm.current.marks.size)
+        vm.onStickerGroup(StickerGroup.LOUD)
+        assertEquals(1, vm.current.marks.size)
+        vm.onSticker(Sticker.P)
+        assertTrue(vm.current.marks.isEmpty())
+        assertTrue(vm.current.heardInstead.isEmpty())
     }
 
     @Test

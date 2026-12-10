@@ -21,6 +21,18 @@ What must not be broken:
   `../engrave/CLAUDE.md`). A bounce of the key is the same hold; a new beat (`retime`) sets it afresh.
 - Which key drops a waiting ⌒ or ♯♭ is the writer's rule, and it says what it dropped (`Dropped`); the view model only
   shows and logs it.
+- **The sticker key's rules are the writer's** (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`,
+  "The keys"; `Stickers`, `StickersTest`): the second face is writer state (`stickersOpen`, and `group`, the group used
+  last, kept until the app ends and never stored), as a waiting ♯♭ is. Opening it drops a waiting ⌒ or ♯♭ (one waits at a
+  time) and is refused while a key is held or with no step to stick on; what drops a waiting ♯♭ closes it (`dropWaiting`,
+  another book: `Dropped.stickers`); ⌒, ♯♭, the rest key, the breath and 🧽 only close it, writing nothing (`join` and
+  `sign` keep their `Boolean` and say false: the view model reads `stickersOpen` before the call to log the close); a step
+  tapped closes it and is chosen, and `unselect` (a tap beside the notes) closes it with the choice it lets go, as the face
+  never outlives the step it writes on (the final review of 2026-12-09); no letter key is taken while it is open. A sticker goes on the chosen step, else the last
+  step that is not a breath (`stickerTarget`), through `write(Line.order(...))` like every change, and closes the face, lets
+  the choice go and ends the rejoin window. `Stickers.applied` is what a sticker does to a step's marks: on or off, a second
+  loudness replaces the first, the hairpin crescendo, diminuendo, off; staccato, accent and tenuto write nothing on a
+  silence.
 - **The piano's keys** (since stage 2 of the piano, 2026-12-09; `../../ui/flute/CLAUDE.md`, "Writing the piano"): `PianoWriter`
   stands beside `ScoreWriter` with the flute's rules for a hold (its constants, `HoldLength` and its result types, never a
   second copy of the numbers; `PianoWriterTest` feeds both writers the same presses and finds the same lengths), and

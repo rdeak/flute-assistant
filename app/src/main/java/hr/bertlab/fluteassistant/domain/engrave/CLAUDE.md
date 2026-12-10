@@ -35,6 +35,10 @@ What must not be broken:
   bar, which the caller must know: a pickup's measure begins `Score.startAt` into the bar (`data/musicxml/CLAUDE.md`).
   A part ends within its bar: `piecesOf` refuses one that would not (`IllegalArgumentException`, the review of
   2026-11-28), where its walk never ended.
+- **Marks go where a book prints them** (since 2026-12-09, `Marks.onPiece`): `measures` puts an item's articulations,
+  loudness and hairpin on its first written piece and its fermata on its last, and no other piece any; `adopt` reads a
+  file's marks into items as `Line.of` does and puts them back the same way, so the staff (which reads an item's marks at
+  its first and last head) and the first `replace` agree. A line with none is written as before (`EngraverMarksTest`).
 - **Whatever makes a new `Score` from an old one carries its `piano`** (since 2026-12-08; `PianoCarriedTest`). `write`
   makes a score with no piano, so its callers copy it over (`replace`, `regular`, `ScoreWriter`'s new beat); `adopt` and
   `ScoreWriter`'s wiped line hand it to the new `Score` themselves. A new caller of `write` must copy it too.

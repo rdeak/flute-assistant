@@ -245,14 +245,21 @@ object FluteSound {
 
     /**
      * [flute] with the metronome's click on every beat of [pulse], heard [latencyMs] after it is due, at four times
-     * [level]; the bar's first the higher.
+     * [level]; the bar's first the higher. Click k is due [dueMs] after the first: a click's time each, unless a run's
+     * tick waits through holds (`Timetable.msAt`).
      */
-    fun withTicks(flute: FloatArray, pulse: Pulse, latencyMs: Double, level: Float): FloatArray {
+    fun withTicks(
+        flute: FloatArray,
+        pulse: Pulse,
+        latencyMs: Double,
+        level: Float,
+        dueMs: (Int) -> Double = { it * pulse.clickMs },
+    ): FloatArray {
         val out = flute.copyOf()
         val clicks = ClickVariant.entries.associateWith { ClickSynth.render(it, rate) }
         var k = 0
         while (true) {
-            val at = ((k * pulse.clickMs + latencyMs) * rate / 1000).toInt()
+            val at = ((dueMs(k) + latencyMs) * rate / 1000).toInt()
             if (at >= out.size) break
             mixClick(out, clicks.getValue(if (k % pulse.timeSignature.beatsPerBar == 0) ClickVariant.ACCENT else ClickVariant.BEAT), at, level)
             k++

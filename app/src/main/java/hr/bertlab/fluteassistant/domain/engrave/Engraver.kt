@@ -105,7 +105,8 @@ object Engraver {
      * note is split there, one left open over a rest ends. The slur marks, the signs (under the key signature) and the
      * beams are then written as [measures] writes them, the pickup's bar counted from its place; breath marks stay. A
      * pickup that is not the first bar's length, or not shorter than a bar, is none. What it gives is regular when the
-     * bars are full but the first and the last.
+     * bars are full but the first and the last. The marks (since 2026-12-09) are each item's, as [Line.of] reads them from
+     * the file's pieces, put where [measures] puts them ([Marks.onPiece]).
      */
     fun adopt(score: Score): Score {
         val bar = bar(score.time)
@@ -153,19 +154,36 @@ object Engraver {
                 }
             }
         }
+        // Each item's marks, as the line reads them from the file's pieces, put where the engraver puts them.
+        val sizes = score.measures.map { it.notes.size }
+        val (line, itemOf) = Line.withPieces(adopted.copy(measures = inBars(written, sizes)))
+        val placed = written.indices.map { i ->
+            val item = itemOf[i]
+            val marks = line.items[item].marks.onPiece(first = i == 0 || itemOf[i - 1] != item, last = i == written.lastIndex || itemOf[i + 1] != item)
+            when (val note = written[i]) {
+                is Rest -> if (note.marks == marks) note else note.copy(marks = marks)
+                is Pitched -> if (note.marks == marks) note else note.copy(marks = marks)
+            }
+        }
         // Back into the file's bars, each with its signs (a place's sign holds to the bar's end) and its beams.
         var at = 0
         val measures = score.measures.mapIndexed { m, measure ->
             val placeSigns = mutableMapOf<Int, Int>()
             val inBar = measure.notes.indices.map { k ->
                 val i = at + k
-                val note = written[i]
+                val note = placed[i]
                 if (note is Pitched && begins[i]) note.copy(accidental = signFor(note.pitch, score.key, placeSigns)) else note
             }
             at += measure.notes.size
             Measure(beamed(inBar, score.time, if (m == 0) adopted.startAt else Duration.ZERO))
         }
         return adopted.copy(measures = measures)
+    }
+
+    /** [notes] cut into bars of [sizes] notes each. */
+    private fun inBars(notes: List<Note>, sizes: List<Int>): List<Measure> {
+        var at = 0
+        return sizes.map { size -> Measure(notes.subList(at, at + size)).also { at += size } }
     }
 
     /**
@@ -185,7 +203,8 @@ object Engraver {
     /**
      * [items], in order, written [startAt] into a bar (none: from its start): each item's pieces per bar, a note's tied in
      * order over bar lines too, its sign on its first piece ([signFor], under [key]), a slur's start and stop on the first
-     * piece of its first and last note, a breath on the last piece of the item before it, and the beams of each bar.
+     * piece of its first and last note, a breath on the last piece of the item before it, the item's marks where a book
+     * prints them ([Marks.onPiece]: the fermata on its last piece, the rest on its first), and the beams of each bar.
      */
     private fun measures(items: List<LineItem>, time: TimeSignature, key: KeySignature, startAt: Duration): List<Measure> {
         val bar = bar(time)
@@ -224,14 +243,15 @@ object Engraver {
                 val first = k == 0
                 val last = k == pieces.lastIndex
                 val breath = last && next == Breath
+                val marks = item.marks.onPiece(first, last)
                 notes += if (sound == null) {
-                    Rest(pieces[k], breath)
+                    Rest(pieces[k], breath, marks)
                 } else {
                     Pitched(
                         sound.pitch, pieces[k],
                         tieStop = !first, tieStart = !last,
                         slurStop = first && sound.slurred && !slurredOn, slurStart = first && !sound.slurred && slurredOn,
-                        accidental = sign.takeIf { first }, breath = breath,
+                        accidental = sign.takeIf { first }, breath = breath, marks = marks,
                     )
                 }
                 if (endsBar[k]) {

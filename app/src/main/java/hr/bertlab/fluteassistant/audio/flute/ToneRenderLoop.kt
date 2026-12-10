@@ -16,14 +16,18 @@ internal sealed interface ToneCommand {
     /**
      * A note until [Off], or with [lengthMs] one that lets itself go after it; [steady] for a note that is listened to
      * for its pitch, which then does not waver as the flute's own does (the tuner's note and the notes game's are both).
+     * With [swellTo], Play's one-note hairpin: its level moves evenly there over [swellMs] ([SustainedToneSynth.noteOn]).
      */
     data class On(
         val frequencyHz: Double,
         val amplitude: Float,
         val lengthMs: Int = SustainedToneSynth.HELD,
         val steady: Boolean = false,
+        val swellTo: Float? = null,
+        val swellMs: Int = 0,
     ) : ToneCommand
-    data class Glide(val frequencyHz: Double, val amplitude: Float) : ToneCommand
+    /** A slurred note ([SustainedToneSynth.glide]), its level moving to [amplitude], and with [swellTo] on from there. */
+    data class Glide(val frequencyHz: Double, val amplitude: Float, val swellTo: Float? = null, val swellMs: Int = 0) : ToneCommand
     data object Off : ToneCommand
 
     /** Both voices quiet at once: [SustainedToneSynth.hush] and [PianoSynth.hush]. */
@@ -49,12 +53,22 @@ internal sealed interface ToneCommand {
         get() = this is On || this is Glide || this is PianoOn || (this is Together && commands.any { it.starts })
 
     companion object {
-        /** Play's [asks] at one moment as one command, the flute's notes at [amplitude]. */
+        /**
+         * Play's [asks] at one moment as one command, the flute's notes at [amplitude] times each ask's level (a share of
+         * the part's volume, since 2026-12-09; 1, so [amplitude] itself, in a tune with no loudness mark), and a swell's
+         * level so too (since 2026-12-10).
+         */
         fun of(asks: List<PlayAsk>, amplitude: Float): Together = Together(
             asks.map {
                 when (it) {
-                    is PlayAsk.FluteOn -> On(NoteMath.midiToFrequency(it.midi), amplitude)
-                    is PlayAsk.FluteGlide -> Glide(NoteMath.midiToFrequency(it.midi), amplitude)
+                    is PlayAsk.FluteOn -> On(
+                        NoteMath.midiToFrequency(it.midi), amplitude * it.level,
+                        swellTo = it.swell?.let { swell -> amplitude * swell.to }, swellMs = it.swell?.ms?.toInt() ?: 0,
+                    )
+                    is PlayAsk.FluteGlide -> Glide(
+                        NoteMath.midiToFrequency(it.midi), amplitude * it.level,
+                        swellTo = it.swell?.let { swell -> amplitude * swell.to }, swellMs = it.swell?.ms?.toInt() ?: 0,
+                    )
                     PlayAsk.FluteOff -> Off
                     is PlayAsk.PianoOn -> PianoOn(it.midi)
                     is PlayAsk.PianoOff -> PianoOff(it.midi)
@@ -145,8 +159,8 @@ internal class ToneRenderLoop(
 
     private fun apply(command: ToneCommand) {
         when (command) {
-            is ToneCommand.On -> synth.noteOn(command.frequencyHz, command.amplitude, command.lengthMs, command.steady)
-            is ToneCommand.Glide -> synth.glide(command.frequencyHz, command.amplitude)
+            is ToneCommand.On -> synth.noteOn(command.frequencyHz, command.amplitude, command.lengthMs, command.steady, command.swellTo, command.swellMs)
+            is ToneCommand.Glide -> synth.glide(command.frequencyHz, command.amplitude, command.swellTo, command.swellMs)
             ToneCommand.Off -> synth.noteOff()
             ToneCommand.Hush -> {
                 synth.hush()

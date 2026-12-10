@@ -17,6 +17,7 @@ import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.withMarks
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 
 /**
@@ -92,6 +93,14 @@ data class Held(
  *    place.
  * 5. The cap counts line items: a rest press that only makes the last silence longer adds none and is taken at the cap.
  *
+ * The sticker key (since 2026-12-09, [stickers]; spec `2026-12-09-flute-marks-and-dynamics-design.md`, "The keys") opens
+ * a second face of the keys: two groups ([group], [chooseGroup]) and their stickers in place of the letters. A sticker
+ * ([stick], [Stickers.applied]) goes on the chosen step, or with none on the last step that is not a breath
+ * ([stickerTarget]), closes the face, lets the choice go and ends the rejoin window. The face is the writer's state, like
+ * a waiting sign: opening it drops a waiting join or sign, and what drops a waiting sign closes it ([dropWaiting], another
+ * book); the ⌒, ♯♭, rest and breath keys and the sponge only close it, writing nothing, and a step tapped closes it and is
+ * chosen. While it is open no letter key is taken ([takes]). The group is kept until the app ends, never stored.
+ *
  * A pickup (since stage 2) is the first bar's length, and never longer than the line ([Engraver.write]). A key held in
  * place of a chosen step is written under the pickup the tune had when it went down ([pickupAtPress]): the sixteenth it
  * begins as does not shorten the pickup for good, only the length the hold has made when the key is let go can.
@@ -131,6 +140,14 @@ class ScoreWriter(score: Score = Score()) {
     var octave: Int = 1
         private set
 
+    /** The sticker key's face is open ([stickers], since 2026-12-09): the keys show stickers, not letters. */
+    var stickersOpen: Boolean = false
+        private set
+
+    /** The group of stickers the face shows ([chooseGroup]): the one used last, kept until the app ends, never stored. */
+    var group: StickerGroup = StickerGroup.NOTE
+        private set
+
     /**
      * A hold that ended: the key ([midi], null for the rest), how long it was held, the length that made, whether it is
      * in the tune, whether its press joined its note to the one before ([joined], since 2026-11-16), and whether it took
@@ -149,14 +166,21 @@ class ScoreWriter(score: Score = Score()) {
      * What a press did: [ended] is the key that was held until it; [rejoinGapMs] says the press went on with the key let
      * go of that long ago (null: a new note or silence); [elapsedMs] is how far into its hold the key now is, which is
      * where its growing goes on from; [dropped] is the waiting join the rest key dropped (a note key spends a join and a
-     * sign, it drops neither).
+     * sign, it drops neither), or the sticker face it closed ([Dropped.stickers]): then the press only closed it, and no
+     * key is held.
      */
     data class Press(val ended: Ended?, val rejoinGapMs: Long?, val elapsedMs: Long, val dropped: Dropped = Dropped())
 
-    /** What waited for the next note key and was dropped unused: a [join], a [sign]. */
-    data class Dropped(val join: Boolean = false, val sign: Boolean = false) {
-        val any: Boolean get() = join || sign
+    /** What waited for the next note key and was dropped unused: a [join], a [sign]; or the sticker face, closed ([stickers]). */
+    data class Dropped(val join: Boolean = false, val sign: Boolean = false, val stickers: Boolean = false) {
+        val any: Boolean get() = join || sign || stickers
     }
+
+    /** What a tap of the sticker key did: the face is [open] now, and opening it [dropped] a waiting join or sign. */
+    data class Face(val open: Boolean, val dropped: Dropped)
+
+    /** A sticker tapped: the mark [kind] is [on] the step at [step] now, or taken off it. */
+    data class Stuck(val step: Int, val kind: MarkKind, val on: Boolean)
 
     /**
      * What a tap of the breath key did: whether a breath was [added], the waiting join it [dropped] (a sign stays), and
@@ -196,13 +220,17 @@ class ScoreWriter(score: Score = Score()) {
      * key let go of a moment ago, whose hold a press goes on with even when it writes nothing now (D held, ♯♭ tapped,
      * the touch screen splitting the hold; the final review of 2026-11-17).
      */
-    fun takes(key: Int, now: Long): Boolean = rejoinable(key, now) != null || writes(key) != null
+    fun takes(key: Int, now: Long): Boolean = !stickersOpen && (rejoinable(key, now) != null || writes(key) != null)
 
     /**
      * The letter key [key] (null: the rest key) went down at [now]. Null, and nothing changes, for a note key that is not
-     * taken ([takes]).
+     * taken ([takes]). With the sticker face open the rest key only closes it.
      */
     fun press(key: Int?, now: Long): Press? {
+        if (stickersOpen) {
+            if (key != null) return null
+            return Press(ended = null, rejoinGapMs = null, elapsedMs = 0, Dropped(stickers = closeStickers()))
+        }
         // Asked before a held key is ended: a press over a held key is a new note.
         rejoinable(key, now)?.let { return goOn(it, now) }
         val midi = if (key == null) null else writes(key) ?: return null
@@ -219,8 +247,10 @@ class ScoreWriter(score: Score = Score()) {
         heldJoined = joined
         // The shortest length, a sixteenth since 2026-11-25: the hold grows it from there. Put in order, it may go on
         // with the item before it (a tie, a silence) or after it (a note or a silence written beside its like).
-        val item: LineItem = if (midi == null) Silence(Duration.SIXTEENTH) else Sounding(Pitch.of(midi), Duration.SIXTEENTH, slurred = joined)
+        val fresh: LineItem = if (midi == null) Silence(Duration.SIXTEENTH) else Sounding(Pitch.of(midi), Duration.SIXTEENTH, slurred = joined)
         val at = selected
+        // Written in a chosen step's place, it keeps that step's marks (a silence all but its articulations, `Marks.onRest`).
+        val item = if (at != null) fresh.withMarks(tune[at].marks) else fresh
         val ordered = Line.order(if (at != null) tune.toMutableList().also { it[at] = item } else tune + item)
         if (at == null && ordered.items.size > MAX_ITEMS) {
             held = Held(midi, index = null, key = key)
@@ -262,7 +292,7 @@ class ScoreWriter(score: Score = Score()) {
         val duration = key.base + length.duration
         val resized = when (val item = tune[index]) {
             is Sounding -> item.copy(duration = duration)
-            is Silence -> Silence(duration)
+            is Silence -> item.copy(duration = duration)
             Breath -> return
         }
         if (resized != tune[index]) write(tune.toMutableList().also { it[index] = resized })
@@ -290,6 +320,7 @@ class ScoreWriter(score: Score = Score()) {
      */
     fun select(index: Int): Int? {
         if (held != null || index !in tune.indices) return selected
+        closeStickers()
         selected = if (index == selected) null else index
         joinWaiting = false // the note it would join from ([joinFrom]) is another now
         forget()
@@ -301,11 +332,14 @@ class ScoreWriter(score: Score = Score()) {
      * the tab); says whether one was chosen. The rejoin window ends with it, so the rest key does not go on with a silence
      * written in the middle, and a waiting join is dropped, as by [select]: the note it would join from changed.
      * Nothing while a key is held, as [select]: the key changing the chosen step lets the choice go itself ([release]).
+     * The sticker face, open on the step let go, closes too, as a tapped step closes it: the face never outlives a change
+     * of the step it writes on (the final review of 2026-12-09).
      */
     fun unselect(): Boolean = (held == null && selected != null).also {
         if (it) {
             selected = null
             joinWaiting = false
+            closeStickers()
             forget()
         }
     }
@@ -319,9 +353,10 @@ class ScoreWriter(score: Score = Score()) {
      * A tap of the ⌒ key: while a join waits it is cancelled (false); with nothing to join from ([canJoin]: the last
      * step, or the one before the chosen step; never while a key is held on the chosen step) nothing changes (false);
      * else the next note pressed will be joined to that note (true), and the rejoin window ends. Choosing another step
-     * drops it ([select]).
+     * drops it ([select]). With the sticker face open it only closes it (false).
      */
     fun join(): Boolean {
+        if (closeStickers()) return false
         if (joinWaiting || !canJoin(tune, selected, held)) {
             joinWaiting = false
             return false
@@ -336,9 +371,11 @@ class ScoreWriter(score: Score = Score()) {
 
     /**
      * A tap of the ♯♭ key: the next note key pressed writes its letter's black note (true), or a second tap drops it
-     * (false). It never ends a held key, and it ends the rejoin window, as the join does.
+     * (false). It never ends a held key, and it ends the rejoin window, as the join does. With the sticker face open it
+     * only closes it (false).
      */
     fun sign(): Boolean {
+        if (closeStickers()) return false
         signWaiting = !signWaiting
         forget()
         return signWaiting
@@ -364,9 +401,11 @@ class ScoreWriter(score: Score = Score()) {
      * Marks a breath after the last step, unless the tune is empty (a breath belongs to the item before it), at the cap
      * or ends in one already, and drops a waiting join (a breath in the middle of a slur would contradict it); a waiting
      * sign stays for the next note key. With a step chosen the breath takes its place instead, unless it is a breath
-     * already, a breath stands beside it, or it is the first step: two breaths never stand side by side.
+     * already, a breath stands beside it, or it is the first step: two breaths never stand side by side. With the sticker
+     * face open it only closes it.
      */
     fun breath(): BreathTap {
+        if (closeStickers()) return BreathTap(added = false, Dropped(stickers = true))
         val dropped = Dropped(join = cancelJoin())
         letGo = null
         selected?.let { at ->
@@ -386,7 +425,7 @@ class ScoreWriter(score: Score = Score()) {
     /**
      * Drops the chosen step, and the choice with it, or else the last step whole, a tied note too (since 2026-11-26, the
      * user); refused while a key is held or the tune is empty. A waiting join or sign goes first: both dropped, nothing
-     * erased.
+     * erased; the sticker face open, it is closed and nothing erased.
      */
     fun erase(): Erase {
         val dropped = dropWaiting()
@@ -406,10 +445,65 @@ class ScoreWriter(score: Score = Score()) {
     }
 
     /**
-     * Drops a waiting join and a waiting sign, for what takes the tab from the keys (Play, Listen to me, the book, the
-     * speed panel, leaving the tab); says what waited.
+     * Drops a waiting join and a waiting sign and closes the sticker face, for what takes the tab from the keys (Play,
+     * Listen to me, the book, the speed panel, 🎹, leaving the tab); says what waited.
      */
-    fun dropWaiting(): Dropped = Dropped(join = cancelJoin(), sign = cancelSign())
+    fun dropWaiting(): Dropped = Dropped(join = cancelJoin(), sign = cancelSign(), stickers = closeStickers())
+
+    /**
+     * A tap of the sticker key: the face opens, dropping a waiting join or sign and ending the rejoin window, or a second
+     * tap closes it. Refused, and nothing changes, while a key is held and, to open it, with no step to put a sticker on
+     * ([stickerTarget]).
+     */
+    fun stickers(): Face {
+        if (held != null) return Face(stickersOpen, Dropped())
+        if (stickersOpen) {
+            closeStickers()
+            return Face(open = false, Dropped())
+        }
+        if (stickerTarget() == null) return Face(open = false, Dropped())
+        val dropped = Dropped(join = cancelJoin(), sign = cancelSign())
+        stickersOpen = true
+        forget()
+        return Face(open = true, dropped)
+    }
+
+    /** A group pill on the open face: the face shows [group] from now on (true); the one shown, or the face closed, changes nothing (false). */
+    fun chooseGroup(group: StickerGroup): Boolean {
+        if (!stickersOpen || group == this.group) return false
+        this.group = group
+        return true
+    }
+
+    /**
+     * The step a sticker goes on: the chosen step (none when it is a breath, which carries no marks), or with none chosen
+     * the last step that is not a breath; null when there is none.
+     */
+    fun stickerTarget(): Int? = stickerTarget(tune, selected)
+
+    /** Whether [sticker] writes something now: a step to put it on, and not staccato, accent or tenuto on a silence. */
+    fun canStick(sticker: Sticker): Boolean = canStick(tune, selected, sticker)
+
+    /**
+     * A sticker tapped on the open face ([Stickers.applied]): it is put on the step [stickerTarget] names, or taken off,
+     * and the face closes, the choice is let go and the rejoin window ends. Null, and nothing changes, when the face is
+     * not open, a key is held or it writes nothing ([canStick]).
+     */
+    fun stick(sticker: Sticker): Stuck? {
+        if (!stickersOpen || held != null) return null
+        val at = stickerTarget() ?: return null
+        val before = tune[at].marks
+        val after = Stickers.applied(before, sticker, rest = tune[at] is Silence) ?: return null
+        write(Line.order(tune.toMutableList().also { it[at] = it[at].withMarks(after) }).items)
+        closeStickers()
+        selected = null
+        forget()
+        val (kind, on) = Stickers.change(before, after, sticker)
+        return Stuck(at, kind, on)
+    }
+
+    /** Closes the sticker face; says whether it was open. */
+    private fun closeStickers(): Boolean = stickersOpen.also { stickersOpen = false }
 
     /** Another book's [score] takes this one's place. */
     fun open(score: Score) {
@@ -466,6 +560,21 @@ class ScoreWriter(score: Score = Score()) {
     }
 
     companion object {
+        /**
+         * The step a sticker goes on in [tune] with [selected] chosen ([ScoreWriter.stickerTarget]): here, so the screen
+         * reads the sticker key's state from the score as the writer decides it, whichever way the score came.
+         */
+        fun stickerTarget(tune: List<LineItem>, selected: Int?): Int? {
+            selected?.let { return it.takeIf { tune.getOrNull(it).let { item -> item != null && item != Breath } } }
+            return tune.indexOfLast { it != Breath }.takeIf { it >= 0 }
+        }
+
+        /** Whether [sticker] writes something on [tune] with [selected] chosen ([ScoreWriter.canStick]). */
+        fun canStick(tune: List<LineItem>, selected: Int?, sticker: Sticker): Boolean {
+            val at = stickerTarget(tune, selected) ?: return false
+            return Stickers.applied(tune[at].marks, sticker, rest = tune[at] is Silence) != null
+        }
+
         /**
          * The pace a held key is counted at, in quarter notes a minute whatever the time signature: 130 since
          * 2026-11-23 (the user: "reduce speed of adding notes to 130, just adding notes, not metronome"; 200, the ring's

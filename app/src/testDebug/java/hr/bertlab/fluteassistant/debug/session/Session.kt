@@ -6,9 +6,11 @@ package hr.bertlab.fluteassistant.debug.session
 import hr.bertlab.fluteassistant.core.log.LogLine
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.StepMark
+import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import java.io.File
@@ -54,17 +56,25 @@ class Session(
 
         /**
          * The step a `session.tune` line's fields wrote down: a note, a rest, else a breath. A length in sixteenths since
-         * 2026-11-26 (`sixteenths=4`, `rest=4`); a hold's name before (`length=QUARTER`).
+         * 2026-11-26 (`sixteenths=4`, `rest=4`); a hold's name before (`length=QUARTER`). Since 2026-12-09 the marks the run
+         * judges by, `staccato=true` and `fermata=true`; a line with neither is a step with no mark.
          */
         fun tuneItem(f: Map<String, String>): LineItem = when {
             f["note"] != null -> Sounding(
                 WrittenPitch.of(f.getValue("note").toInt()),
                 f["sixteenths"]?.toInt()?.let(::Duration) ?: HoldLength.valueOf(f.getValue("length")).duration,
                 slurred = f["joined"] == "true",
+                marks = judged(f),
             )
-            f["rest"] != null -> Silence(lengthOf(f.getValue("rest")))
+            f["rest"] != null -> Silence(lengthOf(f.getValue("rest")), judged(f))
             else -> Breath
         }
+
+        /** The marks a `session.tune` line's fields say: staccato and a fermata, the two a run judges by. */
+        private fun judged(f: Map<String, String>): Marks = Marks(
+            if (f["staccato"] == "true") setOf(Articulation.STACCATO) else emptySet(),
+            fermata = f["fermata"] == "true",
+        )
 
         /** `0:FIRST_TRY,3:RETRY` as marks; empty text as none (a session's end line, a pin line). */
         fun marks(text: String?): Map<Int, StepMark> =

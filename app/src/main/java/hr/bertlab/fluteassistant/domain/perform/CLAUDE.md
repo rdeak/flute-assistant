@@ -36,6 +36,16 @@ What must not be broken:
   last slot.
 - **`placeAt` and `leadIn` count in written time**, `Duration` to the sixteenth, never in clicks added up as doubles, so a click's
   place in a slot is exactly Play's `Moment.at`.
+- **The tick waits at a fermata** (since 2026-12-10, plan Task 11; spec `2026-12-09-flute-marks-and-dynamics-design.md`,
+  "Your turn", approach 1). `Timetable.of(items, pulse, startAt, holds)` takes the fermatas' holds (`Holds.of`), **none
+  unless given**: Your turn's run gives them; Play's count-in and the replay of a session whose tick did not wait do not.
+  Each is a `TimedHold`, its place in clicks (where its item ends) and its ms (`Pulse.ms` of its length), time with no click:
+  `msAt` counts it from its place on (a hold's place is after it, the next slot's start), `clicksAt` (the inverse) stands at
+  its place through it, `holdAt` says which hold a time is in, and `clickBefore` is the run's click heard last by a time (in
+  a hold the one before it; click n comes at `msAt(n - countIn)`). The slots, `slotAt`, `placeAt`, `leadIn` and
+  `leadGapMs` stay in written time, as without holds, so the clicks keep their numbers and the animal its places. Each
+  slot lasts what Play's steps and holds for it last, to the ms (`TimetableHoldsTest`). **With no hold every time is as
+  before, to the bit** (the same arithmetic, `TimetableHoldsTest`): a recorded session with none replays as before.
 - **Play is one timetable for the flute and the piano** (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`,
   "Hearing it"): `Performance.of(items, piano, pulse, startAt)` gives a `PlayMoment` for each time something happens, at
   its ms from the tune's first step: the flute's step and the place in it, whether a click falls, the piano's step that
@@ -48,3 +58,20 @@ What must not be broken:
 - **`scoreToPlay` adds only Play's rest**: when the piano goes on past the flute's line, the line gets a rest up to the
   piano's end (rounded up to a sixteenth), for Play alone and never saved. Otherwise it returns the very score it was
   given: the view model tells the two apart by `!==` and keeps `playScore` null for a tune without a piano.
+- **Play sounds the marks** (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "Play"). **A tune with
+  no mark is Play of before**, to the ms and the ask (`PerformanceTest` untouched: `FluteOn(midi)` at level 1, no hold).
+  `Levels.of` gives a level a note, a share of the part's volume (`Levels.OF`: pp 0.28 to ff 1, first values for the ear on
+  the A55), or null when no item has a loudness, a hairpin or an accent; from mf, a loudness mark sets it, a hairpin moves
+  it note by note (k / n to its end's mark, or k / (n - 1) to two steps on, which then holds), an accent is the next named
+  level up, all within pp to ff. A level is where a note starts; a hairpin over one note swells within it (since 2026-12-10,
+  the user's yes: `Levels.swells`, from the same walk, and `PlayAsk.Swell`, its target and the ms the note sounds: to its
+  own end, through a fermata's hold, or to the next step when slurred on), on the last note too; a tune with none asks as
+  before (`swell` null). Where a hairpin ends is `domain/score`'s `hairpins`, the one walk the staff draws too.
+  `Holds.of` gives each fermata's hold, its item's length, at least a click and at most a bar; `Playback.steps` puts it in
+  `PlayStep.holdMs` only when given holds (Play alone; `durationMs` stays the written time; `Timetable` has them only when
+  given, below),
+  and `Performance` adds it after the step, so both parts' later moments come that much later, no click falls in it and a
+  piano key sounding at its end is held with it. A note ends by its marks: staccato at half (at least 60 ms, never later
+  than without a mark), silent through a hold; tenuto at its end, no gap (that end is the next step's moment, which is the
+  next step's: `Performance` sets its index); both at three quarters; a staccato note slurred on is let go and the next
+  struck.

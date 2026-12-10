@@ -19,17 +19,33 @@ data class ClickEvent(
 )
 
 /**
+ * A fermata's hold in a run's tick (since 2026-12-10, plan Task 11): the tick is silent for [ms] where written time reaches
+ * [atClick], counted in clicks from the session's first (the count-in's included); every later click comes that much later.
+ */
+data class ClickHold(val atClick: Double, val ms: Double)
+
+/**
  * Produces the sample-accurate timeline of clicks for a [MetronomeConfig]: one on every beat.
  *
  * Positions are accumulated as doubles and rounded per event, so there is no cumulative
  * drift even at tempos whose beat length is not a whole number of frames. The config is
  * re-read on every call, so tempo and meter changes take effect without restarting the
  * stream; [retime] additionally lets a tempo change move the click that is already scheduled.
+ *
+ * [holds] (a run's tick, since 2026-12-10): the click after each hold's place waits for it, so the beat stops for the
+ * hold and comes back on the bar's own beat, its numbers and accent as without it. A hold at or before the first click is
+ * not waited for. With none, every click is where it was, to the frame.
  */
-class ClickScheduler(private val sampleRate: Int) {
+class ClickScheduler(private val sampleRate: Int, holds: List<ClickHold> = emptyList()) {
     private var position = 0.0
     private var beatIndex = 0
     private var barIndex = 0L
+
+    /** Each hold's place, in clicks from the session's first, and its length in frames, in order of place. */
+    private val holds: List<Pair<Double, Double>> = holds.sortedBy { it.atClick }.map { it.atClick to it.ms * sampleRate / 1000.0 }
+
+    /** The clicks emitted so far. */
+    private var emitted = 0
 
     // Where the last emitted click sat: the next one is a beat after it.
     private var lastEventPosition = Double.NaN
@@ -56,6 +72,8 @@ class ClickScheduler(private val sampleRate: Int) {
             barIndex++
         }
         position += beatFrames(config)
+        heldAfter(emitted)?.let { position += it }
+        emitted++
         return event
     }
 
@@ -67,9 +85,18 @@ class ClickScheduler(private val sampleRate: Int) {
      */
     fun retime(config: MetronomeConfig, notBefore: Long): Long {
         if (!lastEventPosition.isNaN()) {
-            position = max(lastEventPosition + beatFrames(config), notBefore.toDouble())
+            // A hold due before the next click still delays it.
+            val next = lastEventPosition + beatFrames(config)
+            position = max(heldAfter(emitted - 1)?.let { next + it } ?: next, notBefore.toDouble())
         }
         return position.roundToLong()
+    }
+
+    /** The frames of the holds after click [click] and up to the next, which waits for them; null for none. */
+    private fun heldAfter(click: Int): Double? {
+        if (holds.isEmpty()) return null
+        val due = holds.filter { it.first > click && it.first <= click + 1 }
+        return if (due.isEmpty()) null else due.sumOf { it.second }
     }
 
     private fun beatFrames(config: MetronomeConfig): Double {

@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.domain.flute
 
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.perform.Holds
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Duration
@@ -28,6 +29,11 @@ import kotlin.math.pow
  *
  * With [finer], each frame carries its hop read a second time, four frames to it ([PitchFrame.finer]), each sounding the
  * sound that holds its own middle (and silent before a tongued sound's first): what a note of two frames is heard by.
+ *
+ * With [holds] (since 2026-12-10, plan Task 11) the timetable has the tune's fermatas' holds and the tick waits through
+ * each, as the run's does: click k is due, told and heard at [Timetable.msAt] of its place, and a sound in clicks is
+ * placed so ([sound]: a sound to a hold's place is held through it); [soundMs] places one by the timeline's ms. With
+ * none every click is k clicks in, to the bit as before.
  */
 class BeatPlay(
     vararg tune: LineItem,
@@ -41,9 +47,10 @@ class BeatPlay(
     private val toldMs: ((Int) -> Double)? = null,
     time: TimeSignature = TimeSignature.FOUR_FOUR,
     private val finer: Boolean = false,
+    holds: Boolean = false,
 ) {
     private val items = tune.toList()
-    val timetable = Timetable.of(items, Pulse(bpm, time), startAt)
+    val timetable = Timetable.of(items, Pulse(bpm, time), startAt, if (holds) Holds.of(items, time) else emptyList())
     private val sounds = mutableListOf<Sound>()
     private val played = mutableListOf<BeatRun.Step>()
 
@@ -64,6 +71,14 @@ class BeatPlay(
         sounds += Sound(midi, timetable.msAt(from), timetable.msAt(to), cents, tongued, fade, level)
     }
 
+    /** [midi] sounds from [fromMs] to [toMs] on the run's timeline (0 is the count-in's first click), tongued. */
+    fun soundMs(midi: Int, fromMs: Double, toMs: Double): BeatPlay = apply {
+        sounds += Sound(midi, fromMs, toMs, 0.0, tongued = true, fade = false, level = LEVEL)
+    }
+
+    /** When click [click] of the run is due (the count-in's first is 0): through the holds when the timetable has them. */
+    fun clickMs(click: Int): Double = timetable.msAt((click - timetable.countIn).toDouble())
+
     /**
      * Feeds the count-in and the frames up to [until] clicks into the tune (default: its end and a bar), silence where
      * nothing sounds, each click told before the frame it falls in; stops early when the run is over.
@@ -76,8 +91,8 @@ class BeatPlay(
         val frames = ceil(end / HOP).toInt()
         var click = 0
         for (k in 0 until frames) {
-            while ((toldMs?.invoke(click) ?: (click * timetable.pulse.clickMs)) < (k + 1) * HOP) {
-                run.onClick(click, clockMs?.invoke(click) ?: if (measured) click * timetable.pulse.clickMs else null)
+            while ((toldMs?.invoke(click) ?: clickMs(click)) < (k + 1) * HOP) {
+                run.onClick(click, clockMs?.invoke(click) ?: if (measured) clickMs(click) else null)
                 click++
             }
             played += run.onFrame(frame(k))
@@ -87,16 +102,19 @@ class BeatPlay(
     }
 
     /** The time on the run's timeline, in clicks into the tune, at the end of the frame of [step]. */
-    fun clicksAt(step: BeatRun.Step): Double = ((played.indexOf(step) + 1) * HOP) / timetable.pulse.clickMs - timetable.countIn
+    fun clicksAt(step: BeatRun.Step): Double = timetable.clicksAt((played.indexOf(step) + 1) * HOP)
+
+    /** The end of the frame of [step] on the run's timeline, in ms. */
+    fun msAt(step: BeatRun.Step): Double = (played.indexOf(step) + 1) * HOP
 
     /** The moments clicks are heard in the frames, on the timeline. */
     private fun heard(): List<Double> =
-        finds ?: found?.let { late -> (0 until 400).map { it * timetable.pulse.clickMs + late } }.orEmpty()
+        finds ?: found?.let { late -> (0 until 400).map { clickMs(it) + late } }.orEmpty()
 
     private fun frame(k: Int): PitchFrame {
         val from = k * HOP
         val clickAt = heard().firstOrNull { it >= from && it < from + HOP }?.let { it - from }
-        val clicked = clickFrames && heard().ifEmpty { (0 until 400).map { it * timetable.pulse.clickMs } }
+        val clicked = clickFrames && heard().ifEmpty { (0 until 400).map { clickMs(it) } }
             .any { it < from + HOP && it + CLICK_MS > from }
         val fine = if (finer) (0 until FINER).map { finerFrame(k * FINER + it) } else null
         val middle = (k + 0.5) * HOP

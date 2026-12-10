@@ -66,6 +66,31 @@ class ToneRenderLoopTest {
         assertTrue(synth.isSilent)
     }
 
+    /** Play's one-note hairpin: a note's swell, struck or glided to, goes with it (since 2026-12-10). */
+    @Test
+    fun `the loop passes a swell on`() {
+        fun direct(play: SustainedToneSynth.() -> Unit): FloatArray {
+            val synth = SustainedToneSynth(sampleRate, appFluteSamples).apply(play)
+            return FloatArray(100 * 256).also(synth::render)
+        }
+        fun looped(command: ToneCommand): FloatArray {
+            commands.add(command)
+            val out = FloatArray(100 * 256)
+            repeat(100) {
+                assertTrue(loop.next(running = true))
+                loop.block.copyInto(out, it * 256)
+            }
+            return out
+        }
+        val struck = looped(ToneCommand.On(440.0, 0.2f, swellTo = 0.5f, swellMs = 400))
+        assertTrue("struck", struck.contentEquals(direct { noteOn(440.0, 0.2f, swellTo = 0.5f, swellMs = 400) }))
+        assertTrue("not without it", !struck.contentEquals(direct { noteOn(440.0, 0.2f) }))
+        commands.add(ToneCommand.Off)
+        repeat(1000) { loop.next(running = true) } // its room rings out
+        val glided = looped(ToneCommand.Glide(440.0, 0.2f, swellTo = 0.5f, swellMs = 400))
+        assertTrue("glided with nothing held", glided.contentEquals(direct { glide(440.0, 0.2f, swellTo = 0.5f, swellMs = 400) }))
+    }
+
     /** The tuner's note and the notes game's are steady ones: that too goes with the note. */
     @Test
     fun `the loop passes on that a note is steady`() {

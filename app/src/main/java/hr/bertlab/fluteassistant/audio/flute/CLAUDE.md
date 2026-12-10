@@ -36,6 +36,17 @@ What must hold:
 - A note's own end rings its room (`noteOff`, a note of a set length); only `hush()` and `close()` silence at once.
   Nothing cuts a sound where it stands.
 - `SustainedToneSynth.render` allocates nothing and runs on one thread; `ToneStream` owns that thread.
+- **A loudness mark's level** (since 2026-12-09, `domain/perform/Levels`) is a share of the part's volume: `ToneCommand.of`
+  multiplies the amplitude by the ask's level, 1 in a tune with no mark, so an unmarked tune's amplitudes are as before. A
+  glide at another level moves the held note's level over `GLIDE_MS` (`Line.levelTo`), a crescendo under a slur; a glide at
+  the level it has changes nothing, bit for bit. A swell (Play's one-note hairpin, since 2026-12-10: `ToneCommand.On`'s and
+  `Glide`'s `swellTo`, `swellMs`) moves the level evenly over the note's time, after a glide's own move; any other level
+  ends it, a glide at the level it heads to (a waiting glide's re-issue) does not; a swell is counted back from its target,
+  so a long one never drifts and snaps, and one shorter than a glide's move still takes a move's time (`MarkedVoiceToFileTest`,
+  which plays the long-note exercise through Play's commands and writes `marked-swell-*.wav`; `ToneRenderLoopTest`, that the
+  loop passes it on). With none, every sample is as before (`SustainedToneSynthTest`, `ToneRenderLoopTest`'s bit-for-bit tests). ff is today's level, so the loudest marked note is no louder than an
+  unmarked one: `MarkedVoiceToFileTest` holds ff glides from c¹ and a crescendo into ff, solo and in a duet, 40 dB clean
+  under the limiter (`CLEAN_DB`, as `PianoToFileTest`), and writes `marked-*.wav` for the ear.
 
 ## The piano (since 2026-12-08)
 

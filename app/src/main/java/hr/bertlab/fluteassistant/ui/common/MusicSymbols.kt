@@ -17,7 +17,8 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
 /**
- * The music symbols the staves draw from the bundled font (the piano's bass clef and down flag since 2026-12-09), `res/font/flute_music.otf`: a cut of Steinberg's Bravura
+ * The music symbols the staves draw from the bundled font (the piano's bass clef and down flag since 2026-12-09, and the
+ * same day the marks under and over a head and the loudness marks, [MARKS]), `res/font/flute_music.otf`: a cut of Steinberg's Bravura
  * (SIL OFL 1.1, renamed "Flute Assistant Music"; `tools/cut-music-font.py`, `NOTICE`), since 2026-11-24 (specs
  * `2026-11-24-fingers-music-symbols-and-book-chart-design.md`, `2026-11-24-flute-staff-music-symbols-design.md`,
  * `2026-11-24-notes-staff-music-symbols-design.md`). The Fingers tab's staff (`ui/fingers/SymbolStaff`), the flute
@@ -48,10 +49,27 @@ object MusicSymbols {
     const val DOT = "\uE1E7"
     const val BREATH = "\uE4CE"
 
-    /** Every symbol the font must hold: what `tools/cut-music-font.py` keeps. */
+    /** The marks under a head (stems are up), the fermata over it, and the loudness marks (since 2026-12-09). */
+    const val STACCATO_BELOW = "\uE4A3"
+    const val ACCENT_BELOW = "\uE4A1"
+    const val TENUTO_BELOW = "\uE4A5"
+    const val FERMATA_ABOVE = "\uE4C0"
+    const val DYNAMIC_P = "\uE520"
+    const val DYNAMIC_F = "\uE522"
+    const val DYNAMIC_PP = "\uE52B"
+    const val DYNAMIC_MP = "\uE52C"
+    const val DYNAMIC_MF = "\uE52D"
+    const val DYNAMIC_FF = "\uE52F"
+
+    /** The notes' symbols the font must hold: what `tools/cut-music-font.py` keeps, with [MARKS]. */
     val ALL: List<String> = listOf(
         G_CLEF, NOTE_BLACK, NOTE_HALF, NOTE_WHOLE, FLAG_EIGHTH, FLAG_SIXTEENTH, REST_WHOLE, REST_HALF, REST_QUARTER,
         REST_EIGHTH, REST_SIXTEENTH, SHARP, FLAT, NATURAL, DOT, BREATH, F_CLEF, FLAG_EIGHTH_DOWN,
+    )
+
+    /** The marks' symbols the font must hold (since 2026-12-09): twenty-eight with [ALL]. */
+    val MARKS: List<String> = listOf(
+        STACCATO_BELOW, ACCENT_BELOW, TENUTO_BELOW, FERMATA_ABOVE, DYNAMIC_PP, DYNAMIC_P, DYNAMIC_MP, DYNAMIC_MF, DYNAMIC_F, DYNAMIC_FF,
     )
 
     /** The treble clef: its width, its reach over and under its G line, and where along it its highest point stands. */
@@ -117,6 +135,51 @@ object MusicSymbols {
     const val DOT_WIDTH = 0.4f
     const val BREATH_WIDTH = 0.61f
     const val BREATH_RISE = 1.004f
+
+    /**
+     * The marks under a head (since 2026-12-09): each one's width and how far it hangs under its baseline, its top (none
+     * reaches over it).
+     */
+    const val STACCATO_WIDTH = 0.336f
+    const val STACCATO_DROP = 0.336f
+    const val ACCENT_WIDTH = 1.356f
+    const val ACCENT_DROP = 0.976f
+    const val TENUTO_WIDTH = 1.352f
+    const val TENUTO_DROP = 0.192f
+
+    /** The fermata over a head: its width and its reach over its baseline, its foot (it hangs 0.012 under it). */
+    const val FERMATA_WIDTH = 2.42f
+    const val FERMATA_RISE = 1.316f
+    const val FERMATA_DROP = 0.012f
+
+    /**
+     * The loudness marks: each one's width (its advance), its reach over and under its baseline, and where its ink starts
+     * and ends from its origin ([LoudInk]): the italic letters lean past their advance on the left.
+     */
+    const val P_WIDTH = 1.46f
+    const val F_WIDTH = 1.456f
+    const val PP_WIDTH = 2.908f
+    const val MP_WIDTH = 3.304f
+    const val MF_WIDTH = 3.188f
+    const val FF_WIDTH = 2.436f
+    const val P_RISE = 1.096f
+    const val P_DROP = 0.568f
+    const val F_RISE = 1.776f
+    const val F_DROP = 0.608f
+    const val MF_RISE = 1.724f
+    const val MF_DROP = 0.66f
+
+    /** Where a loudness mark's ink starts ([left]) and ends ([right]) from its origin, in staff spaces. */
+    data class LoudInk(val left: Float, val right: Float) {
+        val middle: Float get() = (left + right) / 2
+    }
+
+    val P_INK = LoudInk(-0.356f, 1.464f)
+    val F_INK = LoudInk(-0.564f, 1.456f)
+    val PP_INK = LoudInk(-0.328f, 2.912f)
+    val MP_INK = LoudInk(-0.08f, 3.3f)
+    val MF_INK = LoudInk(-0.08f, 3.272f)
+    val FF_INK = LoudInk(-0.54f, 2.44f)
 
     /**
      * What fills the whole note's hollow with the letter's colour on the Fingers tab's staff, its radii in staff spaces: a

@@ -30,6 +30,23 @@ What must not be broken:
   is written byte for byte as before (`a book with no piano is the bytes of before`); every piano reads back as it was
   (`PianoBookTest`, 500 random pianos), and the file is valid against the schema. The books' reader reads a book's second
   part as its piano (`MusicXmlReader`), and a piano it cannot read costs the book only its piano.
+- **Marks and loud and soft** (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "The file"): the
+  writer puts a note's `<articulations>` (`staccato`, `accent`, `tenuto`, then the breath mark) and an upright `<fermata>`
+  in its `<notations>`; a loudness and a hairpin's start are one `<direction placement="below">` before the note
+  (`<dynamics><mf/></dynamics>`, `<wedge type="crescendo|diminuendo"/>`), and a hairpin's `<wedge type="stop"/>` is a
+  direction of its own before the note it ends at, or after the last note of the last measure. A score with none is
+  written byte for byte as before (the golden file), and every marked score reads back as written through both readers
+  (`MusicXmlMarksTest`). Both readers keep them leniently: staccatissimo is staccato, strong-accent accent,
+  detached-legato staccato and tenuto; every fermata shape a fermata (a rest keeps only its fermata); ppp and softer pp,
+  fff and louder ff; sf, sfz, sffz, fz, rf, rfz (and sfp, sfpp, sfzp, by their first part as fp is f) an accent on their
+  note, nothing on a rest; a `dynamics` in a note's own `notations` (Finale writes sf and fp there) is read as a
+  direction's, on that note (the final review of 2026-12-09); n, pf and `other-dynamics` nothing; the words "cresc.", "crescendo", "decresc.",
+  "decrescendo" and "dim." in any case a hairpin (no other word is kept, and no word is shown or logged); a wedge's stop is
+  not kept (a hairpin runs to the next mark). A direction stands at the line note that begins at its time (the cursor at
+  its start plus its own `offset`; a `sound`'s `offset` inside it is when it plays and is read past, the same review), else at the next that begins after it, else on the measure's last line note; one for
+  another staff (`<staff>` not 1) is read past, and so is any in another part (the piano's). The silences the parser
+  writes again (`placed`) keep their marks. **A mark never refuses a file** (`marks never refuse a file`: random files with
+  and without marks are taken or refused alike).
 - `<duration>` is the only place a `Duration`'s divisions are written; `<divisions>` is always 4 in the flute's part
   (the piano's `P2` counts in its own ticks, `PianoTime.PER_QUARTER`, 48).
 
