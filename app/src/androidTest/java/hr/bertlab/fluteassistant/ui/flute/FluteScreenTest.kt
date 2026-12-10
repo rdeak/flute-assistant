@@ -75,7 +75,6 @@ import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
-import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.StepMark
@@ -89,16 +88,11 @@ import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
-import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.LineItem
-import hr.bertlab.fluteassistant.domain.score.PianoNote
-import hr.bertlab.fluteassistant.domain.score.PianoPart
-import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
-import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.score
@@ -157,10 +151,10 @@ class FluteScreenTest {
     private val writeOpens = mutableListOf<Part>()
     private val writeDones = mutableListOf<WriteDone>()
     private lateinit var shown: ShownView
-    private var shelfOpens = 0
-    private val chosenBooks = mutableListOf<Int>()
-    private val placed = mutableListOf<Int>()
-    private var incomingDrops = 0
+    private var slotOpens = 0
+    private val chosenSlots = mutableListOf<Int>()
+    private var drawerDismissals = 0
+    private var refusedSeen = 0
     private var yourTurns = 0
     private var stops = 0
     private val ticks = mutableListOf<Boolean>()
@@ -238,10 +232,23 @@ class FluteScreenTest {
                                 writeDones += it
                                 shown.view = FluteView.FIRST
                             },
-                            onShelfOpen = { shelfOpens++ },
-                            onBookChosen = { chosenBooks += it },
-                            onPlace = { placed += it },
-                            onDropIncoming = { incomingDrops++ },
+                            // As the view model: the drawer is its state (since 2026-12-10).
+                            onSlotsOpen = {
+                                slotOpens++
+                                state.value = state.value.copy(drawer = FluteDrawer.SLOTS)
+                            },
+                            onSlot = {
+                                chosenSlots += it
+                                state.value = state.value.copy(drawer = null, openBook = it)
+                            },
+                            onDrawerDismiss = {
+                                drawerDismissals++
+                                state.value = state.value.copy(drawer = null)
+                            },
+                            onRefusedSeen = {
+                                refusedSeen++
+                                state.value = state.value.copy(refused = null)
+                            },
                             onYourTurn = { yourTurns++ },
                             onStop = { stops++ },
                             onTick = { ticks += it },
@@ -806,26 +813,23 @@ class FluteScreenTest {
     }
 
     @Test
-    fun the_book_button_shows_the_open_books_sweet_and_opens_the_shelf() {
-        show(FluteUiState(openBook = 1), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Cookie, tap to change").assertIsEnabled().performClick()
-        assertEquals(1, shelfOpens)
-    }
-
-    @Test
     fun the_book_button_is_inert_while_the_tune_runs() {
         show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER))), playing = Playing(0)))
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").assertIsNotEnabled().performClick()
-        assertEquals(0, shelfOpens)
+        compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").assertIsNotEnabled().performClick()
+        assertEquals(0, slotOpens)
         compose.onNodeWithContentDescription("Lollipop, open now").assertDoesNotExist()
     }
 
     @Test
     fun the_corner_buttons_tell_a_screen_reader_they_are_off_once_the_tune_starts() {
         show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))), view = FluteView.FIRST)
-        val book = "Tune: Lollipop, tap to change"
+        // At rest the first screen's tab and knob (since 2026-12-10 the tab stands where the book button stood); while the
+        // tune runs today's running screen, with the book button, until stage 3. The two have one name since 2026-12-10 and
+        // never stand on one screen (the lookup wants exactly one node).
+        val tab = "Book: Lollipop, tap to choose another"
+        val book = tab
         val knob = "Speed: Rabbit, tap to change"
-        assertTrue("the book at rest", accessibilityEnabled(book))
+        assertTrue("the tab at rest", accessibilityEnabled(tab))
         assertTrue("the knob at rest", accessibilityEnabled(knob))
         state.value = state.value.copy(playing = Playing(0))
         compose.waitForIdle()
@@ -855,18 +859,17 @@ class FluteScreenTest {
 
     @Test
     fun the_book_button_speaks_croatian() {
-        show(FluteUiState(openBook = 3), locale = Locale.forLanguageTag("hr"), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Pjesmica: Krafna, dodirni za promjenu").assertExists()
+        // Upright the book button is the running screen's since 2026-12-10 (the first screen has the tab).
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER))), openBook = 3, playing = Playing(0)), locale = Locale.forLanguageTag("hr"))
+        compose.onNodeWithContentDescription("Pjesmica: Krafna, dodirni za drugu").assertExists()
     }
 
     @Test
-    fun the_book_button_sits_under_the_clef_left_of_the_notes() {
-        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))), view = FluteView.FIRST)
+    fun the_book_button_sits_under_the_clef_left_of_the_notes_while_the_tune_runs() {
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER))), playing = Playing(0)))
         // The node is the book's cover, the pressable part; its page edges stand 6 dp further right.
-        val cover = compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").getBoundsInRoot()
+        val cover = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").getBoundsInRoot()
         val bookRight = cover.right + 6.dp
-        // The tune's row starts NOTES_CLIP (57 dp) into the staff; the book stands left of it, under the time signature,
-        // beside the names (on the first screen's page since 2026-12-10, the knob on the speed row over it).
         val tuneRow = compose.onNodeWithContentDescription("Your tune, 1 note").getBoundsInRoot()
         val signature = compose.onNodeWithContentDescription("Time signature 4/4").getBoundsInRoot()
         assertTrue("the book $cover should sit below the time signature $signature", cover.top >= signature.bottom - 1.dp)
@@ -875,7 +878,7 @@ class FluteScreenTest {
         assertTrue("the cover should be 64 dp tall, was ${cover.height}", abs((cover.height - 64.dp).value) <= 0.5f)
     }
 
-    // ---- The shelf ----
+    // ---- The slot drawer (since 2026-12-10; its tiles are `SlotDrawerTest`'s) ----
 
     /** Six books, all empty but the cookie's, which holds three notes. */
     private val threeNoteCookie = List(6) { Book() }.toMutableList().also {
@@ -883,131 +886,39 @@ class FluteScreenTest {
     }
 
     @Test
-    fun the_shelf_takes_the_stage_with_six_books() {
+    fun the_tab_opens_the_slot_drawer_over_the_first_screen_and_a_tile_opens_its_slot() {
         show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        assertEquals(1, shelfOpens)
-        compose.onNodeWithContentDescription("Flute keys").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Your tune, 1 note").assertDoesNotExist()
-        compose.onNodeWithText("Play").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").performClick()
+        assertEquals(1, slotOpens)
         listOf("Lollipop, open now", "Cookie, 3 notes", "Cupcake, empty", "Donut, empty", "Ice cream, empty", "Candy, empty")
-            .forEach { compose.onNodeWithContentDescription(it).assertExists() }
-    }
-
-    /** Six books, all empty but the cookie's, which holds a piano and no flute note (the flute's sponged away). */
-    private val pianoCookie = List(6) { Book() }.toMutableList().also {
-        val piano = PianoPart.of(listOf(48, 52, 55).mapIndexed { i, midi -> PianoNote(WrittenPitch.of(midi), PianoTime(i * 48), PianoTime(48), Hand.LOWER) })
-        it[1] = Book(score(emptyList(), tempo = 120).copy(piano = piano))
-    }
-
-    @Test
-    fun a_book_with_only_a_piano_is_said_to_be_a_pianos() {
-        // Since 2026-12-10 (the user's pick A): not "Cookie, 0 notes", and in Croatian not "Keks, 0 nota".
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = pianoCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        compose.onNodeWithContentDescription("Cookie, piano").assertExists()
-        compose.onNodeWithContentDescription("Cookie, 0 notes").assertDoesNotExist()
-    }
-
-    @Test
-    fun in_croatian_a_book_with_only_a_piano_is_a_klavir() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = pianoCookie), locale = Locale.forLanguageTag("hr"), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Pjesmica: Lizalica, dodirni za promjenu").performClick()
-        compose.onNodeWithContentDescription("Keks, klavir").assertExists()
-    }
-
-    @Test
-    fun a_tap_on_a_book_chooses_it_and_closes_the_shelf() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
+            .forEach { compose.onNodeWithContentDescription(it).assertIsDisplayed() }
         compose.onNodeWithContentDescription("Cookie, 3 notes").performClick()
-        assertEquals(listOf(1), chosenBooks)
-        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists() // the shelf closes to the first screen (since 2026-12-10)
+        assertEquals(listOf(1), chosenSlots)
         compose.onNodeWithContentDescription("Cookie, 3 notes").assertDoesNotExist()
+        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
+        compose.onNodeWithContentDescription("Book: Cookie, tap to choose another").assertExists()
     }
 
     @Test
-    fun a_tap_on_the_open_book_closes_the_shelf() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        compose.onNodeWithContentDescription("Lollipop, open now").performClick()
-        assertEquals(listOf(0), chosenBooks)
-        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists() // the shelf closes to the first screen (since 2026-12-10)
-        compose.onNodeWithContentDescription("Lollipop, open now").assertDoesNotExist()
+    fun the_screen_under_the_drawer_is_hidden_from_a_screen_reader_and_takes_no_tap() {
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, drawer = FluteDrawer.SLOTS), view = FluteView.FIRST)
+        compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").assertDoesNotExist()
+        compose.onNodeWithText("Play").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
+        // A tap on the scrim, high over the drawer where the knob stands, closes it and reaches nothing under it.
+        compose.onRoot().performTouchInput { click(Offset(60f, 60f)) }
+        assertEquals(1, drawerDismissals)
+        assertEquals(0, speedOpens)
+        compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").assertIsDisplayed()
     }
 
-    /** The cover of the shelf's book that a screen reader hears as [description], as it is drawn. */
-    private fun coverPixels(description: String): PixelMap =
-        compose.onNodeWithContentDescription(description).captureToImage().toPixelMap()
-
-    /**
-     * An empty book is the one to tap for a new tune, and faded means "cannot be pressed" everywhere else in the
-     * app, so its sweet is drawn whole: the same picture as when the book holds notes. The sweet stands over the
-     * label, in the cover's upper half, and the label is the same size either way, so it does not move.
-     */
     @Test
-    fun an_empty_book_shows_its_sweet_whole() {
-        needsDevice()
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = List(6) { Book() }), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        val empty = coverPixels("Cookie, empty")
-        compose.runOnIdle { state.value = state.value.copy(books = threeNoteCookie) }
-        val full = coverPixels("Cookie, 3 notes")
-        var differing = 0
-        for (y in empty.height * 22 / 100 until empty.height * 54 / 100) {
-            for (x in empty.width * 15 / 100 until empty.width * 85 / 100) if (empty[x, y] != full[x, y]) differing++
-        }
-        assertEquals("an empty book's sweet should be drawn as a full one's, not faded", 0, differing)
-    }
-
-    /**
-     * The longest unbroken stretch of dark ink along any row of a cover's label: the label stands in the lower half,
-     * clear of the spine at the start (12 dp of ink) and of the cover's outline at the other edge.
-     */
-    private fun longestInkRun(cover: PixelMap): Int {
-        var longest = 0
-        for (y in cover.height * 56 / 100 until cover.height * 78 / 100) {
-            var run = 0
-            for (x in cover.width * 12 / 100 until cover.width * 95 / 100) {
-                run = if (cover[x, y].luminance() < 0.3f) run + 1 else 0
-                longest = maxOf(longest, run)
-            }
-        }
-        return longest
-    }
-
-    /** An empty book's label is a dashed, pale outline, as every empty place in the app is; a full one's is solid ink. */
-    @Test
-    fun an_empty_books_label_is_dashed() {
-        needsDevice()
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        val full = coverPixels("Cookie, 3 notes")
-        val empty = coverPixels("Cupcake, empty")
-        assertTrue("a full book's label has a solid outline, ${longestInkRun(full)} of ${full.width} px", longestInkRun(full) > full.width / 3)
-        assertTrue("an empty book's label has no solid outline, ${longestInkRun(empty)} of ${empty.width} px", longestInkRun(empty) < empty.width / 10)
-    }
-
-    /**
-     * A book with only a piano shows the piano's picture on its label where the bubbles go (since 2026-12-10, the user's
-     * pick A), in the label's solid outline: the picture's dark ink stands in the label's middle, where an empty label of
-     * that outline had none.
-     */
-    @Test
-    fun a_book_with_only_a_piano_shows_the_piano_on_its_label() {
-        needsDevice()
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = pianoCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        val cover = coverPixels("Cookie, piano")
-        assertTrue("a solid outline, ${longestInkRun(cover)} of ${cover.width} px", longestInkRun(cover) > cover.width / 3)
-        val labelTop = (cover.height * 56 / 100 until cover.height * 78 / 100).first { y ->
-            (cover.width * 12 / 100 until cover.width * 95 / 100).count { x -> cover[x, y].luminance() < 0.3f } > cover.width / 3
-        }
-        var ink = 0
-        for (y in labelTop + cover.height * 2 / 100 until labelTop + cover.height * 7 / 100) {
-            for (x in cover.width * 45 / 100 until cover.width * 60 / 100) if (cover[x, y].luminance() < 0.3f) ink++
-        }
-        assertTrue("the piano's ink in the label's middle ($ink px)", ink > 20)
+    fun the_drawer_stands_over_writing_too() {
+        // Upright the drawer opens from the first screen; it stands over whatever screen is shown (sideways: writing).
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, drawer = FluteDrawer.SLOTS))
+        compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
+        compose.onNodeWithContentDescription("C4").assertDoesNotExist()
     }
 
     // ---- The phone's Back ----
@@ -1048,13 +959,22 @@ class FluteScreenTest {
     }
 
     @Test
-    fun back_closes_the_shelf_on_the_open_book() {
+    fun back_closes_the_slot_drawer_first_and_changes_nothing() {
         show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
+        compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").performClick()
         back.press(compose)
-        assertEquals(listOf(0), chosenBooks)
-        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists() // the shelf closes to the first screen (since 2026-12-10)
-        assertFalse(back.taken(compose))
+        assertEquals(1, drawerDismissals)
+        assertEquals(emptyList<Int>(), chosenSlots)
+        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
+        assertFalse("the drawer is closed, so Back is the phone's again", back.taken(compose))
+    }
+
+    @Test
+    fun back_closes_the_drawer_before_writing() {
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, drawer = FluteDrawer.SLOTS))
+        back.press(compose)
+        assertEquals(1, drawerDismissals)
+        assertTrue("writing stays open", writeDones.isEmpty())
     }
 
     @Test
@@ -1069,42 +989,6 @@ class FluteScreenTest {
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         back.press(compose)
         assertEquals(1, stops)
-    }
-
-    @Test
-    fun the_shelf_survives_re_creation() {
-        val restoration = StateRestorationTester(compose)
-        show(FluteUiState(), restoration = restoration, view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithContentDescription("Lollipop, open now").assertExists()
-        compose.onNodeWithContentDescription("Flute keys").assertDoesNotExist()
-    }
-
-    @Test
-    fun the_shelf_speaks_croatian() {
-        show(FluteUiState(books = threeNoteCookie), locale = Locale.forLanguageTag("hr"), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Pjesmica: Lizalica, dodirni za promjenu").performClick()
-        compose.onNodeWithContentDescription("Lizalica, otvorena pjesmica").assertExists()
-        compose.onNodeWithContentDescription("Keks, 3 note").assertExists()
-        compose.onNodeWithContentDescription("Muffin, prazna pjesmica").assertExists()
-    }
-
-    @Test
-    fun the_shelf_fits_a_short_phone_without_scrolling() {
-        // 470 dp is about what a 360 x 640 dp phone leaves the tab: above the shelf's minimum, so all six show.
-        show(FluteUiState(books = threeNoteCookie), height = 470.dp, view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        compose.onNodeWithContentDescription("Lollipop, open now").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Candy, empty").assertIsDisplayed()
-    }
-
-    @Test
-    fun the_shelf_reaches_its_last_book_on_a_short_screen() {
-        // Below the shelf's minimum the books keep their height and the shelf scrolls.
-        show(FluteUiState(books = threeNoteCookie), height = 340.dp, view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        compose.onNodeWithContentDescription("Candy, empty").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -1349,7 +1233,7 @@ class FluteScreenTest {
         needsDevice()
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         assertWholeShadowUnder(compose.onNodeWithContentDescription("Speed: Rabbit, tap to change"), 5.dp)
-        assertWholeShadowUnder(compose.onNodeWithContentDescription("Tune: Lollipop, tap to change"), 5.dp)
+        assertWholeShadowUnder(compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another"), 5.dp)
     }
 
     @Test
@@ -3301,8 +3185,6 @@ class FluteScreenTest {
 
     // ---- A tune from a file on the shelf (stage 2, spec "The shelf") ----
 
-    private val waitingTune = Opened.Tune(score(listOf(note(72, HoldLength.WHOLE))))
-
     private val refusalLines = mapOf(
         Refusal.NOT_A_TUNE to "🙈 The app can't read this file",
         Refusal.NOT_WRITTEN_YET to "🙈 The app can't write this tune yet",
@@ -3310,117 +3192,10 @@ class FluteScreenTest {
         Refusal.TOO_LONG to "🙈 This tune is too long",
     )
 
-    private val refusalLinesHr = mapOf(
-        Refusal.NOT_A_TUNE to "🙈 Aplikacija ne može pročitati ovu datoteku",
-        Refusal.NOT_WRITTEN_YET to "🙈 Aplikacija još ne zna zapisati ovu pjesmu",
-        Refusal.OFF_THE_FLUTE to "🙈 Ova pjesma ima note koje flauta nema",
-        Refusal.TOO_LONG to "🙈 Ova je pjesma preduga",
-    )
-
     @Test
-    fun a_waiting_tune_shows_the_shelf_with_its_line() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, incoming = waitingTune))
-        compose.onNodeWithText("🎵 Tap a book for the new tune").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
-        compose.onNodeWithText("Play").assertDoesNotExist()
-    }
-
-    /** With a screen reader the shelf's line speaks up by itself, in words without its emoji (2026-12-02). */
-    @Test
-    fun a_waiting_tune_s_line_is_said_to_a_screen_reader_without_its_emoji() {
-        show(FluteUiState(incoming = waitingTune))
-        compose.assertAnnounced("🎵 Tap a book for the new tune", said = "Tap a book for the new tune")
-    }
-
-    @Test
-    fun a_waiting_tune_s_line_is_in_croatian() {
-        show(FluteUiState(incoming = waitingTune), locale = Locale.forLanguageTag("hr"))
-        compose.onNodeWithText("🎵 Dodirni knjigu za novu pjesmu").assertIsDisplayed()
-    }
-
-    @Test
-    fun every_book_takes_the_tap_while_a_tune_waits() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, incoming = waitingTune))
-        compose.onNodeWithContentDescription("Cookie, 3 notes").performClick()
-        compose.onNodeWithContentDescription("Cupcake, empty").performClick()
-        compose.onNodeWithContentDescription("Lollipop, open now").performClick()
-        assertEquals(listOf(1, 2, 0), placed)
-        assertEquals(emptyList<Int>(), chosenBooks)
-    }
-
-    @Test
-    fun back_gives_the_tune_up() {
-        show(FluteUiState(incoming = waitingTune))
-        back.press(compose)
-        assertEquals(1, incomingDrops)
-        assertEquals(emptyList<Int>(), placed)
-    }
-
-    @Test
-    fun each_refusal_has_its_line() {
-        show(FluteUiState(incoming = Opened.Refused(Refusal.NOT_A_TUNE)))
-        for ((reason, line) in refusalLines) {
-            state.value = state.value.copy(incoming = Opened.Refused(reason))
-            compose.onNodeWithText(line).assertIsDisplayed()
-        }
-    }
-
-    @Test
-    fun each_refusal_has_its_line_in_croatian() {
-        show(FluteUiState(incoming = Opened.Refused(Refusal.NOT_A_TUNE)), locale = Locale.forLanguageTag("hr"))
-        for ((reason, line) in refusalLinesHr) {
-            state.value = state.value.copy(incoming = Opened.Refused(reason))
-            compose.onNodeWithText(line).assertIsDisplayed()
-        }
-    }
-
-    /** What a tap on a book does after a refusal is the view model's to say (`placeIncoming`), as with a tune waiting. */
-    @Test
-    fun after_a_refusal_a_tap_on_a_book_is_handed_on_like_any_other() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, incoming = Opened.Refused(Refusal.TOO_LONG)))
-        compose.onNodeWithContentDescription("Cookie, 3 notes").performClick()
-        assertEquals(listOf(1), placed)
-        assertEquals(emptyList<Int>(), chosenBooks)
-        assertEquals(0, incomingDrops)
-    }
-
-    @Test
-    fun the_shelf_at_rest_has_no_line() {
+    fun the_first_screen_at_rest_has_no_refusal_line() {
         show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
-        (refusalLines.values + "🎵 Tap a book for the new tune").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
-    }
-
-    /**
-     * A 360 x 640 dp phone leaves the tab about 470 dp (`the_shelf_fits_a_short_phone_without_scrolling`): in Croatian,
-     * at twice the text, each refusal stays whole on at most two lines, and the six books are in the tab with no scroll.
-     */
-    @Test
-    fun the_longest_line_is_whole_and_the_six_books_fit_the_smallest_phone() {
-        state = mutableStateOf(FluteUiState(books = threeNoteCookie, incoming = Opened.Refused(Refusal.NOT_A_TUNE)))
-        compose.setContent {
-            LocaleProvider(Locale.forLanguageTag("hr")) {
-                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                    Box(Modifier.size(360.dp, 470.dp)) {
-                        FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
-                    }
-                }
-            }
-        }
-        val books = listOf("Lizalica, otvorena pjesmica", "Keks, 3 note", "Muffin, prazna pjesmica", "Krafna, prazna pjesmica", "Sladoled, prazna pjesmica", "Bombon, prazna pjesmica")
-        for ((reason, line) in refusalLinesHr) {
-            state.value = state.value.copy(incoming = Opened.Refused(reason))
-            val node = compose.onNodeWithText(line)
-            assertWhole("360 dp, hr, text 2, $reason", node, textScale = 2f)
-            val layouts = mutableListOf<TextLayoutResult>()
-            node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
-            assertTrue("$reason: ${layouts.single().lineCount} lines", layouts.single().lineCount <= 2)
-            for (book in books) {
-                val bounds = compose.onNodeWithContentDescription(book).getUnclippedBoundsInRoot()
-                assertTrue("$reason: $book at $bounds", bounds.top >= 0.dp && bounds.bottom <= 470.dp && bounds.left >= 0.dp && bounds.right <= 360.dp)
-            }
-        }
+        refusalLines.values.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 
     // ---- A written note's own spelling (since 2026-12-02, spec `2026-12-02-file-spelling-reading-design.md`) ----
@@ -3481,12 +3256,4 @@ class FluteScreenTest {
         compose.onNodeWithText("🪈 Get ready: D♯5").assertExists()
     }
 
-    @Test
-    fun a_cover_names_a_written_note_as_written() {
-        val books = List(6) { Book() }.toMutableList().also { it[1] = Book(dSharpTune) }
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = books), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
-        compose.onAllNodesWithText("D♯5", useUnmergedTree = true).assertCountEquals(1)
-        compose.onAllNodesWithText("E♭5", useUnmergedTree = true).assertCountEquals(0)
-    }
 }

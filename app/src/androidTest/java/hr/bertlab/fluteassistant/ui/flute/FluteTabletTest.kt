@@ -69,7 +69,7 @@ class FluteTabletTest {
     }
 
     private fun key(name: String) = compose.onNodeWithContentDescription(name)
-    private fun book() = compose.onNodeWithContentDescription("Tune: Lollipop, tap to change")
+    private fun book() = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another")
     private fun staff() = compose.onNodeWithContentDescription("Your tune, 2 notes")
     /** `TabletHost`'s forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
     private fun assertNear(what: String, expected: Dp, actual: Dp) = assertNear("$size: $what", expected, actual, TOLERANCE)

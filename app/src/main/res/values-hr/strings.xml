@@ -219,7 +219,8 @@
     <string name="flute_keys">Tipke flaute</string>
     <string name="flute_speed_knob">Brzina: %1$s, dodirni za promjenu</string>
     <string name="speed_done">U redu</string>
-    <string name="flute_book_button">Pjesmica: %1$s, dodirni za promjenu</string>
+    <string name="flute_slot_button">Pjesmica: %1$s, dodirni za drugu</string>
+    <string name="flute_slots_title">Pjesmice</string>
     <string name="book_lollipop">Lizalica</string>
     <string name="book_cookie">Keks</string>
     <string name="book_cupcake">Muffin</string>
@@ -246,7 +247,6 @@
     <string name="flute_breath">Udahni</string>
     <string name="flute_breath_here">Ovdje udahni</string>
     <string name="flute_time_signature">Mjera %1$d/%2$d</string>
-    <string name="flute_file_waiting">🎵 Dodirni knjigu za novu pjesmu</string>
     <string name="flute_file_not_a_tune">🙈 Aplikacija ne može pročitati ovu datoteku</string>
     <string name="flute_file_not_written">🙈 Aplikacija još ne zna zapisati ovu pjesmu</string>
     <string name="flute_file_off_the_flute">🙈 Ova pjesma ima note koje flauta nema</string>

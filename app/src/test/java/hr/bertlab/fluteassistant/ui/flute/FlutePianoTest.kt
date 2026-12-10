@@ -230,9 +230,8 @@ class FlutePianoTest {
         assertFalse(vm.state.value.fluteAsleep || vm.state.value.pianoAsleep)
         vm.openBook(0)
         vm.onFluteNap()
-        inbox.offer(Opened.Tune(duet))
+        inbox.offer(Opened.Tune(duet)) // it goes into the open book at once (since 2026-12-10)
         runCurrent()
-        vm.placeIncoming(2)
         assertFalse(vm.state.value.fluteAsleep)
     }
 

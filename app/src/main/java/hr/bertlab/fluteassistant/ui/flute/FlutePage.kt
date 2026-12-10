@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,11 +42,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.flute.Refusal
+import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.Emoji
+import hr.bertlab.fluteassistant.ui.common.LineLook
+import hr.bertlab.fluteassistant.ui.common.LineText
 import hr.bertlab.fluteassistant.ui.common.StagePadding
+import hr.bertlab.fluteassistant.ui.common.WordFloor
+import hr.bertlab.fluteassistant.ui.common.asTextSize
+import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The page on the first screen, the whole card, for the tests. */
@@ -76,7 +86,9 @@ private const val DIVIDER_AFTER_PICTURE = 8f
  *
  * A tap on the flute's lines or beside them opens writing with the flute ([FluteActions.onWriteOpen]); a tap on the piano's
  * lines, or on the strip, with the piano (both "Write the piano" to a screen reader). A swipe anywhere on the page scrolls the tune, both parts together, and opens
- * nothing. Today's book button stands at the page's left over the names' room until the slot drawer (stage 2): [onShelf].
+ * nothing. A refused file's line ([RefusalLine], since 2026-12-10) stands at the page's top, under the tune's tab, on the
+ * card's own white over the staff, until the next tap anywhere ([FluteActions.onRefusedSeen], `FluteContent`'s): a tap on it
+ * reaches the lines under it.
  */
 @Composable
 internal fun FlutePage(
@@ -84,7 +96,6 @@ internal fun FlutePage(
     scale: Float,
     staffPlace: RowPlace,
     actions: FluteActions,
-    onShelf: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
@@ -105,7 +116,8 @@ internal fun FlutePage(
                 fromStart = true,
                 room = needed,
                 onStepTap = { writeFlute() },
-                // The row keeps clear of the book button, as the writing staff's does where the staff is drawn smaller.
+                // The row starts where the writing staff's does, as it did while the book button stood here (until
+                // 2026-12-10): no note moves with the tab. Stage 3's page, which Play shares, settles it.
                 writing = true,
                 under = under,
                 names = false,
@@ -114,14 +126,6 @@ internal fun FlutePage(
                 modifier = Modifier.testTag(FIRST_FLUTE_TAG),
             )
             if (state.hasPiano) PartCorner(Part.FLUTE, Modifier.align(Alignment.TopStart))
-            BookButton(
-                sweet = Sweet.entries[state.openBook],
-                running = false,
-                onClick = onShelf,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(y = StaffGeometry.bookButtonTop(scale, needed + under).dp),
-            )
         }
     }
     val direction = LocalLayoutDirection.current
@@ -174,6 +178,40 @@ internal fun FlutePage(
             flute(Modifier.align(Alignment.TopStart))
             PianoStrip(onClick = writePiano, modifier = Modifier.align(Alignment.BottomCenter))
         }
+        state.refused?.let { refusal ->
+            RefusalLine(
+                refusal,
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(RefusalLineHeight)
+                    .background(FluteTheme.colors.card),
+            )
+        }
+    }
+}
+
+/** The refusal's line's room: two lines of its words at the least, as the shelf's line had. */
+internal val RefusalLineHeight = 48.dp
+
+/**
+ * Why a file opened with the app was not taken (since 2026-12-10; the shelf's line before): "🙈 This tune is too long" and
+ * the others ([Refusal.labelRes]), in the look of the tabs' line of words, centred, muted, shrunk to fit its box on at most
+ * [maxLines] lines and never under the words' floor in dp. Upright it stands under the tune's tab over the page
+ * ([FlutePage]), on its side in the column over Play ([FluteWritingSideways]'s notice); the caller gives it its room. A
+ * screen reader hears it as it comes, without its emoji ([AnnouncedLine]'s `sayOnArrival`): it is a new node, of which
+ * Compose tells nothing by itself.
+ */
+@Composable
+internal fun RefusalLine(refusal: Refusal, modifier: Modifier = Modifier, maxLines: Int = 2) {
+    val text = stringResource(refusal.labelRes())
+    AnnouncedLine(text = text, modifier = modifier, sayOnArrival = true) { hidden ->
+        LineText(
+            AnnotatedString(text),
+            LineLook(22.sp, WordFloor.asTextSize(), maxLines, height = null, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.15.em), centred = true),
+            hidden,
+            color = FluteTheme.colors.mutedText,
+        )
     }
 }
 

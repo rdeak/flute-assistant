@@ -32,7 +32,7 @@ class MainActivity : AppCompatActivity() {
     /** Goes up on every touch, key and return to the front: the screen stays on for five minutes after the last (`KeepScreenAwake`). */
     private val interactions = mutableIntStateOf(0)
 
-    /** Reads a file Android hands the app and offers it to the shelf (since stage 2). */
+    /** Reads a file Android hands the app and offers it to the flute, which puts it into the open slot (since stage 2; the shelf until 2026-12-10). */
     @Inject
     lateinit var fileOpener: FileOpener
 
@@ -75,8 +75,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Put away (Home, another app, a re-creation): a file still being read offers nothing and a tune waiting is let go,
-     * so the next person to open the app finds no tune on the shelf (the final review, M1).
+     * Put away (Home, another app, a re-creation): a file still being read offers nothing and a tune the flute has not yet
+     * taken is let go, so no tune comes in for the next person to open the app (the final review, M1).
      */
     override fun onStop() {
         super.onStop()

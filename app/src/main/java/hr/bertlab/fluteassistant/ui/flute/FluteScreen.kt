@@ -4,6 +4,8 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,19 +24,17 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -46,7 +46,6 @@ import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.Sticker
 import hr.bertlab.fluteassistant.domain.edit.StickerGroup
 import hr.bertlab.fluteassistant.domain.flute.Often
-import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.metronome.tempoBand
 import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
@@ -61,13 +60,11 @@ import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.LocalTabZoom
 import hr.bertlab.fluteassistant.ui.common.MicrophonePage
-import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
-import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteInWords
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
@@ -129,18 +126,28 @@ fun FluteScreen(
             onWriteOpen = viewModel::openWriting,
             onWriteDone = viewModel::closeWriting,
             onPianoStepTapped = viewModel::onPianoStepTapped,
-            onYourTurn = { if (mic.isGranted()) viewModel.startListening() else mic.request() },
+            onYourTurn = {
+                if (mic.isGranted()) {
+                    viewModel.startListening()
+                } else {
+                    viewModel.askingMic()
+                    mic.request()
+                }
+            },
             onStop = viewModel::stopRun,
             onBpmChange = viewModel::setBpm,
             onTimeSignatureChange = viewModel::setTimeSignature,
             onSpeedOpen = viewModel::openSpeed,
             onSpeedDone = viewModel::closeSpeed,
             onTick = viewModel::setTick,
-            onShelfOpen = viewModel::openShelf,
-            onBookChosen = viewModel::openBook,
-            onPlace = viewModel::placeIncoming,
-            onDropIncoming = viewModel::dropIncoming,
-            onRequestMic = mic.request,
+            onSlotsOpen = viewModel::openSlots,
+            onSlot = viewModel::chooseSlot,
+            onDrawerDismiss = viewModel::dismissDrawer,
+            onRefusedSeen = viewModel::dismissRefused,
+            onRequestMic = {
+                viewModel.askingMic()
+                mic.request()
+            },
             onOpenSettings = mic.openSettings,
             onMicDismiss = viewModel::dismissMic,
         )
@@ -209,15 +216,14 @@ class FluteActions(
     val onSpeedDone: () -> Unit = {},
     /** The speed panel's bell (since 2026-11-27): the tick on or off, Listen to me's and the count-in's before Play. */
     val onTick: (Boolean) -> Unit = {},
-    /** The book button was tapped, and a book of the shelf picked (its index). */
-    val onShelfOpen: () -> Unit = {},
-    val onBookChosen: (Int) -> Unit = {},
-    /**
-     * Something from a file waits on the shelf (since stage 2): a tap on a book (its index), which takes a waiting tune
-     * and after a refusal only opens, and Back, which gives it up.
-     */
-    val onPlace: (Int) -> Unit = {},
-    val onDropIncoming: () -> Unit = {},
+    /** The tune's tab, or the book button (while a tune runs, and on a phone on its side), was tapped: the slot drawer opens. */
+    val onSlotsOpen: () -> Unit = {},
+    /** A tile of the slot drawer was tapped (its index): that slot opens and the drawer closes. */
+    val onSlot: (Int) -> Unit = {},
+    /** The phone's Back, a swipe down or a tap outside closed the drawer: nothing changes. */
+    val onDrawerDismiss: () -> Unit = {},
+    /** The next tap anywhere after a refused file, at its lift: its line goes (since 2026-12-10). */
+    val onRefusedSeen: () -> Unit = {},
     /** The microphone card, while [FluteUiState.micDenied]: Yes, Settings and Not now. */
     val onRequestMic: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
@@ -248,7 +254,7 @@ private val RunningFitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaff
  * in the last "Your turn", and over the staff's top left the [SpeedKnob], the
  * metronome's animal for the tempo in [metronome], where printed music writes the tempo, and under
  * the clef, beside the names, the [BookButton], the sweet of the open book ([FluteUiState.openBook]),
- * whose tap is [FluteActions.onShelfOpen]; then [FluteKeys]: the octave pills, the seven letter keys and the tools'
+ * whose tap is [FluteActions.onSlotsOpen]; then [FluteKeys]: the octave pills, the seven letter keys and the tools'
  * row with the erase key ([FluteActions.onEraseLast], off, a grey key, while the tune is empty) at its end, taking the height
  * left, and the Play row: two big buttons sharing its width, each stacking its icon over its
  * word, "Play" (green, [FluteActions.onTogglePlayback], faded while the tune is empty) and "Your turn" (blue,
@@ -274,24 +280,27 @@ private val RunningFitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaff
  * lays out as the metronome tab does, shrinking its ring to a short screen and scrolling only
  * below the metronome's own least height ([MetronomeStageColumn]).
  *
- * A tap on the book button ([FluteActions.onShelfOpen]) swaps the stage, the keys and the Play row, in place,
- * for the [TuneShelf]: the six books ([FluteUiState.shelf]), the open one's cover in the chosen colour (`FluteColors.chosen`). One tap
- * on a book closes the shelf and is [FluteActions.onBookChosen] with its index, the open book's too (which
- * changes nothing). Unlike the speed panel there is no OK. An open shelf survives rotation as the panel does. Its three rows share the height and scroll only
- * below [ShelfMinHeight]; on its side the six books stand in one row, which never scrolls.
+ * A tap on the tune's tab on the first screen, or on the book button ([FluteActions.onSlotsOpen]), opens the slot drawer
+ * ([SlotDrawer], since 2026-12-10; the shelf screen before): the six slots ([FluteUiState.shelf]) rise from the tab's foot
+ * over whatever screen is shown, the open one's cover in the chosen colour (`FluteColors.chosen`). A tap on a tile is
+ * [FluteActions.onSlot] with its index, the open one's too; Back, a swipe down and a tap outside are
+ * [FluteActions.onDrawerDismiss], which changes nothing. The drawer is the view model's ([FluteUiState.drawer]), so it
+ * stays open while the phone turns; while it is open the screen under it is silent to a screen reader and takes no tap.
  *
- * What came in from a file opened with the app ([FluteUiState.incoming], since stage 2) takes the tab before all of
- * that: the [TuneShelf] with a line over the books. A tap on a book is [FluteActions.onPlace] and Back
- * [FluteActions.onDropIncoming], whatever waits: with a tune, every book takes it and Back gives it up; after a refusal
- * a tap opens that book as always and Back closes the shelf, both letting the refusal go. The panels open under it close.
+ * A file opened with the app goes into the open slot at once (since 2026-12-10, the view model's): the first screen shows
+ * it, with any drawer closed. A refused file's line ([RefusalLine], [FluteUiState.refused]) stands under the tab, on its
+ * side in the column over Play, until the next tap anywhere: a watcher at the root sees the finger before anything under it
+ * does, takes nothing from it, and when every finger is up the line goes ([FluteActions.onRefusedSeen]), so no key moves
+ * under a finger and the tap does what it does. What a screen reader's double tap does, which is no finger, the view
+ * model sees: an act that changes the screen or starts something takes the line away too.
  *
  * On a phone on its side ([LocalSideways]) the same pieces stand side by side: [FluteWritingSideways],
  * [FluteRunningSideways] and [FluteSpeedSideways]. The screen shown is the view model's ([FluteUiState.view], since
- * 2026-12-10) and the shelf's choice is kept above the branch, so a panel stays open while the phone turns.
+ * 2026-12-10), so a panel stays open while the phone turns.
  *
- * The phone's Back is each of these screens' own way back: OK on the speed panel (an open tempo wheel
- * closes first), a tap on the open book on the shelf, Not now on the microphone card, Stop while the
- * tune runs, ✓ OK on the writing screen (since 2026-12-10). On the first screen it is the phone's, and leaves the app.
+ * The phone's Back is each of these screens' own way back: an open drawer closes first, then OK on the speed panel (an
+ * open tempo wheel closes first), Not now on the microphone card, Stop while the tune runs, ✓ OK on the writing screen
+ * (since 2026-12-10). On the first screen it is the phone's, and leaves the app.
  */
 @Composable
 fun FluteContent(
@@ -300,80 +309,77 @@ fun FluteContent(
     actions: FluteActions,
     modifier: Modifier = Modifier,
 ) {
-    // The shelf's open state, kept here above the screens and the turn so it stays open when the phone turns (until stage 2's
-    // slot drawer). Which screen shows is the view model's ([FluteUiState.view], since 2026-12-10).
-    var choosingBook by rememberSaveable { mutableStateOf(false) }
-    val incoming = state.incoming
-    // What came in takes the shelf's place over any panel; once it is dealt with, the tune and the keys come back.
-    LaunchedEffect(incoming != null) {
-        if (incoming != null) choosingBook = false
-    }
-
     // The staff's places, the flute row's and the piano's writing row's, kept here above every screen and the turn (plan,
     // call 14): the staff keeps its place from the first screen into writing and back, through Play and Stop and a turn,
     // and never scrolls in again from its start.
     val staffPlace = rememberRowPlace()
     val pianoPlace = rememberLazyListState()
-    val onShelf = {
-        actions.onShelfOpen()
-        choosingBook = true
-    }
+    // The next tap anywhere takes a refused file's line away (plan, call 12): seen before the screen under it and never
+    // taken, so the tap still does what it does; gone at the lift.
+    val refused by rememberUpdatedState(state.refused != null)
+    val onRefusedSeen by rememberUpdatedState(actions.onRefusedSeen)
+    val drawerOpen = state.drawer != null
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        when {
-            incoming != null -> ShelfPanel(
-                state = state,
-                tabHeight = maxHeight,
-                line = when (incoming) {
-                    is Opened.Tune -> stringResource(R.string.flute_file_waiting)
-                    is Opened.Refused -> stringResource(incoming.reason.labelRes())
-                },
-                onBack = actions.onDropIncoming,
-                onChoose = actions.onPlace,
-            )
-            // The phone said no to the microphone: the tuner's card in the tab's place, with its quiet "Not now" as the way back.
-            state.micDenied -> MicrophonePage(state.micBlocked, actions.onRequestMic, actions.onOpenSettings, actions.onMicDismiss)
-            state.view == FluteView.SPEED -> SpeedPanel(
-                metronome = metronome,
-                tick = state.tick,
-                actions = actions,
-                tabHeight = maxHeight,
-                onDone = actions.onSpeedDone,
-            )
-            choosingBook -> ShelfPanel(
-                state = state,
-                tabHeight = maxHeight,
-                onChoose = { index ->
-                    choosingBook = false
-                    actions.onBookChosen(index)
-                },
-            )
-            // On its side, and while the tune runs, today's screens (until stages 3 and 5).
-            LocalSideways.current || state.isRunning -> TuneAndKeys(
-                state = state,
-                metronome = metronome,
-                actions = actions,
-                tabHeight = maxHeight,
-                onSpeed = actions.onSpeedOpen,
-                onShelf = onShelf,
-                staffPlace = staffPlace,
-                pianoPlace = pianoPlace,
-            )
-            state.view == FluteView.WRITING -> WritingScreen(
-                state = state,
-                actions = actions,
-                tabHeight = maxHeight,
-                staffPlace = staffPlace,
-                pianoPlace = pianoPlace,
-            )
-            else -> FirstScreen(
-                state = state,
-                metronome = metronome,
-                actions = actions,
-                tabHeight = maxHeight,
-                staffPlace = staffPlace,
-                onShelf = onShelf,
-            )
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    // Seen by this finger only if it showed as the finger went down; it goes when every finger is up (the
+                    // final review of stage 2: gone at the down, the keys on its side took its room back under the finger).
+                    val showing = refused
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                    } while (event.changes.any { it.pressed })
+                    if (showing && refused) onRefusedSeen()
+                }
+            },
+    ) {
+        val tabHeight = maxHeight
+        // While a drawer is open the screen under it says nothing to a screen reader (the scrim takes its taps).
+        Box(if (drawerOpen) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
+            when {
+                // The phone said no to the microphone: the tuner's card in the tab's place, with its quiet "Not now" as the way back.
+                state.micDenied -> MicrophonePage(state.micBlocked, actions.onRequestMic, actions.onOpenSettings, actions.onMicDismiss)
+                state.view == FluteView.SPEED -> SpeedPanel(
+                    metronome = metronome,
+                    tick = state.tick,
+                    actions = actions,
+                    tabHeight = tabHeight,
+                    onDone = actions.onSpeedDone,
+                )
+                // On its side, and while the tune runs, today's screens (until stages 3 and 5).
+                LocalSideways.current || state.isRunning -> TuneAndKeys(
+                    state = state,
+                    metronome = metronome,
+                    actions = actions,
+                    tabHeight = tabHeight,
+                    onSpeed = actions.onSpeedOpen,
+                    onSlots = actions.onSlotsOpen,
+                    staffPlace = staffPlace,
+                    pianoPlace = pianoPlace,
+                )
+                state.view == FluteView.WRITING -> WritingScreen(
+                    state = state,
+                    actions = actions,
+                    tabHeight = tabHeight,
+                    staffPlace = staffPlace,
+                    pianoPlace = pianoPlace,
+                )
+                else -> FirstScreen(
+                    state = state,
+                    metronome = metronome,
+                    actions = actions,
+                    tabHeight = tabHeight,
+                    staffPlace = staffPlace,
+                )
+            }
+        }
+        // Composed last: it stands over every screen, and its Back is asked before theirs (the last handler added is asked
+        // first; writing, which a turn can compose after it, turns its own off while a drawer is open).
+        if (state.drawer == FluteDrawer.SLOTS) {
+            SlotDrawer(books = state.shelf, openBook = state.openBook, onSlot = actions.onSlot, onDismiss = actions.onDrawerDismiss)
         }
     }
 }
@@ -423,41 +429,10 @@ private fun SpeedPanel(metronome: MetronomeUiState, tick: Boolean, actions: Flut
 }
 
 /**
- * The six books in the tab's place; a tap on one ([onChoose]) is the way back, the open one changing nothing. With a
- * [line] (a file opened with the app, since stage 2) it stands over the books, and Back is [onBack].
- */
-@Composable
-private fun ShelfPanel(
-    state: FluteUiState,
-    tabHeight: Dp,
-    onChoose: (Int) -> Unit,
-    line: String? = null,
-    // Back is a tap on the open book: the shelf closes and nothing changes.
-    onBack: () -> Unit = { onChoose(state.openBook) },
-) {
-    BackHandler(onBack = onBack)
-    val lineGap = if (tabHeight < ShelfLineTightTab) ShelfLineGapTight else ShelfLineGap
-    val minHeight = if (line == null) ShelfMinHeight else shelfWithLineMinHeight(lineGap)
-    TuneShelf(
-        books = state.shelf,
-        openBook = state.openBook,
-        onChoose = onChoose,
-        line = line,
-        lineGap = lineGap,
-        modifier = if (LocalSideways.current) {
-            // One row of six in the whole window less the margins: nothing scrolls, and there is no column.
-            Modifier.fillMaxSize().padding(SidewaysGeometry.MARGIN.dp)
-        } else {
-            Modifier.fitOrScroll(fits = tabHeight >= minHeight, minHeight = minHeight).padding(TabPadding)
-        },
-    )
-}
-
-/**
  * Today's tab where the redesign of 2026-12-10 has not reached yet (stages 3 and 5): on a phone on its side the tune on its
  * staff with the keys and the Play row while the child writes, and upright or on its side the listening room and one wide
  * Stop while the tune runs. Upright at rest the first screen ([FirstScreen]) and the writing screen ([WritingScreen]) stand
- * in its place. [onSpeed] and [onShelf] are the knob's and the book button's taps; [staffPlace] and [pianoPlace] the rows'
+ * in its place. [onSpeed] and [onSlots] are the knob's and the book button's taps; [staffPlace] and [pianoPlace] the rows'
  * places, kept above every screen ([FluteContent]).
  */
 @Composable
@@ -467,7 +442,7 @@ private fun TuneAndKeys(
     actions: FluteActions,
     tabHeight: Dp,
     onSpeed: () -> Unit,
-    onShelf: () -> Unit,
+    onSlots: () -> Unit,
     staffPlace: RowPlace,
     pianoPlace: LazyListState,
 ) {
@@ -524,7 +499,7 @@ private fun TuneAndKeys(
                 BookButton(
                     sweet = Sweet.entries[state.openBook],
                     running = false,
-                    onClick = onShelf,
+                    onClick = onSlots,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .offset(y = PianoWritingGeometry.bookTop(box).dp),
@@ -577,7 +552,7 @@ private fun TuneAndKeys(
                 BookButton(
                     sweet = Sweet.entries[state.openBook],
                     running = running,
-                    onClick = onShelf,
+                    onClick = onSlots,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .offset(
@@ -632,6 +607,7 @@ private fun TuneAndKeys(
                 keys = keys,
                 buttons = playRow,
                 stageModifier = stageTap,
+                notice = state.refused?.let { refusal -> { noticeModifier -> RefusalLine(refusal, noticeModifier) } },
             )
         }
         return

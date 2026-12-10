@@ -119,13 +119,14 @@ What must not be broken:
   `file` schemes), or of `application/octet-stream`, `application/xml`, `text/xml`, `application/zip` or
   `application/x-zip-compressed` only when the address ends in `.musicxml` or `.mxl` (`pathPattern` for one to four
   dots in a name, `pathSuffix` from Android 12; `OpenWithTest`). The file is read at once, off the main thread, while
-  the app may still read the address, and nothing is copied to storage; what it is waits in the `TuneInbox` for the
-  shelf. A picked file's label is its provider's to give: it is asked with the read (`FileOpener.openPicked`), never
+  the app may still read the address, and nothing is copied to storage; what it is goes to the `TuneInbox`, and the flute
+  takes it from there as it comes, once the books are read, into the open slot (since 2026-12-10; it waited there for the
+  shelf before). A picked file's label is its provider's to give: it is asked with the read (`FileOpener.openPicked`), never
   by the picker's callback, where a slow provider held the screen (the review of 2026-11-30). `MainActivity` is `singleTask`: a second file goes to the running app (`onNewIntent`), and only the file
   opened last is offered, whichever read ends last. A file is read once: never again for an activity brought back
   with its state, nor for a task picked from Recents (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`: after a reboot, an
   update, or Back on Android 7 to 11), `ViewIntentTest`. Put away (`onStop`), the app forgets: a read in flight offers
-  nothing and a waiting tune goes (`FileOpener.forget`). Logged: `flute.file_open type=… bytes=…` (the type one of
+  nothing and a tune not yet taken (the books still being read) goes (`FileOpener.forget`). Logged: `flute.file_open type=… bytes=…` (the type one of
   the seven the app is offered for, `none` or `other`: a sender's text is never logged) and `flute.file_refused
   reason=… gaps=… key=… doubles=… below=… uneven=… steps=…` (since 2026-12-02, `RefusalCause`: why, never what; `none`
   for none), never the name or the address.

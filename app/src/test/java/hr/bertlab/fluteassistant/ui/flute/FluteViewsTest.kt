@@ -7,6 +7,10 @@ import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.Opened
+import hr.bertlab.fluteassistant.domain.flute.Refusal
+import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Sounding
@@ -17,6 +21,7 @@ import hr.bertlab.fluteassistant.fakes.FakeMetronomePlayer
 import hr.bertlab.fluteassistant.fakes.FakeOutputRoute
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -183,18 +188,343 @@ class FluteViewsTest : FluteVmTestBase() {
         assertEquals(FluteView.FIRST, vm.state.value.view)
     }
 
+    // ---- A file goes into the open slot (stage 2 of 2026-12-10, plan Task 6; the old shelf's tests moved here) ----
+
+    /** A file's tune: 3/4 at 88, one sharp, a quarter's pickup. */
+    private val fileTune = score(n(67, 4), n(69, 4), n(71, 8), time = TimeSignature.THREE_FOUR, tempo = 88, key = KeySignature(1), pickup = Duration.QUARTER)
+
+    /** [opened] comes in from a file, and the model hears it. */
+    private fun TestScope.fileComes(opened: Opened = Opened.Tune(fileTune)) {
+        inbox.offer(opened)
+        runCurrent()
+    }
+
+    @Test
+    fun `a tune from a file goes into the open slot at once, the metronome takes its speed and beat, the naps end`() = runTest(dispatcher) {
+        settings.openBook = 2
+        val vm = loaded()
+        vm.onFluteNap()
+        vm.onPianoNap()
+        fileComes()
+        assertEquals(fileTune, vm.state.value.score)
+        assertEquals(2, vm.state.value.openBook)
+        assertEquals(fileTune, store.scores[2])
+        assertEquals(fileTune, vm.state.value.shelf[2].score)
+        assertEquals("no other book changes", List(Songbook.SIZE) { if (it == 2) fileTune else Score() }, store.scores)
+        assertEquals(2, settings.openBook)
+        assertEquals(MetronomeConfig(88, TimeSignature.THREE_FOUR), metronome.config.value)
+        assertEquals(KeySignature(1) to Duration.QUARTER, vm.state.value.score.key to vm.state.value.score.pickup)
+        assertFalse(vm.state.value.fluteAsleep)
+        assertFalse(vm.state.value.pianoAsleep)
+        assertNull("nothing waits", inbox.opened.value)
+        val placed = logger.events("flute.file_placed").single()
+        assertEquals(listOf(2, false, 3, 1, 4), listOf(placed["book"], placed["replaced"], placed["notes"], placed["key"], placed["pickup"]))
+    }
+
+    @Test
+    fun `a file writes over what the open slot held and logs replaced`() = runTest(dispatcher) {
+        store.scores[1] = score(n(72, 4))
+        val vm = loaded(tune)
+        fileComes()
+        assertEquals(fileTune, store.scores[0])
+        assertEquals(fileTune, vm.state.value.score)
+        assertEquals("the slot beside it keeps its tune", score(n(72, 4)), store.scores[1])
+        assertEquals(true, logger.events("flute.file_placed").single()["replaced"])
+        // A second file goes into the same slot in its turn, over the first.
+        val other = score(n(72, 16))
+        fileComes(Opened.Tune(other))
+        assertEquals(other, store.scores[0])
+        assertEquals(other, vm.state.value.score)
+        assertEquals(listOf(true, true), logger.events("flute.file_placed").map { it["replaced"] })
+    }
+
+    /** What the child typed into the open slot counts as a tune replaced (M7 of stage 2: the stored shelf lagged behind it). */
+    @Test
+    fun `a tune just typed in the open slot is a tune replaced`() = runTest(dispatcher) {
+        val vm = loaded()
+        vm.openWriting(Part.FLUTE)
+        vm.onKeyPressed(0)
+        after(500)
+        vm.onKeyReleased(0)
+        fileComes()
+        assertEquals(true, logger.events("flute.file_placed").single()["replaced"])
+        assertEquals(fileTune, store.scores[0])
+    }
+
+    @Test
+    fun `a refusal leaves the open slot as it was and shows its line until dismissed`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.openSpeed()
+        fileComes(Opened.Refused(Refusal.OFF_THE_FLUTE))
+        assertEquals(Refusal.OFF_THE_FLUTE, vm.state.value.refused)
+        assertEquals(tune, vm.state.value.score)
+        assertEquals(tune, store.scores[0])
+        assertEquals(FluteView.FIRST, vm.state.value.view)
+        assertTrue(vm.state.value.fileCame)
+        assertNull("nothing waits", inbox.opened.value)
+        assertTrue(logger.events("flute.file_placed").isEmpty())
+        vm.dismissRefused()
+        assertNull(vm.state.value.refused)
+        // A tune that comes after a refusal takes the refusal's line away.
+        fileComes(Opened.Refused(Refusal.TOO_LONG))
+        fileComes()
+        assertNull(vm.state.value.refused)
+        assertEquals(fileTune, vm.state.value.score)
+    }
+
+    @Test
+    fun `a file ends Play, ends a held key with its length, closes the sticker face writing nothing, and closes writing, the speed panel and the drawer`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        // Play stops.
+        vm.togglePlayback()
+        assertTrue(vm.state.value.isPlaying)
+        fileComes(Opened.Tune(tune))
+        assertNull(vm.state.value.playing)
+        assertEquals("file", logger.events("flute.stop").single()["reason"])
+
+        // A held key ends with the length it reached, before the file takes the slot.
+        vm.openWriting(Part.FLUTE)
+        vm.onKeyPressed(4)
+        after(500)
+        fileComes()
+        assertNull(vm.state.value.held)
+        assertNull(tonePlayer.sounding)
+        val note = logger.events("flute.note").single()
+        assertEquals(500L, note["heldMs"])
+        assertEquals(FluteView.FIRST, vm.state.value.view)
+        assertEquals(fileTune, vm.state.value.score)
+
+        // The sticker face closes and writes nothing into the new tune.
+        vm.openWriting(Part.FLUTE)
+        vm.onStepTapped(0)
+        vm.onStickers()
+        assertTrue(vm.state.value.stickersOpen)
+        fileComes(Opened.Tune(tune))
+        assertFalse(vm.state.value.stickersOpen)
+        assertEquals(tune, vm.state.value.score)
+        assertEquals("file", logger.events("flute.stickers").last()["reason"])
+        assertEquals(FluteView.FIRST, vm.state.value.view)
+
+        // The speed panel and the slot drawer close.
+        vm.openSpeed()
+        fileComes()
+        assertEquals(FluteView.FIRST, vm.state.value.view)
+        vm.openSlots()
+        assertEquals(FluteDrawer.SLOTS, vm.state.value.drawer)
+        fileComes(Opened.Tune(tune))
+        assertNull(vm.state.value.drawer)
+    }
+
+    /**
+     * The final review of stage 2 (I1): a screen reader's double tap and switch access act through the semantics, not a
+     * finger, so the root's tap watcher never sees them. Every act that changes the screen or starts something takes the
+     * line away in the view model; a key does not (the watcher takes it at the lift, so no key moves under a finger).
+     */
+    @Test
+    fun `every act that changes the screen or starts something takes the refusal's line away, and a key does not`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        val acts = listOf<Pair<String, () -> Unit>>(
+            "the lines" to { vm.openWriting(Part.FLUTE) },
+            "the knob" to { vm.openSpeed() },
+            "the tune's tab" to { vm.openSlots() },
+            "another slot" to { vm.chooseSlot(2) },
+            "Play" to { vm.togglePlayback() },
+            "Listen to me" to { vm.startListening() },
+            "Listen to me, asking for the microphone" to { vm.askingMic() },
+        )
+        for ((name, act) in acts) {
+            fileComes(Opened.Refused(Refusal.OFF_THE_FLUTE))
+            act()
+            runCurrent()
+            assertNull("$name takes the line away", vm.state.value.refused)
+        }
+        fileComes(Opened.Refused(Refusal.OFF_THE_FLUTE))
+        vm.onKeyPressed(60)
+        vm.onKeyReleased(60)
+        assertEquals("a key leaves it to the watcher", Refusal.OFF_THE_FLUTE, vm.state.value.refused)
+    }
+
+    /** The spec's moves: a slot of the drawer opens that book "and the first screen shows it", from writing too (on its side). */
+    @Test
+    fun `another slot chosen shows the first screen, and the open slot changes nothing`() = runTest(dispatcher) {
+        store.scores[2] = score(n(72, 4))
+        val vm = loaded(tune)
+        vm.openWriting(Part.FLUTE)
+        vm.openSlots()
+        vm.chooseSlot(0)
+        assertEquals("the open slot's tile only closes the drawer", FluteView.WRITING, vm.state.value.view)
+        vm.openSlots()
+        vm.chooseSlot(2)
+        assertEquals(FluteView.FIRST, vm.state.value.view)
+        assertEquals(2, vm.state.value.openBook)
+    }
+
+    /** The final review of stage 2 (m3): a no to an ask a file came after raises no microphone card over the new tune. */
+    @Test
+    fun `a no to the microphone after a file came in shows no card`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.askingMic()
+        fileComes()
+        vm.onMicResult(granted = false)
+        assertFalse(vm.state.value.micDenied)
+        vm.askingMic()
+        vm.onMicResult(granted = false)
+        assertTrue("a no to the ask itself shows the card", vm.state.value.micDenied)
+    }
+
+    @Test
+    fun `a file that starts the app lands in the book that opens with it`() = runTest(dispatcher) {
+        settings.openBook = 3
+        val gate = CompletableDeferred<Unit>()
+        val saved = mutableListOf<Pair<Int, Score>>()
+        val books = object : BookStore {
+            override suspend fun loadScores(): List<Score> {
+                gate.await()
+                return List(Songbook.SIZE) { Score() }
+            }
+            override fun save(index: Int, score: Score) {
+                saved += index to score
+            }
+        }
+        inbox.offer(Opened.Tune(fileTune))
+        val vm = FluteViewModel(
+            settings, books, metronome, tonePlayer, engine, clock, logger, FakeListenRecorder(), inbox,
+            FakeMetronomePlayer(), FakeOutputRoute(), dispatcher.scheduler.timeSource,
+        )
+        runCurrent()
+        assertTrue("nothing is placed before the books are read", saved.isEmpty())
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(3 to fileTune), saved)
+        assertEquals(3, vm.state.value.openBook)
+        assertEquals(fileTune, vm.state.value.score)
+        assertTrue(vm.state.value.fileCame)
+    }
+
+    /**
+     * The phone's yes to the microphone can come after a file was read (a slow file read while the question was up, the
+     * review of 2026-11-27): the yes was for the tune that was there, so it does not listen to the new one (plan call 13).
+     */
+    @Test
+    fun `a yes to the microphone after a file came in does not start Listen to me`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        // Asked, and the yes listens.
+        vm.askingMic()
+        vm.onMicResult(granted = true)
+        runCurrent()
+        assertTrue(vm.state.value.isListening)
+        vm.stopRun()
+        val opened = engine.subscriptions
+
+        // Asked, a file came in, then the yes: nothing listens.
+        vm.askingMic()
+        fileComes()
+        vm.onMicResult(granted = true)
+        runCurrent()
+        assertFalse(vm.state.value.isListening)
+        assertEquals("the microphone stays closed", opened, engine.subscriptions)
+        assertEquals(1, logger.events("flute.listen").size)
+
+        // A yes nobody asked for listens to nothing either; Listen to me tapped again listens as ever.
+        vm.onMicResult(granted = true)
+        runCurrent()
+        assertFalse(vm.state.value.isListening)
+        vm.startListening()
+        runCurrent()
+        assertTrue(vm.state.value.isListening)
+        vm.stopRun()
+    }
+
+    @Test
+    fun `a no to the microphone forgets the ask`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.askingMic()
+        vm.onMicResult(granted = false)
+        assertTrue(vm.state.value.micDenied)
+        vm.dismissMic()
+        vm.onMicResult(granted = true)
+        runCurrent()
+        assertFalse(vm.state.value.isListening)
+    }
+
+    @Test
+    fun `a file on another tab is placed and fileCame holds until fileSeen`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.leftTab()
+        vm.leaveTab()
+        fileComes()
+        assertEquals(fileTune, store.scores[0])
+        assertTrue(vm.state.value.fileCame)
+        vm.enterTab()
+        assertTrue("it holds until the frame has shown the flute tab", vm.state.value.fileCame)
+        vm.fileSeen()
+        assertFalse(vm.state.value.fileCame)
+        assertEquals(FluteView.FIRST, vm.state.value.view)
+    }
+
+    @Test
+    fun `a placed file is not placed again by the next model`() = runTest(dispatcher) {
+        loaded(tune)
+        fileComes()
+        viewModel().also { runCurrent() }
+        assertEquals(1, logger.events("flute.file_placed").size)
+    }
+
+    @Test
+    fun `the slot drawer opens, a slot opens its book and closes it, closing it changes nothing, the open slot logs shelf_close`() = runTest(dispatcher) {
+        store.scores[2] = score(n(72, 4))
+        val vm = loaded(tune)
+        vm.openSlots()
+        assertEquals(FluteDrawer.SLOTS, vm.state.value.drawer)
+        assertEquals(0, logger.events("flute.shelf_open").single()["book"])
+
+        vm.chooseSlot(2)
+        assertNull(vm.state.value.drawer)
+        assertEquals(2, vm.state.value.openBook)
+        assertEquals(score(n(72, 4)), vm.state.value.score)
+        assertEquals(listOf(0 to 2), logger.events("flute.book_open").map { it["from"] to it["to"] })
+
+        vm.openSlots()
+        vm.dismissDrawer()
+        assertNull(vm.state.value.drawer)
+        assertEquals(2, vm.state.value.openBook)
+        assertEquals(listOf(2), logger.events("flute.shelf_close").map { it["book"] })
+
+        vm.openSlots()
+        vm.chooseSlot(2)
+        assertNull(vm.state.value.drawer)
+        assertEquals(listOf(2, 2), logger.events("flute.shelf_close").map { it["book"] })
+        assertEquals("the open slot opens nothing", 1, logger.events("flute.book_open").size)
+    }
+
+    @Test
+    fun `the slot drawer ends Play and drops a waiting sign as the book button did`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.togglePlayback()
+        vm.openSlots()
+        assertFalse(vm.state.value.isPlaying)
+        assertEquals("book", logger.events("flute.stop").single()["reason"])
+    }
+
+    @Test
+    fun `another tab chosen closes the drawer and the refusal's line`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        fileComes(Opened.Refused(Refusal.NOT_A_TUNE))
+        vm.openSlots()
+        vm.leftTab()
+        assertNull(vm.state.value.drawer)
+        assertNull(vm.state.value.refused)
+    }
+
     @Test
     fun `a file that comes in shows the first screen, so no panel comes back after it`() = runTest(dispatcher) {
         val vm = loaded(tune)
         vm.openSpeed()
-        inbox.offer(Opened.Tune(score(n(67, 4))))
-        runCurrent()
+        fileComes(Opened.Tune(score(n(67, 4))))
         assertEquals(FluteView.FIRST, vm.state.value.view)
-        vm.placeIncoming(0)
         vm.openWriting(Part.FLUTE)
         assertEquals(FluteView.WRITING, vm.state.value.view)
-        inbox.offer(Opened.Tune(score(n(69, 4))))
-        runCurrent()
+        fileComes(Opened.Tune(score(n(69, 4))))
         assertEquals(FluteView.FIRST, vm.state.value.view)
     }
 }

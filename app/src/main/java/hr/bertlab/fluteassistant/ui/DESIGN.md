@@ -172,7 +172,8 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   file, with no ↗ as it does not leave the app: it opens Android's own file picker (`ActivityResultContracts
   .OpenDocument` with every type, as a phone may label a MusicXML file anything; the check refuses what is not a
   tune), registered in `MainActivity` and handed down as `onOpenFile`; the chosen file is read by `FileOpener` and
-  waits on the shelf like any file opened with the app. Picking puts the app away for a moment: `FileOpener.forget`
+  goes into the flute's open slot like any file opened with the app (since 2026-12-10; it waited on the shelf before).
+  Picking puts the app away for a moment: `FileOpener.forget`
   runs, and the file read after it is the newest, so it is offered. It is
   not a main screen, so its numbers are fine.
   Its strings are read before the `Dialog`, whose own window `LocaleProvider` does not reach. It stays
@@ -203,7 +204,9 @@ under the tab bar). Each panel that takes a tab's place takes Back as its own wa
   Back, above, goes first); the grid has none, so Back there is the phone's;
 - the flute's speed panel: as its OK, after an open tempo wheel, which closes first; the flute's writing screen: as its
   ✓ OK, to the first screen (since 2026-12-10, `flute.write_ok` with `how=back`; the first screen has none, so Back there
-  is the phone's); the shelf: as a tap on the open book (`flute.shelf_close`); the microphone card: as Not now; a tune that runs, Play or Your turn: as Stop
+  is the phone's); the slot drawer (since 2026-12-10; the shelf's tap on the open book before): it closes with nothing
+  changed (`flute.shelf_close`), before the screen under it, as it is composed last over every screen (and writing's Back is
+  off while it is open: a turn composes writing after it, and the last handler added is asked first); the microphone card: as Not now; a tune that runs, Play or Your turn: as Stop
   (`FluteContent`, a handler in each branch, and Compose asks the one composed last first);
 - the metronome tab: an open tempo wheel closes (`MetronomeContent`);
 - the tuner tab: the guide to tuning the flute closes (`TuningGuide`, since 2026-11-14);
@@ -308,7 +311,7 @@ the tuner and the flute's Your turn must read from arm's length and need no tap 
   switch relies on re-creation. The keyboard flags are for a tablet's keyboard case attached during a tune; Android
   17 does that by itself for an app targeting 37 (Google's Android 17 beta post, and seen on the emulator, where
   a manifest without them still reported them), older Android does not. So a tune, Your turn, the
-  tuner and the metronome run on through a turn, and an open panel (speed, shelf, picker) stays open. Going
+  tuner and the metronome run on through a turn, and an open panel (speed, the flute's slot drawer, picker) stays open. Going
   to the background (Home) still stops the flute (`flute.stop reason=leave`). `TurningThePhoneTest` reads the
   flags the activity reports and `ManifestFlagsTest` the manifest's own, as on API 37 the two differ.
 - **One call site for the tab.** `MainScreen` writes the `when (selectedTab)` once and hands it to the stateless

@@ -283,9 +283,11 @@
     <string name="flute_keys">Flute keys</string>
     <!-- The yellow animal knob at the staff's top left (its content description; the argument is the speed's animal, e.g. "Rabbit"): a tap opens the metronome's ring in place -->
     <string name="flute_speed_knob">Speed: %1$s, tap to change</string>
-    <!-- The white sweet button under the staff's clef (its content description; the argument is the open book's sweet, e.g. "Cookie"): a tap opens the shelf of tunes -->
-    <string name="flute_book_button">Tune: %1$s, tap to change</string>
-    <!-- The screen reader's names for the six books on the flute's shelf, each the sweet that marks its book (the book button shows the open one's) -->
+    <!-- The tab on the top edge of the flute's page, and the little book under the staff's clef while a tune runs and on a phone on its side (their content description; the argument is the open slot's sweet, e.g. "Cupcake"): a tap opens the drawer of the six slots (since 2026-12-10; one name for both, the user's yes the same day) -->
+    <string name="flute_slot_button">Book: %1$s, tap to choose another</string>
+    <!-- The slot drawer's name, said by a screen reader as the drawer opens (its pane title); never drawn on the screen (since 2026-12-10) -->
+    <string name="flute_slots_title">Books</string>
+    <!-- The screen reader's names for the six books (slots) of the flute's tunes, each the sweet that marks its book (the tab shows the open one's) -->
     <string name="book_lollipop">Lollipop</string>
     <string name="book_cookie">Cookie</string>
     <string name="book_cupcake">Cupcake</string>
@@ -319,8 +321,7 @@
     <string name="flute_breath_here">Breathe here</string>
     <!-- Accessibility name of the time signature after the clef on the staff, e.g. "Time signature 4/4" -->
     <string name="flute_time_signature">Time signature %1$d/%2$d</string>
-    <!-- The line over the shelf after a MusicXML file was opened with the app (since stage 2): a tune waits for a book, or why the file is not taken -->
-    <string name="flute_file_waiting">🎵 Tap a book for the new tune</string>
+    <!-- The line under the flute page's tab (on its side, in the column) when a MusicXML file opened with the app is not taken, until the next tap (since 2026-12-10) -->
     <string name="flute_file_not_a_tune">🙈 The app can\'t read this file</string>
     <string name="flute_file_not_written">🙈 The app can\'t write this tune yet</string>
     <string name="flute_file_off_the_flute">🙈 This tune has notes the flute doesn\'t have</string>

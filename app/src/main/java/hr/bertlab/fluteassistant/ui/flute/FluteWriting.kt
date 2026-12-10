@@ -99,7 +99,9 @@ internal fun WritingScreen(
     val done by rememberUpdatedState(actions.onWriteDone)
     // The flute's place as the piano's row last took it ([RowPlace.moves]; none yet on this visit).
     val pianoTook = remember { intArrayOf(-1) }
-    BackHandler { done(WriteDone.BACK) }
+    // Off while a drawer stands over writing (the final review of stage 2): a turn upright composes this screen after the
+    // drawer, and the last handler added is asked first, so writing would take the Back that closes the drawer.
+    BackHandler(enabled = state.drawer == null) { done(WriteDone.BACK) }
     val zoom = LocalTabZoom.current
     val fits = tabHeight >= WritingFitsHeight
     // On a zoomed tab what the height has over the least goes into the keys' height, as before; a phone's keys stand round

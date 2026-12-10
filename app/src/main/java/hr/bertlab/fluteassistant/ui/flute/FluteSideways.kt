@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -49,6 +50,9 @@ private val KeysToButtons = SidewaysGeometry.MARGIN.dp
 /** The keys' column's own least height: the page's least, less the margins above and below it. */
 private val KeysColumnMinHeight = (SidewaysGeometry.WRITING_MIN_HEIGHT - 2 * SidewaysGeometry.MARGIN).dp
 
+/** A notice's room in the keys' column, over the buttons: two lines of words at their least ([RefusalLineHeight]'s 48 less its air). */
+private val NoticeHeight = 40.dp
+
 /**
  * Writing a tune: the staff's card, which takes all the width the keys leave, and the keys with Play
  * and Listen to me under them. There is no right column here: beside the keys it left the staff about
@@ -57,6 +61,10 @@ private val KeysColumnMinHeight = (SidewaysGeometry.WRITING_MIN_HEIGHT - 2 * Sid
  * gap between the keys, from the window's size; the staff stays at rest scale. Below
  * [SidewaysGeometry.WRITING_MIN_HEIGHT], shorter than any phone it was drawn for, the keys would
  * overflow onto Play, so the column of keys and buttons scrolls instead, as upright's tab does.
+ *
+ * A [notice] (since 2026-12-10: a refused file's line, [RefusalLine]) stands in the column over the buttons, [NoticeHeight]
+ * tall, while it shows: the keys give it their room, as if the window were that much shorter (at 360 dp tall a key is 61
+ * dp tall then, over its least, 58, where it is 85), and take it back when it goes.
  */
 @Composable
 internal fun FluteWritingSideways(
@@ -66,12 +74,16 @@ internal fun FluteWritingSideways(
     buttons: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
     stageModifier: Modifier = Modifier,
+    notice: (@Composable (Modifier) -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val margin = SidewaysGeometry.MARGIN.dp
         val contentWidth = maxWidth.value
-        val keyHeight = SidewaysGeometry.keyHeight(maxHeight.value).dp
-        val keysFit = maxHeight.value >= SidewaysGeometry.WRITING_MIN_HEIGHT
+        // The room the keys have: the window's, less the notice and its gap while one shows.
+        val noticeRoom = if (notice != null) NoticeHeight + KeysToButtons else 0.dp
+        val keysRoom = maxHeight.value - noticeRoom.value
+        val keyHeight = SidewaysGeometry.keyHeight(keysRoom).dp
+        val keysFit = keysRoom >= SidewaysGeometry.WRITING_MIN_HEIGHT
         // A tablet gives the staff more of the room: a zoomed tab has height to spare, and a tune wants the width.
         val zoom = LocalTabZoom.current
         val keysWidth = if (zoom > 1f) TabletGeometry.sidewaysKeys(zoom) else SidewaysGeometry.keysWidth(contentWidth)
@@ -98,7 +110,7 @@ internal fun FluteWritingSideways(
                 verticalArrangement = Arrangement.spacedBy(KeysToButtons),
                 modifier = Modifier
                     .width(keysWidth.dp)
-                    .fitOrScroll(fits = keysFit, minHeight = KeysColumnMinHeight),
+                    .fitOrScroll(fits = keysFit, minHeight = KeysColumnMinHeight + noticeRoom),
             ) {
                 keys(
                     Modifier
@@ -106,6 +118,11 @@ internal fun FluteWritingSideways(
                         .weight(1f),
                     keyHeight,
                     SidewaysGeometry.keyGap(contentWidth).dp,
+                )
+                notice?.invoke(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(NoticeHeight),
                 )
                 buttons(Modifier)
             }

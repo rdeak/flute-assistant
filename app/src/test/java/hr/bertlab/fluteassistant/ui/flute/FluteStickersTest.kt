@@ -95,14 +95,16 @@ class FluteStickersTest : FluteVmTestBase() {
     @Test
     fun `play, listen, a book, the speed panel, the part and leaving close the face`() = runTest(dispatcher) {
         store.scores[1] = tune
+        // The file first: the models of the loop's earlier turns still listen to the one inbox (the app has one model), and the
+        // first to hear a file takes it out of the inbox (since 2026-12-10 a file goes into the open slot at once).
         val closers: List<Pair<String, (FluteViewModel) -> Unit>> = listOf(
+            "file" to { inbox.offer(Opened.Tune(tune)) },
             "play" to { it.togglePlayback() },
             "listen" to { it.startListening() },
             "book" to { it.openBook(1) },
             "speed" to { it.openSpeed() },
             "part" to { it.onPart(Part.PIANO) },
             "leave" to { it.leaveTab() },
-            "file" to { inbox.offer(Opened.Tune(tune)) },
         )
         for ((reason, close) in closers) {
             val vm = loaded(tune)

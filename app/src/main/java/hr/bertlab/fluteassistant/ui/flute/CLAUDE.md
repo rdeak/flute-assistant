@@ -19,7 +19,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   files and the one-time conversion). It replaced `Tune`, `TuneWriter`, `Bars` and `Joins`, which kept a press list.
 - Two screens upright since 2026-12-10 (spec `docs/superpowers/specs/2026-12-10-flute-tab-redesign-design.md`, plan
   `docs/superpowers/plans/2026-12-10-flute-tab-redesign.md`): the **first screen** (`FluteFirstScreen.kt`'s `FirstScreen`:
-  the knob alone on the speed row, the page, `FlutePage.kt`, and the Play row) to read and start, and **writing**, opened
+  the knob on the speed row with the tune's tab at its right, `TuneTab.kt`, since stage 2, whose tap opens the slot
+  drawer, `SlotDrawer.kt`, a `BottomDrawer` over every screen; the page, `FlutePage.kt`; and the Play row) to read and start, and **writing**, opened
   by a tap on the page's lines. Which one shows is the view model's (`FluteUiState.view`: `FIRST`, `WRITING` or `SPEED`,
   the speed panel), so it outlives a turn and a re-creation; another tab chosen brings `FIRST` back (`leftTab`), the
   background keeps it. The page draws the tune at the size every running screen fits (`PageGeometry`, call 4), no
@@ -192,8 +193,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   says "maybe" ("Maybe out of air?", `fadeRatio`); a guess stated as fact is a bug. A screen reader hears each line by
   itself, without its emoji, "Get ready" as the run's screen comes and every change after it (`AdviceLine` through
   `AnnouncedLine`, since 2026-12-02, `../CLAUDE.md`, "The one line speaks"): keep it one `AdviceLine` call whose words
-  change (`FluteScreen`'s `lineText`), never one call for the prompt and another for the advice. The shelf's line is
-  said as it comes and as it changes. No fingering under every note, none
+  change (`FluteScreen`'s `lineText`), never one call for the prompt and another for the advice. A refused file's line
+  (`RefusalLine`, the shelf's line until 2026-12-10) is said as it comes. No fingering under every note, none
   on a phone on its side, none for pitch; the line stays under the fingering (the user, 2026-11-18: "reset to previous
   position").
 - The ended run's one line (`Listening.often`): the first of missed (another note and nothing), late and early that
@@ -351,10 +352,13 @@ change that part). The songbook is in `SONGBOOK.md`.
   app's spelling, so a file's D♯ chosen and pressed again becomes E♭ (accepted until the keys' own design,
   `OpenedFileTest`). Known: seven signs on a 360 dp phone leave the running staff less than a beat ahead of the animal
   (`StaffGeometryTest`); four, the most up to Grade 5, about two.
-- **A tune from a file waits on the shelf** (since stage 2; `SONGBOOK.md`, "A tune that waits"): one line over the
-  books, a tap on a book places it over what the book held, and Back, the tab left or a language switch let it go.
-  Nothing from a file is ever shown as words or logged. Nothing starts under the shelf: the phone's yes to the
-  microphone can come after a slow file was read, and `startListening` does nothing while one waits (2026-11-27).
+- **A tune from a file goes into the open slot** (since 2026-12-10, the redesign's stage 2; `SONGBOOK.md`, "A tune from
+  a file"): at once, over what the slot held, with no question and nothing waiting; a refusal leaves the slot as it was
+  and its line stands under the tune's tab until the next tap (`FluteUiState.refused`). It ends a run, a held key (with
+  its length), a waiting ♯♭ or ⌒ and the sticker face, closes writing, the speed panel, a drawer and the microphone card,
+  and the frame shows the flute tab (`fileCame`, `MainScreen`). Nothing from a file is ever shown as words or logged.
+  The phone's yes to the microphone can come after a slow file was read: only a yes to an ask no file has come after
+  starts Listen to me (`askingMic`, plan call 13; until 2026-12-10 `startListening` did nothing while a tune waited).
 - **A piano beside the flute, heard in Play only** (since 2026-12-08, stage 1 "Hear it"; the user: "add piano
   accompaniment", "it should be only on play view on flute tab"; spec
   `docs/superpowers/specs/2026-12-08-flute-piano-design.md`, `DESIGN.md`, "The piano in Play"). A file brings one, and
@@ -440,7 +444,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | The running staff, the walking animal, the marks row | "While the tune runs"; where the animal stands and how the staff slides to it: "The animal keeps its place" (in "Your turn on the beat") |
 | A phone on its side; a tablet | "Sideways", "Tablets" |
 | Choosing a step on the staff, changing or removing it | "Changing a note" |
-| Books and the shelf; a tune from a file waiting on it | `SONGBOOK.md` |
+| Books, the tune's tab and the slot drawer; a tune from a file going into the open slot | `SONGBOOK.md` |
 | The key signature and the pickup on the staff | "Key signatures and pickups" |
 | The piano in Play: its part, the one timetable, its sound and level, the two cards, the picture keys and naps, a file's or a book's piano | "The piano in Play"; the spec `2026-12-08-flute-piano-design.md` |
 | The marks and loud and soft on the staff: where each stands, the hairpins, the ink, slurs round them, the room under the staff | "Marks and loud and soft on the staff" |

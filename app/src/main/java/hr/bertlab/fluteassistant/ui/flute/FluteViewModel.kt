@@ -115,8 +115,8 @@ import kotlin.time.TimeSource
  *
  * Activity-scoped, so the tune survives tab switches and rotation; [enterTab] and [leaveTab]
  * follow the tab's visibility so the player is open only while the flute is on screen.
- * [openSpeed] and [openShelf] end the playback, the listening and a held key before the
- * metronome's ring or the shelf takes the stage.
+ * [openSpeed] and [openSlots] end the playback, the listening and a held key before the
+ * metronome's ring or the slot drawer takes the stage.
  *
  * Logs under [LogTags.FLUTE]: `flute.note` per note ended (midi, heldMs, length, added: false
  * at the cap, joined: joined to the note before; replaced: it took the chosen step's place, since 2026-11-24), `flute.rest`
@@ -146,9 +146,10 @@ import kotlin.time.TimeSource
  * `flute.stop` (reason: pill, key, erase, leave, speed or book), `flute.erase` (left; selected: the chosen step erased),
  * `flute.speed_open` and `flute.speed_done` (bpm, time), `flute.write_open` (part: flute or piano, a tap on the first screen's
  * lines opened writing with it chosen, since 2026-12-10) and `flute.write_ok` (how: ok or back, writing left), `flute.shelf_open` (book: the open
- * one's index), `flute.book_open` (from, to, notes: the steps in the book opened, bpm and time:
+ * one's index; since 2026-12-10 the slot drawer opened, the name kept), `flute.book_open` (from, to, notes: the steps in the book opened, bpm and time:
  * what the metronome must be set to, none for an empty book, which leaves it alone) and
- * `flute.shelf_close` (book, when the open book was picked again and nothing changed); while
+ * `flute.shelf_close` (book, when the drawer closed with nothing changed: Back, a swipe down, the scrim, or the open slot
+ * tapped); while
  * listening on the beat (since 2026-11-27), `flute.listen` (notes; countIn: the count-in's clicks; run: beat; tick: whether
  * the run's tick sounds), `flute.listen_refused` (reason: tick, the player would not start the run's tick; at `w`),
  * `flute.timing` (source: sound, clock or none, where the clicks' time came from; anchorMs: where the count-in's first
@@ -165,9 +166,8 @@ import kotlin.time.TimeSource
  * ended screen's line, none for none; the old run's bpm, pairs, knob and speed went with it), `flute.listen_stop`
  * (reason: pill, key, erase, leave, speed, book, tick: the run's tick ended by itself, or silent: the run ended by itself
  * after two bars of nothing; over: the run had ended and its screen stood), `flute.listen_error`
- * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book, replaced:
- * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths), `flute.file_dropped` (a waiting
- * tune given up) and `flute.library_open` (the credits' button; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
+ * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book: the open slot it went into, since 2026-12-10, replaced:
+ * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths) and `flute.library_open` (the credits' button; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
  * and `flute.file_refused` (reason); never a word of the file. `flute.stop` and `flute.listen_stop` take reason file too.
  */
 @HiltViewModel
@@ -196,6 +196,9 @@ class FluteViewModel @Inject constructor(
 
     /** False until the shelf has loaded ([load]): until then nothing writes the tune, saves or opens a book. */
     private var loaded = false
+
+    /** Listen to me asked the phone for the microphone and no answer or file has come since ([askingMic], plan call 13). */
+    private var micAsked = false
 
     val state: StateFlow<FluteUiState> = _state.asStateFlow()
 
@@ -274,52 +277,51 @@ class FluteViewModel @Inject constructor(
         loaded = true
         _state.update { it.copy(score = writer.score, openBook = open, books = scores.map(::Book)) }
         preparePiano()
-        // What came in from a file waits for the books (a file can be what starts the app), then shows on the shelf.
+        // What came in from a file waits for the books (a file can be what starts the app), then goes into the open slot.
         viewModelScope.launch { inbox.opened.collect(::onIncoming) }
         metronome.config.map { it.timeSignature }.distinctUntilChanged().collect(::onBeat)
     }
 
     /**
-     * A file opened with the app was read and checked ([opened]: its tune or its refusal, since stage 2): what runs stops
-     * and a held key ends, as the book button does, and the shelf shows it ([FluteUiState.incoming]). Null: nothing waits.
+     * A file opened with the app was read and checked ([opened]: its tune or its refusal, since stage 2). Since 2026-12-10
+     * (spec `2026-12-10-flute-tab-redesign-design.md`, the user: "when file is loaded it should automatically populate
+     * current slot") nothing waits: what runs stops, a held key ends with the length it made, a waiting ♯♭ or ⌒ and the
+     * sticker face close (reason `file`), and a tune goes into the open slot at once ([placeInOpenSlot]); a refusal leaves
+     * the slot as it was and its line shows ([FluteUiState.refused]). Either way writing, the speed panel, a drawer and the
+     * microphone card close, the first screen shows, a Listen to me asked for before it is not started by the phone's yes
+     * ([askingMic]), and [FluteUiState.fileCame] tells the frame to show the flute tab. Null is the inbox emptied: nothing.
      */
     private fun onIncoming(opened: Opened?) {
-        if (opened != null) clearStage(reason = "file")
-        // The first screen under the shelf (since 2026-12-10): once the file is dealt with, no panel or writing comes back.
-        _state.update { it.copy(incoming = opened, view = if (opened != null) FluteView.FIRST else it.view) }
+        if (opened == null) return
+        clearStage(reason = "file")
+        inbox.clear()
+        micAsked = false
+        when (opened) {
+            is Opened.Tune -> placeInOpenSlot(opened.score)
+            is Opened.Refused -> _state.update { it.copy(refused = opened.reason) }
+        }
+        _state.update { it.copy(view = FluteView.FIRST, drawer = null, micDenied = false, fileCame = true) }
     }
 
     /**
-     * A book of the shelf was tapped while something from a file waits. A tune goes into book [index], which opens (since
-     * stage 2, the user: "in case full is choosen override whatever it is inside"): the book left is saved as when another
-     * book is opened, the chosen book's old tune is gone, the staff shows the new one and the metronome takes its speed
-     * and beat. After a refusal the tap only opens the book, as a tap on the shelf always does ([openBook]), and the
-     * refusal goes. Nothing with nothing waiting, and no tune is placed with [index] off the shelf.
+     * A file's [tune] goes into the open slot, over what it held (the user at stage 2: "in case full is choosen override
+     * whatever it is inside"): the staff shows it, the metronome takes its speed and beat, the naps end and a refusal's line
+     * goes. `flute.file_placed`: `replaced` is the open book as the child sees it now, not as it was last stored (M7).
      */
-    fun placeIncoming(index: Int) {
-        val tune = when (val incoming = _state.value.incoming) {
-            is Opened.Tune -> incoming.score
-            is Opened.Refused -> {
-                openBook(index)
-                dropIncoming()
-                return
-            }
-            null -> return
-        }
-        if (!loaded || index !in 0 until Songbook.SIZE) return
-        clearStage(reason = "file")
-        val open = _state.value.openBook
-        // The open book as the child sees it now, not as it was last stored (the final review, M7).
+    private fun placeInOpenSlot(tune: Score) {
+        val index = _state.value.openBook
         val replaced = !_state.value.shelf[index].isEmpty
-        val shelf = _state.value.books.toMutableList()
-        if (index != open) shelf[open] = Book(leaveOpenBook(next = index))
         writer.open(tune)
         takePulseOf(tune)
         books.save(index, tune)
-        shelf[index] = Book(tune)
-        inbox.clear()
-        _state.update {
-            it.withoutMarks().copy(score = writer.score, openBook = index, books = shelf, incoming = null, fluteAsleep = false, pianoAsleep = false)
+        _state.update { s ->
+            s.withoutMarks().copy(
+                score = writer.score,
+                books = s.books.toMutableList().also { it[index] = Book(tune) },
+                refused = null,
+                fluteAsleep = false,
+                pianoAsleep = false,
+            )
         }
         preparePiano()
         logger.i(
@@ -333,13 +335,29 @@ class FluteViewModel @Inject constructor(
         )
     }
 
-    /** Gives up the tune that waits (`flute.file_dropped`), or lets a refusal go: the shelf's line goes. */
-    fun dropIncoming() {
-        val incoming = _state.value.incoming
-        inbox.clear()
-        if (incoming == null) return
-        _state.update { it.copy(incoming = null) }
-        if (incoming is Opened.Tune) logger.i(LogTags.FLUTE, "flute.file_dropped")
+    /** The frame has shown the flute tab for the file that came ([FluteUiState.fileCame]). */
+    fun fileSeen() = _state.update { it.copy(fileCame = false) }
+
+    /** The refusal's line has gone: the next finger lifted anywhere on the tab, seen by `FluteContent`'s watcher ([FluteUiState.refused]). */
+    fun dismissRefused() = _state.update { it.copy(refused = null) }
+
+    /**
+     * An act that changes the screen or starts something takes the refusal's line away (the final review of stage 2): a
+     * screen reader's double tap and switch access act through the semantics, which the tap watcher never sees, and the
+     * line came back with each return to the first screen and was said again. A key does not: the watcher takes the line
+     * at the finger's lift, so no key moves under it on a phone on its side.
+     */
+    private fun refusalSeen() {
+        if (_state.value.refused != null) _state.update { it.copy(refused = null) }
+    }
+
+    /**
+     * Listen to me asked the phone for the microphone (plan call 13): only a yes to this ask starts it ([onMicResult]), and
+     * a file that comes in before the answer forgets it, so the yes does not listen to a tune the child did not choose.
+     */
+    fun askingMic() {
+        refusalSeen()
+        micAsked = true
     }
 
     /**
@@ -372,24 +390,20 @@ class FluteViewModel @Inject constructor(
         preparePiano()
     }
 
-    /**
-     * The tab left the screen: silence everything, close the microphone, keep the tune and its marks, give the output back.
-     * A tune from a file that waits is given up (another tab, the app left, the activity re-created): it waits only while
-     * its shelf is on the screen.
-     */
+    /** The tab left the screen: silence everything, close the microphone, keep the tune and its marks, give the output back. */
     fun leaveTab() {
         shown = false
         clearStage(reason = "leave")
-        dropIncoming()
         tonePlayer.close()
     }
 
     /**
      * Another tab was chosen on the bar or the rail (since 2026-12-10, plan call 2; `MainScreen`'s `onLeaveTab`): the first
-     * screen shows on the way back. The app going to the background or a language switch keep the screen ([leaveTab] alone).
+     * screen shows on the way back, with no drawer and no refusal's line. The app going to the background or a language
+     * switch keep the screen ([leaveTab] alone).
      */
     fun leftTab() {
-        _state.update { it.copy(view = FluteView.FIRST) }
+        _state.update { it.copy(view = FluteView.FIRST, drawer = null, refused = null) }
     }
 
     /**
@@ -398,6 +412,7 @@ class FluteViewModel @Inject constructor(
      */
     fun openWriting(part: Part) {
         if (!loaded || _state.value.isRunning) return
+        refusalSeen()
         onPart(part)
         _state.update { it.copy(view = FluteView.WRITING) }
         logger.d(LogTags.FLUTE, "flute.write_open", "part" to part.name.lowercase())
@@ -499,6 +514,7 @@ class FluteViewModel @Inject constructor(
      */
     fun togglePlayback() {
         if (!loaded) return
+        refusalSeen()
         if (_state.value.isPlaying) {
             stopPlayback(reason = "pill")
             return
@@ -687,14 +703,14 @@ class FluteViewModel @Inject constructor(
     /**
      * "Your turn" on the beat (since 2026-11-27): the run's own tick starts, a bar's count-in and then the tune at the
      * knob's speed, never waiting, and the microphone opens; each note is asked what sounded in its time ([BeatRun]).
-     * Nothing happens while the tune plays back, while it is listening already, when the tune holds no note, or while
-     * something from a file waits on the shelf, which stands over the tab: the phone's yes to the microphone can come
-     * after a slow file was read ([onMicResult]). With no tick there is no run.
+     * Nothing happens while the tune plays back, while it is listening already, or when the tune holds no note. With no
+     * tick there is no run.
      */
     fun startListening() {
         if (!loaded) return
+        refusalSeen()
         val current = _state.value
-        if (current.isPlaying || current.isListening || !current.canListen || current.incoming != null) return
+        if (current.isPlaying || current.isListening || !current.canListen) return
         hushTap(silence = true) // the microphone must not hear a tapped note
         endHeld()
         tonePlayer.hush() // nor the room that rings on after the last note (the voice since 2026-11-30)
@@ -823,14 +839,19 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * The phone's answer about the microphone, asked for by "Your turn": a yes goes on to listen (unless a file's tune
-     * reached the shelf while the question was up, [startListening]), a no shows the microphone card.
+     * The phone's answer about the microphone, asked for by "Your turn" ([askingMic]): a yes goes on to listen, unless a file
+     * came in while the question was up (plan call 13: the yes was for the tune that was there); a no shows the microphone
+     * card, but not after such a file (the new tune shows). Any answer forgets the ask.
      */
     fun onMicResult(granted: Boolean, canAskAgain: Boolean = true) {
         logger.i(LogTags.FLUTE, "flute.mic", "granted" to granted)
+        val asked = micAsked
+        micAsked = false
         val mic = MicAccess.answered(granted, canAskAgain)
-        _state.update { it.copy(micDenied = !mic.granted, micBlocked = mic.blocked) }
-        if (granted) startListening() else dropWaiting(reason = "listen") // Listen to me was tapped, as when it starts
+        // The card only for a no to this ask: a file that came after it showed the new tune (the final review of stage 2).
+        _state.update { it.copy(micDenied = !mic.granted && asked, micBlocked = mic.blocked) }
+        if (!granted) dropWaiting(reason = "listen") // Listen to me was tapped, as when it starts
+        else if (asked) startListening()
     }
 
     /** "Not now" on the microphone card: back to the tune. */
@@ -861,12 +882,33 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * The book button was tapped and the shelf is about to take the stage: end the playback, the
-     * listening and any held key, as [openSpeed] does (the tone player stays open).
+     * The tune's tab (the book button on its side) was tapped and the slot drawer opens over the screen (since 2026-12-10;
+     * the shelf before): end the playback, the listening and any held key, as [openSpeed] does (the tone player stays open).
+     * `flute.shelf_open` keeps its name (plan call 3).
      */
-    fun openShelf() {
+    fun openSlots() {
         clearStage(reason = "book")
+        _state.update { it.copy(drawer = FluteDrawer.SLOTS) }
         logger.d(LogTags.FLUTE, "flute.shelf_open", "book" to _state.value.openBook)
+    }
+
+    /**
+     * A slot of the drawer was tapped: the drawer closes and that book opens ([openBook]) on the first screen (the spec's
+     * moves: "the first screen shows it", from writing on its side too); the open one's tile only closes the drawer and
+     * changes nothing else.
+     */
+    fun chooseSlot(index: Int) {
+        val other = index != _state.value.openBook
+        _state.update { it.copy(drawer = null) }
+        openBook(index)
+        if (other && _state.value.openBook == index) _state.update { it.copy(view = FluteView.FIRST) }
+    }
+
+    /** The drawer closed with nothing chosen (Back, a swipe down, the scrim): `flute.shelf_close`, as the open slot tapped. */
+    fun dismissDrawer() {
+        if (_state.value.drawer == null) return
+        _state.update { it.copy(drawer = null) }
+        logger.d(LogTags.FLUTE, "flute.shelf_close", "book" to _state.value.openBook)
     }
 
     /**
@@ -1451,10 +1493,12 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * Something other than a key takes the tab ([reason]: `leave`, `speed` or `book`): the playback or the listening
-     * ends, then a held key, and a waiting join or sign is dropped.
+     * Something other than a key takes the tab ([reason]: `leave`, `speed`, `book` or `file`): a refused file's line goes
+     * ([refusalSeen]; a file's own refusal is set after this), the playback or the listening ends, then a held key, and a
+     * waiting join or sign is dropped.
      */
     private fun clearStage(reason: String) {
+        refusalSeen()
         hushTap(silence = true)
         stopRunning(reason)
         endHeld()

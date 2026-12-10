@@ -165,8 +165,11 @@ then the piano's lines (Play's card's drawing, 150 dp), which follow the flute's
 piano (to a screen reader "Write the piano", as the strip, since the review of stage 1). With the flute alone the flute stands at the top, where it runs, and a slim dashed strip at the page's foot shows 🎹 ＋
 ("Write the piano" to a screen reader; Claude's addition in the spec): its tap opens writing with the piano. An empty slot
 shows the empty staff with "✏️ Tap the lines to write a tune" (`flute_first_hint`, two lines where one is too few), which a
-screen reader can tap too. Today's book button stands at the page's left over the names' room until the slot drawer of
-stage 2 (`bookButtonTop`). The marks and loud and soft are drawn there as on the writing staff.
+screen reader can tap too. Over the page's top edge, at the right of the knob's row, stands the tune's tab (`TuneTab`,
+since stage 2: the open slot's sweet and ▾, a tap opening the slot drawer; `SONGBOOK.md`), and a refused file's line under
+it, on the card's white over the staff, until the next tap; the book button that stood at the page's left over the names'
+room in stage 1 is gone from the page, and the flute's row still starts where it did beside it (`writing = true`), so no
+note moved; stage 3's page, which Play shares, settles that. The marks and loud and soft are drawn there as on the writing staff.
 
 The writing screen, upright (since 2026-12-10; spec "The writing screen (upright)"; plan, Task 4; `FluteWriting.kt`'s
 `WritingScreen`): a top row a finger tall (48 dp) with the 🪈 | 🎹 toggle at its start and ✓ OK at its end (`OkPill`:
@@ -433,7 +436,7 @@ the last step is one (a breath at the cap or after a breath adds nothing); `togg
 plays the tune from the start at the metronome's tempo, each note for its length, lighting it
 on the staff, on its name and on its key, silent for each rest's whole length (its symbol and
 its pill ringed, the rest key sunk: `restLit`) and straight past each breath, and
-stops at once on the pill, on a key press, on `openSpeed()`, on `openShelf()` or `openBook()` or on `eraseLast()`, which drops the
+stops at once on the pill, on a key press, on `openSpeed()`, on `openSlots()` (`openShelf()` until 2026-12-10) or `openBook()` or on `eraseLast()`, which drops the
 last step (the erase key repeats while held). The erase key (🧽, `EraseKey` in `FluteKeys.kt`) sinks while held and
 repeats like a keyboard's backspace, but for a press that only drops what waits (a ⌒, a ♯♭ or the sticker face, since
 2026-12-10): `eraseLast` answers false, and the hold stops there, at its first press or at a repeat, so the next press
@@ -956,7 +959,7 @@ the running staff keeps a beat's room before the animal instead, which for a qua
 with the note before it wholly on screen and the one before that not.
 
 The songbook (since 2026-11-04: six tunes, each with its own speed and beat, and the book button and
-shelf that switch between them) is in `SONGBOOK.md` in this folder; read it before changing books,
+shelf that switched between them, the tune's tab and the slot drawer since 2026-12-10) is in `SONGBOOK.md` in this folder; read it before changing books,
 `Shelf.kt`, `FluteViewModel.openBook` or their storage. Three rules hold everywhere: every change to
 the tune goes through `save()`, which writes the open book, and `FluteViewModel` and
 `MetronomeViewModel` never reference each other, so `openBook` saves the book being left before
@@ -1220,11 +1223,13 @@ placed; so every `flute.play` has a closing line), `flute.erase`
 `flute.write_open` (part: flute or piano, when a tap on the first screen's lines opened writing with that part chosen) and
 `flute.write_ok` (how: ok or back, when ✓ OK or the phone's Back left writing; since 2026-12-10, spec
 `2026-12-10-flute-tab-redesign-design.md`);
-for the songbook, `flute.shelf_open` (book: the index of the open one, when the button opens the
-shelf), `flute.book_open` (from, to, notes, bpm, time: `to` is the book opened and `notes` its steps,
+for the songbook, `flute.shelf_open` (book: the index of the open one, when the tune's tab, or the book button on its
+side, opens the slot drawer; the shelf until 2026-12-10, the name kept as the stable-names rule asks: plan call 3),
+`flute.book_open` (from, to, notes, bpm, time: `to` is the book opened and `notes` its steps,
 rests and breaths counted, `bpm` and `time` what the metronome was set to, `none` when an empty
-book left it alone) and `flute.shelf_close` (book, when the open book was picked again and nothing
-changed), so every `flute.shelf_open` has a closing line but for a tab left with the shelf open;
+book left it alone) and `flute.shelf_close` (book, when the drawer closed with nothing changed: Back, a swipe down, the
+scrim, or the open slot tapped), so every `flute.shelf_open` has a closing line but for a drawer closed by a file that
+came in or another tab chosen;
 for the book files (since 2026-11-26, `data/books`), `flute.books_converted` (books: how many books an older build
 kept in the settings were written as files, failed: how many could not be; logged when there were old books to
 convert, which is once unless a write failed), `flute.book_unreadable` (book, with the exception: a file that cannot be
@@ -1233,9 +1238,10 @@ did not land, the old file kept);
 for a file opened with the app (since stage 2, 2026-11-26), `flute.file_open` (type: how the sender labelled it, `none`
 for no type; bytes: how many were read; from `data/musicxml/FileOpener`, never the file's name or address),
 `flute.file_refused` (reason: not_a_tune, not_written_yet, off_the_flute or too_long; since 2026-12-02 its cause too: gaps, key,
-doubles, below, uneven, steps), `flute.file_placed` (book,
-replaced: whether a tune was written over, notes: its steps, key: the key signature's fifths, pickup: in sixteenths)
-and `flute.file_dropped` (a waiting tune let go: Back, the tab left, a language switch; none for a refusal); and for
+doubles, below, uneven, steps), `flute.file_placed` (book: the open
+slot it went into, since 2026-12-10, when a tune goes there as it comes; a tapped book before,
+replaced: whether a tune was written over, notes: its steps, key: the key signature's fifths, pickup: in sixteenths);
+`flute.file_dropped` (a waiting tune let go) was written until 2026-12-10, when nothing waits any more; and for
 the credits' Tune library button, `flute.library_open` (opened: whether a browser took the page, false on a phone
 with none, since 2026-11-27; logged here as the frame has no tag of its own);
 for Your turn, `flute.listen` (notes: how many there are to check; from 2026-11-16 to 17 also listenLevel, and a
@@ -2255,7 +2261,7 @@ the flute's names are, `StaffGeometry.stuck`, has no more room there, a quarter 
 (`heldBand`) runs from 6 dp over the flute's pills to 6 dp under the piano's, where the next note goes, the held note's
 room while it grows; not while a step is chosen. The chosen or held step is ringed and its heads are in their letters'
 colours. On its side the knob stays and the book's middle stands on the piano's pills' middle; upright the writing screen
-draws neither since 2026-12-10 (the knob and today's book button are the first screen's), so the stage is the box alone.
+draws neither since 2026-12-10 (the knob and the tune's tab are the first screen's), so the stage is the box alone.
 
 **The spacing is the piano's.** Each step has the room a flute step of its length has (a beat's 29 dp a quarter), never
 under 29; a bar line takes its 10 dp where it falls, inside a step too; inside a step a time stands by its share of the
@@ -2296,8 +2302,8 @@ Since 2026-11-05 (spec `docs/superpowers/specs/2026-11-05-landscape-design.md`, 
 phone"; what every tab shares sideways, and why the tab has one call site in `MainScreen`, is in
 `../DESIGN.md`). `FluteContent` builds the same pieces upright shows (the tune, the keys, the Play row)
 as local lambdas and `FluteSideways.kt` only says where they stand. The screen shown (`FluteUiState.view`, the view
-model's since 2026-12-10), `choosingBook` and the speed panel's `TempoWheelState` live above the branch, so an open panel
-or shelf survives a turn.
+model's since 2026-12-10), the slot drawer (`FluteUiState.drawer`, since 2026-12-10; `choosingBook` before) and the speed
+panel's `TempoWheelState` live above the branch, so an open panel or drawer survives a turn.
 
 - **Writing** (`FluteWritingSideways`; mockup `fit-v2.html`, the user's pick: the same keys as upright):
   the rail, the staff's card, then the keys with Play and Listen to me under them. There is no right
@@ -2323,7 +2329,8 @@ or shelf survives a turn.
   knob and book and the heard-note bubble stay as they are. In Play of a tune with a piano (since 2026-12-08) the two
   parts' picture keys stand over Stop and the piano has no card ("The piano in Play").
 - **Speed panel** (`FluteSpeedSideways`): the metronome's `MetronomeStageSideways` with OK in Play's place.
-- **The shelf**: one row of six books, `SONGBOOK.md`.
+- **The slot drawer** (since 2026-12-10; the shelf before): one row of six tiles, `SONGBOOK.md`. The book button stays on
+  its side and opens it. A refused file's line stands in the keys' column over Play (`FluteWritingSideways`' `notice`).
 - **The microphone card** is the shared one (`ui/tuner/CLAUDE.md`); Your turn adds "Not now" to its column.
 - **Nothing stops when the phone turns.** Before this, a turn re-created the Activity and `FluteScreen`'s
   `LifecycleStartEffect` called `leaveTab()`: pressing Play and then setting the phone on the stand logged

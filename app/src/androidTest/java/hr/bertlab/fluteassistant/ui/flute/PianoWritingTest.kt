@@ -168,7 +168,7 @@ class PianoWritingTest {
         // Upright the writing screen draws neither since 2026-12-10 (assertFits); on its side they stay, as before.
         showSideways(640, 360)
         compose.onNode(hasContentDescription("Speed:", substring = true)).assertExists()
-        val book = bounds(compose.onNode(hasContentDescription("Tune:", substring = true)))
+        val book = bounds(compose.onNode(hasContentDescription("Book:", substring = true)))
         val box = bounds(PIANO_WRITING_TAG)
         val pills = box.top.value + blockTop() + PianoWritingGeometry.BLOCK - PianoWritingGeometry.PIANO_PILL / 2
         assertEquals("the book's middle on the piano's names' middle", pills, ((book.top + book.bottom) / 2).value, 0.5f)
@@ -320,11 +320,11 @@ class PianoWritingTest {
             }
         }
         if (sideways) {
-            val book = bounds(compose.onNode(hasContentDescription("Tune:", substring = true)))
+            val book = bounds(compose.onNode(hasContentDescription("Book:", substring = true)))
             assertTrue("$case: the book inside the card", book.top >= stage.top && book.bottom <= stage.bottom)
         } else {
             // Upright the writing screen has no book and no knob (since 2026-12-10): the stage is the box alone.
-            compose.onNode(hasContentDescription("Tune:", substring = true)).assertDoesNotExist()
+            compose.onNode(hasContentDescription("Book:", substring = true)).assertDoesNotExist()
             compose.onNode(hasContentDescription("Speed:", substring = true)).assertDoesNotExist()
         }
         val column = bounds(PIANO_COLUMN_TAG)

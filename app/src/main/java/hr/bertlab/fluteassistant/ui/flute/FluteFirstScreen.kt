@@ -19,6 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.layout.offset
+import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.StageCorner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -46,7 +50,7 @@ internal const val FIRST_SCREEN_TAG = "flute_first_screen"
  * Below [PageGeometry.LEAST_SCALE] the screen scrolls. No key, no toggle: a tap on the lines opens writing.
  *
  * [tabHeight] is the tab's; [staffPlace] the flute row's place, kept above every screen so the staff keeps its place into
- * writing and back. [onShelf] is today's book button's tap, until the slot drawer (stage 2).
+ * writing and back.
  */
 @Composable
 internal fun FirstScreen(
@@ -55,7 +59,6 @@ internal fun FirstScreen(
     actions: FluteActions,
     tabHeight: Dp,
     staffPlace: RowPlace,
-    onShelf: () -> Unit,
 ) {
     val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
     val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
@@ -73,7 +76,14 @@ internal fun FirstScreen(
                 .then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState()))
                 .padding(TabPadding),
         ) {
-            SpeedRow(bpm = metronome.config.bpm, onSpeed = actions.onSpeedOpen)
+            // Drawn after the page, so the tab's foot lies over the card's outline (the knob's shadow stays clear of it).
+            SpeedRow(
+                bpm = metronome.config.bpm,
+                onSpeed = actions.onSpeedOpen,
+                sweet = Sweet.entries[state.openBook],
+                onSlots = actions.onSlotsOpen,
+                modifier = Modifier.zIndex(1f),
+            )
             val pageModifier = if (fits) {
                 Modifier.weight(1f)
             } else {
@@ -82,7 +92,7 @@ internal fun FirstScreen(
             }
             // The page brings its own padding, so its tap and its swipe reach the card's edge.
             Stage(modifier = Modifier.fillMaxWidth().then(pageModifier), padding = 0.dp) {
-                FlutePage(state, scale, staffPlace, actions, onShelf, Modifier.fillMaxSize())
+                FlutePage(state, scale, staffPlace, actions, Modifier.fillMaxSize())
             }
             Spacer(Modifier.height(PageGeometry.PAGE_TO_PLAY.dp))
             PlayRow(state, actions)
@@ -92,12 +102,24 @@ internal fun FirstScreen(
 
 /**
  * The row over the page (since 2026-12-10): the speed knob alone at its start, [PageGeometry.SPEED_ROW] tall, its shadow
- * included, and no lift (plan, call 9). A tap opens the speed panel ([onSpeed]).
+ * included, and no lift (plan, call 9), a tap opening the speed panel ([onSpeed]); at its end the tune's tab ([TuneTab]),
+ * the open slot's [sweet], its foot on the page's top edge, [StageCorner] in from the card's end, clear of its round corner,
+ * a tap opening the slot drawer ([onSlots]). The caller draws the row after the page, so the tab's foot covers the card's
+ * outline.
  */
 @Composable
-internal fun SpeedRow(bpm: Int, onSpeed: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SpeedRow(bpm: Int, onSpeed: () -> Unit, sweet: Sweet, onSlots: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(PageGeometry.SPEED_ROW.dp)) {
         SpeedKnob(bpm = bpm, onClick = onSpeed, modifier = Modifier.align(Alignment.TopStart))
+        TuneTab(
+            sweet = sweet,
+            running = false,
+            onSlots = onSlots,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = StageCorner)
+                .offset(y = OutlineWidth),
+        )
     }
 }
 

@@ -256,7 +256,7 @@ class FlutePianoWritingTest : FluteVmTestBase() {
             "leave" to { leaveTab() },
             "speed" to { openSpeed() },
             "book" to {
-                openShelf()
+                openSlots()
                 openBook(1)
             },
             "listen" to { startListening() },
@@ -418,7 +418,7 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         vm.onSign()
         assertTrue(vm.now.signWaiting)
         vm.onPianoStepTapped(1)
-        vm.openShelf()
+        vm.openSlots()
         vm.openBook(1)
         assertFalse(vm.now.signWaiting)
         assertNull(vm.now.pianoSelected)
@@ -431,17 +431,16 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         assertEquals(written, store.scores[1].piano)
         assertEquals(chord, store.scores[0].piano)
 
-        // A file placed in book 2: its piano, the next key at its end.
+        // A file placed in the open book (1, since 2026-12-10 a file goes into the open slot): its piano, the next key at its end.
         val file = score(n(67, 4)).copy(piano = PianoPart.of(listOf(key(43, LOWER, 0, 192))))
         vm.onPianoStepTapped(0)
         inbox.offer(Opened.Tune(file))
         runCurrent()
-        vm.placeIncoming(2)
         assertNull(vm.now.pianoSelected)
         vm.onKeyActivated(1) // D3
         after(ScoreWriter.TAP_MS)
         assertEquals(PianoPart.of(listOf(key(43, LOWER, 0, 192), key(50, LOWER, 192, 48))), vm.now.score.piano)
-        assertEquals(vm.now.score.piano, store.scores[2].piano)
+        assertEquals(vm.now.score.piano, store.scores[1].piano)
 
         // A new beat: the piano as it was, the next key at its end.
         metronome.update { it.copy(timeSignature = TimeSignature.THREE_FOUR) }

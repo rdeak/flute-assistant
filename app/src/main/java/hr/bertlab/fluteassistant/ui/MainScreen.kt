@@ -191,15 +191,15 @@ fun MainScreen(
         tunerViewModel.tune(midi)
         go(route.openFromHere(AppTab.TUNER))
     }
-    // A file opened with the app was read (since stage 2): its tune or its refusal shows on the flute's shelf, so the flute
-    // tab opens the way a tab opens another, and the credits and the language list close over it.
-    val incoming by remember { derivedStateOf { fluteState.incoming != null } }
-    LaunchedEffect(incoming) {
-        if (!incoming) return@LaunchedEffect
-        barPanels.creditsOpen = false
-        barPanels.languageOpen = false
-        go(route.select(AppTab.FLUTE))
-    }
+    // A file opened with the app was read (since stage 2): since 2026-12-10 its tune is in the flute's open slot at once, or
+    // its refusal's line stands under the tune's tab, so the flute tab opens on its first screen the way a tab opens another.
+    val fileCame by remember { derivedStateOf { fluteState.fileCame } }
+    FileCameEffect(
+        came = fileCame,
+        panels = barPanels,
+        showFlute = { go(route.select(AppTab.FLUTE)) },
+        seen = fluteViewModel::fileSeen,
+    )
     // The credits' Tune library (since stage 2): the website's tunes page in the phone's browser, logged by the flute,
     // as the frame has no log tag of its own. The credits stay open under the browser.
     val context = LocalContext.current
@@ -264,6 +264,22 @@ fun MainScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * A file opened with the app has been dealt with by the flute ([came], `FluteUiState.fileCame`; its tune in the open slot or
+ * its refusal's line, since 2026-12-10): the credits and the language list close over it, the flute tab shows
+ * ([showFlute]) and the flute is told it was shown ([seen]), so the next file does it again (`FileCameTest`).
+ */
+@Composable
+internal fun FileCameEffect(came: Boolean, panels: BarPanels, showFlute: () -> Unit, seen: () -> Unit) {
+    LaunchedEffect(came) {
+        if (!came) return@LaunchedEffect
+        panels.creditsOpen = false
+        panels.languageOpen = false
+        showFlute()
+        seen()
     }
 }
 

@@ -126,7 +126,7 @@ class FluteWritingScreenTest {
         compose.onNodeWithText("Play").assertDoesNotExist()
         compose.onNodeWithText("Listen to me").assertDoesNotExist()
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").assertDoesNotExist()
     }
 
     @Test
@@ -134,7 +134,7 @@ class FluteWritingScreenTest {
         show(FluteUiState(score = twoNotes, writing = Part.PIANO))
         compose.onNodeWithTag(PIANO_WRITING_TAG).assertExists()
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").assertDoesNotExist()
         assertNear("the box", (StaffGeometry.TOTAL_HEIGHT + 2 * 16).dp, bounds(stage()).let { it.bottom - it.top })
     }
 

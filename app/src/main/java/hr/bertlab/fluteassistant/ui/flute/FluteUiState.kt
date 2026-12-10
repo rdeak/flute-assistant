@@ -14,7 +14,7 @@ import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
-import hr.bertlab.fluteassistant.domain.flute.Opened
+import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
@@ -41,6 +41,12 @@ data class Playing(val index: Int, val at: Duration = Duration.ZERO, val stone: 
  * knob. Kept in the view model so OK, a file's arrival and a tab switch can each close a screen, and so it survives a turn.
  */
 enum class FluteView { FIRST, WRITING, SPEED }
+
+/**
+ * A drawer over the flute tab's screen (since 2026-12-10, plan call 1): the slot drawer, the six books' tiles, opened by the
+ * tune's tab. The Load drawer comes with stage 6.
+ */
+enum class FluteDrawer { SLOTS }
 
 /** How writing was left: ✓ OK, or the phone's Back. */
 enum class WriteDone { OK, BACK }
@@ -123,10 +129,16 @@ data class FluteUiState(
     /** The group the face shows: the one used last, kept until the app ends and never stored. */
     val stickerGroup: StickerGroup = StickerGroup.NOTE,
     /**
-     * What came in from a file and waits on the shelf (since stage 2): its tune, for the book a tap gives it, or its
-     * refusal, said in a line; null for nothing. Never saved.
+     * Why the last file opened with the app was not taken (since 2026-12-10; a tune from a file goes into the open slot at
+     * once): its line stands under the tune's tab until the next tap anywhere ([FluteViewModel.dismissRefused]), another
+     * tune comes or another tab is chosen. Null for none. Never saved.
      */
-    val incoming: Opened? = null,
+    val refused: Refusal? = null,
+    /**
+     * A file opened with the app was dealt with (placed or refused) and the frame has not shown the flute tab for it yet
+     * (`MainScreen`, then [FluteViewModel.fileSeen]). Never saved.
+     */
+    val fileCame: Boolean = false,
     /**
      * The tune as Play plays it, while it plays one whose piano goes on past the flute's line: the flute's line with a
      * rest to the piano's end (`Performance.scoreToPlay`, since 2026-12-08); null otherwise. Never saved.
@@ -143,6 +155,8 @@ data class FluteUiState(
      * arrival or another tab chosen; writing after a tap on the lines; the speed panel after the knob. Never stored.
      */
     val view: FluteView = FluteView.FIRST,
+    /** The drawer open over the screen (since 2026-12-10): the slot drawer, or none. Never stored. */
+    val drawer: FluteDrawer? = null,
 ) {
     /** The score the staff shows: Play's while it plays one ([playScore]), else the child's [score]. */
     val shownScore: Score get() = playScore ?: score

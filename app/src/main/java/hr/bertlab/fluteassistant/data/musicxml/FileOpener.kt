@@ -24,7 +24,7 @@ import javax.inject.Singleton
 /**
  * A file Android handed the app (a "view" of a MusicXML file, since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`,
  * "The file's way in"): read at once, off the main thread, while the app may still read the address; checked
- * ([OpenedFile.check]) and offered to the shelf through the [TuneInbox]. Nothing is copied to storage. It logs how the file
+ * ([OpenedFile.check]) and offered to the flute through the [TuneInbox] (into the open slot since 2026-12-10; to the shelf before). Nothing is copied to storage. It logs how the file
  * was labelled and how many bytes it had (`flute.file_open`) and, for a refusal, why (`flute.file_refused`), never its
  * name or address.
  */
@@ -97,7 +97,7 @@ class FileOpener @Inject constructor(
         }
     }
 
-    /** The app was put away: a read still going offers nothing, and a tune waiting is let go. */
+    /** The app was put away: a read still going offers nothing, and a tune the flute has not yet taken is let go. */
     fun forget() = synchronized(lock) {
         newest++
         inbox.clear()

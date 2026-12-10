@@ -180,12 +180,14 @@ run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, list
   if [ "$resting" = 1 ]; then tap "$LISTEN"; $ADB shell sleep 1.4; shot "$L" listen; tap "$STOP"; $ADB shell sleep 1; fi
   # The speed panel: the ring, the beats and the bell.
   tap "desc (Speed|Brzina): .*"; $ADB shell sleep 1; shot "$L" speed; tap "$OK"; $ADB shell sleep 1
-  # The shelf with a tune from the website's library waiting on it: a "view" of the file, as a download opens it.
+  # The slot drawer (since 2026-12-10; the shelf before) after a tune from the website's library went into the open slot:
+  # a "view" of the file, as a download opens it, then a tap on the tune's tab. Back closes the drawer.
   $ADB shell mkdir -p /sdcard/Android/data/$PKG/files
   $ADB push "site/public/musicxml/Twinkle, Twinkle.musicxml" /sdcard/Android/data/$PKG/files/tune.musicxml >/dev/null
   $ADB shell am start -a android.intent.action.VIEW -t application/vnd.recordare.musicxml+xml \
     -d "file:///sdcard/Android/data/$PKG/files/tune.musicxml" -n $PKG/.MainActivity >/dev/null
-  $ADB shell sleep 2; shot "$L" books; $ADB shell input keyevent 4; $ADB shell sleep 1
+  $ADB shell sleep 2; tap "desc (Book|Pjesmica): .*, (tap to choose another|dodirni za drugu)"; $ADB shell sleep 1
+  shot "$L" books; $ADB shell input keyevent 4; $ADB shell sleep 1
   # Notes: Hear after its phrase has played, then the notes to choose from. The tab opens on its grid of games (since
   # 2026-12-03): a tile opens a game, and the round arrow (BACK, "Back to the games") goes back to the grid for the next.
   tap "$TAB_NOTES"; $ADB shell sleep 1

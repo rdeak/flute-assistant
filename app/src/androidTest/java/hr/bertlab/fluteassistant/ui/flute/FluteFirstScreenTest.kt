@@ -3,6 +3,13 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
+import hr.bertlab.fluteassistant.domain.flute.Refusal
+import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.StageCorner
+import hr.bertlab.fluteassistant.ui.common.assertWholeWords
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
@@ -67,7 +74,7 @@ import org.junit.runner.RunWith
 /**
  * The first screen (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The first screen (upright)"; plan,
  * Task 3): the knob alone on the speed row, the page with the tune (no names at rest), the piano's half or the 🎹 ＋ strip,
- * today's book button, and Play and Listen to me. A tap on the lines opens writing.
+ * the tune's tab on the page's top edge (since stage 2), and Play and Listen to me. A tap on the lines opens writing.
  */
 @RunWith(AndroidJUnit4::class)
 class FluteFirstScreenTest {
@@ -79,7 +86,8 @@ class FluteFirstScreenTest {
     private lateinit var shown: ShownView
     private val writeOpens = mutableListOf<Part>()
     private var speedOpens = 0
-    private var shelfOpens = 0
+    private var slotOpens = 0
+    private var refusedSeen = 0
     private val back = BackKey()
 
     /** The A55's tab as the plan's table counts it, and the least tab on a 360 dp phone. */
@@ -151,7 +159,11 @@ class FluteFirstScreenTest {
                                     shown.view = FluteView.SPEED
                                 },
                                 onSpeedDone = { shown.view = FluteView.FIRST },
-                                onShelfOpen = { shelfOpens++ },
+                                onSlotsOpen = { slotOpens++ },
+                                onRefusedSeen = {
+                                    refusedSeen++
+                                    state.value = state.value.copy(refused = null)
+                                },
                             ),
                         )
                     }
@@ -484,17 +496,115 @@ class FluteFirstScreenTest {
         compose.onNodeWithTag(FIRST_SCREEN_TAG).assertDoesNotExist()
     }
 
+    private fun tab(sweet: String = "Lollipop") = compose.onNodeWithContentDescription("Book: $sweet, tap to choose another")
+
     @Test
-    fun the_book_button_opens_the_shelf() {
+    fun the_tab_shows_the_open_slots_sweet_with_its_arrow_and_is_48_dp_to_the_touch() {
+        show(FluteUiState(score = twoNotes, openBook = 1))
+        val tab = bounds(tab("Cookie").assertHasClickAction())
+        assertTrue("48 dp wide to the touch: $tab", tab.right - tab.left >= 48.dp)
+        assertTrue("48 dp tall to the touch: $tab", tab.bottom - tab.top >= 48.dp)
+        // The open slot's sweet, by its name; the arrow and the sweet are drawn (the gate's screenshots), and silent.
+        show(FluteUiState(score = twoNotes, openBook = 3))
+        tab("Donut").assertExists()
+        tab("Cookie").assertDoesNotExist()
+    }
+
+    @Test
+    fun a_tap_on_the_tab_opens_the_slot_drawer() {
         show(FluteUiState(score = twoNotes))
-        val book = compose.onNodeWithContentDescription("Tune: Lollipop, tap to change")
-        // At the page's left, over the names' room.
-        val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
-        val s = (flute.bottom - flute.top) / tuneStaffHeight(1f)
-        assertNear("the book's top", flute.top + StaffGeometry.bookButtonTop(s).dp, bounds(book).top, 1f)
-        book.performClick()
-        assertEquals(1, shelfOpens)
-        assertTrue("the shelf does not open writing", writeOpens.isEmpty())
+        tab().performClick()
+        assertEquals(1, slotOpens)
+        assertTrue("the tab does not open writing", writeOpens.isEmpty())
+        assertEquals("nor the speed panel", 0, speedOpens)
+    }
+
+    @Test
+    fun the_tab_stands_on_the_pages_top_edge_at_the_right_and_the_knob_at_the_left() {
+        for (size in listOf(a55, least)) {
+            show(FluteUiState(score = twoNotes), size = size)
+            val tab = bounds(tab())
+            val page = bounds(page())
+            val knob = bounds(knob())
+            // Joined to the card: its foot lies on the card's top edge, over the card's outline.
+            assertTrue("$size: the tab's foot ${tab.bottom} on the page's top ${page.top}", tab.bottom >= page.top && tab.bottom <= page.top + OutlineWidth + 0.5.dp)
+            assertTrue("$size: the tab stands over the page", tab.top < page.top)
+            // At the right, clear of the card's rounded corner; the knob at the left, clear of the tab.
+            assertTrue("$size: the tab ${tab.right} within the page's straight edge ${page.right}", tab.right <= page.right - StageCorner + 0.5.dp)
+            assertTrue("$size: the tab at the right half", tab.left > (page.left + page.right) / 2)
+            assertTrue("$size: the knob at the left, ${knob.left} at ${page.left}", knob.left <= page.left + 1.dp)
+            assertTrue("$size: the knob ${knob.right} clear of the tab ${tab.left}", knob.right < tab.left)
+        }
+    }
+
+    @Test
+    fun the_tab_is_inert_and_faded_while_the_tune_runs() {
+        // Upright a running tune shows today's running screen until stage 3; the first screen never shows running. The tab's
+        // own [running] is for stage 3's: here it is tried alone.
+        compose.setContent {
+            LocaleProvider(Locale.ENGLISH) {
+                UprightHost(a55) { TuneTab(sweet = Sweet.LOLLIPOP, running = true, onSlots = { slotOpens++ }) }
+            }
+        }
+        tab().assertIsNotEnabled().performClick()
+        assertEquals(0, slotOpens)
+    }
+
+    @Test
+    fun the_tab_speaks_croatian() {
+        show(FluteUiState(score = twoNotes, openBook = 2), locale = Locale.forLanguageTag("hr"))
+        compose.onNodeWithContentDescription("Pjesmica: Muffin, dodirni za drugu").assertExists()
+    }
+
+    @Test
+    fun a_refusals_line_stands_under_the_tab_and_the_next_tap_anywhere_dismisses_it_and_still_does_what_it_does() {
+        show(FluteUiState(score = twoNotes, refused = Refusal.TOO_LONG))
+        val line = compose.onNodeWithText("🙈 This tune is too long")
+        val at = bounds(line)
+        val tab = bounds(tab())
+        val page = bounds(page())
+        assertTrue("under the tab: $at under $tab", at.top >= tab.bottom - 0.5.dp)
+        assertTrue("over the page: $at in $page", at.left >= page.left && at.right <= page.right && at.bottom <= page.bottom)
+        compose.assertWholeWords("the refusal", "🙈 This tune is too long")
+        // The knob's tap dismisses the line and still opens the speed panel.
+        knob().performClick()
+        assertEquals(1, refusedSeen)
+        assertEquals(1, speedOpens)
+        compose.onNodeWithText("🙈 This tune is too long").assertDoesNotExist()
+    }
+
+    @Test
+    fun a_tap_on_the_lines_under_a_refusal_dismisses_it_and_opens_writing() {
+        show(FluteUiState(score = twoNotes, refused = Refusal.OFF_THE_FLUTE))
+        fluteRow(2).performTouchInput { click(Offset(right - 20f, centerY)) }
+        assertEquals(1, refusedSeen)
+        assertEquals(listOf(Part.FLUTE), writeOpens)
+    }
+
+    @Test
+    fun every_refusal_has_its_line_whole_in_both_languages_at_360_dp_and_twice_the_text() {
+        val english = mapOf(
+            Refusal.NOT_A_TUNE to "🙈 The app can't read this file",
+            Refusal.NOT_WRITTEN_YET to "🙈 The app can't write this tune yet",
+            Refusal.OFF_THE_FLUTE to "🙈 This tune has notes the flute doesn't have",
+            Refusal.TOO_LONG to "🙈 This tune is too long",
+        )
+        val croatian = mapOf(
+            Refusal.NOT_A_TUNE to "🙈 Aplikacija ne može pročitati ovu datoteku",
+            Refusal.NOT_WRITTEN_YET to "🙈 Aplikacija još ne zna zapisati ovu pjesmu",
+            Refusal.OFF_THE_FLUTE to "🙈 Ova pjesma ima note koje flauta nema",
+            Refusal.TOO_LONG to "🙈 Ova je pjesma preduga",
+        )
+        for ((locale, lines) in listOf(Locale.ENGLISH to english, Locale.forLanguageTag("hr") to croatian)) {
+            for ((refusal, words) in lines) {
+                show(FluteUiState(score = twoNotes, refused = refusal), size = least, locale = locale, fontScale = 2f)
+                val line = compose.onNodeWithText(words)
+                compose.assertWholeWords("$locale $refusal", words)
+                val page = bounds(page())
+                val at = bounds(line)
+                assertTrue("$locale $refusal: $at inside $page", at.left >= page.left && at.right <= page.right && at.bottom <= page.bottom)
+            }
+        }
     }
 
     @Test

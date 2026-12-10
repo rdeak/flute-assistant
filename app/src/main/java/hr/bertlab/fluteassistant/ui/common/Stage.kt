@@ -56,4 +56,7 @@ fun Stage(
     )
 }
 
-val StageShape = RoundedCornerShape(32.dp)
+/** The card's corners' radius: what stands on its top edge (the flute's tab) keeps this far in from its ends. */
+val StageCorner = 32.dp
+
+val StageShape = RoundedCornerShape(StageCorner)

@@ -114,7 +114,7 @@ abstract class AppModule {
         @Singleton
         fun provideMetronomeSettings(store: SettingsStore): MetronomeSettings = MetronomeSettings(store)
 
-        /** What came in from outside and waits for the shelf: one for the whole app (since stage 2). */
+        /** What came in from outside, until the flute takes it into the open slot: one for the whole app (since stage 2). */
         @Provides
         @Singleton
         fun provideTuneInbox(): TuneInbox = TuneInbox()

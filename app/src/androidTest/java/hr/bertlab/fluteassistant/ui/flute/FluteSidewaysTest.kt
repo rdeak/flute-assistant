@@ -7,6 +7,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,7 +17,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -27,11 +27,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
-import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.Often
-import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
@@ -40,7 +38,6 @@ import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Duration
-import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
@@ -95,7 +92,8 @@ class FluteSidewaysTest {
     private var speedDones = 0
     private lateinit var shown: ShownView
     private var chosenSignature: TimeSignature? = null
-    private val chosenBooks = mutableListOf<Int>()
+    private var slotOpens = 0
+    private var refusedSeen = 0
 
     private val Phone.keysWidth: Float get() = SidewaysGeometry.keysWidth(contentWidth)
     private val Phone.keyGap: Float get() = SidewaysGeometry.keyGap(contentWidth)
@@ -131,7 +129,11 @@ class FluteSidewaysTest {
                                 speedDones++
                                 shown.view = FluteView.FIRST
                             },
-                            onBookChosen = { chosenBooks += it },
+                            onSlotsOpen = { slotOpens++ },
+                            onRefusedSeen = {
+                                refusedSeen++
+                                state.value = state.value.copy(refused = null)
+                            },
                             onYourTurn = { yourTurns++ },
                             onStop = { stops++ },
                             onMicDismiss = { micDismissals++ },
@@ -173,7 +175,7 @@ class FluteSidewaysTest {
     private fun key(name: String) = compose.onNodeWithContentDescription(name)
     private fun word(text: String) = compose.onNodeWithText(text)
     private fun knob() = compose.onNodeWithContentDescription("Speed: Rabbit, tap to change")
-    private fun book() = compose.onNodeWithContentDescription("Tune: Lollipop, tap to change")
+    private fun book() = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another")
     private fun ring() = compose.onNodeWithContentDescription(RING)
     private fun staff() = compose.onNodeWithContentDescription("Your tune, 2 notes")
 
@@ -798,149 +800,102 @@ class FluteSidewaysTest {
         assertEquals(1, micDismissals)
     }
 
-    // ---- The shelf ----
+    // ---- The book button and a refused file (since 2026-12-10) ----
 
-    /** The cookie holds five notes (C4 to G4), of which the label shows as many as fit; the others are empty. */
-    private val fiveNoteCookie = List(6) { Book() }.toMutableList().also {
-        it[1] = Book(score(listOf(60, 62, 64, 65, 67).map { midi -> note(midi, HoldLength.QUARTER) }, tempo = 120))
-    }
-
-    private val shelfNames = listOf("Lollipop, open now", "Cookie, 5 notes", "Cupcake, empty", "Donut, empty", "Ice cream, empty", "Candy, empty")
-
-    /** The open lollipop's tune is the one A4, so no letter of the cookie's is its. */
-    private fun showShelf() {
-        show(FluteUiState(score = score(listOf(note(69, HoldLength.HALF))), books = fiveNoteCookie))
+    @Test
+    fun the_book_button_opens_the_slot_drawer() {
+        show(FluteUiState(score = score(twoNotes)))
         book().performClick()
-    }
-
-    private fun cover(name: String) = compose.onNodeWithContentDescription(name)
-
-    /** How many bubbles of [name] the label of its cover holds; they are silent, so the unmerged tree is asked. */
-    private fun bubbles(name: String) = compose.onAllNodesWithText(name, useUnmergedTree = true)
-
-    @Test
-    fun the_shelf_is_one_row_of_six() {
-        showShelf()
-        listOf(Phone(915, 411), Phone(640, 360)).forEach { each ->
-            on(each)
-            val covers = shelfNames.map { bounds(cover(it).assertIsDisplayed()) }
-            // One row: one top and one height, left to right in the sweets' order.
-            covers.forEach {
-                assertNear("$each: a book's top", covers[0].top, it.top, tolerance = 0.5f)
-                assertNear("$each: a book's height", covers[0].bottom - covers[0].top, it.bottom - it.top, tolerance = 0.5f)
-            }
-            val room = each.contentWidth.dp - 16.dp
-            val book = (room - 8.dp * 5) / 6
-            covers.forEachIndexed { index, b ->
-                // The cover is its book less the 8 dp of page edges beside it, and the books stand 8 dp apart.
-                assertNear("$each: book $index's left", 8.dp + (book + 8.dp) * index, b.left)
-                assertNear("$each: book $index's width", book - 8.dp, b.right - b.left)
-            }
-            assertInside("the last book", cover(shelfNames.last()), shadow = 4.dp)
-            // 300 dp tall where the room (395 and 344 dp here) allows more, centred in the window, not stretched over it.
-            val height = covers[0].bottom - covers[0].top
-            assertNear("$each: the books' height", 300.dp, height)
-            assertNear("$each: the books' top", (each.height.dp - height) / 2, covers[0].top, tolerance = 2f)
-        }
-        cover("Cookie, 5 notes").performClick()
-        assertEquals(listOf(1), chosenBooks)
-    }
-
-    /**
-     * A tune's refusal on the shelf of a phone on its side (stage 2, spec "The shelf"): the line stands whole in the air
-     * over the row, inside the window, and the six books keep the height they have with no line.
-     */
-    @Test
-    fun the_line_and_the_six_books_fit_on_a_phone_on_its_side() {
-        val line = "🙈 This tune has notes the flute doesn't have"
-        show(FluteUiState(score = score(listOf(note(69, HoldLength.HALF))), books = fiveNoteCookie, incoming = Opened.Refused(Refusal.OFF_THE_FLUTE)))
-        listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360)).forEach { each ->
-            on(each)
-            val covers = shelfNames.map { bounds(cover(it).assertIsDisplayed()) }
-            assertNear("$each: the books' height", 300.dp, covers[0].bottom - covers[0].top)
-            val words = compose.onNodeWithText(line)
-            assertInside("$each: the line", words)
-            assertWhole("$each: the line", words)
-            assertTrue("$each: the line stands over the books", bounds(words).bottom <= covers[0].top)
-        }
-    }
-
-    /**
-     * A short window on its side (a zoomed display, a split screen; M8): the line keeps a line's height and stands whole
-     * over the books, which give way under it.
-     */
-    @Test
-    fun the_line_keeps_its_height_in_a_short_window() = assertLineInShortWindows(Locale.ENGLISH, 1f, "🙈 The app can't write this tune yet", shelfNames)
-
-    @Test
-    fun the_croatian_line_at_large_text_keeps_its_height_in_a_short_window() = assertLineInShortWindows(
-        Locale.forLanguageTag("hr"),
-        1.5f,
-        "🙈 Aplikacija još ne zna zapisati ovu pjesmu",
-        listOf("Lizalica, otvorena pjesmica", "Keks, 5 nota", "Muffin, prazna pjesmica", "Krafna, prazna pjesmica", "Sladoled, prazna pjesmica", "Bombon, prazna pjesmica"),
-    )
-
-    private fun assertLineInShortWindows(locale: Locale, fontScale: Float, line: String, names: List<String>) {
-        show(FluteUiState(score = score(listOf(note(69, HoldLength.HALF))), books = fiveNoteCookie, incoming = Opened.Refused(Refusal.NOT_WRITTEN_YET)), locale, fontScale)
-        listOf(Phone(640, 300), Phone(700, 280)).forEach { each ->
-            on(each)
-            val words = compose.onNodeWithText(line)
-            val covers = names.map { bounds(cover(it).assertIsDisplayed()) }
-            assertTrue("$locale $each: the line has a line's height", bounds(words).bottom - bounds(words).top >= 16.dp)
-            assertInside("$locale $each: the line", words)
-            assertWhole("$locale $each: the line", words)
-            assertTrue("$locale $each: the line stands over the books", bounds(words).bottom <= covers[0].top)
-            names.forEach { assertInside("$locale $each: $it", cover(it), shadow = 4.dp) }
-        }
+        assertEquals(1, slotOpens)
+        // The drawer itself is the view model's ([FluteUiState.drawer]): `SlotDrawerTest`.
+        key("C4").assertIsDisplayed()
     }
 
     @Test
-    fun the_shelf_has_no_scrolling_and_no_column() {
-        showShelf()
+    fun a_refusals_line_stands_in_the_column() {
+        show(FluteUiState(score = score(twoNotes), refused = Refusal.OFF_THE_FLUTE))
         PHONES.forEach { each ->
             on(each)
-            word("Play").assertDoesNotExist()
-            word("OK").assertDoesNotExist()
-            key("C4").assertDoesNotExist()
-            // The first and the last book are in the room without a scroll, and the shelf is as tall as the books.
-            shelfNames.forEach { assertInside(it, cover(it).assertIsDisplayed(), shadow = 4.dp) }
+            val line = word("🙈 This tune has notes the flute doesn't have")
+            assertInside("the refusal's line", line.assertIsDisplayed())
+            assertWholeWords("🙈 This tune has notes the flute doesn't have")
+            // In the column of keys and buttons, over Play, clear of the staff's card.
+            val at = bounds(line)
+            val play = bounds(word("Play"))
+            val c4 = bounds(key("C4"))
+            val card = bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))
+            assertTrue("$each: the line $at over Play $play", at.bottom <= play.top + SLACK)
+            assertTrue("$each: the line $at under the keys $c4", at.top >= c4.bottom - SLACK)
+            assertTrue("$each: the line $at right of the card $card", at.left >= card.right)
+            key("C4").assertIsDisplayed()
+        }
+        // The next tap anywhere dismisses it and still does what it does.
+        key("C4").performClick()
+        assertEquals(1, refusedSeen)
+        word("🙈 This tune has notes the flute doesn't have").assertDoesNotExist()
+    }
+
+    /**
+     * Every refusal's line is whole in the column, over Play and under the keys, at twice the text on the three phones
+     * (the final review of stage 2, m7: the shelf's line tests went with the shelf). English and Croatian below.
+     */
+    @Test
+    fun every_refusal_is_whole_in_the_column_at_twice_the_text() = everyRefusalFits(Locale.ENGLISH, REFUSALS_EN, "C4")
+
+    @Test
+    fun every_refusal_is_whole_in_the_column_in_croatian_at_twice_the_text() = everyRefusalFits(Locale.forLanguageTag("hr"), REFUSALS_HR, "c1")
+
+    private fun everyRefusalFits(locale: Locale, lines: Map<Refusal, String>, lowest: String) {
+        show(FluteUiState(score = score(twoNotes), refused = Refusal.NOT_A_TUNE), locale = locale, fontScale = 2f)
+        PHONES.forEach { each ->
+            on(each)
+            lines.forEach { (refusal, text) ->
+                compose.runOnIdle { state.value = state.value.copy(refused = refusal) }
+                val line = word(text)
+                assertInside("$refusal", line.assertIsDisplayed())
+                assertWholeWords(text)
+                val at = bounds(line)
+                val play = bounds(compose.onNodeWithText(if (locale.language == "hr") "Odsviraj" else "Play"))
+                assertTrue("$each $refusal: the line $at over Play $play", at.bottom <= play.top + SLACK)
+                assertTrue("$each $refusal: the line $at under the keys", at.top >= bounds(key(lowest)).bottom - SLACK)
+            }
         }
     }
 
+    /**
+     * The final review of stage 2 (m2): the line goes when the finger lifts, not as it goes down, so the keys that take its
+     * room back do not move under a finger that holds one (a held 💤 whose finger left its moved bounds would end early).
+     */
     @Test
-    fun a_label_shows_the_notes_that_fit() {
-        showShelf()
-        // 915 x 411: the label has about 92 dp, room for three bubbles, as the mockup draws it.
-        listOf("C4", "D4", "E4").forEach { bubbles(it).assertCountEquals(1) }
-        listOf("F4", "G4").forEach { bubbles(it).assertCountEquals(0) }
-        // 800 x 360: the books are 110 dp wide and the label holds two.
-        on(Phone(800, 360))
-        listOf("C4", "D4").forEach { bubbles(it).assertCountEquals(1) }
-        listOf("E4", "F4", "G4").forEach { bubbles(it).assertCountEquals(0) }
-        // 640 x 360: the books are 83 dp wide and the label holds one.
-        on(Phone(640, 360))
-        bubbles("C4").assertCountEquals(1)
-        listOf("D4", "E4", "F4", "G4").forEach { bubbles(it).assertCountEquals(0) }
+    fun the_refusals_line_goes_at_the_lift_so_no_key_moves_under_the_finger() {
+        phone = Phone(800, 360)
+        show(FluteUiState(score = score(twoNotes), refused = Refusal.OFF_THE_FLUTE))
+        val before = bounds(key("Rest"))
+        key("Rest").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(600)
+        key("Rest").performTouchInput { moveBy(Offset(0f, 1f)) }
+        compose.mainClock.advanceTimeBy(400)
+        assertEquals("the rest key stands still while it is held", before, bounds(key("Rest")))
+        word("🙈 This tune has notes the flute doesn't have").assertExists()
+        assertEquals(listOf("press"), restEvents)
+        key("Rest").performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(listOf("press", "release"), restEvents)
+        assertEquals(1, refusedSeen)
+        word("🙈 This tune has notes the flute doesn't have").assertDoesNotExist()
     }
 
+    /** A refusal that comes while a finger is down stands past that finger's lift: the line was not there to be seen. */
     @Test
-    fun the_shelf_stays_open_and_changes_shape_when_the_phone_turns() {
-        showShelf()
-        turnUpright()
-        // Upright is two columns: the cookie stands beside the lollipop and the cupcake under it.
-        val lollipop = bounds(cover("Lollipop, open now").assertIsDisplayed())
-        val cookie = bounds(cover("Cookie, 5 notes").assertIsDisplayed())
-        val cupcake = bounds(cover("Cupcake, empty").assertIsDisplayed())
-        assertNear("the cookie's top", lollipop.top, cookie.top, tolerance = 0.5f)
-        assertTrue("the cupcake stands under the lollipop", cupcake.top > lollipop.bottom && abs((cupcake.left - lollipop.left).value) <= 0.5f)
-        // Upright keeps five bubbles, shrunk to fit.
-        listOf("C4", "D4", "E4", "F4", "G4").forEach { bubbles(it).assertCountEquals(1) }
-        key("C4").assertDoesNotExist()
-
-        turnSideways()
-        val row = shelfNames.map { bounds(cover(it).assertIsDisplayed()).top }
-        row.forEach { assertNear("the books' top", row[0], it, tolerance = 0.5f) }
-        assertEquals(emptyList<Int>(), chosenBooks)
+    fun a_refusal_that_comes_under_a_held_finger_stays_at_its_lift() {
+        phone = Phone(800, 360)
+        show(FluteUiState(score = score(twoNotes)))
+        key("G4").performTouchInput { down(center) }
+        compose.runOnIdle { state.value = state.value.copy(refused = Refusal.TOO_LONG) }
+        key("G4").performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(0, refusedSeen)
+        word("🙈 This tune is too long").assertExists()
     }
 
     private companion object {
@@ -958,6 +913,19 @@ class FluteSidewaysTest {
         val SLACK = 1.dp
 
         val twoNotes = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
+
+        val REFUSALS_EN = mapOf(
+            Refusal.NOT_A_TUNE to "🙈 The app can't read this file",
+            Refusal.NOT_WRITTEN_YET to "🙈 The app can't write this tune yet",
+            Refusal.OFF_THE_FLUTE to "🙈 This tune has notes the flute doesn't have",
+            Refusal.TOO_LONG to "🙈 This tune is too long",
+        )
+        val REFUSALS_HR = mapOf(
+            Refusal.NOT_A_TUNE to "🙈 Aplikacija ne može pročitati ovu datoteku",
+            Refusal.NOT_WRITTEN_YET to "🙈 Aplikacija još ne zna zapisati ovu pjesmu",
+            Refusal.OFF_THE_FLUTE to "🙈 Ova pjesma ima note koje flauta nema",
+            Refusal.TOO_LONG to "🙈 Ova je pjesma preduga",
+        )
     }
 
     // ---- The listening room on a phone on its side (the user's "3C" of 2026-11-10) ----
@@ -1019,13 +987,6 @@ class FluteSidewaysTest {
         compose.assertAnnounced("🪈 Get ready: C4", said = "Get ready: C4")
         compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR)) }
         compose.assertAnnounced("📱 Come closer to the phone", said = "Come closer to the phone")
-    }
-
-    /** On its side the shelf's line, over the row of books, is said to a screen reader as upright (2026-12-02). */
-    @Test
-    fun on_its_side_the_shelf_s_line_is_said_to_a_screen_reader() {
-        show(FluteUiState(score = score(listOf(note(69, HoldLength.HALF))), books = fiveNoteCookie, incoming = Opened.Refused(Refusal.OFF_THE_FLUTE)))
-        compose.assertAnnounced("🙈 This tune has notes the flute doesn't have", said = "This tune has notes the flute doesn't have")
     }
 
     /**

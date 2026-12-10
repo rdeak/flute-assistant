@@ -71,13 +71,16 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   the microphone card's Settings, shows only once the phone will not ask again (`tuner/CLAUDE.md`,
   "Asking for the microphone").
 - **A tune opened from a file** (a MusicXML file "opened with" the app, since stage 2) is read by
-  `data/musicxml/FileOpener` and waits in the `TuneInbox`; `MainScreen` then closes the credits and the
-  language list and shows the flute tab (`TabRoute.select`), whose shelf takes it (`flute/CLAUDE.md`).
+  `data/musicxml/FileOpener` and put in the `TuneInbox`; the flute's view model puts it into the open slot at once (since
+  2026-12-10; a refusal's line instead) and says so (`FluteUiState.fileCame`); `MainScreen` then closes the credits and the
+  language list, shows the flute tab on its first screen (`TabRoute.select`) and tells it so (`fileSeen`; `flute/CLAUDE.md`).
 - **The phone's Back** is the way back the screen itself shows, wherever one is open: OK on the
   notes picker and the flute's speed panel, ✓ OK on the flute's writing screen (since 2026-12-10, to its first screen), the ⬅️ on a notes game (the picker's closes the picker, a game's goes to the
   grid, since 2026-12-03; on a page of the scales game's Pick, since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`,
   the ⬅️, OK and the phone's Back go back to its four pictures first, and from the four pictures they close Pick: one rule,
-  `pickerBack` in `notes/NotesScreen.kt`'s `OpenGame`), a tap on the open book on the shelf, Not now on the
+  `pickerBack` in `notes/NotesScreen.kt`'s `OpenGame`), closing the flute's slot drawer before the screen under it (since 2026-12-10,
+  `BottomDrawer`: composed last, its Back is added last and asked first, and writing's is off while it is open, as a turn
+  composes writing after it), Not now on the
   flute's microphone card and on the notes tab's Hold card (since 2026-11-28) and scales card (since 2026-12-03), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open
   tempo wheel first. On the tuner the Fingers tab's flute opened, it goes back to the Fingers tab (since 2026-11-18,
   the user's ask; `MainScreen`'s `BackToTab`, composed before the tab so the guide takes Back first) until a tab is
@@ -151,13 +154,13 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   to a line it already knows, never of a line that comes (Compose sends nothing for a new node; `AnnouncedLineEventsTest`
   reads the events): so a line stays one call whose words change (the flute's was two branches until the final review,
   and the ended run's line was never said), and a line whose coming is news is said on arrival (`sayOnArrival`: quiet
-  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), the shelf's, Hold's (the balloon
+  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), a refused file's (the shelf's until 2026-12-10), Hold's (the balloon
   game starting) and the scales game's ("Start on G4": the staff's spoken name names no note, so the line is how a screen reader's user is
   told the tonic, on the tile, on Yes at the microphone card and on Again). The tuner, the notes game's Find and Hear and a reopened tab say nothing as they come. The tuner holds its whole line
   a second (`rememberSteady`, `LINE_SAID_AFTER_MS`: its words and its "How to tune" button together), as its advice can
   flip many times a second; the others change at once. The notes game says "Try again" again for a second miss
   (`sayAgainFor`), and the scales game for each miss (`ScaleState.missCount`: the words are the same for a miss on another note). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the scales game's `ScalesLine`, the flute's
-  `AdviceLine` and the shelf's `ShelfLine`. The line itself is written once since 2026-12-03, `TabLine` (`ui/common/TabLine.kt`,
+  `AdviceLine` and the refused file's `RefusalLine` (`flute/FlutePage.kt`; the shelf's `ShelfLine` until 2026-12-10). The line itself is written once since 2026-12-03, `TabLine` (`ui/common/TabLine.kt`,
   with its `LineLook` and the bare `LineText`; it was the notes tab's `GameLine`, and the tuner's line was a copy of it): the
   tuner's and the notes tab's three are calls to it, and the flute's two keep their own `AnnouncedLine` round `LineText` (the advice
   line is one line through a turn of the phone). A new line is a `TabLine`: do not build one from `Text` again. A new line goes through it, its hiding modifier last on its text (first,

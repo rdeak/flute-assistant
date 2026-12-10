@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.TextUnit
 
 /**
  * How a tab's one line of words is set ([TabLine], [LineText]): the largest and the least its words are, how many lines it
- * may take, how tall its box is (null where the caller's own modifier gives the line its room, as the shelf's does) and its
+ * may take, how tall its box is (null where the caller's own modifier gives the line its room, as the refused file's does) and its
  * style. [centred]: its words sit in the middle of that box; more than one line does, as one line would at the top of it.
  */
 class LineLook(
@@ -76,7 +76,7 @@ fun TabLine(
 
 /**
  * The words of a tab's one line as they are drawn, for a caller that keeps its own [AnnouncedLine] round them (the flute's
- * advice line, which is one line through a turn of the phone; the shelf's): centred across the line's width, in the box
+ * advice line, which is one line through a turn of the phone; the refused file's): centred across the line's width, in the box
  * [look] gives them, shrinking to their floor before a word is cut. [hidden] is [AnnouncedLine]'s, the last modifier on the
  * text; [tap] is the line's own pointer input, inside its box; [scale] draws it larger for a moment ([rememberBounce]).
  */

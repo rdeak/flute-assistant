@@ -21,29 +21,29 @@ class SweetTest {
         assertEquals(listOf("🍭", "🍪", "🧁", "🍩", "🍦", "🍬"), Sweet.entries.map { it.emoji })
     }
 
+    /**
+     * The drawer's upright tiles take the same rule since 2026-12-10: on a 360 dp phone a tile is 98.7 dp wide and 124 tall,
+     * 63.7 dp of room between its spine and its edge and 120 under its depth, and the sweet is the mockup's 40 (upright's
+     * half of the width gave 32); on a 412 dp phone, 81 by 142, a third of the height, 45.
+     */
     @Test
-    fun `the sweet is about a third of its cover's height, never under 40 dp nor over half its width`() {
-        // A tall phone's cover (412 dp wide phone): a third of the height, as the mockup draws it.
-        assertEquals(68.8f, sweetSize(width = 143.dp, height = 215.dp).value, 0.01f)
-        // The shortest cover keeps the sweet it always had.
-        assertEquals(40.dp, sweetSize(width = 143.dp, height = 116.dp))
-        // A narrow cover bounds it, so it never crowds the spine or the label.
-        assertEquals(50.dp, sweetSize(width = 100.dp, height = 300.dp))
+    fun `an upright tile's sweet is the mockup's 40 dp on a 360 dp phone and 45 on a 412 dp one`() {
+        assertEquals(40.dp, coverSweetSize(width = 63.7.dp, height = 120.dp))
+        assertEquals(45.4f, coverSweetSize(width = 81.dp, height = 142.dp).value, 0.1f)
     }
 
     @Test
     fun `the sideways sweet is the mockup's 58 dp on the widest books and 47 on the next`() {
         // 915 x 411: 92.8 dp of room on a 300 dp cover. Upright's half of the width gave 46 here.
-        assertEquals(58f, sidewaysSweetSize(width = 92.8.dp, height = 300.dp).value, 0.1f)
-        assertEquals(46.4f, sweetSize(width = 92.8.dp, height = 300.dp).value, 0.1f)
+        assertEquals(58f, coverSweetSize(width = 92.8.dp, height = 300.dp).value, 0.1f)
         // 800 x 360: 75 dp of room.
-        assertEquals(46.9f, sidewaysSweetSize(width = 75.dp, height = 300.dp).value, 0.1f)
+        assertEquals(46.9f, coverSweetSize(width = 75.dp, height = 300.dp).value, 0.1f)
     }
 
     @Test
     fun `the sideways sweet on the narrowest books keeps 40 dp`() {
         // 640 x 360: 48.3 dp of room, where a share of the width alone gives 30 dp.
-        assertEquals(40.dp, sidewaysSweetSize(width = 48.3.dp, height = 300.dp))
+        assertEquals(40.dp, coverSweetSize(width = 48.3.dp, height = 300.dp))
     }
 
     /**
@@ -55,19 +55,19 @@ class SweetTest {
     fun `the sideways sweet never falls under the book button's in any sideways window`() {
         for (width in generateSequence(41.7f) { it + 0.5f }.takeWhile { it <= 120f }) {
             for (height in listOf(100f, 200f, 300f, 400f)) {
-                val sweet = sidewaysSweetSize(width = width.dp, height = height.dp)
+                val sweet = coverSweetSize(width = width.dp, height = height.dp)
                 assertTrue("$width x $height gives $sweet", sweet >= CornerSweetSize)
             }
         }
         // The least room that keeps it over: 0.85 of the width is the book button's 26 dp.
-        assertTrue(sidewaysSweetSize(width = 31.dp, height = 300.dp) >= CornerSweetSize)
-        assertTrue(sidewaysSweetSize(width = 30.dp, height = 300.dp) < CornerSweetSize)
+        assertTrue(coverSweetSize(width = 31.dp, height = 300.dp) >= CornerSweetSize)
+        assertTrue(coverSweetSize(width = 30.dp, height = 300.dp) < CornerSweetSize)
     }
 
     @Test
     fun `a sideways sweet is no bigger than a third of its cover's height`() {
-        assertEquals(40.dp, sidewaysSweetSize(width = 200.dp, height = 100.dp))
-        assertEquals(64f, sidewaysSweetSize(width = 200.dp, height = 200.dp).value, 0.01f)
+        assertEquals(40.dp, coverSweetSize(width = 200.dp, height = 100.dp))
+        assertEquals(64f, coverSweetSize(width = 200.dp, height = 200.dp).value, 0.01f)
     }
 
     @Test

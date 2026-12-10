@@ -100,7 +100,7 @@ rules moved out of the ViewModels):
   tune's one owner) and the writing stage `ui/flute/PianoWriting`.
 - `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
   a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
-  `domain/flute/OpenedFile` and waiting in the `TuneInbox` for the flute's shelf; spec
+  `domain/flute/OpenedFile` and handed by the `TuneInbox` to the flute, which puts it into the open slot (since 2026-12-10); spec
   `docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`; `data/books` the books on the phone); the logger and the session recorder differ by build type (`SessionModule`).
 - `ui/` shows it: one ViewModel per tab, which gives the rules the clock, the sound, the storage
   and the log and holds no rule of its own, and stateless `*Content` composables that take the

@@ -51,6 +51,7 @@ import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.fingers.FingersContent
 import hr.bertlab.fluteassistant.ui.flute.FluteActions
 import hr.bertlab.fluteassistant.ui.flute.FluteContent
+import hr.bertlab.fluteassistant.ui.flute.FluteDrawer
 import hr.bertlab.fluteassistant.ui.flute.FluteUiState
 import hr.bertlab.fluteassistant.ui.flute.FluteView
 import hr.bertlab.fluteassistant.ui.flute.Playing
@@ -211,10 +212,9 @@ class TabletFitTest {
     ) { Flute(FluteUiState(score = score(tune), view = FluteView.SPEED)) } // the knob's panel, a screen of the view model's since 2026-12-10
 
     @Test
-    fun the_shelf_fits() = assertFitsEverywhere(
-        opens = { compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick() },
+    fun the_slot_drawer_fits() = assertFitsEverywhere(
         stays = R.string.book_cookie,
-    ) { Flute(FluteUiState(score = score(tune))) }
+    ) { Flute(FluteUiState(score = score(tune), drawer = FluteDrawer.SLOTS)) } // the view model's since 2026-12-10, the shelf's place
 
     @Test
     fun the_metronome_at_rest_fits() = assertFitsEverywhere { Metronome(MetronomeUiState()) }
