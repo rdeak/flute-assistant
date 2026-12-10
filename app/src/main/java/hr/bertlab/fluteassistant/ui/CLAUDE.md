@@ -154,15 +154,16 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   to a line it already knows, never of a line that comes (Compose sends nothing for a new node; `AnnouncedLineEventsTest`
   reads the events): so a line stays one call whose words change (the flute's was two branches until the final review,
   and the ended run's line was never said), and a line whose coming is news is said on arrival (`sayOnArrival`: quiet
-  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), a refused file's (the shelf's until 2026-12-10), Hold's (the balloon
+  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), a refused file's (the shelf's until 2026-12-10), the
+  ended run's (`EndedLine`, under the tab since stage 3 of 2026-12-10), Hold's (the balloon
   game starting) and the scales game's ("Start on G4": the staff's spoken name names no note, so the line is how a screen reader's user is
   told the tonic, on the tile, on Yes at the microphone card and on Again). The tuner, the notes game's Find and Hear and a reopened tab say nothing as they come. The tuner holds its whole line
   a second (`rememberSteady`, `LINE_SAID_AFTER_MS`: its words and its "How to tune" button together), as its advice can
   flip many times a second; the others change at once. The notes game says "Try again" again for a second miss
   (`sayAgainFor`), and the scales game for each miss (`ScaleState.missCount`: the words are the same for a miss on another note). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the scales game's `ScalesLine`, the flute's
-  `AdviceLine` and the refused file's `RefusalLine` (`flute/FlutePage.kt`; the shelf's `ShelfLine` until 2026-12-10). The line itself is written once since 2026-12-03, `TabLine` (`ui/common/TabLine.kt`,
+  `AdviceLine`, the refused file's `RefusalLine` and the ended run's `EndedLine` (`flute/FlutePage.kt`; the shelf's `ShelfLine` until 2026-12-10). The line itself is written once since 2026-12-03, `TabLine` (`ui/common/TabLine.kt`,
   with its `LineLook` and the bare `LineText`; it was the notes tab's `GameLine`, and the tuner's line was a copy of it): the
-  tuner's and the notes tab's three are calls to it, and the flute's two keep their own `AnnouncedLine` round `LineText` (the advice
+  tuner's and the notes tab's three are calls to it, and the flute's three keep their own `AnnouncedLine` round `LineText` (the advice
   line is one line through a turn of the phone). A new line is a `TabLine`: do not build one from `Text` again. A new line goes through it, its hiding modifier last on its text (first,
   the text's node took its outer box and a fit test failed); do not put a live region on a text of its own again.
   What TalkBack does with all this is for a phone: the ear checklist in `2026-12-02-talkback-walkthrough.md`.

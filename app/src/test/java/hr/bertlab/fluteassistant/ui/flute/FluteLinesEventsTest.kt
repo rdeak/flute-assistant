@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.ui.common.SAY_ANEW_MS
 import org.junit.Assert.assertTrue
@@ -26,7 +27,7 @@ import org.robolectric.Shadows.shadowOf
 /**
  * What a screen reader is told of the flute's lines that come as news (plan, Task 7 and call 15), read from the events
  * themselves, as `AnnouncedLineEventsTest` reads them: a line that comes is a new node, of which Compose tells nothing by
- * itself, so a refused file's line ([RefusalLine]) is said on arrival.
+ * itself, so a refused file's line ([RefusalLine]) and, since stage 3, the ended run's ([EndedLine]) are said on arrival.
  */
 @RunWith(AndroidJUnit4::class)
 class FluteLinesEventsTest {
@@ -39,6 +40,7 @@ class FluteLinesEventsTest {
 
     private val sent = mutableListOf<Sent>()
     private var refused by mutableStateOf<Refusal?>(null)
+    private var ended by mutableStateOf<Often?>(null)
 
     private fun show() {
         compose.activityRule.scenario.onActivity { activity ->
@@ -53,7 +55,14 @@ class FluteLinesEventsTest {
                     return true
                 }
             }
-            recorder.addView(ComposeView(activity).apply { setContent { refused?.let { RefusalLine(it) } } })
+            recorder.addView(
+                ComposeView(activity).apply {
+                    setContent {
+                        refused?.let { RefusalLine(it) }
+                        ended?.let { EndedLine(it) }
+                    }
+                },
+            )
             activity.setContentView(recorder)
         }
         compose.waitForIdle()
@@ -79,5 +88,15 @@ class FluteLinesEventsTest {
         refused = Refusal.TOO_LONG
         pass(SAY_ANEW_MS + 300)
         assertTrue("told \"This tune is too long\" as it came: $sent", told("This tune is too long"))
+    }
+
+    /** Stage 3: the ended run's line stands under the tab, a line of its own that comes, so it is said as it comes. */
+    @Test
+    fun the_ended_line_is_said_when_it_comes() {
+        show()
+        pass(500)
+        ended = Often.LATE
+        pass(SAY_ANEW_MS + 300)
+        assertTrue("told \"Often late. Try a slower speed\" as it came: $sent", told("Often late. Try a slower speed"))
     }
 }

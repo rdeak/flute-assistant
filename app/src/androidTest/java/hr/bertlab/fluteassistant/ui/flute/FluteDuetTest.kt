@@ -3,8 +3,12 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
@@ -13,7 +17,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,26 +28,34 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.perform.Performance
@@ -56,7 +71,11 @@ import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.isNear
+import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
+import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
+import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
+import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.Sun
 import java.util.Locale
@@ -67,7 +86,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Play of a tune with a piano (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "Seeing it in Play"): two cards. */
+/**
+ * Play of a tune with a piano (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "Seeing it in Play"): two cards
+ * until stage 3 of 2026-12-10, the first screen's page since, the flute's half over the piano's with the corner nap keys.
+ */
 @RunWith(AndroidJUnit4::class)
 class FluteDuetTest {
 
@@ -151,32 +173,31 @@ class FluteDuetTest {
     private fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
     @Test
-    fun a_tune_with_a_piano_plays_on_two_cards_with_no_knob_and_no_book() {
+    fun a_tune_with_a_piano_plays_on_the_page_with_the_knob_and_the_tab_faded() {
+        // Since stage 3 (spec, "Play (upright)"): one page, its halves, the corner keys; the knob and the tab fade and do
+        // nothing (Claude's call in the spec: fading keeps the row's place), where Play's two cards hid them until then.
         show(playing(duet))
-        compose.onNodeWithTag(PIANO_CARD_TAG).assertIsDisplayed()
         compose.onNodeWithContentDescription("Flute").assertIsDisplayed()
         compose.onNodeWithContentDescription("Piano").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Speed", substring = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("Book:", substring = true).assertDoesNotExist() // neither the book nor the tab
-        // The piano card is under the flute's, and the piano's key in it.
-        val flute = bounds(FLUTE_LINES_TAG)
-        val card = bounds(PIANO_CARD_TAG)
-        assertTrue("the piano's card ${card.top} is under the flute's lines ${flute.bottom}", card.top >= flute.bottom)
+        compose.onNodeWithContentDescription("Speed", substring = true).assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Book:", substring = true).assertIsNotEnabled()
+        // The piano's lines under the flute's part, and the piano's key on the band between them.
+        val flute = bounds(FIRST_FLUTE_TAG)
+        val lines = bounds(PIANO_STAFF_TAG)
+        assertTrue("the piano's lines ${lines.top} are under the flute's part ${flute.bottom}", lines.top >= flute.bottom)
         val piano = compose.onNodeWithContentDescription("Piano").getUnclippedBoundsInRoot()
-        assertTrue("the piano's key is in its card", piano.top >= card.top && piano.bottom <= card.bottom)
-        assertEquals(150f, card.height.value, 0.5f)
+        val middle = (piano.top + piano.bottom) / 2
+        assertTrue("the piano's key $piano has its middle between them", middle >= flute.bottom && middle <= lines.top)
+        assertEquals("the piano's lines, a forced size's rounding aside", 150f, lines.height.value, 1f)
     }
 
     @Test
-    fun the_two_cards_lines_start_at_one_place() {
+    fun the_two_parts_lines_start_at_one_place() {
         show(playing(duet))
-        val flute = bounds(FLUTE_LINES_TAG)
+        val flute = bounds(FIRST_FLUTE_TAG)
         val piano = bounds(PIANO_STAFF_TAG)
         assertEquals(flute.left.value, piano.left.value, 0.5f)
         assertEquals(flute.right.value, piano.right.value, 0.5f)
-        // Right of the pictures.
-        val key = compose.onNodeWithContentDescription("Flute").getUnclippedBoundsInRoot()
-        assertTrue("the lines ${flute.left} start right of the picture ${key.right}", flute.left >= key.right)
     }
 
     @Test
@@ -190,6 +211,130 @@ class FluteDuetTest {
         assertEquals(1, pianoNaps)
         val role = compose.onNodeWithContentDescription("Piano").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role)
         assertEquals(androidx.compose.ui.semantics.Role.Switch, role)
+    }
+
+    /**
+     * The two corner keys alone on the card, each with room round it (since stage 3 of 2026-12-10, plan Task 8): the flute's
+     * awake as [fluteAwake] says and the piano's as [pianoAwake], by night while [night]; flat pictures if not [keys].
+     */
+    private fun showCorners(
+        fluteAwake: MutableState<Boolean> = mutableStateOf(true),
+        pianoAwake: MutableState<Boolean> = mutableStateOf(true),
+        night: MutableState<Boolean> = mutableStateOf(false),
+        keys: Boolean = true,
+    ) {
+        compose.setContent {
+            LocaleProvider(Locale.ENGLISH) {
+                val corners: @Composable () -> Unit = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(48.dp),
+                        modifier = Modifier.background(FluteTheme.colors.card).padding(24.dp),
+                    ) {
+                        PartCorner(Part.FLUTE, awake = fluteAwake.value, onNap = if (keys) ({ fluteNaps++ }) else null)
+                        PartCorner(Part.PIANO, awake = pianoAwake.value, onNap = if (keys) ({ pianoNaps++ }) else null)
+                    }
+                }
+                // Inside the provider's own theme, which follows the phone (memory: pixel test traps).
+                if (night.value) FluteAssistantTheme(darkTheme = true) { corners() } else corners()
+            }
+        }
+    }
+
+    @Test
+    fun a_tap_on_a_corner_key_calls_its_nap_and_an_asleep_one_says_it_is_off() {
+        showCorners(pianoAwake = mutableStateOf(false))
+        compose.onNodeWithContentDescription("Flute").assertIsOn()
+        compose.onNodeWithContentDescription("Piano").assertIsOff()
+        for (name in listOf("Flute", "Piano")) {
+            val role = compose.onNodeWithContentDescription(name).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role)
+            assertEquals("$name is a switch", androidx.compose.ui.semantics.Role.Switch, role)
+        }
+        compose.onNodeWithContentDescription("Flute").performClick()
+        assertEquals(1, fluteNaps)
+        compose.onNodeWithContentDescription("Piano").performClick()
+        assertEquals(1, pianoNaps)
+        // 40 dp drawn, 48 to the touch: a tap 3 dp left of the flute key's edge still reaches it.
+        val key = bounds(FLUTE_CORNER_TAG)
+        assertEquals(40f, key.width.value, 0.5f)
+        assertEquals(40f, key.height.value, 0.5f)
+        compose.onNodeWithContentDescription("Flute").performTouchInput {
+            click(Offset(-3.dp.toPx(), height / 2f))
+        }
+        assertEquals("a tap just outside the drawn key", 2, fluteNaps)
+    }
+
+    @Test
+    fun a_flat_corner_picture_says_nothing_and_shows_its_part_asleep() {
+        // At rest the corners are pictures, not keys; a part napped in Play shows it there too (stage 1's ruling: the
+        // asleep look waits for stage 3).
+        val pianoAwake = mutableStateOf(true)
+        showCorners(pianoAwake = pianoAwake, keys = false)
+        compose.onNodeWithContentDescription("Flute").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Piano").assertDoesNotExist()
+        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
+        pianoAwake.value = false
+        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(1)
+        val sleep = compose.onNodeWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val piano = bounds(PIANO_CORNER_TAG)
+        assertTrue("the 💤 $sleep at the piano's top right $piano", sleep.left >= piano.left + piano.width / 2 && sleep.top < piano.top)
+        assertEquals(32f, piano.width.value, 0.5f)
+    }
+
+    /** What a key shows: its fill under its top edge, the 💤's pixels over its top right, its picture's darkest and brightest. */
+    private class KeyLook(val fill: Color, val sleep: Int, val darkest: Float, val brightest: Float)
+
+    /** The look of the key tagged [tag] on a card of colour [card], read from the whole screen (memory: pixel test traps). */
+    private fun keyLook(tag: String, card: Color): KeyLook {
+        val key = bounds(tag)
+        val screen = compose.onRoot().captureToImage().toPixelMap()
+        val density = compose.density.density
+        fun px(dp: Dp) = (dp.value * density).toInt()
+        val fill = screen[px(key.left + key.width / 2), px(key.top + 6.dp)]
+        var sleep = 0
+        for (x in px(key.right - 16.dp) until px(key.right + 8.dp)) {
+            for (y in px(key.top - 14.dp) until px(key.top - 1.dp)) {
+                if (!screen[x, y].isNear(card, 0.06f)) sleep++
+            }
+        }
+        var darkest = 1f
+        var brightest = 0f
+        for (x in px(key.left + 8.dp) until px(key.right - 8.dp)) {
+            for (y in px(key.top + 12.dp) until px(key.bottom - 12.dp)) {
+                val luminance = screen[x, y].luminance()
+                darkest = minOf(darkest, luminance)
+                brightest = maxOf(brightest, luminance)
+            }
+        }
+        return KeyLook(fill, sleep, darkest, brightest)
+    }
+
+    @Test
+    fun the_nap_keys_look_by_day_and_by_night_awake_and_asleep() {
+        needsDevice()
+        val awake = mutableStateOf(true)
+        val night = mutableStateOf(false)
+        showCorners(fluteAwake = awake, night = night)
+        for (dark in listOf(false, true)) {
+            for (on in listOf(true, false)) {
+                compose.runOnIdle {
+                    night.value = dark
+                    awake.value = on
+                }
+                compose.waitForIdle()
+                val colors = if (dark) DarkFluteColors else LightFluteColors
+                val look = keyLook(FLUTE_CORNER_TAG, colors.card)
+                val what = "${if (dark) "night" else "day"}, ${if (on) "awake" else "asleep"}"
+                // White in both themes awake, as Play's picture keys were; the track's grey asleep.
+                assertTrue("$what: the fill ${look.fill}", look.fill.isNear(if (on) Color.White else colors.track, 0.04f))
+                if (on) assertEquals("$what: no 💤", 0, look.sleep) else assertTrue("$what: a 💤 at the top right, ${look.sleep} px", look.sleep > 40)
+                // The picture at full strength awake and at 0.45 asleep: its ink faded by day, its white dimmed by night.
+                if (!dark) {
+                    if (on) assertTrue("$what: ink ${look.darkest}", look.darkest < 0.1f) else assertTrue("$what: faded ink ${look.darkest}", look.darkest > 0.25f)
+                } else if (!on) {
+                    assertTrue("$what: dimmed white ${look.brightest}", look.brightest < 0.5f)
+                }
+            }
+        }
     }
 
     /** Pixels of [Sun] within 8 dp around the picture called [name]. */
@@ -234,20 +379,19 @@ class FluteDuetTest {
         assertEquals(null, staff.config.getOrNull(SemanticsProperties.ContentDescription))
         assertEquals(null, staff.config.getOrNull(SemanticsProperties.Text))
         assertTrue(staff.children.isEmpty())
-        // In the card a screen reader finds the piano's picture and nothing else.
-        val said = compose.onNodeWithTag(PIANO_CARD_TAG).onChildren().fetchSemanticsNodes()
-            .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() }
-        assertEquals(listOf("Piano"), said)
+        // Of the piano a screen reader finds its key and nothing else: its half opens no writing in Play (since stage 3).
+        compose.onAllNodesWithContentDescription("Piano").assertCountEquals(1)
+        compose.onNodeWithContentDescription("Write the piano").assertDoesNotExist()
     }
 
     @Test
-    fun a_tune_with_no_piano_and_Listen_to_me_with_one_show_one_card() {
+    fun a_tune_with_no_piano_and_Listen_to_me_with_one_show_no_piano() {
         show(playing(flute))
-        compose.onNodeWithTag(PIANO_CARD_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
         compose.onNodeWithContentDescription("Piano").assertDoesNotExist()
         compose.onNodeWithContentDescription("Speed", substring = true).assertExists()
         state.value = FluteUiState(score = duet, listening = Listening(index = 0))
-        compose.onNodeWithTag(PIANO_CARD_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
         compose.onNodeWithContentDescription("Flute").assertDoesNotExist()
         compose.onNodeWithContentDescription("Speed", substring = true).assertExists()
     }
@@ -257,7 +401,7 @@ class FluteDuetTest {
         state = mutableStateOf(playing(duet))
         val screen = content()
         compose.setContent { SidewaysHost(width = 915, height = 411, content = screen) }
-        compose.onNodeWithTag(PIANO_CARD_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
         val stop = compose.onNodeWithText("Stop").getUnclippedBoundsInRoot()
         val fluteKey = compose.onNodeWithContentDescription("Flute").getUnclippedBoundsInRoot()
         val pianoKey = compose.onNodeWithContentDescription("Piano").getUnclippedBoundsInRoot()
@@ -272,16 +416,15 @@ class FluteDuetTest {
     @Test
     fun everything_fits_at_412_by_653_and_scrolls_to_Stop_at_360_by_602_at_twice_the_text() {
         show(playing(duet), Frame(412, 653))
-        val card = bounds(PIANO_CARD_TAG)
+        val lines = bounds(PIANO_STAFF_TAG)
         val stop = compose.onNodeWithText("Stop").getUnclippedBoundsInRoot()
         assertTrue("Stop ${stop.bottom} is on the tab", stop.bottom <= 653.dp)
-        assertTrue("Stop is under the piano's card", stop.top >= card.bottom)
-        // The flute's staff is smaller than 1.2 here, never under the writing size.
-        val lines = bounds(FLUTE_LINES_TAG)
-        assertTrue("the flute's lines are ${lines.height} tall", lines.height.value in 257f..308.5f)
+        assertTrue("Stop is under the piano's lines", stop.top >= lines.bottom)
+        // The flute's part is the page's (since stage 3): the size it has at rest, never under the page's least.
+        val part = bounds(FIRST_FLUTE_TAG)
+        assertTrue("the flute's part is ${part.height} tall", part.height.value >= StaffGeometry.TOTAL_HEIGHT * PageGeometry.LEAST_SCALE - 0.5f)
         frame.value = Frame(360, 602, fontScale = 2f)
         compose.onNodeWithText("Stop").performScrollTo().assertIsDisplayed()
-        assertTrue("at its writing size", abs(bounds(FLUTE_LINES_TAG).height.value - 257f) <= 1f)
     }
 
     @Test
@@ -320,9 +463,16 @@ class FluteDuetTest {
         }
         val sharpInD = ink(inD.copy(piano = piano(66)))
         val sharpInC = ink(duet.copy(piano = piano(66)))
+        val naturalInC = ink(duet.copy(piano = piano(65)))
         val naturalInD = ink(inD.copy(piano = piano(65)))
-        assertTrue("under D as under C: $sharpInD pixels of ink, $sharpInC", abs(sharpInD - sharpInC) < 60)
-        assertTrue("F♯ carries its sign in D: $sharpInD pixels of ink, F $naturalInD", sharpInD > naturalInD + 60)
+        // One sign's ink, F♯ less F on the same place. A key signature of two sharps would add two of it; the key's room on
+        // the flute's staff moves the piano's places with the flute's, and a move by a half pixel (20 dp at 2.625 px a dp)
+        // changes the drawing's edges by about a fifth of a sign (75 of 370 pixels on the emulator, stage 3), so the two keys
+        // are held within half a sign.
+        val sign = sharpInC - naturalInC
+        assertTrue("a sign is ink: F♯ $sharpInC pixels, F $naturalInC", sign > 60)
+        assertTrue("under D as under C: $sharpInD pixels of ink, $sharpInC, a sign $sign", abs(sharpInD - sharpInC) < sign / 2)
+        assertTrue("F♯ carries its sign in D: $sharpInD pixels of ink, F $naturalInD, a sign $sign", sharpInD > naturalInD + sign / 2)
     }
 
     @Test

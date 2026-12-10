@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,6 +39,7 @@ import hr.bertlab.fluteassistant.ui.common.TabSide
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.ActionListen
+import hr.bertlab.fluteassistant.ui.theme.ActionStop
 
 /** The first screen, for the tests. */
 internal const val FIRST_SCREEN_TAG = "flute_first_screen"
@@ -48,6 +50,10 @@ internal const val FIRST_SCREEN_TAG = "flute_first_screen"
  * ([SpeedRow]); the page ([FlutePage]) from under it to [PageGeometry.PAGE_TO_PLAY] over Play, the tune drawn at the size
  * every running screen fits ([PageGeometry.scale]: nothing resizes when a run starts); Play and Listen to me ([PlayRow]).
  * Below [PageGeometry.LEAST_SCALE] the screen scrolls. No key, no toggle: a tap on the lines opens writing.
+ *
+ * While the tune runs (since stage 3) it is the same screen in motion: the knob and the tab fade and do nothing, the page
+ * runs the tune ([FlutePage], the speed's animal walking it), and one wide Stop ([FluteActions.onStop]) stands where Play
+ * and Listen to me were, the phone's Back with it.
  *
  * [tabHeight] is the tab's; [staffPlace] the flute row's place, kept above every screen so the staff keeps its place into
  * writing and back.
@@ -63,6 +69,10 @@ internal fun FirstScreen(
     val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
     val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
     val piano = state.hasPiano
+    val running = state.isRunning
+    // Back is Stop while the tune runs; at rest it is the phone's, and leaves the app.
+    BackHandler(enabled = running, onBack = actions.onStop)
+    val animal = rememberStaffAnimal(state, metronome.config.bpm, running)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // The page's inside: the tab less its sides and the page's own padding.
         val width = (maxWidth - TabSide * 2 - StagePadding * 2).value
@@ -82,6 +92,7 @@ internal fun FirstScreen(
                 onSpeed = actions.onSpeedOpen,
                 sweet = Sweet.entries[state.openBook],
                 onSlots = actions.onSlotsOpen,
+                running = running,
                 modifier = Modifier.zIndex(1f),
             )
             val pageModifier = if (fits) {
@@ -92,10 +103,10 @@ internal fun FirstScreen(
             }
             // The page brings its own padding, so its tap and its swipe reach the card's edge.
             Stage(modifier = Modifier.fillMaxWidth().then(pageModifier), padding = 0.dp) {
-                FlutePage(state, scale, staffPlace, actions, Modifier.fillMaxSize())
+                FlutePage(state, scale, staffPlace, actions, Modifier.fillMaxSize(), animal)
             }
             Spacer(Modifier.height(PageGeometry.PAGE_TO_PLAY.dp))
-            PlayRow(state, actions)
+            if (running) StopRow(actions.onStop) else PlayRow(state, actions)
         }
     }
 }
@@ -105,15 +116,22 @@ internal fun FirstScreen(
  * included, and no lift (plan, call 9), a tap opening the speed panel ([onSpeed]); at its end the tune's tab ([TuneTab]),
  * the open slot's [sweet], its foot on the page's top edge, [StageCorner] in from the card's end, clear of its round corner,
  * a tap opening the slot drawer ([onSlots]). The caller draws the row after the page, so the tab's foot covers the card's
- * outline.
+ * outline. While the tune is [running] both fade and do nothing, in their places (since stage 3).
  */
 @Composable
-internal fun SpeedRow(bpm: Int, onSpeed: () -> Unit, sweet: Sweet, onSlots: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SpeedRow(
+    bpm: Int,
+    onSpeed: () -> Unit,
+    sweet: Sweet,
+    onSlots: () -> Unit,
+    modifier: Modifier = Modifier,
+    running: Boolean = false,
+) {
     Box(modifier.fillMaxWidth().height(PageGeometry.SPEED_ROW.dp)) {
-        SpeedKnob(bpm = bpm, onClick = onSpeed, modifier = Modifier.align(Alignment.TopStart))
+        SpeedKnob(bpm = bpm, onClick = onSpeed, running = running, modifier = Modifier.align(Alignment.TopStart))
         TuneTab(
             sweet = sweet,
-            running = false,
+            running = running,
             onSlots = onSlots,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -121,6 +139,23 @@ internal fun SpeedRow(bpm: Int, onSpeed: () -> Unit, sweet: Sweet, onSlots: () -
                 .offset(y = OutlineWidth),
         )
     }
+}
+
+/**
+ * One wide red Stop where the Play row stands while the tune runs ([onStop]), with the same shadow under it: the thumb finds
+ * it where Play was.
+ */
+@Composable
+private fun StopRow(onStop: () -> Unit) {
+    BigActionButton(
+        icon = AppIcons.Stop,
+        text = stringResource(R.string.stop),
+        color = ActionStop,
+        onClick = onStop,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = BIG_ACTION_DEPTH.dp),
+    )
 }
 
 /**

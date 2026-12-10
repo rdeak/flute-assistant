@@ -1113,24 +1113,14 @@ class StaffGeometryTest {
 
     @Test
     fun `the running card grows by under times the scale`() {
+        // On its side alone since stage 3 of 2026-12-10 (upright a run is the first screen's page, PageGeometry).
         for (needed in listOf(0f, 27f, 63f)) {
-            val fit = StaffGeometry.fit(true, false, 1f, 700f, needed, 292f, 14, under = 17f)
-            assertEquals(StaffGeometry.runningScale(needed), fit.scale)
+            val fit = StaffGeometry.fit(true, true, 1f, 360f, needed, 0f, 14, under = 17f)
+            assertEquals(SidewaysGeometry.runningStaffScale(360f, StaffGeometry.TOTAL_HEIGHT + needed + 17f), fit.scale)
             assertEquals(needed, fit.room)
             assertEquals(17f, fit.under)
             assertEquals((17f * fit.scale), (tuneStaffHeight(fit.scale, fit.room, fit.under) - tuneStaffHeight(fit.scale, fit.room)).value, 0.001f)
         }
-    }
-
-    @Test
-    fun `duetScale counts under`() {
-        assertEquals(StaffGeometry.duetScale(0f, 400f), StaffGeometry.duetScale(0f, 400f, under = 0f))
-        val height = (StaffGeometry.TOTAL_HEIGHT + 24f) * 1.1f
-        assertEquals(1.1f, StaffGeometry.duetScale(0f, height, under = 24f), 0.0001f)
-        assertTrue(StaffGeometry.duetScale(0f, height, under = 24f) < StaffGeometry.duetScale(0f, height))
-        // Never under the writing size, nor over the duet's.
-        assertEquals(1f, StaffGeometry.duetScale(0f, 100f, under = 24f))
-        assertEquals(StaffGeometry.DUET_SCALE, StaffGeometry.duetScale(0f, 1000f, under = 24f))
     }
 
     @Test

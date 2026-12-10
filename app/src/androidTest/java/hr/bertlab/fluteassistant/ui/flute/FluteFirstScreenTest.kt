@@ -5,9 +5,17 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
+import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Refusal
+import hr.bertlab.fluteassistant.domain.flute.StepMark
+import hr.bertlab.fluteassistant.domain.flute.WrongNote
+import hr.bertlab.fluteassistant.domain.listen.Hearing
+import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.StageCorner
+import hr.bertlab.fluteassistant.ui.common.assertNearBySize
+import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Box
@@ -24,6 +32,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -37,8 +46,11 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.click
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
@@ -61,6 +73,7 @@ import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -88,6 +101,9 @@ class FluteFirstScreenTest {
     private var speedOpens = 0
     private var slotOpens = 0
     private var refusedSeen = 0
+    private var stops = 0
+    private var fluteNaps = 0
+    private var pianoNaps = 0
     private val back = BackKey()
 
     /** The A55's tab as the plan's table counts it, and the least tab on a 360 dp phone. */
@@ -145,7 +161,7 @@ class FluteFirstScreenTest {
                 LocaleProvider(now.locale) {
                     Box(Modifier.fillMaxSize().testTag(TAB)) {
                         FluteContent(
-                            state = shown.of(state.value),
+                            state = shown.of(state.value).ticked(),
                             metronome = MetronomeUiState(config = MetronomeConfig(bpm = 120, timeSignature = state.value.score.time)),
                             actions = FluteActions(
                                 onWriteOpen = {
@@ -164,6 +180,9 @@ class FluteFirstScreenTest {
                                     refusedSeen++
                                     state.value = state.value.copy(refused = null)
                                 },
+                                onStop = { stops++ },
+                                onFluteNap = { fluteNaps++ },
+                                onPianoNap = { pianoNaps++ },
                             ),
                         )
                     }
@@ -283,6 +302,21 @@ class FluteFirstScreenTest {
             assertTrue("$size: the piano's picture (${pianoCorner.bottom}) is clear of its clef ($clefTop)", pianoCorner.bottom + PageGeometry.CORNER_AIR.dp <= clefTop + 0.5.dp)
             assertTrue("$size: the piano's picture is under the flute's part", pianoCorner.top >= flute.bottom - 0.5.dp)
         }
+    }
+
+    @Test
+    fun a_part_napped_in_play_shows_its_sleep_on_its_corner_at_rest() {
+        // Stage 1's ruling, the user's yes: the corner's asleep look came with the nap keys (stage 3).
+        show(FluteUiState(score = twoNotes.copy(piano = piano), pianoAsleep = true))
+        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(1)
+        val sleep = bounds(compose.onNodeWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true))
+        val pianoCorner = bounds(compose.onNodeWithTag(PIANO_CORNER_TAG, useUnmergedTree = true))
+        assertTrue("the 💤 $sleep is at the piano's corner $pianoCorner", sleep.left >= pianoCorner.left && sleep.top < pianoCorner.top)
+        show(FluteUiState(score = twoNotes.copy(piano = piano), fluteAsleep = true))
+        val fluteCorner = bounds(compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true))
+        assertTrue("now at the flute's corner", bounds(compose.onNodeWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true)).left >= fluteCorner.left)
+        show(FluteUiState(score = twoNotes.copy(piano = piano)))
+        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
@@ -539,8 +573,7 @@ class FluteFirstScreenTest {
 
     @Test
     fun the_tab_is_inert_and_faded_while_the_tune_runs() {
-        // Upright a running tune shows today's running screen until stage 3; the first screen never shows running. The tab's
-        // own [running] is for stage 3's: here it is tried alone.
+        // The tab alone; on the first screen in motion (since stage 3) `the_knob_and_the_tab_fade_and_do_nothing_while_the_tune_runs`.
         compose.setContent {
             LocaleProvider(Locale.ENGLISH) {
                 UprightHost(a55) { TuneTab(sweet = Sweet.LOLLIPOP, running = true, onSlots = { slotOpens++ }) }
@@ -686,6 +719,412 @@ class FluteFirstScreenTest {
         // The room under the staff for them is in the flute's part.
         val s = PageGeometry.scale(PageGeometry.pageInner(651f), 412f - 2 * 20f - 2 * 16f, 0f, under, piano = false)
         assertNear("the flute's part with its marks' room", tuneStaffHeight(s, under = under), bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG)).let { it.bottom - it.top })
+    }
+
+    // ---- Play and Listen to me on the page (stage 3: the first screen in motion) ----
+
+    private val duetTune: Score = twoNotes.copy(piano = piano)
+
+    /** Play of [rest]'s tune on its [index]th step (on the count-in's [stone], if given), as the view model starts it. */
+    private fun playing(rest: FluteUiState, index: Int = 0, stone: Int? = null) = rest.copy(
+        playing = Playing(index, stone = stone),
+        playScore = Performance.scoreToPlay(rest.score).takeIf { it != rest.score },
+        pianoStep = 0.takeIf { rest.hasPiano },
+        beatLead = rest.score.time.beatsPerBar,
+    )
+
+    /** A run of Listen to me on the first note, played wrong: the wanted note's fingering shows. */
+    private fun listening(score: Score, wrong: Boolean = true) =
+        FluteUiState(score = score, listening = Listening(index = 0, wrong = WrongNote(0, 64).takeIf { wrong }), beatLead = score.time.beatsPerBar)
+
+    private fun stop() = compose.onNodeWithText("Stop")
+    private fun listen() = compose.onNodeWithText("Listen to me")
+    private fun tab() = compose.onNodeWithContentDescription("Book:", substring = true)
+    private fun nodeBounds(node: androidx.compose.ui.semantics.SemanticsNode): DpRect = with(compose.density) {
+        DpRect(node.boundsInRoot.left.toDp(), node.boundsInRoot.top.toDp(), node.boundsInRoot.right.toDp(), node.boundsInRoot.bottom.toDp())
+    }
+
+    @Test
+    fun the_staves_do_not_resize_when_play_starts() {
+        // 0.86 at 618 x 360 with a piano: the row's start is the same at rest and in Play where the two clips differ.
+        for (size in listOf(least, a55)) for (rest in listOf(FluteUiState(score = twoNotes), FluteUiState(score = duetTune))) {
+            val case = "$size ${rest.hasPiano}"
+            show(rest, size)
+            val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
+            val row = bounds(fluteRow(2))
+            val pianoLines = if (rest.hasPiano) bounds(compose.onNodeWithTag(PIANO_STAFF_TAG)) else null
+            show(playing(rest), size)
+            assertSameBounds("$case: the flute's part", flute, bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG)), 0.5f)
+            assertSameBounds("$case: the flute's row", row, bounds(fluteRow(2)), 0.5f)
+            pianoLines?.let { assertSameBounds("$case: the piano's lines", it, bounds(compose.onNodeWithTag(PIANO_STAFF_TAG)), 0.5f) }
+        }
+    }
+
+    @Test
+    fun play_draws_the_names_in_their_room_and_the_page_does_not_grow() {
+        show(FluteUiState(score = twoNotes))
+        val page = bounds(page())
+        compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).assertCountEquals(0)
+        show(playing(FluteUiState(score = twoNotes)))
+        val pills = compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals("a name under each note", 2, pills.size)
+        val part = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
+        pills.map(::nodeBounds).forEach { assertTrue("the name $it is in the flute's part $part", it.isInside(part)) }
+        assertSameBounds("the page", page, bounds(page()), 0.5f)
+    }
+
+    @Test
+    fun the_knob_and_the_tab_fade_and_do_nothing_while_the_tune_runs() {
+        show(FluteUiState(score = twoNotes))
+        val knobAtRest = bounds(knob())
+        val tabAtRest = bounds(tab())
+        for (running in listOf(playing(FluteUiState(score = twoNotes)), listening(twoNotes))) {
+            show(running)
+            knob().assertIsNotEnabled()
+            tab().assertIsNotEnabled()
+            knob().performClick()
+            tab().performClick()
+            assertEquals("the knob opens nothing", 0, speedOpens)
+            assertEquals("the tab opens nothing", 0, slotOpens)
+            assertSameBounds("the knob stays in its place", knobAtRest, bounds(knob()), 0.5f)
+            assertSameBounds("the tab stays in its place", tabAtRest, bounds(tab()), 0.5f)
+        }
+    }
+
+    @Test
+    fun plays_line_stands_under_the_flutes_names_and_on_the_divider_in_a_duet() {
+        show(playing(FluteUiState(score = twoNotes), stone = 0))
+        val solo = bounds(compose.onNodeWithText("🪈 Get ready: G4"))
+        val part = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
+        assertNear("the line under the flute's part", part.bottom, solo.top, 1f)
+        compose.onNodeWithTag(PIANO_STRIP_TAG).assertDoesNotExist()
+        show(playing(FluteUiState(score = duetTune), stone = 0))
+        val duet = bounds(compose.onNodeWithText("🪈 Get ready: G4"))
+        val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
+        val pianoLines = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG))
+        val key = bounds(compose.onNodeWithTag(PIANO_CORNER_TAG, useUnmergedTree = true))
+        assertTrue("the line $duet between the flute $flute and the piano $pianoLines", duet.top >= flute.bottom - 0.5.dp && duet.bottom <= pianoLines.top + 0.5.dp)
+        assertNear("on the band where the piano's key stands", key.top + key.height / 2, duet.top + duet.height / 2, 6f)
+        assertTrue("the words $duet clear of the piano's key $key", duet.left >= key.right)
+        // The words stand in the divider's place while they show; with none the divider is back.
+        compose.onNodeWithTag(PAGE_DIVIDER_TAG).assertDoesNotExist()
+        show(playing(FluteUiState(score = duetTune), index = 1))
+        compose.onNodeWithTag(PAGE_DIVIDER_TAG).assertExists()
+    }
+
+    @Test
+    fun the_bands_words_are_whole_and_clear_of_the_pianos_key_in_croatian_at_360_and_twice_the_text() {
+        show(playing(FluteUiState(score = duetTune), stone = 0), least, Locale.forLanguageTag("hr"), fontScale = 2f)
+        val words = "🪈 Pripremi se: g1"
+        assertWhole("the band's words", compose.onNodeWithText(words), textScale = 2f)
+        val line = bounds(compose.onNodeWithText(words))
+        val key = bounds(compose.onNodeWithTag(PIANO_CORNER_TAG, useUnmergedTree = true))
+        assertTrue("the words $line clear of the piano's key $key", line.left >= key.right)
+        assertTrue("the words in the page", line.right <= bounds(page()).right)
+    }
+
+    @Test
+    fun listen_to_me_shows_the_line_and_the_fingering_in_the_lower_part_and_a_tune_with_a_piano_runs_it_at_the_duet_size() {
+        // The fingering under the flute's part and the line under the fingering (the user's order of 2026-11-18), in the page.
+        show(listening(twoNotes))
+        val part = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
+        val fingering = bounds(compose.onNodeWithContentDescription("Fingering for G4"))
+        val line = bounds(compose.onNodeWithText("👀 Check your fingers"))
+        val page = bounds(page())
+        assertTrue("the fingering $fingering under the flute's part $part", fingering.top >= part.bottom)
+        assertTrue("the line $line under the fingering", line.top >= fingering.bottom)
+        assertTrue("the line in the page $page", line.bottom <= page.bottom)
+        assertNearBySize("the fingering as wide as the page's inside", page.width - 32.dp, fingering.width)
+        // A tune with a piano: the flute at its duet size, where it stands at rest; no piano, no nap key.
+        show(FluteUiState(score = duetTune))
+        val atRest = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
+        show(listening(duetTune))
+        assertSameBounds("the flute's part", atRest, bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG)), 0.5f)
+        compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Piano").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Flute").assertDoesNotExist()
+        val duetFingering = bounds(compose.onNodeWithContentDescription("Fingering for G4"))
+        val duetLine = bounds(compose.onNodeWithText("👀 Check your fingers"))
+        assertTrue("the fingering under the flute", duetFingering.top >= atRest.bottom)
+        assertTrue("the line under the fingering, in the page", duetLine.top >= duetFingering.bottom && duetLine.bottom <= bounds(page()).bottom)
+    }
+
+    @Test
+    fun the_ended_line_stands_under_the_tab_until_stop() {
+        val ended = Listening(index = 1).copy(finishing = true, often = Often.LATE)
+        show(FluteUiState(score = twoNotes, listening = ended, marks = mapOf(0 to StepMark.LATE, 1 to StepMark.LATE)))
+        val words = "➡️ Often late. Try a slower speed"
+        val line = bounds(compose.onNodeWithText(words))
+        val page = bounds(page())
+        assertTrue("the ended line $line under the tab ${bounds(tab())}", line.top >= bounds(tab()).bottom - OutlineWidth - 0.5.dp)
+        assertTrue("at the page's top $page", line.top >= page.top && line.bottom <= page.top + 16.dp + RefusalLineHeight + 0.5.dp)
+        stop().assertIsDisplayed()
+        show(FluteUiState(score = twoNotes, marks = mapOf(0 to StepMark.LATE, 1 to StepMark.LATE)))
+        compose.onNodeWithText(words).assertDoesNotExist()
+    }
+
+    @Test
+    fun after_stop_the_marks_and_bubbles_stay_on_the_first_screen_with_no_names() {
+        show(FluteUiState(score = twoNotes, marks = mapOf(0 to StepMark.LATE, 1 to StepMark.OTHER), heardInstead = mapOf(1 to 65)))
+        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
+        compose.onNodeWithContentDescription("G4, 1 beat, too late").assertExists()
+        compose.onNodeWithContentDescription("A4, 2 beats, another note").assertExists()
+        val bubble = bounds(compose.onNodeWithText("F4", useUnmergedTree = true))
+        assertTrue("the note heard instead in the flute's part", bubble.isInside(bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))))
+        compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun stop_stands_where_play_was_and_back_is_stop() {
+        show(FluteUiState(score = twoNotes))
+        val play = bounds(play())
+        val listen = bounds(listen())
+        show(playing(FluteUiState(score = twoNotes)))
+        val stop = bounds(stop())
+        assertNear("Stop's top", play.top, stop.top, 0.5f)
+        assertNear("Stop's bottom", play.bottom, stop.bottom, 0.5f)
+        assertNear("Stop's left", play.left, stop.left, 0.5f)
+        assertNear("Stop's right", listen.right, stop.right, 0.5f)
+        play().assertDoesNotExist()
+        listen().assertDoesNotExist()
+        back.press(compose)
+        assertEquals("Back is Stop", 1, stops)
+        stop().performClick()
+        assertEquals(2, stops)
+    }
+
+    @Test
+    fun a_run_shows_the_first_screen_in_motion_even_with_writing_open() {
+        // Upright a run is the first screen whatever screen was open (a run started on its side over writing, then turned).
+        show(FluteUiState(score = twoNotes))
+        compose.runOnIdle { shown.view = FluteView.WRITING }
+        state.value = playing(FluteUiState(score = twoNotes))
+        compose.waitForIdle()
+        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
+        compose.onNodeWithTag(WRITING_SCREEN_TAG).assertDoesNotExist()
+        stop().assertIsDisplayed()
+        back.press(compose)
+        assertEquals("Back is Stop", 1, stops)
+    }
+
+    @Test
+    fun nothing_on_the_page_opens_writing_while_the_tune_runs() {
+        show(playing(FluteUiState(score = duetTune)))
+        page().performTouchInput { click(center) }
+        compose.onNodeWithTag(PIANO_STAFF_TAG).performTouchInput { click(center) }
+        fluteRow(2).performTouchInput { click(center) }
+        assertTrue("a tap in Play opens nothing: $writeOpens", writeOpens.isEmpty())
+        compose.onNodeWithContentDescription("Write the piano").assertDoesNotExist()
+        show(listening(twoNotes))
+        page().performTouchInput { click(center) }
+        assertTrue("a tap in Listen to me opens nothing: $writeOpens", writeOpens.isEmpty())
+        compose.onNodeWithContentDescription("Write the piano").assertDoesNotExist()
+    }
+
+    @Test
+    fun the_corner_keys_are_whole_in_play_clear_of_the_clefs_and_take_a_tap_at_their_edges() {
+        // And a crowded piano: a note three ledger lines under the bass staff closes its lines up (to 8.8 dp at 618, the most
+        // with nothing over the upper staff; 7.5 needs notes far over it too, which lower the clef) and stands the upper
+        // staff's clef higher (the final review of stage 3).
+        val crowded = twoNotes.copy(piano = PianoPart.of(listOf(PianoNote(Pitch.of(33), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER), Hand.LOWER), PianoNote(Pitch.of(60), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER), Hand.UPPER))))
+        for (size in listOf(least, a55)) for (tune in listOf(duetTune, crowded)) {
+            show(playing(FluteUiState(score = tune)), size)
+            val fluteKey = bounds(compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true))
+            val pianoKey = bounds(compose.onNodeWithTag(PIANO_CORNER_TAG, useUnmergedTree = true))
+            for ((name, key) in listOf("flute" to fluteKey, "piano" to pianoKey)) {
+                assertNear("$size: the $name key's width", CORNER_KEY.dp, key.width, 0.5f)
+                assertNear("$size: the $name key's height", CORNER_KEY.dp, key.height, 0.5f)
+                assertTrue("$size: the $name key $key is in the page", key.isInside(bounds(page())))
+            }
+            // Clear of the flute's clef tip and of the piano's clef, its shadow and the air included.
+            val shadow = 4.dp
+            val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
+            val s = (flute.bottom - flute.top) / tuneStaffHeight(1f)
+            val clefTip = flute.top + (StaffGeometry.CLEF_TIP_Y * s).dp
+            assertTrue("$size: the flute's key (${fluteKey.bottom}) clear of its clef's tip ($clefTip)", fluteKey.bottom + shadow + PageGeometry.CORNER_AIR.dp <= clefTip + 0.5.dp)
+            val pianoLines = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG))
+            val lines = PianoGeometry.fit(hr.bertlab.fluteassistant.domain.engrave.PianoPage.of(state.value.score, xOf = { 0f }))
+            if (tune == crowded) assertTrue("$size: the crowded piano's lines are closer, ${lines.gap}", lines.gap < 9f)
+            val clefTop = pianoLines.top + (lines.upper - PIANO_CLEF_RISE * lines.gap).dp
+            assertTrue("$size: the piano's key (${pianoKey.bottom}) clear of its clef ($clefTop)", pianoKey.bottom + shadow + PageGeometry.CORNER_AIR.dp <= clefTop + 0.5.dp)
+            // A tap at each key's top and bottom edge reaches it, not the lines around it.
+            val naps = fluteNaps + pianoNaps
+            for (tag in listOf(FLUTE_CORNER_TAG, PIANO_CORNER_TAG)) {
+                compose.onNodeWithTag(tag, useUnmergedTree = true).performTouchInput { click(Offset(width / 2f, 2.dp.toPx())) }
+                compose.onNodeWithTag(tag, useUnmergedTree = true).performTouchInput { click(Offset(width / 2f, height - 2.dp.toPx())) }
+            }
+            assertEquals("$size: two taps on each key", naps + 4, fluteNaps + pianoNaps)
+            assertTrue("$size: no tap opened writing", writeOpens.isEmpty())
+        }
+    }
+
+    @Test
+    fun everything_fits_at_618_x_360_and_at_651_x_412_while_the_tune_runs() {
+        val runs = listOf(
+            "Play" to playing(FluteUiState(score = twoNotes), stone = 0),
+            "Play with a piano" to playing(FluteUiState(score = duetTune), stone = 0),
+            "Listen to me" to listening(twoNotes),
+            "Listen to me with a piano" to listening(duetTune),
+        )
+        for (size in listOf(least, a55)) for ((name, run) in runs) {
+            show(run, size)
+            val case = "$size $name"
+            val tab = bounds(compose.onNodeWithTag(TAB))
+            assertFalse("$case: no scroll", compose.onNodeWithTag(FIRST_SCREEN_TAG).fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
+            assertTrue("$case: Stop is in the tab", bounds(stop()).bottom <= tab.bottom - 16.dp + 0.5.dp)
+            val page = bounds(page())
+            assertTrue("$case: the page ends over Stop", page.bottom <= bounds(stop()).top)
+            if (run.isListening) {
+                assertTrue("$case: the fingering in the page", bounds(compose.onNodeWithContentDescription("Fingering for G4")).isInside(page))
+                assertTrue("$case: the line in the page", bounds(compose.onNodeWithText("👀 Check your fingers")).isInside(page))
+            } else {
+                assertTrue("$case: the line in the page", bounds(compose.onNodeWithText("🪈 Get ready: G4")).isInside(page))
+            }
+        }
+    }
+
+    @Test
+    fun at_602_x_360_and_twice_the_text_the_screen_scrolls_to_stop() {
+        // FluteDuetTest's fit test until stage 3, on the page: below its least the run's screen scrolls, and Stop is reached.
+        show(playing(FluteUiState(score = duetTune)), DpSize(360.dp, 602.dp), fontScale = 2f)
+        assertTrue("the screen scrolls", compose.onNodeWithTag(FIRST_SCREEN_TAG).fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
+        stop().performScrollTo().assertIsDisplayed()
+        assertTrue("Stop is reached in the tab", bounds(stop()).bottom <= bounds(compose.onNodeWithTag(TAB)).bottom + 0.5.dp)
+    }
+
+    /** Forty-one quarter notes, the first the only D4, so its step can be asked for (as on its side). */
+    private val longTune: Score = score(listOf(note(62, HoldLength.QUARTER)) + List(40) { note(60, HoldLength.QUARTER) })
+
+    private fun theFirstStep() = compose.onAllNodesWithContentDescription("D4, 1 beat")
+
+    /** No frame of [frames] after [change] ([what]) shows the row's first step: the staff never goes back to its start. */
+    private fun assertTheStaffNeverGoesBackToItsStart(what: String, frames: Int = 90, change: () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        theFirstStep().assertCountEquals(0)
+        compose.runOnIdle { change() }
+        repeat(frames) { frame ->
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("$what, frame $frame: the staff shows its first step again", 0, theFirstStep().fetchSemanticsNodes().size)
+        }
+        compose.mainClock.autoAdvance = true
+    }
+
+    @Test
+    fun the_staff_keeps_its_place_when_play_starts_and_when_it_stops() {
+        // Call 14: the page is one staff at rest and in a run, so a run neither scrolls it in from bar 1 nor sends it back
+        // there when it ends; what the run earned stays in view.
+        show(FluteUiState(score = longTune), least)
+        repeat(4) {
+            fluteRow(41).performTouchInput { swipeLeft() }
+            compose.waitForIdle()
+        }
+        settle()
+        assertTheStaffNeverGoesBackToItsStart("Play starts") { state.value = playing(FluteUiState(score = longTune), index = 38) }
+        assertTheStaffNeverGoesBackToItsStart("Play stops") { state.value = FluteUiState(score = longTune) }
+        // Listen to me's ended screen, then Stop.
+        show(FluteUiState(score = longTune, listening = Listening(index = 38), beatLead = 4), least)
+        compose.waitForIdle()
+        assertTheStaffNeverGoesBackToItsStart("the run ends") { state.value = state.value.copy(listening = Listening(index = 38).copy(finishing = true, often = Often.LATE)) }
+        assertTheStaffNeverGoesBackToItsStart("Stop after the run") { state.value = FluteUiState(score = longTune) }
+    }
+
+    @Test
+    fun every_line_of_listen_to_me_is_whole_in_croatian_at_360_and_twice_the_text() {
+        // The page's inside is 32 dp narrower than the old running screen's room (Review focus 5, the final review of stage 3).
+        val lines = listOf(
+            Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR) to "📱 Dođi bliže mobitelu",
+            Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR) to "🎵 Odsviraj jedan dug, čist ton",
+            Listening(index = 0, remark = StepMark.LONG) to "✋ Predugo, pusti ranije",
+            Listening(index = 0, remark = StepMark.EARLY) to "⬅️ Pričekaj otkucaj",
+            Listening(index = 0, remark = StepMark.LATE) to "➡️ Malo ranije",
+            Listening(index = 0, remark = StepMark.HIGH) to "⬇️ Malo niže",
+            Listening(index = 0, tongued = true) to "✂️ Poveži ih, bez jezika",
+            Listening(index = 0, remark = StepMark.SHORT) to "⏳ Prekratko, drži dulje",
+            Listening(index = 0, remark = StepMark.SHORT, faded = true) to "😮‍💨 Možda nema zraka? Udahni",
+            Listening(index = 0, wrong = WrongNote(0, 64)) to "👀 Provjeri prste",
+        )
+        show(FluteUiState(score = twoNotes), least, Locale.forLanguageTag("hr"), fontScale = 2f)
+        for ((listening, words) in lines) {
+            compose.runOnIdle { state.value = FluteUiState(score = twoNotes, listening = listening) }
+            assertWhole(words, compose.onNodeWithText(words), textScale = 2f)
+            val line = bounds(compose.onNodeWithText(words))
+            val page = bounds(page())
+            assertTrue("$words: $line in the page $page", line.left >= page.left && line.right <= page.right && line.bottom <= page.bottom)
+        }
+    }
+
+    @Test
+    fun listen_to_me_shows_the_flutes_corner_awake_though_it_was_napped_in_play() {
+        // The child plays the flute to the microphone: a 💤 on it would say the flute sleeps (the final review of stage 3, m3).
+        // The nap itself stays (it is Play's), and the corner shows it again after Stop.
+        show(listening(duetTune, wrong = false).copy(fluteAsleep = true))
+        compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true).assertExists()
+        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
+        compose.runOnIdle { state.value = FluteUiState(score = duetTune, fluteAsleep = true) }
+        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    /** Forty-one quarter notes up and up the semitones from C4, so the steps in view are told apart by what each says. */
+    private val climbing: Score = score(List(41) { note(60 + it % 12, HoldLength.QUARTER) })
+
+    @Test
+    fun stop_leaves_the_steps_where_the_run_had_them() {
+        // The run's place is kept (call 14) and the count-in's room goes at Stop (the stones are the run's): the steps must
+        // stay where they stood, not slide left by that room (the final review of stage 3, I2).
+        show(FluteUiState(score = climbing), least)
+        compose.runOnIdle { state.value = playing(FluteUiState(score = climbing), index = 20) }
+        settle()
+        val ran = steps(41).associate { (left, said) -> said to left }
+        compose.runOnIdle { state.value = FluteUiState(score = climbing) }
+        settle()
+        val after = steps(41).filter { (_, said) -> said in ran }
+        assertTrue("some steps of the run's place are still in view: ${steps(41)} against $ran", after.size >= 3)
+        after.forEach { (left, said) -> assertNear("$said after Stop", ran.getValue(said), left, 1f) }
+    }
+
+    @Test
+    fun stop_on_a_stone_of_the_count_in_shows_the_tune_from_its_start() {
+        show(FluteUiState(score = longTune), least)
+        val atRest = bounds(theFirstStep()[0])
+        compose.runOnIdle { state.value = playing(FluteUiState(score = longTune), index = 0, stone = 3) }
+        settle()
+        compose.runOnIdle { state.value = FluteUiState(score = longTune) }
+        settle()
+        theFirstStep().assertCountEquals(1)
+        assertNear("the first step where it stands at rest", atRest.left, bounds(theFirstStep()[0]).left, 1f)
+    }
+
+    @Test
+    fun a_file_that_comes_while_the_tune_runs_shows_its_tune_from_its_start() {
+        // A file ends the run and changes the tune in one step (the view model's onIncoming): the run's place is the old
+        // tune's, and the first screen shows a tune from its start (the final review of stage 3, I1).
+        show(FluteUiState(score = longTune), least)
+        val atRest = bounds(theFirstStep()[0])
+        compose.runOnIdle { state.value = playing(FluteUiState(score = longTune), index = 38) }
+        settle()
+        theFirstStep().assertCountEquals(0)
+        val another = score(listOf(note(62, HoldLength.QUARTER)) + List(39) { note(64, HoldLength.QUARTER) })
+        compose.runOnIdle { state.value = FluteUiState(score = another) }
+        settle()
+        theFirstStep().assertCountEquals(1)
+        assertNear("the new tune's first step where a first step stands at rest", atRest.left, bounds(theFirstStep()[0]).left, 1f)
+    }
+
+    @Test
+    fun play_of_a_tune_whose_piano_goes_on_keeps_its_place_when_it_ends() {
+        // Play's line goes on with a rest to the piano's end (Performance.scoreToPlay) and goes back to the child's at the end:
+        // the same tune, so the place stays.
+        val longer = longTune.copy(piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER * 44), Hand.LOWER))))
+        show(FluteUiState(score = longer), least)
+        repeat(4) {
+            fluteRow(41).performTouchInput { swipeLeft() }
+            compose.waitForIdle()
+        }
+        settle()
+        val play = playing(FluteUiState(score = longer), index = 38)
+        assertTrue("Play's line is the child's and a rest", play.playScore != null && play.tune.size == longer.line.items.size + 1)
+        assertTheStaffNeverGoesBackToItsStart("Play starts") { state.value = play }
+        assertTheStaffNeverGoesBackToItsStart("Play ends") { state.value = FluteUiState(score = longer) }
     }
 
     /** The node's pixels, row by row. */

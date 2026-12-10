@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -48,15 +50,20 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Refusal
+import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.ui.common.AdviceLine
 import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.Emoji
+import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.LineText
 import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.labelRes
+import hr.bertlab.fluteassistant.ui.common.noteInWords
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The page on the first screen, the whole card, for the tests. */
@@ -71,8 +78,18 @@ internal const val PIANO_STRIP_TAG = "flute_piano_strip"
 /** The line between the flute's half and the piano's, for the tests. */
 internal const val PAGE_DIVIDER_TAG = "flute_page_divider"
 
-/** The divider starts this far right of the piano's corner picture (plan, call 4). */
+/** The divider, and Play's line on the band, start this far right of the piano's corner picture (plan, call 4). */
 private const val DIVIDER_AFTER_PICTURE = 8f
+
+/** How far a nap key, [CORNER_KEY] wide, stands out round the flat picture's place on each side. */
+private val KeyOut = ((CORNER_KEY - PageGeometry.CORNER_PICTURE) / 2).dp
+
+/**
+ * How far over the band's middle the piano's nap key has its middle: its 4 dp shadow and the corner's air stay clear of the
+ * piano's clef under it (the band's half and the clef's reach over the lines leave the key's lower half 19 dp at 618 dp).
+ * Its top reaches into the flute's half there, left of the flute's first step, where nothing is drawn.
+ */
+private const val PIANO_KEY_LIFT = 4f
 
 /**
  * The page on the first screen (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The page"): the whole
@@ -89,6 +106,15 @@ private const val DIVIDER_AFTER_PICTURE = 8f
  * nothing. A refused file's line ([RefusalLine], since 2026-12-10) stands at the page's top, under the tune's tab, on the
  * card's own white over the staff, until the next tap anywhere ([FluteActions.onRefusedSeen], `FluteContent`'s): a tap on it
  * reaches the lines under it.
+ *
+ * While the tune runs (since stage 3, the spec's "Play (upright)" and "Listen to me (upright)") it is the same page in
+ * motion, at the same [scale], each part where it stood: the names come into their room, the [animal] walks the flute's
+ * staff and the lit steps ring, and nothing opens writing (a swipe still scrolls). In Play the corner pictures are the nap
+ * keys ([PartCorner]'s key, [CORNER_KEY] round the picture's middle) and the line ("🪈 Get ready: B4") stands under the
+ * flute's names, or on the band in a duet, where the divider steps aside while it has words. Listen to me has no piano: under
+ * the flute's part, a tune with a piano's too, the wanted note's fingering over the line (the user's order of 2026-11-18).
+ * The ended run's line ([EndedLine]) stands where a refusal's does, until Stop. The run's line is one [AdviceLine] whose
+ * words change ([runningLine]), so a screen reader is told each.
  */
 @Composable
 internal fun FlutePage(
@@ -97,35 +123,58 @@ internal fun FlutePage(
     staffPlace: RowPlace,
     actions: FluteActions,
     modifier: Modifier = Modifier,
+    animal: StaffAnimal? = null,
 ) {
     val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
     val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
+    val running = state.isRunning
+    // Play's parts: the piano's half and the nap keys. Listen to me has no piano, so a tune with one keeps its flute where
+    // it stands and its fingering and line take the piano's half.
+    val playing = state.isPlaying
+    val listening = state.isListening
     val onWrite by rememberUpdatedState(actions.onWriteOpen)
     val writeFlute = { onWrite(Part.FLUTE) }
     val writePiano = { onWrite(Part.PIANO) }
+    // The run's one line, the same call through the run whose words change (a screen reader is told each).
+    val line: @Composable (Modifier) -> Unit = { lineModifier -> AdviceLine(runningLine(state, withOften = false), lineModifier) }
     val flute: @Composable (Modifier) -> Unit = { fluteModifier ->
         Box(fluteModifier.fillMaxWidth()) {
             TuneStaff(
                 score = state.shownScore,
-                litIndex = null,
+                litIndex = if (running) state.litIndex else null,
                 heldIndex = null,
                 marks = state.marks,
                 heardInstead = state.heardInstead,
+                animal = animal,
+                listening = state.listening,
                 scale = scale,
                 place = staffPlace,
                 fromStart = true,
                 room = needed,
-                onStepTap = { writeFlute() },
-                // The row starts where the writing staff's does, as it did while the book button stood here (until
-                // 2026-12-10): no note moves with the tab. Stage 3's page, which Play shares, settles it.
-                writing = true,
+                onStepTap = if (running) null else { _ -> writeFlute() },
+                leadIn = state.stones,
+                // The row starts where a running staff's does, at rest too (since stage 3): the piano's notes start after
+                // the same clip, and nothing moves when a run starts.
+                writing = false,
                 under = under,
-                names = false,
+                names = running,
                 hint = R.string.flute_first_hint,
-                onHintTap = writeFlute,
+                onHintTap = writeFlute.takeUnless { running },
                 modifier = Modifier.testTag(FIRST_FLUTE_TAG),
             )
-            if (state.hasPiano) PartCorner(Part.FLUTE, Modifier.align(Alignment.TopStart))
+            if (state.hasPiano) {
+                if (playing) {
+                    PartCorner(
+                        Part.FLUTE,
+                        Modifier.align(Alignment.TopStart).offset(x = -KeyOut, y = -KeyOut),
+                        awake = !state.fluteAsleep,
+                        onNap = actions.onFluteNap,
+                    )
+                } else {
+                    // In Listen to me the child plays the flute: a nap of Play's shows no 💤 there (the final review of stage 3).
+                    PartCorner(Part.FLUTE, Modifier.align(Alignment.TopStart), awake = !state.fluteAsleep || listening)
+                }
+            }
         }
     }
     val direction = LocalLayoutDirection.current
@@ -138,7 +187,8 @@ internal fun FlutePage(
                 reverseDirection = ScrollableDefaults.reverseDirection(direction, Orientation.Horizontal, false),
                 interactionSource = staffPlace.drags,
             )
-            .pointerInput(Unit) { detectTapGestures(onTap = { writeFlute() }) }
+            // While the tune runs a tap on the page opens nothing.
+            .then(if (running) Modifier else Modifier.pointerInput(Unit) { detectTapGestures(onTap = { writeFlute() }) })
             .padding(StagePadding),
     ) {
         if (state.hasPiano) {
@@ -147,47 +197,40 @@ internal fun FlutePage(
                 Box(Modifier.fillMaxWidth().height(split.flute.dp), contentAlignment = Alignment.Center) {
                     flute(Modifier)
                 }
-                LineBand()
-                // To a screen reader the piano's lines say what their tap does, as the strip does (the review of stage 1).
-                val pianoLabel = stringResource(R.string.flute_write_piano)
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(split.piano.dp)
-                        .semantics {
-                            contentDescription = pianoLabel
-                            role = Role.Button
-                            onClick { writePiano(); true }
-                        }
-                        .pointerInput(Unit) { detectTapGestures(onTap = { writePiano() }) },
-                ) {
-                    PianoStaff(
-                        score = state.shownScore,
-                        lit = null,
+                if (listening) {
+                    ListenUnder(state.fingeringPitch, line)
+                } else {
+                    LineBand(line = if (playing) line else null, words = playing && runningLine(state, withOften = false).isNotEmpty())
+                    PianoHalf(state, scale, staffPlace, running, writePiano, Modifier.height(split.piano.dp))
+                }
+            }
+            if (!listening) {
+                // The piano's corner, at the band's left end and drawn after the piano's half, so a tap on its key's lower
+                // edge is the key's: the flat picture from the band's top, under the flute's part, or in Play its key,
+                // [PIANO_KEY_LIFT] over the band's middle.
+                if (playing) {
+                    val middle = split.flute + PageGeometry.LINE / 2 - PIANO_KEY_LIFT
+                    PartCorner(
+                        Part.PIANO,
+                        Modifier.offset(x = -KeyOut, y = (middle - CORNER_KEY / 2).dp),
                         awake = !state.pianoAsleep,
-                        scale = scale,
-                        listState = staffPlace.list,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(PianoGeometry.CARD.dp),
+                        onNap = actions.onPianoNap,
                     )
+                } else {
+                    PartCorner(Part.PIANO, Modifier.offset(y = split.flute.dp), awake = !state.pianoAsleep)
                 }
             }
         } else {
-            flute(Modifier.align(Alignment.TopStart))
-            PianoStrip(onClick = writePiano, modifier = Modifier.align(Alignment.BottomCenter))
+            Column(Modifier.fillMaxSize()) {
+                flute(Modifier)
+                if (running) ListenUnder(state.fingeringPitch, line)
+            }
+            if (!running) PianoStrip(onClick = writePiano, modifier = Modifier.align(Alignment.BottomCenter))
         }
-        state.refused?.let { refusal ->
-            RefusalLine(
-                refusal,
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(RefusalLineHeight)
-                    .background(FluteTheme.colors.card),
-            )
-        }
+        // The page's line of news under the tab, on the card's white over the staff: the ended run's, a refused file's.
+        val underTab = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(RefusalLineHeight).background(FluteTheme.colors.card)
+        state.often?.let { EndedLine(it, underTab) }
+        state.refused?.let { RefusalLine(it, underTab) }
     }
 }
 
@@ -203,8 +246,25 @@ internal val RefusalLineHeight = 48.dp
  * Compose tells nothing by itself.
  */
 @Composable
-internal fun RefusalLine(refusal: Refusal, modifier: Modifier = Modifier, maxLines: Int = 2) {
-    val text = stringResource(refusal.labelRes())
+internal fun RefusalLine(refusal: Refusal, modifier: Modifier = Modifier, maxLines: Int = 2) =
+    NewsLine(stringResource(refusal.labelRes()), modifier, maxLines)
+
+/**
+ * The ended run's one line under the tab (since stage 3; in the run's line before): what went wrong [often] and what to
+ * try, "🐢 Try a slower speed" and the others, in the look of the tabs' line, until Stop. Upright it stands where a refused
+ * file's line does ([FlutePage]); the caller gives it its room. A screen reader hears it as it comes, without its emoji
+ * ([AnnouncedLine]'s `sayOnArrival`): it is a line of its own, a new node, of which Compose tells nothing by itself.
+ */
+@Composable
+internal fun EndedLine(often: Often, modifier: Modifier = Modifier) = NewsLine(oftenWords(often), modifier)
+
+/**
+ * A line of news that comes, [text] in the look of the tabs' line of words, centred, muted, shrunk to fit its box on at most
+ * [maxLines] lines and never under the words' floor in dp, said as it comes without its emoji: a refused file's
+ * ([RefusalLine]) and the ended run's ([EndedLine]), one look for both.
+ */
+@Composable
+private fun NewsLine(text: String, modifier: Modifier, maxLines: Int = 2) {
     AnnouncedLine(text = text, modifier = modifier, sayOnArrival = true) { hidden ->
         LineText(
             AnnotatedString(text),
@@ -215,25 +275,114 @@ internal fun RefusalLine(refusal: Refusal, modifier: Modifier = Modifier, maxLin
     }
 }
 
+/** The ended run on the beat's one line: what went wrong [often], and what to try (2026-11-27). */
+@Composable
+private fun oftenWords(often: Often): String = stringResource(
+    when (often) {
+        Often.LATE -> R.string.flute_often_late
+        Often.EARLY -> R.string.flute_often_early
+        Often.MISSED -> R.string.flute_often_missed
+    },
+)
+
 /**
- * The band between the flute's half and the piano's, [PageGeometry.LINE] tall: the piano's corner picture at its left end
- * and a thin line in the card's border colour from [DIVIDER_AFTER_PICTURE] right of it to the page's edge. In Play
- * (stage 3) "Get ready" stands on it.
+ * The one line while the tune runs: "Get ready: B4" through the count-in of a "Your turn" and, since 2026-11-28, of Play (the
+ * note carries its raised octave, as its pill does), then the advice; [withOften]: once the run ended with something often
+ * wrong, that one line until Stop (a phone on its side, which has no line under a tab; upright it is [EndedLine]).
  */
 @Composable
-private fun LineBand() {
-    val colors = FluteTheme.colors
-    Box(Modifier.fillMaxWidth().height(PageGeometry.LINE.dp)) {
-        PartCorner(Part.PIANO, Modifier.align(Alignment.CenterStart))
-        Box(
-            Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = (PageGeometry.CORNER_PICTURE + DIVIDER_AFTER_PICTURE).dp)
+internal fun runningLine(state: FluteUiState, withOften: Boolean): AnnotatedString =
+    state.promptPitch?.let { noteInWords(R.string.flute_ready_prompt, it) }
+        ?: state.often?.takeIf { withOften }?.let { AnnotatedString(oftenWords(it)) }
+        ?: AnnotatedString(state.advice.labelRes()?.let { stringResource(it) }.orEmpty())
+
+/**
+ * What Listen to me holds under the flute's part (since stage 3, in the page; the room under the stage before): the [line]
+ * right under the names while things go right, and after a wrong note the wanted note's [fingering] over it, between
+ * [PageGeometry.LISTEN_GAP]s, as wide as the page's inside, until the right note is played (the user, 2026-11-18: the line
+ * stays under the fingering). Play holds the line alone here, with a flute alone.
+ */
+@Composable
+private fun ListenUnder(fingering: Pitch?, line: @Composable (Modifier) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        fingering?.let { pitch ->
+            Spacer(Modifier.height(PageGeometry.LISTEN_GAP.dp))
+            FingeringDiagram(pitch, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(PageGeometry.LISTEN_GAP.dp))
+        }
+        line(Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * The piano's half of a page with a piano: its two lines, [PianoGeometry.CARD] tall in its middle, following the flute's
+ * row ([staffPlace]). At rest a tap on it opens writing with the piano ([writePiano]), "Write the piano" to a screen reader
+ * as the strip says (the review of stage 1); while the tune [running] it opens nothing, says nothing, and Play lights its step.
+ */
+@Composable
+private fun PianoHalf(
+    state: FluteUiState,
+    scale: Float,
+    staffPlace: RowPlace,
+    running: Boolean,
+    writePiano: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pianoLabel = stringResource(R.string.flute_write_piano)
+    val tap by rememberUpdatedState(writePiano)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (running) {
+                    Modifier
+                } else {
+                    Modifier
+                        .semantics {
+                            contentDescription = pianoLabel
+                            role = Role.Button
+                            onClick { tap(); true }
+                        }
+                        .pointerInput(Unit) { detectTapGestures(onTap = { tap() }) }
+                },
+            ),
+    ) {
+        PianoStaff(
+            score = state.shownScore,
+            lit = state.pianoStep?.takeIf { running }?.takeUnless { state.pianoAsleep }?.let { state.score.piano.steps.getOrNull(it) },
+            awake = !state.pianoAsleep,
+            scale = scale,
+            listState = staffPlace.list,
+            modifier = Modifier
                 .fillMaxWidth()
-                .height(1.dp)
-                .background(colors.border)
-                .testTag(PAGE_DIVIDER_TAG),
+                .height(PianoGeometry.CARD.dp),
         )
+    }
+}
+
+/**
+ * The band between the flute's half and the piano's, [PageGeometry.LINE] tall, its left end the piano's corner (drawn over
+ * it by the page): a thin line in the card's border colour from [DIVIDER_AFTER_PICTURE] right of the corner picture to the
+ * page's edge. In Play (since stage 3) the run's [line] stands there too, and while it has [words] the divider steps aside.
+ */
+@Composable
+private fun LineBand(line: (@Composable (Modifier) -> Unit)?, words: Boolean) {
+    val colors = FluteTheme.colors
+    val start = (PageGeometry.CORNER_PICTURE + DIVIDER_AFTER_PICTURE).dp
+    Box(Modifier.fillMaxWidth().height(PageGeometry.LINE.dp)) {
+        if (!words) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = start)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.border)
+                    .testTag(PAGE_DIVIDER_TAG),
+            )
+        }
+        line?.invoke(Modifier.align(Alignment.CenterStart).padding(start = start).fillMaxWidth())
     }
 }
 

@@ -133,25 +133,13 @@ internal object StaffGeometry {
      */
     fun nameSize(scale: Float): Float = maxOf(NAME_SIZE * scale, NAME_FLOOR)
 
-    /** The running staff's scale upright in Play of a tune with a piano, where the box has the room (since 2026-12-08). */
+    /** The most the flute's staff is drawn beside a piano (since 2026-12-08, Play's own card's size until stage 3). */
     const val DUET_SCALE = 1.2f
 
     /**
-     * The scale of the flute's staff upright in Play of a tune with a piano (since 2026-12-08, spec
-     * `2026-12-08-flute-piano-design.md`, "Seeing it in Play"), when the tune needs [room] over it and the tab leaves its
-     * box [height]: [DUET_SCALE], or less, so a tune above c³ is no taller than one up to c³ (c⁴ at 0.96); less again where
-     * [height] is short, but never under the writing size (1, or that, where it is smaller); below it the tab scrolls. The
-     * room under the staff ([under], since 2026-12-09) makes the card taller, as while the tune runs.
-     */
-    fun duetScale(room: Float, height: Float, under: Float = 0f): Float {
-        val most = duetCap(room)
-        return (height / (TOTAL_HEIGHT + room + under)).coerceIn(minOf(1f, most), most)
-    }
-
-    /**
      * The most the flute's staff is drawn beside a piano when the tune needs [room] over it: [DUET_SCALE], or less, so a tune
-     * above c³ is no taller than one up to c³ (c⁴ at 0.96). Since 2026-12-10 the first screen's page caps a duet here too
-     * ([PageGeometry.scale]).
+     * above c³ is no taller than one up to c³ (c⁴ at 0.96). The first screen's page caps a duet here ([PageGeometry.scale],
+     * since 2026-12-10), at rest and, since stage 3, in Play, which had a scale of its own until then (`duetScale`).
      */
     fun duetCap(room: Float): Float = minOf(DUET_SCALE, TOTAL_HEIGHT * DUET_SCALE / (TOTAL_HEIGHT + room))
 
@@ -212,11 +200,12 @@ internal object StaffGeometry {
      * a tune whose highest note came under it was drawn smaller still). On its side the card's height says how
      * large the staff can be, and a zoomed tab ([zoom] over 1) draws it larger; while the child writes the staff stands lower
      * than the card's middle where the toggle needs that ([drop]), and is drawn smaller only where the card has no room to
-     * lower it. While the tune runs there is no toggle, and the staff is drawn with the room it needs.
+     * lower it. While the tune runs there is no toggle, and the staff is drawn with the room it needs: on its side only, as
+     * upright a run is the first screen's page since stage 3 of 2026-12-10, drawn at the page's size (`PageGeometry.scale`).
      *
      * The room [under] the staff for its marks (since 2026-12-09, [MarkGeometry.under]): while the child writes upright the
      * box keeps its height and the staff stands that much higher in it, the names and the book where they were for that
-     * scale; while it runs the card grows by it at its bottom; on its side the staff's height counts it. A fermata over the
+     * scale; on its side the staff's height counts it. A fermata over the
      * highest note ([fermataTop]) counts toward the toggle.
      */
     fun fit(
@@ -229,16 +218,17 @@ internal object StaffGeometry {
         top: Int?,
         under: Float = 0f,
         fermataTop: Float? = null,
-    ): Fit =
-        when {
+    ): Fit {
+        require(sideways || !running) { "upright a run is the first screen's page (PageGeometry), since stage 3" }
+        return when {
             !running && sideways -> sidewaysWriting(zoom, tabHeight, needed, top, under, fermataTop)
             !running -> {
                 val scale = restingScale(needed + under, uprightBox)
                 Fit(scale, uprightBox / scale - TOTAL_HEIGHT - under, under = under)
             }
-            sideways -> Fit(SidewaysGeometry.runningStaffScale(tabHeight, TOTAL_HEIGHT + needed + under), needed, under = under)
-            else -> Fit(runningScale(needed), needed, under = under)
+            else -> Fit(SidewaysGeometry.runningStaffScale(tabHeight, TOTAL_HEIGHT + needed + under), needed, under = under)
         }
+    }
 
     /**
      * [fit] on a phone on its side while the child writes: the staff in the middle of the card's content, as before, unless

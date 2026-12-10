@@ -10,19 +10,15 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,13 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -45,10 +39,7 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.Sticker
 import hr.bertlab.fluteassistant.domain.edit.StickerGroup
-import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
-import hr.bertlab.fluteassistant.domain.metronome.tempoBand
-import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.ui.common.AdviceLine
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
@@ -56,18 +47,10 @@ import hr.bertlab.fluteassistant.ui.common.BigActionButton
 import hr.bertlab.fluteassistant.ui.common.BigActionHeight
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
-import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.LocalTabZoom
 import hr.bertlab.fluteassistant.ui.common.MicrophonePage
-import hr.bertlab.fluteassistant.ui.common.Stage
-import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
-import hr.bertlab.fluteassistant.ui.common.TabPadding
-import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
-import hr.bertlab.fluteassistant.ui.common.labelRes
-import hr.bertlab.fluteassistant.ui.common.noteInWords
-import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeStage
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeStageColumn
@@ -75,7 +58,6 @@ import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.metronome.closesTempoWheel
 import hr.bertlab.fluteassistant.ui.metronome.rememberTempoWheelState
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
-import hr.bertlab.fluteassistant.ui.theme.ActionStop
 
 /**
  * Stateful entry point: opens the flute's sound while the screen is started (visible) and
@@ -230,20 +212,6 @@ class FluteActions(
     val onMicDismiss: () -> Unit = {},
 )
 
-/** The Play row's shadow, under the buttons. */
-private val PlayShadow = BIG_ACTION_DEPTH.dp
-
-/**
- * The least height of the upright running screen, until stage 3 replaces it: the writing screen's of before 2026-12-10, kept
- * so a run lays out as it did. It counted the column's own padding (4 dp over, 16 under), the stage (the staff with the names
- * under it, in the stage's 16 dp padding, which holds its border), the octave pills and two key rows and the Play row with
- * its shadow, and the two gaps between them: 618 dp since 2026-11-19 (642 with three key rows until 2026-11-18). Until
- * 2026-11-10 it counted 22 dp more, so a phone that leaves the tab between the two (a Galaxy A55 with three navigation
- * buttons: 652) was laid out as one too short. The writing screen's own least is `WritingFitsHeight` (`FluteWriting.kt`).
- */
-private val RunningFitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaffHeight) +
-    TabGap + FluteKeysMinHeight + TabGap + BigActionHeight + PlayShadow
-
 /**
  * The whole flute tab. Upright and at rest it is two screens since 2026-12-10, which [FluteUiState.view] chooses: the first
  * screen ([FirstScreen]: the knob, the page and the Play row) and the writing screen ([WritingScreen]: the toggle, ✓ OK,
@@ -261,16 +229,14 @@ private val RunningFitsHeight = TabPaddingHeight + (StagePadding * 2 + TuneStaff
  * [FluteActions.onYourTurn], faded while the tune holds no note).
  *
  * While the tune runs ([FluteUiState.isRunning]: Play, or Your turn with the microphone open, or a
- * Your turn that ended with its one line, the microphone closed, until Stop) the
- * keys and the sponge go away and the staff is drawn a third bigger ([RunningStaffScale]; a tune above c³ a little
- * less, [StaffGeometry.runningScale], with only the room its highest note needs), so it
- * reads from a music stand at arm's length, with the knob's animal walking the staff at the knob's
- * height ([StaffAnimal]: over the playing step, or in Your turn where the run's tick put it, hopping on to each beat's
- * place on each click), the knob itself empty and inert, and the book button faded and inert,
- * still showing its sweet, which does not walk the staff; between the stage and the bottom
- * row the tuner's advice line speaks only while the sound stays unclear, and the bottom row is one
- * wide red Stop ([FluteActions.onStop]) where Play was, so the thumb finds it. The marks stay when the run
- * ends. The microphone's permission is the stateful entry's business ([FluteActions.onRequestMic],
+ * Your turn that ended with its one line, the microphone closed, until Stop) upright it is the first screen in motion
+ * (since stage 3 of 2026-12-10, [FirstScreen], whatever screen was open): the knob and the tab faded and inert, the page at
+ * its own size with the names drawn and the knob's animal walking the staff ([StaffAnimal]: over the playing step, or in
+ * Your turn where the run's tick put it, hopping on to each beat's place on each click), the line under the names, and
+ * one wide red Stop ([FluteActions.onStop]) where Play was, so the thumb finds it. On its side the keys and the sponge go
+ * away and the staff is drawn a third bigger ([RunningStaffScale]; a tune above c³ a little less,
+ * [StaffGeometry.runningScale]), the knob empty and inert and the book button faded and inert, with the line and Stop in
+ * the column. The marks stay when the run ends. The microphone's permission is the stateful entry's business ([FluteActions.onRequestMic],
  * [FluteActions.onOpenSettings], [FluteActions.onMicDismiss] serve the microphone card while [FluteUiState.micDenied]).
  *
  * A tap on the knob ([FluteActions.onSpeedOpen]) swaps all of that, in place, for the metronome tab's own
@@ -349,8 +315,8 @@ fun FluteContent(
                     tabHeight = tabHeight,
                     onDone = actions.onSpeedDone,
                 )
-                // On its side, and while the tune runs, today's screens (until stages 3 and 5).
-                LocalSideways.current || state.isRunning -> TuneAndKeys(
+                // On its side today's screens, writing and running (until stage 5).
+                LocalSideways.current -> TuneAndKeys(
                     state = state,
                     metronome = metronome,
                     actions = actions,
@@ -360,7 +326,9 @@ fun FluteContent(
                     staffPlace = staffPlace,
                     pianoPlace = pianoPlace,
                 )
-                state.view == FluteView.WRITING -> WritingScreen(
+                // Upright a run is the first screen in motion (since stage 3), whatever screen was open: one begun on its
+                // side over writing comes upright on the page.
+                state.view == FluteView.WRITING && !state.isRunning -> WritingScreen(
                     state = state,
                     actions = actions,
                     tabHeight = tabHeight,
@@ -429,11 +397,11 @@ private fun SpeedPanel(metronome: MetronomeUiState, tick: Boolean, actions: Flut
 }
 
 /**
- * Today's tab where the redesign of 2026-12-10 has not reached yet (stages 3 and 5): on a phone on its side the tune on its
- * staff with the keys and the Play row while the child writes, and upright or on its side the listening room and one wide
- * Stop while the tune runs. Upright at rest the first screen ([FirstScreen]) and the writing screen ([WritingScreen]) stand
- * in its place. [onSpeed] and [onSlots] are the knob's and the book button's taps; [staffPlace] and [pianoPlace] the rows'
- * places, kept above every screen ([FluteContent]).
+ * The tab on a phone on its side, where the redesign of 2026-12-10 has not reached yet (stage 5): the tune on its staff
+ * with the keys and the Play row while the child writes, and the line, the picture keys of a duet and one wide Stop while
+ * the tune runs. Upright the first screen ([FirstScreen], at rest and, since stage 3, running) and the writing screen
+ * ([WritingScreen]) stand in its place. [onSpeed] and [onSlots] are the knob's and the book button's taps; [staffPlace] and
+ * [pianoPlace] the rows' places, kept above every screen ([FluteContent]).
  */
 @Composable
 private fun TuneAndKeys(
@@ -446,10 +414,7 @@ private fun TuneAndKeys(
     staffPlace: RowPlace,
     pianoPlace: LazyListState,
 ) {
-    val sideways = LocalSideways.current
     val zoom = LocalTabZoom.current
-    // Play of a tune with a piano, upright (since 2026-12-08): the flute's card, the piano's under it, the line and Stop.
-    val duet = state.isDuet && !sideways
     val running = state.isRunning
     // Back is Stop while the tune runs; while the child writes it is the phone's, and leaves the app.
     BackHandler(enabled = running, onBack = actions.onStop)
@@ -463,23 +428,8 @@ private fun TuneAndKeys(
     // The room its marks need under the staff, and its highest fermata's top (since 2026-12-09): none without marks.
     val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
     val fermataTop = remember(state.shownScore) { MarkGeometry.highestFermata(state.tune) }
-    val staff = if (duet) {
-        StaffGeometry.Fit(StaffGeometry.duetScale(needed, (tabHeight - DuetRestHeight).value, under), needed, under = under)
-    } else {
-        // Upright this is the running screen alone since 2026-12-10, which has no box: the writing screen's is [WritingScreen]'s.
-        StaffGeometry.fit(running, sideways, zoom, tabHeight.value, needed, StaffGeometry.TOTAL_HEIGHT, top, under, fermataTop)
-    }
-    // In a duet the staff takes what the tab leaves it: a hundredth of a dp under it is float rounding, not a staff too tall.
-    val fits = if (duet) tabHeight + 0.01.dp >= DuetRestHeight + tuneStaffHeight(staff.scale, staff.room, staff.under) else tabHeight >= RunningFitsHeight
-    // The walking animal's hop: it hops only on the staff, so only while the tune runs.
-    val flash = rememberBeatFlash(state.beatPulse, running)
-    val animal = if (running) {
-        state.animalIndex?.let {
-            StaffAnimal(it, tempoBand(metronome.config.bpm).emoji, flash, at = state.animalAt, stone = state.animalStone)
-        }
-    } else {
-        null
-    }
+    val staff = StaffGeometry.fit(running, sideways = true, zoom, tabHeight.value, needed, StaffGeometry.TOTAL_HEIGHT, top, under, fermataTop)
+    val animal = rememberStaffAnimal(state, metronome.config.bpm, running)
     // The pieces both shapes show, so upright and sideways can only differ in where they stand.
     val tune: @Composable (Modifier) -> Unit = { tuneModifier ->
         if (pianoStage) {
@@ -523,47 +473,29 @@ private fun TuneAndKeys(
                 leadIn = state.stones,
                 writing = !running,
                 under = staff.under,
-                modifier = if (duet) Modifier.padding(start = PianoGeometry.PICTURE_ROOM.dp).testTag(FLUTE_LINES_TAG) else Modifier,
             )
-            if (duet) {
-                // The flute's picture in front of its lines, on their middle line; the knob and the book are not shown.
-                InstrumentKey(
-                    picture = R.drawable.ic_part_flute,
-                    name = stringResource(R.string.flute_part_flute),
-                    awake = !state.fluteAsleep,
-                    onClick = actions.onFluteNap,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .offset(
-                            x = InstrumentKeyShift,
-                            y = ((StaffGeometry.MIDDLE_LINE_Y + staff.room) * staff.scale - INSTRUMENT_KEY_HEIGHT / 2).dp,
-                        )
-                        .size(INSTRUMENT_KEY_WIDTH.dp, INSTRUMENT_KEY_HEIGHT.dp),
-                )
-            } else {
-                SpeedKnob(
-                    bpm = metronome.config.bpm,
-                    running = running,
-                    onClick = onSpeed,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .offset(y = StaffGeometry.knobTop(staff.scale, staff.room).dp),
-                )
-                BookButton(
-                    sweet = Sweet.entries[state.openBook],
-                    running = running,
-                    onClick = onSlots,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .offset(
-                            y = if (running) {
-                                StaffGeometry.bookButtonTop(staff.scale, staff.room + staff.under)
-                            } else {
-                                StaffGeometry.writingBookTop(staff.scale, staff.room, staff.under)
-                            }.dp,
-                        ),
-                )
-            }
+            SpeedKnob(
+                bpm = metronome.config.bpm,
+                running = running,
+                onClick = onSpeed,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(y = StaffGeometry.knobTop(staff.scale, staff.room).dp),
+            )
+            BookButton(
+                sweet = Sweet.entries[state.openBook],
+                running = running,
+                onClick = onSlots,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset(
+                        y = if (running) {
+                            StaffGeometry.bookButtonTop(staff.scale, staff.room + staff.under)
+                        } else {
+                            StaffGeometry.writingBookTop(staff.scale, staff.room, staff.under)
+                        }.dp,
+                    ),
+            )
         }
     }
     // The 🪈 | 🎹 toggle over the writing staff (since stage 2 of the piano): 10 dp over the staff's box, 6 dp in from its right.
@@ -582,66 +514,26 @@ private fun TuneAndKeys(
         WritingKeys(state, actions, keysModifier, keyHeight, keyGap)
     }
     val playRow: @Composable (Modifier) -> Unit = { rowModifier -> PlayRow(state, actions, rowModifier) }
-    // The one line while the tune runs: "Get ready: B4" through the count-in of a "Your turn" and, since 2026-11-28,
-    // of Play (the note carries its raised octave, as its pill does; "Play B4" until 2026-11-28, when it stopped saying play before beat one), or,
-    // once the run ended with something often wrong, that one line until Stop (2026-11-27; the old run's speed line,
-    // from 2026-11-14, went with it in Task 12); else the advice.
-    // One call whose words change, so a screen reader is told each new line (two calls were two lines, and the one that
-    // came in place of the other was not said: the final review of 2026-12-02).
-    val prompt = state.promptPitch?.let { readyPrompt(it) } ?: state.often?.let { oftenLine(it) }
-    val lineText = prompt ?: AnnotatedString(state.advice.labelRes()?.let { stringResource(it) }.orEmpty())
-    val line: @Composable (Boolean) -> Unit = { wrap -> AdviceLine(lineText, wrap = wrap) }
-    if (sideways) {
-        if (running) {
-            val pictures: (@Composable () -> Unit)? = if (state.isDuet) {
-                { DuetPictures(state, actions) }
-            } else {
-                null
-            }
-            FluteRunningSideways(tune = tune, line = { line(true) }, onStop = actions.onStop, pictures = pictures)
+    // The one line while the tune runs, the ended run's with it on its side, where there is no tab to stand under. One call
+    // whose words change, so a screen reader is told each new line (two calls were two lines, and the one that came in
+    // place of the other was not said: the final review of 2026-12-02).
+    val lineText = runningLine(state, withOften = true)
+    if (running) {
+        val pictures: (@Composable () -> Unit)? = if (state.isDuet) {
+            { DuetPictures(state, actions) }
         } else {
-            // The staff stands lower than the card's middle where the toggle needs that (`StaffGeometry.fit`'s drop).
-            FluteWritingSideways(
-                tune = { tuneModifier -> tune(if (pianoStage) tuneModifier else tuneModifier.offset(y = staff.drop.dp)) },
-                toggle = toggle,
-                keys = keys,
-                buttons = playRow,
-                stageModifier = stageTap,
-                notice = state.refused?.let { refusal -> { noticeModifier -> RefusalLine(refusal, noticeModifier) } },
-            )
+            null
         }
-        return
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(if (fits) Modifier else Modifier.verticalScroll(rememberScrollState()))
-            .padding(TabPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(TabGap),
-    ) {
-        // Upright this is the running screen alone (since 2026-12-10: at rest the first screen and the writing screen stand there).
-        Stage(modifier = Modifier.fillMaxWidth()) {
-            tune(Modifier)
-        }
-        if (duet) PianoCard(state, staff.scale, staffPlace.list, onNap = actions.onPianoNap)
-        // The keys' room: the listening room in it, and one wide Stop where Play was.
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (fits) Modifier.weight(1f) else Modifier.heightIn(min = AdviceLineHeight)),
-        ) {
-            ListenRoom(state.fingeringPitch) { line(false) }
-        }
-        BigActionButton(
-            icon = AppIcons.Stop,
-            text = stringResource(R.string.stop),
-            color = ActionStop,
-            onClick = actions.onStop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = PlayShadow),
+        FluteRunningSideways(tune = tune, line = { AdviceLine(lineText, wrap = true) }, onStop = actions.onStop, pictures = pictures)
+    } else {
+        // The staff stands lower than the card's middle where the toggle needs that (`StaffGeometry.fit`'s drop).
+        FluteWritingSideways(
+            tune = { tuneModifier -> tune(if (pianoStage) tuneModifier else tuneModifier.offset(y = staff.drop.dp)) },
+            toggle = toggle,
+            keys = keys,
+            buttons = playRow,
+            stageModifier = stageTap,
+            notice = state.refused?.let { refusal -> { noticeModifier -> RefusalLine(refusal, noticeModifier) } },
         )
     }
 }
@@ -674,38 +566,6 @@ internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: M
 }
 
 /**
- * The room under the stage while the tune runs, where the keys were (the user's "3C" of 2026-11-10, picked from
- * drawn options). While things go right it holds one line and nothing else: "Get ready: B4", through the count-in
- * of a "Your turn", and the advice when there is some ([line], which the caller
- * builds once for both layouts). After a wrong note it shows
- * how the note that was wanted is fingered ([FluteUiState.fingeringPitch], the tuner's own diagram, named as written) over "Check
- * your fingers", until the right note is played: the heard note under the step says what came out, this says
- * what to do. Playing the tune back shows nothing here, as before. A phone on its side has the line alone, in
- * its column ([FluteRunningSideways]): the column is too narrow for the diagram.
- */
-@Composable
-private fun ListenRoom(fingering: WrittenPitch?, line: @Composable () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(ListenRoomGap)) {
-        fingering?.let { pitch ->
-            FingeringDiagram(pitch, Modifier.fillMaxWidth())
-        }
-        line()
-    }
-}
-
-/** The ended run on the beat's one line: what went wrong [often], and what to try (2026-11-27). */
-@Composable
-private fun oftenLine(often: Often): AnnotatedString = AnnotatedString(
-    stringResource(
-        when (often) {
-            Often.LATE -> R.string.flute_often_late
-            Often.EARLY -> R.string.flute_often_early
-            Often.MISSED -> R.string.flute_often_missed
-        },
-    ),
-)
-
-/**
  * The speed panel's bell (since 2026-11-27, the user's pick A at Gate 1): the tick on (🔔) or off (🔕), Listen to me's
  * and since 2026-11-28 the count-in's before Play, and no word; a screen reader hears "Tick while you play", a switch, on or off. A round key as tall as OK, with OK's depth.
  */
@@ -730,23 +590,6 @@ private const val BELL_OFF = "🔕" // bell with a slash: the tick is silent, th
 
 /** The bell's picture: as big in its key as the drawn icons in Play's. */
 private val BellSize = 40.dp
-
-/** "Get ready: B4" for the written note [pitch], the words from `flute_ready_prompt` and the note as written with its raised octave ([noteInWords]). */
-@Composable
-private fun readyPrompt(pitch: WrittenPitch): AnnotatedString = noteInWords(R.string.flute_ready_prompt, pitch)
-
-/** The room between the fingering and the line under it. */
-private val ListenRoomGap = 12.dp
-
-/** The advice line's own height, for the short screen where the keys' room is not spread by weight. */
-private val AdviceLineHeight = 28.dp
-
-/**
- * Upright, in Play of a tune with a piano, what the tab holds besides the flute's staff: the column's padding, the flute's
- * card's padding, the piano's card, the line's least height, Stop with its shadow, and the three gaps between them.
- */
-private val DuetRestHeight: Dp
-    get() = TabPaddingHeight + StagePadding * 2 + TabGap * 3 + PianoGeometry.CARD.dp + AdviceLineHeight + BigActionHeight + PlayShadow
 
 /** On a phone on its side, in Play of a tune with a piano: the two parts' pictures side by side, the column's width between them. */
 @Composable

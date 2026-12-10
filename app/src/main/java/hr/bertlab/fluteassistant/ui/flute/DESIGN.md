@@ -159,8 +159,10 @@ next key writes, and the child's own place is kept between them ("The staff keep
 fingering and line leave, or with a piano the duet's, capped by the running and the duet staff's own sizes), so nothing
 resizes when a run starts; under `LEAST_SCALE` (0.8) the screen scrolls. No names are drawn at rest (`TuneStaff`'s `names`
 false), nor a bar line's tick through them (since the stage 1 gate): their room stays, so the page does not change when Play brings them. With a piano each part takes its half
-(`PageGeometry.split`), centred in it: the flute's corner picture (`PartCorner`, 32 dp, flat, silent) over its clef, the
-line's band (28 dp) with the piano's at its left end and a 1 dp divider in the card's border colour from 8 dp right of it,
+(`PageGeometry.split`), centred in it: the flute's corner picture (`PartCorner`, 32 dp, flat, silent; a part napped in Play shows it there too, its picture at
+0.45 with a 💤 at its top right, since stage 3, the user's yes of 2026-12-10 to waiting for it) over its clef, the
+line's band (28 dp) with the piano's at its left end, from the band's top (since stage 3, when it moved over the band:
+the band squeezed it to 28 dp tall until then), and a 1 dp divider in the card's border colour from 8 dp right of it,
 then the piano's lines (Play's card's drawing, 150 dp), which follow the flute's row and whose tap opens writing with the
 piano (to a screen reader "Write the piano", as the strip, since the review of stage 1). With the flute alone the flute stands at the top, where it runs, and a slim dashed strip at the page's foot shows 🎹 ＋
 ("Write the piano" to a screen reader; Claude's addition in the spec): its tap opens writing with the piano. An empty slot
@@ -168,8 +170,33 @@ shows the empty staff with "✏️ Tap the lines to write a tune" (`flute_first_
 screen reader can tap too. Over the page's top edge, at the right of the knob's row, stands the tune's tab (`TuneTab`,
 since stage 2: the open slot's sweet and ▾, a tap opening the slot drawer; `SONGBOOK.md`), and a refused file's line under
 it, on the card's white over the staff, until the next tap; the book button that stood at the page's left over the names'
-room in stage 1 is gone from the page, and the flute's row still starts where it did beside it (`writing = true`), so no
-note moved; stage 3's page, which Play shares, settles that. The marks and loud and soft are drawn there as on the writing staff.
+room in stage 1 is gone from the page. Its row starts where a running staff's does (`writing = false`, since stage 3: until
+then where the writing staff's starts, `writingClip`, so no note moved when the book button went), so the piano's notes start
+after the same clip and nothing moves when a run starts. The marks and loud and soft are drawn there as on the writing staff.
+
+The first screen in motion (since stage 3 of 2026-12-10; spec "Play (upright)", "Listen to me (upright)", "After a run";
+plan, Task 9). Upright a run is the first screen: `FluteContent` shows it whatever screen was open (a run begun on its side
+over writing comes upright on the page), and `FirstScreen` and `FlutePage` draw the same page at the same size, each part
+where it stood, from `state.isRunning`. The knob and the tab fade and do nothing in their places (`SpeedRow(running)`:
+Claude's call in the spec, where Play of a duet had hidden them), and one wide red Stop stands where Play and Listen to me
+were (`StopRow`, the Play row's height and shadow), the phone's Back with it. On the page the names come into their room,
+the speed's animal walks the flute's staff (`FirstScreen` builds it, as `TuneAndKeys` did), the lit steps ring, the count-in's
+stones stand, and nothing opens writing: no tap on the page, the lines, a step or the hint, and the piano's half says
+nothing (a swipe still scrolls). In Play of a tune with a piano the corner pictures are the nap keys (`PartCorner`'s key,
+40 dp, 48 to the touch, white, grey with 💤 asleep): the flute's round its picture's middle, the piano's 4 dp over the band's
+middle (`PIANO_KEY_LIFT`), so its shadow and the corner's air stay clear of the piano's clef, its top in the flute's half
+left of the first step, where nothing is drawn; it is drawn after the piano's half, so its lower edge takes its own taps.
+Play's line ("🪈 Get ready: B4") stands under the flute's names, or on the band in a duet, right of the piano's key, where the
+divider steps aside while it has words. Listen to me has no piano: a tune with one keeps its flute where it stands, at the
+duet's size, with no piano and no key, and under the flute's part, a tune with a piano's too, the line, and after a wrong
+note the wanted note's fingering over it, between 12 dp gaps, as wide as the page's inside (`ListenUnder`; the user's order
+of 2026-11-18, the line under the fingering, kept, where the approved drawing had it over: asked at the stage 3 hand-over).
+The run's line is one `AdviceLine` whose words change (`runningLine`), said as it comes and at each change. The ended
+run's line ("🐢 Try a slower speed" and the others, `EndedLine`) stands under the tab where a refused file's does, on the
+card's white over the staff, until Stop, a line of its own said as it comes (`FluteLinesEventsTest`). After a run its marks
+and the bubbles of the notes heard instead stay in their row, with no names, and the staff stays where the run left it
+until the tune changes ("The staff keeps its place"; `LetGoPlace`'s `ran`). On its side the running screen is today's,
+with the picture keys over Stop, until stage 5.
 
 The writing screen, upright (since 2026-12-10; spec "The writing screen (upright)"; plan, Task 4; `FluteWriting.kt`'s
 `WritingScreen`): a top row a finger tall (48 dp) with the 🪈 | 🎹 toggle at its start and ✓ OK at its end (`OkPill`:
@@ -761,7 +788,8 @@ C this, D the fingering under every note; the page is https://claude.ai/artifact
 runs the keys are gone and their room held only the advice line, so a "Your turn" began with a ringed note, the grey
 dots and no word of what to do, and a wrong note showed what came out but not what to do about it (the review of that
 day; the lesson of the Hear game's child test, a waiting screen says what it waits for, had not reached this screen).
-Now, `ListenRoom` in `FluteScreen.kt`: from the start of a run until its first note is judged, right or wrong, the
+Now (`ListenRoom` in `FluteScreen.kt` until stage 3 of 2026-12-10; since then the page's `ListenUnder`, "The first screen
+in motion"): from the start of a run until its first note is judged, right or wrong, the
 line says "🪈 Play B4" / "🪈 Odsviraj h¹" (`flute_play_prompt`; since 2026-11-28 "🪈 Get ready: B4" / "🪈 Pripremi se:
 h¹", `flute_ready_prompt`, "The count-in's stones" below; the note with its raised octave as its pill has it;
 `FluteUiState.promptMidi`; the flute and not the tuner's ear, because the picture shows what the child does), and once
@@ -781,7 +809,7 @@ heard note says what came out, this says how to get the other. Nothing is added 
 the user chose it over the fingering under every note (the child would read the picture and not the notes). Playing
 the tune back shows nothing there. (On 2026-11-18 the line moved to the top of the room, over the fingering, and the
 user put it back under it the same day.) On a short screen, where the room is not spread by weight, it grows to hold the
-fingering and the tab scrolls. A phone on its side has the line alone, at the top of its column where the advice
+fingering and the tab scrolls (since 2026-12-10 the page's size counts the fingering's room, `PageGeometry.listenRoom`). A phone on its side has the line alone, at the top of its column where the advice
 stands (`FluteRunningSideways`'s `prompt`): the column is 116 dp wide and the chart would be about 19 dp tall (23 with the flute of 2026-11-17, 17 with the strip before it), and
 from a music stand's distance its keys could not be read anyway. (From 2026-11-16 to 17 the room also held the
 levels' pair under the prompt, "Practice and Exam".) Tests: `ListenRunTest` (the advice and its order),
@@ -893,19 +921,22 @@ right note its full star) is still a pitch and still judged. The tuner does not 
 (synthetic room sound before the child plays, with the floor and without). The synthetic tests' notes moved from
 0.4 to 0.7 with it: 0.4 was a guess from before sessions were recorded, and is the room's side of the floor now.
 
-While the tune runs, in Play as in Your turn (`FluteUiState.isRunning`), the keys and the sponge
-go away and `TuneStaff` is drawn at `RunningStaffScale` (4/3 upright: lines 24 dp apart, the canvas's
-original size, for a phone on a music stand at arm's length; sideways see "Sideways" below; the geometry stays one table in dp
-and a private `LocalStaffScale` multiplies every size and every `scale(density * s)`), with the
-advice line in the keys' room and the wide Stop at the bottom; the knob stays in the
-corner, its drum faded and inert and its badge gone (`SpeedKnob(running = true)`), because its animal is on the staff, walking
+While the tune runs, in Play as in Your turn (`FluteUiState.isRunning`; upright since stage 3 of 2026-12-10 this is the first
+screen in motion, at the page's size, "The first screen in motion" above: what follows is the running staff itself, which the
+page draws, and the running screen on its side), the keys and the sponge
+go away and `TuneStaff` is drawn at `RunningStaffScale` (4/3 upright until stage 3, when the page's size took its place: lines
+24 dp apart, the canvas's original size, for a phone on a music stand at arm's length; sideways see "Sideways" below; the
+geometry stays one table in dp and a private `LocalStaffScale` multiplies every size and every `scale(density * s)`), with the
+advice line in the keys' room and the wide Stop at the bottom (upright until stage 3; since then the line under the names and
+Stop where Play was); the knob stays (upright on the speed row since stage 3), its drum faded and inert and its badge gone
+(`SpeedKnob(running = true)`), because its animal is on the staff, walking
 it at the knob's height (`WalkingAnimal` in `TuneStaff.kt`; since the evening of 2026-11-04, the
 user's "move metronome animal to top so it moves on top line where it stands during notes entering
 phase; when a note has longer duration the animal should not jump more than once in one place", and
 their pick "A" of three moving true-size mockups, `.superpowers/brainstorm/*/content/animal-walk.html`:
 B glided steadily with the music, C also let the staff stand still and turn a page at the right
-edge; before, it bounced in place in the marks row under the names; since 2026-12-08, upright in Play of a tune with a
-piano, the knob and the book are not shown and the flute's picture key stands there, "The piano in Play"). `StaffAnimal` carries
+edge; before, it bounced in place in the marks row under the names; from 2026-12-08 until stage 3, upright in Play of a
+tune with a piano, the knob and the book were not shown and the flute's picture key stood there, "The piano in Play"). `StaffAnimal` carries
 `FluteUiState.animalIndex`, `animalHalfBeat` (the last click's `playingHalfBeat` in Play, the walk's
 `halfBeat` in Your turn, 0 while it waits at a head), the speed's emoji, the one `rememberBeatFlash` of the tab and `waiting` in Your turn
 (gone with the old run, 2026-11-27: on the beat the animal never waits, and `StaffAnimal` carries no `waiting`). The
@@ -1111,7 +1142,8 @@ tune at full size unless its highest note needs more than that (`restingScale(ro
 tune above it smaller, 0.80 up to c⁴, the call's cost; on the A55's 292 it was full size up to g³ and 9% smaller up to
 c⁴; my call, where the mock drew the whole staff 5% smaller). On a phone on its side the card's height sets the scale (`SidewaysGeometry.restingStaffScale`,
 0.96 at 360 dp tall for a tune up to c⁴). While the tune runs the staff has only the room its highest note needs and
-is no taller than before (`runningScale`, 1.07 up to c⁴), so the listening room keeps its height and a tune up to c³
+is no taller than before (`runningScale`, 1.07 up to c⁴; upright since stage 3 of 2026-12-10 the cap of the page's size,
+`PageGeometry.scale`, which the first screen draws at rest and in a run), so the listening room keeps its height and a tune up to c³
 runs exactly as before; the animal, whose line does not scale, walks higher where 27 dp would put it over more than
 4 dp of the top note's head (`animalY`; the builder check of the first design found c⁴ losing half its head, and from
 `content/rabbit-v2.html` the user picked "b, higher"; on a phone on its side this holds for tunes up to c³ too, where
@@ -1326,7 +1358,7 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
   to the pixel (the probe of Task 5 and 6: 35 pictures byte for byte). The writing staff stands that much higher in its box
   (`restingScale` counts it, and on its side `belowToggle`, with a fermata over the top note), so a tune with low marks may be drawn a
   little smaller (the user, 2026-12-09: "yes, that's fine"); the running card and the duet's card grow by it at the bottom
-  (`duetScale`, `tuneStaffHeight`), the names, Your turn's marks row, the held band, the arcs under the pills and the book
+  (`duetScale` until stage 3 of 2026-12-10, when the page's size took its place, `PageGeometry`; `tuneStaffHeight`), the names, Your turn's marks row, the held band, the arcs under the pills and the book
   going down with it. The names keep their 11 dp floor below scale 0.647 (`nameMost`). Known: at the cap, c¹ with a staccato
   or an accent and f, ff or mf under it needs more than 24 dp, and the loudness mark stands over the foot of its marks
   (`MarkGeometryTest` pins it); a loudness mark under the writing staff's last note may stand past the row's right edge.
@@ -2100,7 +2132,11 @@ recommendation. It was 0.5, the second file: with both hands under the flute (th
 (44.2 dB; 34.0 at 0.6, 27.8 at 0.7), and a right hand sounds louder on that speaker than the left hand they heard.
 Change either only by ear, on the phone's own speaker, and keep the duet clean.
 
-**Upright, two cards** (`TuneAndKeys` in `FluteScreen.kt`, while `isDuet`: Play, and a piano with a note). The flute's
+**Upright, the page's halves** since stage 3 of 2026-12-10 ("The first screen in motion", the paragraph after "The first
+screen"): Play stands on the first screen's page, the flute's half over the piano's at the page's size, the corner pictures
+the nap keys, the line on the band between, the knob and the tab faded; `PianoCard`, the picture keys' column, `duetScale`
+and `DuetRestHeight` went. The piano's lines are as below, at the page's size, their notes after the flute's clip. Until
+then, **two cards** (`TuneAndKeys` in `FluteScreen.kt`, while `isDuet`: Play, and a piano with a note). The flute's
 card, then the piano's (`PianoCard`, 150 dp), the line and Stop. Each card has its part's picture key in front of its
 lines (`InstrumentKey`, 56 by 70 dp, 3 dp left of the card's inner edge, `InstrumentKeyShift`; the flute's centred on its
 staff's middle line), and both cards' lines start at the same place right of it (`PianoGeometry.PICTURE_ROOM`). The speed
@@ -2140,10 +2176,11 @@ silent for a bar has a whole-bar rest, always drawn; a shorter silence of both h
 rests (`Engraver.rests`, on the sixteenths), each a moment of its hand in rule 1. The same drawing is meant to serve
 stage 2's writing stage, where rule 1 leaves nothing out.
 
-**The pictures, and sleep.** A picture key is white in both themes, and stands still: no ring, no hop (the user,
+**The pictures, and sleep.** A picture key (upright since stage 3 the corner's nap key, `PartCorner`; on its side
+`InstrumentKey`) is white in both themes, and stands still: no ring, no hop (the user,
 2026-12-09, after Play on the phone: "maybe animation of instruments is distracting", and yes to still pictures; until then
 a yellow ring stood round the sounding part's picture, which hopped on the beat, and `fluteSounds` and `pianoSounds` said
-when; `FluteDuetTest` holds it still). A tap puts its part to sleep
+when; `FluteDuetTest` holds it still, on the page since stage 3). A tap puts its part to sleep
 (`onFluteNap`, `onPianoNap`; `fluteAsleep`, `pianoAsleep` in `FluteUiState`): the key turns grey, the picture at 0.45, with a 💤 at its top right, and its part is silent
 from that moment (the flute's note ends at once; the piano's keys are let go, `pianoOff()`). A second tap wakes it, and
 it plays from its next note. With 🪈 asleep the child plays their own flute with the piano. A sleeping piano's lines
@@ -2320,7 +2357,7 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   scrolling rows, the keys kept 58 and 48 dp here and the rows scrolled). The empty staff's hint (`EmptyHint`)
   may take two lines sideways: at 640 it is about 92 dp wide and one line was cut.
 - **Running, Play or Your turn** (`FluteRunningSideways`; the worst case, `frame.html` option A): the keys
-  and the two buttons go as upright, the rail stays, and the card widens to leave the right column (683 dp
+  and the two buttons go (as upright did until stage 3 of 2026-12-10, whose running screen is the first screen's page), the rail stays, and the card widens to leave the right column (683 dp
   at 915: 15 beats, 14 at 800, 9 at 640). The staff is drawn at `SidewaysGeometry.runningStaffScale`: 4/3 where
   the height allows it (343 dp plus the card's 38), below that the largest that fits (about 1.19 at 360 tall,
   lines 21 dp apart, still bigger than upright at rest). The advice line is at the top of the column, wrapping
@@ -2354,7 +2391,10 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   each `TuneStaff`, so a turn, the first screen and writing, Play and Stop keep the child's place. It holds the row's `LazyListState` and whether the place is the child's: a drag on the row or on the first
   screen's page (`RowPlace.drags`, the page's own scrollable), or a step chosen and let go (`LetGoPlace`, which lived in
   the staff until then). A staff that comes keeps the child's place until the tune changes or something is lit, so a
-  child who scrolls back to bar 1 and taps the lines writes on bar 1; otherwise each staff follows its own place: the
+  child who scrolls back to bar 1 and taps the lines writes on bar 1. A run's place is kept the same way (since stage 3 of
+  2026-12-10, `LetGoPlace`'s `ran`): when the animal stops being followed (Stop, Play's end, the ended screen) the staff
+  stays where the run left it until the tune changes, so the page shows the marks just earned and never scrolls back to
+  bar 1; it is no move of the child's (`moves`). Otherwise each staff follows its own place: the
   first screen the tune's start, writing its end (where the next key writes). A staff that comes is put at its place at
   once (`scrollToItem`; scrolled, it swept the tune across on every screen change). A new book's
   tune is another tune, so each staff goes to its own place for it. The piano's writing row opens where the child left
@@ -2374,7 +2414,7 @@ on a 10-inch tablet: the phone's 58 left a band of nothing either side of them (
 the black keys' rows kept them 58 and scrolled). Sideways, writing, the keys'
 column is 336 rather than 372 and the resting staff 0.91 rather than 1 (`TabletGeometry.sidewaysKeys`,
 `sidewaysStaffScale`), so that about 13 quarter notes show with their bar lines, against about 10; the staff
-is still 1.3 times a phone's at 10 inches and 1.02 at 8, and a barely zoomed window keeps a phone's real sizes. The running staff keeps `runningStaffScale`. A tune
+is still 1.3 times a phone's at 10 inches and 1.02 at 8, and a barely zoomed window keeps a phone's real sizes. The running staff keeps `runningStaffScale` on its side; upright a run is the first screen's page at the page's size since stage 3 of 2026-12-10. A tune
 longer than that scrolls as it does on a phone. `FluteTabletTest` holds these.
 
 ## Sessions (debug builds only)

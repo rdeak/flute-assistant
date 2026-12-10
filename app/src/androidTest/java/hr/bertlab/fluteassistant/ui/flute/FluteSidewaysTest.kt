@@ -12,6 +12,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -49,6 +50,7 @@ import hr.bertlab.fluteassistant.ui.common.assertInside
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertNearBySize
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.assertWholeShadowUnder
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.height
@@ -801,6 +803,30 @@ class FluteSidewaysTest {
     }
 
     // ---- The book button and a refused file (since 2026-12-10) ----
+
+    /** FluteScreenTest's until stage 3, when upright running became the first screen's, with its tab: on its side alone now. */
+    @Test
+    fun the_book_button_sits_under_the_clef_left_of_the_notes_while_the_tune_runs() {
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER))), playing = Playing(0)))
+        // The node is the book's cover, the pressable part; its page edges stand 6 dp further right.
+        val cover = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").getBoundsInRoot()
+        val bookRight = cover.right + 6.dp
+        val tuneRow = compose.onNodeWithContentDescription("Your tune, 1 note").getBoundsInRoot()
+        val signature = compose.onNodeWithContentDescription("Time signature 4/4").getBoundsInRoot()
+        assertTrue("the book $cover should sit below the time signature $signature", cover.top >= signature.bottom - 1.dp)
+        assertTrue("the book, page edges and all, ending at $bookRight, should end before the notes start $tuneRow", bookRight <= tuneRow.left + 1.dp)
+        assertNear("the cover's width", 48.dp, cover.right - cover.left, 0.5f)
+        assertNear("the cover's height", 64.dp, cover.bottom - cover.top, 0.5f)
+    }
+
+    /** FluteScreenTest's until stage 3, when upright running became the first screen's, whose tab has no shadow. */
+    @Test
+    fun the_faded_knob_and_book_keep_their_whole_shadow_while_the_tune_runs() {
+        needsDevice()
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
+        compose.assertWholeShadowUnder(compose.onNodeWithContentDescription("Speed: Rabbit, tap to change"), 5.dp)
+        compose.assertWholeShadowUnder(compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another"), 5.dp)
+    }
 
     @Test
     fun the_book_button_opens_the_slot_drawer() {

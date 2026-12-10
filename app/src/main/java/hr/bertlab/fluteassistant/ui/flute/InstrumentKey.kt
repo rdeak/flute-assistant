@@ -31,7 +31,8 @@ internal const val INSTRUMENT_KEY_HEIGHT = 70f
 internal const val INSTRUMENT_KEYS_GAP = 8f
 
 private const val KEY_RADIUS = 18f
-private const val ASLEEP_ALPHA = 0.45f
+/** How strong an asleep part's picture is drawn, on its key and on its corner. */
+internal const val ASLEEP_ALPHA = 0.45f
 
 /**
  * One part's key in Play of a tune with a piano (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "Seeing it in

@@ -56,9 +56,6 @@ internal object PianoGeometry {
     const val HALF_TICKS = PianoTime.PER_QUARTER * 2
     const val QUARTER_TICKS = PianoTime.PER_QUARTER
 
-    /** The picture's room before the lines, in both cards: the key's 56 dp. */
-    const val PICTURE_ROOM = 56f
-
     /** Where [note] stands on its hand's staff: places off the staff's bottom line (E4 on the upper, G2 on the lower). */
     fun place(note: PianoNote): Int = PianoPage.place(note)
 

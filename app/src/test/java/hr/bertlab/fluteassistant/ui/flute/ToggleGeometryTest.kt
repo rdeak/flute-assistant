@@ -7,6 +7,7 @@ import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -91,7 +92,14 @@ class ToggleGeometryTest {
 
     @Test
     fun `a running staff has no toggle to keep clear of`() {
-        assertEquals(StaffGeometry.runningScale(63f), StaffGeometry.fit(true, false, 1f, 653f, 63f, 292f, 21).scale, 0f)
+        // On its side alone since stage 3 of 2026-12-10 (upright a run is the first screen's page): the card's height sets it.
+        val needed = needed(place(96))
+        assertEquals(
+            SidewaysGeometry.runningStaffScale(360f, StaffGeometry.TOTAL_HEIGHT + needed),
+            StaffGeometry.fit(true, true, 1f, 360f, needed, 0f, place(96)).scale,
+            0f,
+        )
+        assertThrows(IllegalArgumentException::class.java) { StaffGeometry.fit(true, false, 1f, 653f, 63f, 292f, 21) }
     }
 
     @Test

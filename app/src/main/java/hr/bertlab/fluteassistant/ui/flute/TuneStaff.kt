@@ -91,6 +91,7 @@ import hr.bertlab.fluteassistant.domain.engrave.indexOfStep
 import hr.bertlab.fluteassistant.domain.flute.HeardAsOne
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Pitch
+import hr.bertlab.fluteassistant.domain.metronome.tempoBand
 import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
@@ -112,6 +113,7 @@ import hr.bertlab.fluteassistant.ui.common.hopOnBeat
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteText
+import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
 import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
@@ -165,6 +167,19 @@ data class StaffAnimal(
     val at: Duration = Duration.ZERO,
     val stone: Int? = null,
 )
+
+/**
+ * The speed's animal on the staff while the tune [running] (Play or Your turn), hopping on [state]'s beats: the one built for
+ * every screen that runs the tune (the first screen upright, the running screen on its side), so they stay alike; null at rest
+ * or where the run has no animal yet.
+ */
+@Composable
+internal fun rememberStaffAnimal(state: FluteUiState, bpm: Int, running: Boolean): StaffAnimal? {
+    // It hops only on the staff, so only while the tune runs.
+    val flash = rememberBeatFlash(state.beatPulse, running)
+    if (!running) return null
+    return state.animalIndex?.let { StaffAnimal(it, tempoBand(bpm).emoji, flash, at = state.animalAt, stone = state.animalStone) }
+}
 
 /** The rest key's sign, and a rest's name pill. */
 internal const val SLEEP_EMOJI = "💤" // zzz
@@ -583,8 +598,10 @@ private fun TuneMarks(
     // A staff that comes (another screen, a turn) is put at its place at once (since 2026-12-10): scrolled there, it
     // swept the tune across on every screen change (from the first screen's start to writing's end).
     val come = remember { Come() }
+    // While the animal leads, where it keeps the row, in the row's own terms: kept when the run ends (stage 3, call 14).
+    val runPlace = if (kept != null) RunPlace(target, into) else null
     LaunchedEffect(target, lineMarks, scroll, selectedIndex, leadEnd, animalX) {
-        val holds = letGo.holds(selectedIndex, following, tune)
+        val holds = letGo.holds(selectedIndex, following, tune, runPlace)
         val offset = with(density) { scroll.dp.roundToPx() }
         when {
             animalX != null -> {
@@ -597,7 +614,18 @@ private fun TuneMarks(
             }
             else -> {
                 walk.floatValue = Float.NaN
-                if (!holds) if (come.first) listState.scrollToItem(target, offset) else listState.animateScrollToItem(target, offset)
+                val ended = letGo.ended
+                when {
+                    // Where the run left the row, at this staff's size and with the lead-in's room it has now (the stones go at
+                    // Stop): the same steps stand where they stood, and a run stopped on a stone stands at the tune's start.
+                    ended != null && lineMarks.isNotEmpty() -> listState.scrollToItem(
+                        ended.target.coerceAtMost(lineMarks.lastIndex),
+                        with(density) { ((ended.into + lead) * s).dp.roundToPx() }.coerceAtLeast(0),
+                    )
+                    holds -> Unit
+                    come.first -> listState.scrollToItem(target, offset)
+                    else -> listState.animateScrollToItem(target, offset)
+                }
             }
         }
         come.first = false
@@ -769,13 +797,33 @@ private class Come {
 }
 
 /**
- * What the staff keeps of a step chosen and then let go (since 2026-11-24), or of a drag (since 2026-12-10): whether a
- * step is [chosen] now, and the [tune] as the child left the place, while which the staff does not follow on by itself.
- * Read only by the scroll effect, never drawn; kept in the row's [RowPlace].
+ * Where the running animal keeps the row: its [target] mark and [into] it, in dp at rest from that mark's start (before the
+ * first mark on a stone of the count-in), without the lead-in's room, so a staff of any size stands there with its own.
+ */
+internal class RunPlace(val target: Int, val into: Float)
+
+/**
+ * What the staff keeps of a step chosen and then let go (since 2026-11-24), of a drag (since 2026-12-10), or of a run that
+ * ended (since stage 3, plan call 14: the page is one staff at rest and in a run, so its marks stay in view): whether a
+ * step is [chosen] now, the [tune] as the place was left, while which the staff does not follow on by itself, and where a
+ * run that [ended] left the row. Read only by the scroll effect, never drawn; kept in the row's [RowPlace].
  */
 internal class LetGoPlace {
     var chosen = false
     var tune: List<LineItem>? = null
+
+    /** Where the animal kept the row last while a run goes on, and the tune it ran over. */
+    private var run: RunPlace? = null
+    private var runTune: List<LineItem>? = null
+
+    /**
+     * Where a run that ended left the row ([RunPlace]), while the staff holds it there: until [tune] changes, something is
+     * lit or chosen, or the child drags the row. The scroll effect stands the row there each time it is asked, as the
+     * lead-in's room (the stones) may go after the run (the final review of stage 3: holding the row's own offset slid
+     * the steps left by that room).
+     */
+    var ended: RunPlace? = null
+        private set
 
     /** How many times the child has put the row somewhere ([RowPlace.moves]). */
     var moves = 0
@@ -784,30 +832,65 @@ internal class LetGoPlace {
     /** The child dragged the row while it showed [tune]: the place is the child's, as after a step let go. */
     fun dragged(tune: List<LineItem>) {
         this.tune = tune
+        ended = null
         moves++
     }
 
     /**
      * Whether the staff stays where the child has it, asked each time its place is: while a step is chosen
      * ([selectedIndex]), and once it is let go until [tune] changes or the staff is [following] something (a lit step,
-     * the running animal).
+     * the running animal). A staff the animal leads ([run], where it keeps the row) and then no longer does stays where
+     * the run left it ([ended]) while it shows the tune the run ran over, Play's line of it with a rest to the piano's end
+     * as much as the child's line, until [tune] changes; that is no move of the child's. A new tune in the same frame (a
+     * file that ends the run) is not held.
      */
-    fun holds(selectedIndex: Int?, following: Boolean, tune: List<LineItem>): Boolean {
+    fun holds(selectedIndex: Int?, following: Boolean, tune: List<LineItem>, run: RunPlace? = null): Boolean {
         if (selectedIndex != null) {
             chosen = true
+            ended = null
             return true
         }
         if (chosen) {
             chosen = false
             if (!following) {
                 this.tune = tune
+                ended = null
                 moves++
+                return true
+            }
+        }
+        if (run != null) {
+            this.run = run
+            runTune = tune
+        } else {
+            val last = this.run
+            val ranOver = runTune
+            this.run = null
+            runTune = null
+            if (last != null && ranOver != null && !following && sameTune(ranOver, tune)) {
+                this.tune = tune
+                ended = last
                 return true
             }
         }
         if (this.tune == tune && !following) return true
         this.tune = null
+        ended = null
         return false
+    }
+
+    /**
+     * Whether [after] is the tune a run went over ([ran]): the same line, or the child's line and Play's, which goes on with a
+     * rest to the piano's end (`Performance.scoreToPlay`): one step more, or, where that rest joins a rest the child's line
+     * ends with, the same steps but the last.
+     */
+    private fun sameTune(ran: List<LineItem>, after: List<LineItem>): Boolean {
+        val (shorter, longer) = if (ran.size <= after.size) ran to after else after to ran
+        return when (longer.size - shorter.size) {
+            0 -> shorter.dropLast(1) == longer.dropLast(1)
+            1 -> longer.subList(0, shorter.size) == shorter
+            else -> false
+        }
     }
 }
 

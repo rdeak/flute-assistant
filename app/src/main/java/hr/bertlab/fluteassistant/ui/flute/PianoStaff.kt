@@ -5,17 +5,10 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -26,14 +19,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.PianoChord
 import hr.bertlab.fluteassistant.domain.engrave.PianoPage
@@ -50,8 +41,6 @@ import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.bar
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
-import hr.bertlab.fluteassistant.ui.common.Stage
-import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.common.fadedUnless
 import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
@@ -59,17 +48,8 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Nunito
 import hr.bertlab.fluteassistant.ui.theme.Sun
 
-/** Play's piano card, for the tests. */
-internal const val PIANO_CARD_TAG = "flute_piano_card"
-
 /** The piano's lines, for the tests. */
 internal const val PIANO_STAFF_TAG = "flute_piano_staff"
-
-/** The flute's lines in Play of a tune with a piano, right of its picture, for the tests. */
-internal const val FLUTE_LINES_TAG = "flute_duet_lines"
-
-/** How far left of the card's inner edge a picture key stands, so 3 dp of air stay between it and the lines (the drawing). */
-internal val InstrumentKeyShift = (-3).dp
 
 /** The share of a SMuFL em the piano's symbols are drawn at, a space being the lines' gap. */
 private const val CLEF_SHARE = 0.875f
@@ -83,49 +63,6 @@ private const val SYSTEM_WIDTH = 1.6f
 private const val BAR_WIDTH = 1.4f
 private const val STEM_WIDTH = 1.3f
 private const val RING_WIDTH = 2f
-
-/**
- * Play's piano card under the flute's (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "Seeing it in Play"):
- * [PianoGeometry.CARD] tall, the piano's picture key in front of its lines, as the flute's stands in front of the flute's.
- * Upright only; a phone on its side has no room for it.
- */
-@Composable
-internal fun PianoCard(state: FluteUiState, scale: Float, listState: LazyListState, onNap: () -> Unit, modifier: Modifier = Modifier) {
-    Stage(
-        padding = 0.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(PianoGeometry.CARD.dp)
-            .testTag(PIANO_CARD_TAG),
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = StagePadding),
-        ) {
-            PianoStaff(
-                score = state.shownScore,
-                lit = state.pianoStep?.takeUnless { state.pianoAsleep }?.let { state.score.piano.steps.getOrNull(it) },
-                awake = !state.pianoAsleep,
-                scale = scale,
-                listState = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = PianoGeometry.PICTURE_ROOM.dp),
-            )
-            InstrumentKey(
-                picture = R.drawable.ic_part_piano,
-                name = stringResource(R.string.flute_part_piano),
-                awake = !state.pianoAsleep,
-                onClick = onNap,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = InstrumentKeyShift)
-                    .size(INSTRUMENT_KEY_WIDTH.dp, INSTRUMENT_KEY_HEIGHT.dp),
-            )
-        }
-    }
-}
 
 /**
  * The piano's two lines under the flute's, one canvas that reads the flute row's place ([listState], through `rowPx`) and

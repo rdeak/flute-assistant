@@ -169,14 +169,11 @@ class PianoGeometryTest {
         }
     }
 
+    /** Stage 3: Play's own `duetScale` went with its card; the cap it had stays the page's, a high tune no taller than one to c³. */
     @Test
-    fun `duetScale is 1_2, and 0_96 for c4`() {
-        assertEquals(1.2f, StaffGeometry.duetScale(0f, 400f), 0.001f)
-        assertEquals(0.96f, StaffGeometry.duetScale(StaffGeometry.HIGH_ROOM, 400f), 0.005f)
-        // Less where the box is short, never under the writing size, nor over what fits a high tune.
-        assertEquals(289f / 257f, StaffGeometry.duetScale(0f, 289f), 0.001f)
-        assertEquals(1f, StaffGeometry.duetScale(0f, 200f), 0.001f)
-        assertEquals(0.96f, StaffGeometry.duetScale(StaffGeometry.HIGH_ROOM, 200f), 0.005f)
-        assertEquals(1.2f * 257f / (257f + 27f), StaffGeometry.duetScale(27f, 400f), 0.001f)
+    fun `duetCap is 1_2, and 0_96 for c4`() {
+        assertEquals(1.2f, StaffGeometry.duetCap(0f), 0.001f)
+        assertEquals(0.96f, StaffGeometry.duetCap(StaffGeometry.HIGH_ROOM), 0.005f)
+        assertEquals(1.2f * 257f / (257f + 27f), StaffGeometry.duetCap(27f), 0.001f)
     }
 }

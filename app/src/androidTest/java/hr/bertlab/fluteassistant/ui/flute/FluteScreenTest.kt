@@ -101,6 +101,7 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.assertWholeShadowUnder
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteColor
@@ -823,19 +824,17 @@ class FluteScreenTest {
     @Test
     fun the_corner_buttons_tell_a_screen_reader_they_are_off_once_the_tune_starts() {
         show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))), view = FluteView.FIRST)
-        // At rest the first screen's tab and knob (since 2026-12-10 the tab stands where the book button stood); while the
-        // tune runs today's running screen, with the book button, until stage 3. The two have one name since 2026-12-10 and
-        // never stand on one screen (the lookup wants exactly one node).
+        // The first screen's tab and knob, at rest and, since stage 3, faded in their places while the tune runs (the book
+        // button, with the same name, stands on its side alone).
         val tab = "Book: Lollipop, tap to choose another"
-        val book = tab
         val knob = "Speed: Rabbit, tap to change"
         assertTrue("the tab at rest", accessibilityEnabled(tab))
         assertTrue("the knob at rest", accessibilityEnabled(knob))
         state.value = state.value.copy(playing = Playing(0))
         compose.waitForIdle()
-        compose.onNodeWithContentDescription(book).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(tab).assertIsNotEnabled()
         compose.onNodeWithContentDescription(knob).assertIsNotEnabled()
-        assertFalse("a screen reader is told the book is on while the tune runs", accessibilityEnabled(book))
+        assertFalse("a screen reader is told the tab is on while the tune runs", accessibilityEnabled(tab))
         assertFalse("a screen reader is told the knob is on while the tune runs", accessibilityEnabled(knob))
     }
 
@@ -859,23 +858,9 @@ class FluteScreenTest {
 
     @Test
     fun the_book_button_speaks_croatian() {
-        // Upright the book button is the running screen's since 2026-12-10 (the first screen has the tab).
+        // Upright while the tune runs the tab says it since stage 3, faded (the book button stands on its side alone).
         show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER))), openBook = 3, playing = Playing(0)), locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Pjesmica: Krafna, dodirni za drugu").assertExists()
-    }
-
-    @Test
-    fun the_book_button_sits_under_the_clef_left_of_the_notes_while_the_tune_runs() {
-        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER))), playing = Playing(0)))
-        // The node is the book's cover, the pressable part; its page edges stand 6 dp further right.
-        val cover = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").getBoundsInRoot()
-        val bookRight = cover.right + 6.dp
-        val tuneRow = compose.onNodeWithContentDescription("Your tune, 1 note").getBoundsInRoot()
-        val signature = compose.onNodeWithContentDescription("Time signature 4/4").getBoundsInRoot()
-        assertTrue("the book $cover should sit below the time signature $signature", cover.top >= signature.bottom - 1.dp)
-        assertTrue("the book, page edges and all, ending at $bookRight, should end before the notes start $tuneRow", bookRight <= tuneRow.left + 1.dp)
-        assertTrue("the cover should be 48 dp wide, was ${cover.width}", abs((cover.width - 48.dp).value) <= 0.5f)
-        assertTrue("the cover should be 64 dp tall, was ${cover.height}", abs((cover.height - 64.dp).value) <= 0.5f)
     }
 
     // ---- The slot drawer (since 2026-12-10; its tiles are `SlotDrawerTest`'s) ----
@@ -1091,16 +1076,19 @@ class FluteScreenTest {
     }
 
     @Test
-    fun the_staff_grows_while_the_tune_runs() {
+    fun the_running_staff_is_the_first_screens_size() {
         show(FluteUiState(score = score(twoNotes)), height = 653.dp)
         val rest = compose.onNodeWithContentDescription("Your tune, 2 notes").getBoundsInRoot()
         // The writing staff's box is the released 257 on every phone since 2026-12-10 (call 6); 292 on the A55 before.
         val box = TuneStaffHeight
         assertTrue("at rest the staff is ${rest.height}, expected $box", abs((rest.height - box).value) <= 1f)
+        // Since stage 3 a run is the first screen in motion, at the page's size (spec, "The page's size": nothing resizes
+        // when a run starts); until then it grew to 4/3.
+        compose.runOnIdle { shown.view = FluteView.FIRST }
+        val page = compose.onNodeWithContentDescription("Your tune, 2 notes").getBoundsInRoot()
         state.value = state.value.copy(listening = Listening(index = 0))
         val running = compose.onNodeWithContentDescription("Your tune, 2 notes").getBoundsInRoot()
-        val expected = tuneStaffHeight(RunningStaffScale)
-        assertTrue("running the staff is ${running.height}, expected $expected", abs((running.height - expected).value) <= 1f)
+        assertTrue("running the staff is ${running.height}, on the first screen ${page.height}", abs((running.height - page.height).value) <= 0.5f)
     }
 
     /**
@@ -1214,36 +1202,24 @@ class FluteScreenTest {
         compose.onNodeWithText("🎵 Play one long, clear note").assertDoesNotExist()
     }
 
-    /** A faded button's shadow, [depth] deep, must show right down under the middle of its bottom edge. */
-    private fun assertWholeShadowUnder(button: SemanticsNodeInteraction, depth: Dp) {
-        val bounds = button.getBoundsInRoot()
-        val screen = compose.onRoot().captureToImage().toPixelMap()
-        val pixels = { dp: Dp -> with(compose.density) { dp.toPx() }.roundToInt() }
-        val x = pixels((bounds.left + bounds.right) / 2)
-        val shadow = screen[x, pixels(bounds.bottom + depth - 1.dp)]
-        val under = screen[x, pixels(bounds.bottom + depth + 3.dp)]
-        assertTrue(
-            "the shadow's last row $shadow should be darker than what is under it $under",
-            shadow.luminance() < under.luminance() - 0.1f,
-        )
-    }
-
     @Test
-    fun the_faded_knob_and_book_keep_their_whole_shadow_while_the_tune_runs() {
+    fun the_faded_knob_keeps_its_whole_shadow_while_the_tune_runs() {
         needsDevice()
+        // Upright since stage 3 the first screen in motion: the knob faded on the speed row. The tab beside it has no shadow
+        // (it is part of the page, stage 2's spec), and the book button, faded with its shadow, stands on its side alone
+        // (FluteSidewaysTest's `the_faded_knob_and_book_keep_their_whole_shadow_while_the_tune_runs`).
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
-        assertWholeShadowUnder(compose.onNodeWithContentDescription("Speed: Rabbit, tap to change"), 5.dp)
-        assertWholeShadowUnder(compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another"), 5.dp)
+        compose.assertWholeShadowUnder(compose.onNodeWithContentDescription("Speed: Rabbit, tap to change"), 5.dp)
     }
 
     @Test
     fun the_faded_keys_and_buttons_of_an_empty_tune_keep_their_whole_shadow() {
         needsDevice()
         show(FluteUiState())
-        assertWholeShadowUnder(compose.onNodeWithContentDescription("Erase the last note"), 5.dp)
+        compose.assertWholeShadowUnder(compose.onNodeWithContentDescription("Erase the last note"), 5.dp)
         compose.runOnIdle { shown.view = FluteView.FIRST }
-        assertWholeShadowUnder(compose.onNodeWithText("Play"), 8.dp)
-        assertWholeShadowUnder(compose.onNodeWithText("Listen to me"), 8.dp)
+        compose.assertWholeShadowUnder(compose.onNodeWithText("Play"), 8.dp)
+        compose.assertWholeShadowUnder(compose.onNodeWithText("Listen to me"), 8.dp)
     }
 
     @Test
@@ -1467,14 +1443,18 @@ class FluteScreenTest {
         compose.assertAnnounced("🪈 Get ready: C4", said = "Get ready: C4")
         state.value = state.value.copy(listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR))
         compose.assertAnnounced("📱 Come closer to the phone", said = "Come closer to the phone")
+        // Since stage 3 the ended run's line stands under the tab, a line of its own, said as it comes (FluteLinesEventsTest
+        // reads the events); a page inside a page lays it out a few frames after the change.
         state.value = state.value.copy(listening = onBeat(1).copy(finishing = true, often = Often.LATE))
+        compose.waitForIdle()
         compose.assertAnnounced("➡️ Often late. Try a slower speed", said = "Often late. Try a slower speed")
     }
 
     /**
      * Through a run the line is one line whose words change, never a line taken away and another put in its place: a
      * screen reader is told only of a change to a line it knows (the final review of 2026-12-02 found "Get ready", the
-     * remarks and the ended run's line were two lines, and the ended run's was never said).
+     * remarks and the ended run's line were two lines, and the ended run's was never said). Since stage 3 the ended run's
+     * line is a line of its own under the tab, said as it comes; the running line stays through it.
      */
     @Test
     fun the_running_line_stays_one_line_through_the_run() {
@@ -1485,14 +1465,17 @@ class FluteScreenTest {
         assertEquals("from Get ready to a remark", first, runningLineId())
         state.value = state.value.copy(listening = onBeat(1).copy(finishing = true, often = Often.LATE))
         compose.waitForIdle()
-        assertEquals("from a remark to the ended run's line", first, runningLineId())
+        assertEquals("from a remark to the ended run's screen", first, runningLineId())
     }
 
-    /** The running line's spoken layer, found by its live region whatever it says. */
-    private fun runningLineId(): Int = compose.onNode(
+    /**
+     * The running line's spoken layer, found by its live region whatever it says: the lowest one, under the staff (the
+     * ended run's line stands at the page's top, since stage 3).
+     */
+    private fun runningLineId(): Int = compose.onAllNodes(
         SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
         useUnmergedTree = true,
-    ).fetchSemanticsNode().id
+    ).fetchSemanticsNodes().maxBy { it.boundsInRoot.top }.id
 
     @Test
     fun the_ended_runs_line() {
@@ -2902,14 +2885,18 @@ class FluteScreenTest {
         val stop = compose.onNodeWithText("Stop").getBoundsInRoot()
         val animal = compose.onNodeWithTag(WALKING_ANIMAL_TAG).getUnclippedBoundsInRoot()
         val animalY = (animal.top + animal.bottom) / 2 - ordinary.top
-        assertTrue("over a tune up to c3 the animal walks at 27 as before, was $animalY", abs((animalY - 27.dp).value) <= 1f)
+        // Since stage 3 the run stands on the page, at its size (under 4/3 here), and the animal where that size puts it:
+        // 27 at 4/3 until then.
+        val s = ordinary.height.value / StaffGeometry.TOTAL_HEIGHT
+        assertTrue("over a tune up to c3 the animal walks at ${StaffGeometry.animalY(s)}, was $animalY", abs(animalY.value - StaffGeometry.animalY(s)) <= 1f)
         state.value = FluteUiState(score = score(upToC7), listening = Listening(index = 0))
         val high = compose.onNodeWithContentDescription("Your tune, 2 notes").getUnclippedBoundsInRoot()
         assertTrue("a tune up to c4 runs ${high.height} tall, no taller than ${ordinary.height}", high.height <= ordinary.height + 1.dp)
         assertTrue("Stop stays where it was", abs((compose.onNodeWithText("Stop").getBoundsInRoot().top - stop.top).value) <= 1f)
         val animalHigh = compose.onNodeWithTag(WALKING_ANIMAL_TAG).getUnclippedBoundsInRoot()
         val animalYHigh = (animalHigh.top + animalHigh.bottom) / 2 - high.top
-        assertTrue("over a tune up to c4 the animal walks higher, at $animalYHigh", abs((animalYHigh - 20.86.dp).value) <= 1f)
+        val sHigh = high.height.value / (StaffGeometry.TOTAL_HEIGHT + StaffGeometry.HIGH_ROOM)
+        assertTrue("over a tune up to c4 the animal walks higher, at $animalYHigh", animalYHigh <= animalY + 0.5.dp && abs(animalYHigh.value - StaffGeometry.animalY(sHigh)) <= 1f)
     }
 
     // ---- The octave pills (2026-11-18): c¹–h¹ … c⁴ over one row of letter keys named for the chosen octave ----

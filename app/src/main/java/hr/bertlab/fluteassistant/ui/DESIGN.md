@@ -140,8 +140,8 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   fit, so Play and the status line stay in view; only below a tab's minimum height
   does `Modifier.fitOrScroll` make it scroll (a fixed-height column, so weights still work). The
   notes tab scrolls a little on such phones rather than shrink the staff's places, and the flute
-  scrolls below its screens' own least heights as before (`RunningFitsHeight`; since 2026-12-10 the first screen's
-  `PageGeometry.LEAST_SCALE` and the writing screen's `WritingFitsHeight`) (its speed panel, like the metronome tab, only
+  scrolls below its screens' own least heights as before (`RunningFitsHeight` until stage 3 of 2026-12-10; since that day
+  the first screen's `PageGeometry.LEAST_SCALE`, a run's too since stage 3, and the writing screen's `WritingFitsHeight`) (its speed panel, like the metronome tab, only
   below the least height `MetronomeStageColumn` keeps).
 - The credits (`ui/common/Credits.kt`, the user's call on 2026-11-05): a long press on the app icon
   (`CreditsLogo`, in the top bar or at the top of the rail) opens a `Dialog` with the version, the
@@ -253,7 +253,7 @@ the tuner and the flute's Your turn must read from arm's length and need no tap 
   to the screen that draws them (the metronome's panel and well, the picker's keys), and `bigBeatUnit`
   is what the tests hold `BeatBubbles` to: no screen calls it. `CARD_CHROME` is 38 (the card's padding
   and border) although the border takes no layout room, so the real inset is 32: upright's least heights
-  (`RunningFitsHeight`, `WritingFitsHeight`) count the same 38, and the spare 6 dp gives c3's stem its room.
+  (`WritingFitsHeight`, and `RunningFitsHeight` until stage 3 of 2026-12-10) count the same 38, and the spare 6 dp gives c3's stem its room.
 - **The frame.** `SideRail` replaces `TitleBar` and `TabBar`: from the top the logo (`CreditsLogo`, its
   long press opens the credits), the five tabs as emoji over word in `AppTab` order with the open one's
   emoji in a pill of the chosen colour (`TabItem`, shared with the tab bar; the whole tab was the pill until 2026-11-25), and the flag (`AppLanguageSwitch`). It never

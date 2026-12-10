@@ -25,10 +25,12 @@ change that part). The songbook is in `SONGBOOK.md`.
   the speed panel), so it outlives a turn and a re-creation; another tab chosen brings `FIRST` back (`leftTab`), the
   background keeps it. The page draws the tune at the size every running screen fits (`PageGeometry`, call 4), no
   names at rest (`TuneStaff`'s `names`) and the tune from its start, where Play begins (`fromStart`); writing stands at
-  its end. On its side and while the tune runs the screens are today's until stages 3 and 5.
-- `FluteContent(state, metronome, actions)` chooses the screen: upright at rest `FirstScreen` (`FluteFirstScreen.kt`) or
-  `WritingScreen` (`FluteWriting.kt`, since 2026-12-10), each laying out its own; while the tune runs and on its side
-  `TuneAndKeys` builds the tune, the keys and the Play row once, and `FluteSideways.kt` only says where they stand. `TuneStaff` draws from `StaffGeometry` (plain dp; where a
+  its end. Upright a run is the first screen in motion since stage 3 (the knob and the tab faded, the page running the
+  tune, Stop where Play was; `DESIGN.md`, "The first screen in motion"); on its side the screens are today's until stage 5.
+- `FluteContent(state, metronome, actions)` chooses the screen: upright `FirstScreen` (`FluteFirstScreen.kt`), at rest and,
+  since stage 3, while the tune runs, whatever screen was open, or at rest `WritingScreen` (`FluteWriting.kt`, since
+  2026-12-10), each laying out its own; on its side `TuneAndKeys` builds the tune, the keys and the Play row once, and
+  `FluteSideways.kt` only says where they stand. `TuneStaff` draws from `StaffGeometry` (plain dp; where a
   step's heads, pills and bar lines stand is `StaffGeometry.layout`, the one place that knows a sign's room). Since
   2026-11-24 every symbol on it (clef, heads, flag, dot, rests, ♯ ♭ ♮, the breath comma) is the music font's
   (`ui/common/MusicSymbols`, the Fingers tab's too; spec `2026-11-24-flute-staff-music-symbols-design.md`). Every part of a
@@ -193,13 +195,15 @@ change that part). The songbook is in `SONGBOOK.md`.
   says "maybe" ("Maybe out of air?", `fadeRatio`); a guess stated as fact is a bug. A screen reader hears each line by
   itself, without its emoji, "Get ready" as the run's screen comes and every change after it (`AdviceLine` through
   `AnnouncedLine`, since 2026-12-02, `../CLAUDE.md`, "The one line speaks"): keep it one `AdviceLine` call whose words
-  change (`FluteScreen`'s `lineText`), never one call for the prompt and another for the advice. A refused file's line
-  (`RefusalLine`, the shelf's line until 2026-12-10) is said as it comes. No fingering under every note, none
+  change (`FlutePage.kt`'s `runningLine`), never one call for the prompt and another for the advice. A refused file's line
+  (`RefusalLine`, the shelf's line until 2026-12-10) and, upright since stage 3, the ended run's (`EndedLine`) are said as
+  they come. No fingering under every note, none
   on a phone on its side, none for pitch; the line stays under the fingering (the user, 2026-11-18: "reset to previous
   position").
 - The ended run's one line (`Listening.often`): the first of missed (another note and nothing), late and early that
   reaches `oftenShare` of the notes and `oftenMin`: "🐢 Try a slower speed", "➡️ Often late. Try a slower speed", "⬅️
-  Often early. Wait for the tick". Its screen stands until Stop, with no note heard on it (no live bubble or arrow, so
+  Often early. Wait for the tick"; upright it stands under the tab, where a refused file's line does, since stage 3 of
+  2026-12-10 (on its side it is the running line's words). Its screen stands until Stop, with no note heard on it (no live bubble or arrow, so
   nothing keeps the screen awake); with no line it closes. None after two silent bars or Stop. No other summary: it
   replaced the old run's "🐢 Slower than the 🐇" (`Pace`).
 - The room is not judged: a clear pitch under `NoteOnsetTracker.MIN_LEVEL` (0.45) is not a note
@@ -212,7 +216,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   2026-12-10, plan call 14; in `TuneAndKeys` before), so the staff keeps its scroll through a turn, Play and Stop, and from
   the first screen into writing and back: a staff that comes keeps the child's place (a drag, a step let go) until the
   tune changes or something is lit, and otherwise stands at its own place, the first screen at the tune's start and
-  writing at its end (`DESIGN.md`, "The staff keeps its place").
+  writing at its end (`DESIGN.md`, "The staff keeps its place"). Since stage 3 the place a run ended at is kept the same
+  way (`LetGoPlace`'s `ran`): after Stop the page shows the marks just earned and never scrolls back to bar 1.
 - Text and emoji on the staff are sized in dp, so they stay in the staff at any text size.
 - **While the tune runs the animal keeps the row's second place** (since 2026-11-28; the child: "hard to follow
   animal, it moves erratic notes in mid tune", and the user's rule: "smooth scroll keeping on screen previous tone and
@@ -303,8 +308,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   redesign's call 6, the user's "go with recommendation": the keys take everything the tab has over 618; until then the
   box took up to 63 of it, 292 on an A55, 320 from 681 dp); it never changes, so the keys never move, and a tune is drawn
   at full size unless its highest note needs more room than the box has (`restingScale`: a tune up to c⁴ at 0.80). While the tune runs it has only
-  the room its highest note needs and is no taller than before (`runningScale`), so a tune up to c³ runs exactly as
-  before, upright; where the running staff is drawn smaller the animal walks higher (`animalY`, the user's "b,
+  the room its highest note needs and is no taller than before (`runningScale`; upright since stage 3 the cap of the
+  page's size, `PageGeometry.scale`, which the first screen draws at rest and in a run, so nothing resizes when a run
+  starts); where the running staff is drawn smaller the animal walks higher (`animalY`, the user's "b,
   higher"), never over more than 4 dp of the top note's head. On its side the card's height sets the scale
   (`SidewaysGeometry.restingStaffScale`), and the keys' column has the pills and two rows of keys.
 - Changing a note (the user, 2026-11-24: "tap on note, mark note as selected and change with note user tap, to unselect
@@ -363,15 +369,17 @@ change that part). The songbook is in `SONGBOOK.md`.
   accompaniment", "it should be only on play view on flute tab"; spec
   `docs/superpowers/specs/2026-12-08-flute-piano-design.md`, `DESIGN.md`, "The piano in Play"). A file brings one, and
   since stage 2 the child writes it (the next rule); the two stages are released together. A tune with no piano note is
-  as before: Play's times to the ms, its book file to the byte, its Play and Listen to me screens to the pixel (`playScore` stays null; `PerformanceTest`,
-  `PianoBookTest`, `FlutePianoTest`, `FluteDuetTest`). Play has one line: the count-in, `Performance`, `Playing`'s
+  as before: Play's times to the ms and its book file to the byte (`playScore` stays null; `PerformanceTest`,
+  `PianoBookTest`, `FlutePianoTest`); its Play and Listen to me screens changed with every tune's at stage 3 of the
+  redesign of 2026-12-10, on purpose (that spec's "What changes in the docs"). Play has one line: the count-in, `Performance`, `Playing`'s
   indices and the staff read `state.shownScore` (with a piano that goes on past the flute, a rest to its end, never
   saved), and the writer, the saving and `flute.play`'s notes read the child's score; it waits for each moment by
   `playClock` from the tune's start and sends a moment's asks together (`FluteTonePlayer.play`). Listen to me has no
   piano: it never asks for a piano note, `hush()` silences the piano before the microphone opens, and a tune of only a
-  piano cannot start it. Upright, while `isDuet`: the flute's card with its picture key (`InstrumentKey`) where the knob
-  and the book stood (neither is shown), at `StaffGeometry.duetScale`, then the piano's card (`PianoCard`, 150 dp), the
-  line and Stop. On its side: no piano card, the knob and the book stay, the two picture keys over Stop. The
+  piano cannot start it. Upright, while `isDuet` (since stage 3 of 2026-12-10; two cards, `PianoCard`, before): the first
+  screen's page, the flute's half over the piano's at the page's size, the corner pictures the nap keys (`PartCorner`'s
+  key, 40 dp), the line on the band between, the knob and the tab faded, Stop where Play was. On its side: no piano card,
+  the knob and the book stay, the two picture keys (`InstrumentKey`) over Stop. The
   pictures stand still, no ring and no hop (the user, 2026-12-09: "maybe animation of instruments is distracting"); a tap on
   one puts its part to sleep (grey with 💤, silent from that moment), the one change it shows; a sleeping piano's lines fade,
   the flute's never do (the child reads them), and the piano's step is lit only while it is awake. A nap stays through Stop, ends with
@@ -431,6 +439,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 |---|---|
 | The score, the line, lengths, bars and ties | the spec `2026-11-26-musicxml-score-model-design.md`, then the first paragraph (read its names as the note at its top says) |
 | The first screen: its page, the tune's size there, the corner pictures, the 🎹 ＋ strip, the empty slot's hint | "The first screen", the paragraph before "The stage" |
+| Play and Listen to me upright: the page in motion, the nap keys, the line, the ended line, Stop | "The first screen in motion", the paragraph after "The first screen" |
 | The writing screen: its top row, ✓ OK, the box, what OK and Back drop | "The writing screen, upright", the paragraph after "The first screen" |
 | The staff's drawing, the names row, its sizes | the second paragraph ("The stage") |
 | Key presses, the rejoin window, the rest key, Play | the same paragraph, from "`FluteViewModel` (Activity-scoped" |
@@ -446,7 +455,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | Choosing a step on the staff, changing or removing it | "Changing a note" |
 | Books, the tune's tab and the slot drawer; a tune from a file going into the open slot | `SONGBOOK.md` |
 | The key signature and the pickup on the staff | "Key signatures and pickups" |
-| The piano in Play: its part, the one timetable, its sound and level, the two cards, the picture keys and naps, a file's or a book's piano | "The piano in Play"; the spec `2026-12-08-flute-piano-design.md` |
+| The piano in Play: its part, the one timetable, its sound and level, the page's halves (two cards until stage 3), the picture keys and naps, a file's or a book's piano | "The piano in Play"; the spec `2026-12-08-flute-piano-design.md` |
 | The marks and loud and soft on the staff: where each stands, the hairpins, the ink, slurs round them, the room under the staff | "Marks and loud and soft on the staff" |
 | The sticker key, its second face, what closes it | the same section, "The sticker key", "The second face" and "A sticker" |
 | Writing the piano: the 🪈 \| 🎹 toggle and the staff under it, the piano's keys and writer, changing a step, its writing stage and row | "Writing the piano"; the spec's "Writing it (stage 2)" |

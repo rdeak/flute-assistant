@@ -5,17 +5,23 @@ package hr.bertlab.fluteassistant.ui.common
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
@@ -88,6 +94,26 @@ fun assertInside(phone: Phone, what: String, node: SemanticsNodeInteraction, sha
     val bottom = phone.height.dp + INSIDE_SLACK
     assertTrue("$phone: $what starts at ${b.left} x ${b.top}", b.left >= -INSIDE_SLACK && b.top >= -INSIDE_SLACK)
     assertTrue("$phone: $what ends at ${b.right} x ${b.bottom + shadow}, the room is $right x $bottom", b.right <= right && b.bottom + shadow <= bottom)
+}
+
+/**
+ * Test helper: [button]'s shadow, [depth] deep, shows right down under the middle of its bottom edge, darker than what is under
+ * it (a faded button's too: `fadedUnless` keeps the shadow its layer would cut off flat). A device's pixels: start the test with
+ * `needsDevice()`.
+ */
+fun SemanticsNodeInteractionsProvider.assertWholeShadowUnder(button: SemanticsNodeInteraction, depth: Dp) {
+    val bounds = button.getBoundsInRoot()
+    val screen = onRoot().captureToImage().toPixelMap()
+    // The button's own density: a host that forces a size (`SidewaysHost`) draws at another than the rule's.
+    val density = button.fetchSemanticsNode().layoutInfo.density
+    val pixels = { dp: Dp -> with(density) { dp.toPx() }.roundToInt() }
+    val x = pixels((bounds.left + bounds.right) / 2)
+    val shadow = screen[x, pixels(bounds.bottom + depth - 1.dp)]
+    val under = screen[x, pixels(bounds.bottom + depth + 3.dp)]
+    assertTrue(
+        "the shadow's last row $shadow should be darker than what is under it $under",
+        shadow.luminance() < under.luminance() - 0.1f,
+    )
 }
 
 /**

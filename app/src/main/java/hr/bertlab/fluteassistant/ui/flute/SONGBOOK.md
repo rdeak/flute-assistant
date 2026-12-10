@@ -83,8 +83,9 @@ get the old tune back on the next start, and once `open_book` exists a `tune` ke
 store over a throwaway preferences file, the first test of the store, and its "fresh store" gets the
 process's cached preferences, so it checks the key layout and encoding, not the disk write).
 
-The button (`BookButton`, `Shelf.kt`) stands, since 2026-12-10, where today's screens still stand: while a tune runs and on
-a phone on its side. Upright at rest the tune's tab is in its place (the next paragraph but one). It is the open book itself, drawn as a little book like the
+The button (`BookButton`, `Shelf.kt`) stands on a phone on its side (since 2026-12-10 where today's screens still stood:
+while a tune ran and on its side; upright running went to the first screen at stage 3). Upright the tune's tab is in its
+place (the next paragraph but one). It is the open book itself, drawn as a little book like the
 shelf's (the user, later on 2026-11-04: "sweet icon that shows what slot is currently active should
 have same book layout with sweet same as load screen has", and from three true-size mockups,
 `book-button-shape.html`, "A is fine"): the shelf's `LittleBook` at the `CornerBook` sizes (a 7 dp
@@ -105,8 +106,9 @@ music font's clef's foot; 167 for the drawn clef's hook before) down to the bott
 both scales). At `RunningStaffScale` the cell grows and the button does not; only its position
 follows the scaled geometry. It shows on an empty tune too, and while the tune runs it stays, faded
 and not pressable, still showing its sweet (the knob is inert then too; the sweet stays because,
-unlike the animal, it does not walk the staff). Since 2026-12-08, upright in Play of a tune with a piano, neither the
-book nor the knob is shown: the flute's picture key stands there (`DESIGN.md`, "The piano in Play"). The book fades as one layer: `LittleBook` fades
+unlike the animal, it does not walk the staff). Since stage 3 of 2026-12-10 it stands on a phone on its side alone: upright
+the first screen has the tune's tab in its place, at rest and while the tune runs (below; from 2026-12-08 until then, upright
+in Play of a tune with a piano neither the book nor the knob was shown, the flute's picture key standing there). The book fades as one layer: `LittleBook` fades
 its page edges and cover together and passes `fade = false` to its `ChunkyButton`, since a cover
 faded on its own would show the page edges behind it through its open edge. Only the cover is
 pressable and carries the description; `FluteScreenTest` checks the cover's 48 x 64 and that the
@@ -129,8 +131,9 @@ over the card's outline so tab and card are one shape (the row is drawn after th
 in from the card's end, clear of its round corner. It is 80 by 52 dp over the card (`TuneTabWidth`, `TuneTabHeight`), the
 open slot's sweet at 28 dp and a ▾ in muted text, both in dp; a screen reader hears "Book: Cupcake, tap to choose another"
 (`flute_slot_button`), and the sweet and the ▾ say nothing. A tap is `openSlots()`, as the book button's. While a tune
-runs it fades and does nothing (stage 3 brings it onto the running page; until then the running screen keeps the book
-button). Stage 6 adds 📂 as its second half, the mockup's 160 dp.
+runs it stays where it stands, faded and doing nothing, as the knob beside it (since stage 3, when Play and Listen to me came
+onto the first screen; the running screen kept the book button until then); it has no shadow to keep, as part of the page.
+Stage 6 adds 📂 as its second half, the mockup's 160 dp.
 
 The slot drawer (`SlotDrawer`, `SlotDrawer.kt`, since 2026-12-10; the shelf screen, `TuneShelf`, before, which took the
 place of the stage, the keys and the Play row): a `BottomDrawer` (`ui/common`) that rises over whatever screen is shown,
