@@ -3,7 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import hr.bertlab.fluteassistant.data.musicxml.PianoParser
 import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Performance
@@ -19,15 +18,15 @@ import org.junit.Test
 /**
  * A piano that goes on long after the flute (or with the flute wiped) is one rest in Play's line, one item of the staff's
  * row: Compose cannot lay out an item wider than 262,143 px (the final review of 2026-12-09, its finding 1). The longest
- * piano the reader keeps must make a step under that in every time signature, at the running staff's largest scale (4/3,
- * upright and on its side) on the densest phones (4 px a dp).
+ * piano the reader keeps and the keys write, one that ends at [PianoPart.MAX_END_QUARTERS], must make a step under that in
+ * every time signature, at the running staff's largest scale (4/3, upright and on its side) on the densest phones (4 px a dp).
  */
 class PianoTailWidthTest {
     @Test
     fun `the longest piano the reader keeps makes a step Compose can lay out, in every time signature`() {
         for (time in TimeSignature.entries) {
-            // A note begun just before the limit and sixteen whole notes long, the longest a bar holds: the piano's end.
-            val quarters = PianoParser.MAX_QUARTERS + LONGEST_NOTE
+            // A part that ends where a note begun just before the limit and sixteen whole notes long would end.
+            val quarters = PianoPart.MAX_END_QUARTERS
             val piano = PianoPart.of(
                 listOf(PianoNote(Pitch.of(60), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER), Hand.UPPER)),
                 end = PianoTime(quarters * PianoTime.PER_QUARTER),
@@ -42,9 +41,6 @@ class PianoTailWidthTest {
     private companion object {
         /** The most pixels a laid-out item may be wide (Compose's `Constraints`: 18 bits). */
         const val COMPOSE_MOST = 262_143f
-
-        /** The longest note a bar holds, in quarters: sixteen whole notes. */
-        const val LONGEST_NOTE = 64
 
         /** The densest phones' pixels a dp (640 dpi). */
         const val DENSEST = 4f

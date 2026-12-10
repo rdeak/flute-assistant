@@ -394,10 +394,12 @@ private fun BreathKey(onBreath: () -> Unit, modifier: Modifier = Modifier) {
  * breath key. Off (a grey key) and inert while [enabled] is false; the gesture is attached only while it is
  * enabled, so a hold that empties the tune stops repeating and lets the key up at once. While a step is
  * [chosen] on the staff (since 2026-11-24) it is "Erase the chosen note", and a press that starts then
- * erases that step once and does not repeat on into the end of the tune.
+ * erases that step once and does not repeat on into the end of the tune. [onErase] answers whether the hold may go
+ * on: false when the press only dropped what waited (⌒, ♯♭ or the sticker face, since 2026-12-10), and the hold
+ * stops there, at its first press or at a repeat, so the next press is the one that erases.
  */
 @Composable
-private fun EraseKey(enabled: Boolean, chosen: Boolean, onErase: () -> Unit, modifier: Modifier = Modifier) {
+private fun EraseKey(enabled: Boolean, chosen: Boolean, onErase: () -> Boolean, modifier: Modifier = Modifier) {
     val label = stringResource(if (chosen) R.string.flute_erase_chosen else R.string.flute_erase)
     val scope = rememberCoroutineScope()
     val currentOnErase by rememberUpdatedState(onErase)
@@ -415,13 +417,10 @@ private fun EraseKey(enabled: Boolean, chosen: Boolean, onErase: () -> Unit, mod
                         onPress = {
                             pressed = true
                             val once = currentChosen // decided as the finger goes down
-                            currentOnErase()
-                            val repeat = if (once) null else scope.launch {
+                            val goesOn = currentOnErase()
+                            val repeat = if (once || !goesOn) null else scope.launch {
                                 delay(EraseRepeatDelayMs)
-                                while (isActive) {
-                                    currentOnErase()
-                                    delay(EraseRepeatMs)
-                                }
+                                while (isActive && currentOnErase()) delay(EraseRepeatMs)
                             }
                             try {
                                 tryAwaitRelease()

@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.domain.edit
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.EIGHTH
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.HALF
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.QUARTER
+import hr.bertlab.fluteassistant.domain.edit.HoldLength.WHOLE
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Dropped
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Erase
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
@@ -165,6 +166,34 @@ class PianoWriterTest {
     }
 
     @Test
+    fun `nothing begins at the time limit, as at 200 steps`() {
+        val limit = PianoPart.LIMIT.ticks
+        // A part that ends at the limit: a letter sounds and adds nothing, and so does the rest key.
+        val ended = PianoPart.of(listOf(key(60, UPPER, limit - 48, 48)))
+        val full = writerOf(ended)
+        assertNotNull(full.press(0, 0))
+        assertEquals(PianoHeld(48, null, key = 0), full.held)
+        assertFalse(full.release(quarter)!!.added)
+        full.press(null, 1000)
+        assertNull(full.held!!.start)
+        full.release(1000 + quarter)
+        assertEquals(ended, full.part)
+        // A note begun before it is written whole, and rings on past it.
+        val near = writerOf(PianoPart.of(listOf(key(60, UPPER, limit - 60, 48))))
+        near.tap(0, 0, hold(HALF))
+        assertEquals(PianoTime(limit - 12 + 96), near.part.end)
+        // So is a silence; once the part ends past the limit, the rest key held again adds nothing, however often.
+        val resting = writerOf(PianoPart.of(listOf(key(60, UPPER, limit - 60, 48))))
+        for (each in 0 until 4) {
+            resting.chooseOctave(2 + each % 2) // a pill between: each hold begins anew
+            resting.tap(null, each * 5_000L, hold(WHOLE))
+            assertEquals("hold $each", PianoTime(limit - 12 + 192), resting.part.end)
+        }
+        resting.tap(0, 30_000, quarter)
+        assertEquals(PianoTime(limit - 12 + 192), resting.part.end)
+    }
+
+    @Test
     fun `the sponge takes the last step whole`() {
         // A chord, both hands.
         val chord = writerOf(PianoPart.of(listOf(key(48, LOWER, 0, 48), key(60, UPPER, 48, 48), key(64, UPPER, 48, 48), key(43, LOWER, 48, 48))))
@@ -252,5 +281,21 @@ class PianoWriterTest {
         assertNull(press!!.rejoinGapMs)
         piano.release(quarter + 20 + quarter)
         assertEquals(PianoPart.of(listOf(key(72, UPPER, 0, 96), key(48, LOWER, 96, 48))), piano.part)
+    }
+
+    @Test
+    fun `another book is another book when both pianos are empty`() {
+        val writer = ScoreWriter()
+        val piano = PianoWriter(writer)
+        piano.sign()
+        writer.open(score(n(60, 4)))
+        assertFalse("no piano in either book", piano.signWaiting)
+        // A piano erased to nothing, and another book with none.
+        piano.tap(0, 0, quarter)
+        piano.erase()
+        assertEquals(PianoPart.EMPTY, piano.part)
+        piano.sign()
+        writer.open(Score())
+        assertFalse("erased, then another book", piano.signWaiting)
     }
 }

@@ -175,8 +175,11 @@ class FluteActions(
     val onStickers: () -> Unit = {},
     val onStickerGroup: (StickerGroup) -> Unit = {},
     val onSticker: (Sticker) -> Unit = {},
-    /** 🧽, with the part its hold began under (since stage 2 of the piano): a hold carried over the toggle erases nothing. */
-    val onEraseLast: (Part) -> Unit = {},
+    /**
+     * 🧽, with the part its hold began under (since stage 2 of the piano): a hold carried over the toggle erases nothing.
+     * Answers whether the hold may go on: false when the press only dropped a waiting ⌒, ♯♭ or the sticker face.
+     */
+    val onEraseLast: (Part) -> Boolean = { true },
     /** A tap on a step of the writing staff, its index: it is chosen for the keys to change, or let go (since 2026-11-24). */
     val onStepTapped: (Int) -> Unit = {},
     /** A tap on the stage beside the notes: the chosen step is let go (since 2026-11-24). */

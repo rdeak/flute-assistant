@@ -15,7 +15,7 @@ import hr.bertlab.fluteassistant.domain.score.Score
 
 /**
  * The piano's key under a finger: the note it wrote and sounds ([midi]), or null for the rest key; when its note or silence
- * starts in the part ([start]; null at the cap, where a press sounds and adds nothing); the letter key itself ([key], 0 = C to
+ * starts in the part ([start]; null at the cap or the time limit, where a press sounds and adds nothing); the letter key itself ([key], 0 = C to
  * 6 = B, null for the rest key), which stays the same when a pill renames it. [replaces]: its step took the place of the one
  * chosen. [base]: the length its silence had before this hold, when the rest key makes the silence the part ends in longer.
  */
@@ -41,14 +41,18 @@ data class PianoHeld(
  * - The rest key adds a silence at the end, and makes a silence the part already ends in longer ([PianoHeld.base]).
  * - The cap counts the part's steps ([PianoPart.steps]): a press that would add one past [MAX_ITEMS] sounds and adds
  *   nothing; the rest key making the last silence longer adds none and is taken there.
+ * - Nothing begins at the time limit ([PianoPart.LIMIT], since 2026-12-10, the review of the piano's keys: a book's reader
+ *   keeps no note that does): once the part ends there, a press sounds and adds nothing, the rest key's too, as at the cap.
+ *   A note or silence begun before it is held whole, so what the keys write ends at most a whole note past it.
  * - [erase] takes the last step whole: the notes struck at its start, the part ending at its start (a note struck earlier
  *   that rings past it keeps its length).
  * - There is no ⌒ and no breath.
  *
  * The part is the [ScoreWriter]'s ([ScoreWriter.score]'s piano, never a copy), and every change goes through
- * [ScoreWriter.piano], so a book, a file or a new beat has one owner. When the part changes under it by anything else
- * (another book), the key held, a waiting sign and the rejoin window are dropped, so nothing of the old part is written into
- * the new one. Pure Kotlin and clock-free, as the flute's writer.
+ * [ScoreWriter.piano], so a book, a file or a new beat has one owner. When the part changes under it by anything else, or
+ * another book is opened ([ScoreWriter.opened]: two books with no piano have the same empty part), the key held, a waiting
+ * sign, the chosen step and the rejoin window are dropped, so nothing of the old part is written into the new one. Pure
+ * Kotlin and clock-free, as the flute's writer.
  */
 class PianoWriter(private val writer: ScoreWriter) {
 
@@ -91,6 +95,9 @@ class PianoWriter(private val writer: ScoreWriter) {
     /** The part this writer last wrote or saw: another one under it means another book. */
     private var seen: PianoPart = writer.score.piano
 
+    /** [ScoreWriter.opened] when this writer last looked: another book opened under it, its piano empty as the last one's too. */
+    private var seenOpened: Int = writer.opened
+
     /** The note a press of the letter key [key] writes now: its own in the chosen octave, or its black note while the sign waits (null: none). */
     fun writes(key: Int): Int? = PianoKeys.inOctave(key, signWaiting, octave)
 
@@ -111,7 +118,7 @@ class PianoWriter(private val writer: ScoreWriter) {
         val sounded = soundsUntil(part)
         // The rest key on a part that ends in a silence makes that silence longer; anything else starts at the end.
         val longer = midi == null && part.end > sounded
-        if (!longer && part.steps.size + 1 > MAX_ITEMS) {
+        if (part.end >= PianoPart.LIMIT || !longer && part.steps.size + 1 > MAX_ITEMS) {
             heldKey = PianoHeld(midi, start = null, key = key)
             return ScoreWriter.Press(ended, rejoinGapMs = null, elapsedMs = 0)
         }
@@ -125,12 +132,15 @@ class PianoWriter(private val writer: ScoreWriter) {
     /**
      * A key on the step chosen at [at], at the cap too: a letter's note ([midi]) is struck there in place of the notes struck
      * there, a sixteenth that grows, over the notes struck earlier that still sound, and the choice ends when it is let go;
-     * the rest key makes the step a silence at once ([silence]) and ends the choice, and its hold writes nothing.
+     * the rest key makes the step a silence at once ([silence]) and ends the choice, and its hold writes nothing. A letter
+     * on a step that begins at the time limit (a file's silence after a note that rings past it) sounds and changes nothing.
      */
     private fun change(at: PianoTime, midi: Int?, key: Int?, ended: ScoreWriter.Ended?): ScoreWriter.Press {
         if (midi == null) {
             silence(at)
             heldKey = PianoHeld(null, start = null, key = null, replaces = true)
+        } else if (at >= PianoPart.LIMIT) {
+            heldKey = PianoHeld(midi, start = null, key = key)
         } else {
             heldKey = PianoHeld(midi, at, key, replaces = true)
             heldFloor = writer.score.piano.end
@@ -163,7 +173,7 @@ class PianoWriter(private val writer: ScoreWriter) {
     }
 
     /**
-     * The held key's note or silence reached [length], added to its [PianoHeld.base]; nothing at the cap. Its note is the one
+     * The held key's note or silence reached [length], added to its [PianoHeld.base]; nothing at the cap or the time limit. Its note is the one
      * note struck at its start (a chosen step's other notes went with its press); the part ends with it or where it ended.
      */
     fun grow(length: HoldLength) {
@@ -280,8 +290,9 @@ class PianoWriter(private val writer: ScoreWriter) {
     /** The score, after dropping what belonged to a part that is no longer under the writer. */
     private fun synced(): Score {
         val score = writer.score
-        if (score.piano !== seen) {
+        if (score.piano !== seen || writer.opened != seenOpened) {
             seen = score.piano
+            seenOpened = writer.opened
             heldKey = null
             signed = false
             letGo = null

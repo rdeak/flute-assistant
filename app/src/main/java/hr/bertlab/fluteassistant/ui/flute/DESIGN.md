@@ -402,7 +402,9 @@ on the staff, on its name and on its key, silent for each rest's whole length (i
 its pill ringed, the rest key sunk: `restLit`) and straight past each breath, and
 stops at once on the pill, on a key press, on `openSpeed()`, on `openShelf()` or `openBook()` or on `eraseLast()`, which drops the
 last step (the erase key repeats while held). The erase key (🧽, `EraseKey` in `FluteKeys.kt`) sinks while held and
-repeats like a keyboard's backspace; it came to the top row on 2026-11-04, at the user's "move erase
+repeats like a keyboard's backspace, but for a press that only drops what waits (a ⌒, a ♯♭ or the sticker face, since
+2026-12-10): `eraseLast` answers false, and the hold stops there, at its first press or at a repeat, so the next press
+erases; it came to the top row on 2026-11-04, at the user's "move erase
 button to right of rest button and extend play / listen buttons" (it was a round 84 dp button at the
 end of the Play row), and Play and Your turn share the Play row's width. It is faded and inert while the
 tune is empty, and its gesture is attached only while it is enabled, so a hold that empties the tune
@@ -942,7 +944,8 @@ muted arc under the pills, as ties are drawn; 3A, ✂️ in the star's place (a 
 staff's left edge, where the note before the lit one stands). Writing: a tap after a note, or while its key is held
 (which goes on sounding: `onJoin` never ends a held key), waits, the key down in its ring, read as selected, and a
 dashed arc running on from the note; the next note pressed is `TuneNote.joined`. A second tap, 💤, 😮‍💨, 🧽 (which
-cancels and erases nothing), Play, Listen to me, the book, the speed panel and leaving the tab cancel it
+cancels and erases nothing, and a hold of it goes no further: the next press erases; until 2026-12-10 the hold's first
+repeat erased, as the legato spec had it, Claude's call, turned at the user's yes to the review of that day), Play, Listen to me, the book, the speed panel and leaving the tab cancel it
 (`flute.join_cancel`); with nothing to join from (an empty tune, after a rest or a breath, the cap) the key is off (a grey key since 2026-12-01, `ui/CLAUDE.md`; faded before). A
 join to the same note is a tie, drawn as a tie at a bar line is and played as one sound, so a dotted quarter can be
 written as a quarter tied to an eighth (since 2026-11-25 drawn as the dotted quarter itself: "Sixteenths and ties drawn
@@ -996,7 +999,7 @@ black note in the app's one spelling (`FluteNotes.signed`, from `NoteSpelling`: 
 waits the five keys show the names they will write, D, A and C6 are faded and write nothing (a press of one changes
 nothing, not even a held key), and the key is down in its ring, selected for a screen reader, as ⌒ is while a join
 waits. One tap per note: a note key spends it, at the cap too; 💤 and 😮‍💨 leave it (a rest or a breath before a signed
-note contradicts nothing); a second tap, 🧽 (with a waiting join, both at once, nothing erased), Play, Listen to me, the
+note contradicts nothing); a second tap, 🧽 (with a waiting join, both at once, nothing erased, and a hold of it goes no further), Play, Listen to me, the
 book, the speed panel and leaving the tab drop it (`flute.sign_cancel`), and it is never saved. A tap on it while a key
 is held waits for the next press and ends the window in which a key let go of goes on (as ⌒ does). The writer knows a
 key held by its white key (`Held.key`): the face of E's key goes back from E♭ to E the moment a press spends the sign,
@@ -1307,7 +1310,8 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
   the pills' and letters' own places (`StickerKeysTest`).
 - **A sticker** goes on the chosen step, else the last that is not a breath, through `save()` (so Your turn's marks go);
   the face closes and the choice is let go (`flute.select` reason `sticker`). Closing the face writes nothing: ⌒, ♯♭, 💤,
-  😮‍💨 and 🧽 only close it (a held 🧽 erases from its first repeat on, as after a waiting ⌒), a step tapped closes it and is
+  😮‍💨 and 🧽 only close it (a held 🧽 goes no further, as after a waiting ⌒: the next press erases; since 2026-12-10, the
+  review's finding that a hold erased from its first repeat, each erase saved with no undo), a step tapped closes it and is
   chosen, a tap on the stage beside the notes closes it as it lets the chosen step go (`flute.stickers` reason `select`;
   the final review of 2026-12-09: the face never outlives the step it writes on), and Play, Listen to me, a file, the book,
   the speed panel, 🎹 and leaving the tab close it through `dropWaiting`.
@@ -2164,7 +2168,9 @@ c¹–h¹, c²–h² in Croatian), C3–B3 first, the flute's octave kept apart;
 Croatian "Velika oktava", "Mala oktava", "Oktava 1", "Oktava 2" (`flute_octave_great`, `flute_octave_small`). ⌒ and 😮‍💨 are
 not there (a piano has no breath, and a slur would change nothing one hears). The letters, ♯♭, 💤 and 🧽 keep the flute's
 rules: the lengths by the hold at the writing pace, the newest key winning, the rejoin window, the rest key going on with
-its silence, the cap of 200 steps (a key at the cap sounds and adds nothing). A letter's note is struck after everything
+its silence, the cap of 200 steps (a key at the cap sounds and adds nothing). The piano has a cap in time too (since
+2026-12-10, the review of the piano's keys): nothing begins past 1,200 quarters of the tune (`PianoPart.MAX_QUARTERS`, the
+book's reader keeps no note that does), so there a key sounds and adds nothing, as at 200 steps. A letter's note is struck after everything
 has ended, at the part's end; from c¹ up it is the upper hand's, lower the lower's. A press goes to the chosen part's
 writer, a release to the writer that holds the key, so a finger on a key when the toggle is tapped is ended and its lift
 reaches nothing. A held 🧽 repeats in the part its hold began under (`onEraseLast(part)`; `eraseLast(part)` does nothing

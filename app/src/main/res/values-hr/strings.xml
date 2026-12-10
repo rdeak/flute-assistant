@@ -223,6 +223,7 @@
     <string name="book_candy">Bombon</string>
     <string name="flute_book_open">%1$s, otvorena pjesmica</string>
     <string name="flute_book_empty">%1$s, prazna pjesmica</string>
+    <string name="flute_book_piano">%1$s, klavir</string>
     <plurals name="flute_book_notes">
         <item quantity="one">%1$s, %2$d nota</item>
         <item quantity="few">%1$s, %2$d note</item>

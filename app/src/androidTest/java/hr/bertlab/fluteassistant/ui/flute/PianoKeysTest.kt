@@ -72,9 +72,10 @@ class PianoKeysTest {
                     // As the view model: the sponge on a chosen step makes it silent and lets the choice go; a hold begun
                     // under the other part erases nothing.
                     onEraseLast = { part ->
-                        if (part != state.value.writing) return@FluteActions
+                        if (part != state.value.writing) return@FluteActions true
                         erases++
                         state.value = state.value.copy(pianoSelected = null)
+                        true
                     },
                 ),
             )

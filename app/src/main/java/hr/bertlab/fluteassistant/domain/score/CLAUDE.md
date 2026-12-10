@@ -36,7 +36,9 @@ What must not be broken:
   exactly (`PianoTime.of`); `Duration` did not change for it. It is a list beside the flute's measures, never a second
   `Score` (the spec's choice: chords, voices and triplets would reach the flute's score, engraver, keys and Listen to
   me). Only `PianoPart.of` makes one: A0 to C8, and one hand never holds one key twice (the earlier note is cut where the
-  later begins). Its steps (`PianoStep`) are worked out from the notes, never stored. A part with no note but an end is
+  later begins). Its limits in time are `PianoPart`'s since 2026-12-10, kept by the reader and the keys alike: nothing begins
+  at `LIMIT` (1,200 quarters) or past it, and nothing ends past `LATEST_END` (64 quarters on), so Play's rest after the
+  flute stays one item Compose can lay out (`PianoTailWidthTest`). Its steps (`PianoStep`) are worked out from the notes, never stored. A part with no note but an end is
   a silence, not empty. **Every change to the flute's line carries it over** (`PianoCarriedTest`: every key, a new beat,
   a file's check, a book's reading, the flute's line wiped). `Score.isEmpty` (and `Book.isEmpty`) is true only when both
   parts are: code that asks whether the flute has notes reads `measures` or `line` (`MusicXmlWriter`'s pickup). A score

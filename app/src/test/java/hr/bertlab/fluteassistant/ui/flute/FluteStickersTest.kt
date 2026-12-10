@@ -159,20 +159,23 @@ class FluteStickersTest : FluteVmTestBase() {
     }
 
     @Test
-    fun `a held sponge closes the face first, then erases, as after a waiting join`() = runTest(dispatcher) {
-        val vm = loaded(tune)
-        vm.onStickers()
-        vm.eraseLast(Part.FLUTE) // the finger going down
-        assertEquals(tune, vm.state.value.score)
-        vm.eraseLast(Part.FLUTE) // the first repeat
-        assertEquals(3, vm.state.value.score.line.items.size)
-
-        val joined = loaded(tune)
-        joined.onJoin()
-        joined.eraseLast(Part.FLUTE)
-        assertEquals(tune, joined.state.value.score)
-        joined.eraseLast(Part.FLUTE)
-        assertEquals(3, joined.state.value.score.line.items.size)
+    fun `a sponge press that closes the face erases nothing and ends its hold, as after a waiting join or sign`() = runTest(dispatcher) {
+        // Since 2026-12-10 (the user's yes to the review): a hold whose press only cancelled goes no further, and the
+        // next press erases. Before, its first repeat erased, and each erase was saved with no undo.
+        val waits = listOf<Pair<String, (FluteViewModel) -> Unit>>(
+            "the face" to { it.onStickers() },
+            "a join" to { it.onJoin() },
+            "a sign" to { it.onSign() },
+        )
+        for ((what, wait) in waits) {
+            val vm = loaded(tune)
+            wait(vm)
+            assertFalse("$what: the press only cancelled, so its hold stops", vm.eraseLast(Part.FLUTE))
+            assertEquals(what, tune, vm.state.value.score)
+            assertTrue("$what: the next press erases", vm.eraseLast(Part.FLUTE))
+            assertEquals(what, 3, vm.state.value.score.line.items.size)
+            assertTrue("$what: a hold of it repeats", vm.eraseLast(Part.FLUTE))
+        }
     }
 
     @Test

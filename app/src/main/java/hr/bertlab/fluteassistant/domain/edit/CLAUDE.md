@@ -37,8 +37,11 @@ What must not be broken:
   stands beside `ScoreWriter` with the flute's rules for a hold (its constants, `HoldLength` and its result types, never a
   second copy of the numbers; `PianoWriterTest` feeds both writers the same presses and finds the same lengths), and
   `PianoKeys` names what a key writes (octaves 2 to 5, a hand by pitch). **One owner of the tune**: it reads the part from
-  `ScoreWriter.score` and writes it through `ScoreWriter.piano(part)`, the one method `ScoreWriter` gained for it, and keeps
+  `ScoreWriter.score` and writes it through `ScoreWriter.piano(part)`, the one method `ScoreWriter` gained for it (with `opened`, below), and keeps
   no copy, so a book opened under it is never written over; when the part it finds is not the one it last saw (by
-  identity), it drops its chosen step, sign and rejoin window first. A changed step stays in its place and no other note
-  moves (`PianoStepChangeTest`, over random parts); a note is added after everything has ended. `ScoreWriter`'s own rules
+  identity), or another book was opened (`ScoreWriter.opened`, since 2026-12-10: every empty piano is `PianoPart.EMPTY`, so
+  two books with none look alike), it drops its chosen step, sign and rejoin window first. A changed step stays in its place
+  and no other note moves (`PianoStepChangeTest`, over random parts); a note is added after everything has ended, and
+  nothing begins at `PianoPart.LIMIT` (1,200 quarters) or past it: there a key sounds and adds nothing, as at the cap, so
+  everything the keys write reads back from the book as written (`PianoBookTest`, near the limit). `ScoreWriter`'s own rules
   did not change for it.

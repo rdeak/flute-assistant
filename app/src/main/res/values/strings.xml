@@ -287,9 +287,10 @@
     <string name="book_donut">Donut</string>
     <string name="book_ice_cream">Ice cream</string>
     <string name="book_candy">Candy</string>
-    <!-- The shelf's books (each one's content description; the argument is its sweet, e.g. "Cookie"): the open one, an empty one, and one holding notes -->
+    <!-- The shelf's books (each one's content description; the argument is its sweet, e.g. "Cookie"): the open one, an empty one, one holding only a piano (no flute note), and one holding notes -->
     <string name="flute_book_open">%1$s, open now</string>
     <string name="flute_book_empty">%1$s, empty</string>
+    <string name="flute_book_piano">%1$s, piano</string>
     <plurals name="flute_book_notes">
         <item quantity="one">%1$s, %2$d note</item>
         <item quantity="other">%1$s, %2$d notes</item>

@@ -897,10 +897,14 @@ class FluteViewModel @Inject constructor(
      * [part] is the part the sponge's hold began under (since stage 2 of the piano): a repeat of a hold begun before the
      * toggle changed the part erases nothing, as its tick can come in the frame before the key is drawn anew; null (a call
      * that is no hold's) erases in the chosen part.
+     *
+     * Says whether a hold may go on: false when the press only dropped what waited (a join, a sign, the sticker face, the
+     * piano's sign), so the hold stops there and the next press erases (since 2026-12-10, the user's yes to the review;
+     * before, the hold's first repeat erased). Every other press says true.
      */
-    fun eraseLast(part: Part? = null) {
-        if (!loaded) return
-        if (part != null && part != _state.value.writing) return
+    fun eraseLast(part: Part? = null): Boolean {
+        if (!loaded) return true
+        if (part != null && part != _state.value.writing) return true
         hushTap(silence = true)
         stopRunning(reason = "erase")
         if (pianoChosen) return erasePiano()
@@ -908,24 +912,26 @@ class FluteViewModel @Inject constructor(
         if (erase.dropped.any) { // a waiting join or sign went first, and nothing was erased
             written()
             logDropped(erase.dropped, reason = "erase")
-            return
+            return false
         }
-        if (!erase.erased) return
+        if (!erase.erased) return true
         written()
         save()
         logger.d(LogTags.FLUTE, "flute.erase", "left" to writer.tune.size, "selected" to erase.selected)
+        return true
     }
 
     /**
      * The sponge with 🎹 chosen: a waiting sign goes first, else the chosen step is made silent, or the piano's last step
-     * goes (`flute.piano_erase`). Nothing while a key is held or with nothing in the piano.
+     * goes (`flute.piano_erase`). Nothing while a key is held or with nothing in the piano. False, as [eraseLast], when
+     * it only dropped the sign.
      */
-    private fun erasePiano() {
+    private fun erasePiano(): Boolean {
         val erase = piano.erase()
         if (erase.dropped.any) { // a waiting sign went first, and nothing was erased
             written()
             logger.d(LogTags.FLUTE, "flute.piano_sign_cancel", "reason" to "erase")
-            return
+            return false
         }
         if (!erase.erased) {
             // A chosen silence: nothing to erase, and the choice goes, as after an erase; nothing stored.
@@ -933,12 +939,13 @@ class FluteViewModel @Inject constructor(
                 written()
                 logPianoSelect(index = null, reason = "erase")
             }
-            return
+            return true
         }
         written()
         save()
         logger.d(LogTags.FLUTE, "flute.piano_erase", "left" to piano.part.steps.size, "selected" to erase.selected)
         if (erase.selected) logPianoSelect(index = null, reason = "erase")
+        return true
     }
 
     /**

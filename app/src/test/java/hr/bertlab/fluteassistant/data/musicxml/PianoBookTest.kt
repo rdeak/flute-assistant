@@ -3,6 +3,10 @@
 
 package hr.bertlab.fluteassistant.data.musicxml
 
+import hr.bertlab.fluteassistant.domain.edit.PianoKeys
+import hr.bertlab.fluteassistant.domain.edit.PianoWriter
+import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
+import hr.bertlab.fluteassistant.domain.flute.FileReading
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Hand
@@ -97,6 +101,55 @@ class PianoBookTest {
             val time = TimeSignature.entries.random(random)
             val flute = randomScore(random, time, randomKey(random), randomPickup(random, time))
             validate(MusicXmlWriter.write(flute.copy(piano = randomPiano(random, lengthOf(flute)))))
+        }
+    }
+
+    @Test
+    fun `a piano the keys write near the time limit reads back as written, and ends by the latest end`() {
+        val random = Random(20261210)
+        val limit = PianoPart.LIMIT.ticks
+        repeat(300) { run ->
+            // A book's piano ending a little before the limit or past it, as the book is read, in any time, beside a flute
+            // or none (a pickup moves the bar lines, and a note over one comes back as a tie).
+            val time = TimeSignature.entries.random(random)
+            val flute = if (random.nextBoolean()) Score(time = time) else randomScore(random, time, randomKey(random), randomPickup(random, time))
+            val end = limit + random.nextInt(-16 * 48, 4 * 48)
+            val notes = List(1 + random.nextInt(4)) {
+                val start = end - 1 - random.nextInt(8 * 48)
+                PianoNote(Pitch.of(48 + random.nextInt(36)), PianoTime(start), PianoTime(1 + random.nextInt(4 * 48)), Hand.entries.random(random))
+            }
+            val writer = ScoreWriter(MusicXmlReader.read(MusicXmlWriter.write(flute.copy(piano = PianoPart.of(notes, PianoTime(end))))))
+            val piano = PianoWriter(writer)
+            var now = 0L
+            repeat(1 + random.nextInt(30)) {
+                when (random.nextInt(8)) {
+                    0 -> piano.chooseOctave(PianoKeys.OCTAVES.random(random))
+                    1 -> piano.select(random.nextInt(piano.part.steps.size + 1))
+                    2 -> piano.erase()
+                    else -> {
+                        piano.press(if (random.nextInt(4) == 0) null else random.nextInt(7), now)
+                        now += 30 + random.nextInt(2_000)
+                        piano.release(now)
+                    }
+                }
+                now += 30 + random.nextInt(1_000)
+            }
+            val back = MusicXmlReader.read(MusicXmlWriter.write(writer.score)).piano
+            assertEquals("run $run", writer.score.piano, back)
+            assertTrue("run $run ends at ${back.end}", back.end <= PianoPart.LATEST_END)
+        }
+    }
+
+    @Test
+    fun `a piano ends by the latest end however long the flute goes on`() {
+        // A flute note tied on for 400 bars, and a piano that plays at the start and rests to the flute's end.
+        val tune = score(n(72, 6_400)).copy(piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime.ZERO, PianoTime(48), Hand.LOWER)), PianoTime(1_600 * PianoTime.PER_QUARTER)))
+        val text = MusicXmlWriter.write(tune)
+        val book = MusicXmlReader.read(text).piano
+        val file = (MusicXmlFile.read(text.byteInputStream()) as FileReading.Read).score.piano
+        for ((how, piano) in listOf("book" to book, "file" to file)) {
+            assertEquals(how, tune.piano.notes, piano.notes)
+            assertEquals(how, PianoPart.LATEST_END, piano.end)
         }
     }
 

@@ -138,7 +138,15 @@ has its sweet whole, as every book, and a blank label in a dashed, pale outline 
 the app's sign for an empty place: the staff's hint, an unchosen note; since 2026-11-10, from the review of that day:
 its sweet was faded before, and faded is how a button that cannot be pressed looks everywhere else, Play on an empty
 tune, the sponge, while an empty book is the very one to tap for a second tune; `an_empty_book_shows_its_sweet_whole`
-and `an_empty_books_label_is_dashed` pin it on the emulator); there is no number and no word anywhere on the shelf but
+and `an_empty_books_label_is_dashed` pin it on the emulator). A book with only a piano (`Book.pianoOnly`: piano notes and
+no flute note, which a child gets by writing a piano and sponging the flute, whose 🧽 never wipes the piano) has a solid
+label with the toggle's own piano picture where the bubbles go, a bubble tall and smaller on a label of one bubble, and a
+screen reader hears "Cookie, piano" / "Keks, klavir" (`flute_book_piano`; since 2026-12-10, the user's pick A of two drawn
+on the emulator, the other the piano's first notes as bubbles, which looked like a flute tune; before, "Cookie, 0 notes"
+over a solid, empty label; `a_book_with_only_a_piano_shows_the_piano_on_its_label` pins it on the emulator). A book
+whose flute holds only rests and whose piano sounds nothing keeps the solid blank label and "Cookie, 0 notes": it is
+true, and a book of only a rest is not empty (`Book.isEmpty`); the user, 2026-12-10: "leave it". There is
+no number and no word anywhere on the shelf but
 the one line over it while a tune from a file waits ("A tune that waits", below). One tap
 on a book is `onChoose(index)`, which closes the shelf and, in `FluteScreen`, calls `openBook`
 (which gives the metronome the book's speed and beat itself); the open book's tap only closes it, and so does the phone's Back (`ui/DESIGN.md`, "The phone's Back"); there is no OK,

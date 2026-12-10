@@ -104,8 +104,11 @@ What must not be broken:
   played where the flute's are, through the same repeats, each within the flute's bar (a note that begins past its end is
   left out, one that sounds past it is cut there). A bar where the flute has nothing and the piano plays is a rest in the
   flute's line, and a bar at either end is left out only when both parts are empty there. Limits: 4,000 piano notes and
-  1,200 quarters of the tune (`PianoParser.MAX_NOTES`, `MAX_QUARTERS`; 1,200 so Play's rest after the flute stays one
-  item Compose can lay out, `PianoTailWidthTest`); past them the rest is not read. Key, time and
+  1,200 quarters of the tune (`PianoParser.MAX_NOTES`, `PianoPart.MAX_QUARTERS`; 1,200 so Play's rest after the flute stays
+  one item Compose can lay out, `PianoTailWidthTest`); past them no note that begins is read, while one begun before keeps
+  its ties, and nothing, a silence neither, ends past `PianoPart.LATEST_END`, 64 quarters on (since 2026-12-10: a tie was
+  cut at the first bar line past the limit, and bars running on with the flute made the piano end far past it). The
+  piano's keys begin nothing past the limit, so a book's piano reads back as written (`PianoBookTest`). Key, time and
   pickup are the flute's part's; the speed is the flute's part's, else the first part's (MuseScore writes the tempo mark
   over the top staff only, and a piano is often there; a file with no piano is unchanged, its flute being the first
   part). **The piano never makes a file refused**: whatever its reading trips on, the flute's tune is read as with no

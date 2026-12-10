@@ -117,6 +117,14 @@ class ScoreWriter(score: Score = Score()) {
     var score: Score = score
         private set
 
+    /**
+     * How many times another book's score has taken this one's place ([open]). The piano's writer reads it to see another
+     * book: every empty piano is the one [PianoPart.EMPTY], so the part alone does not tell two books apart (since
+     * 2026-12-10, the review of the piano's keys).
+     */
+    var opened: Int = 0
+        private set
+
     /** What sounds, in order: the score's line, whose indexes are the steps. */
     val tune: List<LineItem> get() = score.line.items
 
@@ -508,6 +516,7 @@ class ScoreWriter(score: Score = Score()) {
     /** Another book's [score] takes this one's place. */
     fun open(score: Score) {
         this.score = score
+        opened++
         selected = null
         forget()
         dropWaiting()

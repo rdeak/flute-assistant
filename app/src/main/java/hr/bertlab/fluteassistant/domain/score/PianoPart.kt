@@ -79,6 +79,29 @@ class PianoPart private constructor(val notes: List<PianoNote>, val end: PianoTi
         val EMPTY = PianoPart(emptyList(), PianoTime.ZERO)
 
         /**
+         * The most quarters of the tune in which a piano's note or silence may begin (since 2026-12-10; the file reader's
+         * alone from 2026-12-09): the reader keeps no note that begins later, and the keys begin nothing there
+         * (`PianoWriter`). Play's rest after the flute is one step of the staff's row, about 36 dp a quarter at most, and
+         * Compose lays out no item over 262,143 px: at the running staff's 4/3 on a phone of 4 px a dp, a part that ends by
+         * [MAX_END_QUARTERS] keeps it under 95% of that (`PianoTailWidthTest`; 1,600 quarters went over in every time
+         * signature, the final review of 2026-12-09).
+         */
+        const val MAX_QUARTERS = 1_200
+
+        /**
+         * The latest a part ends, in quarters (since 2026-12-10, the review of the piano's keys): a note begun before
+         * [MAX_QUARTERS] sounds at most a bar on, and the longest bar a file brings is sixteen whole notes. The reader keeps
+         * no silence past it.
+         */
+        const val MAX_END_QUARTERS = MAX_QUARTERS + 64
+
+        /** [MAX_QUARTERS] as a time: nothing begins at or after it. */
+        val LIMIT = PianoTime(MAX_QUARTERS * PianoTime.PER_QUARTER)
+
+        /** [MAX_END_QUARTERS] as a time. */
+        val LATEST_END = PianoTime(MAX_END_QUARTERS * PianoTime.PER_QUARTER)
+
+        /**
          * The part of [notes], ending at [end] or at its last note's end if that is later. A note off the piano (A0 to
          * C8), with no length or struck before the part starts is left out. One hand never holds one key twice: of two
          * struck together the longer stays, and one struck while the other still sounds cuts it there.

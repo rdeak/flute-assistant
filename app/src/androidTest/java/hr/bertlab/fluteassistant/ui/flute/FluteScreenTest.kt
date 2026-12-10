@@ -88,9 +88,13 @@ import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.score.Score
@@ -139,6 +143,7 @@ class FluteScreenTest {
     private var signs = 0
     private val octaves = mutableListOf<Int>()
     private var erases = 0
+    private val eraseAnswers = ArrayDeque<Boolean>()
     private val stepTaps = mutableListOf<Int>()
     private var stageTaps = 0
     private val restEvents = mutableListOf<String>()
@@ -195,10 +200,12 @@ class FluteScreenTest {
                             onSign = { signs++ },
                             onOctave = { octaves += it },
                             onTogglePlayback = { playToggles++ },
-                            // As the view model: an erase with a step chosen removes it and lets the choice go.
+                            // As the view model: an erase with a step chosen removes it and lets the choice go. Its
+                            // answer is the next of [eraseAnswers], else true: false is a press that only cancelled.
                             onEraseLast = {
                                 erases++
                                 state.value = state.value.copy(selected = null)
+                                eraseAnswers.removeFirstOrNull() ?: true
                             },
                             onStepTapped = { stepTaps += it },
                             onStageTapped = { stageTaps++ },
@@ -870,6 +877,28 @@ class FluteScreenTest {
             .forEach { compose.onNodeWithContentDescription(it).assertExists() }
     }
 
+    /** Six books, all empty but the cookie's, which holds a piano and no flute note (the flute's sponged away). */
+    private val pianoCookie = List(6) { Book() }.toMutableList().also {
+        val piano = PianoPart.of(listOf(48, 52, 55).mapIndexed { i, midi -> PianoNote(WrittenPitch.of(midi), PianoTime(i * 48), PianoTime(48), Hand.LOWER) })
+        it[1] = Book(score(emptyList(), tempo = 120).copy(piano = piano))
+    }
+
+    @Test
+    fun a_book_with_only_a_piano_is_said_to_be_a_pianos() {
+        // Since 2026-12-10 (the user's pick A): not "Cookie, 0 notes", and in Croatian not "Keks, 0 nota".
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = pianoCookie))
+        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
+        compose.onNodeWithContentDescription("Cookie, piano").assertExists()
+        compose.onNodeWithContentDescription("Cookie, 0 notes").assertDoesNotExist()
+    }
+
+    @Test
+    fun in_croatian_a_book_with_only_a_piano_is_a_klavir() {
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = pianoCookie), locale = Locale.forLanguageTag("hr"))
+        compose.onNodeWithContentDescription("Pjesmica: Lizalica, dodirni za promjenu").performClick()
+        compose.onNodeWithContentDescription("Keks, klavir").assertExists()
+    }
+
     @Test
     fun a_tap_on_a_book_chooses_it_and_closes_the_shelf() {
         show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie))
@@ -940,6 +969,28 @@ class FluteScreenTest {
         val empty = coverPixels("Cupcake, empty")
         assertTrue("a full book's label has a solid outline, ${longestInkRun(full)} of ${full.width} px", longestInkRun(full) > full.width / 3)
         assertTrue("an empty book's label has no solid outline, ${longestInkRun(empty)} of ${empty.width} px", longestInkRun(empty) < empty.width / 10)
+    }
+
+    /**
+     * A book with only a piano shows the piano's picture on its label where the bubbles go (since 2026-12-10, the user's
+     * pick A), in the label's solid outline: the picture's dark ink stands in the label's middle, where an empty label of
+     * that outline had none.
+     */
+    @Test
+    fun a_book_with_only_a_piano_shows_the_piano_on_its_label() {
+        needsDevice()
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = pianoCookie))
+        compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick()
+        val cover = coverPixels("Cookie, piano")
+        assertTrue("a solid outline, ${longestInkRun(cover)} of ${cover.width} px", longestInkRun(cover) > cover.width / 3)
+        val labelTop = (cover.height * 56 / 100 until cover.height * 78 / 100).first { y ->
+            (cover.width * 12 / 100 until cover.width * 95 / 100).count { x -> cover[x, y].luminance() < 0.3f } > cover.width / 3
+        }
+        var ink = 0
+        for (y in labelTop + cover.height * 2 / 100 until labelTop + cover.height * 7 / 100) {
+            for (x in cover.width * 45 / 100 until cover.width * 60 / 100) if (cover[x, y].luminance() < 0.3f) ink++
+        }
+        assertTrue("the piano's ink in the label's middle ($ink px)", ink > 20)
     }
 
     // ---- The phone's Back ----
@@ -3081,6 +3132,40 @@ class FluteScreenTest {
         compose.mainClock.advanceTimeBy(1_500)
         sponge.performTouchInput { up() }
         assertTrue("held with nothing chosen it repeats", erases > 2)
+    }
+
+    @Test
+    fun a_held_sponge_whose_press_only_cancelled_erases_no_more_until_the_next_press() {
+        // A waiting ⌒, ♯♭ or the sticker face goes first, and the view model answers false (since 2026-12-10, the user's
+        // yes to the review): the hold stops there, as a hold on a chosen note does, and the next press erases.
+        show(FluteUiState(score = score(List(6) { note(60 + it, HoldLength.QUARTER) }), joinWaiting = true))
+        eraseAnswers += false
+        val sponge = compose.onNodeWithContentDescription("Erase the last note")
+        compose.mainClock.autoAdvance = false
+        sponge.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_500)
+        sponge.performTouchInput { up() }
+        assertEquals("the press only cancelled, and the hold went no further", 1, erases)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        sponge.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(400L + 2 * 120L + 60L)
+        sponge.performTouchInput { up() }
+        assertTrue("the next hold erases and repeats ($erases)", erases >= 4)
+    }
+
+    @Test
+    fun a_held_sponge_stops_at_a_repeat_that_only_cancelled() {
+        // A ♯♭ tapped with another finger under a held sponge: the next repeat drops it, and the hold ends there.
+        show(FluteUiState(score = score(List(6) { note(60 + it, HoldLength.QUARTER) })))
+        eraseAnswers += listOf(true, true, false)
+        val sponge = compose.onNodeWithContentDescription("Erase the last note")
+        compose.mainClock.autoAdvance = false
+        sponge.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_500)
+        sponge.performTouchInput { up() }
+        assertEquals("two erases, then the cancel ended the hold", 3, erases)
     }
 
     @Test

@@ -55,14 +55,6 @@ internal object PianoParser {
     /** The most notes the piano keeps once the repeats are written out; past them the rest is not read. */
     const val MAX_NOTES = 4_000
 
-    /**
-     * The most quarters of the tune the piano is read in; a note that begins later is not read. Play's rest after the
-     * flute is one step of the staff's row, about 36 dp a quarter at most, and Compose lays out no item over 262,143 px:
-     * at the running staff's 4/3 on a phone of 4 px a dp, 1,200 quarters and a last note of sixteen whole notes keep it
-     * under 95% of that (`PianoTailWidthTest`; 1,600 went over in every time signature, the final review of 2026-12-09).
-     */
-    const val MAX_QUARTERS = 1_200
-
     /** The longest bar read, in quarters (`MusicXmlParser`'s longest length): sixteen whole notes. */
     private const val MAX_BAR_QUARTERS = 64
 
@@ -100,37 +92,40 @@ internal object PianoParser {
 
     /**
      * The piano part of [bars], each with where it begins in the tune, in the order played: a tie's notes joined into one,
-     * the first [MAX_NOTES] notes and those that begin in the first [MAX_QUARTERS] quarters. Its end is the last bar's
-     * (when the limits stopped it, its last note's): a part with no note is silent, and empty only when no bar has length.
+     * the first [MAX_NOTES] notes and those that begin in the first [PianoPart.MAX_QUARTERS] quarters, each whole with its
+     * ties, up to [PianoPart.LATEST_END]. Its end is the last bar's (when the limits stopped it, its last note's), and never
+     * past [PianoPart.LATEST_END] (since 2026-12-10: bars that ran on with the flute after the piano had stopped made, with
+     * the flute wiped, a rest in Play wider than Compose lays out): a part with no note is silent, and empty only when no
+     * bar has length.
      */
     fun part(bars: List<Pair<PianoTime, PianoBar>>): PianoPart {
         val notes = mutableListOf<PianoNote>()
         val open = mutableMapOf<Pair<Hand, Int>, Int>() // a tie's first note waiting for its next, by hand and key: its index in notes
-        val last = PianoTime(MAX_QUARTERS * PianoTime.PER_QUARTER)
         var end = bars.lastOrNull()?.let { (at, bar) -> at + bar.length } ?: PianoTime.ZERO
-        read@ for ((at, bar) in bars) {
+        var stopped = false // a limit stopped the new notes: the part ends with its last note
+        for ((at, bar) in bars) {
+            if (at >= PianoPart.LATEST_END || stopped && open.isEmpty()) break
             for (piece in bar.notes.sortedBy { it.start }) {
                 val start = at + piece.start
-                if (start >= last) {
-                    end = PianoTime.ZERO
-                    break@read
-                }
                 val key = piece.hand to piece.pitch.midi
                 val tied = open[key]?.takeIf { piece.tieStop && abs(notes[it].end.ticks - start.ticks) <= TIE_SLACK }
                 if (tied != null) {
+                    // A tie goes on past the limits: its note began before them (since 2026-12-10; it was cut at the
+                    // first bar line past the limit, so a note the keys wrote over one came back shorter).
                     val note = notes[tied]
-                    notes[tied] = note.copy(length = maxOf(note.end, start + piece.length) - note.start)
+                    notes[tied] = note.copy(length = minOf(maxOf(note.end, start + piece.length), PianoPart.LATEST_END) - note.start)
+                } else if (start >= PianoPart.LIMIT || notes.size == MAX_NOTES) {
+                    stopped = true
+                    end = PianoTime.ZERO
+                    open.remove(key)
+                    continue
                 } else {
-                    if (notes.size == MAX_NOTES) {
-                        end = PianoTime.ZERO
-                        break@read
-                    }
                     notes += PianoNote(piece.pitch, start, piece.length, piece.hand)
                 }
                 if (piece.tieStart) open[key] = tied ?: notes.lastIndex else open.remove(key)
             }
         }
-        return PianoPart.of(notes, end)
+        return PianoPart.of(notes, minOf(end, PianoPart.LATEST_END))
     }
 
     /** What the reader trips on: no piano. */

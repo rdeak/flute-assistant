@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -453,7 +455,7 @@ internal fun coverNotesThatFit(labelWidth: Dp): Int =
  * One book of the shelf, drawn as a little book (`sweets-shelf-v2.html`): a cover with a dark
  * spine down its start edge and the page edges showing past its other edge, its [sweet] large in
  * the middle ([sweetSize]: about a third of the cover's height) and under it a label with the tune's first notes ([Book.coverNotes]) in their
- * letters' colours. An empty book has its sweet whole, as every book, and a blank label with a dashed, pale
+ * letters' colours, or for a book with only a piano ([Book.pianoOnly], since 2026-12-10) the piano's picture. An empty book has its sweet whole, as every book, and a blank label with a dashed, pale
  * outline, the app's sign for an empty place (since 2026-11-10; its sweet was faded before, and faded is
  * what a button that cannot be pressed looks like, where an empty book is the one to tap for a new tune);
  * the [open] one's cover is the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01). The book is one radio button whose description says it all, so the bubbles stay silent.
@@ -472,6 +474,7 @@ private fun BookCover(
     val description = when {
         open -> stringResource(R.string.flute_book_open, name)
         book.isEmpty -> stringResource(R.string.flute_book_empty, name)
+        book.pianoOnly -> stringResource(R.string.flute_book_piano, name)
         else -> pluralStringResource(R.plurals.flute_book_notes, book.noteCount, name, book.noteCount)
     }
     LittleBook(
@@ -497,7 +500,7 @@ private fun BookCover(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Emoji(sweet.emoji, size = picture)
-                CoverLabel(book.coverNotes, empty = book.isEmpty)
+                CoverLabel(book.coverNotes, empty = book.isEmpty, piano = book.pianoOnly)
             }
         }
     }
@@ -505,7 +508,9 @@ private fun BookCover(
 
 /**
  * The cover's white label: the [notes] as small bubbles in a solid ink outline, and for an [empty] book
- * blank in a dashed, pale one ([dashedBorder], as the staff's hint and every other empty place). Upright it is as
+ * blank in a dashed, pale one ([dashedBorder], as the staff's hint and every other empty place). For a book with only a
+ * [piano] (since 2026-12-10, the user's pick A) the outline is solid and the toggle's own piano picture stands where the
+ * bubbles go, a bubble tall, and smaller where the label is narrower than it (one bubble, a phone on its side at 640 dp). Upright it is as
  * wide as [Songbook.COVER_NOTES] bubbles, so every book's label is the same size, an empty one
  * too; where the cover is too narrow for five [CoverNoteSize] bubbles (a 360 dp phone) the bubbles
  * shrink to fit. On a phone on its side ([LocalSideways]) the books are narrower, and the label is
@@ -513,7 +518,7 @@ private fun BookCover(
  * of the notes, every book's label again the same size.
  */
 @Composable
-private fun CoverLabel(notes: List<WrittenPitch>, empty: Boolean) {
+private fun CoverLabel(notes: List<WrittenPitch>, empty: Boolean, piano: Boolean = false) {
     val colors = FluteTheme.colors
     val sideways = LocalSideways.current
     BoxWithConstraints {
@@ -533,7 +538,12 @@ private fun CoverLabel(notes: List<WrittenPitch>, empty: Boolean) {
                 .then(if (empty) Modifier.dashedBorder(LabelOutline, colors.border, LabelShape) else Modifier.border(LabelOutline, colors.outline, LabelShape))
                 .padding(LabelPadding + LabelOutline),
         ) {
-            notes.take(slots).forEach { pitch -> NoteBubble(pitch = pitch, size = bubble, fontSize = fontSize, depth = 0.dp) }
+            if (piano) {
+                // Fitted into the label's room: a bubble tall at its own shape, or the room's width where that is less.
+                Image(painterResource(R.drawable.ic_part_piano), contentDescription = null, modifier = Modifier.fillMaxSize())
+            } else {
+                notes.take(slots).forEach { pitch -> NoteBubble(pitch = pitch, size = bubble, fontSize = fontSize, depth = 0.dp) }
+            }
         }
     }
 }

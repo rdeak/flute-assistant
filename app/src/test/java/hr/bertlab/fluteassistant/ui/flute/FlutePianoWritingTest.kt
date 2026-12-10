@@ -305,6 +305,20 @@ class FlutePianoWritingTest : FluteVmTestBase() {
     }
 
     @Test
+    fun `a piano sponge press that drops a waiting sign erases nothing and ends its hold`() = runTest(dispatcher) {
+        // As the flute's (since 2026-12-10): a hold that began by cancelling goes no further, and the next press erases.
+        val vm = pianoChosen(tune.copy(piano = PianoPart.of(chord.notes, PianoTime(240))))
+        val piano = vm.now.score.piano
+        vm.onSign()
+        assertFalse("the press only dropped the sign, so its hold stops", vm.eraseLast(Part.PIANO))
+        assertFalse(vm.now.signWaiting)
+        assertEquals(piano, vm.now.score.piano)
+        assertTrue("the next press erases", vm.eraseLast(Part.PIANO))
+        assertEquals(piano.steps.size - 1, vm.now.score.piano.steps.size)
+        assertTrue("a hold of it repeats", vm.eraseLast(Part.PIANO))
+    }
+
+    @Test
     fun `the sponge on a chosen silence stores nothing and logs no erase, and the choice goes`() = runTest(dispatcher) {
         val part = PianoPart.of(listOf(key(60, UPPER, 0, 48), key(64, UPPER, 96, 48)))
         val vm = pianoChosen(tune.copy(piano = part))

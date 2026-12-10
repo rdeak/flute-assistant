@@ -235,7 +235,8 @@ change that part). The songbook is in `SONGBOOK.md`.
 - Legato (the user, 2026-11-16: "legato is next thing child has learned and has notes with it"; spec
   `docs/superpowers/specs/2026-11-16-flute-legato-design.md`, `DESIGN.md`, "Legato"): the ⌒ key, left of 💤, joins the
   next note pressed to the last one (`Sounding.slurred`, a slur or a tie in the file), one tap per pair; a tap while a
-  key is held joins the held note and must not end it. A second tap, 💤, 😮‍💨, 🧽 (it cancels and erases nothing), Play,
+  key is held joins the held note and must not end it. A second tap, 💤, 😮‍💨, 🧽 (it cancels and erases nothing, and a hold of it goes no further:
+  the next press erases, since 2026-12-10; `eraseLast` answers false), Play,
   Listen to me, the book, the speed panel and leaving the tab cancel a waiting join; it is never saved. Off (a grey key) with
   nothing to join from. A join to the same note is a tie: one sound in Play, one note to Listen to me, as is a slur to
   the same letter in another octave (`HeardAsOne`), and since 2026-11-25 one note on the staff (the user: "follow
@@ -255,7 +256,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   tools' row, under C. A tap on it makes the next letter key write its black note in the app's one spelling
   (`NoteSpelling.blackOf`: C♯ E♭ F♯ G♯ B♭), in the chosen octave, one tap per note, as ⌒: while it waits the keys show
   those names (cis¹, C♯4), D and A are off (grey keys, `../CLAUDE.md`) and write nothing, and the key is down in its ring. A letter spends it; 💤
-  and 😮‍💨 leave it; a second tap, 🧽 (with a waiting join, both, erasing nothing), Play, Listen to me, the book, the
+  and 😮‍💨 leave it; a second tap, 🧽 (with a waiting join, both, erasing nothing, and its hold goes no further), Play, Listen to me, the book, the
   speed panel and leaving the tab drop it; an octave pill leaves it; never saved. A key always reports its letter, and
   its gesture is keyed on that alone: the name changes under the finger when a press spends the sign and when a pill
   is tapped, and a finger already on D when ♯♭ is tapped holds its note on (`Held.key`; the writer goes on with a
@@ -369,7 +370,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   A change (`onPart`) silences a tapped note, ends a held key, lets a chosen step go and drops a waiting ♯♭ or ⌒ (reason
   `part`). With 🪈 the stage is the one before plus the toggle, and no flute note goes under it (`belowToggle`; on its side
   `Fit.drop` lowers the staff first). With 🎹: octave pills C2–B2 to C5–B5 (C3–B3 first, the flute's octave kept apart), no
-  ⌒ or 😮‍💨, and the letters, ♯♭, 💤 and 🧽 keep the flute's rules (lengths, pace, newest key, rejoin, 200 steps); a note is
+  ⌒ or 😮‍💨, and the letters, ♯♭, 💤 and 🧽 keep the flute's rules (lengths, pace, newest key, rejoin, 200 steps; and nothing
+  begins past 1,200 quarters, `PianoPart.MAX_QUARTERS`, which the book's reader keeps no note past); a note is
   added after everything has ended, from c¹ up on the upper line. A press goes to the chosen part's writer, a release to the
   writer that holds the key. **One owner**: `PianoWriter` reads and writes the part through `ScoreWriter` (`piano(part)`)
   and keeps no copy; every piano change goes through `save()`. A changed step stays in its place and **no other note moves**;
@@ -397,7 +399,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   Open, the first two pills are its groups and the letter keys its stickers, each exactly what it writes; **no key moves**
   and the tools stay; a sticker that writes nothing is a grey key. Its rules are `ScoreWriter`'s (`domain/edit/CLAUDE.md`):
   the view model only shows and logs (`flute.stickers`, `flute.mark`), reading `stickersOpen` before ⌒, ♯♭, 💤, 😮‍💨 or 🧽
-  to log a close, which writes nothing (the rest key neither saves nor grows then). The face is never stored; the group used
+  to log a close, which writes nothing (the rest key neither saves nor grows then; a held 🧽 goes no further, as after ⌒). The face is never stored; the group used
   last is kept until the app ends. A sticker goes through `save()`. Pictures are in dp: twice the text grows nothing.
 - Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment (the book files' three,
   `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`; a file's
