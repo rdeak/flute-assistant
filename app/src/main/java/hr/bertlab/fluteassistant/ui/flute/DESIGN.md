@@ -153,7 +153,7 @@ what reading and starting a tune need, top to bottom: the speed row with the kno
 `PAGE_TO_PLAY`, 16 dp, over Play), and the Play row (`PlayRow`, Play and Listen to me). No key, no toggle: a tap on the
 flute's lines, or beside them on the page, opens writing with the flute (`flute.write_open`), a swipe scrolls the tune and
 opens nothing. The page stands at the tune's start, where Play begins (`TuneStaff`'s `fromStart`; Claude's call at the
-stage 1 gate: at the end, as the writing staff stands, the page's bigger size hid a two-bar tune's first note and cut its
+stage 1 gate, the user's yes on 2026-12-10: at the end, as the writing staff stands, the page's bigger size hid a two-bar tune's first note and cut its
 second, and the spec has Play read as "the first screen in motion: the same places"); writing stands at the end, where the
 next key writes, and the child's own place is kept between them ("The staff keeps its place"). The tune is drawn at the size every running screen fits (`PageGeometry.scale`: the room the listening room's
 fingering and line leave, or with a piano the duet's, capped by the running and the duet staff's own sizes), so nothing
