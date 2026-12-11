@@ -183,8 +183,9 @@ were (`StopRow`, the Play row's height and shadow), the phone's Back with it. On
 the speed's animal walks the flute's staff (`FirstScreen` builds it, as `TuneAndKeys` did), the lit steps ring, the count-in's
 stones stand, and nothing opens writing: no tap on the page, the lines, a step or the hint, and the piano's half says
 nothing (a swipe still scrolls). In Play of a tune with a piano the corner pictures are the nap keys (`PartCorner`'s key,
-40 dp, 48 to the touch, white, grey with 💤 asleep): the flute's round its picture's middle, the piano's 4 dp over the band's
-middle (`PIANO_KEY_LIFT`), so its shadow and the corner's air stay clear of the piano's clef, its top in the flute's half
+40 dp, 48 to the touch, white, grey with 💤 asleep): the flute's round its picture's middle, the piano's 5 dp over the band's
+middle (`PIANO_KEY_LIFT`; 4 until the final review of stage 3, which left a crowded piano's clef 0.4 dp short of its air on
+an A55), so its shadow and the corner's air stay clear of the piano's clef, its top in the flute's half
 left of the first step, where nothing is drawn; it is drawn after the piano's half, so its lower edge takes its own taps.
 Play's line ("🪈 Get ready: B4") stands under the flute's names, or on the band in a duet, right of the piano's key, where the
 divider steps aside while it has words. Listen to me has no piano: a tune with one keeps its flute where it stands, at the
@@ -195,7 +196,7 @@ The run's line is one `AdviceLine` whose words change (`runningLine`), said as i
 run's line ("🐢 Try a slower speed" and the others, `EndedLine`) stands under the tab where a refused file's does, on the
 card's white over the staff, until Stop, a line of its own said as it comes (`FluteLinesEventsTest`). After a run its marks
 and the bubbles of the notes heard instead stay in their row, with no names, and the staff stays where the run left it
-until the tune changes ("The staff keeps its place"; `LetGoPlace`'s `ran`). On its side the running screen is today's,
+until the tune changes ("The staff keeps its place"; `LetGoPlace`'s `ended`). On its side the running screen is today's,
 with the picture keys over Stop, until stage 5.
 
 The writing screen, upright (since 2026-12-10; spec "The writing screen (upright)"; plan, Task 4; `FluteWriting.kt`'s
@@ -1143,7 +1144,8 @@ tune above it smaller, 0.80 up to c⁴, the call's cost; on the A55's 292 it was
 c⁴; my call, where the mock drew the whole staff 5% smaller). On a phone on its side the card's height sets the scale (`SidewaysGeometry.restingStaffScale`,
 0.96 at 360 dp tall for a tune up to c⁴). While the tune runs the staff has only the room its highest note needs and
 is no taller than before (`runningScale`, 1.07 up to c⁴; upright since stage 3 of 2026-12-10 the cap of the page's size,
-`PageGeometry.scale`, which the first screen draws at rest and in a run), so the listening room keeps its height and a tune up to c³
+`PageGeometry.scale`, which the first screen draws at rest and in a run; `StaffGeometry.fit` is asked for a running staff
+on its side alone since then, and refuses one upright), so the listening room keeps its height and a tune up to c³
 runs exactly as before; the animal, whose line does not scale, walks higher where 27 dp would put it over more than
 4 dp of the top note's head (`animalY`; the builder check of the first design found c⁴ losing half its head, and from
 `content/rabbit-v2.html` the user picked "b, higher"; on a phone on its side this holds for tunes up to c³ too, where
@@ -2185,7 +2187,9 @@ when; `FluteDuetTest` holds it still, on the page since stage 3). A tap puts its
 from that moment (the flute's note ends at once; the piano's keys are let go, `pianoOff()`). A second tap wakes it, and
 it plays from its next note. With 🪈 asleep the child plays their own flute with the piano. A sleeping piano's lines
 fade; the flute's never do, as the child reads them. A nap stays through Stop, ends with another book or a placed file,
-and is never stored. To a screen reader each key is a switch, "Flute" / "Flauta" and "Piano" / "Klavir"
+and is never stored. It is Play's alone: Listen to me, which has no piano, draws the flute's corner picture awake though
+Play left it asleep, and the nap shows again after its Stop (the final review of stage 3: the 💤 stood over the flute the
+child was playing). To a screen reader each key is a switch, "Flute" / "Flauta" and "Piano" / "Klavir"
 (`flute_part_flute`, `flute_part_piano`), on while awake; the piano's lines say nothing. No word or number is added on
 the screen.
 
@@ -2392,9 +2396,16 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   screen's page (`RowPlace.drags`, the page's own scrollable), or a step chosen and let go (`LetGoPlace`, which lived in
   the staff until then). A staff that comes keeps the child's place until the tune changes or something is lit, so a
   child who scrolls back to bar 1 and taps the lines writes on bar 1. A run's place is kept the same way (since stage 3 of
-  2026-12-10, `LetGoPlace`'s `ran`): when the animal stops being followed (Stop, Play's end, the ended screen) the staff
+  2026-12-10, `LetGoPlace`'s `ended`): when the animal stops being followed (Stop, Play's end, the ended screen) the staff
   stays where the run left it until the tune changes, so the page shows the marks just earned and never scrolls back to
-  bar 1; it is no move of the child's (`moves`). Otherwise each staff follows its own place: the
+  bar 1; it is no move of the child's (`moves`). What is kept is where the animal kept the row (`RunPlace`: the step at the
+  row's start and how far into it, at rest's sizes and without the count-in's room), and the row is stood there with the
+  room it has once the run is over, so the steps stay where they were and do not slide left by the stones' room. Only for
+  the tune the run went over (`sameTune`: the same steps, or Play's line, which runs on with a rest to the piano's end): a
+  file that comes in the frame the run ends shows its own tune from its start. A Stop on a stone of the count-in keeps
+  nothing (the animal kept no step yet), so the page shows the tune from its start (the final review of stage 3: the
+  run's place kept as the row's own index slid the steps left by the stones and hid the first notes after a Stop in the
+  count-in). Otherwise each staff follows its own place: the
   first screen the tune's start, writing its end (where the next key writes). A staff that comes is put at its place at
   once (`scrollToItem`; scrolled, it swept the tune across on every screen change). A new book's
   tune is another tune, so each staff goes to its own place for it. The piano's writing row opens where the child left

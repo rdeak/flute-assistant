@@ -37,6 +37,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -74,8 +75,10 @@ import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.isInside
+import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -584,6 +587,24 @@ class FluteFirstScreenTest {
     }
 
     @Test
+    fun the_faded_tab_stays_one_shape_with_the_page_while_the_tune_runs() {
+        needsDevice()
+        // Its foot covers the card's outline at full strength while the rest of it fades: else the outline runs across the
+        // faded tab's foot (stage 3's gate, on the emulator).
+        for (state in listOf(FluteUiState(score = twoNotes), playing(FluteUiState(score = twoNotes)))) {
+            show(state)
+            val at = bounds(tab())
+            val screen = compose.onRoot().captureToImage().toPixelMap()
+            val density = tab().fetchSemanticsNode().layoutInfo.density
+            val px = { dp: Dp -> with(density) { dp.toPx() }.roundToInt() }
+            val x = px((at.left + at.right) / 2)
+            val foot = screen[x, px(at.bottom - OutlineWidth / 2)]
+            val inside = screen[x, px(at.bottom + 8.dp)]
+            assertEquals("${if (state.isRunning) "running" else "at rest"}: the tab's foot is the page's white", inside, foot)
+        }
+    }
+
+    @Test
     fun the_tab_speaks_croatian() {
         show(FluteUiState(score = twoNotes, openBook = 2), locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Pjesmica: Muffin, dodirni za drugu").assertExists()
@@ -923,10 +944,15 @@ class FluteFirstScreenTest {
 
     @Test
     fun the_corner_keys_are_whole_in_play_clear_of_the_clefs_and_take_a_tap_at_their_edges() {
-        // And a crowded piano: a note three ledger lines under the bass staff closes its lines up (to 8.8 dp at 618, the most
-        // with nothing over the upper staff; 7.5 needs notes far over it too, which lower the clef) and stands the upper
-        // staff's clef higher (the final review of stage 3).
-        val crowded = twoNotes.copy(piano = PianoPart.of(listOf(PianoNote(Pitch.of(33), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER), Hand.LOWER), PianoNote(Pitch.of(60), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER), Hand.UPPER))))
+        // And a crowded piano (the final review of stage 3): nothing over the upper staff, so its clef stands as high as it
+        // goes, and the lines at their closest, LEAST_GAP: each hand three ledger lines off its staff, the most a drawn note
+        // goes (PianoPage's rule 3), the lower hand's A1 under the bass staff and G4 over it, the upper hand's F3 under the treble.
+        // One chord a hand, at the start: the lines below are worked out with every moment at one place, where rule 1 keeps
+        // one moment a hand.
+        val quarter = PianoTime(PianoTime.PER_QUARTER)
+        val crowded = twoNotes.copy(
+            piano = PianoPart.of(listOf(33 to Hand.LOWER, 67 to Hand.LOWER, 53 to Hand.UPPER).map { (midi, hand) -> PianoNote(Pitch.of(midi), PianoTime.ZERO, quarter, hand) }),
+        )
         for (size in listOf(least, a55)) for (tune in listOf(duetTune, crowded)) {
             show(playing(FluteUiState(score = tune)), size)
             val fluteKey = bounds(compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true))
@@ -944,7 +970,7 @@ class FluteFirstScreenTest {
             assertTrue("$size: the flute's key (${fluteKey.bottom}) clear of its clef's tip ($clefTip)", fluteKey.bottom + shadow + PageGeometry.CORNER_AIR.dp <= clefTip + 0.5.dp)
             val pianoLines = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG))
             val lines = PianoGeometry.fit(hr.bertlab.fluteassistant.domain.engrave.PianoPage.of(state.value.score, xOf = { 0f }))
-            if (tune == crowded) assertTrue("$size: the crowded piano's lines are closer, ${lines.gap}", lines.gap < 9f)
+            if (tune == crowded) assertEquals("$size: the crowded piano's lines at their closest", PianoGeometry.LEAST_GAP, lines.gap, 0.001f)
             val clefTop = pianoLines.top + (lines.upper - PIANO_CLEF_RISE * lines.gap).dp
             assertTrue("$size: the piano's key (${pianoKey.bottom}) clear of its clef ($clefTop)", pianoKey.bottom + shadow + PageGeometry.CORNER_AIR.dp <= clefTop + 0.5.dp)
             // A tap at each key's top and bottom edge reaches it, not the lines around it.

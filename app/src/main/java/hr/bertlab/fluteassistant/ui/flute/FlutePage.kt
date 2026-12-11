@@ -86,10 +86,12 @@ private val KeyOut = ((CORNER_KEY - PageGeometry.CORNER_PICTURE) / 2).dp
 
 /**
  * How far over the band's middle the piano's nap key has its middle: its 4 dp shadow and the corner's air stay clear of the
- * piano's clef under it (the band's half and the clef's reach over the lines leave the key's lower half 19 dp at 618 dp).
- * Its top reaches into the flute's half there, left of the flute's first step, where nothing is drawn.
+ * piano's clef under it (the band's half and the clef's reach over the lines leave the key's lower half 19 dp at 618 dp),
+ * the crowded piano's too, whose clef stands highest (lines at `LEAST_GAP`, nothing over the upper staff: 4 left it 0.4 dp
+ * short of its air on an A55, the final review of stage 3). Its top reaches into the flute's half there, left of the flute's
+ * first step, where nothing is drawn.
  */
-private const val PIANO_KEY_LIFT = 4f
+private const val PIANO_KEY_LIFT = 5f
 
 /**
  * The page on the first screen (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The page"): the whole

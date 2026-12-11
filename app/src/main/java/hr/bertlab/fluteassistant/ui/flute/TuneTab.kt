@@ -56,7 +56,7 @@ private val TabArrowSize = 15.dp
  * to choose another" (`flute_slot_button`, the book button's words too); the sweet and the ▾ are silent. Stage 6 adds 📂 as its second half.
  *
  * The caller stands it so its foot lies [OutlineWidth] over the card's top edge, drawn after the card: the foot covers the
- * card's outline there and its own, so tab and card are one shape.
+ * card's outline there and its own, so tab and card are one shape, faded too (the foot is drawn outside the fade).
  */
 @Composable
 internal fun TuneTab(sweet: Sweet, running: Boolean, onSlots: () -> Unit, modifier: Modifier = Modifier) {
@@ -67,12 +67,14 @@ internal fun TuneTab(sweet: Sweet, running: Boolean, onSlots: () -> Unit, modifi
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(TuneTabWidth, TuneTabHeight + OutlineWidth)
-            .fadedUnless(!running, 0.dp)
+            // The foot over the card's outline, drawn over the faded layer at full strength: faded, it let the outline run
+            // across the tab while the tune runs (stage 3's gate).
             .drawWithContent {
                 drawContent()
                 val line = OutlineWidth.toPx()
                 drawRect(colors.card, topLeft = Offset(line, size.height - line), size = Size(size.width - 2 * line, line))
             }
+            .fadedUnless(!running, 0.dp)
             // The app's pressable look, in the card's colours: no ink outline and no shadow, as it is part of the page.
             .chunky(TuneTabShape, colors.card, colors.border, depth = 0.dp)
             .clickable(source, indication = null, enabled = !running, role = Role.Button, onClick = onSlots)

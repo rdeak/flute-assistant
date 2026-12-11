@@ -217,7 +217,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   the first screen into writing and back: a staff that comes keeps the child's place (a drag, a step let go) until the
   tune changes or something is lit, and otherwise stands at its own place, the first screen at the tune's start and
   writing at its end (`DESIGN.md`, "The staff keeps its place"). Since stage 3 the place a run ended at is kept the same
-  way (`LetGoPlace`'s `ran`): after Stop the page shows the marks just earned and never scrolls back to bar 1.
+  way (`LetGoPlace`'s `ended`, a `RunPlace`: the step the animal kept at the row's start and how far into it): after Stop the
+  page shows the marks just earned, the steps where they were, and never scrolls back to bar 1; only for the tune the run went
+  over (a file that came shows its own start), and a Stop on a stone of the count-in shows the tune's start.
 - Text and emoji on the staff are sized in dp, so they stay in the staff at any text size.
 - **While the tune runs the animal keeps the row's second place** (since 2026-11-28; the child: "hard to follow
   animal, it moves erratic notes in mid tune", and the user's rule: "smooth scroll keeping on screen previous tone and
