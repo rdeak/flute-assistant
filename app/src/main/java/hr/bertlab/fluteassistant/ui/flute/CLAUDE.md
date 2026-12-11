@@ -25,8 +25,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   the speed panel), so it outlives a turn and a re-creation; another tab chosen brings `FIRST` back (`leftTab`), the
   background keeps it. The page draws the tune at the size every running screen fits (`PageGeometry`, call 4), no
   names at rest (`TuneStaff`'s `names`) and the tune from its start, where Play begins (`fromStart`); writing stands at
-  its end. Upright a run is the first screen in motion since stage 3 (the knob and the tab faded, the page running the
-  tune, Stop where Play was; `DESIGN.md`, "The first screen in motion"); on its side the screens are today's until stage 5.
+  its end. Upright a run is the first screen in motion since stage 3 (the run's words in the knob's and the tab's row
+  since 2026-12-11, the page running the tune, Stop where Play was; `DESIGN.md`, "The first screen in motion"); on its
+  side the screens are today's until stage 5.
 - `FluteContent(state, metronome, actions)` chooses the screen: upright `FirstScreen` (`FluteFirstScreen.kt`), at rest and,
   since stage 3, while the tune runs, whatever screen was open, or at rest `WritingScreen` (`FluteWriting.kt`, since
   2026-12-10), each laying out its own; on its side `TuneAndKeys` builds the tune, the keys and the Play row once, and
@@ -191,19 +192,30 @@ change that part). The songbook is in `SONGBOOK.md`.
 - The lines (`Listening.advice`): "🪈 Get ready: B4" through the count-in (since 2026-11-28; "🪈 Play B4" before,
   which said play while a note played then counted for nothing), then nothing while things go right. A remark's line
   ("⬅️ Wait for the tick", "➡️ A little sooner", ⏳'s, ✋'s, ✂️'s, the tuner's "A little lower" or "higher", "👀 Check your
-  fingers" over the wanted note's fingering) stays through stars until the next remark or `lineBeats` beats. A guess
+  fingers") stays through stars until the next remark or `lineBeats` beats. A guess
   says "maybe" ("Maybe out of air?", `fadeRatio`); a guess stated as fact is a bug. A screen reader hears each line by
-  itself, without its emoji, "Get ready" as the run's screen comes and every change after it (`AdviceLine` through
-  `AnnouncedLine`, since 2026-12-02, `../CLAUDE.md`, "The one line speaks"): keep it one `AdviceLine` call whose words
-  change (`FlutePage.kt`'s `runningLine`), never one call for the prompt and another for the advice. A refused file's line
-  (`RefusalLine`, the shelf's line until 2026-12-10) and, upright since stage 3, the ended run's (`EndedLine`) are said as
-  they come. No fingering under every note, none
-  on a phone on its side, none for pitch; the line stays under the fingering (the user, 2026-11-18: "reset to previous
-  position").
+  itself, without its emoji, "Get ready" as the run's screen comes and every change after it (`AnnouncedLine`, since
+  2026-12-02, `../CLAUDE.md`, "The one line speaks"): keep it one call whose words change (`FlutePage.kt`'s `runningLine`;
+  upright `FirstScreen`'s `WordsRow`, on its side `AdviceLine`), never one call for the prompt and another for the advice.
+  A refused file's line is said as it comes. **One place for words** (since 2026-12-11; the user, after the drawn
+  screens: "keep that line position across every screen", then "looks good, build it"): upright the run's words, the
+  ended run's and a refused file's stand in the row over the page, in the knob's and the tab's place (`WordsRow`: the row's
+  whole width, up to 28 sp on two balanced lines, in the text's colour, "feedback message is the most important"); the
+  knob and the tab are gone from a run's start to its end, and a refusal covers them until the next tap (a screen reader's
+  double tap on its words, "OK", is that tap: its taps reach no watcher of fingers). Words that come on a screen scrolled down
+  bring it back to its top. Never words in
+  the page again: under the names they pushed and were pushed by the fingering, on a duet's band they read as the piano's
+  ("get ready is oddly positioned"), over the staff they cut its top. On its side the column's line until stage 5.
+  **No fingering on a running screen** (since 2026-12-11; the user: "fingering on these screen does not help player ...
+  player during the play don't have enough time to process that image"): the run follows the beat and never waits for
+  the right note, so the picture showed a note already past. "👀 Check your fingers" and the heard note's bubble stay;
+  the fingering is the Fingers tab's and the tuner's. The page keeps no room for it: with the flute alone the music
+  stands as near the middle as the 🎹 ＋ strip allows (`PageGeometry.fluteTop`, the user's "distribute empty space").
+  From 2026-11-18 until then the fingering stood under the names with the line under it ("reset to previous position").
 - The ended run's one line (`Listening.often`): the first of missed (another note and nothing), late and early that
   reaches `oftenShare` of the notes and `oftenMin`: "🐢 Try a slower speed", "➡️ Often late. Try a slower speed", "⬅️
-  Often early. Wait for the tick"; upright it stands under the tab, where a refused file's line does, since stage 3 of
-  2026-12-10 (on its side it is the running line's words). Its screen stands until Stop, with no note heard on it (no live bubble or arrow, so
+  Often early. Wait for the tick"; the running line's words, upright and on its side (since 2026-12-11; under the tab
+  from stage 3 until then), upright in the row over the page. Its screen stands until Stop, with no note heard on it (no live bubble or arrow, so
   nothing keeps the screen awake); with no line it closes. None after two silent bars or Stop. No other summary: it
   replaced the old run's "🐢 Slower than the 🐇" (`Pace`).
 - The room is not judged: a clear pitch under `NoteOnsetTracker.MIN_LEVEL` (0.45) is not a note
@@ -312,7 +324,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   at full size unless its highest note needs more room than the box has (`restingScale`: a tune up to c⁴ at 0.80). While the tune runs it has only
   the room its highest note needs and is no taller than before (`runningScale`; upright since stage 3 the cap of the
   page's size, `PageGeometry.scale`, which the first screen draws at rest and in a run, so nothing resizes when a run
-  starts); where the running staff is drawn smaller the animal walks higher (`animalY`, the user's "b,
+  starts, but Listen to me of a tune with a piano, a flute-only tune's page since 2026-12-11); where the running staff is drawn smaller the animal walks higher (`animalY`, the user's "b,
   higher"), never over more than 4 dp of the top note's head. On its side the card's height sets the scale
   (`SidewaysGeometry.restingStaffScale`), and the keys' column has the pills and two rows of keys.
 - Changing a note (the user, 2026-11-24: "tap on note, mark note as selected and change with note user tap, to unselect
@@ -355,14 +367,15 @@ change that part). The songbook is in `SONGBOOK.md`.
   keys to seven signs (70 dp of signs). What names a **written** note goes by its `Pitch`: the names row's pills, the
   current note's colour (`litNote`), a step's description, "Get ready", the covers, and the live bubble under a step
   when it hears that note (`Pitch.spelledLike`: "D♯5" under a written D♯, never "E♭5"). What names a **sound** stays on
-  MIDI and the app's spelling: another note's bubble, the keys and the key Play lights. The fingering over "Check your
-  fingers" is named and coloured as written (`fingeringPitch`, the final review of 2026-12-02). The keys still write the
+  MIDI and the app's spelling: another note's bubble, the keys and the key Play lights. (The fingering over "Check your
+  fingers" was named and coloured as written, `fingeringPitch`, from the final review of 2026-12-02 until no running
+  screen showed it, 2026-12-11.) The keys still write the
   app's spelling, so a file's D♯ chosen and pressed again becomes E♭ (accepted until the keys' own design,
   `OpenedFileTest`). Known: seven signs on a 360 dp phone leave the running staff less than a beat ahead of the animal
   (`StaffGeometryTest`); four, the most up to Grade 5, about two.
 - **A tune from a file goes into the open slot** (since 2026-12-10, the redesign's stage 2; `SONGBOOK.md`, "A tune from
   a file"): at once, over what the slot held, with no question and nothing waiting; a refusal leaves the slot as it was
-  and its line stands under the tune's tab until the next tap (`FluteUiState.refused`). It ends a run, a held key (with
+  and its words stand in the row over the page, over the knob and the tab, until the next tap (`FluteUiState.refused`). It ends a run, a held key (with
   its length), a waiting ♯♭ or ⌒ and the sticker face, closes writing, the speed panel, a drawer and the microphone card,
   and the frame shows the flute tab (`fileCame`, `MainScreen`). Nothing from a file is ever shown as words or logged.
   The phone's yes to the microphone can come after a slow file was read: only a yes to an ask no file has come after
@@ -378,9 +391,12 @@ change that part). The songbook is in `SONGBOOK.md`.
   saved), and the writer, the saving and `flute.play`'s notes read the child's score; it waits for each moment by
   `playClock` from the tune's start and sends a moment's asks together (`FluteTonePlayer.play`). Listen to me has no
   piano: it never asks for a piano note, `hush()` silences the piano before the microphone opens, and a tune of only a
-  piano cannot start it. Upright, while `isDuet` (since stage 3 of 2026-12-10; two cards, `PianoCard`, before): the first
+  piano cannot start it. Upright its screen is a flute-only tune's (`FluteUiState.showsPiano`, since 2026-12-11; the user:
+  "listen to me does not have piano, only flute is on that view", "piano would make listen checks very hard"): no piano
+  lines, divider or corner picture, the flute's part at the flute-alone size and place. Upright, while `isDuet` (since stage 3 of 2026-12-10; two cards, `PianoCard`, before): the first
   screen's page, the flute's half over the piano's at the page's size, the corner pictures the nap keys (`PartCorner`'s
-  key, 40 dp), the line on the band between, the knob and the tab faded, Stop where Play was. On its side: no piano card,
+  key, 40 dp), the divider on the band between, the run's words over the page in the knob's and the tab's place, Stop where
+  Play was. On its side: no piano card,
   the knob and the book stay, the two picture keys (`InstrumentKey`) over Stop. The
   pictures stand still, no ring and no hop (the user, 2026-12-09: "maybe animation of instruments is distracting"); a tap on
   one puts its part to sleep (grey with 💤, silent from that moment), the one change it shows; a sleeping piano's lines fade,

@@ -16,6 +16,11 @@ import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
@@ -147,15 +152,21 @@ class FluteUiStateTest {
         assertNull(FluteUiState(score = score(lamb)).promptPitch?.midi)
     }
 
-    /** While a wrong note stands, the room shows how the note that was wanted is fingered. */
+    /** The page shows a tune's piano at rest and in Play, never in Listen to me, which plays the flute alone (2026-12-11). */
     @Test
-    fun `a wrong note brings the fingering of the note that was wanted`() {
+    fun `the page shows the piano at rest and in Play and never in Listen to me`() {
+        val duet = score(lamb).copy(piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER), Hand.LOWER))))
+        assertTrue(FluteUiState(score = duet).showsPiano)
+        assertTrue(FluteUiState(score = duet, playing = Playing(0)).showsPiano)
+        assertFalse(FluteUiState(score = duet, listening = Listening(index = 0)).showsPiano)
+        assertFalse(FluteUiState(score = score(lamb)).showsPiano)
+    }
+
+    /** A wrong note asks to check the fingers (its fingering is on no running screen since 2026-12-11). */
+    @Test
+    fun `a wrong note asks to check the fingers`() {
         val missed = FluteUiState(score = score(lamb), listening = Listening(index = 2, wrong = hr.bertlab.fluteassistant.domain.flute.WrongNote(2, 62)))
-        assertEquals(69, missed.fingeringPitch?.midi)
         assertEquals(TunerAdvice.CHECK_FINGERS, missed.advice)
-        assertNull(FluteUiState(score = score(lamb), listening = Listening(index = 2)).fingeringPitch?.midi)
-        assertNull(FluteUiState(score = score(lamb), playing = Playing(1)).fingeringPitch?.midi)
-        assertNull(FluteUiState(score = score(lamb)).fingeringPitch?.midi)
     }
 
     // ---- The animal in Your turn: where the tick is (the run's own walk, 2026-11-11, went on 2026-11-28) ----
@@ -193,11 +204,10 @@ class FluteUiStateTest {
     }
 
     @Test
-    fun `a note let go too early asks to hold it longer with no fingering`() {
+    fun `a note let go too early asks to hold it longer`() {
         val listening = Listening(index = 1, remark = StepMark.SHORT)
         val short = FluteUiState(score = score(lamb), listening = listening, beatPlace = Place(1, Duration(0)))
         assertEquals(TunerAdvice.HOLD_LONGER, short.advice)
-        assertNull(short.fingeringPitch?.midi)
         assertNull(short.promptPitch?.midi)
         assertEquals(1, short.animalIndex)
     }
@@ -242,13 +252,6 @@ class FluteUiStateTest {
     }
 
     // ---- Your turn on the beat (since 2026-11-27) ----
-
-    @Test
-    fun `the fingering is the note wanted where another was heard`() {
-        val tune = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
-        val state = FluteUiState(score = score(tune), listening = Listening(index = 1, wrong = WrongNote(1, 65)))
-        assertEquals(62, state.fingeringPitch?.midi)
-    }
 
     @Test
     fun `on the beat the animal stands at the tick's place, not the run's`() {

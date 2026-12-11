@@ -8,10 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -29,10 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.Listening
-import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Pitch
 import hr.bertlab.fluteassistant.domain.flute.Refusal
+import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
@@ -58,14 +60,14 @@ import hr.bertlab.fluteassistant.ui.common.layoutOf
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.width
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
+import java.util.Locale
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.Locale
-import kotlin.math.abs
 
 /**
  * The flute on a phone on its side: writing with the keys beside the staff, a tune running with the
@@ -826,6 +828,26 @@ class FluteSidewaysTest {
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         compose.assertWholeShadowUnder(compose.onNodeWithContentDescription("Speed: Rabbit, tap to change"), 5.dp)
         compose.assertWholeShadowUnder(compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another"), 5.dp)
+    }
+
+    /**
+     * FluteScreenTest's until 2026-12-11, when upright the run's words took the knob's row: on its side the knob stays while
+     * the tune runs, its drum kept and its badge's animal away on the staff, so a change of speed changes nothing on it.
+     */
+    @Test
+    fun the_knob_keeps_its_drum_and_loses_its_animal_while_the_tune_runs() {
+        needsDevice()
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
+        val rabbit = compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").captureToImage().toPixelMap()
+        compose.runOnIdle { metronome.value = MetronomeUiState(config = MetronomeConfig(bpm = 60)) }
+        val turtle = compose.onNodeWithContentDescription("Speed: Turtle, tap to change").captureToImage().toPixelMap()
+        for (x in 0 until rabbit.width) {
+            for (y in 0 until rabbit.height) assertEquals("($x, $y) should not follow the speed", rabbit[x, y], turtle[x, y])
+        }
+        // An empty disc is one colour inside its ring; the drum is not.
+        val middle = rabbit.width / 3 until rabbit.width * 2 / 3
+        val colours = middle.flatMap { x -> middle.map { y -> rabbit[x, y] } }.toSet()
+        assertTrue("the drum should stay on the knob, found ${colours.size} colour(s)", colours.size > 1)
     }
 
     @Test

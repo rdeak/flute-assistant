@@ -94,10 +94,12 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   emulator: at twice the text the picture doubled and the word ran into the pill's edge).
   `FingeringDiagram` (the fingering chart, its numbers in `FingeringGeometry`: since 2026-11-25 the fifteen touch keys as the
   child's teacher draws them on her sheet, a book's strip on a tube line from 2026-11-24, the whole flute from 2026-11-17) is
-  shared by the tuner, the flute's listening room, the Fingers tab, the notes tab's Hold (since 2026-11-28, with the
+  shared by the tuner, the Fingers tab, the notes tab's Hold (since 2026-11-28, with the
   tuner's `quietKeys`, now beside it) and the notes tab's scales game (since 2026-12-03: its hero row shows the fingering of a
-  note shown after a second miss, `FingeringDiagram(pitch)`, named as the note is written, and since 2026-12-08 it fills the name's row), and `AdviceLine` is the flute's (it also takes
-  its "Get ready: B4"; the tuner's one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
+  note shown after a second miss, `FingeringDiagram(pitch)`, named as the note is written, and since 2026-12-08 it fills the name's row);
+  the flute's Listen to me showed it after a wrong note from 2026-11-17 until 2026-12-11, when the user dropped it from the
+  running screens (`flute/CLAUDE.md`). `AdviceLine` is the flute's on its side (it also takes its "Get ready: B4"; the tuner's
+  one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
   `drawKeyRing`, `SharpFlatPicture`, and the key itself, `ChunkyKey`, with `TapKey`, `SharpFlatKey` and
   `KeyName`) and the staff's signs (`StaffSigns.kt`) are in `ui/common` since 2026-11-17, as the flute's keys and the
   Fingers tab's are the same keys. So is `KeySignaturePlaces.of` since 2026-12-03, where a key signature's signs stand on the treble
@@ -144,9 +146,11 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   the feedback line beside it, the hero row (flames, the note, Pick; Hold's: the fingering and
   Pick; the scales game's: the scale's name and how far, or after a second miss the fingering, the row's whole width, and under it, since
   2026-12-08, a row of its own for Pick, a tray of every chosen thing: `notes/CLAUDE.md`), the card with the staff,
-  Hold's balloon or the scales staff. The grid holds the notes tab's four games since 2026-12-03: Find, Hear, Hold and Scales. The one
-  exception is the user's own: the flute's listening room keeps its line under the fingering (`flute/CLAUDE.md`). A
-  new tab or view follows the order; sideways layouts keep their own.
+  Hold's balloon or the scales staff. The grid holds the notes tab's four games since 2026-12-03: Find, Hear, Hold and Scales. The
+  flute's first screen follows it since 2026-12-11: at rest the knob and the tune's tab, then the page; while a tune runs, and
+  while a refused file's words stand, its words in that row's place over the page (`flute/CLAUDE.md`, "One place for words";
+  under the fingering from 2026-11-18, the user's one exception, until the fingering went from its running screens). A new tab
+  or view follows the order; sideways layouts keep their own.
 - **The one line speaks** (since 2026-12-02, the TalkBack walk-through; the user: "yes, start on the announcing lines and
   talking tuner"; spec `2026-12-02-announcing-lines-design.md`). Every tab's one line goes through `AnnouncedLine`
   (`ui/common`): the visible text is hidden from the screen reader and a layer over it says the words without the emoji
@@ -154,17 +158,19 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   to a line it already knows, never of a line that comes (Compose sends nothing for a new node; `AnnouncedLineEventsTest`
   reads the events): so a line stays one call whose words change (the flute's was two branches until the final review,
   and the ended run's line was never said), and a line whose coming is news is said on arrival (`sayOnArrival`: quiet
-  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), a refused file's (the shelf's until 2026-12-10), the
-  ended run's (`EndedLine`, under the tab since stage 3 of 2026-12-10), Hold's (the balloon
+  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), a refused file's (the shelf's until 2026-12-10; upright
+  both are the first screen's words row since 2026-12-11), Hold's (the balloon
   game starting) and the scales game's ("Start on G4": the staff's spoken name names no note, so the line is how a screen reader's user is
   told the tonic, on the tile, on Yes at the microphone card and on Again). The tuner, the notes game's Find and Hear and a reopened tab say nothing as they come. The tuner holds its whole line
   a second (`rememberSteady`, `LINE_SAID_AFTER_MS`: its words and its "How to tune" button together), as its advice can
   flip many times a second; the others change at once. The notes game says "Try again" again for a second miss
   (`sayAgainFor`), and the scales game for each miss (`ScaleState.missCount`: the words are the same for a miss on another note). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the scales game's `ScalesLine`, the flute's
-  `AdviceLine`, the refused file's `RefusalLine` and the ended run's `EndedLine` (`flute/FlutePage.kt`; the shelf's `ShelfLine` until 2026-12-10). The line itself is written once since 2026-12-03, `TabLine` (`ui/common/TabLine.kt`,
+  words row (`flute/FluteFirstScreen.kt`'s `WordsRow`, upright, since 2026-12-11: the run's words, the ended run's and a refused
+  file's), its `AdviceLine` and the refused file's `RefusalLine` on its side (`flute/FlutePage.kt`; the shelf's `ShelfLine` until 2026-12-10). The line itself is written once since 2026-12-03, `TabLine` (`ui/common/TabLine.kt`,
   with its `LineLook` and the bare `LineText`; it was the notes tab's `GameLine`, and the tuner's line was a copy of it): the
-  tuner's and the notes tab's three are calls to it, and the flute's three keep their own `AnnouncedLine` round `LineText` (the advice
-  line is one line through a turn of the phone). A new line is a `TabLine`: do not build one from `Text` again. A new line goes through it, its hiding modifier last on its text (first,
+  tuner's and the notes tab's three are calls to it, the flute's words row too (since 2026-12-11: a refusal's words a button to a
+  screen reader, "OK", which clears them, as they cover the knob and the tab), and the flute's two on its side keep their own
+  `AnnouncedLine` round `LineText` (the advice line is one line through a turn of the phone). A new line is a `TabLine`: do not build one from `Text` again. A new line goes through it, its hiding modifier last on its text (first,
   the text's node took its outer box and a fit test failed); do not put a live region on a text of its own again.
   What TalkBack does with all this is for a phone: the ear checklist in `2026-12-02-talkback-walkthrough.md`.
 - **A tab opens another only through `MainScreen`.** The Fingers tab's flute opens its note in the tuner

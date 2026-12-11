@@ -192,7 +192,7 @@ fun MainScreen(
         go(route.openFromHere(AppTab.TUNER))
     }
     // A file opened with the app was read (since stage 2): since 2026-12-10 its tune is in the flute's open slot at once, or
-    // its refusal's line stands under the tune's tab, so the flute tab opens on its first screen the way a tab opens another.
+    // its refusal's words stand over the first screen's page, so the flute tab opens on its first screen the way a tab opens another.
     val fileCame by remember { derivedStateOf { fluteState.fileCame } }
     FileCameEffect(
         came = fileCame,

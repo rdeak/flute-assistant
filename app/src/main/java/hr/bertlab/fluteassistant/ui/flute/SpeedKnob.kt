@@ -42,7 +42,8 @@ private val SpeedKnobSize: Dp = StaffGeometry.CORNER_BUTTON.dp
  * the tab bar's drum, which says what the knob opens, and in a badge at its lower right the animal
  * of the speed at [bpm], facing right, which says how fast. A tap is [onClick]. While the tune is
  * [running] (Play or Your turn) the animal is away on the staff, walking the tune, and its badge
- * with it: the drum stays, faded and not pressable, and the animal comes home when the run ends. A
+ * with it: on a phone on its side the drum stays, faded and not pressable, and the animal comes home
+ * when the run ends (upright the run's words take the knob's row since 2026-12-11, and the knob is not there). A
  * screen reader hears the animal's name ("Speed: Rabbit, tap to change"), never a number.
  */
 @Composable

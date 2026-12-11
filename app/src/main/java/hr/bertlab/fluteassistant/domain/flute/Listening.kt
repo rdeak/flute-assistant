@@ -34,8 +34,8 @@ enum class Often { MISSED, LATE, EARLY }
  * @property index the note whose time it is by the frames, under which the live bubble stands: through the count-in the
  * first note, in a rest the note before it (the first when none is), after the tune the last; nothing is judged against
  * it, as a heard note finds its written note by its own time.
- * @property wrong the note heard in place of the step just marked [StepMark.OTHER] ("Check your fingers" over the wanted
- * note's fingering), kept as the line is, until the next remark or [BeatRun.Rules.lineBeats] beats.
+ * @property wrong the note heard in place of the step just marked [StepMark.OTHER] ("Check your fingers"; over the wanted
+ * note's fingering until 2026-12-11), kept as the line is, until the next remark or [BeatRun.Rules.lineBeats] beats.
  * @property hearing what the microphone makes of sound that yields no note.
  * @property heardNow the note the phone hears right now, whichever step it is (the right note blown off its pitch shows
  * its written letter); null in silence, and once the run has ended (since the final review of 2026-11-27: the ended

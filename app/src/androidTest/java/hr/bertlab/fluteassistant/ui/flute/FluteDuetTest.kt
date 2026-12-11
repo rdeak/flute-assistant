@@ -173,14 +173,14 @@ class FluteDuetTest {
     private fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
     @Test
-    fun a_tune_with_a_piano_plays_on_the_page_with_the_knob_and_the_tab_faded() {
-        // Since stage 3 (spec, "Play (upright)"): one page, its halves, the corner keys; the knob and the tab fade and do
-        // nothing (Claude's call in the spec: fading keeps the row's place), where Play's two cards hid them until then.
+    fun a_tune_with_a_piano_plays_on_the_page_with_its_words_in_the_knobs_row() {
+        // Since stage 3 (spec, "Play (upright)"): one page, its halves, the corner keys. Since 2026-12-11 the run's words
+        // stand in the knob's and the tab's row, which are gone until Stop (they faded in their places from stage 3).
         show(playing(duet))
         compose.onNodeWithContentDescription("Flute").assertIsDisplayed()
         compose.onNodeWithContentDescription("Piano").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Speed", substring = true).assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Book:", substring = true).assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Speed", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Book:", substring = true).assertDoesNotExist()
         // The piano's lines under the flute's part, and the piano's key on the band between them.
         val flute = bounds(FIRST_FLUTE_TAG)
         val lines = bounds(PIANO_STAFF_TAG)
@@ -189,6 +189,12 @@ class FluteDuetTest {
         val middle = (piano.top + piano.bottom) / 2
         assertTrue("the piano's key $piano has its middle between them", middle >= flute.bottom && middle <= lines.top)
         assertEquals("the piano's lines, a forced size's rounding aside", 150f, lines.height.value, 1f)
+        // Through the count-in its words stand over the flute's part, in the knob's row; the band holds the divider alone.
+        state.value = state.value.copy(playing = Playing(0, stone = 0), beatLead = 4)
+        compose.waitForIdle()
+        val words = compose.onNodeWithText("Get ready", substring = true).getUnclippedBoundsInRoot()
+        assertTrue("the run's words $words stand over the flute's part ${bounds(FIRST_FLUTE_TAG)}", words.bottom <= bounds(FIRST_FLUTE_TAG).top)
+        compose.onNodeWithTag(PAGE_DIVIDER_TAG, useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -389,11 +395,11 @@ class FluteDuetTest {
         show(playing(flute))
         compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
         compose.onNodeWithContentDescription("Piano").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Speed", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Speed", substring = true).assertDoesNotExist()
         state.value = FluteUiState(score = duet, listening = Listening(index = 0))
         compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
         compose.onNodeWithContentDescription("Flute").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Speed", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Speed", substring = true).assertDoesNotExist()
     }
 
     @Test

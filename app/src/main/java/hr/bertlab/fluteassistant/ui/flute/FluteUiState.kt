@@ -130,7 +130,8 @@ data class FluteUiState(
     val stickerGroup: StickerGroup = StickerGroup.NOTE,
     /**
      * Why the last file opened with the app was not taken (since 2026-12-10; a tune from a file goes into the open slot at
-     * once): its line stands under the tune's tab until the next tap anywhere ([FluteViewModel.dismissRefused]), another
+     * once): its words stand where the run's do, upright in the row over the page in place of the knob and the tab (since
+     * 2026-12-11), until the next tap anywhere ([FluteViewModel.dismissRefused]), another
      * tune comes or another tab is chosen. Null for none. Never saved.
      */
     val refused: Refusal? = null,
@@ -183,6 +184,13 @@ data class FluteUiState(
     val isDuet: Boolean get() = isPlaying && hasPiano
 
     /**
+     * Whether the first screen's page shows the tune's piano: at rest and in Play, never in Listen to me, which plays the
+     * flute alone (since 2026-12-11; the user: "listen to me does not have piano, only flute is on that view", "piano would
+     * make listen checks very hard"), so its screen is a flute-only tune's.
+     */
+    val showsPiano: Boolean get() = hasPiano && !isListening
+
+    /**
      * Whether the ⌒ key has a note to join the next one to: the last step is a note and the tune is not full, or, with a
      * step [selected], the step before it is a note; never while the key [held] is changing the chosen step
      * ([ScoreWriter.canJoin]).
@@ -204,7 +212,7 @@ data class FluteUiState(
         get() = books.mapIndexed { index, book -> if (index == openBook) Book(score) else book }
 
     /**
-     * The note the room under the stage names, "Get ready: B4" (since 2026-11-28; "Play B4" before, which said play while
+     * The note the run's words name, "Get ready: B4" (since 2026-11-28; "Play B4" before, which said play while
      * a note played then counted for nothing): in "Your turn" on the beat (since 2026-11-27) the first note, through the
      * count-in, while nothing else has the line. (The run that waited for each note asked for it until its first note
      * was judged; that branch went with it, Task 12 of 2026-11-27.) The note as written (since 2026-12-02: "Get ready: D♯5"
@@ -217,12 +225,6 @@ data class FluteUiState(
         } else {
             listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::pitchAt) }
         }
-
-    /**
-     * The note whose fingering the room under the stage shows: the one that was wanted, while a wrong note
-     * stands (until the right one is played). Nothing is added while things go right.
-     */
-    val fingeringPitch: WrittenPitch? get() = listening?.wrong?.let { pitchAt(it.index) }
 
     private fun pitchAt(index: Int): WrittenPitch? = (tune.getOrNull(index) as? Sounding)?.pitch
 
@@ -314,6 +316,6 @@ data class FluteUiState(
     /** What went wrong often in the run on the beat that ended, its screen's one line ([Listening.often]); null otherwise. */
     val often: Often? get() = listening?.often
 
-    /** The one line under the staff while listening ([Listening.advice]); nothing otherwise. */
+    /** The run's one line while listening ([Listening.advice]; upright over the page since 2026-12-11); nothing otherwise. */
     val advice: TunerAdvice get() = listening?.advice ?: TunerAdvice.NONE
 }

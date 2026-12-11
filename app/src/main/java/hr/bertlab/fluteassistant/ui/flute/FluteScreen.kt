@@ -230,10 +230,10 @@ class FluteActions(
  *
  * While the tune runs ([FluteUiState.isRunning]: Play, or Your turn with the microphone open, or a
  * Your turn that ended with its one line, the microphone closed, until Stop) upright it is the first screen in motion
- * (since stage 3 of 2026-12-10, [FirstScreen], whatever screen was open): the knob and the tab faded and inert, the page at
- * its own size with the names drawn and the knob's animal walking the staff ([StaffAnimal]: over the playing step, or in
- * Your turn where the run's tick put it, hopping on to each beat's place on each click), the line under the names, and
- * one wide red Stop ([FluteActions.onStop]) where Play was, so the thumb finds it. On its side the keys and the sponge go
+ * (since stage 3 of 2026-12-10, [FirstScreen], whatever screen was open): the run's words in the knob's and the tab's row
+ * (since 2026-12-11; the two faded there before, and the line stood under the names), the page at its own size with the
+ * names drawn and the knob's animal walking the staff ([StaffAnimal]: over the playing step, or in Your turn where the
+ * run's tick put it, hopping on to each beat's place on each click), and one wide red Stop ([FluteActions.onStop]) where Play was, so the thumb finds it. On its side the keys and the sponge go
  * away and the staff is drawn a third bigger ([RunningStaffScale]; a tune above c³ a little less,
  * [StaffGeometry.runningScale]), the knob empty and inert and the book button faded and inert, with the line and Stop in
  * the column. The marks stay when the run ends. The microphone's permission is the stateful entry's business ([FluteActions.onRequestMic],
@@ -254,8 +254,8 @@ class FluteActions(
  * stays open while the phone turns; while it is open the screen under it is silent to a screen reader and takes no tap.
  *
  * A file opened with the app goes into the open slot at once (since 2026-12-10, the view model's): the first screen shows
- * it, with any drawer closed. A refused file's line ([RefusalLine], [FluteUiState.refused]) stands under the tab, on its
- * side in the column over Play, until the next tap anywhere: a watcher at the root sees the finger before anything under it
+ * it, with any drawer closed. A refused file's words ([FluteUiState.refused]) stand where the run's do, upright in the row
+ * over the page (since 2026-12-11), on its side in the column over Play ([RefusalLine]), until the next tap anywhere: a watcher at the root sees the finger before anything under it
  * does, takes nothing from it, and when every finger is up the line goes ([FluteActions.onRefusedSeen]), so no key moves
  * under a finger and the tap does what it does. What a screen reader's double tap does, which is no finger, the view
  * model sees: an act that changes the screen or starts something takes the line away too.
@@ -514,10 +514,10 @@ private fun TuneAndKeys(
         WritingKeys(state, actions, keysModifier, keyHeight, keyGap)
     }
     val playRow: @Composable (Modifier) -> Unit = { rowModifier -> PlayRow(state, actions, rowModifier) }
-    // The one line while the tune runs, the ended run's with it on its side, where there is no tab to stand under. One call
-    // whose words change, so a screen reader is told each new line (two calls were two lines, and the one that came in
+    // The one line while the tune runs on its side, the ended run's words with it (upright the first screen's words row
+    // says them, `FirstScreen`'s `WordsRow`). One call whose words change, so a screen reader is told each new line (two calls were two lines, and the one that came in
     // place of the other was not said: the final review of 2026-12-02).
-    val lineText = runningLine(state, withOften = true)
+    val lineText = runningLine(state)
     if (running) {
         val pictures: (@Composable () -> Unit)? = if (state.isDuet) {
             { DuetPictures(state, actions) }

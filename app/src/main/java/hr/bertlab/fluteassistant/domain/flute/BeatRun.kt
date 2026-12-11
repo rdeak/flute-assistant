@@ -848,8 +848,8 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         Given(note.index, mark, heard.midi, offMs(note, heard), (heard.endMs ?: heard.sureMs) - heard.startMs, heard.cents())
 
     /**
-     * The line under the staff after [mark] was given to the step at [index]: a remark stays until the next one or for
-     * [Rules.lineBeats] beats, with the fingering's wrong note after another note and the out-of-air guess after a note
+     * The run's line after [mark] was given to the step at [index]: a remark stays until the next one or for
+     * [Rules.lineBeats] beats, with the wrong note ("Check your fingers") after another note and the out-of-air guess after a note
      * that faded as it stopped too early ([Rules.fadeRatio]); a star leaves the line as it is.
      */
     private fun speak(index: Int, mark: StepMark, heard: Heard?) {

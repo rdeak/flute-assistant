@@ -193,8 +193,10 @@ the naps end. A refusal leaves the open book as it was, and its line ("🙈 The 
 can't write this tune yet", "🙈 This tune has notes the flute doesn't have", "🙈 This tune is too long";
 `Refusal.labelRes` in `ui/common/Labels.kt`) stands until the next tap (`FluteUiState.refused`). Either way writing, the
 speed panel, a drawer and the microphone card close, the first screen shows, and `FluteUiState.fileCame` has the frame
-show the flute tab (`ui/CLAUDE.md`). The refusal's line (`RefusalLine`, `FlutePage.kt`) stands at the page's top under the
-tune's tab, on the card's white over the staff, and on a phone on its side in the column over Play, where the keys give it
+show the flute tab (`ui/CLAUDE.md`). The refusal's words stand where the run's words do, upright in the row over the page in
+place of the knob and the tab (`FirstScreen`'s `WordsRow`, since 2026-12-11, the user's "keep that line position across
+every screen"; that morning under the flute's part or on the band between the parts, and at the page's top under the
+tune's tab, over the staff, before), and on a phone on its side in the column over Play (`RefusalLine`, `FlutePage.kt`), where the keys give it
 their room while it shows (at 360 dp tall a key is 61 dp then, over its least, 58); a watcher at `FluteContent`'s root sees
 the next finger go down, takes nothing from it, and the line goes (`onRefusedSeen`, `dismissRefused`) while the tap does
 what it does. Nothing waits any more: the shelf's line, `placeIncoming`, `dropIncoming` and

@@ -51,7 +51,7 @@ private val SleepUp = 8.dp
 
 /**
  * A part's corner on the first screen's page, with a piano (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`,
- * "The page" and "Play (upright)"; plan, calls 4 and 10): 🪈 over the flute's clef, 🎹 at the left end of the line's band
+ * "The page" and "Play (upright)"; plan, calls 4 and 10): 🪈 over the flute's clef, 🎹 at the left end of the band
  * between the halves, taking no column: it stands in room the page already has.
  *
  * At rest ([onNap] null) a flat [PageGeometry.CORNER_PICTURE] picture, silent to a screen reader. While the tune runs it is

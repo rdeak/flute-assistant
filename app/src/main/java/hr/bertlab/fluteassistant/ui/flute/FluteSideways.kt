@@ -50,7 +50,7 @@ private val KeysToButtons = SidewaysGeometry.MARGIN.dp
 /** The keys' column's own least height: the page's least, less the margins above and below it. */
 private val KeysColumnMinHeight = (SidewaysGeometry.WRITING_MIN_HEIGHT - 2 * SidewaysGeometry.MARGIN).dp
 
-/** A notice's room in the keys' column, over the buttons: two lines of words at their least ([RefusalLineHeight]'s 48 less its air). */
+/** A notice's room in the keys' column, over the buttons: two lines of words at their least. */
 private val NoticeHeight = 40.dp
 
 /**
@@ -136,9 +136,9 @@ internal fun FluteWritingSideways(
  * top and Stop low on the right, in Listen to me's corner, under the thumb that started the run.
  * [tune] comes drawn at `SidewaysGeometry.runningStaffScale`. [line] is the one line of words, the advice or
  * "Get ready: B4" through the count-in of a "Your turn", which the caller builds for both layouts; [pictures], in Play of a tune
- * with a piano, the two parts' keys, over Stop (the piano has no card here). The fingering a wrong note brings upright
- * does not show here: the column is 116 dp wide and the diagram would be about 23 dp tall; its line,
- * "Check your fingers", is one of the advices and does.
+ * with a piano, the two parts' keys, over Stop (the piano has no card here). No fingering shows here, nor upright since
+ * 2026-12-11 (the column is 116 dp wide and the diagram would be about 23 dp tall); a wrong note's line, "Check your
+ * fingers", is one of the advices and does.
  */
 @Composable
 internal fun FluteRunningSideways(

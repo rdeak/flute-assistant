@@ -31,7 +31,6 @@ import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.chunky
-import hr.bertlab.fluteassistant.ui.common.fadedUnless
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The tab's width: the slot's half alone until stage 6 brings 📂 beside it (the mockup's 160 for both halves). */
@@ -52,14 +51,14 @@ private val TabArrowSize = 15.dp
  * standing on the page's top edge at its right, white with the card's own pale outline and no dark ring or shadow, its foot
  * joined to the card, so it reads as part of the tune and not as one of the app's round buttons. It holds the open slot's
  * [sweet] with a ▾, in [TuneTabWidth] by [TuneTabHeight], at least 48 dp each way to the touch; a tap is [onSlots] (the slot
- * drawer). While a tune is [running] it fades and does nothing, as the knob does. A screen reader hears "Book: Cupcake, tap
- * to choose another" (`flute_slot_button`, the book button's words too); the sweet and the ▾ are silent. Stage 6 adds 📂 as its second half.
+ * drawer). While a tune runs it is not there: the run's words stand in its row (since 2026-12-11; it faded in its place from
+ * stage 3). A screen reader hears "Book: Cupcake, tap to choose another" (`flute_slot_button`, the book button's words too); the sweet and the ▾ are silent. Stage 6 adds 📂 as its second half.
  *
  * The caller stands it so its foot lies [OutlineWidth] over the card's top edge, drawn after the card: the foot covers the
- * card's outline there and its own, so tab and card are one shape, faded too (the foot is drawn outside the fade).
+ * card's outline there and its own, so tab and card are one shape.
  */
 @Composable
-internal fun TuneTab(sweet: Sweet, running: Boolean, onSlots: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TuneTab(sweet: Sweet, onSlots: () -> Unit, modifier: Modifier = Modifier) {
     val colors = FluteTheme.colors
     val description = stringResource(R.string.flute_slot_button, stringResource(sweet.nameRes))
     val source = remember { MutableInteractionSource() }
@@ -67,17 +66,15 @@ internal fun TuneTab(sweet: Sweet, running: Boolean, onSlots: () -> Unit, modifi
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(TuneTabWidth, TuneTabHeight + OutlineWidth)
-            // The foot over the card's outline, drawn over the faded layer at full strength: faded, it let the outline run
-            // across the tab while the tune runs (stage 3's gate).
+            // The foot over the card's outline (stage 3's gate found the outline running across the tab's foot).
             .drawWithContent {
                 drawContent()
                 val line = OutlineWidth.toPx()
                 drawRect(colors.card, topLeft = Offset(line, size.height - line), size = Size(size.width - 2 * line, line))
             }
-            .fadedUnless(!running, 0.dp)
             // The app's pressable look, in the card's colours: no ink outline and no shadow, as it is part of the page.
             .chunky(TuneTabShape, colors.card, colors.border, depth = 0.dp)
-            .clickable(source, indication = null, enabled = !running, role = Role.Button, onClick = onSlots)
+            .clickable(source, indication = null, role = Role.Button, onClick = onSlots)
             .semantics { contentDescription = description },
     ) {
         Row(

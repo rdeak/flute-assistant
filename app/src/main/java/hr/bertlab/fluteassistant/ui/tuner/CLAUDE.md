@@ -133,8 +133,8 @@ rooms: nothing listens there but Hold, which hushes first. Its log: `reference.t
 (`TunerUiState.tapPlaysNote`: Tune mode, in silence). `FluteFingerings.keysFor(midi)` is the C-foot
 Boehm chart (Woodwind Fingering Guide basic fingerings, checked again on 2026-11-17; every note from MIDI 60 to
 96 has one since then, B♭6 and B6 with a trill key; B♭ stays "one and one") that `FingeringDiagram` draws
-(`ui/common` since 2026-11-10: the flute's listening room shows it too, after a wrong note, and since 2026-11-17
-the Fingers tab). Since 2026-11-25 it is the fingering chart as the child's teacher draws it on her sheet, the fifteen
+(`ui/common` since 2026-11-10: the flute's listening room showed it too, after a wrong note, until 2026-12-11, and since
+2026-11-17 the Fingers tab). Since 2026-11-25 it is the fingering chart as the child's teacher draws it on her sheet, the fifteen
 keys a finger touches with no tube (the user's pick "A, the teacher's way", spec `2026-11-25-fingering-chart-teachers-way-design.md`;
 from 2026-11-24 a book's strip on a tube line, spec `2026-11-24-fingers-music-symbols-and-book-chart-design.md`, and from
 2026-11-17 the whole flute, a teacher's ask, spec `2026-11-17-fingers-tab-design.md`); its numbers
@@ -242,7 +242,7 @@ coloured pictures, and on the A55's 653 dp tab the window ended where the flute 
   higher", "⬆️ That's E4" and the octave words stay off the screen: the window's bubble and arrow say up or down and name
   another note, and the line says what to do. It was the status line, on top since 2026-11-17 (the user: "move ...
   label to top so it does not overlap with flute"); do not put it back under the flute. The separate advice line under
-  the flute went (`AdviceLine` stays for the flute's listening room). It shrinks to `WordFloor`, a floor in dp, so the
+  the flute went (`AdviceLine` stays for the flute's line on its side; upright the flute's words row says it since 2026-12-11). It shrinks to `WordFloor`, a floor in dp, so the
   longest advice stays whole at twice the text on a 360 dp phone. A screen reader hears it by itself, without its
   emoji, once it has held a second (since 2026-12-02, `AnnouncedLine` over `rememberSteady(line, LINE_SAID_AFTER_MS)`,
   `../CLAUDE.md`, "The one line speaks": the advice can flip many times a second around "in tune", and a flicker is never
