@@ -22,7 +22,6 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.drawLedgerLines
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
-import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_BOTTOM
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_RADIUS
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_TOP
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAR_LINE_WIDTH
@@ -54,12 +53,13 @@ internal fun DrawScope.drawStep(
     stemTops: Map<Int, Float> = emptyMap(),
     slid: Float = 0f,
     under: Float = 0f,
+    namesRow: Boolean = true,
 ) {
     if (growing) {
         drawRoundRect(
             ink.band,
             topLeft = Offset(1f, BAND_TOP),
-            size = Size(layout.width - 2f, BAND_BOTTOM + under - BAND_TOP),
+            size = Size(layout.width - 2f, StaffGeometry.bandBottom(namesRow) + under - BAND_TOP),
             cornerRadius = CornerRadius(BAND_RADIUS),
         )
     }

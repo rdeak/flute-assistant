@@ -301,7 +301,9 @@ the user asked for colours "plaful and enaging with good contrast on black and w
 picked Rainbow for every note colour in the app, the pills' and this note's alike (spec
 `2026-12-01-note-colours-rainbow-design.md`): a held or ringed E is gold now and stands out from its yellow. Do not colour
 any other note, change these colours or add a switch for it without the user's word. A breath is the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
-band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and at night 0.2 from the evening of 2026-11-30, the user's "ok" to the app's pictures of both, so the current note's stronger shade of then read about 3 to 1 on it where it read 2; 0.15 since 2026-12-01, the user's "sounds good", so Rainbow's notes read 2.99 to 1 on it where they read 2.61), and is drawn under its neighbours (`zIndex(-1)`) so the ring never covers the
+band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and at night 0.2 from the evening of 2026-11-30, the user's "ok" to the app's pictures of both, so the current note's stronger shade of then read about 3 to 1 on it where it read 2; 0.15 since 2026-12-01, the user's "sounds good", so Rainbow's notes read 2.99 to 1 on it where they read 2.61), and is drawn under its neighbours (`zIndex(-1)`, its name pill with it, whose ring the names beside it then covered until 2026-12-11: since then `PillRingLayer` draws the parts of that ring past the step's own room again over the row, so it stands in front of them, the user's "keep yellow border in front of adjencentant note names"; inside its room only the pill's own ring, under its marks row, so the live bubble stays over it on a staff drawn small, and
+over a bar line beside the step neither, so the bar line through the names stays over the ring as before, `StaffGeometry.ringRoom`:
+the review of the same day found the layer covering half of it at 0.8 and all of it at 0.62) so the ring never covers the
 head beside it; it grows in place because the held step's length in `tune` is updated as it
 grows. Text on the staff (the time signature, the emoji) is measured at a fixed dp size, so it
 stays in the staff at any font scale. The staff with its names is `TuneStaffHeight` (241 dp, the staff 175) at every tune, so
@@ -682,9 +684,10 @@ keeps the microphone open and the animal over the last note with its star (`litI
 `FINISH_FRAMES` (about 1.5 s) pass, so the keys do not snap back while the child is still blowing
 the last note (a rest after the last note is walked instead, ringed, and its end ends the run, sound or not, since
 2026-11-13); Stop (`stopRun`, one wide red pill where the Play row was), a key, erase,
-the speed knob, the book button and leaving the tab end it early (`flute.listen_stop`); the marks stay in
-`FluteUiState.marks` until a new run, a switch to another book or any write to the tune (`save()` clears them), are not
-saved, and show no number anywhere. `HearingTracker` feeds `FluteUiState.hearing` for the
+the speed knob, the book button and leaving the tab end it early (`flute.listen_stop`); the marks are in
+`FluteUiState.marks` while the run's screen stands (an ended run's too) and go with it, at Stop or whatever else ends the
+run (since 2026-12-11, "The marks are Listen to me's alone" below; until then they stayed until a new run, a switch to
+another book or any write to the tune, which `save()` still clears), are not saved, and show no number anywhere. `HearingTracker` feeds `FluteUiState.hearing` for the
 tuner's `AdviceLine` under the stage ("Come closer" / "Play one long, clear note", only while the
 sound stays unclear). Play is refused while listening; the keys are off screen anyway. The engine's
 frames are buffered, never conflated (`ui/tuner/CLAUDE.md`): the tracker counts frames, and the
@@ -1371,7 +1374,9 @@ nothing, and often: missed, late or early, the ended screen's line, none for non
 went with the old run), `flute.listen_stop` (reason: pill, key, erase, leave, speed, book or file, and since 2026-11-27
 tick, the run's tick ended by itself, or silent, the run ended by itself after two bars of nothing, with no
 `flute.listen_done` then; so every `flute.listen` has a closing line;
-over: the run had ended and only its screen with its one line stood, since 2026-11-14), `flute.listen_error` (message, when
+over: the run had ended and only its screen stood, since 2026-11-14, with its one line until 2026-12-11; since then every
+run that ends by itself keeps its screen, so after its `flute.listen_done` or its `silent` line a second
+`flute.listen_stop` with over=true, outside the closed session, says what closed the screen), `flute.listen_error` (message, when
 the microphone fails: listening ends cleanly) and `flute.mic` (granted, the phone's answer about the
 microphone on this tab). The engine's `mic.open` / `mic.close` stay under `FA.Tuner`, and the run's tick's
 `metronome.start` (owner=RUN, audible: whether it sounds) under `FA.Metronome` (`audio/metronome/CLAUDE.md`). A debug
@@ -2028,9 +2033,24 @@ least `oftenShare` (a third) of the tune's notes, missed first, since a child wh
 most: "🐢 Try a slower speed" / "🐢 Probaj sporije", "➡️ Often late. Try a slower speed" / "➡️ Često kasniš. Probaj
 sporije", "⬅️ Often early. Wait for the tick" / "⬅️ Često žuriš. Pričekaj otkucaj" (`flute_often_*`), in the place the
 speed line had. It is the spec's second safeguard: the line speaks when many notes were missed too, and points at the
-knob. The ended screen stands only with it (`Listening.ended`), the microphone closed and the session ended, until Stop
-or anything else that ends a run (`flute.listen_stop over=true`); with no line the run closes by itself and the marks
-stay. The ended screen shows no note heard: an ended run clears the live bubble and its arrow (`heardNow`, `pitch`),
+knob. The ended screen stands, the microphone closed and the session ended, until Stop or anything else that ends a run
+(`flute.listen_stop over=true`): only with the line until 2026-12-11, when the run closed by itself without one and the
+marks stayed on the first screen; since then with or without it (`Listening.ended`, a run over by itself), and the marks
+go when it closes.
+
+**The marks are Listen to me's alone** (since 2026-12-11). The user, of the emulator's pictures of the first screen and of
+Play with the dots of an earlier run under the names: "why first screen in flute view needs this ... I think this belongs
+only on listen view". Claude proposed the marks on Listen to me's screen only, its ended screen standing until Stop with or
+without a line (else a run with no line would close at once and leave no time to look), Stop bringing back a clean first
+screen, Play never showing marks; the cost one tap, Stop, before Play or another run. A lighter way, the marks kept at rest
+and cleared by Play, writing, a book or the speed panel, was offered and not picked ("go with recommendation"). Built:
+`BeatRun` sets `Listening.ended` when the run is over by itself (after its last note's sound, or `silentBars` of nothing),
+the view model keeps the screen for every such end (`endListening(keepScreen = true)`), and `endListening` without it clears
+`marks` and `heardInstead` with the screen; a run ended early (Stop, a key, erase, the speed panel, a book, a file, a new
+beat, the tab left, the tick dying) clears them at once. `FluteUiState.advice` says nothing on an ended screen: its last
+note's words (a remark, "Come closer") would stand there stale until Stop; its one line (`often`) is what it says. A turn
+of the phone keeps the run and its marks. The recorder, `flute.listen_done` and the replays read the run's own marks, which
+did not change. The ended screen shows no note heard: an ended run clears the live bubble and its arrow (`heardNow`, `pitch`),
 which until the final review of 2026-11-27 stood there stale and kept the screen awake. At Gate 2 the emulator's run with nothing played (five quarters, over before two bars of silence) ended with the dots under
 every note and "🐢 Try a slower speed", and the user kept that ("yes go with yours suggestions"). The Croatian is the
 user's and the teacher's to correct. The longest line, "➡️ Često kasniš. Probaj sporije", stays whole at twice the text
@@ -2056,7 +2076,7 @@ test's value sits more than a frame inside its window, at `onsetLagMs` 0); `List
 found by `ClickFinder`; since the final review the detector's lag and a repeat tongued just after the tick);
 `MetronomeRendererTest`, `MetronomeViewModelTest` and `MetronomeServiceTest` (the run's tick dark on the tab and in the
 notification, a silent session); `FluteViewModelTest` (the tick for the run, no tick no run, the clocks, Bluetooth, the
-bell, the hop on the heard click, every way a run ends stops its tick, the ended screen only with its line);
+bell, the hop on the heard click, every way a run ends stops its tick, the ended screen only with its line, until 2026-12-11);
 `FluteUiStateTest`; `FluteScreenTest` and `FluteSidewaysTest` (the marks, the lines, the ended line, the bell and its
 fit; the arrows, the bubble heard instead, the dots and the live bubble on the beat are drawing checks of their own that
 start with `needsDevice()`, since an emoji and a bubble have no semantics of their own, their words a JVM test beside
@@ -2252,7 +2272,8 @@ the screen.
 **On its side** Play stands on the first screen's page too since stage 5 of the redesign (2026-12-11; the user, of its
 fourth drawing: "why on first screen there is no room to show both notes lines?"; "Sideways", "The first screen on its
 side"): both parts always in view and never scrolled, the piano's lines what they need (`PianoGeometry.sidewaysHeight`,
-112.5 to 150 dp), the flute as large as the rest lets it (0.41 at 360 dp tall, 0.61 on the A55), the nap keys in a 40 dp
+112.5 to 150 dp), the flute as large as the rest lets it with no names row (0.49 at 360 dp tall, 0.72 on the A55; "No names
+row in a duet on its side"), the nap keys in a 40 dp
 gutter left of both parts (`PageGeometry.GUTTER`), Stop filling the column. Until then there was no height for a second
 card (Claude's call in the spec): the piano was heard and not drawn, the flute's card kept the knob and the book, and two
 picture keys (`InstrumentKey`) stood side by side, 8 dp apart, over Stop (`FluteRunningSideways`' `pictures`). A tablet
@@ -2434,11 +2455,12 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   took a size its button then split). While the tune runs one Stop fills the column, the card's height less its shadow,
   so the thumb finds it where Listen to me was; the knob and the tab are gone, as upright. The page is drawn at
   `PageGeometry.scale(sidewaysInner(tab), …, sideways = true)`, at rest and in a run alike, so nothing resizes when a run
-  starts: a tune to c³ with the flute alone 0.77 at 360 tall and 0.97 at 411, with a piano 0.41 and 0.61. The piano's lines
+  starts: a tune to c³ with the flute alone 0.77 at 360 tall and 0.97 at 411, with a piano 0.49 and 0.72 (0.41 and 0.61 until
+  the names row went from a duet, the same evening: below). The piano's lines
   are what they need at their least gap (`PianoGeometry.sidewaysHeight`, 112.5 to 150 dp, ruling R1: at Play's 150 a duet
   left the flute too small to read, the user's "why on first screen there is no room to show both notes lines?"), and with a
   piano both parts start `PageGeometry.GUTTER` (40 dp) in, the corner pictures and the nap keys in that gutter (R2: at
-  0.41 the clef's tip is about 27 dp down and the first step about 23 dp in, under a 32 dp picture). Below
+  0.41 the clef's tip was about 27 dp down and the first step about 23 dp in, under a 32 dp picture). Below
   `SIDEWAYS_LEAST` (0.3) the left column scrolls, the page as tall as what it holds, and the right column stays (R3).
   Listen to me of a duet runs on a flute-only page, as upright (`showsPiano`). The words of a run and of a refused file
   stand in the row over the card, as upright ("One place for words"; in the column's top until then, `AdviceLine`, 19 sp
@@ -2446,6 +2468,32 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   side was its own screen (`FluteRunningSideways`, `frame.html` option A): the card widened to the column, the staff at
   `runningStaffScale` (4/3 where the height allowed), the advice line at the column's top and Stop low in it, and in Play
   of a duet the two parts' picture keys (`InstrumentKey`) over Stop with no piano drawn.
+- **No names row in a duet on its side** (2026-12-11, after stage 5; its review found the names cut: at 0.41 a pill is 15 dp
+  tall and a name's room under 10 dp, so "C♯5" lost its figure). Four drawings: A no names row, B blank pills, C the names
+  whole and the piano pushed out of view, D the staff smaller with the names at 0.8 (the user's own idea, drawn: the notes
+  23 dp apart); the user took A ("ok go with A"), as the child watches the notes, and the names are the writing screen's and
+  upright's. `PageGeometry.namesRow`: on its side with a piano the flute's part has no names row, at rest or in Play
+  (`TuneStaff`'s `namesRow`), and its room, the pills and the 6 dp under them (`StaffGeometry.NAMES_ROW`, 42 dp at scale 1),
+  goes to the music. The marks row stands where the names stood (`marksTop`; empty since the marks became Listen to me's
+  alone later the same day, as Listen to me's page shows no piano), so the slurs' floor and the loud and soft
+  letters keep the 14 dp under the staff they had; the arcs under the pills and the held band's foot go with the pills. One
+  rule on every page: the build first kept the row where the page drew the names at 0.8 or more, and the review found that
+  on a tablet (a page about 385 to 413 dp inside) it came and went with the tune, a staccato under the staff taking every
+  name away; so a tablet loses the row too, and its music grows. The yellow ring round the lit head, the animal, the marks
+  and the bubbles are as before (the ring round the pill goes with the pill), the page the same at rest and in Play, and a
+  screen reader still hears each step's name (its description). Upright, the flute alone on its side, Listen to me (a
+  flute-only page) and writing keep their names. The drawings showed 0.50 and 0.75, leaving out the 14 dp over the names and
+  keeping the 6 under them; the build keeps the 14 for what stands under the staff, 0.49 and 0.72. The same review found the
+  arcs under the pills drawn at rest under the blank names room (since the first screen's first stage, 2026-12-10): they go
+  with the pills there too (`SlurLayer`'s `names`).
+- **The flute alone on its side keeps its names** (2026-12-11, the user's pick A). The same review's probe found the flute
+  alone's names cut on a phone 360 dp tall: a tune reaching c⁴ (or c¹ with a staccato under it) is drawn at 0.62 at 640
+  and 800 dp wide, and a pill's name room (14 px for 17.5 px of "C4") drops the octave figure, on the JVM and the
+  emulator alike; an A55 (914 x 411) draws the same tune with every name whole. The user asked for the question drawn;
+  from the app's own pictures of A (leave it), B (no names row only where they would be cut, the music a little bigger)
+  and C (no names row on its side on every page, as a duet) they took A: B and C took the names out of Listen to me too,
+  where a beginner reads them, and B made them come and go as the child writes (one high note taking every name away, the
+  tablet's trouble above). Claude had first recommended a fix, then A once the A55 and Listen to me were checked.
 - **Writing on its side** (since stage 5's Task 16, 2026-12-11; the user, of the second drawing: "on writing this section
   looks packed, should follow same approach as first screen"; drawing 4). `WritingScreen` arranges itself: upright's row
   (`PageGeometry.ROW`, 67 dp) over the whole width, the instrument tabs standing on the card at its start and ✓ OK at the
@@ -2495,8 +2543,8 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   the staff until then). A staff that comes keeps the child's place until the tune changes or something is lit, so a
   child who scrolls back to bar 1 and taps the lines writes on bar 1. A run's place is kept the same way (since stage 3 of
   2026-12-10, `LetGoPlace`'s `ended`): when the animal stops being followed (Stop, Play's end, the ended screen) the staff
-  stays where the run left it until the tune changes, so the page shows the marks just earned and never scrolls back to
-  bar 1; it is no move of the child's (`moves`). What is kept is where the animal kept the row (`RunPlace`: the step at the
+  stays where the run left it until the tune changes, so the ended run's screen shows the marks just earned where they
+  were (since 2026-12-11 only there: Stop takes them) and the page never scrolls back to bar 1; it is no move of the child's (`moves`). What is kept is where the animal kept the row (`RunPlace`: the step at the
   row's start and how far into it, at rest's sizes and without the count-in's room), and the row is stood there with the
   room it has once the run is over, so the steps stay where they were and do not slide left by the stones' room. Only for
   the tune the run went over (`sameTune`: the same steps, or Play's line, which runs on with a rest to the piano's end): a

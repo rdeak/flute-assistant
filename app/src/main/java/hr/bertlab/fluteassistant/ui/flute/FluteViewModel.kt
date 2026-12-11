@@ -99,8 +99,9 @@ import kotlin.time.TimeSource
  *   mark. The animal hops when a click is heard, to that click's place ([FluteUiState.beatPlace]), counted on
  *   [FluteUiState.beatPulse] with no timer of its own. The run ends by itself after its last note's sound or two silent
  *   bars; Stop ([stopRun]), erase, the speed knob, the book button, a key, a file, the tick ending and leaving the tab
- *   end it early, each stopping its tick, and keep the marks so far; any change to the tune clears them (the speed
- *   panel ends a run, so the pulse cannot change during one). The run that waited for each note went in Task 12 of
+ *   end it early, each stopping its tick, and take the marks with it; a run ended by itself keeps its screen and its
+ *   marks until Stop or any of those (since 2026-12-11: the marks are shown on Listen to me's screen alone). Any change
+ *   to the tune clears them too (the speed panel ends a run, so the pulse cannot change during one). The run that waited for each note went in Task 12 of
  *   2026-11-27. [onMicResult]
  *   receives the phone's answer about the microphone; a no shows the microphone card
  *   ([FluteUiState.micDenied]) until [dismissMic], with Settings on it once the phone will not ask
@@ -110,8 +111,8 @@ import kotlin.time.TimeSource
  *   saved to the open book (with the metronome's speed and beat) on every change ([save]); which book is open is a
  *   setting. [openBook] switches to another of the [Songbook.SIZE] books: the book left keeps the metronome's speed
  *   and beat as they are at that moment, and the metronome takes the opened book's. The open book follows the
- *   metronome's beat ([onBeat]): a new beat writes its bars again and saves it, the line, the marks and the chosen step
- *   as they were.
+ *   metronome's beat ([onBeat]): a new beat writes its bars again and saves it, the line and the chosen step as they
+ *   were (it ends a run, and a run's marks go with it).
  *
  * Activity-scoped, so the tune survives tab switches and rotation; [enterTab] and [leaveTab]
  * follow the tab's visibility so the player is open only while the flute is on screen.
@@ -165,7 +166,8 @@ import kotlin.time.TimeSource
  * low, short, long, tongued, early, late, other, nothing: the marks of each kind; often: missed, late or early, the
  * ended screen's line, none for none; the old run's bpm, pairs, knob and speed went with it), `flute.listen_stop`
  * (reason: pill, key, erase, leave, speed, book, tick: the run's tick ended by itself, or silent: the run ended by itself
- * after two bars of nothing; over: the run had ended and its screen stood), `flute.listen_error`
+ * after two bars of nothing; over: the run had ended by itself and its screen stood, so a run's `flute.listen_done` or
+ * `silent` line is followed by one with over when its screen closes, since 2026-12-11), `flute.listen_error`
  * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book: the open slot it went into, since 2026-12-10, replaced:
  * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths) and `flute.library_open` (the credits' button; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
  * and `flute.file_refused` (reason); never a word of the file. `flute.stop` and `flute.listen_stop` take reason file too.
@@ -370,9 +372,9 @@ class FluteViewModel @Inject constructor(
 
     /**
      * The metronome's beat is [time] (when the shelf has loaded, and on every change, from the speed panel or the
-     * metronome tab): the open book is written again in it and saved, its line, the marks of the last "Your turn" and
-     * the chosen step as they were. A running tune stops and a held key ends first: a tune runs, and a key holds, at one
-     * beat.
+     * metronome tab): the open book is written again in it and saved, its line and the chosen step as they were. A running
+     * tune stops and a held key ends first: a tune runs, and a key holds, at one beat. A "Your turn" ended by itself stops
+     * too, so its screen and its marks go (since 2026-12-11 the marks stand on that screen alone).
      */
     private fun onBeat(time: TimeSignature) {
         if (writer.score.time == time) return
@@ -390,7 +392,7 @@ class FluteViewModel @Inject constructor(
         preparePiano()
     }
 
-    /** The tab left the screen: silence everything, close the microphone, keep the tune and its marks, give the output back. */
+    /** The tab left the screen: silence everything, close the microphone (a run's marks go with it), keep the tune, give the output back. */
     fun leaveTab() {
         shown = false
         clearStage(reason = "leave")
@@ -1051,19 +1053,21 @@ class FluteViewModel @Inject constructor(
 
     /**
      * Ends the listening early, saying what ended it (`pill`, `key`, `erase`, `leave`, `speed` or
-     * `book`); the marks so far stay. Not listening: nothing happens.
+     * `book`), or closes an ended run's screen; the marks go with it (since 2026-12-11: they are shown on Listen to me's
+     * screen alone, never on the first screen at rest or in Play). Not listening: nothing happens.
      */
     private fun stopListening(reason: String) {
         if (!_state.value.isListening) return
-        // over: the run had ended and only its screen, with its one line, still stood.
+        // over: the run had ended by itself and only its screen still stood (a silent end logged its own `silent` first).
         logger.d(LogTags.FLUTE, "flute.listen_stop", "reason" to reason, "over" to (beatRun == null && listenJob == null)) // before the session closes, so it is in it
         endListening()
     }
 
     /**
-     * Closes the microphone and clears everything of the listening but the marks; no log line of its own. With
-     * [keepScreen] (a finished run with its one line, [Listening.often]) the screen stays as the run ended until it is
-     * stopped, which then only clears it: the microphone, the recording and the room's floor are done with here.
+     * Closes the microphone and clears everything of the listening, its marks and the heard notes' bubbles too (since
+     * 2026-12-11); no log line of its own. With [keepScreen] (a run over by itself, [Listening.ended]) the screen stays as
+     * the run ended, its marks and its one line if it has one, until it is stopped, which then only clears it: the
+     * microphone, the recording and the room's floor are done with here.
      */
     private fun endListening(keepScreen: Boolean = false) {
         listenJob?.cancel()
@@ -1078,7 +1082,7 @@ class FluteViewModel @Inject constructor(
             running.run.heardLagMs?.let(settings::saveTickLag)
             stopTick(running.session)
         }
-        if (!keepScreen) _state.update { it.copy(listening = null) }
+        if (!keepScreen) _state.update { it.copy(listening = null, marks = emptyMap(), heardInstead = emptyMap()) }
     }
 
     /**
@@ -1121,8 +1125,9 @@ class FluteViewModel @Inject constructor(
             if (step.silent) logger.d(LogTags.FLUTE, "flute.listen_stop", "reason" to "silent", "over" to false)
             else logBeatDone(run.marks, listening.often)
         }
-        // A run that ended with a line about what went wrong often keeps its screen, with that line, until it is stopped.
-        if (run.isOver) endListening(keepScreen = listening.ended)
+        // A run over by itself keeps its screen, its marks and its line if it has one, until it is stopped (with a line only
+        // until 2026-12-11).
+        if (run.isOver) endListening(keepScreen = true)
     }
 
     /** `flute.given`: a mark given to a step, or changed, with what the run knew of the note heard for it. */
@@ -1693,15 +1698,17 @@ class FluteViewModel @Inject constructor(
 
     /**
      * Every write to the tune comes through here: it is saved to the open book, with the
-     * metronome's speed and beat it is written at, and the marks of the last "Your turn", keyed
-     * by step, no longer fit it.
+     * metronome's speed and beat it is written at, and any marks of a "Your turn", keyed
+     * by step, no longer fit it. Since 2026-12-11 none stand by then (they are shown on a run's screen alone, and every
+     * write ends the run first, taking them with it): the clearing here stays so a write that did not end it first could
+     * never leave marks on the wrong steps.
      */
     private fun save() {
         if (_state.value.marks.isNotEmpty()) _state.update { it.withoutMarks() }
         store()
     }
 
-    /** Stores the open book as it stands ([scoreNow]); the marks are left as they are ([onBeat] keeps them). */
+    /** Stores the open book as it stands ([scoreNow]); the marks are left as they are (none stand outside a run's screen, which [onBeat] ends). */
     private fun store() = books.save(_state.value.openBook, scoreNow())
 
     /** The tune as it stands, with the speed the metronome has now (its beat is the score's, [onBeat]). */

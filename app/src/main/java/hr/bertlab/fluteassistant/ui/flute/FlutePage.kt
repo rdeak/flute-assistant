@@ -110,6 +110,10 @@ private const val PIANO_KEY_LIFT = 5f
  * ([PianoGeometry.sidewaysHeight], stage 5's ruling R1). With a piano both parts start [gutter] in (on its side
  * [PageGeometry.GUTTER], ruling R2: at the sideways scale the corner pictures and the nap keys would lie over the clefs and
  * the first step), the pictures and keys in that gutter; upright none, and the pictures stand over the clefs.
+ *
+ * [namesRow] false ([PageGeometry.namesRow]: on its side with a piano, since 2026-12-11, the user's pick A) the
+ * flute's part has no names row, at rest or in Play: its room goes to the music, both parts in view, and the page is the
+ * same at rest and in Play.
  */
 @Composable
 internal fun FlutePage(
@@ -121,6 +125,7 @@ internal fun FlutePage(
     animal: StaffAnimal? = null,
     pianoHeight: Float = PianoGeometry.CARD,
     gutter: Dp = 0.dp,
+    namesRow: Boolean = true,
 ) {
     val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
     // The parts' start: the gutter is the corner pictures' with a piano alone.
@@ -154,6 +159,7 @@ internal fun FlutePage(
                 writing = false,
                 under = under,
                 names = running,
+                namesRow = namesRow,
                 hint = R.string.flute_first_hint,
                 onHintTap = writeFlute.takeUnless { running },
                 modifier = Modifier.padding(start = partStart).testTag(FIRST_FLUTE_TAG),
@@ -187,7 +193,7 @@ internal fun FlutePage(
             .padding(StagePadding),
     ) {
         if (state.showsPiano) {
-            val split = PageGeometry.split(maxHeight.value, scale, needed, under, pianoHeight)
+            val split = PageGeometry.split(maxHeight.value, scale, needed, under, pianoHeight, namesRow)
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().height(split.flute.dp), contentAlignment = Alignment.Center) {
                     flute(Modifier)

@@ -22,8 +22,9 @@ import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
  * piano's lines at what they need at their least gap ([PianoGeometry.sidewaysHeight]) and the flute as large as both then
  * allow, never under [SIDEWAYS_LEAST]. There is no running parameter: at rest and in a run the page is the same, so nothing
  * resizes when a run starts (but Listen to me of a tune with a piano, whose page is a flute-only tune's,
- * `FluteUiState.showsPiano`, since 2026-12-11). The flute's part always holds the names' and marks' rows
- * ([StaffGeometry.TOTAL_HEIGHT]), blank at rest. Since 2026-12-11 the page holds only the music: the run's words and a
+ * `FluteUiState.showsPiano`, since 2026-12-11). The flute's part holds the names' and marks' rows
+ * ([StaffGeometry.TOTAL_HEIGHT]), the names blank at rest; on its side with a piano it has no names row ([namesRow], since
+ * 2026-12-11, the user's pick A), and that room goes to the music. Since 2026-12-11 the page holds only the music: the run's words and a
  * refused file's stand in the row's place, and Listen to me shows no fingering (the user: "fingering on these screen can be
  * dropped"), so with the flute alone the most it holds is the flute's part and the 🎹 ＋ strip, at rest.
  */
@@ -63,8 +64,9 @@ internal object PageGeometry {
     const val LEAST_SCALE = 0.8f
 
     /**
-     * The least on a phone on its side (stage 5, ruling R3): a duet up to c⁴ with marks on a phone 360 dp tall is drawn at
-     * it; a piano crowding its lines there goes under it, and the screen scrolls 10 dp.
+     * The least on a phone on its side (stage 5, ruling R3). With no names row in a duet (since 2026-12-11) a duet up to c⁴
+     * with marks on a phone 360 dp tall is drawn at 0.35, and a plain tune over a piano crowding its lines (150) at 0.31; the
+     * two together go under it, and the screen scrolls 24 dp.
      */
     const val SIDEWAYS_LEAST = 0.3f
 
@@ -85,8 +87,8 @@ internal object PageGeometry {
     fun sidewaysInner(tabHeight: Float): Float =
         tabHeight - SidewaysGeometry.MARGIN * 2 - ROW - StagePadding.value * 2
 
-    /** The flute's part at [scale]: the staff with [needed] over it, [under] under it, and its names' and marks' rows. */
-    fun flute(scale: Float, needed: Float, under: Float): Float = (StaffGeometry.TOTAL_HEIGHT + needed + under) * scale
+    /** The flute's part at [scale]: the staff with [needed] over it, [under] under it, its names' row ([namesRow]) and its marks'. */
+    fun flute(scale: Float, needed: Float, under: Float, namesRow: Boolean): Float = (StaffGeometry.totalHeight(namesRow) + needed + under) * scale
 
     /** What the flute alone has under its part: the 🎹 ＋ strip, at rest (in a run its room is the page's air). */
     private const val SOLO_ROOM = PIANO_STRIP
@@ -102,17 +104,26 @@ internal object PageGeometry {
      */
     fun scale(inner: Float, needed: Float, under: Float, piano: Float?, sideways: Boolean = false): Float {
         val cap = if (piano != null) StaffGeometry.duetCap(needed) else StaffGeometry.runningScale(needed)
-        val height = StaffGeometry.TOTAL_HEIGHT + needed + under
+        val height = StaffGeometry.totalHeight(namesRow(piano, sideways)) + needed + under
         val most = (inner - room(piano)) / height
         return most.coerceIn(minOf(if (sideways) SIDEWAYS_LEAST else LEAST_SCALE, cap), cap)
     }
 
     /** Whether the page's content at its [scale] fits its inside; false: the screen scrolls. */
-    fun fits(inner: Float, needed: Float, under: Float, piano: Float?, sideways: Boolean = false): Boolean =
-        content(scale(inner, needed, under, piano, sideways), needed, under, piano) <= inner + FLOAT_SLACK
+    fun fits(inner: Float, needed: Float, under: Float, piano: Float?, sideways: Boolean = false): Boolean {
+        return content(scale(inner, needed, under, piano, sideways), needed, under, piano, namesRow(piano, sideways)) <= inner + FLOAT_SLACK
+    }
 
-    /** The page's content at [scale]: the flute, then the strip, or with a piano [piano] tall the band and its lines. */
-    fun content(scale: Float, needed: Float, under: Float, piano: Float?): Float = flute(scale, needed, under) + room(piano)
+    /**
+     * Whether the flute's part has its names row: everywhere but on its side with a piano (since 2026-12-11, the user's pick
+     * A; the stage 5 review found a duet's names cut there), where its room goes to the music. One rule on every page: a
+     * tablet's taller page too, where weighing whole names against the page made the row come and go with the tune (the
+     * review of the same day). Without it the page is the same at rest and in Play.
+     */
+    fun namesRow(piano: Float?, sideways: Boolean): Boolean = !(sideways && piano != null)
+
+    /** The page's content at [scale]: the flute (its names row, [namesRow]), then the strip, or with a piano [piano] tall the band and its lines. */
+    fun content(scale: Float, needed: Float, under: Float, piano: Float?, namesRow: Boolean): Float = flute(scale, needed, under, namesRow) + room(piano)
 
     /**
      * How far down a page [inner] tall the flute alone's part stands (since 2026-12-11, the user's "distribute empty space"):
@@ -120,7 +131,7 @@ internal object PageGeometry {
      * Half the spare over the part, less where the strip would not fit under it; with no spare, the top.
      */
     fun fluteTop(inner: Float, scale: Float, needed: Float, under: Float): Float {
-        val spare = inner - flute(scale, needed, under)
+        val spare = inner - flute(scale, needed, under, namesRow = true)
         return minOf(spare / 2, spare - SOLO_ROOM).coerceAtLeast(0f)
     }
 
@@ -129,11 +140,11 @@ internal object PageGeometry {
 
     /**
      * How a page [inner] tall shares its room between the flute at [scale] (with [needed] over it and [under] under it), the
-     * band and the piano's lines, [piano] tall: each part its content and half the spare, so each stands in the middle of its
-     * half. A page with no spare (it scrolls) gives each part its content.
+     * band and the piano's lines, [piano] tall: each part its content (the flute's with its names row, [namesRow], or none)
+     * and half the spare, so each stands in the middle of its half. A page with no spare (it scrolls) gives each part its content.
      */
-    fun split(inner: Float, scale: Float, needed: Float, under: Float, piano: Float): Split {
-        val flute = flute(scale, needed, under)
+    fun split(inner: Float, scale: Float, needed: Float, under: Float, piano: Float, namesRow: Boolean): Split {
+        val flute = flute(scale, needed, under, namesRow)
         val spare = maxOf(0f, inner - flute - BAND - piano)
         return Split(flute + spare / 2, BAND, piano + spare / 2)
     }

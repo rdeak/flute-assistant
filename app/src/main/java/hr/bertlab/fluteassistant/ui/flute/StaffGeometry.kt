@@ -87,6 +87,19 @@ internal object StaffGeometry {
     const val PITCH_ARROW_X = (MARKS_HEIGHT + PITCH_ARROW_SIZE) / 2 - 1
     const val TOTAL_HEIGHT = MARKS_TOP + MARKS_HEIGHT
 
+    /**
+     * The names row and the gap under it: what a staff with no names row leaves out (since 2026-12-11, the user's pick A: on
+     * its side with a piano, where a phone's page drew the flute too small for whole names). Its marks row then stands
+     * where the names stood, so the slurs' floor and the loud and soft letters keep the room they keep from the names.
+     */
+    const val NAMES_ROW = MARKS_TOP - NAMES_TOP
+
+    /** The staff's height with its names row, [namesRow], or without it: [TOTAL_HEIGHT], or [NAMES_ROW] less. */
+    fun totalHeight(namesRow: Boolean): Float = if (namesRow) TOTAL_HEIGHT else TOTAL_HEIGHT - NAMES_ROW
+
+    /** Where the marks row stands: under the names row, or with none ([namesRow] false) where the names stood. */
+    fun marksTop(namesRow: Boolean): Float = if (namesRow) MARKS_TOP else MARKS_TOP - NAMES_ROW
+
     /** The room c⁴ needs over the box, which holds notes up to c³ (since 2026-11-18): seven steps, from c³'s place (14) to c⁴'s (21). */
     const val HIGH_ROOM = 63f
 
@@ -403,6 +416,18 @@ internal object StaffGeometry {
     }
 
     /**
+     * Where along the row the lit name's ring at mark [at] is not drawn again over the row (`PillRingLayer`, since
+     * 2026-12-11), from [starts] ([itemStarts], the row's own pixels): its step's own room, where its pill's own ring stands
+     * under its marks row, and a bar line's room beside it, whose line through the names stands over the pill's own ring,
+     * the render the user picked (the review of 2026-12-11 found the ring drawn over the row covering half of it at 0.8).
+     */
+    fun ringRoom(lineMarks: List<LineMark>, at: Int, starts: List<Float>): ClosedFloatingPointRange<Float> {
+        val from = if (lineMarks.getOrNull(at - 1) == LineMark.BarLine) at - 1 else at
+        val to = if (lineMarks.getOrNull(at + 1) == LineMark.BarLine) at + 2 else at + 1
+        return starts[from]..starts[to]
+    }
+
+    /**
      * Where the pieces of one step stand, in dp from the step's left: the room its sign takes before the first head
      * ([signRoom], none without a sign), the step's whole [width], each piece's head centre ([heads]), the middle of each
      * piece's share of the step's one name pill ([pills], which only the muted arcs under the pills read) and the middle
@@ -712,6 +737,15 @@ internal object StaffGeometry {
      */
     const val BAND_TOP = TOP_LINE_Y - 6f
     const val BAND_BOTTOM = NAMES_TOP + PILL_HEIGHT + 6f
+
+    /** The held band's foot: under the pills, or with no names row ([namesRow] false) the same far up, at the marks row's top. */
+    fun bandBottom(namesRow: Boolean): Float = if (namesRow) BAND_BOTTOM else BAND_BOTTOM - NAMES_ROW
+
+    /**
+     * The top of the muted arcs under the name pills, [under] lower for the marks under the staff; with no pills drawn
+     * ([pills] false: none at rest on the first screen, or no names row), none: the arcs go with the pills.
+     */
+    fun pillArcTop(under: Float, pills: Boolean): Float? = if (pills) NAMES_TOP + PILL_HEIGHT + PILL_TIE_GAP + under else null
     const val BAND_RADIUS = 9f
 
     /** A tie, always under the heads: from [TIE_INSET] inside each head, [TIE_START] below its centre, curving to [TIE_CONTROL]. */

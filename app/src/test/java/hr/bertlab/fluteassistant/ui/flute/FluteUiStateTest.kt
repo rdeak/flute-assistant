@@ -215,10 +215,19 @@ class FluteUiStateTest {
     @Test
     fun `an ended run rings nothing`() {
         // A run whose last rest was walked: without its one line its animal's step would be ringed.
-        val listening = Listening(index = 3, often = Often.LATE)
+        val listening = Listening(index = 3, often = Often.LATE, ended = true)
         val ended = FluteUiState(score = score(lamb), listening = listening, beatPlace = Place(3, Duration(0)))
         assertNull(ended.litIndex)
         assertEquals(Often.LATE, ended.often)
+        val noLine = FluteUiState(score = score(lamb), listening = Listening(index = 3, ended = true), beatPlace = Place(3, Duration(0)))
+        assertNull("with no line too (since 2026-12-11)", noLine.litIndex)
+    }
+
+    @Test
+    fun `an ended run's screen keeps no line of a note but its own one line`() {
+        // Its screen stands until Stop with or without a line (since 2026-12-11): the last remark's words would stand stale.
+        assertEquals(TunerAdvice.TOO_LONG, FluteUiState(listening = Listening(index = 3, remark = StepMark.LONG)).advice)
+        assertEquals(TunerAdvice.NONE, FluteUiState(listening = Listening(index = 3, remark = StepMark.LONG, ended = true)).advice)
     }
 
     @Test

@@ -56,7 +56,8 @@ internal fun stepPlaces(lineMarks: List<LineMark>, starts: List<Float>): Map<Int
  * ([StaffGeometry.slurCurve]) passing under the heads and ties between its ends, with one muted arc under the name pills
  * of its notes (a tie between two presses of one note is no arc here since 2026-11-25: it is drawn inside the one note its
  * run is written as);
- * and, while [joinWaiting], a dashed half arc running on from the last note, on the staff and under its pill. One layer
+ * and, while [joinWaiting], a dashed half arc running on from the last note, on the staff and under its pill. The arcs under
+ * the pills are drawn only with the pills ([names], and the staff's names row, `LocalStaffNamesRow`; since 2026-12-11). One layer
  * over the row, placed from the row's own layout at every frame as [WalkingAnimal] is, so an arc whose first note has
  * scrolled away is still drawn, and clipped at the row's sides only.
  */
@@ -70,15 +71,17 @@ internal fun SlurLayer(
     joinWaiting: Boolean,
     ink: StaffInk,
     selectedIndex: Int? = null,
+    names: Boolean = true,
 ) {
     // From the last note, or, with a step chosen (since 2026-11-24), from the note before it.
     val waitingFrom = ScoreWriter.joinFrom(tune, selectedIndex)?.takeIf { joinWaiting }
     val waitingOn = waitingFrom?.let { tune[it] as Sounding }
     if (slurs.isEmpty() && waitingOn == null) return
     val muted = FluteTheme.colors.mutedText
-    // The arcs under the pills stand as much lower as the names do (since 2026-12-09).
+    // The arcs under the pills stand as much lower as the names do (since 2026-12-09), and go with them (since 2026-12-11):
+    // none while the pills are not drawn, at rest on the first screen or with no names row.
     val under = LocalStaffUnder.current
-    val pillTop = PILL_ARC_TOP + under
+    val pillTop = StaffGeometry.pillArcTop(under, pills = names && LocalStaffNamesRow.current)
     // Built once per tune and look, not on every frame the row scrolls or the animal hops.
     val drawings = remember(tune, slurs, places, waitingFrom, ink.line, muted, pillTop) {
         slurs.flatMap { joinArc(it, tune, places, ink.line, muted, pillTop, under) } +
@@ -131,9 +134,6 @@ internal fun Modifier.clippedAtRowSides(): Modifier =
 /** The y of a note's head on the staff. */
 private fun headY(note: Sounding): Float = yOf(note.pitch.place)
 
-/** The top of the muted arcs under the name pills. */
-private const val PILL_ARC_TOP = StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT + StaffGeometry.PILL_TIE_GAP
-
 /** One stroke or fill of the slur layer, in dp, made once and drawn on every frame. */
 private class ArcDrawing(val path: Path, val color: Color, val style: DrawStyle = Fill)
 
@@ -144,10 +144,11 @@ private fun pillArc(from: Float, to: Float, color: Color, top: Float) =
  * What one slur ([SlurArc]) draws, in dp: the slur and its arc under the pills. A tie is drawn inside the one note its
  * run is written as (`drawStep`, since 2026-11-25), so the slur layer is handed none.
  */
-private fun joinArc(arc: SlurArc, tune: List<LineItem>, places: Map<Int, StepPlace>, ink: Color, muted: Color, pillTop: Float, under: Float): List<ArcDrawing> {
+private fun joinArc(arc: SlurArc, tune: List<LineItem>, places: Map<Int, StepPlace>, ink: Color, muted: Color, pillTop: Float?, under: Float): List<ArcDrawing> {
     val from = places[arc.from] ?: return emptyList()
     val to = places[arc.to] ?: return emptyList()
-    return listOf(ArcDrawing(slurPath(slurFor(arc, tune, places, under)), ink), pillArc(from.pills.first(), to.pills.last(), muted, pillTop))
+    val slur = ArcDrawing(slurPath(slurFor(arc, tune, places, under)), ink)
+    return listOfNotNull(slur, pillTop?.let { pillArc(from.pills.first(), to.pills.last(), muted, it) })
 }
 
 /**
@@ -196,7 +197,7 @@ private fun endY(note: Sounding): Float {
 }
 
 /** What the join waiting for its next note draws: a dashed half arc running on from the last note's head, and from under its pill. */
-private fun waitingArc(place: StepPlace, note: Sounding, ink: Color, muted: Color, pillTop: Float): List<ArcDrawing> {
+private fun waitingArc(place: StepPlace, note: Sounding, ink: Color, muted: Color, pillTop: Float?): List<ArcDrawing> {
     val dashes = PathEffect.dashPathEffect(floatArrayOf(3f, 4f))
     val x = place.heads.last() + StaffGeometry.SLUR_END_INSET
     val y = headY(note) + StaffGeometry.SLUR_END_DROP
@@ -210,14 +211,16 @@ private fun waitingArc(place: StepPlace, note: Sounding, ink: Color, muted: Colo
         Stroke(2.2f, cap = StrokeCap.Round, pathEffect = dashes),
     )
     val pill = place.pills.last() + 3f
-    val pills = ArcDrawing(
-        Path().apply {
-            val l = StaffGeometry.WAITING_ARC_LENGTH - 2f
-            moveTo(pill, pillTop)
-            quadraticTo(pill + l * 0.45f, pillTop + 8f, pill + l, pillTop + 6f)
-        },
-        muted,
-        Stroke(2f, cap = StrokeCap.Round, pathEffect = dashes),
-    )
-    return listOf(staff, pills)
+    val pills = pillTop?.let { top ->
+        ArcDrawing(
+            Path().apply {
+                val l = StaffGeometry.WAITING_ARC_LENGTH - 2f
+                moveTo(pill, top)
+                quadraticTo(pill + l * 0.45f, top + 8f, pill + l, top + 6f)
+            },
+            muted,
+            Stroke(2f, cap = StrokeCap.Round, pathEffect = dashes),
+        )
+    }
+    return listOfNotNull(staff, pills)
 }

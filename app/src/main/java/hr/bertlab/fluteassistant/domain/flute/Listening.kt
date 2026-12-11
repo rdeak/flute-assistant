@@ -53,6 +53,10 @@ enum class Often { MISSED, LATE, EARLY }
  * (since 2026-11-16): "✂️ Join them, no tongue", as the line stays.
  * @property countIn a beat run's bar before the tune.
  * @property often the ended beat run's one line, when a third of the notes went one way ([BeatRun.Rules.oftenShare]).
+ * @property ended the run is over by itself (after its last note's sound, or [BeatRun.Rules.silentBars] bars of nothing) and
+ * its screen stands, with its marks and its one line if it has one, until it is stopped. Until 2026-12-11 only a run with a
+ * line kept its screen (this was `often != null`); since then the marks are shown on Listen to me's screen alone, so every
+ * run that ends by itself keeps it.
  */
 data class Listening(
     val index: Int?,
@@ -66,9 +70,8 @@ data class Listening(
     val tongued: Boolean = false,
     val countIn: Boolean = false,
     val often: Often? = null,
+    val ended: Boolean = false,
 ) {
-    /** The run is over and its screen stands, with its one line ([often]), until it is stopped. */
-    val ended: Boolean get() = often != null
 
     /**
      * The one line under the staff: come closer or play one clear note when the sound stays unclear, else let go sooner

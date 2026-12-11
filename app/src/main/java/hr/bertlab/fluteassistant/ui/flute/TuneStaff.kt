@@ -51,9 +51,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -148,9 +150,11 @@ const val RunningStaffScale = 4f / 3f
 /**
  * The staff's height at [scale] with [room] over it ([StaffGeometry.roomOver], since 2026-11-18; none for a tune up to
  * c³) and [under] it for its marks ([MarkGeometry.under], since 2026-12-09; none for a tune with nothing under the staff):
- * [TuneStaffHeight] at rest, a third more while the tune runs.
+ * [TuneStaffHeight] at rest, a third more while the tune runs; with no names row ([namesRow] false, since 2026-12-11)
+ * [StaffGeometry.NAMES_ROW] less.
  */
-fun tuneStaffHeight(scale: Float, room: Float = 0f, under: Float = 0f): Dp = ((StaffGeometry.TOTAL_HEIGHT + room + under) * scale).dp
+fun tuneStaffHeight(scale: Float, room: Float = 0f, under: Float = 0f, namesRow: Boolean = true): Dp =
+    ((StaffGeometry.totalHeight(namesRow) + room + under) * scale).dp
 
 /**
  * The knob's animal while the tune runs: over which step it stands and how far into it
@@ -201,6 +205,12 @@ internal val LocalStaffRoom = compositionLocalOf { 0f }
  * the arcs under the pills and the held band's foot stand that much lower; the staff itself does not move.
  */
 internal val LocalStaffUnder = compositionLocalOf { 0f }
+
+/**
+ * Whether the staff has its names row (since 2026-12-11; [TuneStaff]'s `namesRow`): with none, no pills, no bar lines'
+ * ticks or arcs under them, and the marks row where the names stood ([StaffGeometry.marksTop]).
+ */
+internal val LocalStaffNamesRow = compositionLocalOf { true }
 
 /** The walking animal's box, the knob's size, for the tests to find where it stands. */
 internal const val WALKING_ANIMAL_TAG = "staff_animal"
@@ -306,7 +316,10 @@ internal data class StaffInk(
  * [writing] (since stage 2 of the piano): the child writes, and a staff drawn smaller keeps its row clear of the book
  * ([StaffGeometry.writingClip]).
  * [names] false (the first screen at rest, since 2026-12-10): the name pills and the bar lines' ticks through them are not
- * drawn and their room stays blank;
+ * drawn and their room stays blank; [namesRow] false (the first screen on its side with a piano, since 2026-12-11, the
+ * user's pick A): the staff has no names row at all, at rest or running, the marks row standing where the names stood
+ * (empty there: marks stand only on Listen to me's page, which has no piano) and the staff [StaffGeometry.NAMES_ROW]
+ * shorter ([tuneStaffHeight]);
  * [hint] the empty staff's words and [onHintTap] the action a screen reader takes on them.
  * [fromStart] (the first screen, since 2026-12-10): with nothing lit the staff follows its tune's start, where Play begins,
  * not its end, where the next key writes.
@@ -331,6 +344,7 @@ fun TuneStaff(
     writing: Boolean = false,
     under: Float = 0f,
     names: Boolean = true,
+    namesRow: Boolean = true,
     @StringRes hint: Int = R.string.flute_hint,
     onHintTap: (() -> Unit)? = null,
     fromStart: Boolean = false,
@@ -346,7 +360,7 @@ fun TuneStaff(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(tuneStaffHeight(scale, room, under))
+            .height(tuneStaffHeight(scale, room, under, namesRow))
             .drawBehind {
                 atStaff(scale, room) {
                     val width = size.width / (density * scale)
@@ -362,7 +376,12 @@ fun TuneStaff(
                 }
             },
     ) {
-        CompositionLocalProvider(LocalStaffScale provides scale, LocalStaffRoom provides room, LocalStaffUnder provides under) {
+        CompositionLocalProvider(
+            LocalStaffScale provides scale,
+            LocalStaffRoom provides room,
+            LocalStaffUnder provides under,
+            LocalStaffNamesRow provides namesRow,
+        ) {
             KeySignatureMark(score.key)
             TimeSignatureMark(score.time, score.key, ink, measurer)
             if (score.line.items.isEmpty()) {
@@ -686,9 +705,10 @@ private fun TuneMarks(
                 }
             }
         }
-        SlurLayer(tune, staffLine.slurs, places, itemStarts, listState, joinWaiting, ink, selectedIndex)
+        SlurLayer(tune, staffLine.slurs, places, itemStarts, listState, joinWaiting, ink, selectedIndex, names)
         HairpinLayer(tune, lineMarks, itemStarts, places, listState, ink)
         BeamLayer(beamPlaces, itemStarts, listState, ink)
+        if (names && LocalStaffNamesRow.current) PillRingLayer(lineMarks, litIndex, selectedIndex, itemStarts, listState)
         // The stones of a run's lead-in, under the animal that steps over them; the breath on the last of them.
         if (leadIn > 0) LeadStones(leadIn, at = animal?.stone ?: leadIn, itemStarts, listState)
         if (animal != null && animalX != null) {
@@ -804,7 +824,8 @@ internal class RunPlace(val target: Int, val into: Float)
 
 /**
  * What the staff keeps of a step chosen and then let go (since 2026-11-24), of a drag (since 2026-12-10), or of a run that
- * ended (since stage 3, plan call 14: the page is one staff at rest and in a run, so its marks stay in view): whether a
+ * ended (since stage 3, plan call 14: the page is one staff at rest and in a run, so the ended run's marks stand where
+ * they were and the page does not jump back): whether a
  * step is [chosen] now, the [tune] as the place was left, while which the staff does not follow on by itself, and where a
  * run that [ended] left the row. Read only by the scroll effect, never drawn; kept in the row's [RowPlace].
  */
@@ -1012,8 +1033,9 @@ internal fun lengthWords(name: String, length: Duration): String {
  * One note or rest as written: its [parts], a piece per length with a bar line between two of
  * them where it crosses one, a note's heads tied, its names under them ([NameRow]) and, under
  * those, what it earned ([MarkRow]: [mark], or the wrong note [heard] for it). A screen reader
- * hears it once, by its whole length, then what it earned. The lit step is drawn under its neighbours, so its yellow rings
- * never cover the edge of the head or the pill beside it. With [onTap] (the writing staff, since 2026-11-24) a tap
+ * hears it once, by its whole length, then what it earned. The lit step is drawn under its neighbours, so its head's yellow
+ * ring never covers the edge of the head beside it; its pill's ring stands over the pills beside it, drawn again over the
+ * row past its room ([PillRingLayer], since 2026-12-11). With [onTap] (the writing staff, since 2026-11-24) a tap
  * anywhere in its box, the staff's height and the step's width, chooses it for the keys to change; a screen reader
  * hears it as "selected" when it is the [chosen] one, and can tap it ("Change this note").
  */
@@ -1039,6 +1061,7 @@ private fun StaffStep(
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
     val under = LocalStaffUnder.current
+    val namesRow = LocalStaffNamesRow.current
     val currentOnTap by rememberUpdatedState(onTap)
     val changeLabel = stringResource(R.string.flute_step_change)
     val name = when (item) {
@@ -1061,7 +1084,7 @@ private fun StaffStep(
     Box(
         modifier = Modifier
             .zIndex(if (lit || growing) -1f else 0f)
-            .size((layout.width * s).dp, tuneStaffHeight(s, room, under))
+            .size((layout.width * s).dp, tuneStaffHeight(s, room, under, namesRow))
             .clearAndSetSemantics {
                 contentDescription = description
                 if (onTap != null) {
@@ -1076,7 +1099,7 @@ private fun StaffStep(
                 // Read where the step is drawn, and only by the lit one: a scroll draws that one step again, no other.
                 val slid = if (lit && rowSlide != null) rowSlide.slid(at, s * density) else 0f
                 atStaff(s, room) {
-                    drawStep(item, step, layout, lit, growing, ink, stemTops, slid, under)
+                    drawStep(item, step, layout, lit, growing, ink, stemTops, slid, under, namesRow)
                 }
             },
     ) {
@@ -1086,10 +1109,11 @@ private fun StaffStep(
             Modifier.graphicsLayer { translationX = StaffGeometry.stuck(layout, row.slid(at, s * density)) * s * density }
         } ?: Modifier
         // The first screen draws no names at rest (since 2026-12-10): their room stays, so nothing moves when they come.
-        if (names) NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp), along)
+        // With no names row (since 2026-12-11) none, and the marks stand where the names stood.
+        if (names && namesRow) NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp), along)
         MarkRow(
             mark, heard, heardNow, pitch, instead = instead, written = (item as? Sounding)?.pitch,
-            modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.MARKS_TOP + room + under) * s).dp).then(along),
+            modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.marksTop(namesRow) + room + under) * s).dp).then(along),
         )
     }
 }
@@ -1124,7 +1148,7 @@ private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, lit: Bool
         modifier = modifier
             .size(((layout.width - StaffGeometry.PILL_GAP) * s).dp, (StaffGeometry.PILL_HEIGHT * s).dp)
             .testTag(NAME_PILL_TAG)
-            .drawBehind { if (lit) drawPillRing(s) }
+            .drawBehind { if (lit) drawPillRing(Offset.Zero, size, (StaffGeometry.PILL_RADIUS * s).dp.toPx(), unit = 1f) }
             .clip(shape)
             .background(fill)
             // Over the outline, as the bar line between two steps runs through the names (the render the user picked).
@@ -1180,18 +1204,60 @@ private fun PillBarLine() {
     )
 }
 
-/** The yellow ring round a lit pill, a little outside it, its corners following the pill's at [s]. */
-private fun DrawScope.drawPillRing(s: Float) {
-    val stroke = 4.dp.toPx()
-    val outset = 2.dp.toPx() + stroke / 2
+/**
+ * The yellow ring round a lit pill of [size] at [topLeft] with corners of [radius], a little outside it: 2 dp out, 4 dp
+ * wide, in a drawing whose one unit is [unit] px (the pill's own drawing 1, a layer over the row at the staff's scale).
+ */
+private fun DrawScope.drawPillRing(topLeft: Offset, size: Size, radius: Float, unit: Float) {
+    val stroke = 4.dp.toPx() / unit
+    val outset = 2.dp.toPx() / unit + stroke / 2
     drawRoundRect(
         color = Sun,
-        topLeft = Offset(-outset, -outset),
+        topLeft = Offset(topLeft.x - outset, topLeft.y - outset),
         size = Size(size.width + outset * 2, size.height + outset * 2),
-        cornerRadius = CornerRadius((StaffGeometry.PILL_RADIUS * s).dp.toPx() + outset),
+        cornerRadius = CornerRadius(radius + outset),
         style = Stroke(stroke),
     )
 }
+
+/**
+ * The parts of the lit names' rings that reach past their own steps, drawn again over the row, so they stand in front of
+ * the names beside them (since 2026-12-11, the user: "keep yellow border in front of adjencentant note names"). A lit step
+ * is drawn under its neighbours (`zIndex(-1)`), so its head's ring never covers the head beside it, and its pill's ring
+ * went under the pills beside it with it. Inside the step's own room only its own ring is drawn, under its marks row, so
+ * the live bubble there stays over it on a staff drawn small, and over a bar line beside it neither, whose line through
+ * the names stays over the ring ([StaffGeometry.ringRoom]). The steps lit are [StaffStep]'s: [litIndex] and
+ * [selectedIndex]; only while the names are drawn.
+ */
+@Composable
+private fun PillRingLayer(lineMarks: List<LineMark>, litIndex: Int?, selectedIndex: Int?, starts: List<Float>, listState: LazyListState) {
+    // Each lit step's item and its width, in the staff's dp at rest.
+    val rings = remember(lineMarks, litIndex, selectedIndex) {
+        lineMarks.withIndex().mapNotNull { (at, mark) ->
+            (mark as? LineMark.Step)?.takeIf { it.index == litIndex || it.index == selectedIndex }?.let { at to StaffGeometry.layout(it).width }
+        }
+    }
+    if (rings.isEmpty()) return
+    val s = LocalStaffScale.current
+    val under = LocalStaffUnder.current
+    RowLayer(starts, listState) {
+        for ((at, width) in rings) {
+            val start = starts.getOrNull(at) ?: continue
+            val room = StaffGeometry.ringRoom(lineMarks, at, starts)
+            clipRect(left = room.start, top = -RING_CLIP_REACH, right = room.endInclusive, bottom = RING_CLIP_REACH, clipOp = ClipOp.Difference) {
+                drawPillRing(
+                    topLeft = Offset(start + StaffGeometry.PILL_GAP / 2, StaffGeometry.NAMES_TOP + under),
+                    size = Size(width - StaffGeometry.PILL_GAP, StaffGeometry.PILL_HEIGHT),
+                    radius = StaffGeometry.PILL_RADIUS,
+                    unit = density * s,
+                )
+            }
+        }
+    }
+}
+
+/** How far above and below the staff [PillRingLayer]'s cut-out ([StaffGeometry.ringRoom]) reaches, in the staff's dp: all of it. */
+private const val RING_CLIP_REACH = 10_000f
 
 /**
  * The most a name's letters are at the staff's scale [s] ([StaffGeometry.nameSize]): never under their floor, which a staff
@@ -1210,17 +1276,18 @@ private fun BarLineMark(ink: StaffInk, names: Boolean) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
     val under = LocalStaffUnder.current
+    val namesRow = LocalStaffNamesRow.current
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = Modifier
-            .size((BAR_SLOT * s).dp, tuneStaffHeight(s, room, under))
+            .size((BAR_SLOT * s).dp, tuneStaffHeight(s, room, under, namesRow))
             .drawBehind {
                 atStaff(s, room) {
                     drawLine(ink.line, Offset(BAR_SLOT / 2, TOP_LINE_Y), Offset(BAR_SLOT / 2, BOTTOM_LINE_Y), BAR_LINE_WIDTH)
                 }
             },
     ) {
-        if (names) Box(Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp)) { PillBarLine() }
+        if (names && namesRow) Box(Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp)) { PillBarLine() }
     }
 }
 
@@ -1240,7 +1307,7 @@ private fun BreathMark(ink: StaffInk, measurer: TextMeasurer, chosen: Boolean = 
     val face = staffText(measurer, BREATH_EMOJI, BREATH_FACE_SIZE)
     Spacer(
         modifier = Modifier
-            .size((BREATH_SLOT * s).dp, tuneStaffHeight(s, room, under))
+            .size((BREATH_SLOT * s).dp, tuneStaffHeight(s, room, under, LocalStaffNamesRow.current))
             .clearAndSetSemantics {
                 contentDescription = description
                 if (onTap != null) {

@@ -11,7 +11,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -502,8 +505,8 @@ class FluteSidewaysTest {
             // The count-in's line, since 2026-11-28 "get ready" and longer than "Odsviraj c1" was.
             state.value.copy(listening = Listening(index = 0, countIn = true)) to "🪈 Pripremi se: c1",
             // The ended run's line, which took the old run's speed line's place (Task 12, 2026-11-27).
-            state.value.copy(listening = Listening(index = 1, finishing = true, often = Often.LATE)) to "➡️ Često kasniš. Probaj sporije",
-            state.value.copy(listening = Listening(index = 1, finishing = true, often = Often.EARLY)) to "⬅️ Često žuriš. Pričekaj otkucaj",
+            state.value.copy(listening = Listening(index = 1, finishing = true, often = Often.LATE, ended = true)) to "➡️ Često kasniš. Probaj sporije",
+            state.value.copy(listening = Listening(index = 1, finishing = true, often = Often.EARLY, ended = true)) to "⬅️ Često žuriš. Pričekaj otkucaj",
         ).forEach { (next, advice) ->
             compose.runOnIdle { state.value = next }
             compose.waitForIdle()
@@ -592,7 +595,7 @@ class FluteSidewaysTest {
 
     @Test
     fun sideways_the_ended_runs_line_and_the_arrows_fit() {
-        val ended = Listening(index = 1, finishing = true, often = Often.LATE)
+        val ended = Listening(index = 1, finishing = true, often = Often.LATE, ended = true)
         show(FluteUiState(score = score(twoNotes), listening = ended, marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)), Locale.forLanguageTag("hr"), fontScale = 2f)
         val line = "➡️ Često kasniš. Probaj sporije"
         PHONES.forEach { each ->
@@ -1066,6 +1069,68 @@ class FluteSidewaysTest {
         assertBoth("in Play")
     }
 
+    /**
+     * With a piano a phone on its side has no names row, in Play too (2026-12-11, the user's pick A; the stage 5 review: at
+     * the sideways scale the names were cut): its room goes to the music, the flute drawn at the size the page gives it with
+     * no names row, and its marks row stands where the names stood (empty: since the same day the marks stand only on Listen
+     * to me's page, which has no piano).
+     */
+    @Test
+    fun on_its_side_a_duet_has_no_names_row_and_its_marks_row_stands_where_the_names_stood() {
+        show(FluteUiState(score = duetTune), view = FluteView.FIRST)
+        val atRest = mutableMapOf<Phone, Pair<DpRect, DpRect>>()
+        PHONES.forEach { each ->
+            on(each)
+            atRest[each] = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG, useUnmergedTree = true)) to
+                bounds(compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true))
+            val inner = PageGeometry.sidewaysInner(each.height.toFloat())
+            val scale = PageGeometry.scale(inner, 0f, 0f, PianoGeometry.sidewaysHeight(duetTune), sideways = true)
+            val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG, useUnmergedTree = true))
+            assertNear("$each: the flute's part with no names row", tuneStaffHeight(scale, namesRow = false), flute.bottom - flute.top, tolerance = 1f)
+            val mark = bounds(compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true)[0])
+            assertNear("$each: the marks row where the names stood", (StaffGeometry.NAMES_TOP * scale).dp, mark.top - flute.top, tolerance = 1f)
+        }
+        compose.runOnIdle { state.value = FluteUiState(score = duetTune, playing = Playing(0), playScore = null, pianoStep = 0) }
+        compose.waitForIdle()
+        PHONES.forEach { each ->
+            on(each)
+            compose.onAllNodesWithTag(NAME_TAG, useUnmergedTree = true).assertCountEquals(0)
+            // The page is the same at rest and in Play: nothing moves or resizes when Play starts.
+            val (flute, piano) = atRest.getValue(each)
+            assertEquals("$each: the flute's part in Play", flute, bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG, useUnmergedTree = true)))
+            assertEquals("$each: the piano's lines in Play", piano, bounds(compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true)))
+        }
+    }
+
+    /**
+     * A turn in a duet's Play takes the names row away and brings it back (the review of 2026-12-11): upright the names, on its
+     * side none, upright again the names, the tune playing on.
+     */
+    @Test
+    fun a_turn_in_a_duets_play_takes_the_names_row_away_and_brings_it_back() {
+        turnUpright()
+        show(FluteUiState(score = duetTune, playing = Playing(0), playScore = null, pianoStep = 0), view = FluteView.FIRST)
+        fun names() = compose.onAllNodesWithTag(NAME_TAG, useUnmergedTree = true)
+        names().assertCountEquals(2)
+        turnSideways()
+        names().assertCountEquals(0)
+        turnUpright()
+        names().assertCountEquals(2)
+        assertEquals(0, stops)
+    }
+
+    /** The flute alone on its side keeps its names row, and in Play every name is whole (the stage 5 review). */
+    @Test
+    fun on_its_side_the_flute_alone_keeps_its_names_and_every_one_is_whole() {
+        show(FluteUiState(score = score(twoNotes), playing = Playing(0)), view = FluteView.FIRST)
+        PHONES.forEach { each ->
+            on(each)
+            val names = compose.onAllNodes(hasParent(hasTestTag(NAME_TAG)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            names.assertCountEquals(2)
+            for (i in 0 until 2) assertWhole("$each: the name of step $i", names[i])
+        }
+    }
+
     /** Ruling R2 of stage 5: on its side the corner pictures and the nap keys stand in a gutter left of the parts. */
     @Test
     fun the_corner_pictures_and_the_nap_keys_stand_in_the_gutter_clear_of_each_clef_and_the_first_step() {
@@ -1106,6 +1171,7 @@ class FluteSidewaysTest {
     @Test
     fun under_the_least_the_cards_column_scrolls_and_the_buttons_stay() {
         phone = Phone(640, 360)
+        assertEquals(PianoGeometry.CARD, PianoGeometry.sidewaysHeight(crowdedDuet), 0.01f)
         show(FluteUiState(score = crowdedDuet), view = FluteView.FIRST)
         compose.onNode(hasScrollAction() and hasTestTag(FIRST_SCREEN_TAG)).assertExists()
         val listen = bounds(word("Listen to me"))
@@ -1144,9 +1210,15 @@ class FluteSidewaysTest {
         /** The two notes with a piano under them: a C chord, inside its staves. */
         val duetTune = score(twoNotes).copy(piano = PianoPart.of(listOf(pianoNote(48, Hand.LOWER), pianoNote(64, Hand.UPPER))))
 
-        /** Up to c⁴ with a piano reaching far over and under its staves: on a 360 dp phone under the least, 0.3. */
-        val crowdedDuet = score(listOf(note(72, HoldLength.QUARTER), note(96, HoldLength.QUARTER)))
-            .copy(piano = PianoPart.of(listOf(pianoNote(31, Hand.LOWER), pianoNote(96, Hand.UPPER))))
+        /**
+         * Up to c⁴ with a piano reaching far over, under and between its staves, its lines at their most (150): on a 360 dp
+         * phone under the least, 0.3, with no names row (since 2026-12-11, when G1 and C7 alone, 133, came to fit).
+         */
+        val crowdedDuet = score(listOf(note(72, HoldLength.QUARTER), note(96, HoldLength.QUARTER))).copy(
+            piano = PianoPart.of(
+                listOf(pianoNote(33, Hand.LOWER), pianoNote(67, Hand.LOWER), pianoNote(52, Hand.UPPER), pianoNote(93, Hand.UPPER)),
+            ),
+        )
 
         val REFUSALS_EN = mapOf(
             Refusal.NOT_A_TUNE to "🙈 The app can't read this file",

@@ -1946,7 +1946,7 @@ class FluteViewModelTest {
         assertFalse(vm.current.isListening)
         assertEquals("tick", logger.events("flute.listen_stop").single()["reason"])
         assertEquals(mapOf(0 to StepMark.FIRST_TRY), recorder.ended.single())
-        assertEquals(mapOf(0 to StepMark.FIRST_TRY), vm.current.marks)
+        assertTrue("the marks go with the run (since 2026-12-11)", vm.current.marks.isEmpty())
         assertEquals("the session was gone: nothing to stop", 0, player.stopCount)
         assertEquals("the microphone is closed", 0, engine.frames.subscriptionCount.value)
     }
@@ -1980,8 +1980,8 @@ class FluteViewModelTest {
     fun `the last note stops the tick`() = runTest(dispatcher) {
         val vm = listeningViewModel(q(60))
         onBeat(60)
-        assertFalse(vm.current.isListening)
-        assertNull(vm.current.listening)
+        assertTrue("its screen stands, with no line too (since 2026-12-11)", vm.current.listening?.ended == true)
+        assertNull(vm.current.often)
         assertEquals(1, player.stopCount)
         assertEquals(mapOf(0 to StepMark.FIRST_TRY), vm.current.marks)
         val done = logger.events("flute.listen_done").single()
@@ -1998,14 +1998,15 @@ class FluteViewModelTest {
     fun `two silent bars stop the tick`() = runTest(dispatcher) {
         val vm = listeningViewModel(*Array<LineItem>(12) { q(60) })
         until(at(4.0 + 8.0) + 200, null)
-        assertFalse(vm.current.isListening)
+        assertTrue("its screen stands (since 2026-12-11)", vm.current.listening?.ended == true)
+        assertNull(vm.current.often)
         assertEquals("silent", logger.events("flute.listen_stop").single()["reason"])
         assertEquals(1, player.stopCount)
         assertTrue(logger.events("flute.listen_done").isEmpty())
     }
 
     @Test
-    fun `the ended screen stands only with the line`() = runTest(dispatcher) {
+    fun `the ended screen stands until Stop, with its line or none, and Stop takes its marks`() = runTest(dispatcher) {
         val vm = listeningViewModel() // c d e, and nothing is played
         until(at(4.0 + 3.0) + 1600, null) // the tune's time and the frames it waits after it
         assertEquals(Often.MISSED, vm.current.often)
@@ -2014,14 +2015,19 @@ class FluteViewModelTest {
         runCurrent()
         assertTrue("the end of its own tick does not close it", vm.current.isListening)
         assertTrue(logger.events("flute.listen_stop").isEmpty())
+        assertEquals("its marks stand with it", 3, vm.current.marks.size)
         vm.stopRun()
         assertNull(vm.current.listening)
         assertEquals(true, logger.events("flute.listen_stop").single()["over"])
-        assertEquals(3, vm.current.marks.size)
+        assertTrue("Stop takes the marks: the first screen and Play show none", vm.current.marks.isEmpty())
         val played = listeningViewModel(q(60))
         onBeat(60)
-        assertNull("no line: the screen goes", played.current.listening)
+        assertTrue("no line: the screen stands too", played.current.listening?.ended == true)
+        assertNull(played.current.often)
         assertEquals(mapOf(0 to StepMark.FIRST_TRY), played.current.marks)
+        played.stopRun()
+        assertNull(played.current.listening)
+        assertTrue(played.current.marks.isEmpty())
     }
 
     @Test
@@ -2063,7 +2069,7 @@ class FluteViewModelTest {
         assertEquals("pill", pill)
         assertFalse(stopped.isListening)
         assertNull(stopped.listening)
-        assertEquals(1, stopped.marks.size)
+        assertTrue("Stop takes the marks so far", stopped.marks.isEmpty())
         val (erased, erase) = ended { eraseLast() }
         assertEquals("erase", erase)
         assertEquals(2, erased.tune.size)
@@ -2074,31 +2080,41 @@ class FluteViewModelTest {
         val (left, leave) = ended { leaveTab() }
         assertEquals("leave", leave)
         assertFalse(left.isListening)
-        assertEquals(1, left.marks.size)
+        assertTrue(left.marks.isEmpty())
     }
 
     @Test
-    fun `a piano change clears Your turn's marks`() = runTest(dispatcher) {
+    fun `the piano is not chosen on an ended run's screen, and after Stop it writes with no marks left`() = runTest(dispatcher) {
         val vm = listeningViewModel()
-        onBeat(60, after = 2.0)
-        vm.stopRun()
-        assertEquals(1, vm.current.marks.size)
+        onBeat(60, 62, 64) // the run ends by itself: its screen and its marks stand
+        assertEquals(3, vm.current.marks.size)
         vm.onPart(Part.PIANO)
-        assertEquals("choosing writes nothing", 1, vm.current.marks.size)
+        assertEquals("refused while the run's screen stands", Part.FLUTE, vm.current.writing)
+        vm.stopRun()
+        assertTrue("Stop takes the marks (since 2026-12-11)", vm.current.marks.isEmpty())
+        vm.onPart(Part.PIANO)
         vm.onKeyPressed(0)
-        assertTrue(vm.current.marks.isEmpty())
         vm.onKeyReleased(0)
         assertEquals(1, vm.current.score.piano.notes.size)
         assertEquals(3, vm.current.tune.size)
     }
 
     @Test
-    fun `any write to the tune clears the marks`() = runTest(dispatcher) {
+    fun `Stop takes the heard notes' bubbles with the marks`() = runTest(dispatcher) {
+        val vm = listeningViewModel()
+        onBeat(65, 62, after = 2.0) // f where c is written, then d
+        assertEquals(mapOf(0 to 65), vm.current.heardInstead)
+        vm.stopRun()
+        assertTrue(vm.current.marks.isEmpty())
+        assertTrue(vm.current.heardInstead.isEmpty())
+    }
+
+    @Test
+    fun `any write to the tune ends the run and clears its marks`() = runTest(dispatcher) {
         val vm = listeningViewModel()
         onBeat(60, after = 2.0)
-        vm.stopRun()
         assertEquals(1, vm.current.marks.size)
-        vm.onKeyPressed(vm.key(67))
+        vm.onKeyPressed(vm.key(67)) // a key ends the run and writes
         assertTrue(vm.current.marks.isEmpty())
         vm.onKeyReleased(4)
         val finished = listeningViewModel()
@@ -2111,19 +2127,17 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `a sticker clears Your turn's marks, and opening the face does not`() = runTest(dispatcher) {
+    fun `the sticker key closes an ended run's screen and takes its marks`() = runTest(dispatcher) {
         val vm = listeningViewModel()
-        onBeat(60, after = 2.0)
-        vm.stopRun()
-        assertEquals(1, vm.current.marks.size)
+        onBeat(65, 62, 64) // the run ends by itself: its screen, its marks and the heard f's bubble stand
+        assertEquals(3, vm.current.marks.size)
+        assertEquals(mapOf(0 to 65), vm.current.heardInstead)
         vm.onStickers()
         assertTrue(vm.current.stickersOpen)
-        assertEquals("opening writes nothing", 1, vm.current.marks.size)
-        vm.onStickerGroup(StickerGroup.LOUD)
-        assertEquals(1, vm.current.marks.size)
-        vm.onSticker(Sticker.P)
+        assertNull(vm.current.listening)
         assertTrue(vm.current.marks.isEmpty())
         assertTrue(vm.current.heardInstead.isEmpty())
+        assertEquals("key", logger.events("flute.listen_stop").single()["reason"])
     }
 
     @Test
@@ -2375,14 +2389,16 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `a switch clears the marks of the last Your turn`() = runTest(dispatcher) {
+    fun `a switch closes an ended run's screen and takes its marks`() = runTest(dispatcher) {
         val vm = listeningViewModel()
-        onBeat(60, after = 2.0) // c marked when its time is over; the run goes on
-        vm.stopRun()
-        assertEquals(1, vm.current.marks.size)
+        onBeat(60, 62, 64) // the run ends by itself: its screen and its marks stand
+        assertEquals(3, vm.current.marks.size)
         vm.openBook(1)
+        assertNull(vm.current.listening)
         assertTrue(vm.current.marks.isEmpty())
-        assertNull(vm.current.listening?.wrong)
+        val stop = logger.events("flute.listen_stop").single()
+        assertEquals("book", stop["reason"])
+        assertEquals(true, stop["over"])
     }
 
     @Test
@@ -2463,7 +2479,7 @@ class FluteViewModelTest {
     fun `the recorder ends with the marks when the run is done or stopped, after the last frame`() = runTest(dispatcher) {
         val done = listeningViewModel(q(60))
         var frames = 0
-        while (done.current.isListening) { // c on its beat, then silence, a frame at a time until the run ends
+        while (done.current.listening?.ended != true) { // c on its beat, then silence, a frame at a time until the run ends
             emit(if (heardMs >= at(4.0) && heardMs < at(4.0) + 440) pitched(60) else silent)
             frames++
         }
@@ -3172,23 +3188,26 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `the metronome's new beat rewrites the open book and keeps the marks and the choice`() = runTest(dispatcher) {
+    fun `the metronome's new beat rewrites the open book, keeps the choice and closes an ended run's screen`() = runTest(dispatcher) {
         store.scores[0] = score(n(67, 4), n(69, 4), n(71, 4))
         heardMs = 0.0
         val vm = viewModel()
         vm.startListening()
         runCurrent()
-        onBeat(67, after = 2.0) // a note of a Your turn marked: a mark on step 0
-        vm.stopRun()
-        vm.onStepTapped(1)
+        onBeat(67, 69, 71) // the run ends by itself: its screen and its marks stand (shown there alone since 2026-12-11)
         vm.setTimeSignature(TimeSignature.TWO_FOUR)
         runCurrent()
         assertEquals(TimeSignature.TWO_FOUR, vm.current.score.time)
         assertEquals(listOf(8, 4), vm.current.score.measures.map { it.duration.sixteenths })
         assertEquals(listOf(n(67, 4), n(69, 4), n(71, 4)), vm.current.tune)
-        assertEquals(1, vm.current.selected)
-        assertEquals(setOf(0), vm.current.marks.keys)
+        assertNull("a tune runs at one beat: its screen goes", vm.current.listening)
+        assertTrue("and its marks with it", vm.current.marks.isEmpty())
         assertEquals(TimeSignature.TWO_FOUR, store.scores[0].time)
+        vm.onStepTapped(1)
+        vm.setTimeSignature(TimeSignature.FOUR_FOUR)
+        runCurrent()
+        assertEquals(listOf(12), vm.current.score.measures.map { it.duration.sixteenths })
+        assertEquals(1, vm.current.selected)
     }
 
     @Test

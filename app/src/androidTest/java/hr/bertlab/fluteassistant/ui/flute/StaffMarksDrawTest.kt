@@ -105,6 +105,49 @@ class StaffMarksDrawTest {
 
     private fun inkIn(colors: List<Color>): Int = colors.count { it.alpha > 0.5f && it.luminance() < 0.4f }
 
+    /** A slur over three notes, the last one held: what draws under the pills, the arcs and the held band. */
+    private val slurred = score(n(60, 4), n(64, 4, slurred = true), n(67, 4))
+
+    /** How many pixels of [map] from [top] to [bottom] dp down are not the empty background (its bottom left pixel). */
+    private fun drawnIn(map: PixelMap, top: Float, bottom: Float): Int {
+        val background = map[0, map.height - 1]
+        return band(map, top, bottom).count { it != background }
+    }
+
+    /**
+     * A staff with no names row (on its side with a piano, since 2026-12-11) draws nothing under its box: no arc under the
+     * pills of a slur and no held band reaching down to where the pills would be.
+     */
+    @Test
+    fun with_no_names_row_nothing_is_drawn_under_the_staff() {
+        needsDevice()
+        compose.setContent {
+            Box(Modifier.requiredSize(412.dp, 300.dp).testTag(STAFF)) {
+                TuneStaff(score = slurred, litIndex = null, heldIndex = 2, namesRow = false)
+            }
+        }
+        val map = picture()
+        assertTrue("the held band is drawn", drawnIn(map, StaffGeometry.TOP_LINE_Y, StaffGeometry.NAMES_TOP) > 0)
+        assertEquals("drawn under the box", 0, drawnIn(map, StaffGeometry.totalHeight(namesRow = false) + 1f, 300f))
+    }
+
+    /**
+     * The first screen at rest draws no names (since 2026-12-10), and nothing that hangs from them: no arc under the pills of a
+     * slur stands under the blank room (the review of 2026-12-11; it did until then).
+     */
+    @Test
+    fun with_the_names_not_drawn_no_arc_stands_under_their_room() {
+        needsDevice()
+        compose.setContent {
+            Box(Modifier.requiredSize(412.dp, 300.dp).testTag(STAFF)) {
+                TuneStaff(score = slurred, litIndex = null, heldIndex = null, names = false)
+            }
+        }
+        val map = picture()
+        assertTrue("the slur is drawn", drawnIn(map, StaffGeometry.TOP_LINE_Y, StaffGeometry.NAMES_TOP) > 0)
+        assertEquals("drawn under the staff", 0, drawnIn(map, StaffGeometry.NAMES_TOP + 1f, 300f))
+    }
+
     @Test
     fun a_step_says_its_marks_after_its_name() {
         val marked = n(60, 4).copy(marks = Marks(setOf(STACCATO), loudness = Loudness.F, hairpin = Hairpin.CRESCENDO))

@@ -83,6 +83,8 @@ class BeatRunTest {
         val play = BeatPlay(*Array(12) { n(60 + it % 5, 4) })
         val run = play.play()
         assertTrue(run.isOver)
+        assertTrue("its screen stands, with no line (since 2026-12-11)", run.listening.ended)
+        assertNull(run.listening.often)
         val last = play.steps.last()
         assertTrue(last.done && last.silent)
         assertEquals(8.0, play.clicksAt(last), BeatPlay.HOP / 1000)
@@ -92,6 +94,7 @@ class BeatRunTest {
     fun `a note in the second bar keeps it going`() {
         val run = BeatPlay(*Array(12) { n(60 + it % 5, 4) }).sound(64, 6.0, 7.0).play(until = 8.0)
         assertFalse(run.isOver)
+        assertFalse(run.listening.ended)
     }
 
     @Test

@@ -116,6 +116,8 @@ internal fun FirstScreen(
     val inner = if (sideways) PageGeometry.sidewaysInner(tabHeight.value) else PageGeometry.pageInner(tabHeight.value)
     val scale = PageGeometry.scale(inner, needed, under, piano, sideways)
     val fits = PageGeometry.fits(inner, needed, under, piano, sideways)
+    // On its side with a piano the flute has no names row (since 2026-12-11, the user's pick A).
+    val namesRow = PageGeometry.namesRow(piano, sideways)
     // The row over the page and the page under it, the same upright and on its side.
     val rowAndPage: @Composable ColumnScope.() -> Unit = {
         if (words != null) {
@@ -135,7 +137,7 @@ internal fun FirstScreen(
             Modifier.weight(1f)
         } else {
             // Below the least the page is as tall as what it holds, and the screen scrolls.
-            Modifier.height((PageGeometry.content(scale, needed, under, piano) + StagePadding.value * 2).dp)
+            Modifier.height((PageGeometry.content(scale, needed, under, piano, namesRow) + StagePadding.value * 2).dp)
         }
         // The page brings its own padding, so its tap and its swipe reach the card's edge.
         Stage(modifier = Modifier.fillMaxWidth().then(pageModifier), padding = 0.dp) {
@@ -143,6 +145,7 @@ internal fun FirstScreen(
                 state, scale, staffPlace, actions, Modifier.fillMaxSize(), animal,
                 pianoHeight = pianoHeight,
                 gutter = if (sideways) PageGeometry.GUTTER.dp else 0.dp,
+                namesRow = namesRow,
             )
         }
     }

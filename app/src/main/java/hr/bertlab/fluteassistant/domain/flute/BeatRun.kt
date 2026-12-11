@@ -503,8 +503,9 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
             if (!silent) often()?.let { listening = listening.withoutLine().copy(often = it) }
         }
         place(clicks, holding)
-        // An ended run hears nothing more: its screen keeps its line and no note heard (nor the screen awake for one).
-        if (isOver) listening = listening.copy(heardNow = null, pitch = null)
+        // An ended run hears nothing more: its screen keeps its line and no note heard (nor the screen awake for one), and
+        // stands until it is stopped.
+        if (isOver) listening = listening.copy(heardNow = null, pitch = null, ended = true)
         val row = BeatFrame(
             frame = frame, decision = result.decision, sounding = tracker.sounding, onset = result.onset, floor = tracker.floor,
             slot = slotNow(clicks, holding)?.index, heardNow = listening.heardNow,

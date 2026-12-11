@@ -73,7 +73,11 @@ data class FluteUiState(
      * only its changes key the animal's hop (like `MetronomeUiState.beatPulse`).
      */
     val beatPulse: Long = 0L,
-    /** What each step earned in the last "Your turn", by its index in [tune]; cleared by a new run and by any change to the tune. */
+    /**
+     * What each step earned in the "Your turn" whose screen stands, by its index in [tune]: while it runs and on its ended
+     * screen, cleared when that screen closes (since 2026-12-11: never shown at rest, in Play or in writing), by a new run
+     * and by any change to the tune.
+     */
     val marks: Map<Int, StepMark> = emptyMap(),
     /** The note heard in place of each step marked [StepMark.OTHER] in the last "Your turn" (`BeatRun.heardInstead`), kept with the [marks]. */
     val heardInstead: Map<Int, Int> = emptyMap(),
@@ -232,7 +236,10 @@ data class FluteUiState(
     val isListening: Boolean get() = listening != null
     val isEmpty: Boolean get() = tune.isEmpty()
 
-    /** Whether the tune is running, by the phone (Play) or by the child (Your turn): the keys hide and the staff grows. */
+    /**
+     * Whether the tune is running, by the phone (Play) or by the child (Your turn, its ended screen too until Stop): the keys
+     * hide and the staff grows.
+     */
     val isRunning: Boolean get() = isPlaying || isListening
 
     /** Whether there is a note to check: rests and breaths alone give "Your turn" nothing to do. */
@@ -316,6 +323,10 @@ data class FluteUiState(
     /** What went wrong often in the run on the beat that ended, its screen's one line ([Listening.often]); null otherwise. */
     val often: Often? get() = listening?.often
 
-    /** The run's one line while listening ([Listening.advice]; upright over the page since 2026-12-11); nothing otherwise. */
-    val advice: TunerAdvice get() = listening?.advice ?: TunerAdvice.NONE
+    /**
+     * The run's one line while listening ([Listening.advice]; upright over the page since 2026-12-11); nothing otherwise, nor
+     * on an ended run's screen, which keeps only its own one line ([often]): it stands until Stop, with no line too since
+     * 2026-12-11, and the last note's words would stand there stale.
+     */
+    val advice: TunerAdvice get() = listening?.takeUnless { it.ended }?.advice ?: TunerAdvice.NONE
 }

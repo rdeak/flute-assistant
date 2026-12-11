@@ -32,7 +32,17 @@ change that part). The songbook is in `SONGBOOK.md`.
   screen is the same `FirstScreen`: the row and the page at the left, Play over Listen to me in a column at the right, their
   words one size (`rememberSharedWordSize`), one Stop filling it in a run; the piano's lines what they need
   (`PianoGeometry.sidewaysHeight`) and the parts 40 dp in (`PageGeometry.GUTTER`), the corner pictures in that gutter.
-  Writing on its side is the same `WritingScreen` (since stage 5's Task 16, the same day; `DESIGN.md`, "Writing on its
+  With a piano the flute has no names row on its side, at rest or in Play, on every page, a tablet's too (since 2026-12-11,
+  the user's pick A after the stage 5 review found them cut; `PageGeometry.namesRow`; `DESIGN.md`, "No names row in a duet
+  on its side"): its room is the music's and the marks row stands where the names stood (empty since the marks became
+  Listen to me's alone the same day: Listen to me shows no piano, so no mark stands on a duet's page). Do not weigh the row against the
+  page (it came and went with the tune on a tablet), bring the names back there blank, or push the piano out of view for
+  them (B and C, not picked); the staff drawn smaller for names at 0.8 (D, the user's own idea) was drawn and not picked:
+  ask before building it. The flute alone on its side keeps its names on every page (the user's pick A, 2026-12-11, from
+  the app's pictures): on a phone 360 dp tall a tune reaching c⁴ is drawn at 0.62 and its pills lose the octave figure
+  ("C" for "C⁷"; an A55's 411 keeps them whole). Hiding the names there only when they would be cut (B) or always on its
+  side (C) were not picked: both took the names out of Listen to me, where a beginner reads them, and B made them come and
+  go with the tune. Writing on its side is the same `WritingScreen` (since stage 5's Task 16, the same day; `DESIGN.md`, "Writing on its
   side"): its row over the whole width, the tabs on the card at its start and ✓ OK at its end, the card under it beside the
   keys' column, as tall as the card, the keys by upright's rule on that height (`WritingKeysGeometry.of`); no Play row, no
   knob, no book. The old sideways writing (`TuneAndKeys`, `FluteWritingSideways`: the knob and the book button in the
@@ -51,7 +61,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   both themes since 2026-12-01: the user asked for version 2.0.2's colours, the notes kept black and white, and the same day
   picked Rainbow for every note colour, spec `2026-12-01-note-colours-rainbow-design.md`; a stronger shade from the evening
   of 2026-11-30, spec `2026-11-30-flute-current-note-colour-design.md`), and the colour goes with the ring; its
-  beam stays ink. Do not colour any other note, change these colours or add a switch for it without the user's word: the look changed five times in November (`DESIGN.md`, "The stage"). Each symbol stands at a share of the em in `StaffGeometry`
+  beam stays ink. Do not colour any other note, change these colours or add a switch for it without the user's word: the look changed five times in November (`DESIGN.md`, "The stage").
+  The lit step is drawn under its neighbours, so its head's ring never covers the head beside it; the ring round its name
+  pill stands in front of the names beside it (since 2026-12-11, the user: "keep yellow border in front of adjencentant
+  note names"; `PillRingLayer`, the ring's parts past the step's own room drawn again over the row), while a bar line through
+  the names beside it stays over the ring, as it always stood (`StaffGeometry.ringRoom`). Do not raise the lit step for it. Each symbol stands at a share of the em in `StaffGeometry`
   (`HEAD_SHARE` and the rest) that keeps today's room, so the animal, slurs, rings, knob and book keep their numbers;
   the ♯♭ key keeps `ui/common/StaffSigns.kt`'s drawn signs. `FluteKeys` builds its keys from `ui/common/KeyLook.kt`'s `ChunkyKey` (shared with the
   Fingers tab since 2026-11-17); the ♯♭ key is that file's `SharpFlatKey`, drawn with `StaffSigns.kt`'s signs
@@ -61,9 +75,11 @@ change that part). The songbook is in `SONGBOOK.md`.
 
 ## Rules
 
-- Every write to the tune goes through `FluteViewModel.save()`: it stores the open book and clears the marks of the
-  last "Your turn" (and `heardInstead` with them). The one other store is a new beat from the metronome (`onBeat`, since
-  2026-11-26): the bars are written again and the book stored, while the line, the marks and the chosen step stay.
+- Every write to the tune goes through `FluteViewModel.save()`: it stores the open book and clears any marks of a "Your
+  turn" (and `heardInstead` with them); since 2026-12-11 every write ends the run first and the marks go with its screen,
+  so this is the safety net that keeps a write which did not from leaving marks on the wrong steps. The one other store is a new beat from the metronome (`onBeat`, since
+  2026-11-26): the bars are written again and the book stored, while the line and the chosen step stay (it stops a running
+  tune, as a tune runs at one beat, so a run's screen goes, and its marks with it).
 - The metronome's tempo and beat have one owner, `MetronomeSettings` (`domain/settings`): read its
   `config`, change it through `update`, and never keep a copy or go to `SettingsStore` for them.
   `FluteViewModel` and `MetronomeViewModel` never reference each other and no screen is handed
@@ -190,7 +206,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   the note's own length from its start, so a note late or early that held its length is ➡️ or ⬅️, never ⏳ or ✋; ✋ is
   never the last note's nor one before a written repeat, and is the one mark that changes once given (`Step.given`).
   No ⬅️ ➡️ or ✂️ for a correction (another note, then the right one: faint ⭐); no ✂️ after another note or nothing. Another note shows the heard note's small bubble (`heardInstead`), nothing the
-  grey dots, both after the run too. A tie or an octave slur (`HeardAsOne`) is one time and one mark, under its first.
+  grey dots, both on the ended run's screen too. A tie or an octave slur (`HeardAsOne`) is one time and one mark, under its first.
   Since 2026-12-09 the marks forgive (`domain/flute/CLAUDE.md`, "Rule 7, mark by mark"): a staccato note is never ⏳, a
   fermata's never ✋, the note after its hold (rests between aside) never ➡️, and the note after a staccato note never ✂️;
   nothing else changes, and the numbers stay. Since 2026-12-10 (plan Task 11, the spec's approach 1) **the tick waits at a
@@ -224,9 +240,18 @@ change that part). The songbook is in `SONGBOOK.md`.
 - The ended run's one line (`Listening.often`): the first of missed (another note and nothing), late and early that
   reaches `oftenShare` of the notes and `oftenMin`: "🐢 Try a slower speed", "➡️ Often late. Try a slower speed", "⬅️
   Often early. Wait for the tick"; the running line's words, upright and on its side (since 2026-12-11; under the tab
-  from stage 3 until then), in the row over the page. Its screen stands until Stop, with no note heard on it (no live bubble or arrow, so
-  nothing keeps the screen awake); with no line it closes. None after two silent bars or Stop. No other summary: it
+  from stage 3 until then), in the row over the page. None after two silent bars or Stop. No other summary: it
   replaced the old run's "🐢 Slower than the 🐇" (`Pace`).
+- **The marks are Listen to me's alone** (since 2026-12-11; the user, of the dots left on the first screen and in Play: "I
+  think this belongs only on listen view", then "go with recommendation"). A run that ends by itself (its last note's
+  sound, or two silent bars: `Listening.ended`) keeps its screen, its marks, the heard notes' bubbles and its one line if
+  it has one, until Stop or anything else that ends a run; until then only a run with a line kept it, and the marks stayed
+  on the first screen, in Play and in writing until a new run or a write. The ended screen has no note heard on it (no live
+  bubble or arrow, so nothing keeps the screen awake) and no line of a note (`FluteUiState.advice`): only its own one line.
+  Whatever closes a run's screen or ends a run early (Stop, a key, erase, the speed panel, a book, a file, a new beat, the
+  tab left, the tick dying) takes the marks and `heardInstead` with it (`endListening`), so the first screen at rest, Play
+  and writing never show a mark; a turn of the phone ends nothing and keeps them. Do not bring marks back at rest or in
+  Play without the user's word.
 - The room is not judged: a clear pitch under `NoteOnsetTracker.MIN_LEVEL` (0.45) is not a note
   (`FrameDecision.FAINT`) and can earn no mark; the child sees no heard bubble, the note's dots ("not heard") once its
   time is over, and, after a second of it, "Come closer". Change the number only from recorded sessions (a sweep of
@@ -238,8 +263,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   the first screen into writing and back: a staff that comes keeps the child's place (a drag, a step let go) until the
   tune changes or something is lit, and otherwise stands at its own place, the first screen at the tune's start and
   writing at its end (`DESIGN.md`, "The staff keeps its place"). Since stage 3 the place a run ended at is kept the same
-  way (`LetGoPlace`'s `ended`, a `RunPlace`: the step the animal kept at the row's start and how far into it): after Stop the
-  page shows the marks just earned, the steps where they were, and never scrolls back to bar 1; only for the tune the run went
+  way (`LetGoPlace`'s `ended`, a `RunPlace`: the step the animal kept at the row's start and how far into it): the ended
+  run's screen shows the marks just earned where they were, and after Stop the page keeps the steps where they were and
+  never scrolls back to bar 1; only for the tune the run went
   over (a file that came shows its own start), and a Stop on a stone of the count-in shows the tune's start.
 - Text and emoji on the staff are sized in dp, so they stay in the staff at any text size.
 - **While the tune runs the animal keeps the row's second place** (since 2026-11-28; the child: "hard to follow

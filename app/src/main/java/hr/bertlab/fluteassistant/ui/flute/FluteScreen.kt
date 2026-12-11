@@ -218,12 +218,13 @@ class FluteActions(
  * is faded while the tune is empty and Listen to me ([FluteActions.onYourTurn]) while it holds no note.
  *
  * While the tune runs ([FluteUiState.isRunning]: Play, or Your turn with the microphone open, or a
- * Your turn that ended with its one line, the microphone closed, until Stop) it is the first screen in motion (upright since
+ * Your turn that ended by itself, the microphone closed, until Stop: with or without its one line since 2026-12-11) it is the first screen in motion (upright since
  * stage 3 of 2026-12-10, on its side since stage 5; [FirstScreen], whatever screen was open): the run's words in the knob's and the tab's row
  * (since 2026-12-11; the two faded there before, and the line stood under the names), the page at its own size with the
  * names drawn and the knob's animal walking the staff ([StaffAnimal]: over the playing step, or in Your turn where the
  * run's tick put it, hopping on to each beat's place on each click), and one red Stop ([FluteActions.onStop]) where Play was,
- * so the thumb finds it (on its side it fills the column). The marks stay when the run ends. The microphone's permission is the stateful entry's business ([FluteActions.onRequestMic],
+ * so the thumb finds it (on its side it fills the column). The marks stand on a run's screen alone, its ended screen too,
+ * and go at Stop (since 2026-12-11). The microphone's permission is the stateful entry's business ([FluteActions.onRequestMic],
  * [FluteActions.onOpenSettings], [FluteActions.onMicDismiss] serve the microphone card while [FluteUiState.micDenied]).
  *
  * A tap on the knob ([FluteActions.onSpeedOpen]) swaps all of that, in place, for the metronome tab's own

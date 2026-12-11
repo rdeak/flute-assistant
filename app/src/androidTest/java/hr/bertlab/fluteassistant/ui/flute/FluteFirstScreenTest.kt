@@ -1005,14 +1005,14 @@ class FluteFirstScreenTest {
     fun the_ended_runs_words_stand_where_get_ready_stood_until_stop() {
         show(FluteUiState(score = twoNotes, listening = Listening(index = 0, countIn = true), beatLead = twoNotes.time.beatsPerBar))
         val ready = bounds(compose.onNodeWithText("Get ready", substring = true))
-        val ended = Listening(index = 1).copy(finishing = true, often = Often.LATE)
+        val ended = Listening(index = 1).copy(finishing = true, often = Often.LATE, ended = true)
         show(FluteUiState(score = twoNotes, listening = ended, marks = mapOf(0 to StepMark.LATE, 1 to StepMark.LATE), beatLead = twoNotes.time.beatsPerBar))
         val words = "➡️ Often late. Try a slower speed"
         val line = bounds(compose.onNodeWithText(words))
         assertNear("where Get ready stood", (ready.top + ready.bottom) / 2, (line.top + line.bottom) / 2, 1f)
         assertInTheTopRow("the ended run", line)
         stop().assertIsDisplayed()
-        show(FluteUiState(score = twoNotes, marks = mapOf(0 to StepMark.LATE, 1 to StepMark.LATE)))
+        show(FluteUiState(score = twoNotes)) // Stop takes the marks with the screen (since 2026-12-11)
         compose.onNodeWithText(words).assertDoesNotExist()
     }
 
@@ -1031,7 +1031,7 @@ class FluteFirstScreenTest {
         )
         for ((locale, lines) in listOf(Locale.ENGLISH to english, Locale.forLanguageTag("hr") to croatian)) {
             for ((often, words) in lines) {
-                val ended = Listening(index = 1).copy(finishing = true, often = often)
+                val ended = Listening(index = 1).copy(finishing = true, often = often, ended = true)
                 show(FluteUiState(score = twoNotes, listening = ended, beatLead = twoNotes.time.beatsPerBar), size = least, locale = locale, fontScale = 2f)
                 compose.assertWholeWords("$locale $often", words)
                 assertInTheTopRow("$locale $often", bounds(compose.onNodeWithText(words)))
@@ -1039,15 +1039,40 @@ class FluteFirstScreenTest {
         }
     }
 
+    /**
+     * The marks are Listen to me's alone (since 2026-12-11; the user: "I think this belongs only on listen view"): the ended
+     * run's screen shows them, the bubbles and the names, and after Stop the first screen shows none.
+     */
     @Test
-    fun after_stop_the_marks_and_bubbles_stay_on_the_first_screen_with_no_names() {
-        show(FluteUiState(score = twoNotes, marks = mapOf(0 to StepMark.LATE, 1 to StepMark.OTHER), heardInstead = mapOf(1 to 65)))
+    fun the_ended_runs_screen_shows_its_marks_and_bubbles_and_after_stop_the_first_screen_shows_none() {
+        show(FluteUiState(score = twoNotes, listening = Listening(index = 1, ended = true), marks = mapOf(0 to StepMark.LATE, 1 to StepMark.OTHER), heardInstead = mapOf(1 to 65), beatLead = twoNotes.time.beatsPerBar))
         compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
         compose.onNodeWithContentDescription("G4, 1 beat, too late").assertExists()
         compose.onNodeWithContentDescription("A4, 2 beats, another note").assertExists()
         val bubble = bounds(compose.onNodeWithText("F4", useUnmergedTree = true))
         assertTrue("the note heard instead in the flute's part", bubble.isInside(bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))))
+        compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).assertCountEquals(2)
+        stop().assertIsDisplayed()
+        show(FluteUiState(score = twoNotes))
+        compose.onNodeWithContentDescription("G4, 1 beat").assertExists()
+        compose.onNodeWithContentDescription("G4, 1 beat, too late").assertDoesNotExist()
+        compose.onNodeWithText("F4", useUnmergedTree = true).assertDoesNotExist()
         compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    /**
+     * A run that ended by itself with no line of its own keeps its screen too (since 2026-12-11): its marks and Stop, and no
+     * words of its last note, which would stand stale until Stop.
+     */
+    @Test
+    fun an_ended_run_with_no_line_keeps_its_marks_and_stop_and_says_nothing_of_its_last_note() {
+        val ended = Listening(index = 1, remark = StepMark.LONG, ended = true)
+        show(FluteUiState(score = twoNotes, listening = ended, marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.LONG), beatLead = twoNotes.time.beatsPerBar))
+        stop().assertIsDisplayed()
+        compose.onNodeWithContentDescription("A4, 2 beats, held too long").assertExists()
+        compose.onNodeWithText("✋ Too long, let go sooner").assertDoesNotExist()
+        show(FluteUiState(score = twoNotes, listening = ended.copy(ended = false), marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.LONG), beatLead = twoNotes.time.beatsPerBar))
+        compose.onNodeWithText("✋ Too long, let go sooner").assertIsDisplayed()
     }
 
     @Test
@@ -1200,7 +1225,7 @@ class FluteFirstScreenTest {
         // Listen to me's ended screen, then Stop.
         show(FluteUiState(score = longTune, listening = Listening(index = 38), beatLead = 4), least)
         compose.waitForIdle()
-        assertTheStaffNeverGoesBackToItsStart("the run ends") { state.value = state.value.copy(listening = Listening(index = 38).copy(finishing = true, often = Often.LATE)) }
+        assertTheStaffNeverGoesBackToItsStart("the run ends") { state.value = state.value.copy(listening = Listening(index = 38).copy(finishing = true, often = Often.LATE, ended = true)) }
         assertTheStaffNeverGoesBackToItsStart("Stop after the run") { state.value = FluteUiState(score = longTune) }
     }
 

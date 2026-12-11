@@ -693,8 +693,8 @@ class FluteScreenTest {
         compose.onAllNodes(hasContentDescription("C4, 1 and a half beats", substring = true)).assertCountEquals(1)
         state.value = state.value.copy(listening = Listening(index = 0, wrong = WrongNote(index = 0, midi = 62)))
         compose.onNodeWithContentDescription("C4, 1 and a half beats, heard D4").assertExists()
-        // The tie is one step since 2026-11-26: one mark.
-        state.value = state.value.copy(listening = null, marks = mapOf(0 to StepMark.FIRST_TRY))
+        // The tie is one step since 2026-11-26: one mark, here on the ended run's screen (the marks stand there alone since 2026-12-11).
+        state.value = state.value.copy(listening = Listening(index = 1, ended = true), marks = mapOf(0 to StepMark.FIRST_TRY))
         compose.onNodeWithContentDescription("C4, 1 and a half beats, got it").assertExists()
         compose.onAllNodes(hasContentDescription("got it", substring = true)).assertCountEquals(1)
     }
@@ -1095,19 +1095,22 @@ class FluteScreenTest {
         compose.onNodeWithContentDescription("G4, 1 beat").assertExists() // the note whose time it is: nothing earned yet
         state.value = state.value.copy(listening = Listening(index = 1, wrong = WrongNote(index = 1, midi = 69)))
         compose.onNodeWithContentDescription("G4, 1 beat, heard A4").assertExists()
-        state.value = state.value.copy(listening = null, marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.RETRY))
+        // The ended run's screen (the marks stand there alone since 2026-12-11), then Stop: the keys back, and no mark.
+        state.value = state.value.copy(listening = Listening(index = 1, ended = true), marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.RETRY))
         compose.onNodeWithContentDescription("C4, 1 beat, got it").assertExists()
         compose.onNodeWithContentDescription("G4, 1 beat, got it after a retry").assertExists()
+        state.value = state.value.copy(listening = null, marks = emptyMap())
         compose.onNodeWithContentDescription("Flute keys").assertExists()
+        compose.onNodeWithContentDescription("C4, 1 beat").assertExists()
     }
 
     /**
      * The pixels of the marks row under the first beat of a captured step: where its star, the
      * note heard or the listening dots are drawn, the step's last [StaffGeometry.MARKS_HEIGHT] (the row is its foot, under
      * any room over the staff, which at rest moves everything down) and [StaffGeometry.BEAT_WIDTH] wide, at the running
-     * scale (or [s], 1 at rest).
+     * scale (or [s], 1 at rest), [signRoom] dp in when the step carries a sign (its row stands right of the sign's room).
+     * Marks stand only on a run's screen since 2026-12-11, its ended screen too: at rest a step's row is empty.
      */
-    /** The marks row under a step, [signRoom] dp in when the step carries a sign (its row stands right of the sign's room). */
     private fun marksRow(step: PixelMap, s: Float = RunningStaffScale, signRoom: Float = 0f): List<Color> {
         val density = compose.density
         val top = maxOf(0, step.height - with(density) { (StaffGeometry.MARKS_HEIGHT * s).dp.roundToPx() })
@@ -1133,7 +1136,7 @@ class FluteScreenTest {
         assertTrue("in silence the row under the note whose time it is holds no dots", silent.count { !it.near(card) } <= silent.size / 20)
         state.value = state.value.copy(listening = Listening(index = 1, heardNow = 69))
         compose.onNodeWithContentDescription("G4, 1 beat").assertExists() // a screen reader is not told of the passing note
-        state.value = state.value.copy(listening = null)
+        state.value = state.value.copy(listening = null, marks = emptyMap()) // Stop takes the marks (since 2026-12-11)
         val rest = marksRow(compose.onNodeWithContentDescription("G4, 1 beat").captureToImage().toPixelMap(), s = 1f)
         assertTrue("at rest the row under a step with no mark is empty", rest.all { it.near(rest.first()) })
     }
@@ -1309,7 +1312,7 @@ class FluteScreenTest {
     @Test
     fun the_marks_say_what_each_note_was() {
         val three = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER), note(69, HoldLength.QUARTER))
-        show(FluteUiState(score = score(three), marks = mapOf(0 to StepMark.HIGH, 1 to StepMark.LOW, 2 to StepMark.SHORT)))
+        show(FluteUiState(score = score(three), listening = Listening(index = 2, ended = true), marks = mapOf(0 to StepMark.HIGH, 1 to StepMark.LOW, 2 to StepMark.SHORT)))
         compose.onNodeWithContentDescription("C4, 1 beat, too high").assertExists()
         compose.onNodeWithContentDescription("G4, 1 beat, too low").assertExists()
         compose.onNodeWithContentDescription("A4, 1 beat, let go too early").assertExists()
@@ -1325,7 +1328,7 @@ class FluteScreenTest {
 
     @Test
     fun early_and_late_show_their_arrows_under_the_note() {
-        show(FluteUiState(score = score(twoNotes), marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, ended = true), marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)))
         compose.onNodeWithContentDescription("C4, 1 beat, too early").assertExists()
         compose.onNodeWithContentDescription("G4, 1 beat, too late").assertExists()
     }
@@ -1333,39 +1336,39 @@ class FluteScreenTest {
     @Test
     fun early_and_late_draw_their_arrows_in_the_marks_row() {
         needsDevice()
-        show(FluteUiState(score = score(twoNotes), marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, ended = true), marks = mapOf(0 to StepMark.EARLY, 1 to StepMark.LATE)))
         for (description in listOf("C4, 1 beat, too early", "G4, 1 beat, too late")) {
-            val row = marksRow(compose.onNodeWithContentDescription(description).captureToImage().toPixelMap(), s = 1f)
+            val row = marksRow(compose.onNodeWithContentDescription(description).captureToImage().toPixelMap())
             assertTrue("$description: an arrow should be drawn in the marks row", row.count { !it.near(row.first()) } > row.size / 20)
         }
     }
 
     @Test
-    fun another_note_is_said_after_the_run() {
-        show(FluteUiState(score = score(twoNotes), marks = mapOf(1 to StepMark.OTHER), heardInstead = mapOf(1 to 65)))
+    fun another_note_is_said_on_the_ended_runs_screen() {
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, ended = true), marks = mapOf(1 to StepMark.OTHER), heardInstead = mapOf(1 to 65)))
         compose.onNodeWithContentDescription("G4, 1 beat, another note").assertExists()
     }
 
     @Test
-    fun another_note_shows_the_note_that_was_heard_after_the_run_too() {
+    fun another_note_shows_the_note_that_was_heard_on_the_ended_runs_screen_too() {
         needsDevice()
-        show(FluteUiState(score = score(twoNotes), marks = mapOf(1 to StepMark.OTHER), heardInstead = mapOf(1 to 65)))
-        val row = marksRow(compose.onNodeWithContentDescription("G4, 1 beat, another note").captureToImage().toPixelMap(), s = 1f)
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, ended = true), marks = mapOf(1 to StepMark.OTHER), heardInstead = mapOf(1 to 65)))
+        val row = marksRow(compose.onNodeWithContentDescription("G4, 1 beat, another note").captureToImage().toPixelMap())
         val f = noteColor(65)
         assertTrue("F4 heard instead should fill a bubble under G4", row.count { it.near(f) } > row.size / 3)
     }
 
     @Test
     fun nothing_is_said_as_not_heard() {
-        show(FluteUiState(score = score(twoNotes), marks = mapOf(1 to StepMark.NOTHING)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, ended = true), marks = mapOf(1 to StepMark.NOTHING)))
         compose.onNodeWithContentDescription("G4, 1 beat, not heard").assertExists()
     }
 
     @Test
     fun nothing_shows_the_dots() {
         needsDevice()
-        show(FluteUiState(score = score(twoNotes), marks = mapOf(1 to StepMark.NOTHING)))
-        val row = marksRow(compose.onNodeWithContentDescription("G4, 1 beat, not heard").captureToImage().toPixelMap(), s = 1f)
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, ended = true), marks = mapOf(1 to StepMark.NOTHING)))
+        val row = marksRow(compose.onNodeWithContentDescription("G4, 1 beat, not heard").captureToImage().toPixelMap())
         val card = row.first()
         assertTrue("the listening dots' ring should be drawn, not nothing", row.count { !it.near(card) } > row.size / 20)
         assertTrue("grey dots, not a note's bubble", row.none { it.near(noteColor(67)) })
@@ -1400,7 +1403,7 @@ class FluteScreenTest {
         compose.assertAnnounced("📱 Come closer to the phone", said = "Come closer to the phone")
         // The ended run's words are a change to the run's own line (since 2026-12-11, the user; a line of its own under the
         // tab from stage 3 until then).
-        state.value = state.value.copy(listening = onBeat(1).copy(finishing = true, often = Often.LATE))
+        state.value = state.value.copy(listening = onBeat(1).copy(finishing = true, often = Often.LATE, ended = true))
         compose.waitForIdle()
         compose.assertAnnounced("➡️ Often late. Try a slower speed", said = "Often late. Try a slower speed")
     }
@@ -1418,7 +1421,7 @@ class FluteScreenTest {
         state.value = state.value.copy(listening = Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR))
         compose.waitForIdle()
         assertEquals("from Get ready to a remark", first, runningLineId())
-        state.value = state.value.copy(listening = onBeat(1).copy(finishing = true, often = Often.LATE))
+        state.value = state.value.copy(listening = onBeat(1).copy(finishing = true, often = Often.LATE, ended = true))
         compose.waitForIdle()
         assertEquals("from a remark to the ended run's line", first, runningLineId())
     }
@@ -1431,7 +1434,7 @@ class FluteScreenTest {
 
     @Test
     fun the_ended_runs_line() {
-        val ended = onBeat(1).copy(finishing = true, often = Often.LATE)
+        val ended = onBeat(1).copy(finishing = true, often = Often.LATE, ended = true)
         show(FluteUiState(score = score(twoNotes), listening = ended, marks = mapOf(0 to StepMark.LATE, 1 to StepMark.LATE)))
         compose.onNodeWithText("➡️ Often late. Try a slower speed").assertIsDisplayed()
         compose.onNodeWithText("Stop").assertIsDisplayed()
@@ -1443,7 +1446,7 @@ class FluteScreenTest {
 
     @Test
     fun the_ended_runs_line_speaks_croatian() {
-        val ended = onBeat(1).copy(finishing = true, often = Often.LATE)
+        val ended = onBeat(1).copy(finishing = true, often = Often.LATE, ended = true)
         show(FluteUiState(score = score(twoNotes), listening = ended), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("➡️ Često kasniš. Probaj sporije").assertIsDisplayed()
         state.value = state.value.copy(listening = ended.copy(often = Often.EARLY))
@@ -1454,7 +1457,7 @@ class FluteScreenTest {
 
     @Test
     fun the_longest_line_stays_whole_in_croatian_at_the_largest_text_on_a_narrow_phone() {
-        state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = onBeat(1).copy(finishing = true, often = Often.LATE)))
+        state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = onBeat(1).copy(finishing = true, often = Often.LATE, ended = true)))
         compose.setContent {
             LocaleProvider(Locale.forLanguageTag("hr")) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
@@ -1953,7 +1956,7 @@ class FluteScreenTest {
 
     @Test
     fun a_note_held_too_long_shows_the_hand() {
-        show(FluteUiState(score = score(twoNotes), marks = mapOf(0 to StepMark.LONG)))
+        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 1, ended = true), marks = mapOf(0 to StepMark.LONG)))
         compose.onNodeWithContentDescription("C4, 1 beat, held too long").assertExists()
         compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 1, remark = StepMark.LONG), marks = mapOf(0 to StepMark.LONG)) }
         compose.onNodeWithText("✋ Too long, let go sooner").assertIsDisplayed()
@@ -1979,13 +1982,13 @@ class FluteScreenTest {
 
     @Test
     fun a_tongued_mark_is_described() {
-        show(FluteUiState(score = score(slurred), marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.TONGUED)))
+        show(FluteUiState(score = score(slurred), listening = Listening(index = 2, ended = true), marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.TONGUED)))
         compose.onNodeWithContentDescription("D4, 1 beat, joined to the note before, tongued, not joined").assertExists()
     }
 
     @Test
     fun a_joined_note_is_described_in_croatian() {
-        show(FluteUiState(score = score(slurred), marks = mapOf(1 to StepMark.TONGUED)), locale = Locale.forLanguageTag("hr"))
+        show(FluteUiState(score = score(slurred), listening = Listening(index = 2, ended = true), marks = mapOf(1 to StepMark.TONGUED)), locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription(", spojeno s notom prije, jezikom, nije spojeno", substring = true).assertExists()
     }
 
