@@ -230,10 +230,12 @@ The writing screen, upright (since 2026-12-10; spec "The writing screen (upright
 "OK" / "U redu", to a screen reader "Done writing" / "Gotovo s pisanjem", green, its word shrinking to `WordFloor`
 where it must, both 20 dp inside the tab's sides); the box (`WritingBox`, the released 257 dp at every height, call 6,
 "Octaves"), with the writing staff or, under 🎹, the piano's stage, its block centred in all the box ("The stage" of the
-piano); and the keys under it, at their least until stage 4 sizes them. No Play row, no knob (writing counts at 130
+piano); and the keys under it, which take what the box leaves (since stage 4, 2026-12-11, "Octaves": the pills 48, the
+tools 58 and the letters the rest, about 94 dp on the least tab and 127 on an A55). No Play row, no knob (writing counts at 130
 whatever it says) and no book. ✓ OK and the phone's Back go back to the first screen (`closeWriting`, `flute.write_ok`
 how ok or back), and drop what waits as leaving the tab does (`dropWaiting`, reasons `ok` and `back`). Below its least,
-`WritingFitsHeight` (574), the screen scrolls; a zoomed tab's keys take what it has over it (`TabletGeometry.uprightKeyHeight`).
+582 dp (`WritingKeysGeometry`: the 385 the screen spends and the keys' least, 197; `WritingFitsHeight`, 574 with 40 dp
+pills, until stage 4), the screen scrolls; on a tablet the letters are never taller than twice their width ("Tablets").
 
 The writing staff, the stage (the user's canvas of 2026-11-02, boards `Flute*.dc.html`, then changed by the user the
 same evening) holds `TuneStaff`, with the speed knob over its top left (described after this
@@ -302,7 +304,7 @@ and c¹'s ring and tie 8 dp into the gap above the names, which `StaffGeometryTe
 every height; with the names the stage fits a 412 x 915 phone without scrolling. The tab needs 618 dp
 upright since 2026-11-19 (610 for a day, with smaller pills) (`FitsHeight` in `FluteScreen.kt`, `RunningFitsHeight` since 2026-12-10: the stage, the pills and two key rows, the Play row, their
 gaps and the column's padding; until 2026-12-10 what a phone had over it went to the staff's box first, up to 63 dp; the writing
-screen's least is `WritingFitsHeight`, 574, its box 257 at every height, "Octaves"), 642
+screen's least is 582 since stage 4 of 2026-12-11, `WritingKeysGeometry`, 574 from 2026-12-10, its box 257 at every height, "Octaves"), 642
 before (three key rows; 628 while the black keys scrolled in rows of their own, 2026-11-16 to 17, "Sharps and flats"),
 and whatever a phone has over that goes over and under the keys, so that Stop
 stands where Play was; under it the keys keep their least height and the tab scrolls. Until 2026-11-10
@@ -1142,8 +1144,10 @@ logical, they had hard time to find eg d3". Kept as `c-build.patch` beside the f
 ("it should supports 1, 2, 3"): "go with b approach (with numbers 1, 2, 3, 4) and show d1, d2, d3, d4 depending which
 octave is selected". What the two tests teach: a key must say what it writes, and where a note is must not depend on
 a rule or a mode the screen does not show; one tap more at an octave crossing is cheaper than either.
-The keys (`FluteKeys`): four pills over the letters (`OctavePills`: 40 dp with a 3 dp shadow and their name at 22,
-since 2026-11-19: they were 32 and 17 for a day, and the user found them "very hard to read" and offered the room
+The keys (`FluteKeys`): four pills over the letters (`OctavePills`: 48 dp upright since stage 4 of the redesign,
+2026-12-11, Android's least touch height, the spec's "bigger by Android's standards" that the user said yes to; 40 on its side
+until stage 5; with a 3 dp shadow and their name at 22, round at both ends; 40 since 2026-11-19: they were 32 and 17 for a
+day, and the user found them "very hard to read" and offered the room
 from the staff ("maybe if we can reduce size of notes lines section little bit"), so the box gave 8 dp; the 8 dp under
 them in their touch area; each names the notes its octave holds, c¹–h¹ c²–h² c³–h³ and c⁴ alone, C4–B4 to C7 in English: they
 showed 1 2 3 4 for an hour, until the user's "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; the name
@@ -1152,8 +1156,18 @@ figure, `noteLabelParts`: 4 to 7 in English; not the range, or the pill of c⁴ 
 selected; seven letter keys, each named for the note
 it writes (`FluteNotes.inOctave(letter, signed, octave)`, which `FluteKeys` asks for each letter), off (a grey key, its name in the muted text, since 2026-12-01; faded before) where it writes none (D and A
 while ♯♭ waits; in octave 4 all but c⁴, which show d⁴ to h⁴ off, as the flute's range ends at c⁴; with ♯♭ waiting
-there, all seven); 12 dp; the tools in columns 1 2, 4 5 and 7 (since 2026-12-09 1 2 3: the sticker key in the third,
-"Marks and loud and soft on the staff"). A pill acts as the finger goes down
+there, all seven), upright as tall as the writing screen leaves them since stage 4 (call 6, the user's "go with
+recommendation" of 2026-12-10: the box stays 257 and the letters take the rest, about 94 dp on the least tab, 127 on an
+A55, never under 58, no cap on a phone; on a tablet at most twice their width, "Tablets"; 58 at every height before), on its
+side `SidewaysGeometry.keyHeight`; 12 dp; the tools, a key's 58 tall upright (on a tablet their 72, "Tablets"), in three
+groups by what they do since stage 4 (the spec's "The writing screen (upright)", the user's pick of layout 2 of Claude's three
+on 2026-12-10, whose drawing said "in three groups the gaps show"): ♯♭ ⌒ and the sticker key, which change a note; 💤 😮‍💨, a
+pause; and 🧽, which takes away, alone at the right end. The tools' row is the letters' row, ♯♭ starting under C and 🧽 ending under B; a key's gap inside a group,
+the groups spread to the ends at least 16 dp apart, each tool a sixth of what the gaps leave and at most 50, on an upright
+tablet a letter key's width (`WritingKeysGeometry.toolWidth`, call 7: 45 dp and the groups 16 apart on a 360 dp phone, 50 and 27 on an A55), floored to
+whole pixels so the gaps only grow; the same on its side (50 wide at 372, about 43 at 304). Under 🎹 the places of ⌒, the
+sticker key and 😮‍💨 stay empty, so ♯♭, 💤 and 🧽 do not move. Until stage 4 the tools stood in the letters' columns 1 2, 4 5
+and 7, one key wide (since 2026-12-09 1 2 3: the sticker key in the third, "Marks and loud and soft on the staff"). A pill acts as the finger goes down
 (`FluteViewModel.onOctave`, `TuneWriter.chooseOctave`, `flute.octave`); the chosen one again does nothing at all (no
 log, the rejoin window stands). The octave starts at 1, is kept while the app is open (another book, Play and Listen
 to me leave it) and is not stored (my calls). A key is its letter: the gesture is keyed on it, `Held.key` holds it and
@@ -1397,8 +1411,8 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
 - **What scrolls.** A step draws its own marks and loudness (`drawStickers`, from `drawStep`), so they leave with it; the
   hairpins are a `RowLayer` over the row, as the slurs, clipped at the row's sides only, so one whose start has slid out is
   drawn from the row's edge, and no node is ever as wide as the row.
-- **The sticker key** (Task 7, `StickerKeys.kt`, the rules `ScoreWriter`'s): in the tools' third column, between ⌒ and 💤,
-  upright and on its side; not there with 🎹, as ⌒ and 😮‍💨 are not; off (a grey key) with no step to put a sticker on
+- **The sticker key** (Task 7, `StickerKeys.kt`, the rules `ScoreWriter`'s): the last of the tools' first group, after ⌒
+  (since stage 4 of the redesign, 2026-12-11; in the tools' third column, between ⌒ and 💤, before), upright and on its side; not there with 🎹, as ⌒ and 😮‍💨 are not; off (a grey key) with no step to put a sticker on
   (`FluteUiState.stickerKeyOn`, read from the score through `ScoreWriter.stickerTarget`, so a book, a placed file or a new
   beat never leaves it stale). Its picture is the music font's fermata over a p, (a) of the side drawing's three: built as
   the default, and kept as built at the user's "go with recommendation" (2026-12-10; no pick among the three was asked
@@ -2383,8 +2397,9 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   keep their upright order and contents (three key rows until 2026-11-18). Keys are 48 wide and
   `SidewaysGeometry.keyHeight` tall (half what the height leaves under the pills: 85 at 360 and 88 from 365; 85 at 411 and 68
   at 360 with three rows; never under upright's 58) with gaps of 6 and
-  12 (`FluteKeys(keyHeight, keyGap)`); under 630 dp of content they are 40 wide with 4 dp gaps, which is
-  what upright gives on a phone that narrow. Play (left) and Listen to me share the keys' width, 84
+  12 (`WritingKeysGeometry.sideways`, handed to `FluteKeys` with the gap); under 630 dp of content they are 40 wide with 4
+  dp gaps, which is what upright gives on a phone that narrow. Since stage 4 of the redesign (2026-12-11) the tools stand in
+  upright's three groups ("Octaves"), 50 wide at 372 and about 43 at 304, and the pills stay 40 until stage 5. Play (left) and Listen to me share the keys' width, 84
   tall, in upright's order. The card takes the width left: 427 dp at 915, 11 beats at rest scale
   (upright shows 9), 8 beats at 800, 5 at 640, with the staff centred in its height; the knob and the book
   keep their corners. Under `WRITING_MIN_HEIGHT` (305 dp, 329 with three rows, shorter than any phone it was drawn for) the keys'
@@ -2448,12 +2463,19 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
 ## Tablets
 
 The one tab that adjusts anything on top of a tablet's zoom (`ui/DESIGN.md`, "Tablets"; spec
-`2026-11-06-tablet-design.md`), and only while `LocalTabZoom` is over 1. Upright the keys take half of
-what the height spares over the writing screen's least (`WritingFitsHeight`, since 2026-12-10; `FitsHeight` and the
-staff's 63 dp before; a third, with three rows, until 2026-11-18), from 58
-up to 72 (`TabletGeometry.uprightKeyHeight`), about 104 dp
-on a 10-inch tablet: the phone's 58 left a band of nothing either side of them (from 2026-11-16 to 17
-the black keys' rows kept them 58 and scrolled). Sideways, writing, the keys'
+`2026-11-06-tablet-design.md`), and only while `LocalTabZoom` is over 1. Upright, since stage 4 of the redesign
+(2026-12-11; that spec's "Tablets": "a cap the builder sets so a key is not taller than about twice its width"), the letter
+keys take what the writing screen leaves, as on a phone, but never more than twice their width
+(`WritingKeysGeometry.TALLEST_SHARE`): both test tablets, a logical tab 560 wide, reach it, about 138 dp before the zoom
+(197 on a 10-inch tablet, 158 on an 8-inch). The pills are 48, and the tools keep the 72 they had and a letter key's width
+(the spec's "The tools: at least today's height"; the stage's review, after it was built with a phone's 58 and 50 wide, a
+smaller target than before), taken from what the letters' cap leaves (`WritingKeysGeometry.TABLET_TOOL`): about 103 dp on a
+10-inch tablet, the groups about 44 apart before the zoom. What is still left stands over and under the keys alike, about
+35 dp before the zoom on the 10-inch tablet and 16 on the 8-inch. Until then both rows took half of what the height spared over the writing
+screen's least (`WritingFitsHeight` from 2026-12-10; `FitsHeight` and the staff's 63 dp before; a third, with three rows,
+until 2026-11-18), from 58 up to 72 (`TabletGeometry.uprightKeyHeight`), about 104 dp on a 10-inch tablet: the phone's 58
+left a band of nothing either side of them (from 2026-11-16 to 17 the black keys' rows kept them 58 and scrolled).
+Sideways, writing, the keys'
 column is 336 rather than 372 and the resting staff 0.91 rather than 1 (`TabletGeometry.sidewaysKeys`,
 `sidewaysStaffScale`), so that about 13 quarter notes show with their bar lines, against about 10; the staff
 is still 1.3 times a phone's at 10 inches and 1.02 at 8, and a barely zoomed window keeps a phone's real sizes. The running staff keeps `runningStaffScale` on its side; upright a run is the first screen's page at the page's size since stage 3 of 2026-12-10. A tune

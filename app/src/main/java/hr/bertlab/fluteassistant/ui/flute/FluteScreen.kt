@@ -510,8 +510,8 @@ private fun TuneAndKeys(
     // their own taps first, and a drag scrolls the staff. The running stage takes none.
     val currentOnStage by rememberUpdatedState(actions.onStageTapped)
     val stageTap = if (running) Modifier else Modifier.pointerInput(Unit) { detectTapGestures(onTap = { currentOnStage() }) }
-    val keys: @Composable (Modifier, Dp, Dp) -> Unit = { keysModifier, keyHeight, keyGap ->
-        WritingKeys(state, actions, keysModifier, keyHeight, keyGap)
+    val keys: @Composable (Modifier, WritingKeysGeometry.Sizes, Dp) -> Unit = { keysModifier, sizes, keyGap ->
+        WritingKeys(state, actions, keysModifier, sizes, keyGap)
     }
     val playRow: @Composable (Modifier) -> Unit = { rowModifier -> PlayRow(state, actions, rowModifier) }
     // The one line while the tune runs on its side, the ended run's words with it (upright the first screen's words row
@@ -540,10 +540,10 @@ private fun TuneAndKeys(
 
 /**
  * The keys as the child writes with them, on the writing screen and on a phone on its side: the octave pills, the letters and
- * the tools, for the part [FluteUiState.writing] says, the sticker key's face when it is open.
+ * the tools, for the part [FluteUiState.writing] says, the sticker key's face when it is open, at [sizes] ([WritingKeysGeometry]).
  */
 @Composable
-internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: Modifier, keyHeight: Dp, keyGap: Dp) {
+internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: Modifier, sizes: WritingKeysGeometry.Sizes, keyGap: Dp) {
     FluteKeys(
         octave = state.keysOctave,
         signWaiting = state.signWaiting,
@@ -554,8 +554,8 @@ internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: M
         joinWaiting = state.joinWaiting,
         joinEnabled = state.canJoin,
         actions = actions,
+        sizes = sizes,
         modifier = modifier,
-        keyHeight = keyHeight,
         keyGap = keyGap,
         piano = state.writing == Part.PIANO,
         stickersOpen = state.stickersOpen,

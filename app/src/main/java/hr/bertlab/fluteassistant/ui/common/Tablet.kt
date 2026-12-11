@@ -33,7 +33,10 @@ internal object TabletGeometry {
     /** The logical width an upright tab keeps: about a big phone's, with room to spare for its keys. */
     private const val UPRIGHT_WIDTH = 560f
 
-    /** The logical height an upright tab keeps: more than the flute's `FitsHeight`, the tallest a tab needs, so nothing scrolls. */
+    /**
+     * The logical height an upright tab keeps: more than any upright screen needs (the flute's first screen, 618 for most tunes
+     * and about 653 for a duet up to c⁴; its writing screen, 582), so nothing scrolls.
+     */
     private const val UPRIGHT_HEIGHT = 690f
 
     /** The logical width a sideways tab keeps: the 915 dp phone's content (823), which the layouts were drawn for. */
@@ -44,12 +47,6 @@ internal object TabletGeometry {
 
     /** The most the tab grows: past it a desktop window would get toy-sized controls. */
     private const val MAX_ZOOM = 2f
-
-    /** Upright, the most a key is before the zoom, from a phone's [KEY_HEIGHT] (`KeyLook.kt`): a zoomed one is about 104 dp on a 10-inch tablet. */
-    private const val KEY_HEIGHT_MAX = 72f
-
-    /** The flute's two key rows (three until 2026-11-18), which share what the height spares. */
-    private const val KEY_ROWS = SidewaysGeometry.KEY_ROWS
 
     /**
      * The keys' column on a zoomed tab, sideways, against a phone's [PHONE_KEYS]: with
@@ -89,7 +86,4 @@ internal object TabletGeometry {
 
     /** The resting staff at this [zoom]: [SIDEWAYS_STAFF_SCALE], but a barely zoomed window keeps a phone's real size. */
     fun sidewaysStaffScale(zoom: Float): Float = maxOf(SIDEWAYS_STAFF_SCALE, 1f / zoom)
-
-    /** An upright key on a zoomed tab: half of what the height [spare]s, as there are two rows. */
-    fun uprightKeyHeight(spare: Float): Float = (KEY_HEIGHT + spare / KEY_ROWS).coerceIn(KEY_HEIGHT, KEY_HEIGHT_MAX)
 }

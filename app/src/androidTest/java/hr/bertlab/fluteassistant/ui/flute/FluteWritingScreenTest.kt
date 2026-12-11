@@ -213,6 +213,96 @@ class FluteWritingScreenTest {
         assertEquals("the step's width at c⁴ over at c³", 0.80f, smaller / full, 0.01f)
     }
 
+    // ---- The keys fill the room (stage 4, 2026-12-11; spec "The writing screen (upright)", plan calls 6 and 7) ----
+
+    private val letterNames = listOf("C4", "D4", "E4", "F4", "G4", "A4", "B4")
+
+    /** The six tools, left to right: ♯♭ ⌒ and the sticker key, 💤 😮‍💨, 🧽. */
+    private val toolNames = listOf(
+        "Sharp or flat for the next note", "Join to the next note", "Marks, loud and soft", "Rest", "Breathe", "Erase the last note",
+    )
+
+    private fun key(name: String) = bounds(compose.onNodeWithContentDescription(name))
+
+    @Test
+    fun the_pills_are_48_tall_and_the_letter_keys_take_the_rest_at_618_x_360_and_651_x_412() {
+        // Call 6: about 94 on the least tab, 127 on the A55; the pills 48 (40 until stage 4), the tools a key's 58.
+        for ((size, letter) in listOf(least to 94f, a55 to 127f)) {
+            show(FluteUiState(score = twoNotes), size)
+            val pill = key("Octave 4")
+            // A pill's node is its touch area: the pill, its 3 dp shadow and the 8 dp under it.
+            assertNear("$size: a pill's touch area", (48 + 3 + 8).dp, pill.bottom - pill.top, tolerance = 0.5f)
+            // A pixel or two of rounding (the five rows over the keys each round to whole pixels at 2.625: 232.4 dp at 618, not
+            // 233), so a size is held within a dp; the fill below is held to half a dp.
+            for (name in letterNames) assertNear("$size: $name's height", letter.dp, key(name).let { it.bottom - it.top }, tolerance = 1f)
+            for (name in toolNames) assertNear("$size: $name's height", 58.dp, key(name).let { it.bottom - it.top }, tolerance = 1f)
+            // The keys fill their room exactly: the pills start at its top, the tools' shadow ends at its foot.
+            val keys = bounds(compose.onNodeWithContentDescription("Flute keys"))
+            assertNear("$size: the pills start the keys' room", keys.top, pill.top, tolerance = 0.5f)
+            assertNear("$size: the tools' shadow ends the keys' room", keys.bottom, key("Erase the last note").bottom + 5.dp, tolerance = 0.5f)
+            val tab = bounds(compose.onNodeWithTag(TAB))
+            assertNear("$size: the keys end at the tab's padding", tab.bottom - 16.dp, keys.bottom, tolerance = 0.5f)
+        }
+    }
+
+    @Test
+    fun at_the_least_582_the_keys_fill_the_tab_and_under_it_the_screen_scrolls() {
+        // The screen's choice (`keysRoom` against the keys' least) and the room the keys are given agree at the line: at 582 the
+        // letters are 58, nothing scrolls and the keys end at the tab's padding; at 581 the screen scrolls to the keys' least.
+        val writing = compose.onNodeWithTag(WRITING_SCREEN_TAG)
+        show(FluteUiState(score = twoNotes), DpSize(360.dp, 582.dp))
+        assertFalse("at 582 nothing scrolls", writing.fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
+        assertNear("at 582 the letters keep 58", 58.dp, key("C4").let { it.bottom - it.top }, tolerance = 1f)
+        val keys = bounds(compose.onNodeWithContentDescription("Flute keys"))
+        assertNear("at 582 the keys end at the tab's padding", bounds(compose.onNodeWithTag(TAB)).bottom - 16.dp, keys.bottom, tolerance = 0.5f)
+        val sponge = key("Erase the last note")
+        assertTrue("at 582 the tools' shadow inside the keys, ${sponge.bottom} + 5 against ${keys.bottom}", sponge.bottom + 5.dp <= keys.bottom + 0.5.dp)
+        assertNear("at 582 the tools a key's height", 58.dp, sponge.bottom - sponge.top, tolerance = 1f)
+        show(FluteUiState(score = twoNotes), DpSize(360.dp, 581.dp))
+        assertTrue("at 581 the screen scrolls", writing.fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
+        assertNear("at 581 the letters keep 58", 58.dp, key("C4").let { it.bottom - it.top }, tolerance = 1f)
+    }
+
+    @Test
+    fun the_tools_stand_in_three_groups_the_sponge_alone_at_the_right_end() {
+        for (size in listOf(least, a55)) {
+            show(FluteUiState(score = twoNotes), size)
+            val letters = letterNames.map(::key)
+            val tools = toolNames.map(::key)
+            for (tool in tools) assertNear("$size: the tools stand in one row", tools[0].top, tool.top, tolerance = 0.5f)
+            assertTrue("$size: the tools under the letters", tools[0].top >= letters[0].bottom)
+            assertNear("$size: ♯♭ starts the row under C", letters[0].left, tools[0].left, tolerance = 0.5f)
+            assertNear("$size: 🧽 ends the row under B", letters[6].right, tools[5].right, tolerance = 0.5f)
+            val widths = tools.map { it.right - it.left }
+            for (w in widths) {
+                assertNear("$size: every tool one width", widths[0], w, tolerance = 0.5f)
+                assertTrue("$size: a tool is at most 50 wide, was $w", w <= 50.5.dp)
+            }
+            val gaps = tools.zipWithNext { a, b -> b.left - a.right }
+            // Inside a group a key's gap; between the groups, the same room either side of 💤 😮‍💨, at least 16.
+            for (inside in listOf(0, 1, 3)) assertNear("$size: the gap inside a group ($inside)", 6.dp, gaps[inside], tolerance = 0.5f)
+            assertTrue("$size: the groups at least 16 apart, were ${gaps[2]} and ${gaps[4]}", gaps[2] >= 15.5.dp && gaps[4] >= 15.5.dp)
+            // The row's spare pixels are shared by whole pixels: one gap may be a pixel wider.
+            assertNear("$size: the two group gaps alike", gaps[2], gaps[4], tolerance = 1f)
+        }
+        // On the A55 the tools are 50 wide and the groups 27 apart.
+        assertNear("a tool on the A55", 50.dp, key("Rest").let { it.right - it.left }, tolerance = 0.5f)
+    }
+
+    @Test
+    fun the_octave_pills_are_whole_in_croatian_at_360_dp_and_twice_the_text() {
+        // Review focus 5: the pills' names keep their size in dp (22, shrinking to 10 where a pill is narrow) and nothing passes the edge.
+        show(FluteUiState(score = twoNotes), least, Locale.forLanguageTag("hr"), fontScale = 2f)
+        val tab = bounds(compose.onNodeWithTag(TAB))
+        for ((label, name) in listOf("1" to "c1–h1", "2" to "c2–h2", "3" to "c3–h3", "4" to "c4")) {
+            // Asked whole as any word (the default scale): a pill's name is sized in dp, so even c⁴ alone must not clip.
+            assertWhole("the pill $name", compose.onNodeWithText(name, useUnmergedTree = true))
+            val pill = key("Oktava $label")
+            assertTrue("the pill $name ($pill) inside the tab's sides", pill.left >= tab.left + 20.dp - 0.5.dp && pill.right <= tab.right - 20.dp + 0.5.dp)
+            assertNear("the pill $name's touch area at twice the text", (48 + 3 + 8).dp, pill.bottom - pill.top, tolerance = 0.5f)
+        }
+    }
+
     private companion object {
         const val TAB = "tab"
     }

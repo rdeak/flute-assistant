@@ -69,7 +69,7 @@ private const val HEAD_WIDTH = 1.18f
 private const val HEAD_HEIGHT = 1f
 
 /**
- * The sticker key, in the tools' third column: [open] (the face showing) it is down in its ring, as the ♯♭ key waiting;
+ * The sticker key, the last of the tools' first group (since 2026-12-11; in their third column before): [open] (the face showing) it is down in its ring, as the ♯♭ key waiting;
  * off (a grey key) while [enabled] is false, with no step to put a sticker on, unless it is down.
  */
 @Composable

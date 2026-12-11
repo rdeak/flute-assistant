@@ -30,7 +30,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.Sticker
 import hr.bertlab.fluteassistant.domain.edit.StickerGroup
-import hr.bertlab.fluteassistant.ui.common.KeyHeight
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -60,7 +59,10 @@ class StickerKeysTest {
     private val events = mutableListOf<String>()
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    private fun show(locale: Locale = Locale.ENGLISH, piano: Boolean = false, keyHeight: Dp = KeyHeight) {
+    /** The keys at their least upright on a 412 dp row, as the writing screen sizes them where it scrolls. */
+    private val upright = WritingKeysGeometry.upright(WritingKeysGeometry.leastHeight, 412f, zoom = 1f)
+
+    private fun show(locale: Locale = Locale.ENGLISH, piano: Boolean = false, sizes: WritingKeysGeometry.Sizes = upright) {
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale.floatValue)) {
                 LocaleProvider(locale) {
@@ -79,7 +81,7 @@ class StickerKeysTest {
                                 onStickerGroup = { events += "group ${it.name}" },
                                 onSticker = { events += "sticker ${it.name}" },
                             ),
-                            keyHeight = keyHeight,
+                            sizes = sizes,
                             piano = piano,
                             stickersOpen = open.value,
                             stickerGroup = group.value,
@@ -100,11 +102,29 @@ class StickerKeysTest {
     private val pills get() = listOf("4", "5", "6", "7").map { string(R.string.flute_octave, it) }
     private val tools get() = listOf(R.string.flute_sign, R.string.flute_join, R.string.flute_stickers, R.string.flute_rest, R.string.flute_breath, R.string.flute_erase).map { string(it) }
 
+    /**
+     * Since stage 4 of the redesign (2026-12-11) the sticker key ends the first group of tools, ♯♭ ⌒ and it, a key's gap after
+     * ⌒ and a group's gap (at least 16) before 💤; it stood in the letters' third column, under E, until then.
+     */
+    private fun assertStickerKeyEndsTheFirstGroup(closed: Map<String, DpRect>) {
+        val key = closed.getValue(string(R.string.flute_stickers))
+        assertTrue("a key's gap after ⌒", abs((key.left - closed.getValue(string(R.string.flute_join)).right - 6.dp).value) <= 0.5f)
+        val toRest = closed.getValue(string(R.string.flute_rest)).left - key.right
+        assertTrue("a group's gap before 💤, was $toRest", toRest >= 15.5.dp)
+    }
+
     @Test
-    fun the_sticker_key_stands_in_the_third_column_and_moves_no_key() {
-        show()
+    fun the_sticker_key_ends_the_first_group_and_the_second_face_moves_no_key() = assertTheSecondFaceMovesNoKey(upright)
+
+    /** The same on the keys an A55 gives them (its 651 dp tab: letters about 127), where the letters are not the tools' 58. */
+    @Test
+    fun on_an_a55s_keys_the_second_face_moves_no_key() =
+        assertTheSecondFaceMovesNoKey(WritingKeysGeometry.upright(WritingKeysGeometry.keysRoom(651f), 372f, zoom = 1f))
+
+    private fun assertTheSecondFaceMovesNoKey(sizes: WritingKeysGeometry.Sizes) {
+        show(sizes = sizes)
         val closed = (letters + pills + tools).associateWith(::bounds)
-        assertEquals("third column, under E", closed.getValue("E4").left, closed.getValue(string(R.string.flute_stickers)).left)
+        assertStickerKeyEndsTheFirstGroup(closed)
         open.value = true
         compose.waitForIdle()
         for (tool in tools) assertEquals(tool, closed.getValue(tool), bounds(tool))
@@ -122,10 +142,10 @@ class StickerKeysTest {
     }
 
     @Test
-    fun on_its_side_the_sticker_key_stands_in_the_third_column_and_moves_no_key() {
-        show(keyHeight = 87.dp)
+    fun on_its_side_the_sticker_key_ends_the_first_group_and_the_second_face_moves_no_key() {
+        show(sizes = WritingKeysGeometry.sideways(keyHeight = 87f, width = 412f))
         val closed = (letters + tools).associateWith(::bounds)
-        assertEquals(closed.getValue("E4").left, closed.getValue(string(R.string.flute_stickers)).left)
+        assertStickerKeyEndsTheFirstGroup(closed)
         open.value = true
         compose.waitForIdle()
         for (tool in tools) assertEquals(tool, closed.getValue(tool), bounds(tool))

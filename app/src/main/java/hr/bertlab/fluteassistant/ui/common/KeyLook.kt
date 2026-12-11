@@ -56,9 +56,11 @@ import hr.bertlab.fluteassistant.ui.theme.Sun
 
 /**
  * A key's numbers in dp, the flute's and the Fingers tab's, written once: plain for the geometry that the unit tests
- * pin (`SidewaysGeometry`, `TabletGeometry`), and as [Dp] below for the screens. The height is a sure target for a
- * small finger and the canvas's 58 at every screen height (the user, 2026-11-02: keys as on the canvas; they used to
- * stretch to 72 dp to fill the space); the depth is the key's solid shadow ([chunky]); the gap is the room between
+ * pin (`SidewaysGeometry`, the flute's `WritingKeysGeometry`), and as [Dp] below for the screens. The height is a sure
+ * target for a small finger, the canvas's 58 (the user, 2026-11-02: keys as on the canvas; they used to stretch to 72 dp to
+ * fill the space): every key's on the Fingers tab and the flute's tools' on a phone, and since 2026-12-11 the least of the
+ * flute's upright letter keys, which take the room the writing screen's box leaves (the redesign's stage 4); the depth is
+ * the key's solid shadow ([chunky]); the gap is the room between
  * two keys side by side.
  */
 internal const val KEY_HEIGHT = 58f

@@ -3,7 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
-import hr.bertlab.fluteassistant.ui.flute.FluteKeysMinHeight
+import hr.bertlab.fluteassistant.ui.flute.WritingKeysGeometry
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -219,11 +219,15 @@ class SidewaysGeometryTest {
         assertDp(20f, SidewaysGeometry.FINGERING_GAP)
     }
 
-    /** The page needs its two margins, the keys at their least, the gap, and Play with its shadow: 16 + 189 + 8 + 92. */
+    /**
+     * The page needs its two margins, the keys at their least, the gap, and Play with its shadow: 16 + 189 + 8 + 92. The keys'
+     * least on its side counts its 40 dp pills (`WritingKeysGeometry.sidewaysLeastHeight`): upright's grew to 48 at stage 4
+     * of the redesign (2026-12-11), and stage 5 decides the sideways ones.
+     */
     @Test
     fun `writing needs 305 dp, which is the keys' least height and the buttons`() {
         assertDp(305f, SidewaysGeometry.WRITING_MIN_HEIGHT)
-        assertDp(2 * SidewaysGeometry.MARGIN + FluteKeysMinHeight.value + 8f + 92f, SidewaysGeometry.WRITING_MIN_HEIGHT)
+        assertDp(2 * SidewaysGeometry.MARGIN + WritingKeysGeometry.sidewaysLeastHeight + 8f + 92f, SidewaysGeometry.WRITING_MIN_HEIGHT)
         assertDp(289f, SidewaysGeometry.WRITING_MIN_HEIGHT - 2 * SidewaysGeometry.MARGIN)
     }
 

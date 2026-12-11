@@ -103,6 +103,7 @@ class FluteSidewaysTest {
     private val Phone.keyGap: Float get() = SidewaysGeometry.keyGap(contentWidth)
     private val Phone.keyHeight: Float get() = SidewaysGeometry.keyHeight(height.toFloat())
     private val Phone.keyWidth: Float get() = (keysWidth - 6 * keyGap) / 7
+    private val Phone.toolWidth: Float get() = WritingKeysGeometry.toolWidth(keysWidth, keyGap, WritingKeysGeometry.TOOL_MAX_WIDTH)
 
     /** [FluteScreenTest]'s `show`, inside a phone on its side. */
     private fun show(initial: FluteUiState, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
@@ -199,7 +200,9 @@ class FluteSidewaysTest {
             on(each)
             listOf("C4", "B4", "Sharp or flat for the next note", "Join to the next note", "Rest", "Breathe", "Erase the last note").forEach { name ->
                 assertInside(name, key(name).assertIsDisplayed(), shadow = 5.dp)
-                assertNearBySize("$each: $name's width", each.keyWidth.dp, width(key(name)))
+                // The letters one seventh of the row; the tools a sixth of what their groups' gaps leave (since stage 4).
+                val wide = if (name == "C4" || name == "B4") each.keyWidth else each.toolWidth
+                assertNearBySize("$each: $name's width", wide.dp, width(key(name)))
                 assertNear("$each: $name's height", each.keyHeight.dp, height(key(name)))
             }
             listOf("Play", "Listen to me").forEach { name ->
@@ -254,16 +257,26 @@ class FluteSidewaysTest {
         }
     }
 
-    /** The key gap has three uses, which must agree, or the tools stop standing under the letters above them. */
+    /**
+     * On its side the tools stand in the three groups too (since stage 4, 2026-12-11; the letters' columns 1 2 3, 4 5 and 7
+     * before): ♯♭ under C starts the row and 🧽 under B ends it, a key's gap inside a group, at least 16 between groups,
+     * each tool at most 50 wide, on the narrow column (640 and 800 x 360: 304 wide, 4 dp gaps) and the wide one (915 x 411).
+     */
     @Test
-    fun the_tools_stand_under_the_letters_column_by_column() {
+    fun on_its_side_the_tools_row_fits_the_keys_column_in_three_groups() {
         show(FluteUiState(score = score(twoNotes)))
-        val columns = listOf("C4" to "Sharp or flat for the next note", "D4" to "Join to the next note", "F4" to "Rest", "G4" to "Breathe")
+        val toolNames = listOf("Sharp or flat for the next note", "Join to the next note", "Marks, loud and soft", "Rest", "Breathe", "Erase the last note")
         PHONES.forEach { each ->
             on(each)
-            for ((letter, tool) in columns) assertNear("$each: $tool under $letter", bounds(key(letter)).left, bounds(key(tool)).left, tolerance = 1f)
-            assertNear("$each: the sponge under B4", bounds(key("B4")).right, bounds(key("Erase the last note")).right, tolerance = 1f)
-            assertNear("$each: the gap", each.keyGap.dp, bounds(key("D4")).left - bounds(key("C4")).right)
+            val tools = toolNames.map { bounds(key(it)) }
+            assertNear("$each: ♯♭ under C", bounds(key("C4")).left, tools.first().left, tolerance = 1f)
+            assertNear("$each: the sponge under B4", bounds(key("B4")).right, tools.last().right, tolerance = 1f)
+            assertNear("$each: the letters' gap", each.keyGap.dp, bounds(key("D4")).left - bounds(key("C4")).right)
+            for (tool in tools) assertTrue("$each: a tool at most 50 wide, was ${tool.right - tool.left}", tool.right - tool.left <= 50.5.dp)
+            val gaps = tools.zipWithNext { a, b -> b.left - a.right }
+            for (inside in listOf(0, 1, 3)) assertNear("$each: the gap inside a group ($inside)", each.keyGap.dp, gaps[inside], tolerance = 1f)
+            assertTrue("$each: the groups at least 16 apart, were ${gaps[2]} and ${gaps[4]}", gaps[2] >= 15.5.dp && gaps[4] >= 15.5.dp)
+            assertNear("$each: the two group gaps alike", gaps[2], gaps[4], tolerance = 1f)
         }
     }
 

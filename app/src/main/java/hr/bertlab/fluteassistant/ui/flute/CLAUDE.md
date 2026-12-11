@@ -305,10 +305,16 @@ change that part). The songbook is in `SONGBOOK.md`.
   spec `docs/superpowers/specs/2026-11-18-flute-every-octave-design.md`, Revision 3; `DESIGN.md`, "Octaves"): the
   flute writes c¹ to c⁴. The keys, top to bottom: four octave pills, each naming its notes, c¹–h¹ c²–h² c³–h³ c⁴
   (the user, the same night: "replace 1, 2, 3, 4 labels with c1-h1, c2-h2, c3-h3, and c4"; C4–B4 to C7 in English; a
-  screen reader hears "Octave 1"), 40 dp tall with the name at 22 (the user, 2026-11-19: "very hard to read", the
-  room taken from the staff's box), the chosen one in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) and down; seven letter keys named for the note they write in that octave (c¹, d³;
-  `FluteNotes.inOctave`, which `FluteKeys` asks for each letter); the tools in columns 1 2 3, 4 5 and 7 (♯♭ ⌒ and the sticker
-  key since 2026-12-09, 💤 😮‍💨, 🧽). A key
+  screen reader hears "Octave 1"), 48 dp tall upright since 2026-12-11 (the redesign's stage 4; 40 on its side until
+  stage 5, and from 2026-11-19 upright: the user, "very hard to read", the room taken from the staff's box) with the
+  name at 22, the chosen one in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) and down; seven letter keys named for the note they write in that octave (c¹, d³;
+  `FluteNotes.inOctave`, which `FluteKeys` asks for each letter), upright as tall as the writing screen leaves them
+  (`WritingKeysGeometry`: about 94 dp on the least tab, 127 on an A55, never under 58, on a tablet never taller than twice
+  their width), on its side the height's; the tools, a key's 58 tall upright (on an upright tablet their 72 and a letter key wide), in three groups by what they do since
+  2026-12-11 (the redesign's layout 2, picked by the user; in the letters' columns 1 2 3, 4 5 and 7 before): ♯♭ ⌒ and the
+  sticker key, 💤 😮‍💨, and 🧽 alone at the right end, a key's gap inside a group and at least 16 dp between groups, each
+  tool at most 50 wide (but on an upright tablet), ♯♭ starting under C and 🧽 ending under B, the same upright and on its side; under 🎹 the flute's
+  own tools leave spaces, so ♯♭, 💤 and 🧽 never move. A key
   writes exactly the note on it, and only a pill changes the octave (`ScoreWriter.chooseOctave`): it starts at 1, stays
   through Play, Listen to me and the books, and is not stored; the chosen pill again does nothing at all. In octave 4
   the keys read c⁴ to h⁴ and only c⁴ is live: the flute's range ends there. A pill acts as the finger goes down; tapped
@@ -319,7 +325,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   tested and failed. The staff: every released number in `StaffGeometry` stands; a tune above c³ needs room over the
   box (`roomOver`, 9 dp a step, 63 at c⁴) and is drawn that much lower (`TuneStaff`'s `atStaff`). Upright, while the
   child writes, the box is the released 257 dp at every height since 2026-12-10 (`FluteWriting.kt`'s `WritingBox`; the
-  redesign's call 6, the user's "go with recommendation": the keys take everything the tab has over 618; until then the
+  redesign's call 6, the user's "go with recommendation": the letter keys take everything else, `WritingKeysGeometry`; until then the
   box took up to 63 of it, 292 on an A55, 320 from 681 dp); it never changes, so the keys never move, and a tune is drawn
   at full size unless its highest note needs more room than the box has (`restingScale`: a tune up to c⁴ at 0.80). While the tune runs it has only
   the room its highest note needs and is no taller than before (`runningScale`; upright since stage 3 the cap of the
@@ -437,7 +443,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   A step says its marks after its name and length (`markWords`), in both languages. Text on the staff stays in dp.
 - **The sticker key** (since 2026-12-09, the plan of 2026-11-27 the user okayed; spec
   `2026-12-09-flute-marks-and-dynamics-design.md`, "The keys"; `DESIGN.md`, "Marks and loud and soft on the staff"). It
-  stands in the tools' third column, upright and on its side; not with 🎹; off (a grey key) with no step to stick on. Its
+  ends the tools' first group, after ⌒ (since 2026-12-11; in the third column before), upright and on its side; not with
+  🎹; off (a grey key) with no step to stick on. Its
   picture (the music font's fermata over a p, (a) of three) was built as the default and kept as built at the user's "go
   with recommendation" (2026-12-10): redraw it only on their pick (`StickerKeys.kt`'s `drawKeyFace`). Down it looks as ♯♭ waiting (its fill in the yellow ring), never the chosen colour.
   Open, the first two pills are its groups and the letter keys its stickers, each exactly what it writes; **no key moves**

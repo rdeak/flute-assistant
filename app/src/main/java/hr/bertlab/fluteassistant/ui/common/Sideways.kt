@@ -60,7 +60,10 @@ internal object SidewaysGeometry {
     /** The two rows have one gap between them, which upright's keys take from here (`FluteKeys`' `KeyRowGap`). */
     internal const val KEY_ROW_GAPS = 12f
 
-    /** The octave pills over the letters (since 2026-11-18): 43 dp and the 8 under them (`FluteKeys`' `PillsHeight`). */
+    /**
+     * The octave pills over the letters (since 2026-11-18): 43 dp and the 8 under them (`WritingKeysGeometry.SIDEWAYS_PILL`,
+     * its shadow and the room under it; upright's grew to 48 at the redesign's stage 4, 2026-12-11; stage 5 decides these).
+     */
     private const val OCTAVE_PILLS = 51f
 
     /**

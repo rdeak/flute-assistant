@@ -61,7 +61,6 @@ import hr.bertlab.fluteassistant.ui.common.ChunkyKey
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.KeyDepth
 import hr.bertlab.fluteassistant.ui.common.KeyGap
-import hr.bertlab.fluteassistant.ui.common.KeyHeight
 import hr.bertlab.fluteassistant.ui.common.KeyName
 import hr.bertlab.fluteassistant.ui.common.LocalKeyNameColor
 import hr.bertlab.fluteassistant.ui.common.SharpFlatKey
@@ -83,27 +82,29 @@ import kotlinx.coroutines.launch
 private val KeyRowGap = SidewaysGeometry.KEY_ROW_GAPS.dp
 
 /**
- * The octave pills over the letters (since 2026-11-18): a pill, its shadow, and the room under it that is still its touch
- * area. 40 dp tall with a name at 22 since 2026-11-19 (32 and 17 for a day: the user, "very hard to read", who gave them
- * the room from the staff's box).
+ * The octave pills over the letters (since 2026-11-18): a pill ([WritingKeysGeometry.Sizes.pill] tall, 48 upright since
+ * 2026-12-11 and 40 on its side; 40 from 2026-11-19 and 32 for a day before: the user, "very hard to read"), its shadow, and
+ * the room under it that is still its touch area. Its name is 22 dp at every height, round at both ends.
  */
-private val PillHeight = 40.dp
-private val PillDepth = 3.dp
-private val PillsHeight = PillHeight + PillDepth + 8.dp
+private val PillDepth = WritingKeysGeometry.PILL_DEPTH.dp
+private val UnderPills = WritingKeysGeometry.UNDER_PILLS.dp
 private val PillGap = 8.dp
-private val PillShape = RoundedCornerShape(20.dp)
+private val PillShape = RoundedCornerShape(50)
 private val PillNameSize = 22.dp
 
 /** The least a pill's name shrinks to, in dp, on the narrowest keys' column at the largest text. */
 private val PillNameFloor = 10.dp
 
-/** The keys' height when the screen is too short to give them more: the pills and two rows at their minimum (three rows until 2026-11-18). */
-val FluteKeysMinHeight: Dp = PillsHeight + (KeyHeight + KeyDepth) * 2 + KeyRowGap
+/**
+ * The keys' height upright when the screen is too short to give them more: the pills and two rows at their least (three rows
+ * until 2026-11-18), [WritingKeysGeometry.leastHeight].
+ */
+val FluteKeysMinHeight: Dp = WritingKeysGeometry.leastHeight.dp
 
-/** Seven keys a row: the letters, and under them the tools in five of the seven columns. */
+/** Seven letter keys a row. */
 private const val KeysPerRow = 7
 
-/** The breath, rest and erase emoji, in dp so a large font scale cannot push the breath emoji out of a 40 dp key. */
+/** The breath, rest and erase emoji, in dp so a large font scale cannot push the breath emoji out of a tool key. */
 private val ToolEmojiSize = 24.dp
 
 /** The ⌒ key's picture: the staff's own slur ([slurPath]), from (2, 3) to (28, 3) dp in a box this size. */
@@ -122,9 +123,10 @@ private const val EraseRepeatMs = 120L
  * pills ([OctavePills]: c¹–h¹, c²–h², c³–h³, c⁴), the chosen one ([octave]) in the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before); under them the seven letter keys, C to B, each in its
  * letter's colour and named for the note it writes in that octave ([FluteNotes.inOctave]: c¹, d³; its black note while
  * [signWaiting]; off, a grey key, where it writes none: D and A then, and all of octave 4 but c⁴); and under those the tools in
- * columns 1 2 3, 4 5 and 7: ♯♭ ([SharpFlatKey], [FluteActions.onSign]), ⌒ (down while [joinWaiting], off unless
- * [joinEnabled]), the sticker key ([StickerKey], since 2026-12-09: down while [stickersOpen], off unless [stickerKeyOn]),
- * 💤 (held like a note key, sunk while [restLit]), 😮‍💨, and 🧽 (repeating while held, off unless
+ * three groups, by what they do (since 2026-12-11, the redesign's stage 4; in the letters' columns 1 2 3, 4 5 and 7 before):
+ * ♯♭ ([SharpFlatKey], [FluteActions.onSign]), ⌒ (down while [joinWaiting], off unless [joinEnabled]) and the sticker key
+ * ([StickerKey], since 2026-12-09: down while [stickersOpen], off unless [stickerKeyOn]), which change a note; 💤 (held like
+ * a note key, sunk while [restLit]) and 😮‍💨, a pause; and 🧽 alone at the right end (repeating while held, off unless
  * [eraseEnabled]; while [eraseChosen], a step chosen on the staff, it erases that one step once, since 2026-11-24). The key of [litLetter] sinks onto its shadow inside a yellow ring.
  *
  * While [stickersOpen] the keys show the sticker key's second face (spec `2026-12-09-flute-marks-and-dynamics-design.md`,
@@ -139,15 +141,18 @@ private const val EraseRepeatMs = 120L
  *
  * With [piano] (🎹 chosen on the toggle, since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "The keys while
  * 🎹 is chosen") the same keys write the piano: its four octaves on the pills, C2–B2 to C5–B5 ([PianoKeys.OCTAVES]), the
- * letters named for the piano's notes ([PianoKeys.inOctave]), and in the tools' row only ♯♭, 💤 and 🧽, in columns 1, 4 and
- * 7: a piano has no breath, a slur would change nothing it plays, and it takes no sticker. Every key stands where it stands for the flute.
+ * letters named for the piano's notes ([PianoKeys.inOctave]), and in the tools' row only ♯♭, 💤 and 🧽, each where it
+ * stands for the flute, the places of ⌒, the sticker key and 😮‍💨 left empty: a piano has no breath, a slur would change
+ * nothing it plays, and it takes no sticker. Every key stands where it stands for the flute.
  *
- * Every key row is [keyHeight] tall, [KeyHeight] unless the phone is on its side or the tab is zoomed, and the pills and
- * the two rows sit centred in the height they are given. A key's width comes from the width given, less [keyGap]
- * between each two keys. When each key came and where it stood before is in `DESIGN.md`, "The keys" and "Octaves".
+ * The rows' heights are [sizes]' ([WritingKeysGeometry]: upright the pills 48, the letters what the writing screen leaves and
+ * the tools a key's 58, on a tablet up to 72; on its side the pills 40 and every key the height's), and the pills and the two
+ * rows sit centred in the height they are given. A letter key's width is a seventh of the width given, less [keyGap] between
+ * each two keys; the tools' row is the letters' row's width, each tool [WritingKeysGeometry.toolWidth] of it (at most
+ * [WritingKeysGeometry.Sizes.toolMaxWidth]), [keyGap] apart inside a group and the groups spread to the row's ends. When each key came and where it stood before is in `DESIGN.md`, "The keys" and "Octaves".
  */
 @Composable
-fun FluteKeys(
+internal fun FluteKeys(
     octave: Int,
     signWaiting: Boolean,
     litLetter: Int?,
@@ -157,8 +162,8 @@ fun FluteKeys(
     joinWaiting: Boolean,
     joinEnabled: Boolean,
     actions: FluteActions,
+    sizes: WritingKeysGeometry.Sizes,
     modifier: Modifier = Modifier,
-    keyHeight: Dp = KeyHeight,
     keyGap: Dp = KeyGap,
     piano: Boolean = false,
     stickersOpen: Boolean = false,
@@ -169,14 +174,22 @@ fun FluteKeys(
     val groupLabel = stringResource(R.string.flute_keys)
     BoxWithConstraints(modifier = modifier) {
         // One key's width, in whole pixels: seven keys that each rounded up ran 4 px over the row on a 420 dpi phone, so
-        // the rows are measured in pixels and centred, and the tools stand exactly under the letters' columns.
-        val keyWidth = with(LocalDensity.current) {
-            ((constraints.maxWidth - keyGap.roundToPx() * (KeysPerRow - 1)) / KeysPerRow).toDp()
+        // the rows are measured in pixels and centred. The tools' row is the letters' row's width, so ♯♭ starts under C and
+        // 🧽 ends under B, and a tool's width is whole pixels too, floored, so the groups' gaps only grow.
+        val density = LocalDensity.current
+        val gapPx = with(density) { keyGap.roundToPx() }
+        val keyPx = (constraints.maxWidth - gapPx * (KeysPerRow - 1)) / KeysPerRow
+        val rowPx = keyPx * KeysPerRow + gapPx * (KeysPerRow - 1)
+        val keyWidth = with(density) { keyPx.toDp() }
+        val rowWidth = with(density) { rowPx.toDp() }
+        val toolWidth = with(density) {
+            WritingKeysGeometry.toolWidth(rowPx.toDp().value, gapPx.toDp().value, sizes.toolMaxWidth).dp.toPx().toInt().toDp()
         }
-        val key = Modifier.width(keyWidth).fillMaxHeight() // every key of both rows: one column wide, as tall as its row
-        val row = Modifier
-            .fillMaxWidth()
-            .height(keyHeight + KeyDepth)
+        val key = Modifier.width(keyWidth).fillMaxHeight() // every letter key: one column wide, as tall as its row
+        val tool = Modifier.width(toolWidth).fillMaxHeight()
+        fun row(height: Float) = Modifier
+            .width(rowWidth)
+            .height(height.dp + KeyDepth)
             .padding(bottom = KeyDepth)
         Column(
             modifier = Modifier
@@ -185,13 +198,14 @@ fun FluteKeys(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val pillsWidth = Modifier.width(keyWidth * KeysPerRow + keyGap * (KeysPerRow - 1))
+            val pillsWidth = Modifier.width(rowWidth)
+            val pill = sizes.pill.dp
             if (stickersOpen) {
-                GroupPills(stickerGroup, actions.onStickerGroup, pillsWidth)
+                GroupPills(stickerGroup, actions.onStickerGroup, pill, pillsWidth)
             } else {
-                OctavePills(octave, actions.onOctave, piano, pillsWidth)
+                OctavePills(octave, actions.onOctave, piano, pill, pillsWidth)
             }
-            Row(row, horizontalArrangement = Arrangement.spacedBy(keyGap, Alignment.CenterHorizontally)) {
+            Row(row(sizes.letter), horizontalArrangement = Arrangement.spacedBy(keyGap, Alignment.CenterHorizontally)) {
                 // The face's stickers stand in the letters' places, the group's in order from C; the rest are spaces.
                 val stickers = Sticker.entries.filter { it.group == stickerGroup }
                 for (letter in 0 until KeysPerRow) {
@@ -213,24 +227,30 @@ fun FluteKeys(
                 }
             }
             Spacer(Modifier.height(KeyRowGap))
-            Row(row, horizontalArrangement = Arrangement.spacedBy(keyGap, Alignment.CenterHorizontally)) {
-                SharpFlatKey(waiting = signWaiting, onSign = actions.onSign, modifier = key)
-                if (piano) Spacer(key) else JoinKey(waiting = joinWaiting, enabled = joinEnabled, onJoin = actions.onJoin, modifier = key)
-                if (piano) Spacer(key) else StickerKey(open = stickersOpen, enabled = stickerKeyOn, onStickers = actions.onStickers, modifier = key)
-                RestKey(
-                    lit = restLit,
-                    onPress = actions.onRestPressed,
-                    onRelease = actions.onRestReleased,
-                    onActivate = actions.onRestActivated,
-                    modifier = key,
-                )
-                if (piano) Spacer(key) else BreathKey(onBreath = actions.onBreath, modifier = key)
-                Spacer(key)
+            // The tools in three groups, spread to the row's ends (the redesign's call 7): what changes a note, a pause, and
+            // the sponge. Under 🎹 the flute's own tools leave spaces, so ♯♭, 💤 and 🧽 stand where they stand for the flute.
+            Row(row(sizes.tool), horizontalArrangement = Arrangement.SpaceBetween) {
+                val group = Arrangement.spacedBy(keyGap)
+                Row(horizontalArrangement = group) {
+                    SharpFlatKey(waiting = signWaiting, onSign = actions.onSign, modifier = tool)
+                    if (piano) Spacer(tool) else JoinKey(waiting = joinWaiting, enabled = joinEnabled, onJoin = actions.onJoin, modifier = tool)
+                    if (piano) Spacer(tool) else StickerKey(open = stickersOpen, enabled = stickerKeyOn, onStickers = actions.onStickers, modifier = tool)
+                }
+                Row(horizontalArrangement = group) {
+                    RestKey(
+                        lit = restLit,
+                        onPress = actions.onRestPressed,
+                        onRelease = actions.onRestReleased,
+                        onActivate = actions.onRestActivated,
+                        modifier = tool,
+                    )
+                    if (piano) Spacer(tool) else BreathKey(onBreath = actions.onBreath, modifier = tool)
+                }
                 // The sponge's hold is the part's: a toggle under a held sponge ends its repeat, which would go on into
                 // the other part's line (the review of stage 2 of the piano).
                 key(piano) {
                     val part = if (piano) Part.PIANO else Part.FLUTE
-                    EraseKey(enabled = eraseEnabled, chosen = eraseChosen, onErase = { actions.onEraseLast(part) }, modifier = key)
+                    EraseKey(enabled = eraseEnabled, chosen = eraseChosen, onErase = { actions.onEraseLast(part) }, modifier = tool)
                 }
             }
         }
@@ -246,9 +266,9 @@ fun FluteKeys(
  * c¹–h¹ and c²–h², where the first two have no figure and are heard as "Velika oktava" and "Mala oktava".
  */
 @Composable
-private fun OctavePills(octave: Int, onOctave: (Int) -> Unit, piano: Boolean, modifier: Modifier = Modifier) {
+private fun OctavePills(octave: Int, onOctave: (Int) -> Unit, piano: Boolean, pill: Dp, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
-    Row(modifier = modifier.height(PillsHeight), horizontalArrangement = Arrangement.spacedBy(PillGap)) {
+    Row(modifier = modifier.height(pill + PillDepth + UnderPills), horizontalArrangement = Arrangement.spacedBy(PillGap)) {
         for (each in if (piano) PianoKeys.OCTAVES else FluteNotes.OCTAVES) {
             val low = if (piano) PianoKeys.whiteIn(0, each) else FluteNotes.whiteIn(0, each)
             // The highest white note the keys have in that octave: h, or c itself in the flute's top one.
@@ -270,7 +290,7 @@ private fun OctavePills(octave: Int, onOctave: (Int) -> Unit, piano: Boolean, mo
                 each == 2 -> resources.getString(R.string.flute_octave_great) // C–H in Croatian: no figure
                 else -> resources.getString(R.string.flute_octave_small) // c–h
             }
-            KeyPill(label, chosen = each == octave, onTap = { onOctave(each) }, modifier = Modifier.weight(1f).fillMaxHeight()) { ink ->
+            KeyPill(label, chosen = each == octave, onTap = { onOctave(each) }, pill = pill, modifier = Modifier.weight(1f).fillMaxHeight()) { ink ->
                 Text(
                     name,
                     style = MaterialTheme.typography.titleLarge,
@@ -290,10 +310,10 @@ private fun OctavePills(octave: Int, onOctave: (Int) -> Unit, piano: Boolean, mo
  * ([onGroup]); a screen reader hears its group's name.
  */
 @Composable
-private fun GroupPills(group: StickerGroup, onGroup: (StickerGroup) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier = modifier.height(PillsHeight), horizontalArrangement = Arrangement.spacedBy(PillGap)) {
+private fun GroupPills(group: StickerGroup, onGroup: (StickerGroup) -> Unit, pill: Dp, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.height(pill + PillDepth + UnderPills), horizontalArrangement = Arrangement.spacedBy(PillGap)) {
         for (each in StickerGroup.entries) {
-            KeyPill(stringResource(groupWord(each)), chosen = each == group, onTap = { onGroup(each) }, modifier = Modifier.weight(1f).fillMaxHeight()) { ink ->
+            KeyPill(stringResource(groupWord(each)), chosen = each == group, onTap = { onGroup(each) }, pill = pill, modifier = Modifier.weight(1f).fillMaxHeight()) { ink ->
                 StickerGroupPicture(each, ink)
             }
         }
@@ -302,11 +322,11 @@ private fun GroupPills(group: StickerGroup, onGroup: (StickerGroup) -> Unit, mod
 }
 
 /**
- * One pill over the letter keys: a button a screen reader hears as [label] ("Octave 5", "On a note"), selected while
- * [chosen], showing [content] in the ink its fill takes.
+ * One pill over the letter keys, [pill] tall: a button a screen reader hears as [label] ("Octave 5", "On a note"), selected
+ * while [chosen], showing [content] in the ink its fill takes.
  */
 @Composable
-private fun KeyPill(label: String, chosen: Boolean, onTap: () -> Unit, modifier: Modifier = Modifier, content: @Composable (ink: Color) -> Unit) {
+private fun KeyPill(label: String, chosen: Boolean, onTap: () -> Unit, pill: Dp, modifier: Modifier = Modifier, content: @Composable (ink: Color) -> Unit) {
     val colors = FluteTheme.colors
     val currentOnTap by rememberUpdatedState(onTap)
     Box(
@@ -326,7 +346,7 @@ private fun KeyPill(label: String, chosen: Boolean, onTap: () -> Unit, modifier:
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(PillHeight)
+                .height(pill)
                 .chunky(PillShape, if (chosen) colors.chosen else colors.raised, colors.outline, PillDepth, pressed = chosen),
         ) {
             content(if (chosen) InkOnFill else colors.text)

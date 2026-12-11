@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.ui.flute
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,14 +42,10 @@ import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.KeyGap
-import hr.bertlab.fluteassistant.ui.common.KeyHeight
 import hr.bertlab.fluteassistant.ui.common.LocalTabZoom
 import hr.bertlab.fluteassistant.ui.common.Stage
-import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabPadding
-import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
-import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
@@ -58,7 +55,7 @@ import hr.bertlab.fluteassistant.ui.theme.OnAction
 internal const val WRITING_SCREEN_TAG = "flute_writing_screen"
 
 /** The top row: the toggle at its start, ✓ OK at its end, a finger's height. */
-private val WritingTopRow = 48.dp
+private val WritingTopRow = WritingKeysGeometry.TOP_ROW.dp
 
 /** The box the staff, or the piano's stage, is written in: the released 257 at every height (plan, call 6). */
 private val WritingBox = TuneStaffHeight
@@ -74,18 +71,14 @@ private val OkSide = 20.dp
 private val TopRowAir = 12.dp
 
 /**
- * The tab's least height for the writing screen upright: the top row, the box with its stage's padding and the keys at their
- * least, with the gaps between them. What a tab has over it goes to the keys (stage 4 sizes them; until then a zoomed tab's
- * keys grow as before, a phone's stand round in it).
- */
-private val WritingFitsHeight = TabPaddingHeight + WritingTopRow + TabGap + StagePadding * 2 + WritingBox + TabGap + FluteKeysMinHeight
-
-/**
  * The writing screen, upright (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The writing screen
  * (upright)"; plan, Task 4): opened by a tap on the first screen's lines. Top to bottom: the 🪈 | 🎹 toggle at the start of
  * the top row and ✓ OK at its end ([OkPill], [FluteActions.onWriteDone] with [WriteDone.OK]); the box, [WritingBox] tall at
  * every height, with the writing staff or, under 🎹, the piano's writing stage, and the stage's tap as before; the keys,
- * which take what is left. No Play row, no knob (writing counts at 130 whatever it says) and no book. The phone's Back is
+ * which take what is left (since stage 4, 2026-12-11, [WritingKeysGeometry]: the pills 48, the tools 58 and the letters the
+ * rest, about 94 dp on the least tab and 127 on an A55; on a tablet never taller than twice their width; where the tab is
+ * shorter than the keys' least, [WritingKeysGeometry.leastHeight], the screen scrolls to them). No Play row, no knob
+ * (writing counts at 130 whatever it says) and no book. The phone's Back is
  * OK's way back ([WriteDone.BACK]). [staffPlace] and [pianoPlace] are the rows' places, kept above every screen.
  */
 @Composable
@@ -103,10 +96,8 @@ internal fun WritingScreen(
     // drawer, and the last handler added is asked first, so writing would take the Back that closes the drawer.
     BackHandler(enabled = state.drawer == null) { done(WriteDone.BACK) }
     val zoom = LocalTabZoom.current
-    val fits = tabHeight >= WritingFitsHeight
-    // On a zoomed tab what the height has over the least goes into the keys' height, as before; a phone's keys stand round
-    // in theirs until stage 4.
-    val keyHeight = if (zoom > 1f) TabletGeometry.uprightKeyHeight((tabHeight - WritingFitsHeight).value).dp else KeyHeight
+    // What the top row and the box leave goes to the keys; under their least the screen scrolls.
+    val fits = WritingKeysGeometry.keysRoom(tabHeight.value) >= WritingKeysGeometry.leastHeight
     val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
     val top = remember(state.shownScore) { StaffGeometry.highestPlace(state.tune) }
     val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
@@ -178,15 +169,15 @@ internal fun WritingScreen(
                 )
             }
         }
-        WritingKeys(
-            state = state,
-            actions = actions,
-            keyHeight = keyHeight,
-            keyGap = KeyGap,
-            modifier = Modifier
+        BoxWithConstraints(
+            Modifier
                 .fillMaxWidth()
                 .then(if (fits) Modifier.weight(1f) else Modifier.height(FluteKeysMinHeight)),
-        )
+        ) {
+            // Sized from the room the keys are given, so they fill it to the pixel.
+            val sizes = WritingKeysGeometry.upright(maxHeight.value, maxWidth.value, zoom)
+            WritingKeys(state = state, actions = actions, sizes = sizes, keyGap = KeyGap, modifier = Modifier.fillMaxSize())
+        }
     }
 }
 

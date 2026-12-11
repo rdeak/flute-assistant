@@ -150,15 +150,24 @@ class PianoKeysTest {
     }
 
     @Test
-    fun the_tools_are_sharp_flat_rest_and_sponge_in_columns_1_4_and_7_with_no_join_and_no_breath() {
+    fun under_the_piano_sharp_flat_rest_and_sponge_keep_their_places_and_the_flutes_tools_leave_spaces() {
+        // Since stage 4 of the redesign (2026-12-11) the tools stand in three groups, not in the letters' columns 1, 4 and 7:
+        // ♯♭ starts the first group, 💤 the second, 🧽 is the third; ⌒, the sticker key and 😮‍💨 leave their places empty.
         show(pianoChosen())
         val letters = pianoLetters.map(::bounds)
         val (sign, rest, erase) = tools.map(::bounds)
-        assertTrue("♯♭ under C", abs((sign.left - letters[0].left).value) <= 1f)
-        assertTrue("💤 under F", abs((rest.left - letters[3].left).value) <= 1f)
-        assertTrue("🧽 under B", abs((erase.right - letters[6].right).value) <= 1f)
+        val tool = sign.right - sign.left
+        assertTrue("♯♭ under C", abs((sign.left - letters[0].left).value) <= 0.5f)
+        assertTrue("🧽 under B", abs((erase.right - letters[6].right).value) <= 0.5f)
+        // The first group is three tools wide with two key gaps, the second two with one: 💤 after the first's two spaces.
+        val firstGroupGap = rest.left - (sign.left + tool * 3 + 6.dp * 2)
+        val secondGroupGap = erase.left - (rest.left + tool * 2 + 6.dp)
+        assertTrue("the groups at least 16 apart: $firstGroupGap, $secondGroupGap", firstGroupGap >= 15.5.dp && secondGroupGap >= 15.5.dp)
+        // The row's spare pixels are shared by whole pixels, and a key gap is 6 dp rounded to pixels: within a dp.
+        assertTrue("the two group gaps alike: $firstGroupGap, $secondGroupGap", abs((firstGroupGap - secondGroupGap).value) <= 1f)
         compose.onNodeWithContentDescription("Join to the next note").assertDoesNotExist()
         compose.onNodeWithContentDescription("Breathe").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Marks, loud and soft").assertDoesNotExist()
     }
 
     @Test

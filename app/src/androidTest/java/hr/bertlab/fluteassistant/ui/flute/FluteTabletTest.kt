@@ -72,15 +72,27 @@ class FluteTabletTest {
     private fun book() = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another")
     private fun staff() = compose.onNodeWithContentDescription("Your tune, 2 notes")
     /** `TabletHost`'s forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
-    private fun assertNear(what: String, expected: Dp, actual: Dp) = assertNear("$size: $what", expected, actual, TOLERANCE)
+    private fun assertNear(what: String, expected: Dp, actual: Dp, tolerance: Float = TOLERANCE): Unit =
+        hr.bertlab.fluteassistant.ui.common.assertNear("$size: $what", expected, actual, tolerance)
 
+    /**
+     * Since stage 4 of the redesign (2026-12-11; spec "Tablets"): the letter keys take what the writing screen leaves, as on a
+     * phone, but are never taller than twice their width; the pills are 48, and the tools keep their 72 and a letter key's
+     * width (spec "The tools: at least today's height"; the stage's review). Both tablets reach the cap. Until then both rows
+     * grew together to 72 (`TabletGeometry.uprightKeyHeight`).
+     */
     @Test
-    fun upright_keys_are_72_tall_on_both_tablets() {
+    fun on_a_tablet_a_letter_key_is_never_taller_than_twice_its_width() {
         show(TabletSize.TEN_UPRIGHT)
         for (each in listOf(TabletSize.TEN_UPRIGHT, TabletSize.EIGHT_UPRIGHT)) {
             on(each)
             val c4 = bounds(key("C4"))
-            assertNear("C4's height", 72.dp, c4.bottom - c4.top)
+            assertNear("C4 twice its width tall", (c4.right - c4.left) * 2, c4.bottom - c4.top)
+            val rest = bounds(key("Rest"))
+            assertNear("the tools keep their 72", 72.dp, rest.bottom - rest.top)
+            assertNear("a tool a letter key's width", c4.right - c4.left, rest.right - rest.left)
+            val pill = bounds(key("Octave 4"))
+            assertNear("a pill's touch area", (48 + 3 + 8).dp, pill.bottom - pill.top)
         }
     }
 
@@ -100,6 +112,26 @@ class FluteTabletTest {
         for (each in listOf(TabletSize.TEN_SIDEWAYS, TabletSize.EIGHT_SIDEWAYS)) {
             on(each)
             assertNear("the keys' width", TabletGeometry.sidewaysKeys(each.zoom).dp, bounds(key("B4")).right - bounds(key("C4")).left)
+        }
+    }
+
+    /**
+     * On its side the tablet's 336 dp column (6 dp gaps) is the tightest the tools' rule meets: exactly 16 between the groups
+     * in plain dp. ♯♭ under C and 🧽 under B, each tool at most 50, the groups at least 16 apart (the stage's review).
+     */
+    @Test
+    fun sideways_the_tools_row_fits_the_keys_column_in_three_groups() {
+        show(TabletSize.TEN_SIDEWAYS)
+        val toolNames = listOf("Sharp or flat for the next note", "Join to the next note", "Marks, loud and soft", "Rest", "Breathe", "Erase the last note")
+        for (each in listOf(TabletSize.TEN_SIDEWAYS, TabletSize.EIGHT_SIDEWAYS)) {
+            on(each)
+            val tools = toolNames.map { bounds(key(it)) }
+            assertNear("♯♭ under C", bounds(key("C4")).left, tools.first().left, tolerance = 0.5f)
+            assertNear("the sponge under B4", bounds(key("B4")).right, tools.last().right, tolerance = 0.5f)
+            for (tool in tools) assertTrue("$each: a tool at most 50 wide, was ${tool.right - tool.left}", tool.right - tool.left <= 50.5.dp)
+            val gaps = tools.zipWithNext { a, b -> b.left - a.right }
+            assertTrue("$each: the groups at least 16 apart, were ${gaps[2]} and ${gaps[4]}", gaps[2] >= 15.5.dp && gaps[4] >= 15.5.dp)
+            assertNear("the two group gaps alike", gaps[2], gaps[4], tolerance = 1f)
         }
     }
 

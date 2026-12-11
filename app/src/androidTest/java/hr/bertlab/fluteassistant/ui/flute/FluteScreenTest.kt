@@ -279,14 +279,16 @@ class FluteScreenTest {
 
     @Test
     fun shows_the_letter_keys_with_a_hint_before_the_first_tap() {
-        show(FluteUiState())
+        // On the A55's tab: since stage 4 of the redesign (2026-12-11) the letter keys take what the writing screen leaves
+        // (call 6, about 127 there), where they were 58 at every height; this host's own window is 914 dp tall, with no bars.
+        show(FluteUiState(), height = 651.dp)
         compose.onNodeWithText("👆 Tap or hold a note").assertIsDisplayed()
         compose.onNodeWithContentDescription("Flute keys").assertExists()
         val c4 = compose.onNodeWithContentDescription("C4").getBoundsInRoot()
         val d4 = compose.onNodeWithContentDescription("D4").getBoundsInRoot()
         assertTrue("D4 $d4 should be right of C4 $c4", d4.left >= c4.right)
-        // 58 dp, as on the canvas; the layout rounds it to whole pixels (152 px, 57.9 dp, on a 2.625 screen).
-        assertTrue("a key should be 58 dp tall, was ${c4.height}", abs((c4.height - 58.dp).value) <= 0.5f)
+        // The layout rounds each row to whole pixels (a key 57.9 dp for 58 on a 2.625 screen): within a dp.
+        assertTrue("a key should be about 127 dp tall, was ${c4.height}", abs((c4.height - 127.dp).value) <= 1f)
     }
 
     @Test
@@ -2803,7 +2805,7 @@ class FluteScreenTest {
 
     @Test
     fun on_a_tab_too_short_the_box_is_the_released_257_and_the_tab_scrolls() {
-        // Under the writing screen's least (`WritingFitsHeight`, 574 since 2026-12-10; 600 fitted it): the keys keep their
+        // Under the writing screen's least (582 since stage 4, `WritingKeysGeometry`; 574 from 2026-12-10; 600 fitted it): the keys keep their
         // least and the screen scrolls to them.
         assertTheBoxStands(tab = 540.dp, box = TuneStaffHeight)
         val screen = compose.onNodeWithTag(WRITING_SCREEN_TAG)
@@ -2861,22 +2863,20 @@ class FluteScreenTest {
         val c = letters.first()
         for (key in letters) assertTrue("$key should share C4's row $c", abs((key.top - c.top).value) <= 1f && abs((key.width - c.width).value) <= 1f)
         for (key in listOf(sign, join, rest, breath, erase)) {
-            assertTrue("$key should be one key wide in the row under the letters", abs((key.width - c.width).value) <= 1f && abs((key.top - sign.top).value) <= 1f)
+            assertTrue("$key should stand in the row under the letters", abs((key.top - sign.top).value) <= 1f)
         }
         assertTrue("the tools $sign under the letters $c", sign.top >= c.bottom)
         for ((pill, next) in pills.zipWithNext()) assertTrue("$pill left of $next, level", pill.right <= next.left && abs((pill.top - next.top).value) <= 1f)
         assertTrue("the pills ${pills.first()} over the letters $c", pills.first().bottom <= c.top + 1.dp)
         assertTrue("the pills span the keys", abs((pills.first().left - c.left).value) <= 1f && abs((pills.last().right - letters.last().right).value) <= 1f)
-        // The tools stand in columns 1 2, 4 5 and 7.
+        // The tools start under C and end under B, in three groups since stage 4 of the redesign (2026-12-11; the letters'
+        // columns 1 2, 4 5 and 7 until then): their sizes and gaps are FluteWritingScreenTest's, on the A55's and the least tab.
         assertTrue("♯♭ under C", abs((sign.left - letters[0].left).value) <= 1f)
-        assertTrue("⌒ under D", abs((join.left - letters[1].left).value) <= 1f)
-        assertTrue("💤 under F", abs((rest.left - letters[3].left).value) <= 1f)
-        assertTrue("😮‍💨 under G", abs((breath.left - letters[4].left).value) <= 1f)
         assertTrue("🧽 under B", abs((erase.right - letters[6].right).value) <= 1f)
-        assertTrue("a key should be 58 dp tall, was ${c.height}", abs((c.height - 58.dp).value) <= 0.5f)
         assertTrue("a key should be 48 dp wide on a 412 dp phone, was ${c.width}", c.width >= 47.dp)
-        // The pill is 40 dp tall with a 3 dp shadow (32 until 2026-11-19: "very hard to read"), and the 8 dp under it are its too.
-        assertTrue("a pill is touched over at least 50 dp, was ${pills.first().height}", pills.first().height >= 50.dp)
+        // The pill is 48 dp tall since stage 4 (40 from 2026-11-19, 32 before: "very hard to read") with a 3 dp shadow, and
+        // the 8 dp under it are its too.
+        assertTrue("a pill is touched over at least 59 dp, was ${pills.first().height}", pills.first().height >= 58.5.dp)
         val name = compose.onNodeWithText("C4–B4", useUnmergedTree = true).getBoundsInRoot()
         assertTrue("the pill's name is drawn at about 22 dp: its line is ${name.height} tall", name.height >= 24.dp)
         compose.onNodeWithContentDescription("Octave 4").assertIsSelected()

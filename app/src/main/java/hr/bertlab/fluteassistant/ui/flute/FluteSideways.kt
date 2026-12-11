@@ -57,8 +57,9 @@ private val NoticeHeight = 40.dp
  * Writing a tune: the staff's card, which takes all the width the keys leave, and the keys with Play
  * and Listen to me under them. There is no right column here: beside the keys it left the staff about
  * three beats at 800 dp wide (`fit-v2.html`), so the two buttons went under the keys, in upright's
- * order, leaving a child nothing to relearn. [keys] is handed its modifier, the key height and the
- * gap between the keys, from the window's size; the staff stays at rest scale. Below
+ * order, leaving a child nothing to relearn. [keys] is handed its modifier, the keys' sizes
+ * ([WritingKeysGeometry.sideways]: the pills 40, every key the height's, the tools in three groups) and the gap between the
+ * keys, from the window's size; the staff stays at rest scale. Below
  * [SidewaysGeometry.WRITING_MIN_HEIGHT], shorter than any phone it was drawn for, the keys would
  * overflow onto Play, so the column of keys and buttons scrolls instead, as upright's tab does.
  *
@@ -70,7 +71,7 @@ private val NoticeHeight = 40.dp
 internal fun FluteWritingSideways(
     tune: @Composable (Modifier) -> Unit,
     toggle: @Composable (Modifier) -> Unit,
-    keys: @Composable (Modifier, Dp, Dp) -> Unit,
+    keys: @Composable (Modifier, WritingKeysGeometry.Sizes, Dp) -> Unit,
     buttons: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
     stageModifier: Modifier = Modifier,
@@ -82,11 +83,12 @@ internal fun FluteWritingSideways(
         // The room the keys have: the window's, less the notice and its gap while one shows.
         val noticeRoom = if (notice != null) NoticeHeight + KeysToButtons else 0.dp
         val keysRoom = maxHeight.value - noticeRoom.value
-        val keyHeight = SidewaysGeometry.keyHeight(keysRoom).dp
+        val keyHeight = SidewaysGeometry.keyHeight(keysRoom)
         val keysFit = keysRoom >= SidewaysGeometry.WRITING_MIN_HEIGHT
         // A tablet gives the staff more of the room: a zoomed tab has height to spare, and a tune wants the width.
         val zoom = LocalTabZoom.current
         val keysWidth = if (zoom > 1f) TabletGeometry.sidewaysKeys(zoom) else SidewaysGeometry.keysWidth(contentWidth)
+        val keyGap = SidewaysGeometry.keyGap(contentWidth)
         Row(
             horizontalArrangement = Arrangement.spacedBy(margin),
             modifier = Modifier
@@ -116,8 +118,8 @@ internal fun FluteWritingSideways(
                     Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    keyHeight,
-                    SidewaysGeometry.keyGap(contentWidth).dp,
+                    WritingKeysGeometry.sideways(keyHeight, keysWidth, keyGap),
+                    keyGap.dp,
                 )
                 notice?.invoke(
                     Modifier
