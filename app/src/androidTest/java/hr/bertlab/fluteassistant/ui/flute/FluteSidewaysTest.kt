@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,11 +26,26 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
+import hr.bertlab.fluteassistant.domain.score.Pitch as NotePitch
+import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
+import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.StageCorner
+import hr.bertlab.fluteassistant.ui.common.WordFloor
+import hr.bertlab.fluteassistant.ui.common.isInside
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Pitch
@@ -43,6 +59,8 @@ import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.ui.common.KEY_HEIGHT
+import hr.bertlab.fluteassistant.ui.common.KEY_DEPTH
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
@@ -101,15 +119,19 @@ class FluteSidewaysTest {
 
     private val Phone.keysWidth: Float get() = SidewaysGeometry.keysWidth(contentWidth)
     private val Phone.keyGap: Float get() = SidewaysGeometry.keyGap(contentWidth)
-    private val Phone.keyHeight: Float get() = SidewaysGeometry.keyHeight(height.toFloat())
+    /** Writing's card and its keys' column on its side (stage 5): under the row, down to the margin. */
+    private val Phone.writingCard: Float get() = height - 2 * SidewaysGeometry.MARGIN - PageGeometry.ROW
+    /** The letter keys take what the pills (48) and the tools (58) leave in the column, as upright. */
+    private val Phone.letterHeight: Float get() = writingCard - (WritingKeysGeometry.leastHeight - KEY_HEIGHT)
     private val Phone.keyWidth: Float get() = (keysWidth - 6 * keyGap) / 7
     private val Phone.toolWidth: Float get() = WritingKeysGeometry.toolWidth(keysWidth, keyGap, WritingKeysGeometry.TOOL_MAX_WIDTH)
 
     /** [FluteScreenTest]'s `show`, inside a phone on its side. */
-    private fun show(initial: FluteUiState, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
+    private fun show(initial: FluteUiState, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f, view: FluteView = FluteView.WRITING) {
         state = mutableStateOf(initial)
-        // Upright the writing screen, where these tests hold their keys through a turn (since 2026-12-10).
-        shown = ShownView(FluteView.WRITING)
+        // The writing screen by default, where these tests hold their keys through a turn (since 2026-12-10); on its side the
+        // first screen since stage 5 (2026-12-11) for the tests of Play, Listen to me and a run.
+        shown = ShownView(view)
         metronome = mutableStateOf(MetronomeUiState(config = MetronomeConfig(bpm = 120)))
         compose.setContent {
             LocaleProvider(locale) {
@@ -135,6 +157,8 @@ class FluteSidewaysTest {
                                 shown.view = FluteView.FIRST
                             },
                             onSlotsOpen = { slotOpens++ },
+                            // ✓ OK and Back on writing go to the first screen, as the view model does (stage 5 on its side).
+                            onWriteDone = { shown.view = FluteView.FIRST },
                             onRefusedSeen = {
                                 refusedSeen++
                                 state.value = state.value.copy(refused = null)
@@ -183,36 +207,85 @@ class FluteSidewaysTest {
     private fun book() = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another")
     private fun ring() = compose.onNodeWithContentDescription(RING)
     private fun staff() = compose.onNodeWithContentDescription("Your tune, 2 notes")
+    private fun page() = compose.onNodeWithTag(FLUTE_PAGE_TAG)
+
+    /** The words' size as laid out: a shared size is the same number for each. */
+    private fun fontOf(text: String) = compose.layoutOf(text).layoutInput.style.fontSize
+
+    /** On its side the card stands under the row, from the margin to the margin (stage 5). */
+    private fun assertTheCard(each: Phone) {
+        val card = bounds(page())
+        assertNear("$each: the card under the row", (SidewaysGeometry.MARGIN + PageGeometry.ROW).dp, card.top)
+        assertNear("$each: the card down to the margin", each.height.dp - SidewaysGeometry.MARGIN.dp, card.bottom)
+        assertNear("$each: the card from the margin", SidewaysGeometry.MARGIN.dp, card.left)
+        assertNear("$each: the card's width", each.cardWidth.dp, card.right - card.left)
+    }
+
+    /** [text]'s words stand in the row over the card, in its width (stage 5: one place for words, as upright). */
+    private fun assertInTheRow(each: Any, text: String) {
+        val at = bounds(word(text).assertIsDisplayed())
+        val card = bounds(page())
+        assertTrue("$each: \"$text\" $at over the card ${card.top}", at.bottom <= card.top + SLACK)
+        assertTrue("$each: \"$text\" $at under the margin", at.top >= SidewaysGeometry.MARGIN.dp - SLACK)
+        assertTrue("$each: \"$text\" $at in the card's width ${card.left}..${card.right}", at.left >= card.left - SLACK && at.right <= card.right + SLACK)
+    }
 
     /** [node] and the [shadow] under it are within the window of the phone on the screen now, which is the phone less the rail. */
     private fun assertInside(what: String, node: SemanticsNodeInteraction, shadow: Dp = 0.dp) = assertInside(phone, what, node, shadow)
 
-    /** Text cut short still reads as displayed, so this asks the text's own layout. */
-    private fun assertWhole(text: String) = assertFalse("$phone: \"$text\" is cut short", compose.layoutOf(text).hasVisualOverflow)
+    /**
+     * Text cut short still reads as displayed, so this asks the text's own layout: `WholeText`'s check (a short word
+     * centred in a plain `Text` reads as overflowing to `hasVisualOverflow`).
+     */
+    private fun assertWhole(text: String) = assertWhole("$phone", compose.onNodeWithText(text, useUnmergedTree = true))
 
     /** Whole, and broken only between words: a word too wide for the line would be split inside it. */
     private fun assertWholeWords(text: String) = compose.assertWholeWords(phone, text)
 
+    /**
+     * Writing on its side (stage 5, drawing 4): every key, the instrument tabs and ✓ OK, the keys by upright's rule on the
+     * column's height (pills 48, tools 58, the letters the rest); no Play row, no knob and no book.
+     */
     @Test
-    fun writing_shows_every_key_and_both_buttons_on_every_phone() {
+    fun writing_shows_every_key_the_tabs_and_ok_on_every_phone() {
         show(FluteUiState(score = score(twoNotes)))
         PHONES.forEach { each ->
             on(each)
             listOf("C4", "B4", "Sharp or flat for the next note", "Join to the next note", "Rest", "Breathe", "Erase the last note").forEach { name ->
                 assertInside(name, key(name).assertIsDisplayed(), shadow = 5.dp)
                 // The letters one seventh of the row; the tools a sixth of what their groups' gaps leave (since stage 4).
-                val wide = if (name == "C4" || name == "B4") each.keyWidth else each.toolWidth
-                assertNearBySize("$each: $name's width", wide.dp, width(key(name)))
-                assertNear("$each: $name's height", each.keyHeight.dp, height(key(name)))
+                val letter = name == "C4" || name == "B4"
+                assertNearBySize("$each: $name's width", (if (letter) each.keyWidth else each.toolWidth).dp, width(key(name)))
+                assertNear("$each: $name's height", (if (letter) each.letterHeight else KEY_HEIGHT).dp, height(key(name)))
             }
-            listOf("Play", "Listen to me").forEach { name ->
-                assertInside(name, word(name).assertIsDisplayed(), shadow = 8.dp)
-                assertNear("$each: $name's height", 84.dp, height(word(name)))
-                assertWhole(name)
-            }
-            assertInside("the knob", knob().assertIsDisplayed())
-            assertInside("the book", book().assertIsDisplayed())
+            assertNear("$each: a pill's touch area", (WritingKeysGeometry.PILL + 3 + 8).dp, height(key("Octave 4")))
+            assertInside("the tabs", compose.onNodeWithTag(INSTRUMENT_TABS_TAG))
+            assertInside("OK", compose.onNodeWithTag(OK_PILL_TAG).assertIsDisplayed(), shadow = 4.dp)
+            word("Play").assertDoesNotExist()
+            word("Listen to me").assertDoesNotExist()
+            knob().assertDoesNotExist()
+            book().assertDoesNotExist()
         }
+    }
+
+    /** Writing's row is the first screen's: the tabs stand on the card's top at its start, ✓ OK at the row's end (drawing 4). */
+    @Test
+    fun writings_tabs_stand_on_the_cards_top_at_its_start_and_ok_at_the_rows_end() {
+        show(FluteUiState(score = score(twoNotes)))
+        PHONES.forEach { each ->
+            on(each)
+            val card = bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))
+            val tabs = bounds(compose.onNodeWithTag(INSTRUMENT_TABS_TAG))
+            val ok = bounds(compose.onNodeWithTag(OK_PILL_TAG))
+            assertNear("$each: the card under the row", (SidewaysGeometry.MARGIN + PageGeometry.ROW).dp, card.top)
+            assertNear("$each: the tabs' foot on the card's top", card.top + OutlineWidth, tabs.bottom)
+            assertNear("$each: the tabs at the card's start", card.left + StageCorner, tabs.left)
+            assertNear("$each: OK at the margin", SidewaysGeometry.MARGIN.dp, ok.top)
+            assertNear("$each: OK at the row's end", each.contentWidth.dp - SidewaysGeometry.MARGIN.dp, ok.right)
+            assertTrue("$each: the tabs $tabs and OK $ok apart", tabs.right + 12.dp <= ok.left + SLACK)
+        }
+        compose.onNodeWithTag(OK_PILL_TAG).performClick()
+        assertEquals(FluteView.FIRST, shown.view)
     }
 
     /** The octave pills over two key rows on its side too (2026-11-18): the letters, then the tools, as tall as the height allows. */
@@ -233,27 +306,38 @@ class FluteSidewaysTest {
             assertTrue("$each: the tools ($sign) under the letters ($c)", sign.top >= c.bottom)
             assertNear("$each: ♯♭ under C", c.left, sign.left, tolerance = 1f)
             assertTrue("$each: a key is at least 58 dp tall, was ${c.bottom - c.top}", c.bottom - c.top >= 58.dp - SLACK)
-            assertTrue("$each: Play under the keys", bounds(word("Play")).top >= bounds(key("Erase the last note")).bottom)
+            // The column as tall as the card, from its top: the pills at the card's top, the tools' shadow at its bottom.
+            val card = bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))
+            assertNear("$each: the pills at the card's top", card.top, pill.top)
+            assertNear("$each: the tools' shadow at the card's bottom", card.bottom, bounds(key("Erase the last note")).bottom + KEY_DEPTH.dp)
         }
     }
 
-    /** The keys stand beside the staff with the two buttons under them, the board the user picked. */
+    /**
+     * The keys stand beside the card, and the card takes the width they leave, under the row (stage 5): the staff at rest's
+     * size where the card's inside has it (at most 1), in its middle; no knob and no book in it.
+     */
     @Test
-    fun the_staff_takes_the_room_the_keys_leave() {
+    fun the_card_takes_the_width_the_keys_leave_under_the_row() {
         show(FluteUiState(score = score(twoNotes)))
         PHONES.forEach { each ->
             on(each)
+            val card = bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))
             val staff = bounds(staff())
             val first = bounds(key("C4"))
             val last = bounds(key("B4"))
             assertNearBySize("$each: the keys' width", each.keysWidth.dp, last.right - first.left)
             assertNear("$each: the keys end at the margin", each.contentWidth.dp - 8.dp, last.right)
+            assertNear("$each: the card from the margin", 8.dp, card.left)
+            assertNear("$each: the card's margin to the keys", first.left - 8.dp, card.right)
+            assertNear("$each: the card down to the margin", each.height.dp - 8.dp, card.bottom)
             // The card's inside ends the card's padding before the keys' margin.
             assertNear("$each: the staff ends at the card's padding", first.left - 8.dp - 16.dp, staff.right)
-            assertNear("$each: the staff's height", TuneStaffHeight, staff.bottom - staff.top, tolerance = 3f)
-            assertNear("$each: the staff's middle", (each.height / 2).dp, (staff.top + staff.bottom) / 2)
-            assertNear("$each: the knob keeps its corner", 24.dp, bounds(knob()).left)
-            assertNear("$each: the book keeps its corner", 24.dp, bounds(book()).left)
+            val scale = minOf(1f, (each.writingCard - 32f) / StaffGeometry.TOTAL_HEIGHT)
+            assertNear("$each: the staff's height", tuneStaffHeight(scale), staff.bottom - staff.top, tolerance = 1f)
+            assertNear("$each: the staff's middle", (card.top + card.bottom) / 2, (staff.top + staff.bottom) / 2)
+            knob().assertDoesNotExist()
+            book().assertDoesNotExist()
         }
     }
 
@@ -280,20 +364,32 @@ class FluteSidewaysTest {
         }
     }
 
+    /**
+     * On its side the first screen (stage 5, 2026-12-11; the user, of the first drawing: "maybe you can use same approach as
+     * portrait has?"): the card at the left, and beside it a column with Play over Listen to me, 12 apart, each half of the
+     * card less the gap and their shadows, their words one size on up to two lines.
+     */
     @Test
-    fun play_stays_left_of_listen_to_me() {
-        show(FluteUiState(score = score(twoNotes)))
+    fun on_the_first_screen_play_stands_over_listen_to_me_beside_the_card_their_words_one_size() {
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         PHONES.forEach { each ->
             on(each)
+            assertTheCard(each)
+            val card = bounds(page())
             val play = bounds(word("Play"))
             val listen = bounds(word("Listen to me"))
-            val keys = bounds(key("C4"))
-            assertTrue("$each: Play ends at ${play.right}, Listen to me starts at ${listen.left}", play.right < listen.left)
-            // Under the keys, sharing their width, not under the staff.
-            assertTrue("$each: Play starts at ${play.top}, the keys end at ${keys.bottom}", play.top >= keys.bottom)
-            assertNear("$each: Play starts where the keys do", keys.left, play.left)
-            assertNear("$each: Listen to me ends where the keys do", bounds(key("B4")).right, listen.right)
-            assertNear("$each: they end 16 dp up, with the shadow's 8 under them", each.height.dp - 16.dp, play.bottom)
+            val half = (card.bottom - card.top - 12.dp - BIG_ACTION_DEPTH.dp * 2) / 2
+            assertNear("$each: Play at the card's top", card.top, play.top)
+            assertNear("$each: Play the card's margin to its right", card.right + SidewaysGeometry.MARGIN.dp, play.left)
+            assertNear("$each: the column's width", each.column.dp, play.right - play.left)
+            assertNear("$each: the column at the margin", each.contentWidth.dp - SidewaysGeometry.MARGIN.dp, play.right)
+            assertNear("$each: Play's height", half, play.bottom - play.top)
+            assertNear("$each: Listen to me's height", half, listen.bottom - listen.top)
+            assertNear("$each: Listen to me 12 under Play's shadow", play.bottom + BIG_ACTION_DEPTH.dp + 12.dp, listen.top)
+            assertNear("$each: Listen to me's shadow ends with the card", card.bottom, listen.bottom + BIG_ACTION_DEPTH.dp)
+            assertEquals("$each: one size for both words", fontOf("Play"), fontOf("Listen to me"))
+            assertWholeWords("Listen to me")
+            key("C4").assertDoesNotExist()
         }
         word("Play").performClick()
         word("Listen to me").performClick()
@@ -302,19 +398,24 @@ class FluteSidewaysTest {
     }
 
     @Test
-    fun running_swaps_the_keys_for_stop() {
+    fun running_swaps_play_and_listen_to_me_for_one_stop_filling_the_column() {
+        // Begun over writing, a run shows the first screen in motion, as upright.
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
         fun assertRunning() {
             key("C4").assertDoesNotExist()
             key("Erase the last note").assertDoesNotExist()
             word("Play").assertDoesNotExist()
             word("Listen to me").assertDoesNotExist()
+            // The run's words stand in the row: the knob and the tab are gone.
+            knob().assertDoesNotExist()
+            book().assertDoesNotExist()
+            assertTheCard(phone)
+            val card = bounds(page())
             val stop = bounds(word("Stop").assertIsDisplayed())
-            assertTrue("Stop ends at ${stop.right}", phone.contentWidth.dp - stop.right <= 16.dp)
             assertNear("Stop's width", phone.column.dp, stop.right - stop.left)
-            assertNear("Stop's height", 104.dp, stop.bottom - stop.top)
-            assertNear("Stop's bottom", phone.height.dp - 16.dp, stop.bottom)
-            assertTrue("the card ends at ${bounds(staff()).right}, Stop starts at ${stop.left}", bounds(staff()).right < stop.left)
+            assertNear("Stop the card's margin to its right", card.right + SidewaysGeometry.MARGIN.dp, stop.left)
+            assertNear("Stop at the card's top", card.top, stop.top)
+            assertNear("Stop's shadow ends with the card", card.bottom, stop.bottom + BIG_ACTION_DEPTH.dp)
         }
         assertRunning()
         compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), playing = Playing(0)) }
@@ -325,14 +426,16 @@ class FluteSidewaysTest {
         compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes)) }
         compose.waitForIdle()
         word("Stop").assertDoesNotExist()
+        // This host keeps writing open (the view model shows the first screen from a run's start): its keys come back, and
+        // writing has no Play row on its side since stage 5.
         key("C4").assertIsDisplayed()
-        word("Listen to me").assertIsDisplayed()
+        word("Listen to me").assertDoesNotExist()
     }
 
     /** Stop takes Listen to me's corner, so after Your turn it is under the same thumb. */
     @Test
     fun stop_comes_up_in_listen_to_mes_corner() {
-        show(FluteUiState(score = score(twoNotes)))
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         val listen = bounds(word("Listen to me"))
         compose.runOnIdle { state.value = state.value.copy(listening = Listening(index = 0)) }
         compose.waitForIdle()
@@ -342,56 +445,46 @@ class FluteSidewaysTest {
     }
 
     /**
-     * A tune up to c⁴ (2026-11-18) needs 320 dp of staff: on a phone 360 dp tall it is drawn a little smaller and fits its card.
-     * Since stage 2 of the piano its c⁴ also keeps clear of the toggle (spec `2026-12-08-flute-piano-design.md`, "No flute note
-     * goes under the toggle"), which draws it smaller on every phone: the card's content as the box.
+     * A tune up to c⁴ (2026-11-18) needs 320 dp of staff: on its side writing's card's inside sets its size, at most 1 (stage
+     * 5: no toggle stands in the card any more, so nothing lowers it or draws it smaller for one).
      */
     @Test
     fun a_tune_up_to_c4_fits_its_card_on_every_phone() {
-        val c4Place = 21 // c⁴'s place on the staff, c¹ = 0
         show(FluteUiState(score = score(listOf(note(72, HoldLength.QUARTER), note(96, HoldLength.QUARTER)))))
         PHONES.forEach { each ->
             on(each)
             assertInside("$each: the staff", staff())
-            val height = each.height.toFloat()
-            val scale = minOf(
-                SidewaysGeometry.restingStaffScale(height, StaffGeometry.TOTAL_HEIGHT + StaffGeometry.HIGH_ROOM),
-                StaffGeometry.belowToggle(SidewaysGeometry.innerHeight(height), c4Place),
-            )
-            assertNear("$each: the staff's height", tuneStaffHeight(scale, StaffGeometry.HIGH_ROOM), height(staff()), tolerance = 3f)
+            val scale = minOf(1f, (each.writingCard - 32f) / (StaffGeometry.TOTAL_HEIGHT + StaffGeometry.HIGH_ROOM))
+            assertNear("$each: the staff's height", tuneStaffHeight(scale, StaffGeometry.HIGH_ROOM), height(staff()), tolerance = 1f)
+            val card = bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))
+            assertTrue("$each: the staff inside the card", bounds(staff()).top >= card.top && bounds(staff()).bottom <= card.bottom)
         }
     }
 
+    /** The page is drawn at one size at rest and in a run on its side (`PageGeometry`, sideways), so nothing resizes. */
     @Test
-    fun the_running_staff_is_as_big_as_the_height_lets_it() {
-        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
+    fun the_page_is_drawn_at_the_same_size_at_rest_and_in_a_run() {
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         PHONES.forEach { each ->
             on(each)
-            val scale = SidewaysGeometry.runningStaffScale(each.height.toFloat(), StaffGeometry.TOTAL_HEIGHT)
-            assertNear("$each: the staff's height", tuneStaffHeight(scale), height(staff()), tolerance = 4f)
-            val staff = bounds(staff())
+            val scale = PageGeometry.scale(PageGeometry.sidewaysInner(each.height.toFloat()), 0f, 0f, null, sideways = true)
+            val rest = height(staff())
+            assertNear("$each: the staff's height at rest", tuneStaffHeight(scale), rest, tolerance = 1f)
+            compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0)) }
+            compose.waitForIdle()
+            assertNear("$each: the staff's height in a run", rest, height(staff()), tolerance = 0.5f)
             assertInside("the staff", staff())
-            assertNear("$each: the staff's middle", (each.height / 2).dp, (staff.top + staff.bottom) / 2)
-            // The card keeps the room the column leaves: the card's right edge is the column's margin away.
-            assertNear("$each: the staff ends at the card's padding", (each.cardWidth + 8f - 16f).dp, staff.right)
-            assertInside("the knob", knob().assertIsDisplayed())
-            assertInside("the book", book().assertIsDisplayed())
+            compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes)) }
+            compose.waitForIdle()
         }
     }
 
     @Test
-    fun advice_wraps_in_the_column() {
+    fun on_its_side_the_advice_stands_in_the_row_over_the_card() {
         phone = Phone(640, 360)
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR)))
-        val advice = word(CLEAR_NOTE).assertIsDisplayed()
+        assertInTheRow(phone, CLEAR_NOTE)
         assertWholeWords(CLEAR_NOTE)
-        assertTrue("the advice is one line, it should wrap in the column", compose.layoutOf(CLEAR_NOTE).lineCount > 1)
-        val box = bounds(advice)
-        val stop = bounds(word("Stop"))
-        assertTrue("the advice starts at ${box.left}, the column at ${stop.left}", box.left >= stop.left - SLACK)
-        assertTrue("the advice ends at ${box.right}, the column at ${stop.right}", box.right <= stop.right + SLACK)
-        assertTrue("the advice ends at ${box.bottom}, Stop starts at ${stop.top}", box.bottom <= stop.top)
-        assertNear("the advice sits at the top of the column", 14.dp, box.top)
     }
 
     /** The Croatian advice's long words in the 100 dp column at large text: smaller, never cut. */
@@ -414,11 +507,10 @@ class FluteSidewaysTest {
         ).forEach { (next, advice) ->
             compose.runOnIdle { state.value = next }
             compose.waitForIdle()
-            word(advice).assertIsDisplayed()
+            assertInTheRow("$fontScale", advice)
             assertWholeWords(advice)
-            assertTrue("the advice runs into Stop", bounds(word(advice)).bottom <= bounds(word("Stani")).top)
-            // Stop keeps its own height: a column squeezes its last child.
-            assertNear("$fontScale, \"$advice\": Stop's height", 104.dp, height(compose.onNode(hasClickAction() and hasText("Stani"))))
+            // Stop keeps the card's height less its shadow, whatever the words.
+            assertNear("$fontScale, \"$advice\": Stop's height", height(page()) - BIG_ACTION_DEPTH.dp, height(compose.onNode(hasClickAction() and hasText("Stani"))))
             assertInside("the advice", word(advice))
         }
     }
@@ -444,7 +536,8 @@ class FluteSidewaysTest {
 
     @Test
     fun the_speed_panel_shows_the_ring_and_ok() {
-        show(FluteUiState(score = score(twoNotes)))
+        // The knob is the first screen's on its side too since stage 5, and OK goes back to it (`closeSpeed`).
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         knob().performClick()
         assertEquals(1, speedOpens)
         ring().assertIsDisplayed()
@@ -462,12 +555,12 @@ class FluteSidewaysTest {
         assertEquals(1, speedDones)
         ring().assertDoesNotExist()
         word("OK").assertDoesNotExist()
-        key("C4").assertIsDisplayed()
+        word("Play").assertIsDisplayed()
     }
 
     @Test
     fun the_speed_panel_fits_every_phone() {
-        show(FluteUiState(score = score(twoNotes)))
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         knob().performClick()
         PHONES.forEach { each ->
             on(each)
@@ -481,7 +574,7 @@ class FluteSidewaysTest {
 
     @Test
     fun on_its_side_the_bell_stands_above_ok() {
-        show(FluteUiState(score = score(twoNotes)))
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         knob().performClick()
         PHONES.forEach { each ->
             on(each)
@@ -506,7 +599,7 @@ class FluteSidewaysTest {
             on(each)
             assertInside("the line", word(line).assertIsDisplayed())
             assertWholeWords(line)
-            assertTrue("$each: the line runs into Stop", bounds(word(line)).bottom <= bounds(word("Stani")).top)
+            assertInTheRow(each, line)
             assertInside("Stop", word("Stani"), shadow = 8.dp)
             key("c1, 1 doba, prerano").assertExists()
             key("g1, 1 doba, prekasno").assertExists()
@@ -515,7 +608,7 @@ class FluteSidewaysTest {
 
     @Test
     fun a_touch_elsewhere_closes_the_panels_wheel() {
-        show(FluteUiState(score = score(twoNotes)))
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         knob().performClick()
         word("120").performClick()
         word("119").assertIsDisplayed()
@@ -526,7 +619,7 @@ class FluteSidewaysTest {
 
     @Test
     fun a_panel_stays_open_when_the_phone_turns() {
-        show(FluteUiState(score = score(twoNotes)))
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         knob().performClick()
         ring().assertIsDisplayed()
         assertNear("OK stands in the column", 116.dp, width(word("OK")))
@@ -545,7 +638,7 @@ class FluteSidewaysTest {
 
     @Test
     fun an_open_wheel_stays_open_when_the_phone_turns() {
-        show(FluteUiState(score = score(twoNotes)))
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         knob().performClick()
         word("120").performClick()
         word("119").assertIsDisplayed()
@@ -639,12 +732,14 @@ class FluteSidewaysTest {
         show(FluteUiState())
         val hint = bounds(word(HINT).assertIsDisplayed())
         assertWholeWords(HINT)
-        // Inside the card, whose edge is the keys' margin away from the first key.
+        // Inside writing's card, whose edge is the keys' margin away from the first key.
         assertTrue("the hint ends at ${hint.right}, the keys start at ${bounds(key("C4")).left}", hint.right <= bounds(key("C4")).left - 8.dp)
-        assertNear("the card", 228.dp, bounds(key("C4")).left - 16.dp)
+        assertTrue("the hint inside the card", bounds(word(HINT)).isInside(bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))))
+        key("Erase the last note").assertIsNotEnabled()
+        // Play and Listen to me are the first screen's, faded there with nothing to play.
+        compose.runOnIdle { shown.view = FluteView.FIRST }
         word("Play").assertIsDisplayed().assertIsNotEnabled()
         word("Listen to me").assertIsDisplayed().assertIsNotEnabled()
-        key("Erase the last note").assertIsNotEnabled()
         word("Play").performClick()
         word("Listen to me").performClick()
         assertEquals(0, playToggles)
@@ -669,22 +764,32 @@ class FluteSidewaysTest {
         assertTrue("the hint runs into the keys", bounds(word(HINT)).right <= bounds(key("C4")).left - 8.dp)
     }
 
-    /** Review Focus 3: the words shrink in the narrow buttons rather than being cut. */
+    /** Review Focus 3: the words shrink in the narrow buttons rather than being cut; since stage 5 one size for both. */
     @Test
-    fun croatian_buttons_fit_at_large_text() {
+    fun croatian_buttons_fit_and_share_one_size_at_one_and_a_half_times_the_text() = croatianButtons(1.5f)
+
+    @Test
+    fun croatian_buttons_fit_and_share_one_size_at_twice_the_text() = croatianButtons(2f)
+
+    private fun croatianButtons(fontScale: Float) {
         phone = Phone(640, 360)
-        show(FluteUiState(score = score(twoNotes)), Locale.forLanguageTag("hr"), fontScale = 1.5f)
+        show(FluteUiState(score = score(twoNotes)), Locale.forLanguageTag("hr"), fontScale = fontScale, view = FluteView.FIRST)
         listOf("Odsviraj", "Poslušaj me").forEach { name ->
             assertInside(name, word(name).assertIsDisplayed(), shadow = 8.dp)
+            // Whole and never split inside a word (`WholeText`: a short centred word reads as overflowing to the other check).
             assertWhole(name)
-            assertTrue("$name is under the keys", bounds(word(name)).top >= bounds(key("c1")).bottom)
+            assertNear("$fontScale: $name in the column", phone.column.dp, width(word(name)))
         }
+        assertEquals("$fontScale: one size", fontOf("Odsviraj"), fontOf("Poslušaj me"))
+        val layout = compose.layoutOf("Poslušaj me")
+        val size = with(layout.layoutInput.density) { layout.layoutInput.style.fontSize.toDp() }
+        assertTrue("$fontScale: $size never under the floor", size >= WordFloor - 0.01.dp)
     }
 
     @Test
     fun croatian_stop_and_ok_fit_at_large_text() {
         phone = Phone(640, 360)
-        show(FluteUiState(score = score(twoNotes)), Locale.forLanguageTag("hr"), fontScale = 1.5f)
+        show(FluteUiState(score = score(twoNotes)), Locale.forLanguageTag("hr"), fontScale = 1.5f, view = FluteView.FIRST)
         compose.onNodeWithContentDescription("Brzina: Zec, dodirni za promjenu").performClick()
         assertInside("OK", word("U redu").assertIsDisplayed(), shadow = 8.dp)
         assertWhole("U redu")
@@ -697,37 +802,51 @@ class FluteSidewaysTest {
 
     // ---- Writing below the least height ----
 
+    /** Writing's least card on its side: the keys' least (197) or the piano's block with its column and the card's padding (250). */
+    private val leastCard = maxOf(WritingKeysGeometry.leastHeight, PianoWritingGeometry.LEAST_BOX + 32f)
+
     /**
-     * Under 305 dp (329 with three rows, until 2026-11-18: the margins, the pills and the keys at their least, a gap and Play) the keys' column scrolls
-     * rather than let the key rows run past it onto Play: the top row would stand above the page's
-     * margin and the bottom one on Play. Both phones here are shorter than any the layout was drawn for.
+     * Writing on its side needs its card at its least (stage 5): the keys' least, 197 (the letters a key's 58, as upright), or
+     * the piano's block, 218 in a card's 16 of padding, 250, whichever is more, as the keys never move between 🪈 and 🎹. Under
+     * the row and the margins that is 333 dp tall. Under it the row, the card and the keys scroll together (the card is the
+     * keys' column's height, so they stay side by side), and the keys never run past the window's end unseen. Both phones
+     * here are shorter than any the layout was drawn for.
      */
     @Test
-    fun below_305_dp_tall_the_keys_scroll_and_stay_clear_of_play() {
-        phone = Phone(640, 287)
+    fun below_333_dp_tall_writing_scrolls_to_its_keys() {
+        assertEquals(333f, leastCard + PageGeometry.ROW + 2 * SidewaysGeometry.MARGIN, 0f)
+        phone = Phone(640, 320)
         show(FluteUiState(score = score(twoNotes)))
-        listOf(Phone(640, 287), Phone(640, 270)).forEach { each ->
+        listOf(Phone(640, 320), Phone(640, 290)).forEach { each ->
             on(each)
-            key("Octave 4").performScrollTo() // the column back at its top: the phone before scrolled it to Play
-            val top = bounds(key("Octave 4"))
-            val bottom = bounds(key("Sharp or flat for the next note"))
-            val play = bounds(word("Play"))
-            assertTrue("$each: the top key starts at ${top.top}, inside the page's 8 dp margin", top.top >= 8.dp - SLACK)
-            assertTrue("$each: the lowest keys and their shadow end at ${bottom.bottom + 5.dp}, Play starts at ${play.top}", bottom.bottom + 5.dp <= play.top + SLACK)
-            // Play and its shadow are past the window's end, so a child scrolls to them.
-            word("Play").performScrollTo().assertIsDisplayed()
-            word("Listen to me").assertIsDisplayed()
+            key("Octave 4").performScrollTo()
+            // The card is the keys' column's height at its least, and scrolls with the row and the keys.
+            val card = bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))
+            assertNear("$each: the card at its least", leastCard.dp, card.bottom - card.top)
+            assertNear("$each: the letters the least card's rest", (leastCard - (WritingKeysGeometry.leastHeight - KEY_HEIGHT)).dp, height(key("C4")))
+            assertNear("$each: the pills at the card's top", card.top, bounds(key("Octave 4")).top)
+            assertNear("$each: the tabs over the card", card.top + OutlineWidth, bounds(compose.onNodeWithTag(INSTRUMENT_TABS_TAG)).bottom)
+            // The tools and their shadow are past the window's end, so a child scrolls to them.
+            key("Erase the last note").performScrollTo().assertIsDisplayed()
+            assertTrue("$each: the tools inside the window after the scroll", bounds(key("Erase the last note")).bottom <= each.height.dp + SLACK)
         }
     }
 
-    /** A little over the least height the keys and Play need, the column fits and does not scroll. */
+    /** A little over the least height writing needs, nothing scrolls, with either part chosen. */
     @Test
-    fun just_over_305_dp_tall_nothing_needs_to_scroll() {
-        phone = Phone(640, 307)
+    fun at_340_dp_tall_nothing_needs_to_scroll() {
+        phone = Phone(640, 340)
         show(FluteUiState(score = score(twoNotes)))
-        assertInside("Play", word("Play").assertIsDisplayed(), shadow = 8.dp)
         assertInside("the first pill", key("Octave 4"))
         assertInside("the last tool", key("Erase the last note"), shadow = 5.dp)
+        assertInside("OK", compose.onNodeWithTag(OK_PILL_TAG), shadow = 4.dp)
+        compose.onNode(hasScrollAction() and hasTestTag(WRITING_SCREEN_TAG)).assertDoesNotExist()
+        compose.runOnIdle { state.value = state.value.copy(writing = Part.PIANO) }
+        compose.onNode(hasScrollAction() and hasTestTag(WRITING_SCREEN_TAG)).assertDoesNotExist()
+        // The piano's column inside its card.
+        val card = bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))
+        val column = bounds(compose.onNodeWithTag(PIANO_COLUMN_TAG, useUnmergedTree = true))
+        assertTrue("the column $column inside the card $card", column.top >= card.top && column.bottom <= card.bottom)
     }
 
     // ---- The staff keeps its place ----
@@ -819,81 +938,49 @@ class FluteSidewaysTest {
 
     // ---- The book button and a refused file (since 2026-12-10) ----
 
-    /** FluteScreenTest's until stage 3, when upright running became the first screen's, with its tab: on its side alone now. */
     @Test
-    fun the_book_button_sits_under_the_clef_left_of_the_notes_while_the_tune_runs() {
-        show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER))), playing = Playing(0)))
-        // The node is the book's cover, the pressable part; its page edges stand 6 dp further right.
-        val cover = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").getBoundsInRoot()
-        val bookRight = cover.right + 6.dp
-        val tuneRow = compose.onNodeWithContentDescription("Your tune, 1 note").getBoundsInRoot()
-        val signature = compose.onNodeWithContentDescription("Time signature 4/4").getBoundsInRoot()
-        assertTrue("the book $cover should sit below the time signature $signature", cover.top >= signature.bottom - 1.dp)
-        assertTrue("the book, page edges and all, ending at $bookRight, should end before the notes start $tuneRow", bookRight <= tuneRow.left + 1.dp)
-        assertNear("the cover's width", 48.dp, cover.right - cover.left, 0.5f)
-        assertNear("the cover's height", 64.dp, cover.bottom - cover.top, 0.5f)
-    }
-
-    /** FluteScreenTest's until stage 3, when upright running became the first screen's, whose tab has no shadow. */
-    @Test
-    fun the_faded_knob_and_book_keep_their_whole_shadow_while_the_tune_runs() {
-        needsDevice()
-        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
-        compose.assertWholeShadowUnder(compose.onNodeWithContentDescription("Speed: Rabbit, tap to change"), 5.dp)
-        compose.assertWholeShadowUnder(compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another"), 5.dp)
-    }
-
-    /**
-     * FluteScreenTest's until 2026-12-11, when upright the run's words took the knob's row: on its side the knob stays while
-     * the tune runs, its drum kept and its badge's animal away on the staff, so a change of speed changes nothing on it.
-     */
-    @Test
-    fun the_knob_keeps_its_drum_and_loses_its_animal_while_the_tune_runs() {
-        needsDevice()
-        show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0)))
-        val rabbit = compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").captureToImage().toPixelMap()
-        compose.runOnIdle { metronome.value = MetronomeUiState(config = MetronomeConfig(bpm = 60)) }
-        val turtle = compose.onNodeWithContentDescription("Speed: Turtle, tap to change").captureToImage().toPixelMap()
-        for (x in 0 until rabbit.width) {
-            for (y in 0 until rabbit.height) assertEquals("($x, $y) should not follow the speed", rabbit[x, y], turtle[x, y])
-        }
-        // An empty disc is one colour inside its ring; the drum is not.
-        val middle = rabbit.width / 3 until rabbit.width * 2 / 3
-        val colours = middle.flatMap { x -> middle.map { y -> rabbit[x, y] } }.toSet()
-        assertTrue("the drum should stay on the knob, found ${colours.size} colour(s)", colours.size > 1)
-    }
-
-    @Test
-    fun the_book_button_opens_the_slot_drawer() {
-        show(FluteUiState(score = score(twoNotes)))
+    fun the_tunes_tab_opens_the_slot_drawer() {
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
+        // On the card's top edge at its right, as upright.
+        val tab = bounds(book())
+        val card = bounds(page())
+        assertTrue("the tab's foot $tab on the card's top ${card.top}", tab.bottom >= card.top && tab.bottom <= card.top + OutlineWidth + 0.5.dp)
+        assertTrue("the tab at the card's right", tab.right <= card.right - StageCorner + 0.5.dp && tab.left > (card.left + card.right) / 2)
         book().performClick()
         assertEquals(1, slotOpens)
         // The drawer itself is the view model's ([FluteUiState.drawer]): `SlotDrawerTest`.
-        key("C4").assertIsDisplayed()
     }
 
     @Test
-    fun a_refusals_line_stands_in_the_column() {
-        show(FluteUiState(score = score(twoNotes), refused = Refusal.OFF_THE_FLUTE))
+    fun on_its_side_the_knob_has_8_dp_of_air_over_the_card() {
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         PHONES.forEach { each ->
             on(each)
-            val line = word("🙈 This tune has notes the flute doesn't have")
-            assertInside("the refusal's line", line.assertIsDisplayed())
+            val knob = bounds(knob())
+            val card = bounds(page())
+            assertNear("$each: the knob at the margin", SidewaysGeometry.MARGIN.dp, knob.top)
+            assertNear("$each: the row over the card", PageGeometry.ROW.dp, card.top - knob.top)
+        }
+    }
+
+    @Test
+    fun a_refusals_line_stands_in_the_row_over_the_card() {
+        // A file that comes closes writing: its words stand on the first screen, in the knob's and the tab's place.
+        show(FluteUiState(score = score(twoNotes), refused = Refusal.OFF_THE_FLUTE), view = FluteView.FIRST)
+        PHONES.forEach { each ->
+            on(each)
+            assertInTheRow(each, "🙈 This tune has notes the flute doesn't have")
             assertWholeWords("🙈 This tune has notes the flute doesn't have")
-            // In the column of keys and buttons, over Play, clear of the staff's card.
-            val at = bounds(line)
-            val play = bounds(word("Play"))
-            val c4 = bounds(key("C4"))
-            val card = bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))
-            assertTrue("$each: the line $at over Play $play", at.bottom <= play.top + SLACK)
-            assertTrue("$each: the line $at under the keys $c4", at.top >= c4.bottom - SLACK)
-            assertTrue("$each: the line $at right of the card $card", at.left >= card.right)
-            key("C4").assertIsDisplayed()
+            knob().assertDoesNotExist()
+            book().assertDoesNotExist()
+            word("Play").assertIsDisplayed()
         }
         // The next tap anywhere dismisses it and still does what it does.
-        key("C4").performClick()
+        word("Play").performClick()
         assertEquals(1, refusedSeen)
+        assertEquals(1, playToggles)
         word("🙈 This tune has notes the flute doesn't have").assertDoesNotExist()
+        knob().assertIsDisplayed()
     }
 
     /**
@@ -901,62 +988,139 @@ class FluteSidewaysTest {
      * (the final review of stage 2, m7: the shelf's line tests went with the shelf). English and Croatian below.
      */
     @Test
-    fun every_refusal_is_whole_in_the_column_at_twice_the_text() = everyRefusalFits(Locale.ENGLISH, REFUSALS_EN, "C4")
+    fun every_refusal_is_whole_in_the_row_at_twice_the_text() = everyRefusalFits(Locale.ENGLISH, REFUSALS_EN)
 
     @Test
-    fun every_refusal_is_whole_in_the_column_in_croatian_at_twice_the_text() = everyRefusalFits(Locale.forLanguageTag("hr"), REFUSALS_HR, "c1")
+    fun every_refusal_is_whole_in_the_row_in_croatian_at_twice_the_text() = everyRefusalFits(Locale.forLanguageTag("hr"), REFUSALS_HR)
 
-    private fun everyRefusalFits(locale: Locale, lines: Map<Refusal, String>, lowest: String) {
-        show(FluteUiState(score = score(twoNotes), refused = Refusal.NOT_A_TUNE), locale = locale, fontScale = 2f)
+    private fun everyRefusalFits(locale: Locale, lines: Map<Refusal, String>) {
+        show(FluteUiState(score = score(twoNotes), refused = Refusal.NOT_A_TUNE), locale = locale, fontScale = 2f, view = FluteView.FIRST)
         PHONES.forEach { each ->
             on(each)
             lines.forEach { (refusal, text) ->
                 compose.runOnIdle { state.value = state.value.copy(refused = refusal) }
-                val line = word(text)
-                assertInside("$refusal", line.assertIsDisplayed())
+                assertInside("$refusal", word(text).assertIsDisplayed())
                 assertWholeWords(text)
-                val at = bounds(line)
-                val play = bounds(compose.onNodeWithText(if (locale.language == "hr") "Odsviraj" else "Play"))
-                assertTrue("$each $refusal: the line $at over Play $play", at.bottom <= play.top + SLACK)
-                assertTrue("$each $refusal: the line $at under the keys", at.top >= bounds(key(lowest)).bottom - SLACK)
+                assertInTheRow("$each $refusal", text)
             }
         }
     }
 
     /**
-     * The final review of stage 2 (m2): the line goes when the finger lifts, not as it goes down, so the keys that take its
-     * room back do not move under a finger that holds one (a held 💤 whose finger left its moved bounds would end early).
+     * The final review of stage 2 (m2): the line goes when the finger lifts, not as it goes down, so nothing moves under a
+     * finger held down (on the first screen since stage 5: the knob and the tab come back only at the lift).
      */
     @Test
-    fun the_refusals_line_goes_at_the_lift_so_no_key_moves_under_the_finger() {
+    fun the_refusals_line_goes_at_the_lift_so_nothing_moves_under_the_finger() {
         phone = Phone(800, 360)
-        show(FluteUiState(score = score(twoNotes), refused = Refusal.OFF_THE_FLUTE))
-        val before = bounds(key("Rest"))
-        key("Rest").performTouchInput { down(center) }
+        show(FluteUiState(score = score(twoNotes), refused = Refusal.OFF_THE_FLUTE), view = FluteView.FIRST)
+        val before = bounds(page())
+        page().performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(600)
-        key("Rest").performTouchInput { moveBy(Offset(0f, 1f)) }
+        page().performTouchInput { moveBy(Offset(0f, 1f)) }
         compose.mainClock.advanceTimeBy(400)
-        assertEquals("the rest key stands still while it is held", before, bounds(key("Rest")))
+        assertEquals("the page stands still while it is held", before, bounds(page()))
         word("🙈 This tune has notes the flute doesn't have").assertExists()
-        assertEquals(listOf("press"), restEvents)
-        key("Rest").performTouchInput { up() }
+        knob().assertDoesNotExist()
+        page().performTouchInput { up() }
         compose.waitForIdle()
-        assertEquals(listOf("press", "release"), restEvents)
         assertEquals(1, refusedSeen)
         word("🙈 This tune has notes the flute doesn't have").assertDoesNotExist()
+        knob().assertIsDisplayed()
     }
 
     /** A refusal that comes while a finger is down stands past that finger's lift: the line was not there to be seen. */
     @Test
     fun a_refusal_that_comes_under_a_held_finger_stays_at_its_lift() {
         phone = Phone(800, 360)
-        show(FluteUiState(score = score(twoNotes)))
-        key("G4").performTouchInput { down(center) }
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
+        page().performTouchInput { down(center) }
         compose.runOnIdle { state.value = state.value.copy(refused = Refusal.TOO_LONG) }
-        key("G4").performTouchInput { up() }
+        page().performTouchInput { up() }
         compose.waitForIdle()
         assertEquals(0, refusedSeen)
         word("🙈 This tune is too long").assertExists()
+    }
+
+    // ---- Both parts in view (stage 5, the user: "why on first screen there is no room to show both notes lines?") ----
+
+    @Test
+    fun on_its_side_both_parts_are_in_view_at_rest_and_in_play_on_every_phone() {
+        show(FluteUiState(score = duetTune), view = FluteView.FIRST)
+        fun assertBoth(case: String) {
+            PHONES.forEach { each ->
+                on(each)
+                val card = bounds(page())
+                val inside = DpRect(card.left + 16.dp, card.top + 16.dp, card.right - 16.dp, card.bottom - 16.dp)
+                val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG, useUnmergedTree = true))
+                val piano = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true))
+                assertTrue("$case $each: the flute $flute inside the card $inside", flute.isInside(inside))
+                assertTrue("$case $each: the piano $piano inside the card $inside", piano.isInside(inside))
+                assertTrue("$case $each: the piano under the flute", piano.top >= flute.bottom - SLACK)
+                compose.onNode(hasScrollAction() and hasTestTag(FIRST_SCREEN_TAG)).assertDoesNotExist()
+            }
+        }
+        assertBoth("at rest")
+        compose.runOnIdle { state.value = FluteUiState(score = duetTune, playing = Playing(0), playScore = null, pianoStep = 0) }
+        compose.waitForIdle()
+        assertBoth("in Play")
+    }
+
+    /** Ruling R2 of stage 5: on its side the corner pictures and the nap keys stand in a gutter left of the parts. */
+    @Test
+    fun the_corner_pictures_and_the_nap_keys_stand_in_the_gutter_clear_of_each_clef_and_the_first_step() {
+        show(FluteUiState(score = duetTune), view = FluteView.FIRST)
+        fun assertInTheGutter(case: String) {
+            PHONES.forEach { each ->
+                on(each)
+                val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG, useUnmergedTree = true))
+                val piano = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true))
+                for ((tag, part) in listOf(FLUTE_CORNER_TAG to flute, PIANO_CORNER_TAG to piano)) {
+                    val corner = bounds(compose.onNodeWithTag(tag, useUnmergedTree = true))
+                    assertTrue("$case $each: $tag $corner left of its part ${part.left}", corner.right + PageGeometry.CORNER_AIR.dp <= part.left + SLACK)
+                }
+                assertNear("$case $each: the parts start past the gutter", bounds(page()).left + 16.dp + PageGeometry.GUTTER.dp, flute.left)
+            }
+        }
+        assertInTheGutter("at rest")
+        compose.runOnIdle { state.value = FluteUiState(score = duetTune, playing = Playing(0), pianoStep = 0) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Flute").assertExists()
+        assertInTheGutter("in Play")
+    }
+
+    @Test
+    fun listen_to_me_of_a_duet_runs_on_the_flutes_page() {
+        show(FluteUiState(score = duetTune, listening = Listening(index = 0)))
+        compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag(PIANO_CORNER_TAG, useUnmergedTree = true).assertDoesNotExist()
+        val scale = PageGeometry.scale(PageGeometry.sidewaysInner(phone.height.toFloat()), 0f, 0f, null, sideways = true)
+        assertNear("the flute alone's size", tuneStaffHeight(scale), height(compose.onNodeWithContentDescription("Your tune, 2 notes")), tolerance = 1f)
+    }
+
+    /**
+     * Under the least the card's column scrolls, Play and Listen to me stay where they are (ruling R3), and the scroll
+     * reaches the page's end: the card, past the window at first, comes up to the margin with the piano's lines whole
+     * inside it (the stage 5 review: a scroll that exists proves nothing of what it reaches).
+     */
+    @Test
+    fun under_the_least_the_cards_column_scrolls_and_the_buttons_stay() {
+        phone = Phone(640, 360)
+        show(FluteUiState(score = crowdedDuet), view = FluteView.FIRST)
+        compose.onNode(hasScrollAction() and hasTestTag(FIRST_SCREEN_TAG)).assertExists()
+        val listen = bounds(word("Listen to me"))
+        assertNear("Listen to me's shadow ends at the margin", phone.height.dp - SidewaysGeometry.MARGIN.dp, listen.bottom + BIG_ACTION_DEPTH.dp)
+        val window = phone.height.dp - SidewaysGeometry.MARGIN.dp
+        val before = bounds(page())
+        assertTrue("the card $before reaches past the window's $window before the scroll", before.bottom > window + SLACK)
+        // To the scroll's end, as a finger would take it.
+        compose.onNode(hasScrollAction() and hasTestTag(FIRST_SCREEN_TAG)).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10_000f) }
+        val card = bounds(page())
+        val inside = DpRect(card.left + 16.dp, card.top + 16.dp, card.right - 16.dp, card.bottom - 16.dp)
+        val piano = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true))
+        assertTrue("scrolled, the piano's lines $piano inside the card $inside", piano.isInside(inside))
+        assertNear("scrolled, the card's bottom at the margin", window, card.bottom)
+        assertEquals("Listen to me stays where it was", listen, bounds(word("Listen to me")))
     }
 
     private companion object {
@@ -974,6 +1138,15 @@ class FluteSidewaysTest {
         val SLACK = 1.dp
 
         val twoNotes = listOf(note(60, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
+
+        private fun pianoNote(midi: Int, hand: Hand) = PianoNote(NotePitch.of(midi), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER * 2), hand)
+
+        /** The two notes with a piano under them: a C chord, inside its staves. */
+        val duetTune = score(twoNotes).copy(piano = PianoPart.of(listOf(pianoNote(48, Hand.LOWER), pianoNote(64, Hand.UPPER))))
+
+        /** Up to c⁴ with a piano reaching far over and under its staves: on a 360 dp phone under the least, 0.3. */
+        val crowdedDuet = score(listOf(note(72, HoldLength.QUARTER), note(96, HoldLength.QUARTER)))
+            .copy(piano = PianoPart.of(listOf(pianoNote(31, Hand.LOWER), pianoNote(96, Hand.UPPER))))
 
         val REFUSALS_EN = mapOf(
             Refusal.NOT_A_TUNE to "🙈 The app can't read this file",
@@ -1051,24 +1224,20 @@ class FluteSidewaysTest {
     }
 
     /**
-     * On its side the line stands at the top of the right column, as the advice does, on every phone; the fingering
-     * does not show there: the column is 116 dp wide and the diagram would be about 23 dp tall.
+     * On its side the line stands in the row over the card since stage 5, as upright (it stood at the top of the right
+     * column before), on every phone; no fingering shows on a running screen (since 2026-12-11).
      */
     @Test
-    fun on_its_side_the_room_is_the_line_in_the_column_and_no_fingering() {
+    fun on_its_side_the_line_stands_in_the_row_over_the_card_and_no_fingering() {
         show(FluteUiState(score = score(twoNotes), listening = Listening(index = 0, countIn = true)))
         PHONES.forEach { each ->
             on(each)
-            val stop = bounds(word("Stop"))
-            val prompt = bounds(word("🪈 Get ready: C4").assertIsDisplayed())
-            assertTrue("$each: the prompt $prompt is in the column of Stop $stop", prompt.left >= stop.left - SLACK && prompt.right <= stop.right + SLACK && prompt.bottom <= stop.top)
+            assertInTheRow(each, "🪈 Get ready: C4")
         }
         compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0, wrong = WrongNote(0, 64))) }
         PHONES.forEach { each ->
             on(each)
-            val stop = bounds(word("Stop"))
-            val check = bounds(word("👀 Check your fingers").assertIsDisplayed())
-            assertTrue("$each: the line $check is in the column of Stop $stop", check.left >= stop.left - SLACK && check.right <= stop.right + SLACK && check.bottom <= stop.top)
+            assertInTheRow(each, "👀 Check your fingers")
             assertWholeWords("👀 Check your fingers")
             compose.onNodeWithContentDescription("Fingering for C4").assertDoesNotExist()
         }

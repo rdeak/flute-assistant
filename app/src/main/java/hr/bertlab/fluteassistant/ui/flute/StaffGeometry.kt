@@ -14,9 +14,7 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.KeySignaturePlaces
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
-import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /**
@@ -144,122 +142,38 @@ internal object StaffGeometry {
     fun duetCap(room: Float): Float = minOf(DUET_SCALE, TOTAL_HEIGHT * DUET_SCALE / (TOTAL_HEIGHT + room))
 
     /**
-     * How the staff is drawn in a tab: its [scale], the [room] over it that it is drawn with and, on a phone on its side while
-     * the child writes, how far under the card's middle it stands ([drop]) to keep its highest note clear of the toggle;
-     * since 2026-12-09 the room [under] it for its marks ([MarkGeometry.under]): the names and marks rows that much lower.
+     * How the writing staff is drawn: its [scale], the [room] over it that it is drawn with and, since 2026-12-09, the room
+     * [under] it for its marks ([MarkGeometry.under]): the names and marks rows that much lower.
      */
-    data class Fit(val scale: Float, val room: Float, val drop: Float = 0f, val under: Float = 0f)
+    data class Fit(val scale: Float, val room: Float, val under: Float = 0f)
 
     /**
-     * The 🪈 | 🎹 toggle over the writing staff (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "Writing
-     * it (stage 2)"): its top [TOGGLE_TOP] over the staff's box, in the stage's padding, its right edge [TOGGLE_RIGHT] in from
-     * the box's, and its shadow's end [TOGGLE_SHADOW_END] under the box's top. Nothing the flute's notes draw comes within
-     * [TOGGLE_AIR] of it. Since 2026-12-10 that holds on a phone on its side only, where the box is the card's content and
-     * the staff stands lower, or is drawn smaller, to keep clear of it ([fit]); upright the toggle stands on the writing
-     * screen's top row, over the box.
+     * How the writing staff of a tune that needs [needed] of room over it and [under] it (its marks, since 2026-12-09) is drawn
+     * in a box [box] tall. Upright the box is the writing screen's 257 at every height (since 2026-12-10), so the keys never
+     * move: the tune at full size while the box has its room, smaller where not, and with all the room the box has, the names
+     * and the marks where they are for that scale. On its side (since stage 5 of the redesign, 2026-12-11) the box is the
+     * writing card's inside, and the staff is as large as it lets, at most 1, or a zoomed tab's ([zoom] over 1) cap
+     * ([TabletGeometry.sidewaysStaffScale]), with the room it needs, the screen standing it in the card's middle. The
+     * instrument tabs stand over the box in both, so nothing in it keeps clear of them (the 🪈 | 🎹 toggle stood in the card
+     * on its side until stage 5, and the staff stood lower, or smaller, under it). A run is the first screen's page, upright
+     * and on its side (`PageGeometry`).
      */
-    const val TOGGLE_TOP = -10f
-    const val TOGGLE_SHADOW_END = 35f
-    const val TOGGLE_AIR = 2f
-    const val TOGGLE_RIGHT = 6f
-
-    /** How far under the box's top the highest note may reach: the toggle's shadow's end and its air. */
-    private const val UNDER_TOGGLE = TOGGLE_SHADOW_END + TOGGLE_AIR
-
-    /**
-     * The highest the staff reaches at scale 1: the highest note's stem, ring and ledger lines ([noteExtent]) at the place
-     * [top], or its tune's highest fermata's top ([fermataTop], since 2026-12-09), whichever is higher; none with neither.
-     */
-    private fun reach(top: Int?, fermataTop: Float?): Float? {
-        val note = top?.let { noteExtent(it).start }
-        return listOfNotNull(note, fermataTop).minOrNull()
-    }
-
-    /**
-     * How much of the staff below the highest [reach], with [under] of room under it, at scale 1: what has to fit between
-     * [UNDER_TOGGLE] and the box's bottom. 143 + 9 a place over c¹ with no room under.
-     */
-    private fun underReach(reach: Float, under: Float): Float = TOTAL_HEIGHT + under - reach
-
-    /**
-     * The largest scale at which a writing staff in a box [box] tall, drawn at its bottom with all the box's room, keeps a
-     * highest note at the place [top] (c¹ = 0; a black note by its letter) and a fermata whose top is [fermataTop] clear of
-     * the toggle, with [under] of room under the staff (since 2026-12-09): (B - 37) / (143 + rise + 9p), at most 1, and 1
-     * with neither. Since 2026-12-10 the limit of the staff on its side alone, with its card's content for [box].
-     */
-    fun belowToggle(box: Float, top: Int?, under: Float = 0f, fermataTop: Float? = null): Float {
-        val reach = reach(top, fermataTop) ?: return 1f
-        return minOf(1f, (box - UNDER_TOGGLE) / underReach(reach, under))
-    }
-
-    /**
-     * How a tune that needs [needed] of room over the staff, whose highest note stands at the place [top] (none: no note),
-     * is drawn in a tab [tabHeight] tall. Upright, while the child writes, the staff's box ([uprightBox], the writing
-     * screen's 257 at every height since 2026-12-10) never changes, so the keys never move: the tune is drawn at full size while the box has
-     * its room, smaller where not, and with all the room the box has (the toggle stood in the box until 2026-12-10, and
-     * a tune whose highest note came under it was drawn smaller still). On its side the card's height says how
-     * large the staff can be, and a zoomed tab ([zoom] over 1) draws it larger; while the child writes the staff stands lower
-     * than the card's middle where the toggle needs that ([drop]), and is drawn smaller only where the card has no room to
-     * lower it. While the tune runs there is no toggle, and the staff is drawn with the room it needs: on its side only, as
-     * upright a run is the first screen's page since stage 3 of 2026-12-10, drawn at the page's size (`PageGeometry.scale`).
-     *
-     * The room [under] the staff for its marks (since 2026-12-09, [MarkGeometry.under]): while the child writes upright the
-     * box keeps its height and the staff stands that much higher in it, the names and the book where they were for that
-     * scale; on its side the staff's height counts it. A fermata over the
-     * highest note ([fermataTop]) counts toward the toggle.
-     */
-    fun fit(
-        running: Boolean,
-        sideways: Boolean,
-        zoom: Float,
-        tabHeight: Float,
-        needed: Float,
-        uprightBox: Float,
-        top: Int?,
-        under: Float = 0f,
-        fermataTop: Float? = null,
-    ): Fit {
-        require(sideways || !running) { "upright a run is the first screen's page (PageGeometry), since stage 3" }
-        return when {
-            !running && sideways -> sidewaysWriting(zoom, tabHeight, needed, top, under, fermataTop)
-            !running -> {
-                val scale = restingScale(needed + under, uprightBox)
-                Fit(scale, uprightBox / scale - TOTAL_HEIGHT - under, under = under)
-            }
-            else -> Fit(SidewaysGeometry.runningStaffScale(tabHeight, TOTAL_HEIGHT + needed + under), needed, under = under)
+    fun fit(sideways: Boolean, zoom: Float, box: Float, needed: Float, under: Float = 0f): Fit {
+        if (!sideways) {
+            val scale = restingScale(needed + under, box)
+            return Fit(scale, box / scale - TOTAL_HEIGHT - under, under = under)
         }
-    }
-
-    /**
-     * [fit] on a phone on its side while the child writes: the staff in the middle of the card's content, as before, unless
-     * its highest note would come under the toggle; then lower, as far as the card's bottom; then, bottom on the card's,
-     * smaller, (inner - 37) / (143 + 9p).
-     */
-    private fun sidewaysWriting(zoom: Float, tabHeight: Float, needed: Float, top: Int?, under: Float, fermataTop: Float?): Fit {
-        val most = minOf(
-            if (zoom > 1f) TabletGeometry.sidewaysStaffScale(zoom) else 1f,
-            SidewaysGeometry.restingStaffScale(tabHeight, TOTAL_HEIGHT + needed + under),
-        )
-        val highest = reach(top, fermataTop) ?: return Fit(most, needed, under = under)
-        val inner = SidewaysGeometry.innerHeight(tabHeight)
-        val scale = minOf(most, belowToggle(inner, top, under, fermataTop))
-        val spare = (inner - (TOTAL_HEIGHT + needed + under) * scale) / 2
-        val reach = spare + (needed + highest) * scale
-        return Fit(scale, needed, drop = (UNDER_TOGGLE - reach).coerceIn(0f, maxOf(0f, spare)), under = under)
+        val most = if (zoom > 1f) TabletGeometry.sidewaysStaffScale(zoom) else 1f
+        return Fit(minOf(most, box / (TOTAL_HEIGHT + needed + under)), needed, under = under)
     }
 
     /**
      * Where the writing staff's row of notes is clipped under [key] at [scale] (since stage 2 of the piano): as [notesClip]
-     * says, but never further left than [NOTES_CLIP], as a staff drawn smaller would slide under the book and the knob,
-     * which keep their size.
+     * says, but never further left than [NOTES_CLIP], as a staff drawn smaller slid under the book and the knob, which kept
+     * their size, while they stood in the staff's corner (upright until 2026-12-10, on its side until stage 5 of the
+     * redesign): kept, so that no note moved when they went.
      */
     fun writingClip(key: KeySignature, scale: Float): Float = maxOf(notesClip(key) * scale, NOTES_CLIP)
-
-    /**
-     * Where the book button's top is on the writing staff (since stage 2 of the piano): as [bookButtonTop], by the names
-     * ([under] the staff lower, since 2026-12-09), never over the clef's foot.
-     */
-    fun writingBookTop(scale: Float, room: Float, under: Float = 0f): Float = maxOf(bookButtonTop(scale, room + under), (CLEF_BOTTOM + room) * scale)
 
     /** The muted arc under the pills of two joined steps (a slur, a tie by ⌒): [PILL_TIE_GAP] under them, dipping [PILL_TIE_DIP]. */
     const val PILL_TIE_GAP = 4f
@@ -302,21 +216,17 @@ internal object StaffGeometry {
     /** The clef, from the staff's left edge (4 dp in until 2026-11-24: the font's clef is wider). */
     const val CLEF_X = 0f
 
-    /** The clef's foot, its lowest point: the book button stands under it. */
-    const val CLEF_BOTTOM = G_LINE_Y + MusicSymbols.CLEF_DROP * LINE_GAP * CLEF_SHARE
-
-    /** The clef's tip, its highest point and the nearest it comes to the speed knob. */
-    const val CLEF_TIP_X = CLEF_X + MusicSymbols.CLEF_TOP_X * LINE_GAP * CLEF_SHARE
+    /** The clef's tip, its highest point (its foot, `CLEF_BOTTOM`, and the tip's `CLEF_TIP_X` went with the book and the knob). */
     const val CLEF_TIP_Y = G_LINE_Y - MusicSymbols.CLEF_RISE * LINE_GAP * CLEF_SHARE
 
     /** The clef's right edge: the time signature keeps clear of it. */
     const val CLEF_RIGHT = CLEF_X + MusicSymbols.CLEF_WIDTH * LINE_GAP * CLEF_SHARE
 
     /**
-     * The buttons in the staff's left corner (since 2026-11-04): the round speed knob at the top
-     * and, under the clef, beside the names row, the open book as a little book with its sweet,
-     * [BOOK_BUTTON_HEIGHT] tall. Both are [CORNER_BUTTON] across, the book's page edges included
-     * ([NOTES_CLIP] is no less, so no note runs under either), with a [CORNER_SHADOW] shadow.
+     * The round speed knob, [CORNER_BUTTON] across with a [CORNER_SHADOW] shadow (since 2026-11-04): the first screen's speed
+     * row is as tall as the two (`PageGeometry.SPEED_ROW`). The name is of the staff's left corner, where the knob stood at
+     * the top and the open book, as wide, under the clef ([NOTES_CLIP] is no less, so no note ran under either) until they
+     * left the staff (upright 2026-12-10, on its side at stage 5 of the redesign).
      */
     const val CORNER_BUTTON = 54f
     const val CORNER_SHADOW = 5f
@@ -327,8 +237,8 @@ internal object StaffGeometry {
      * disc's middle to leave the badge its corner, and the speed's animal, [KNOB_BADGE_ANIMAL] tall,
      * in a round badge [KNOB_BADGE] across with a [KNOB_BADGE_EDGE] edge at the disc's lower right. The
      * badge reaches [KNOB_BADGE_OVERHANG] past the knob's box to the right and below: to
-     * [NOTES_CLIP], so no note runs under it, and no further. The knob, its shadow and the badge keep
-     * clear of the clef ([KNOB_LIFT], [knobClefAir]).
+     * [NOTES_CLIP], so no note ran under it on the staff, and no further. The knob, its shadow and the badge kept
+     * clear of the clef while it stood on the staff (`KNOB_LIFT`, `knobClefAir`, gone at stage 5 of the redesign).
      */
     const val KNOB_DRUM = 26f
     const val KNOB_DRUM_SHIFT = 4f
@@ -338,42 +248,9 @@ internal object StaffGeometry {
     const val KNOB_BADGE_OVERHANG = 3f
 
     /**
-     * How far the knob stands above the staff's box, in the stage's padding (since 2026-11-10, the
-     * user on their phone: "G clef overlaps with metronome button"). Until then its top was the
-     * box's, the rule let the badge touch the clef's tip and nobody counted the knob's shadow, which
-     * lay 2.8 dp over the tip. Lifted, the shadow ends 5 dp short of the clef's line and 5 dp of
-     * white are left between the knob and the stage's border; nothing on the staff moved.
-     */
-    const val KNOB_LIFT = 8f
-
-    /**
-     * Where the knob's top is, from the top of the staff's box, with the staff drawn at [scale]. A
-     * staff drawn smaller than at rest (a tablet on its side) brings the clef's tip up, and the knob,
-     * which keeps its size, goes up as far: the staff is centred in a taller card there, so there is
-     * room. A staff drawn bigger (a tune running) takes the clef away from it, and the knob stays.
-     */
-    fun knobTop(scale: Float, room: Float = 0f): Float = -KNOB_LIFT - maxOf(0f, CLEF_TIP_Y - (CLEF_TIP_Y + room) * minOf(scale, 1f))
-
-    /**
-     * The air, with the staff drawn at [scale], between the clef's line at its tip and the nearest of
-     * the knob's shadow and its badge (the knob's own disc is above its shadow); under zero they overlap.
-     */
-    fun knobClefAir(scale: Float, room: Float = 0f): Float {
-        val top = knobTop(scale, room)
-        val tipX = CLEF_TIP_X * scale
-        val tipY = (CLEF_TIP_Y + room) * scale
-        val knob = CORNER_BUTTON / 2
-        val badge = KNOB_BADGE / 2
-        val badgeMiddle = CORNER_BUTTON + KNOB_BADGE_OVERHANG - badge
-        val toShadow = hypot(tipX - knob, tipY - (top + CORNER_SHADOW + knob)) - knob
-        val toBadge = hypot(tipX - badgeMiddle, tipY - (top + badgeMiddle)) - badge
-        return minOf(toShadow, toBadge)
-    }
-
-    /**
      * The knob's animal while the tune runs (since the evening of 2026-11-04, the user's pick "A"
      * from a moving true-size mockup; it walked the marks row before): it leaves the knob and walks
-     * the staff near the knob's height (the knob's middle until the knob went up by [KNOB_LIFT]; the
+     * the staff near the knob's height (the knob's middle until the knob went up by `KNOB_LIFT`; the
      * animal's line stayed, as its hop must keep inside the box), its middle [ANIMAL_Y] from the top
      * of the staff's box, as the knob does not grow with the running staff, or higher where the staff is drawn smaller
      * ([animalY], since 2026-11-18); [ANIMAL_SIZE] tall at rest
@@ -400,12 +277,6 @@ internal object StaffGeometry {
         val headTop = (yOf(C3_PLACE) - HEAD_RY - 0.25f - HEAD_AIR) * scale // the head's tilt adds 0.25 to its half height
         return if (ANIMAL_Y + half - headTop <= ANIMAL_COVER) ANIMAL_Y else half + HOP
     }
-
-    /** The book button's height: a book stands taller than it is wide, and the cell under the clef has 90 dp of room. */
-    const val BOOK_BUTTON_HEIGHT = 64f
-
-    /** Where the book button's top is at [scale] (1 at rest, [RunningStaffScale] while the tune runs): centred on the names' pills. */
-    fun bookButtonTop(scale: Float, room: Float = 0f): Float = (NAMES_TOP + room + PILL_HEIGHT / 2) * scale - BOOK_BUTTON_HEIGHT / 2
 
     /** Where the first step starts; the notes scroll in from [NOTES_CLIP] so a ring is never cut. */
     const val NOTES_START = 62f
@@ -943,15 +814,4 @@ internal object StaffGeometry {
     const val HINT_TOP = MIDDLE_LINE_Y - HINT_HEIGHT / 2
     const val HINT_RADIUS = 22f
 
-    /**
-     * The highest and the lowest y anything drawn for a note at [position] reaches, lit and tied:
-     * its stem, yellow ring, head, ledger lines and the tie under it.
-     */
-    fun noteExtent(position: Int): ClosedFloatingPointRange<Float> {
-        val y = yOf(position)
-        val ring = LIT_RADIUS
-        val stem = STEM_REACH + STEM_WIDTH / 2
-        val ledgers = StaffNotes.ledgerLinesFor(position).map(::yOf)
-        return minOf(y - maxOf(ring, stem), ledgers.minOrNull() ?: y)..maxOf(y + maxOf(ring, TIE_LOW), ledgers.maxOrNull() ?: y)
-    }
 }

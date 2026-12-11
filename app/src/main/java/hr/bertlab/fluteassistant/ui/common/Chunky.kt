@@ -39,9 +39,16 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
@@ -103,8 +110,8 @@ fun Modifier.chunky(
  * (a radio button or a tab) or [checked] to make it an on/off choice, so assistive
  * technology hears the state. [color] fills it; text on a bright fill is ink, on the plain
  * raised colour it is the theme's text colour. A disabled button fades to [DISABLED_ALPHA] unless
- * [fade] is false, for a button the caller fades together with what is drawn around it (the book
- * button's page edges), so the whole fades once, as one layer.
+ * [fade] is false, for a button the caller fades together with what is drawn around it (a little book's page edges,
+ * the flute's book button's until it went, 2026-12-11), so the whole fades once, as one layer.
  */
 @Composable
 fun ChunkyButton(
@@ -153,7 +160,8 @@ fun ChunkyButton(
  * tab bar's buttons stack an emoji over a word, at the same height, the word shrinking a step
  * or two at a narrow width or large text rather than being cut short (the flute's Play and
  * Your turn). Sideways the button is taller than [BigActionHeight] ([height]), and the icon and word
- * grow with it, to read from a music stand.
+ * grow with it, to read from a music stand. Buttons that stand together on a phone on its side share one [wordSize]
+ * ([rememberSharedWordSize], since stage 5 of the flute's redesign): the word that size, centred on up to two balanced lines.
  */
 @Composable
 fun BigActionButton(
@@ -166,6 +174,7 @@ fun BigActionButton(
     stacked: Boolean = false,
     height: Dp = BigActionHeight,
     shape: Shape = CircleShape,
+    wordSize: TextUnit? = null,
 ) {
     val tall = height > BigActionHeight
     ChunkyButton(
@@ -179,17 +188,21 @@ fun BigActionButton(
             .height(height),
     ) {
         if (stacked) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Icon(icon, contentDescription = null, tint = OnAction, modifier = Modifier.size(if (tall) 34.dp else 28.dp))
-                val wordStyle = MaterialTheme.typography.titleMedium
-                Text(
-                    text,
-                    style = if (tall) wordStyle.copy(lineHeight = 30.sp) else wordStyle,
-                    color = OnAction,
-                    maxLines = 1,
-                    autoSize = shrinkTo(WordFloor, if (tall) 26.sp else 18.sp),
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(IconToWord)) {
+                Icon(icon, contentDescription = null, tint = OnAction, modifier = Modifier.size(iconSize(height)))
+                if (wordSize != null) {
+                    Text(text, style = bigActionWordStyle(wordSize), color = OnAction, maxLines = 2, modifier = Modifier.padding(horizontal = WordSide))
+                } else {
+                    val wordStyle = MaterialTheme.typography.titleMedium
+                    Text(
+                        text,
+                        style = if (tall) wordStyle.copy(lineHeight = 30.sp) else wordStyle,
+                        color = OnAction,
+                        maxLines = 1,
+                        autoSize = shrinkTo(WordFloor, if (tall) 26.sp else 18.sp),
+                        modifier = Modifier.padding(horizontal = WordSide),
+                    )
+                }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -208,8 +221,57 @@ fun BigActionButton(
 
 /**
  * The height of a [BigActionButton] upright and its shadow's depth; the round summary counts the height in the room
- * it needs, and its tests check it, and the sideways geometry counts both under the flute's keys.
+ * it needs, and its tests check it (the flute's sideways geometry counted both under its keys until stage 5 of its
+ * redesign, 2026-12-11, when Play left writing on its side).
  */
 internal const val BIG_ACTION_HEIGHT = 84f
 internal const val BIG_ACTION_DEPTH = 8f
 internal val BigActionHeight = BIG_ACTION_HEIGHT.dp
+
+/**
+ * The size the words of stacked big buttons that stand together share (since stage 5 of the flute's redesign, 2026-12-11;
+ * the user, of Play and Listen to me on a phone on its side: "this can be probably in two lines so ite has same font
+ * size?"): the largest, at most [max], by half a sp, at which every one of [words] stands whole on up to two balanced lines
+ * ([bigActionWordStyle], no word split) in the room a stacked [BigActionButton] [width] by [height] gives its word (its
+ * width less [WordSide] each side, in whole pixels as the layout rounds them; its height less the icon, the gap and
+ * [WordAir]), and never under the words' floor ([WordFloor], a size in dp).
+ */
+@Composable
+internal fun rememberSharedWordSize(words: List<String>, width: Dp, height: Dp, max: TextUnit): TextUnit {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = MaterialTheme.typography.titleMedium
+    return remember(words, width, height, max, density, base, measurer) {
+        val floor = with(density) { WordFloor.toSp() }.value
+        // Each of the button's width and its word's paddings is rounded to whole pixels by itself.
+        val room = with(density) { Constraints(maxWidth = (width.roundToPx() - WordSide.roundToPx() * 2).coerceAtLeast(0)) }
+        val tall = with(density) { (height - iconSize(height) - IconToWord - WordAir).toPx() }
+        var size = max.value
+        while (size > floor) {
+            val style = wordStyle(base, size.sp)
+            val fits = words.all { word ->
+                val layout = measurer.measure(word, style, maxLines = 2, constraints = room)
+                val whole = (0 until layout.lineCount - 1).all { word[layout.getLineEnd(it) - 1].isWhitespace() }
+                whole && !layout.hasVisualOverflow && layout.size.height <= tall
+            }
+            if (fits) break
+            size -= 0.5f
+        }
+        maxOf(size, floor).sp
+    }
+}
+
+/** A big button's word at [size] when it shares one ([BigActionButton]'s `wordSize`): centred, on balanced lines. */
+@Composable
+internal fun bigActionWordStyle(size: TextUnit): TextStyle = wordStyle(MaterialTheme.typography.titleMedium, size)
+
+/** A stacked big button's icon: larger on a button taller than [BigActionHeight]. */
+private fun iconSize(height: Dp): Dp = if (height > BigActionHeight) 34.dp else 28.dp
+
+/** A stacked big button's gap between its icon and its word, its word's padding at each side, and its least air over and under the two. */
+private val IconToWord = 2.dp
+private val WordSide = 8.dp
+private val WordAir = 16.dp
+
+private fun wordStyle(base: TextStyle, size: TextUnit): TextStyle =
+    base.copy(fontSize = size, lineHeight = size * 1.15f, lineBreak = LineBreak.Heading, textAlign = TextAlign.Center)

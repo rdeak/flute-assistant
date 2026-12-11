@@ -51,6 +51,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.click
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -60,6 +61,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
+import hr.bertlab.fluteassistant.ui.theme.FluteTheme
+import kotlin.math.abs
 import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Loudness
 import hr.bertlab.fluteassistant.domain.score.Hairpin
@@ -266,7 +270,7 @@ class FluteFirstScreenTest {
         fluteRow(2).assertExists()
         compose.onAllNodesWithTag(NAME_PILL_TAG, useUnmergedTree = true).assertCountEquals(0)
         // The names' room stays: the flute's part is as tall as the running one's at this scale.
-        val s = PageGeometry.scale(PageGeometry.pageInner(651f), 0f, 0f, piano = false)
+        val s = PageGeometry.scale(PageGeometry.pageInner(651f), 0f, 0f, piano = null)
         assertNear("the flute's part", tuneStaffHeight(s), bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG)).let { it.bottom - it.top })
     }
 
@@ -468,7 +472,10 @@ class FluteFirstScreenTest {
         // The page moved on to the tune's end: the piano's row opens on the note the flute's row shows first, which the
         // piano's upper hand doubles (not on bar 1, which a row that only went to its start would show too).
         scrollToTheEnd(14, "B5, 1 beat") { compose.onNodeWithTag(PIANO_STAFF_TAG) }
-        val shown = firstStep(14)
+        // The flute's first step at the notes' start too, as the piano's below: since stage 5's smaller duet the row's end shows
+        // the step before it as a sliver of 4 dp under the start padding, on both rows alike.
+        val fluteStart = bounds(fluteRow(14)).left
+        val shown = steps(14).first { it.first > fluteStart + 0.5.dp }.second
         assertNotEquals("the page moved on", "C4, 1 beat", shown)
         val name = shown.substringBefore(",")
         compose.onNodeWithTag(PIANO_STAFF_TAG).performTouchInput { click(center) }
@@ -562,6 +569,54 @@ class FluteFirstScreenTest {
         show(FluteUiState(score = twoNotes, openBook = 3))
         tab("Donut").assertExists()
         tab("Cookie").assertDoesNotExist()
+    }
+
+    @Test
+    fun the_knob_has_8_dp_of_air_over_the_card() {
+        // Stage 5 (2026-12-11), the user: "metronome is maybe to close to border of white section?"
+        for (size in listOf(a55, least)) {
+            show(FluteUiState(score = twoNotes), size = size)
+            val knob = bounds(knob())
+            val page = bounds(page())
+            assertNear("$size: the row over the page", PageGeometry.ROW.dp, page.top - knob.top)
+            assertTrue("$size: the knob's shadow ${knob.top + PageGeometry.SPEED_ROW.dp} 8 dp over the page ${page.top}", knob.top + PageGeometry.SPEED_ROW.dp + 8.dp <= page.top + 0.5.dp)
+        }
+    }
+
+    @Test
+    fun by_night_the_strips_plus_is_the_texts_colour() {
+        needsDevice()
+        // Stage 5 (2026-12-11), the user: ""+" is still black on dark theme". The night theme inside LocaleProvider, which
+        // brings its own (the pixel test traps).
+        var text = Color.Unspecified
+        compose.setContent {
+            UprightHost(a55) {
+                LocaleProvider(Locale.ENGLISH) {
+                    FluteAssistantTheme(darkTheme = true) {
+                        text = FluteTheme.colors.text
+                        FluteContent(
+                            state = FluteUiState(score = twoNotes),
+                            metronome = MetronomeUiState(config = MetronomeConfig(bpm = 120, timeSignature = twoNotes.time)),
+                            actions = FluteActions(),
+                        )
+                    }
+                }
+            }
+        }
+        val strip = bounds(compose.onNodeWithTag(PIANO_STRIP_TAG))
+        val screen = compose.onRoot().captureToImage().toPixelMap()
+        val density = compose.onNodeWithTag(PIANO_STRIP_TAG).fetchSemanticsNode().layoutInfo.density
+        val px = { dp: Dp -> with(density) { dp.toPx() }.roundToInt() }
+        // The ＋ stands right of the strip's middle (the 🎹 left of it), inside its dashed edge.
+        val middle = (strip.left + strip.right) / 2
+        var lit = 0
+        for (x in px(middle + 6.dp) until px(middle + 40.dp)) {
+            for (y in px(strip.top + 8.dp) until px(strip.bottom - 8.dp)) {
+                val c = screen[x, y]
+                if (abs(c.red - text.red) < 0.1f && abs(c.green - text.green) < 0.1f && abs(c.blue - text.blue) < 0.1f) lit++
+            }
+        }
+        assertTrue("the ＋'s pixels in the text's colour: $lit", lit >= 20)
     }
 
     @Test
@@ -817,7 +872,7 @@ class FluteFirstScreenTest {
         assertTrue("the marks need room under the staff: $under", under > 0f)
         compose.onNodeWithContentDescription("C4, 1 beat, staccato, forte, crescendo begins").assertExists()
         // The room under the staff for them is in the flute's part.
-        val s = PageGeometry.scale(PageGeometry.pageInner(651f), 0f, under, piano = false)
+        val s = PageGeometry.scale(PageGeometry.pageInner(651f), 0f, under, piano = null)
         assertNear("the flute's part with its marks' room", tuneStaffHeight(s, under = under), bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG)).let { it.bottom - it.top })
     }
 

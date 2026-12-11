@@ -137,8 +137,8 @@ import kotlin.time.TimeSource
  * and tick: whether a tick sounds for them; since 2026-12-08 piano: its notes, only when it has any; since 2026-12-09
  * holds: its fermatas, each a hold, only when it has any), `flute.play_done`,
  * `flute.nap` (part: flute or piano, asleep: whether its picture was tapped asleep, since 2026-12-08),
- * `flute.part` (part: flute or piano, when the toggle over the writing staff chose whose notes the keys write, since stage 2
- * of the piano); with the piano chosen, its own: `flute.piano_note` (midi, heldMs, length, added, replaced) and
+ * `flute.part` (part: flute or piano, when an instrument tab on the writing card, the toggle over the writing staff until
+ * 2026-12-11, chose whose notes the keys write, since stage 2 of the piano); with the piano chosen, its own: `flute.piano_note` (midi, heldMs, length, added, replaced) and
  * `flute.piano_rest` (heldMs, length, added, replaced) per key ended, `flute.piano_rejoin` (midi, gapMs), `flute.piano_select`
  * (index, none when let go; reason: tap, key, rest, erase, or part, play, listen, book, speed, leave, file, ok or back when
  * that let it go), `flute.piano_erase` (left: the piano's steps; selected), `flute.piano_octave` (octave: 2 to 5), `flute.piano_sign`
@@ -882,7 +882,7 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * The tune's tab (the book button on its side) was tapped and the slot drawer opens over the screen (since 2026-12-10;
+     * The tune's tab (the book button on its side, until 2026-12-11) was tapped and the slot drawer opens over the screen (since 2026-12-10;
      * the shelf before): end the playback, the listening and any held key, as [openSpeed] does (the tone player stays open).
      * `flute.shelf_open` keeps its name (plan call 3).
      */
@@ -1483,7 +1483,7 @@ class FluteViewModel @Inject constructor(
     /** Whether the piano's letter key [key] is the one held now. */
     private fun holdsPianoNote(key: Int): Boolean = piano.held?.let { it.midi != null && it.key == key } == true
 
-    /** Whether the keys write the piano (🎹 chosen on the toggle). */
+    /** Whether the keys write the piano (🎹 chosen on the instrument tabs). */
     private val pianoChosen: Boolean get() = _state.value.writing == Part.PIANO
 
     /** Ends a playback or a listening in progress, whichever is on, saying what ended it. */
@@ -1529,10 +1529,10 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * A picture of the 🪈 | 🎹 toggle over the writing staff (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`,
-     * "Writing it (stage 2)"): the keys write [part] from now on. The chosen one again does nothing. Another ends a held key
+     * An instrument tab on the writing card (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "Writing it
+     * (stage 2)"; the 🪈 | 🎹 toggle over the writing staff until 2026-12-11): the keys write [part] from now on. The chosen one again does nothing. Another ends a held key
      * with the length it made, silences a tapped note, lets a chosen step go and drops a waiting ♯♭ or ⌒ (reason `part`);
-     * choosing the piano reads its sound's files. Nothing while the tune runs, which shows no toggle.
+     * choosing the piano reads its sound's files. Nothing while the tune runs, which shows no tabs.
      */
     fun onPart(part: Part) {
         if (!loaded || _state.value.isRunning || _state.value.writing == part) return

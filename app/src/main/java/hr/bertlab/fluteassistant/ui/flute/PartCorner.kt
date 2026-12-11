@@ -37,6 +37,9 @@ internal const val PIANO_CORNER_TAG = "flute_corner_piano"
 /** The 💤 on an asleep part's corner, for the tests. */
 internal const val CORNER_SLEEP_TAG = "flute_corner_sleep"
 
+/** How strong an asleep part's picture is drawn, on its key and on its corner. */
+internal const val ASLEEP_ALPHA = 0.45f
+
 /** The nap key's drawn size: 48 dp to the touch, as Compose stretches a smaller target's (spec, "Play (upright)"). */
 internal const val CORNER_KEY = 40f
 
@@ -55,7 +58,7 @@ private val SleepUp = 8.dp
  * between the halves, taking no column: it stands in room the page already has.
  *
  * At rest ([onNap] null) a flat [PageGeometry.CORNER_PICTURE] picture, silent to a screen reader. While the tune runs it is
- * the part's nap key (since stage 3, in place of Play's picture keys, `InstrumentKey`): a white key [CORNER_KEY] dp drawn,
+ * the part's nap key (since stage 3 upright, and on its side since stage 5, in place of Play's picture keys over Stop): a white key [CORNER_KEY] dp drawn,
  * the picture in it, a tap [onNap] putting the part to sleep or waking it; to a screen reader a switch called "Flute" or
  * "Piano", on while [awake]. It stands still: no ring, no hop (the user, 2026-12-09). Asleep the picture is at
  * [ASLEEP_ALPHA] with a 💤 at its top right, on a grey key ([FluteTheme]'s track) or, at rest, alone, so a part napped in

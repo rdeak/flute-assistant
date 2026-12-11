@@ -60,7 +60,7 @@ class StickerKeysTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     /** The keys at their least upright on a 412 dp row, as the writing screen sizes them where it scrolls. */
-    private val upright = WritingKeysGeometry.upright(WritingKeysGeometry.leastHeight, 412f, zoom = 1f)
+    private val upright = WritingKeysGeometry.of(WritingKeysGeometry.leastHeight, 412f, zoom = 1f)
 
     private fun show(locale: Locale = Locale.ENGLISH, piano: Boolean = false, sizes: WritingKeysGeometry.Sizes = upright) {
         compose.setContent {
@@ -119,7 +119,7 @@ class StickerKeysTest {
     /** The same on the keys an A55 gives them (its 651 dp tab: letters about 127), where the letters are not the tools' 58. */
     @Test
     fun on_an_a55s_keys_the_second_face_moves_no_key() =
-        assertTheSecondFaceMovesNoKey(WritingKeysGeometry.upright(WritingKeysGeometry.keysRoom(651f), 372f, zoom = 1f))
+        assertTheSecondFaceMovesNoKey(WritingKeysGeometry.of(WritingKeysGeometry.keysRoom(651f), 372f, zoom = 1f))
 
     private fun assertTheSecondFaceMovesNoKey(sizes: WritingKeysGeometry.Sizes) {
         show(sizes = sizes)
@@ -143,7 +143,8 @@ class StickerKeysTest {
 
     @Test
     fun on_its_side_the_sticker_key_ends_the_first_group_and_the_second_face_moves_no_key() {
-        show(sizes = WritingKeysGeometry.sideways(keyHeight = 87f, width = 412f))
+        // The keys beside the writing card at 360 tall since stage 5: the column 277, the letters 138, the pills and tools as upright.
+        show(sizes = WritingKeysGeometry.of(277f, 412f, zoom = 1f))
         val closed = (letters + tools).associateWith(::bounds)
         assertStickerKeyEndsTheFirstGroup(closed)
         open.value = true

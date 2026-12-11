@@ -280,7 +280,8 @@ class FluteScreenTest {
     @Test
     fun shows_the_letter_keys_with_a_hint_before_the_first_tap() {
         // On the A55's tab: since stage 4 of the redesign (2026-12-11) the letter keys take what the writing screen leaves
-        // (call 6, about 127 there), where they were 58 at every height; this host's own window is 914 dp tall, with no bars.
+        // (call 6, 122 there since stage 5, 127 before), where they were 58 at every height; this host's own window is 914 dp
+        // tall, with no bars.
         show(FluteUiState(), height = 651.dp)
         compose.onNodeWithText("👆 Tap or hold a note").assertIsDisplayed()
         compose.onNodeWithContentDescription("Flute keys").assertExists()
@@ -288,7 +289,7 @@ class FluteScreenTest {
         val d4 = compose.onNodeWithContentDescription("D4").getBoundsInRoot()
         assertTrue("D4 $d4 should be right of C4 $c4", d4.left >= c4.right)
         // The layout rounds each row to whole pixels (a key 57.9 dp for 58 on a 2.625 screen): within a dp.
-        assertTrue("a key should be about 127 dp tall, was ${c4.height}", abs((c4.height - 127.dp).value) <= 1f)
+        assertTrue("a key should be about 122 dp tall, was ${c4.height}", abs((c4.height - 122.dp).value) <= 1f)
     }
 
     @Test
@@ -1076,8 +1077,9 @@ class FluteScreenTest {
     fun a_phone_that_only_just_holds_the_tab_is_laid_out_like_a_taller_one() {
         show(FluteUiState(score = score(twoNotes)), height = 652.dp)
         val keys = compose.onNodeWithContentDescription("Flute keys").getBoundsInRoot()
-        // Since 2026-12-10 the writing box stays 257 and the keys take everything the tab has under it (call 6).
-        val expected = 652.dp - (20.dp + 48.dp + 14.dp + 32.dp + TuneStaffHeight + 14.dp)
+        // Since 2026-12-10 the writing box stays 257 and the keys take everything the tab has under it (call 6); since stage 5
+        // the top row is the first screen's 67 and no gap stands under it.
+        val expected = 652.dp - (20.dp + PageGeometry.ROW.dp + 32.dp + TuneStaffHeight + 14.dp)
         assertTrue("the keys' room should take the spare height: ${keys.height}, expected $expected", abs((keys.height - expected).value) <= 1f)
         compose.runOnIdle { shown.view = FluteView.FIRST }
         val play = compose.onNodeWithText("Play").getBoundsInRoot()
@@ -2805,7 +2807,7 @@ class FluteScreenTest {
 
     @Test
     fun on_a_tab_too_short_the_box_is_the_released_257_and_the_tab_scrolls() {
-        // Under the writing screen's least (582 since stage 4, `WritingKeysGeometry`; 574 from 2026-12-10; 600 fitted it): the keys keep their
+        // Under the writing screen's least (587 since stage 5, 582 since stage 4, `WritingKeysGeometry`; 574 from 2026-12-10; 600 fitted it): the keys keep their
         // least and the screen scrolls to them.
         assertTheBoxStands(tab = 540.dp, box = TuneStaffHeight)
         val screen = compose.onNodeWithTag(WRITING_SCREEN_TAG)

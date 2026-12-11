@@ -6,57 +6,63 @@ package hr.bertlab.fluteassistant.ui.flute
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
-import androidx.compose.foundation.layout.offset
-import hr.bertlab.fluteassistant.ui.common.OutlineWidth
-import hr.bertlab.fluteassistant.ui.common.StageCorner
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
 import hr.bertlab.fluteassistant.ui.common.BigActionButton
+import hr.bertlab.fluteassistant.ui.common.LineLook
+import hr.bertlab.fluteassistant.ui.common.LocalSideways
+import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.Stage
+import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.StagePadding
+import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
+import hr.bertlab.fluteassistant.ui.common.WordFloor
+import hr.bertlab.fluteassistant.ui.common.asTextSize
+import hr.bertlab.fluteassistant.ui.common.labelRes
+import hr.bertlab.fluteassistant.ui.common.rememberSharedWordSize
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.ActionListen
 import hr.bertlab.fluteassistant.ui.theme.ActionStop
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
-import hr.bertlab.fluteassistant.ui.common.TabLine
-import hr.bertlab.fluteassistant.ui.common.LineLook
-import hr.bertlab.fluteassistant.ui.common.WordFloor
-import hr.bertlab.fluteassistant.ui.common.asTextSize
-import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The first screen, for the tests. */
 internal const val FIRST_SCREEN_TAG = "flute_first_screen"
 
 /**
- * The flute tab's first screen, upright, at rest (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The
+ * The flute tab's first screen, at rest (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The
  * first screen (upright)"; plan, Task 3): what starting a tune needs, top to bottom. The speed row with the knob alone
  * ([SpeedRow]); the page ([FlutePage]) from under it to [PageGeometry.PAGE_TO_PLAY] over Play, the tune drawn at the size
  * every running screen fits ([PageGeometry.scale]: nothing resizes when a run starts, but Listen to me of a tune with a piano,
@@ -67,6 +73,13 @@ internal const val FIRST_SCREEN_TAG = "flute_first_screen"
  * ([WordsRow], since 2026-12-11; the knob and the tab faded there before), the page runs the tune ([FlutePage], the speed's
  * animal walking it), and one wide Stop ([FluteActions.onStop]) stands where Play and Listen to me were, the phone's Back
  * with it. At rest a refused file's words stand there too, until the next tap anywhere.
+ *
+ * On a phone on its side ([LocalSideways], since stage 5 of the redesign, 2026-12-11; plan, "Stage 5 addendum", ruling
+ * R4) the same pieces stand side by side: the row and the page at the left, down to the margin, drawn at the sideways
+ * scale ([PageGeometry.sidewaysInner], floor [PageGeometry.SIDEWAYS_LEAST], the piano's lines at what they need,
+ * [PianoGeometry.sidewaysHeight], both parts [PageGeometry.GUTTER] in); at the right, from the card's top, Play over
+ * Listen to me ([SidePlayPair]) or, while the tune runs, one Stop ([SideStop]). Below the floor the left column scrolls and
+ * the right one stays.
  *
  * [tabHeight] is the tab's; [staffPlace] the flute row's place, kept above every screen so the staff keeps its place into
  * writing and back.
@@ -81,7 +94,10 @@ internal fun FirstScreen(
 ) {
     val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
     val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
-    val piano = state.showsPiano
+    val sideways = LocalSideways.current
+    // The piano's lines: Play's card upright; on its side what they need, worked out once a tune (ruling R1).
+    val pianoHeight = if (sideways) remember(state.shownScore) { PianoGeometry.sidewaysHeight(state.shownScore) } else PianoGeometry.CARD
+    val piano = pianoHeight.takeIf { state.showsPiano }
     val running = state.isRunning
     // Back is Stop while the tune runs; at rest it is the phone's, and leaves the app.
     BackHandler(enabled = running, onBack = actions.onStop)
@@ -97,49 +113,136 @@ internal fun FirstScreen(
     val scroll = rememberScrollState()
     val showsWords = words != null
     LaunchedEffect(showsWords) { if (showsWords) scroll.scrollTo(0) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val inner = PageGeometry.pageInner(tabHeight.value)
-        val scale = PageGeometry.scale(inner, needed, under, piano)
-        val fits = PageGeometry.fits(inner, needed, under, piano)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag(FIRST_SCREEN_TAG)
-                .then(if (fits) Modifier else Modifier.verticalScroll(scroll))
-                .padding(TabPadding),
-        ) {
-            if (words != null) {
-                // One call whose words change through the run, so a screen reader is told each.
-                WordsRow(words, onDismiss = actions.onRefusedSeen.takeIf { refused != null && !running })
-            } else {
-                // Drawn after the page, so the tab's foot lies over the card's outline (the knob's shadow stays clear of it).
-                SpeedRow(
-                    bpm = metronome.config.bpm,
-                    onSpeed = actions.onSpeedOpen,
-                    sweet = Sweet.entries[state.openBook],
-                    onSlots = actions.onSlotsOpen,
-                    modifier = Modifier.zIndex(1f),
-                )
+    val inner = if (sideways) PageGeometry.sidewaysInner(tabHeight.value) else PageGeometry.pageInner(tabHeight.value)
+    val scale = PageGeometry.scale(inner, needed, under, piano, sideways)
+    val fits = PageGeometry.fits(inner, needed, under, piano, sideways)
+    // The row over the page and the page under it, the same upright and on its side.
+    val rowAndPage: @Composable ColumnScope.() -> Unit = {
+        if (words != null) {
+            // One call whose words change through the run, so a screen reader is told each.
+            WordsRow(words, onDismiss = actions.onRefusedSeen.takeIf { refused != null && !running })
+        } else {
+            // Drawn after the page, so the tab's foot lies over the card's outline (the knob's shadow stays clear of it).
+            SpeedRow(
+                bpm = metronome.config.bpm,
+                onSpeed = actions.onSpeedOpen,
+                sweet = Sweet.entries[state.openBook],
+                onSlots = actions.onSlotsOpen,
+                modifier = Modifier.zIndex(1f),
+            )
+        }
+        val pageModifier = if (fits) {
+            Modifier.weight(1f)
+        } else {
+            // Below the least the page is as tall as what it holds, and the screen scrolls.
+            Modifier.height((PageGeometry.content(scale, needed, under, piano) + StagePadding.value * 2).dp)
+        }
+        // The page brings its own padding, so its tap and its swipe reach the card's edge.
+        Stage(modifier = Modifier.fillMaxWidth().then(pageModifier), padding = 0.dp) {
+            FlutePage(
+                state, scale, staffPlace, actions, Modifier.fillMaxSize(), animal,
+                pianoHeight = pianoHeight,
+                gutter = if (sideways) PageGeometry.GUTTER.dp else 0.dp,
+            )
+        }
+    }
+    val leftColumn = Modifier
+        .testTag(FIRST_SCREEN_TAG)
+        .then(if (fits) Modifier else Modifier.verticalScroll(scroll))
+    // One tree upright and on its side, the row and the page at one call site in it, so a turn moves them and never makes
+    // them anew: the animal's hop goes on and a screen reader is not told the run's words again (the stage 5 review).
+    // Upright the column is the whole tab, Play or Stop under the page; on its side (stage 5) Play over Listen to me, or
+    // Stop, stand in a column at the right from the card's top, which stays where it is while the left scrolls.
+    val margin = if (sideways) SidewaysGeometry.MARGIN.dp else 0.dp
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(margin),
+        modifier = Modifier.fillMaxSize().padding(margin),
+    ) {
+        Column(Modifier.weight(1f).fillMaxHeight().then(leftColumn).then(if (sideways) Modifier else Modifier.padding(TabPadding))) {
+            rowAndPage()
+            if (!sideways) {
+                Spacer(Modifier.height(PageGeometry.PAGE_TO_PLAY.dp))
+                if (running) StopRow(actions.onStop) else PlayRow(state, actions)
             }
-            val pageModifier = if (fits) {
-                Modifier.weight(1f)
-            } else {
-                // Below the least the page is as tall as what it holds, and the screen scrolls.
-                Modifier.height((PageGeometry.content(scale, needed, under, piano) + StagePadding.value * 2).dp)
+        }
+        if (sideways) {
+            val column = SidewaysGeometry.columnWidth(tabHeight.value).dp
+            Box(Modifier.width(column).fillMaxHeight().padding(top = PageGeometry.ROW.dp)) {
+                val card = tabHeight - margin * 2 - PageGeometry.ROW.dp
+                if (running) SideStop(card, column, actions.onStop) else SidePlayPair(state, actions, card, column)
             }
-            // The page brings its own padding, so its tap and its swipe reach the card's edge.
-            Stage(modifier = Modifier.fillMaxWidth().then(pageModifier), padding = 0.dp) {
-                FlutePage(state, scale, staffPlace, actions, Modifier.fillMaxSize(), animal)
-            }
-            Spacer(Modifier.height(PageGeometry.PAGE_TO_PLAY.dp))
-            if (running) StopRow(actions.onStop) else PlayRow(state, actions)
         }
     }
 }
 
 /**
- * The row over the page (since 2026-12-10): the speed knob alone at its start, [PageGeometry.SPEED_ROW] tall, its shadow
- * included, and no lift (plan, call 9), a tap opening the speed panel ([onSpeed]); at its end the tune's tab ([TuneTab]),
+ * Play over Listen to me on a phone on its side (since stage 5 of the redesign, 2026-12-11; the user: "maybe you can use
+ * same approach as portrait has?"): beside the card, [column] wide, from its top down to its bottom, [SideButtonGap] apart
+ * with their shadows under them, each half of the [card]'s height less that, their words one size on up to two balanced
+ * lines ([rememberSharedWordSize]: "this can be probably in two lines so ite has same font size?").
+ */
+@Composable
+private fun SidePlayPair(state: FluteUiState, actions: FluteActions, card: Dp, column: Dp) {
+    val each = (card - SideButtonGap - BIG_ACTION_DEPTH.dp * 2) / 2
+    val play = stringResource(R.string.flute_play)
+    val listen = stringResource(R.string.flute_your_turn)
+    val size = rememberSharedWordSize(listOf(play, listen), column, each, SideWordMost)
+    Column(verticalArrangement = Arrangement.spacedBy(SideButtonGap + BIG_ACTION_DEPTH.dp)) {
+        BigActionButton(
+            icon = AppIcons.Play,
+            text = play,
+            color = ActionGo,
+            onClick = actions.onTogglePlayback,
+            enabled = state.canPlay,
+            stacked = true,
+            height = each,
+            shape = SideButtonShape,
+            wordSize = size,
+        )
+        BigActionButton(
+            icon = AppIcons.Microphone,
+            text = listen,
+            color = ActionListen,
+            onClick = actions.onYourTurn,
+            enabled = state.canListen,
+            stacked = true,
+            height = each,
+            shape = SideButtonShape,
+            wordSize = size,
+        )
+    }
+}
+
+/** One Stop in the column while the tune runs on its side, the [card]'s height less its shadow: the thumb finds it where Listen to me was. */
+@Composable
+private fun SideStop(card: Dp, column: Dp, onStop: () -> Unit) {
+    val height = card - BIG_ACTION_DEPTH.dp
+    val text = stringResource(R.string.stop)
+    BigActionButton(
+        icon = AppIcons.Stop,
+        text = text,
+        color = ActionStop,
+        onClick = onStop,
+        stacked = true,
+        height = height,
+        shape = SideButtonShape,
+        wordSize = rememberSharedWordSize(listOf(text), column, height, SideWordMost),
+    )
+}
+
+/** The gap between Play's shadow and Listen to me on its side, as upright between the two. */
+private val SideButtonGap = 12.dp
+
+/** A sideways button's word at the most, as the stacked button's tall word. */
+private val SideWordMost = 26.sp
+
+/** The column's buttons' corners, as the other tabs' sideways buttons (`SidewaysActionButton`). */
+private val SideButtonShape = RoundedCornerShape(34.dp)
+
+/**
+ * The row over the page (since 2026-12-10), [PageGeometry.ROW] tall: the speed knob alone at its start, its shadow
+ * included, and no lift (plan, call 9), [PageGeometry.ROW_AIR] over the card (since stage 5, the user: "metronome is maybe to
+ * close to border of white section?"), a tap opening the speed panel ([onSpeed]); at its end the tune's tab ([TuneTab]),
  * the open slot's [sweet], its foot on the page's top edge, [StageCorner] in from the card's end, clear of its round corner,
  * a tap opening the slot drawer ([onSlots]). The caller draws the row after the page, so the tab's foot covers the card's
  * outline. While the tune runs, or a refused file's words stand, [WordsRow] takes the row's place (since 2026-12-11).
@@ -152,7 +255,7 @@ internal fun SpeedRow(
     onSlots: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxWidth().height(PageGeometry.SPEED_ROW.dp)) {
+    Box(modifier.fillMaxWidth().height(PageGeometry.ROW.dp)) {
         SpeedKnob(bpm = bpm, onClick = onSpeed, modifier = Modifier.align(Alignment.TopStart))
         TuneTab(
             sweet = sweet,
@@ -182,7 +285,7 @@ private fun WordsRow(words: AnnotatedString, onDismiss: (() -> Unit)?) {
         WordsMaxFont,
         WordFloor.asTextSize(),
         maxLines = 2,
-        height = PageGeometry.SPEED_ROW.dp,
+        height = PageGeometry.ROW.dp,
         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.15.em, lineBreak = LineBreak.Heading),
         centred = true,
     )
@@ -199,7 +302,7 @@ private fun WordsRow(words: AnnotatedString, onDismiss: (() -> Unit)?) {
     )
 }
 
-/** [WordsRow]'s words at the most: two lines of them fill the speed row's 59 dp at about 25. */
+/** [WordsRow]'s words at the most: two lines of them fill the row's 67 dp at about 28. */
 private val WordsMaxFont = 28.sp
 
 /**
@@ -223,7 +326,8 @@ private fun StopRow(onStop: () -> Unit) {
  * The Play row: two big buttons sharing its width, each stacking its icon over its word, "Play" (green,
  * [FluteActions.onTogglePlayback], faded while there is nothing to play) and "Listen to me" (blue,
  * [FluteActions.onYourTurn], faded while the tune holds no note), with their shadow under them. On the first screen
- * upright, and under the keys on a phone on its side.
+ * upright; on a phone on its side the two stand over each other in the right column (`SidePlayPair`, since stage 5; under
+ * the writing keys before).
  */
 @Composable
 internal fun PlayRow(state: FluteUiState, actions: FluteActions, modifier: Modifier = Modifier) {

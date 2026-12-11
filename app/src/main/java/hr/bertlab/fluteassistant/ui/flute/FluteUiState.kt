@@ -61,7 +61,7 @@ data class FluteUiState(
     val score: Score = Score(),
     /** The key under a finger right now, a note key sounding or the rest key, its step growing; null when none. */
     val held: Held? = null,
-    /** Whose notes the keys write, chosen with the 🪈 | 🎹 toggle (since stage 2 of the piano); the flute as the app starts, never stored. */
+    /** Whose notes the keys write, chosen with the instrument tabs (since stage 2 of the piano; the 🪈 | 🎹 toggle until 2026-12-11); the flute as the app starts, never stored. */
     val writing: Part = Part.FLUTE,
     /** The step playing back; null when the tune does not play. */
     val playing: Playing? = null,

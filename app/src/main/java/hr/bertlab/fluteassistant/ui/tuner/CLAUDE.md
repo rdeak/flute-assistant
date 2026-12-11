@@ -242,7 +242,7 @@ coloured pictures, and on the A55's 653 dp tab the window ended where the flute 
   higher", "⬆️ That's E4" and the octave words stay off the screen: the window's bubble and arrow say up or down and name
   another note, and the line says what to do. It was the status line, on top since 2026-11-17 (the user: "move ...
   label to top so it does not overlap with flute"); do not put it back under the flute. The separate advice line under
-  the flute went (`AdviceLine` stays for the flute's line on its side; upright the flute's words row says it since 2026-12-11). It shrinks to `WordFloor`, a floor in dp, so the
+  the flute went (`AdviceLine` said the flute's line on its side until 2026-12-11, when it went; the flute's words row says it now). It shrinks to `WordFloor`, a floor in dp, so the
   longest advice stays whole at twice the text on a 360 dp phone. A screen reader hears it by itself, without its
   emoji, once it has held a second (since 2026-12-02, `AnnouncedLine` over `rememberSteady(line, LINE_SAID_AFTER_MS)`,
   `../CLAUDE.md`, "The one line speaks": the advice can flip many times a second around "in tune", and a flicker is never

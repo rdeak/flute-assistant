@@ -403,20 +403,21 @@ class FluteDuetTest {
     }
 
     @Test
-    fun on_its_side_the_pictures_stand_over_Stop_and_there_is_no_second_card() {
+    fun on_its_side_play_shows_both_parts_on_the_page_with_their_nap_keys_on_it() {
+        // Stage 5 (2026-12-11): the first screen on its side, the piano's lines in the card (the picture keys over Stop and
+        // no piano before), each nap key at its part's left.
         state = mutableStateOf(playing(duet))
         val screen = content()
         compose.setContent { SidewaysHost(width = 915, height = 411, content = screen) }
-        compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
+        val page = compose.onNodeWithTag(FLUTE_PAGE_TAG).getUnclippedBoundsInRoot()
+        val lines = compose.onNodeWithTag(PIANO_STAFF_TAG).getUnclippedBoundsInRoot()
+        assertTrue("the piano's lines $lines in the page $page", lines.top >= page.top && lines.bottom <= page.bottom)
         val stop = compose.onNodeWithText("Stop").getUnclippedBoundsInRoot()
-        val fluteKey = compose.onNodeWithContentDescription("Flute").getUnclippedBoundsInRoot()
-        val pianoKey = compose.onNodeWithContentDescription("Piano").getUnclippedBoundsInRoot()
-        for (key in listOf(fluteKey, pianoKey)) {
-            assertTrue("$key stands over Stop $stop", key.bottom <= stop.top)
-            assertTrue("$key is in Stop's column", key.left >= stop.left - 1.dp && key.right <= stop.right + 1.dp)
+        for (name in listOf("Flute", "Piano")) {
+            val key = compose.onNodeWithContentDescription(name).getUnclippedBoundsInRoot()
+            assertTrue("$name's key $key in the page $page", key.left >= page.left && key.right <= page.right && key.bottom <= page.bottom)
+            assertTrue("$name's key left of Stop $stop", key.right < stop.left)
         }
-        assertEquals("side by side", fluteKey.top.value, pianoKey.top.value, 0.5f)
-        assertEquals(8f, (pianoKey.left - fluteKey.right).value, 0.5f)
     }
 
     @Test
@@ -462,19 +463,23 @@ class FluteDuetTest {
         val inD = duet.copy(key = KeySignature(2))
         show(playing(inD.copy(piano = piano(66)), pianoStep = null))
         val staff = compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true)
-        fun ink(score: Score): Int {
+        fun picture(score: Score): androidx.compose.ui.graphics.PixelMap {
             state.value = playing(score, pianoStep = null)
             compose.waitForIdle()
-            return inkOf(staff.captureToImage().toPixelMap())
+            return staff.captureToImage().toPixelMap()
         }
-        val sharpInD = ink(inD.copy(piano = piano(66)))
-        val sharpInC = ink(duet.copy(piano = piano(66)))
-        val naturalInC = ink(duet.copy(piano = piano(65)))
-        val naturalInD = ink(inD.copy(piano = piano(65)))
-        // One sign's ink, F♯ less F on the same place. A key signature of two sharps would add two of it; the key's room on
-        // the flute's staff moves the piano's places with the flute's, and a move by a half pixel (20 dp at 2.625 px a dp)
-        // changes the drawing's edges by about a fifth of a sign (75 of 370 pixels on the emulator, stage 3), so the two keys
-        // are held within half a sign.
+        val pictures = listOf(
+            picture(inD.copy(piano = piano(66))), picture(duet.copy(piano = piano(66))),
+            picture(duet.copy(piano = piano(65))), picture(inD.copy(piano = piano(65))),
+        )
+        // The first bar alone, the same columns in all four: the key's room on the flute's staff moves the piano's places with
+        // the flute's, about 50 px, and each bar line then stands on another fraction of a pixel, whose edge changes the ink
+        // by up to its height (stage 5's smaller page moved the fraction, and three bar lines made 503 pixels of it).
+        val until = pictures.minOf { firstBarLine(it) } - 2
+        val (sharpInD, sharpInC, naturalInC, naturalInD) = pictures.map { inkOf(it, until) }
+        // One sign's ink, F♯ less F on the same place. A key signature of two sharps would add two of it; a move by a half
+        // pixel (20 dp at 2.625 px a dp) changes the drawing's edges by about a fifth of a sign (75 of 370 pixels on the
+        // emulator, stage 3), so the two keys are held within half a sign.
         val sign = sharpInC - naturalInC
         assertTrue("a sign is ink: F♯ $sharpInC pixels, F $naturalInC", sign > 60)
         assertTrue("under D as under C: $sharpInD pixels of ink, $sharpInC, a sign $sign", abs(sharpInD - sharpInC) < sign / 2)
@@ -514,9 +519,20 @@ class FluteDuetTest {
     }
 
     /** How many of [pixels] are the staff's ink. */
-    private fun inkOf(pixels: androidx.compose.ui.graphics.PixelMap): Int {
+    private fun inkOf(pixels: androidx.compose.ui.graphics.PixelMap, until: Int = pixels.width): Int {
         var count = 0
-        for (x in 0 until pixels.width) for (y in 0 until pixels.height) if (pixels[x, y].isNear(LightFluteColors.text, 0.2f)) count++
+        for (x in 0 until until) for (y in 0 until pixels.height) if (pixels[x, y].isNear(LightFluteColors.text, 0.2f)) count++
         return count
+    }
+
+    /**
+     * The piano's first bar line in [pixels]: the first column past the system's start line whose ink runs down most of the
+     * picture (both staves; a clef or a stem is far shorter).
+     */
+    private fun firstBarLine(pixels: androidx.compose.ui.graphics.PixelMap): Int {
+        val start = pixels.width / 50
+        return (start until pixels.width).first { x ->
+            (0 until pixels.height).count { y -> pixels[x, y].isNear(LightFluteColors.text, 0.2f) } > pixels.height * 3 / 5
+        }
     }
 }

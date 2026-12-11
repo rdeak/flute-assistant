@@ -152,6 +152,9 @@ fun SemanticsNodeInteractionsProvider.assertWholeWords(case: Any, text: String) 
     )
     (0 until layout.lineCount - 1).forEach { line ->
         val end = layout.getLineEnd(line)
-        assertTrue("$case: \"$text\" is split inside a word at $end", text[end - 1].isWhitespace())
+        assertTrue(
+            "$case: \"$text\" is split inside a word at $end, at ${layout.layoutInput.style.fontSize} in ${layout.layoutInput.constraints}",
+            text[end - 1].isWhitespace(),
+        )
     }
 }

@@ -67,7 +67,8 @@ private const val RING_WIDTH = 2f
 /**
  * The piano's two lines under the flute's, one canvas that reads the flute row's place ([listState], through `rowPx`) and
  * is no row of its own: [score]'s piano as [PianoPage] keeps it, each moment under the flute's place for it
- * ([PianoGeometry.xOf]), the lines as [PianoGeometry.fit] spaces them. Its clefs and time figures stand at the flute's
+ * ([PianoGeometry.xOf]), the lines as [PianoGeometry.fit] spaces them in [height] (Play's card; on a phone on its side,
+ * since stage 5 of the redesign, what they need, [PianoGeometry.sidewaysHeight]). Its clefs and time figures stand at the flute's
  * places at [scale], its notes after the flute's clip, its bar lines on the flute's; no key signature, so a black note
  * carries its own sign. In the staff's ink, a
  * book's way: a hollow head for a half or longer, a flag under a quarter, a stem down from the middle line up, no beams;
@@ -75,7 +76,15 @@ private const val RING_WIDTH = 2f
  * reader hears nothing of it.
  */
 @Composable
-internal fun PianoStaff(score: Score, lit: PianoStep?, awake: Boolean, scale: Float, listState: LazyListState, modifier: Modifier = Modifier) {
+internal fun PianoStaff(
+    score: Score,
+    lit: PianoStep?,
+    awake: Boolean,
+    scale: Float,
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+    height: Float = PianoGeometry.CARD,
+) {
     val colors = FluteTheme.colors
     val paint = rememberMusicPaint()
     val density = LocalDensity.current
@@ -83,7 +92,7 @@ internal fun PianoStaff(score: Score, lit: PianoStep?, awake: Boolean, scale: Fl
     val starts = remember(marks, scale, density.density) { StaffGeometry.itemStarts(marks, scale, density.density) }
     val times = remember(score, starts) { PianoGeometry.RowTimes(score.line.items, marks, starts) }
     val page = remember(score, times, scale) { PianoPage.of(score, { times.x(it) * scale }) }
-    val lines = remember(page) { PianoGeometry.fit(page) }
+    val lines = remember(page, height) { PianoGeometry.fit(page, height) }
     // Each chord and rest as drawn, worked out once a page and not each frame (the final review of 2026-12-09), along the
     // row in dp at rest, with the flute's bar lines.
     val drawing = remember(page, times, score, marks, starts) { PianoDrawing(page, score, times::x, barLinesOf(marks, starts)) }

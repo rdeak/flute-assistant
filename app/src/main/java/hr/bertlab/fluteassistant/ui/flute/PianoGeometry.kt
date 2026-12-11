@@ -11,6 +11,7 @@ import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoTime
+import hr.bertlab.fluteassistant.domain.score.Score
 
 /**
  * The geometry of Play's piano card (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "Seeing it in Play";
@@ -95,6 +96,45 @@ internal object PianoGeometry {
     data class Lines(val gap: Float, val upper: Float, val lower: Float)
 
     /**
+     * How far, in spaces, what [page] draws reaches out of its staves: over the upper staff, under it, over the lower and
+     * under it.
+     */
+    private fun reachOut(page: PianoPage): FloatArray {
+        val out = FloatArray(4)
+        for (chord in page.chords) {
+            val (top, bottom) = reach(chord)
+            val over = maxOf(0f, -top)
+            val under = maxOf(0f, bottom - 4f)
+            val at = if (chord.hand == Hand.UPPER) 0 else 2
+            out[at] = maxOf(out[at], over)
+            out[at + 1] = maxOf(out[at + 1], under)
+        }
+        return out
+    }
+
+    /** The piano's lines at their least: [LEAST_GAP] apart with only the least room over, between and under (112.5 dp). */
+    const val LEAST_CARD = (MIN_TOP + 8f + MIN_MIDDLE + MIN_BOTTOM) * LEAST_GAP
+
+    /**
+     * [sidewaysHeight] of [score]'s piano, asked before its row is laid out (the first screen sets the page's scale by it):
+     * what is drawn over, between and under the staves goes by the notes' places alone, so any spacing along the row gives it.
+     */
+    fun sidewaysHeight(score: Score): Float = sidewaysHeight(PianoPage.of(score, { it.ticks.toFloat() }))
+
+    /**
+     * How tall [page]'s lines are on a phone on its side (stage 5, ruling R1): what they need at [LEAST_GAP], what is drawn
+     * over the upper staff and under the lower [EDGE] from the edges and the room between the staves kept, at least
+     * [LEAST_CARD] and at most Play's [CARD], where the room between gives way as it does there.
+     */
+    fun sidewaysHeight(page: PianoPage): Float {
+        val (upperOver, upperUnder, lowerOver, lowerUnder) = reachOut(page)
+        val over = maxOf(MIN_TOP, upperOver + EDGE / LEAST_GAP)
+        val under = maxOf(MIN_BOTTOM, lowerUnder + EDGE / LEAST_GAP)
+        val inside = maxOf(MIN_MIDDLE, upperUnder + lowerOver)
+        return ((8f + over + inside + under) * LEAST_GAP).coerceIn(LEAST_CARD, CARD)
+    }
+
+    /**
      * The lines that hold [page] in a room [height] tall (Play's card, [CARD], or the piano's writing stage between its two
      * rows of pills): [LINE_GAP] apart while the room has what reaches over, between and under the staves, [EDGE] from its
      * edges, and at least [top], [middle] and [bottom] spaces there; else closer, never under [LEAST_GAP]; there the room
@@ -107,22 +147,7 @@ internal object PianoGeometry {
         middle: Float = MIN_MIDDLE,
         bottom: Float = MIN_BOTTOM,
     ): Lines {
-        var upperOver = 0f
-        var upperUnder = 0f
-        var lowerOver = 0f
-        var lowerUnder = 0f
-        for (chord in page.chords) {
-            val (top, bottom) = reach(chord)
-            val over = maxOf(0f, -top)
-            val under = maxOf(0f, bottom - 4f)
-            if (chord.hand == Hand.UPPER) {
-                upperOver = maxOf(upperOver, over)
-                upperUnder = maxOf(upperUnder, under)
-            } else {
-                lowerOver = maxOf(lowerOver, over)
-                lowerUnder = maxOf(lowerUnder, under)
-            }
-        }
+        val (upperOver, upperUnder, lowerOver, lowerUnder) = reachOut(page)
         val inside = maxOf(middle, upperUnder + lowerOver)
         // The air to the edge is in dp, so in spaces it grows as the gap shrinks: the gap is found by steps, each smaller.
         var gap = LINE_GAP

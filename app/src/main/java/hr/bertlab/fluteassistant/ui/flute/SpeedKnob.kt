@@ -40,18 +40,16 @@ private val SpeedKnobSize: Dp = StaffGeometry.CORNER_BUTTON.dp
 /**
  * The metronome's yellow knob at the flute staff's top left, where printed music writes the tempo:
  * the tab bar's drum, which says what the knob opens, and in a badge at its lower right the animal
- * of the speed at [bpm], facing right, which says how fast. A tap is [onClick]. While the tune is
- * [running] (Play or Your turn) the animal is away on the staff, walking the tune, and its badge
- * with it: on a phone on its side the drum stays, faded and not pressable, and the animal comes home
- * when the run ends (upright the run's words take the knob's row since 2026-12-11, and the knob is not there). A
- * screen reader hears the animal's name ("Speed: Rabbit, tap to change"), never a number.
+ * of the speed at [bpm], facing right, which says how fast. A tap is [onClick]. It stands on the first screen's row, at rest
+ * only: while the tune runs the animal is away on the staff, walking the tune, and the run's words take the knob's row (since
+ * 2026-12-11, on its side since stage 5 of the redesign, where the drum stayed, faded, until then). A screen reader hears the
+ * animal's name ("Speed: Rabbit, tap to change"), never a number.
  */
 @Composable
 fun SpeedKnob(
     bpm: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    running: Boolean = false,
 ) {
     val band = tempoBand(bpm)
     val description = stringResource(R.string.flute_speed_knob, stringResource(band.labelRes()))
@@ -63,7 +61,6 @@ fun SpeedKnob(
             shape = CircleShape,
             color = Sun,
             depth = StaffGeometry.CORNER_SHADOW.dp,
-            enabled = !running,
             interactionSource = source,
             modifier = Modifier
                 .size(SpeedKnobSize)
@@ -76,15 +73,13 @@ fun SpeedKnob(
             )
         }
         // Beside the button, not in it: the button clips to its disc and the badge reaches past it.
-        if (!running) {
-            AnimalBadge(
-                emoji = band.emoji,
-                pressed = pressed,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = StaffGeometry.KNOB_BADGE_OVERHANG.dp, y = StaffGeometry.KNOB_BADGE_OVERHANG.dp),
-            )
-        }
+        AnimalBadge(
+            emoji = band.emoji,
+            pressed = pressed,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = StaffGeometry.KNOB_BADGE_OVERHANG.dp, y = StaffGeometry.KNOB_BADGE_OVERHANG.dp),
+        )
     }
 }
 

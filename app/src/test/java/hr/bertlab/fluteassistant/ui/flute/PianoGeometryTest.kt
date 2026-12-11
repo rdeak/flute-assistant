@@ -176,4 +176,85 @@ class PianoGeometryTest {
         assertEquals(0.96f, StaffGeometry.duetCap(StaffGeometry.HIGH_ROOM), 0.005f)
         assertEquals(1.2f * 257f / (257f + 27f), StaffGeometry.duetCap(27f), 0.001f)
     }
+
+    // ---- On a phone on its side (stage 5, ruling R1) ----
+
+    @Test
+    fun `the piano's least lines are 112_5 tall`() {
+        assertEquals(112.5f, PianoGeometry.LEAST_CARD, 0.001f)
+    }
+
+    @Test
+    fun `a plain piano on its side is 112_5`() {
+        val tune = score(List(8) { rest(HoldLength.WHOLE) })
+        val notes = List(16) { n ->
+            val hand = if (n % 2 == 0) Hand.UPPER else Hand.LOWER
+            val midi = if (hand == Hand.UPPER) listOf(64, 67, 71, 74).random(Random(n)) else listOf(43, 47, 50, 53).random(Random(n))
+            // Whole notes, no stem: the heads alone, inside the staves.
+            PianoNote(Pitch.of(midi), PianoTime(192 * (n / 2)), PianoTime(192), hand)
+        }
+        val page = PianoPage.of(tune.copy(piano = PianoPart.of(notes)), { it.ticks.toFloat() })
+        assertEquals(112.5f, PianoGeometry.sidewaysHeight(page), 0.001f)
+        assertEquals(PianoGeometry.LEAST_GAP, PianoGeometry.fit(page, PianoGeometry.sidewaysHeight(page)).gap, 0.001f)
+    }
+
+    /**
+     * A part reaching far over or under its staves takes what its lines need at the least gap, never more than Play's card:
+     * whatever is drawn is inside with its air, and, short of the card, the staves keep their room between them.
+     */
+    @Test
+    fun `a piano reaching far over and under its staves takes what its lines need, never more than the card`() {
+        val random = Random(11)
+        val tune = score(List(60) { rest(HoldLength.WHOLE) })
+        val wide: (PianoTime) -> Float = { it.ticks.toFloat() }
+        var under = 0
+        var over = 0
+        repeat(400) {
+            val notes = List(1 + random.nextInt(30)) { n ->
+                val hand = if (random.nextBoolean()) Hand.UPPER else Hand.LOWER
+                PianoNote(Pitch.of(random.nextInt(PianoPart.LOWEST, PianoPart.HIGHEST + 1)), PianoTime(48 * n), PianoTime(listOf(12, 24, 48, 96).random(random)), hand)
+            }
+            val page = PianoPage.of(tune.copy(piano = PianoPart.of(notes)), wide)
+            val height = PianoGeometry.sidewaysHeight(page)
+            assertTrue("$height", height >= PianoGeometry.LEAST_CARD - 0.001f && height <= PianoGeometry.CARD + 0.001f)
+            val lines = PianoGeometry.fit(page, height)
+            assertTrue("the gap ${lines.gap}", lines.gap >= PianoGeometry.LEAST_GAP - 0.001f)
+            for (chord in page.chords) {
+                val top = if (chord.hand == Hand.UPPER) lines.upper else lines.lower
+                val stem = chord.notes.minOf { it.length.ticks } < PianoTime.PER_QUARTER * 4
+                val reach = ink(chord.notes.map { PianoGeometry.place(it) }, stem)
+                val from = top + reach.start * lines.gap
+                val to = top + reach.endInclusive * lines.gap
+                assertTrue("$chord reaches $from to $to in $height", from >= 6f - 0.01f && to <= height - 6f + 0.01f)
+            }
+            if (height < PianoGeometry.CARD) {
+                under++
+                assertTrue("the staves keep their room", lines.lower - lines.upper >= (4f + PianoGeometry.MIN_MIDDLE) * lines.gap - 0.01f)
+            } else {
+                over++
+            }
+        }
+        assertTrue("some pages short of the card ($under) and some at it ($over)", under > 20 && over > 20)
+    }
+
+    /** The first screen asks before the row is laid out (stage 5): the height is the score's, whatever the row's spacing. */
+    @Test
+    fun `a scores lines on its side are as tall whatever the rows spacing`() {
+        val random = Random(5)
+        val tune = score(List(20) { rest(HoldLength.WHOLE) })
+        repeat(100) {
+            val notes = List(1 + random.nextInt(20)) { n ->
+                val hand = if (random.nextBoolean()) Hand.UPPER else Hand.LOWER
+                PianoNote(Pitch.of(random.nextInt(PianoPart.LOWEST, PianoPart.HIGHEST + 1)), PianoTime(48 * n), PianoTime(listOf(12, 24, 48, 96).random(random)), hand)
+            }
+            val duet = tune.copy(piano = PianoPart.of(notes))
+            for (spacing in listOf(0.37f, 1f, 2.5f)) {
+                assertEquals(
+                    PianoGeometry.sidewaysHeight(PianoPage.of(duet, { it.ticks * spacing })),
+                    PianoGeometry.sidewaysHeight(duet),
+                    0.001f,
+                )
+            }
+        }
+    }
 }

@@ -96,7 +96,7 @@ rules moved out of the ViewModels):
   heard in Play only (spec `docs/superpowers/specs/2026-12-08-flute-piano-design.md`): `domain/score/PianoPart` (its own
   time, 48 ticks a quarter), `domain/perform/Performance` (one timetable for both parts) and `domain/engrave/PianoPage`
   (what its card draws); its sound is `audio/flute/PianoSynth`, in the flute's stream. Since 2026-12-09 (stage 2) the child
-  writes it with the flute's keys under a 🪈 | 🎹 toggle: `domain/edit/PianoWriter` (beside `ScoreWriter`, which stays the
+  writes it with the flute's keys under two instrument tabs, 🪈 and 🎹 (a 🪈 | 🎹 toggle until 2026-12-11): `domain/edit/PianoWriter` (beside `ScoreWriter`, which stays the
   tune's one owner) and the writing stage `ui/flute/PianoWriting`.
 - `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
   a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
@@ -159,8 +159,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   (`ui/tuner/CLAUDE.md`), the Fingers tab (`ui/fingers/CLAUDE.md`); on the flute (`ui/flute/CLAUDE.md`) the ⌒ and ♯♭
   keys, choosing a step to change, the octave pills (never hide the octave figure, work the octave out for the child or
   move the notes over rows), the speed panel's bell (no word, no other setting, no volume), the count-in's stepping
-  stones (no number, nothing that says "play" before beat one) the 🪈 | 🎹 toggle (two pictures, no word; the piano's
-  writing stage under it) and the sticker key (since 2026-12-09: pictures only, its second face on the pills and the letter keys,
+  stones (no number, nothing that says "play" before beat one) the instrument tabs 🪈 🎹 on the writing card (two
+  pictures, no word; the 🪈 | 🎹 toggle until 2026-12-11; the piano's writing stage under them) and the sticker key (since 2026-12-09: pictures only, its second face on the pills and the letter keys,
   no key moving); on the notes tab (`ui/notes/CLAUDE.md`) the grid of games
   (no pills in a game, no game remembered), Hold (a dropped balloon never pops, loudness is never judged) and the scales
   game (judges only which note: no timing, tick, sound or number; a range is words; no "More" chip, no fifth tile); both

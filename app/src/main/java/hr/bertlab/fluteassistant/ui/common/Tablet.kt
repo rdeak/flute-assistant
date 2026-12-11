@@ -35,7 +35,7 @@ internal object TabletGeometry {
 
     /**
      * The logical height an upright tab keeps: more than any upright screen needs (the flute's first screen, 618 for most tunes
-     * and about 653 for a duet up to c⁴; its writing screen, 582), so nothing scrolls.
+     * and about 653 for a duet up to c⁴; its writing screen, 587), so nothing scrolls.
      */
     private const val UPRIGHT_HEIGHT = 690f
 

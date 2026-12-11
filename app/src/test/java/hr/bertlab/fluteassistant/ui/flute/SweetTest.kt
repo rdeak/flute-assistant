@@ -46,24 +46,6 @@ class SweetTest {
         assertEquals(40.dp, coverSweetSize(width = 48.3.dp, height = 300.dp))
     }
 
-    /**
-     * Every sideways window is at least 600 dp wide, which leaves each of the six books 41.7 dp of
-     * room, so the sweet never falls under the book button's: the bound holds from about 31 dp up,
-     * not only on the 640 wide phone, and for every cover height.
-     */
-    @Test
-    fun `the sideways sweet never falls under the book button's in any sideways window`() {
-        for (width in generateSequence(41.7f) { it + 0.5f }.takeWhile { it <= 120f }) {
-            for (height in listOf(100f, 200f, 300f, 400f)) {
-                val sweet = coverSweetSize(width = width.dp, height = height.dp)
-                assertTrue("$width x $height gives $sweet", sweet >= CornerSweetSize)
-            }
-        }
-        // The least room that keeps it over: 0.85 of the width is the book button's 26 dp.
-        assertTrue(coverSweetSize(width = 31.dp, height = 300.dp) >= CornerSweetSize)
-        assertTrue(coverSweetSize(width = 30.dp, height = 300.dp) < CornerSweetSize)
-    }
-
     @Test
     fun `a sideways sweet is no bigger than a third of its cover's height`() {
         assertEquals(40.dp, coverSweetSize(width = 200.dp, height = 100.dp))

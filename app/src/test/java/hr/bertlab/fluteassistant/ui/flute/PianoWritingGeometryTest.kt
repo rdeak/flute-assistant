@@ -192,29 +192,25 @@ class PianoWritingGeometryTest {
         }
     }
 
+    /**
+     * The block is centred in its whole box, upright (the writing screen's 257, since 2026-12-10) and on its side (the writing
+     * card's inside, since stage 5 of the redesign): the instrument tabs stand over the box in both (the 🪈 | 🎹 toggle stood in
+     * it on its side until then, and the block was centred under its shadow). The least box that holds the block with its
+     * column above and under it is [PianoWritingGeometry.LEAST_BOX], 218: the writing card on its side is never less.
+     */
     @Test
-    fun `upright the toggle stands over the box and the block is centred in all of it`() {
-        // Since 2026-12-10 the toggle stands on the writing screen's top row, over the 257 dp box (the review of stage 1:
-        // the block had kept a band for it, about 35 dp empty at the box's top).
-        val box = StaffGeometry.TOTAL_HEIGHT
-        val top = PianoWritingGeometry.blockTop(box, toggle = false)
-        assertEquals("centred", top, box - top - PianoWritingGeometry.BLOCK, 0.01f)
-        assertTrue("the column's top inside the box", top - PianoWritingGeometry.COLUMN_AIR >= 0f)
-        assertTrue("the column's bottom inside the box", top + PianoWritingGeometry.BLOCK + PianoWritingGeometry.COLUMN_AIR <= box + 0.01f)
-    }
-
-    @Test
-    fun `on its side the block is centred under the toggle and inside the box`() {
-        // Upright the boxes of 257 to 320 with the toggle in them went on 2026-12-10 (the redesign's call 6, and the test above).
-        val sideways = (340..480).map { SidewaysGeometry.innerHeight(it.toFloat()) }
-        for (box in sideways) {
+    fun `the block is centred in its box and its column inside it, upright and on its side`() {
+        assertEquals(PianoWritingGeometry.BLOCK + 2 * PianoWritingGeometry.COLUMN_AIR, PianoWritingGeometry.LEAST_BOX, 0f)
+        val boxes = listOf(StaffGeometry.TOTAL_HEIGHT) + (218..420).map { it.toFloat() }
+        for (box in boxes) {
             val top = PianoWritingGeometry.blockTop(box)
-            val column = top - PianoWritingGeometry.COLUMN_AIR
-            assertTrue("box $box: the column's top $column under the toggle", column >= StaffGeometry.TOGGLE_SHADOW_END - 0.01f)
-            val bottom = top + PianoWritingGeometry.BLOCK + PianoWritingGeometry.COLUMN_AIR
-            assertTrue("box $box: the column's bottom $bottom inside it", bottom <= box + 0.01f)
-            assertEquals("box $box: centred", top - StaffGeometry.TOGGLE_SHADOW_END, box - top - PianoWritingGeometry.BLOCK, 0.01f)
+            assertEquals("box $box: centred", top, box - top - PianoWritingGeometry.BLOCK, 0.01f)
+            assertTrue("box $box: the column's top inside it", top - PianoWritingGeometry.COLUMN_AIR >= -0.01f)
+            assertTrue("box $box: the column's bottom inside it", top + PianoWritingGeometry.BLOCK + PianoWritingGeometry.COLUMN_AIR <= box + 0.01f)
         }
+        // Under the least the column would leave the box.
+        val under = PianoWritingGeometry.LEAST_BOX - 1f
+        assertTrue(PianoWritingGeometry.blockTop(under) - PianoWritingGeometry.COLUMN_AIR < 0f)
     }
 
     @Test

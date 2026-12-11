@@ -20,17 +20,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,20 +44,12 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.Often
-import hr.bertlab.fluteassistant.domain.flute.Refusal
-import hr.bertlab.fluteassistant.ui.common.AdviceLine
-import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
-import hr.bertlab.fluteassistant.ui.common.Emoji
-import hr.bertlab.fluteassistant.ui.common.LineLook
-import hr.bertlab.fluteassistant.ui.common.LineText
 import hr.bertlab.fluteassistant.ui.common.StagePadding
-import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteInWords
@@ -113,6 +105,11 @@ private const val PIANO_KEY_LIFT = 5f
  * (since 2026-12-11, the user: the run does not wait, and a child has no time to read it): a tune with a piano runs on a
  * flute-only tune's page, the part at its size and place ([FluteUiState.showsPiano]; the user: "listen to me does not have
  * piano, only flute is on that view"; that morning the flute kept its duet place over an empty half).
+ *
+ * The piano's lines are [pianoHeight] tall: Play's card upright, on a phone on its side what they need
+ * ([PianoGeometry.sidewaysHeight], stage 5's ruling R1). With a piano both parts start [gutter] in (on its side
+ * [PageGeometry.GUTTER], ruling R2: at the sideways scale the corner pictures and the nap keys would lie over the clefs and
+ * the first step), the pictures and keys in that gutter; upright none, and the pictures stand over the clefs.
  */
 @Composable
 internal fun FlutePage(
@@ -122,8 +119,12 @@ internal fun FlutePage(
     actions: FluteActions,
     modifier: Modifier = Modifier,
     animal: StaffAnimal? = null,
+    pianoHeight: Float = PianoGeometry.CARD,
+    gutter: Dp = 0.dp,
 ) {
     val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
+    // The parts' start: the gutter is the corner pictures' with a piano alone.
+    val partStart = if (state.showsPiano) gutter else 0.dp
     val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
     val running = state.isRunning
     // Play's parts: the piano's half and the nap keys. Listen to me has no piano: its page is a flute-only tune's
@@ -155,7 +156,7 @@ internal fun FlutePage(
                 names = running,
                 hint = R.string.flute_first_hint,
                 onHintTap = writeFlute.takeUnless { running },
-                modifier = Modifier.testTag(FIRST_FLUTE_TAG),
+                modifier = Modifier.padding(start = partStart).testTag(FIRST_FLUTE_TAG),
             )
             if (state.showsPiano) {
                 if (playing) {
@@ -186,13 +187,13 @@ internal fun FlutePage(
             .padding(StagePadding),
     ) {
         if (state.showsPiano) {
-            val split = PageGeometry.split(maxHeight.value, scale, needed, under)
+            val split = PageGeometry.split(maxHeight.value, scale, needed, under, pianoHeight)
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().height(split.flute.dp), contentAlignment = Alignment.Center) {
                     flute(Modifier)
                 }
                 DividerBand()
-                PianoHalf(state, scale, staffPlace, running, writePiano, Modifier.height(split.piano.dp))
+                PianoHalf(state, scale, staffPlace, running, writePiano, pianoHeight, partStart, Modifier.height(split.piano.dp))
             }
             // The piano's corner, at the band's left end and drawn after the piano's half, so a tap on its key's lower
             // edge is the key's: the flat picture from the band's top, under the flute's part, or in Play its key,
@@ -216,27 +217,6 @@ internal fun FlutePage(
     }
 }
 
-/**
- * Why a file opened with the app was not taken (since 2026-12-10; the shelf's line before): "🙈 This tune is too long" and
- * the others ([Refusal.labelRes]), in the look of the tabs' line of words, centred, muted, shrunk to fit its box on at most
- * [maxLines] lines and never under the words' floor in dp, on its side in the column over Play ([FluteWritingSideways]'s
- * notice), which gives it its room; upright the first screen's words row says it (`FirstScreen`'s `WordsRow`, since
- * 2026-12-11). A screen reader hears it as it comes, without its emoji
- * ([AnnouncedLine]'s `sayOnArrival`): it is a new node, of which Compose tells nothing by itself.
- */
-@Composable
-internal fun RefusalLine(refusal: Refusal, modifier: Modifier = Modifier, maxLines: Int = 2) {
-    val text = stringResource(refusal.labelRes())
-    AnnouncedLine(text = text, modifier = modifier, sayOnArrival = true) { hidden ->
-        LineText(
-            AnnotatedString(text),
-            LineLook(22.sp, WordFloor.asTextSize(), maxLines, height = null, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.15.em), centred = true),
-            hidden,
-            color = FluteTheme.colors.mutedText,
-        )
-    }
-}
-
 /** The ended run on the beat's one line: what went wrong [often], and what to try (2026-11-27). */
 @Composable
 private fun oftenWords(often: Often): String = stringResource(
@@ -251,7 +231,7 @@ private fun oftenWords(often: Often): String = stringResource(
  * The one line while the tune runs: "Get ready: B4" through the count-in of a "Your turn" and, since 2026-11-28, of Play (the
  * note carries its raised octave, as its pill does), then the advice; once the run ended with something often wrong, that
  * one line until Stop. Upright the first screen's words row shows it over the page (`FirstScreen`'s `WordsRow`, since
- * 2026-12-11; under the flute's names and, the ended run's, under the tab before); on its side [AdviceLine].
+ * 2026-12-11; under the flute's names and, the ended run's, under the tab before), on its side too since stage 5.
  */
 @Composable
 internal fun runningLine(state: FluteUiState): AnnotatedString =
@@ -260,7 +240,7 @@ internal fun runningLine(state: FluteUiState): AnnotatedString =
         ?: AnnotatedString(state.advice.labelRes()?.let { stringResource(it) }.orEmpty())
 
 /**
- * The piano's half of a page with a piano: its two lines, [PianoGeometry.CARD] tall in its middle, following the flute's
+ * The piano's half of a page with a piano: its two lines, [height] tall in its middle and [start] in, following the flute's
  * row ([staffPlace]). At rest a tap on it opens writing with the piano ([writePiano]), "Write the piano" to a screen reader
  * as the strip says (the review of stage 1); while the tune [running] it opens nothing, says nothing, and Play lights its step.
  */
@@ -271,6 +251,8 @@ private fun PianoHalf(
     staffPlace: RowPlace,
     running: Boolean,
     writePiano: () -> Unit,
+    height: Float,
+    start: Dp,
     modifier: Modifier = Modifier,
 ) {
     val pianoLabel = stringResource(R.string.flute_write_piano)
@@ -299,9 +281,11 @@ private fun PianoHalf(
             awake = !state.pianoAsleep,
             scale = scale,
             listState = staffPlace.list,
+            height = height,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(PianoGeometry.CARD.dp),
+                .padding(start = start)
+                .height(height.dp),
         )
     }
 }
@@ -367,7 +351,9 @@ private fun PianoStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(PageGeometry.CORNER_PICTURE.dp),
         )
-        Emoji(PLUS, size = StripPlusSize)
+        // In the text's colour (since stage 5, the user: ""+" is still black on dark theme"), in dp as the picture is.
+        val plus = StripPlusSize.asTextSize()
+        Text(PLUS, color = colors.text, fontSize = plus, lineHeight = plus * 1.2f, maxLines = 1, modifier = Modifier.clearAndSetSemantics { })
     }
 }
 

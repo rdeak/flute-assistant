@@ -23,8 +23,6 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
-import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
-import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,12 +47,12 @@ class StaffGeometryTest {
     @Test
     fun `every note, lit and tied, with its stem up, stays inside the staff's box and the room allowed around it`() {
         for (position in 0 until StaffNotes.ALL.size) {
-            val extent = StaffGeometry.noteExtent(position)
+            val extent = noteExtent(position)
             assertTrue("position $position reaches ${extent.start}", extent.start >= -StaffGeometry.OVERFLOW_TOP)
             assertTrue("position $position reaches ${extent.endInclusive}", extent.endInclusive <= StaffGeometry.HEIGHT + StaffGeometry.OVERFLOW_BOTTOM)
         }
         // c³'s stem uses the room above all the way: the box is no taller than it needs to be.
-        assertEquals(-StaffGeometry.OVERFLOW_TOP, StaffGeometry.noteExtent(StaffNotes.ALL.size - 1).start)
+        assertEquals(-StaffGeometry.OVERFLOW_TOP, noteExtent(StaffNotes.ALL.size - 1).start)
         // The stage's padding (16 dp, 3 of them its border) and the 14 dp gap above the line of pills hold what reaches out.
         assertTrue(StaffGeometry.OVERFLOW_TOP <= 16f - 3f && StaffGeometry.OVERFLOW_BOTTOM < 14f)
         // A rest's ring stays on the staff; the band covers the staff and the names under it, and stays in the whole.
@@ -321,30 +319,6 @@ class StaffGeometryTest {
     }
 
     @Test
-    fun `the knob, its shadow and its badge keep clear of the clef's tip at every size the staff is drawn`() {
-        // At rest on a phone, on a tablet on its side (the smallest the staff is drawn) and while the tune runs.
-        val tabletOnItsSide = TabletGeometry.sidewaysStaffScale(zoom = 10f)
-        assertTrue(tabletOnItsSide < 1f)
-        for (s in listOf(1f, tabletOnItsSide, 0.95f, RunningStaffScale)) {
-            assertTrue("scale $s: ${StaffGeometry.knobClefAir(s)} dp between them", StaffGeometry.knobClefAir(s) >= 4.5f)
-        }
-        // Upright the knob stands in the stage's padding (16 dp, 3 of them its border): white is left over it.
-        assertTrue(-StaffGeometry.knobTop(1f) <= 16f - 3f - 4f)
-        // It does not grow with the running staff, and stays where it is at rest.
-        assertEquals(StaffGeometry.knobTop(1f), StaffGeometry.knobTop(RunningStaffScale))
-    }
-
-    @Test
-    fun `the book button sits under the clef, left of the notes, inside the staff, at rest and while running`() {
-        for (s in listOf(1f, RunningStaffScale)) {
-            val top = StaffGeometry.bookButtonTop(s)
-            assertTrue("scale $s: top $top", top >= StaffGeometry.CLEF_BOTTOM * s + 4f)
-            assertTrue("scale $s", top + StaffGeometry.BOOK_BUTTON_HEIGHT + StaffGeometry.CORNER_SHADOW <= StaffGeometry.TOTAL_HEIGHT * s)
-            assertTrue("scale $s", StaffGeometry.CORNER_BUTTON <= StaffGeometry.NOTES_CLIP * s)
-        }
-    }
-
-    @Test
     fun `every drawn value has its room`() {
         // A sixteenth takes an eighth's room, the floor; a dotted eighth the room its dot needs (2026-11-25).
         assertEquals(
@@ -590,11 +564,11 @@ class StaffGeometryTest {
     fun `every note up to c4 stays inside the box with its own room`() {
         for (position in 0..21) {
             val room = maxOf(0, position - 14) * StaffGeometry.STEP
-            val extent = StaffGeometry.noteExtent(position)
+            val extent = noteExtent(position)
             assertTrue("position $position reaches ${extent.start + room}", extent.start + room >= -StaffGeometry.OVERFLOW_TOP)
         }
         // c⁴'s stem, with all the room, reaches where c³'s does with none.
-        assertEquals(StaffGeometry.noteExtent(14).start, StaffGeometry.noteExtent(21).start + StaffGeometry.HIGH_ROOM)
+        assertEquals(noteExtent(14).start, noteExtent(21).start + StaffGeometry.HIGH_ROOM)
     }
 
     @Test
@@ -647,22 +621,6 @@ class StaffGeometryTest {
         assertEquals("over a tune up to c4, as high as its hop allows", 20.86f, StaffGeometry.animalY(StaffGeometry.runningScale(63f)), 0.05f)
     }
 
-    @Test
-    fun `the knob and the book keep their corner with room over the staff`() {
-        // Writing a tune up to c⁴ upright and on its side, running it, and writing one up to d³.
-        val drawn = listOf(
-            StaffGeometry.restingScale(63f) to 63f, 0.956f to 63f, StaffGeometry.runningScale(63f) to 63f, StaffGeometry.restingScale(9f) to 9f,
-        )
-        for ((s, room) in drawn) {
-            assertTrue("scale $s room $room: ${StaffGeometry.knobClefAir(s, room)} dp to the clef", StaffGeometry.knobClefAir(s, room) >= 4.5f)
-            assertEquals("the knob stays where it is", StaffGeometry.knobTop(1f), StaffGeometry.knobTop(s, room))
-            val top = StaffGeometry.bookButtonTop(s, room)
-            // Under the clef's lowest bound (its ink ends above it), inside the box.
-            assertTrue("scale $s room $room: book at $top", top >= (StaffGeometry.CLEF_BOTTOM + room) * s - 0.5f)
-            assertTrue("scale $s room $room", top + StaffGeometry.BOOK_BUTTON_HEIGHT + StaffGeometry.CORNER_SHADOW <= (StaffGeometry.TOTAL_HEIGHT + room) * s)
-        }
-    }
-
     // ---- The staff's symbols from the music font (spec 2026-11-24-flute-staff-music-symbols-design.md, part 3) ----
 
     @Test
@@ -676,10 +634,8 @@ class StaffGeometryTest {
     }
 
     @Test
-    fun `the clef is the font's at its share, its tip, foot and right edge`() {
-        assertEquals(26.21f, StaffGeometry.CLEF_TIP_X, 0.01f)
+    fun `the clef is the font's at its share, its tip and right edge`() {
         assertEquals(65.76f, StaffGeometry.CLEF_TIP_Y, 0.01f)
-        assertEquals(166.9f, StaffGeometry.CLEF_BOTTOM, 0.01f)
         assertEquals(38.65f, StaffGeometry.CLEF_RIGHT, 0.01f)
     }
 
@@ -1050,7 +1006,7 @@ class StaffGeometryTest {
         for ((place, scales) in table) {
             val needed = ((place - 14) * StaffGeometry.STEP).coerceIn(0f, StaffGeometry.HIGH_ROOM)
             for ((box, expected) in listOf(292f to scales.first, 257f to scales.second)) {
-                val fit = StaffGeometry.fit(false, false, 1f, 0f, needed, box, place, under = 24f)
+                val fit = StaffGeometry.fit(false, 1f, box, needed, under = 24f)
                 assertEquals("place $place in $box", expected, fit.scale, 0.01f)
                 assertEquals(24f, fit.under)
                 // The box keeps its height, so the keys under it never move.
@@ -1068,8 +1024,8 @@ class StaffGeometryTest {
             val needed = top?.let { ((it - 14) * StaffGeometry.STEP).coerceIn(0f, StaffGeometry.HIGH_ROOM) } ?: 0f
             // The box's room alone since 2026-12-10, the toggle standing over the box upright.
             val scale = StaffGeometry.restingScale(needed, box)
-            assertEquals(StaffGeometry.Fit(scale, box / scale - StaffGeometry.TOTAL_HEIGHT), StaffGeometry.fit(false, false, 1f, 0f, needed, box, top))
-            assertEquals(scale, StaffGeometry.fit(false, false, 1f, 0f, needed, box, top, under = 0f, fermataTop = null).scale)
+            assertEquals(StaffGeometry.Fit(scale, box / scale - StaffGeometry.TOTAL_HEIGHT), StaffGeometry.fit(false, 1f, box, needed))
+            assertEquals(scale, StaffGeometry.fit(false, 1f, box, needed, under = 0f).scale)
         }
         // A tune with no mark: no room under, and the room over it as its highest note says.
         val tune = listOf(n(60, 4), n(96, 4))
@@ -1086,20 +1042,6 @@ class StaffGeometryTest {
     }
 
     @Test
-    fun `a fermata over the top note counts toward the toggle`() {
-        val c3 = n(84, 4).copy(marks = Marks(fermata = true))
-        val fermata = MarkGeometry.fermataTop(c3)!!
-        val plain = StaffGeometry.belowToggle(292f, 14)
-        val counted = StaffGeometry.belowToggle(292f, 14, fermataTop = fermata)
-        assertTrue("$counted $plain", counted < plain)
-        assertEquals((292f - StaffGeometry.TOGGLE_SHADOW_END - StaffGeometry.TOGGLE_AIR) / (StaffGeometry.TOTAL_HEIGHT - fermata), counted, 0.0001f)
-        // A fermata lower than the top note's stem changes nothing; nor does one with no note.
-        assertEquals(plain, StaffGeometry.belowToggle(292f, 14, fermataTop = StaffGeometry.noteExtent(14).start + 1f))
-        assertEquals(1f, StaffGeometry.belowToggle(292f, null))
-        assertTrue(StaffGeometry.belowToggle(257f, null, under = 24f, fermataTop = fermata) < 1f)
-    }
-
-    @Test
     fun `roomOver counts a fermata over a high stem`() {
         val c3 = n(84, 4).copy(marks = Marks(fermata = true))
         val room = StaffGeometry.roomOver(listOf(c3))
@@ -1112,11 +1054,11 @@ class StaffGeometryTest {
     }
 
     @Test
-    fun `the running card grows by under times the scale`() {
-        // On its side alone since stage 3 of 2026-12-10 (upright a run is the first screen's page, PageGeometry).
+    fun `on its side the writing staff grows by under times the scale`() {
+        // Writing on its side since stage 5 (2026-12-11): the card's inside, 245 at 360 tall; a run is the first screen's page.
         for (needed in listOf(0f, 27f, 63f)) {
-            val fit = StaffGeometry.fit(true, true, 1f, 360f, needed, 0f, 14, under = 17f)
-            assertEquals(SidewaysGeometry.runningStaffScale(360f, StaffGeometry.TOTAL_HEIGHT + needed + 17f), fit.scale)
+            val fit = StaffGeometry.fit(true, 1f, 245f, needed, under = 17f)
+            assertEquals(245f / (StaffGeometry.TOTAL_HEIGHT + needed + 17f), fit.scale, 0.0001f)
             assertEquals(needed, fit.room)
             assertEquals(17f, fit.under)
             assertEquals((17f * fit.scale), (tuneStaffHeight(fit.scale, fit.room, fit.under) - tuneStaffHeight(fit.scale, fit.room)).value, 0.001f)
@@ -1124,16 +1066,27 @@ class StaffGeometryTest {
     }
 
     @Test
-    fun `on its side the resting scale counts under`() {
-        for (height in listOf(300f, 360f, 411f)) {
-            val writing = StaffGeometry.fit(false, true, 1f, height, 0f, 292f, null, under = 24f)
-            assertEquals(SidewaysGeometry.restingStaffScale(height, StaffGeometry.TOTAL_HEIGHT + 24f), writing.scale)
-            assertEquals(24f, writing.under)
-            val running = StaffGeometry.fit(true, true, 1f, height, 9f, 292f, 15, under = 24f)
-            assertEquals(SidewaysGeometry.runningStaffScale(height, StaffGeometry.TOTAL_HEIGHT + 9f + 24f), running.scale)
-            assertEquals(24f, running.under)
+    fun `on its side the writing scale counts under`() {
+        // The card's inside at its least (218: 250 less its padding), at 360 tall (245) and at 411 (296).
+        for (box in listOf(218f, 245f, 296f)) {
+            val fit = StaffGeometry.fit(true, 1f, box, 0f, under = 24f)
+            assertEquals(minOf(1f, box / (StaffGeometry.TOTAL_HEIGHT + 24f)), fit.scale, 0.0001f)
+            assertEquals(24f, fit.under)
         }
-        // With no mark, as before.
-        assertEquals(SidewaysGeometry.restingStaffScale(360f, StaffGeometry.TOTAL_HEIGHT), StaffGeometry.fit(false, true, 1f, 360f, 0f, 292f, null).scale)
+        // With no mark, the card's inside over the staff alone.
+        assertEquals(245f / StaffGeometry.TOTAL_HEIGHT, StaffGeometry.fit(true, 1f, 245f, 0f).scale, 0.0001f)
     }
+}
+
+/**
+ * The highest and the lowest y anything drawn for a note at [position] reaches, lit and tied: its stem, yellow ring, head,
+ * ledger lines and the tie under it (in `StaffGeometry` until stage 5 of the redesign, when the toggle's fit, its last user
+ * in the app, went: the box's room is checked by it here).
+ */
+private fun noteExtent(position: Int): ClosedFloatingPointRange<Float> {
+    val y = StaffGeometry.yOf(position)
+    val ring = StaffGeometry.LIT_RADIUS
+    val stem = StaffGeometry.STEM_REACH + StaffGeometry.STEM_WIDTH / 2
+    val ledgers = StaffNotes.ledgerLinesFor(position).map(StaffGeometry::yOf)
+    return minOf(y - maxOf(ring, stem), ledgers.minOrNull() ?: y)..maxOf(y + maxOf(ring, StaffGeometry.TIE_LOW), ledgers.maxOrNull() ?: y)
 }

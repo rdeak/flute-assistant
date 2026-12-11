@@ -139,14 +139,14 @@ private const val EraseRepeatMs = 120L
  * in the tune is a deliberate tap. A screen reader activates a key through [FluteActions.onKeyActivated]. A pill calls
  * [FluteActions.onOctave] as the finger goes down.
  *
- * With [piano] (🎹 chosen on the toggle, since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "The keys while
+ * With [piano] (🎹 chosen on the instrument tabs, since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "The keys while
  * 🎹 is chosen") the same keys write the piano: its four octaves on the pills, C2–B2 to C5–B5 ([PianoKeys.OCTAVES]), the
  * letters named for the piano's notes ([PianoKeys.inOctave]), and in the tools' row only ♯♭, 💤 and 🧽, each where it
  * stands for the flute, the places of ⌒, the sticker key and 😮‍💨 left empty: a piano has no breath, a slur would change
  * nothing it plays, and it takes no sticker. Every key stands where it stands for the flute.
  *
  * The rows' heights are [sizes]' ([WritingKeysGeometry]: upright the pills 48, the letters what the writing screen leaves and
- * the tools a key's 58, on a tablet up to 72; on its side the pills 40 and every key the height's), and the pills and the two
+ * the tools a key's 58, on a tablet up to 72; the same rule on its side since stage 5, in the column beside the card), and the pills and the two
  * rows sit centred in the height they are given. A letter key's width is a seventh of the width given, less [keyGap] between
  * each two keys; the tools' row is the letters' row's width, each tool [WritingKeysGeometry.toolWidth] of it (at most
  * [WritingKeysGeometry.Sizes.toolMaxWidth]), [keyGap] apart inside a group and the groups spread to the row's ends. When each key came and where it stood before is in `DESIGN.md`, "The keys" and "Octaves".

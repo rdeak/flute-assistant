@@ -113,8 +113,8 @@ private const val GLYPH_DOWN = 0.2f
 
 /**
  * The stage while 🎹 is chosen (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "The stage while 🎹 is
- * chosen"; drawn in `piano-matching-icons.html`), in the flute's box, [box] dp tall, so no key moves: a block centred under
- * the toggle ([PianoWritingGeometry.blockTop]) of the flute's names as small pills (said by nothing; a tap on one chooses
+ * chosen"; drawn in `piano-matching-icons.html`), in the flute's box, [box] dp tall, so no key moves: a block centred in
+ * it ([PianoWritingGeometry.blockTop]) of the flute's names as small pills (said by nothing; a tap on one chooses
  * the piano step under it, whose cell runs the block's height: the user's yes at the final review), the
  * piano's two lines as Play's card draws them (`drawPianoLines`, `drawPianoNotes`) and under them a pill a step, the note's
  * name in its letter's colour, a chord's cut in two (its highest letter over its lowest), a silence's 💤, the bar lines
@@ -130,8 +130,7 @@ private const val GLYPH_DOWN = 0.2f
  * just before the column at its start, and on as far as the column's end needs. While a step is chosen or a key changes it,
  * and once that is let go until a key writes at the end, it stays where the child has it ([PianoLetGo]). A stage that comes
  * with [from] (since 2026-12-10: the time at the flute row's left, where the child left it) opens there and stays, as a step
- * let go; with none it follows the column. [toggle]: the 🪈 | 🎹 toggle stands in the box (on its side), and the block
- * keeps clear of it; upright it stands over the box (since 2026-12-10).
+ * let go; with none it follows the column.
  */
 @Composable
 internal fun PianoWriting(
@@ -141,7 +140,6 @@ internal fun PianoWriting(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     from: () -> PianoTime? = { null },
-    toggle: Boolean = true,
 ) {
     val score = state.score
     val colors = FluteTheme.colors
@@ -169,7 +167,7 @@ internal fun PianoWriting(
     val lit = litIndex?.let(steps::getOrNull)
     val names = remember(resources, measurer, density) { PillNames(resources, measurer, density) }
     val pills = remember(geometry, steps) { PillRooms(geometry, steps) }
-    val top = PianoWritingGeometry.blockTop(box, toggle)
+    val top = PianoWritingGeometry.blockTop(box)
     val line = score.line.items
 
     // The row follows the column, and stays where the child has it while a step is chosen or changed and after.

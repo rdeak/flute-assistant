@@ -147,20 +147,20 @@ internal class PianoWritingGeometry private constructor(
         /** How far the yellow column reaches over the flute's names and under the piano's. */
         const val COLUMN_AIR = 6f
 
+        /**
+         * The least box that holds the block with the column over and under it: 218. The writing card on its side keeps its
+         * inside no less (since stage 5 of the redesign, `WritingScreen`), as upright's 257 is more.
+         */
+        const val LEAST_BOX = BLOCK + 2 * COLUMN_AIR
+
         private const val PER_TICK = StaffGeometry.BEAT_WIDTH / PianoTime.PER_QUARTER
 
         /**
-         * Where the block's top stands in a box [box] tall: centred between the toggle's shadow and the box's bottom while
-         * the [toggle] stands in the box (on its side), and in the whole box where it stands over it (upright, since
-         * 2026-12-10, the writing screen's top row).
+         * Where the block's top stands in a box [box] tall: centred in all of it, as the instrument tabs stand over the box
+         * (upright since 2026-12-10, on its side since stage 5 of the redesign; on its side the 🪈 | 🎹 toggle stood in the box
+         * until then, and the block was centred under its shadow).
          */
-        fun blockTop(box: Float, toggle: Boolean = true): Float {
-            val over = if (toggle) StaffGeometry.TOGGLE_SHADOW_END else 0f
-            return over + (box - over - BLOCK) / 2
-        }
-
-        /** Where the book's top stands in a box [box] tall: its middle on the piano's names' middle. */
-        fun bookTop(box: Float): Float = blockTop(box) + BLOCK - PIANO_PILL / 2 - StaffGeometry.BOOK_BUTTON_HEIGHT / 2
+        fun blockTop(box: Float): Float = (box - BLOCK) / 2
 
         /** The staves that hold [page] between the two rows of pills: as Play's card spaces them, in the drawing's rooms. */
         fun lines(page: PianoPage): PianoGeometry.Lines = PianoGeometry.fit(page, STAVES, TOP_ROOM, MIDDLE_ROOM, BOTTOM_ROOM)

@@ -19,7 +19,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
 - A ViewModel holds no rules of its own: they are plain classes in `domain/` (root CLAUDE.md,
   "Architecture"), and the ViewModel gives them the clock, the sound, the storage and the log.
 - Shared pieces are in `ui/common` and never import a tab's package; a tab hands them what they
-  need (the flute gives `SidewaysGeometry.runningStaffScale` its staff's height).
+  need (the flute gives `rememberSharedWordSize` its two words and its buttons' size).
 
 ## Rules
 
@@ -98,8 +98,9 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   tuner's `quietKeys`, now beside it) and the notes tab's scales game (since 2026-12-03: its hero row shows the fingering of a
   note shown after a second miss, `FingeringDiagram(pitch)`, named as the note is written, and since 2026-12-08 it fills the name's row);
   the flute's Listen to me showed it after a wrong note from 2026-11-17 until 2026-12-11, when the user dropped it from the
-  running screens (`flute/CLAUDE.md`). `AdviceLine` is the flute's on its side (it also takes its "Get ready: B4"; the tuner's
-  one line took its advice on 2026-11-18): the same. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
+  running screens (`flute/CLAUDE.md`). `AdviceLine` (the tuner's advice line until its one line took the advice on
+  2026-11-18, then the flute's line on its side) went on 2026-12-11 with the flute's old running screen on its side: the
+  flute's words row says that line on both. A key (`KeyLook.kt`: its look, `KeyShape`, `KeyDepth`,
   `drawKeyRing`, `SharpFlatPicture`, and the key itself, `ChunkyKey`, with `TapKey`, `SharpFlatKey` and
   `KeyName`) and the staff's signs (`StaffSigns.kt`) are in `ui/common` since 2026-11-17, as the flute's keys and the
   Fingers tab's are the same keys. So is `KeySignaturePlaces.of` since 2026-12-03, where a key signature's signs stand on the treble
@@ -158,19 +159,20 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   to a line it already knows, never of a line that comes (Compose sends nothing for a new node; `AnnouncedLineEventsTest`
   reads the events): so a line stays one call whose words change (the flute's was two branches until the final review,
   and the ended run's line was never said), and a line whose coming is news is said on arrival (`sayOnArrival`: quiet
-  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), a refused file's (the shelf's until 2026-12-10; upright
-  both are the first screen's words row since 2026-12-11), Hold's (the balloon
+  for `SAY_ANEW_MS`, then its words), the flute's running line ("Get ready"), a refused file's (the shelf's until 2026-12-10;
+  both are the first screen's words row since 2026-12-11, on its side since stage 5 of the redesign), Hold's (the balloon
   game starting) and the scales game's ("Start on G4": the staff's spoken name names no note, so the line is how a screen reader's user is
   told the tonic, on the tile, on Yes at the microphone card and on Again). The tuner, the notes game's Find and Hear and a reopened tab say nothing as they come. The tuner holds its whole line
   a second (`rememberSteady`, `LINE_SAID_AFTER_MS`: its words and its "How to tune" button together), as its advice can
   flip many times a second; the others change at once. The notes game says "Try again" again for a second miss
   (`sayAgainFor`), and the scales game for each miss (`ScaleState.missCount`: the words are the same for a miss on another note). Today: the tuner's `StatusLine`, the notes game's `FeedbackLine`, Hold's `HoldLineText`, the scales game's `ScalesLine`, the flute's
-  words row (`flute/FluteFirstScreen.kt`'s `WordsRow`, upright, since 2026-12-11: the run's words, the ended run's and a refused
-  file's), its `AdviceLine` and the refused file's `RefusalLine` on its side (`flute/FlutePage.kt`; the shelf's `ShelfLine` until 2026-12-10). The line itself is written once since 2026-12-03, `TabLine` (`ui/common/TabLine.kt`,
+  words row (`flute/FluteFirstScreen.kt`'s `WordsRow`, upright since 2026-12-11 and on its side since stage 5 of the redesign,
+  the same day: the run's words, the ended run's and a refused file's; `AdviceLine` said the run's on its side until then,
+  and `RefusalLine` a refused file's there, over Play in writing's column, the shelf's `ShelfLine` until 2026-12-10). The line itself is written once since 2026-12-03, `TabLine` (`ui/common/TabLine.kt`,
   with its `LineLook` and the bare `LineText`; it was the notes tab's `GameLine`, and the tuner's line was a copy of it): the
   tuner's and the notes tab's three are calls to it, the flute's words row too (since 2026-12-11: a refusal's words a button to a
-  screen reader, "OK", which clears them, as they cover the knob and the tab), and the flute's two on its side keep their own
-  `AnnouncedLine` round `LineText` (the advice line is one line through a turn of the phone). A new line is a `TabLine`: do not build one from `Text` again. A new line goes through it, its hiding modifier last on its text (first,
+  screen reader, "OK", which clears them, as they cover the knob and the tab); `AdviceLine` and `RefusalLine` kept their own
+  `AnnouncedLine` round `LineText` until they went, 2026-12-11. A new line is a `TabLine`: do not build one from `Text` again. A new line goes through it, its hiding modifier last on its text (first,
   the text's node took its outer box and a fit test failed); do not put a live region on a text of its own again.
   What TalkBack does with all this is for a phone: the ear checklist in `2026-12-02-talkback-walkthrough.md`.
 - **A tab opens another only through `MainScreen`.** The Fingers tab's flute opens its note in the tuner
@@ -190,7 +192,9 @@ root CLAUDE.md, "Kid-friendly UI constraint".
 A phone on its side (the window wider than tall and at least 600 dp wide,
 `SidewaysGeometry.isSideways`). Each tab keeps the pieces it shows upright and arranges them in a
 `*Sideways.kt` file; `SidewaysPage` is the shape they share (the rail, the card, a column on the
-right). Its width goes to size and air, never to more things.
+right). The flute is the one exception since stage 5 of its redesign (2026-12-11): its first screen and writing each
+arrange themselves for `LocalSideways` (`FirstScreen`, `WritingScreen`), and `FluteSideways.kt` holds its speed panel
+alone (`flute/CLAUDE.md`). Its width goes to size and air, never to more things.
 
 ## Tablets
 

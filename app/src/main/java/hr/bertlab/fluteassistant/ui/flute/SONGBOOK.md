@@ -14,7 +14,7 @@ keeps the books and the open index), and the books are MusicXML files ("Storage"
 five notes, so a tied note shows once (the user at the gate of 2026-11-26: "Once").
 
 Moved out of this folder's CLAUDE.md on 2026-11-05 to keep that file short; read it before changing
-books, the tune's tab, the slot drawer (the shelf until 2026-12-10), the book button or their storage.
+books, the tune's tab, the slot drawer (the shelf until 2026-12-10) or their storage.
 
 The songbook (since 2026-11-04, spec `docs/superpowers/specs/2026-11-04-flute-songbook-design.md`;
 the user: "child needs to practice more than two tunes and dont want to type notes over again when
@@ -83,9 +83,10 @@ get the old tune back on the next start, and once `open_book` exists a `tune` ke
 store over a throwaway preferences file, the first test of the store, and its "fresh store" gets the
 process's cached preferences, so it checks the key layout and encoding, not the disk write).
 
-The button (`BookButton`, `Shelf.kt`) stands on a phone on its side (since 2026-12-10 where today's screens still stood:
-while a tune ran and on its side; upright running went to the first screen at stage 3). Upright the tune's tab is in its
-place (the next paragraph but one). It is the open book itself, drawn as a little book like the
+The book button (`BookButton`, `Shelf.kt`) went with stage 5 of the redesign (2026-12-11): the first screen on its side
+took the tune's tab, which opens the drawer as upright (the next paragraph but one), and writing on its side took
+upright's row, the instrument tabs and ✓ OK, which leads back to it. From 2026-12-10 it had stood only where the old screens still stood (while a tune ran and on its side; upright
+running went to the first screen at stage 3). What follows is how it was. It was the open book itself, drawn as a little book like the
 shelf's (the user, later on 2026-11-04: "sweet icon that shows what slot is currently active should
 have same book layout with sweet same as load screen has", and from three true-size mockups,
 `book-button-shape.html`, "A is fine"): the shelf's `LittleBook` at the `CornerBook` sizes (a 7 dp
@@ -130,7 +131,7 @@ a tab standing on the page's top edge, white with the card's own pale outline an
 over the card's outline so tab and card are one shape (the row is drawn after the page, `zIndex`), `StageCorner` (32 dp)
 in from the card's end, clear of its round corner. It is 80 by 52 dp over the card (`TuneTabWidth`, `TuneTabHeight`), the
 open slot's sweet at 28 dp and a ▾ in muted text, both in dp; a screen reader hears "Book: Cupcake, tap to choose another"
-(`flute_slot_button`), and the sweet and the ▾ say nothing. A tap is `openSlots()`, as the book button's. While a tune
+(`flute_slot_button`), and the sweet and the ▾ say nothing. A tap is `openSlots()`, as the book button's was. While a tune
 runs it stays where it stands, faded and doing nothing, as the knob beside it (since stage 3, when Play and Listen to me came
 onto the first screen; the running screen kept the book button until then); it has no shadow to keep, as part of the page.
 Stage 6 adds 📂 as its second half, the mockup's 160 dp.
@@ -144,7 +145,7 @@ and it closes on a screen reader's dismiss action too. While it is open the scre
 and the scrim takes its taps. Six
 `BookCover`s stand in three columns and two rows (sideways in one row, see below), always in the sweets' order (🍭 🍪 🧁 /
 🍩 🍦 🍬), each a little book (`LittleBook` at the `ShelfBook` sizes,
-the drawing the book button shares): a cover square at the spine and round
+the drawing the book button shared): a cover square at the spine and round
 at the edge that opens (`BookLook.shape`), a dark spine down its left edge, page edges (thin lines on
 paper) showing past its right edge, the sweet large in the middle and under it a white label with
 the tune's first notes (`Book.coverNotes`, up to five, rests and breaths skipped) as `NoteBubble`s in their letters'
@@ -196,8 +197,8 @@ speed panel, a drawer and the microphone card close, the first screen shows, and
 show the flute tab (`ui/CLAUDE.md`). The refusal's words stand where the run's words do, upright in the row over the page in
 place of the knob and the tab (`FirstScreen`'s `WordsRow`, since 2026-12-11, the user's "keep that line position across
 every screen"; that morning under the flute's part or on the band between the parts, and at the page's top under the
-tune's tab, over the staff, before), and on a phone on its side in the column over Play (`RefusalLine`, `FlutePage.kt`), where the keys give it
-their room while it shows (at 360 dp tall a key is 61 dp then, over its least, 58); a watcher at `FluteContent`'s root sees
+tune's tab, over the staff, before), and on a phone on its side in the same row over the card since stage 5 of the
+redesign (writing's column held it over Play until then, `RefusalLine`, its keys giving it their room); a watcher at `FluteContent`'s root sees
 the next finger go down, takes nothing from it, and the line goes (`onRefusedSeen`, `dismissRefused`) while the tap does
 what it does. Nothing waits any more: the shelf's line, `placeIncoming`, `dropIncoming` and
 `flute.file_dropped` went on 2026-12-10. Nothing from the file is shown as words: no title, no name. Logged:
@@ -225,9 +226,8 @@ third of the cover's height with the 40 dp floor, capped at 0.625 of the room be
 edge where the upright shelf took a half, and where that falls under 40 dp (the 640 phone: a room of about 48 dp) the sweet
 keeps 40 dp, or 0.85 of the room on a window narrower than that. On the shelf's 300 dp books that was 58 dp at 915 (the
 mockup's), about 47 at 800 and 40 at 640; on the drawer's lower tiles the third of the height is the less, about 50 dp at
-915 and 38 at 640. Upright's half-of-the-room cap gave 46, 38 and 24 dp, and 24 is under the book button's 26;
+915 and 38 at 640. Upright's half-of-the-room cap gave 46, 38 and 24 dp, and 24 was under the book button's 26;
 the sweet is the only cue a child who cannot read yet has for "my school tune", so it is not left small. The
 sweet's glyph is about 1.05 times its size wide, which the 6 dp `LabelMargin` on each side of a 40 dp sweet in
-the 640 phone's room still clears. `SweetTest` pins the sizes and that the sweet is never under
-`CornerSweetSize` from 31 dp of room up (below 30 dp the bound does not hold, and no sideways window is that
-narrow).
+the 640 phone's room still clears. `SweetTest` pins the sizes (and pinned that the sweet was never under the book
+button's, `CornerSweetSize`, from 31 dp of room up, until the button went at stage 5).

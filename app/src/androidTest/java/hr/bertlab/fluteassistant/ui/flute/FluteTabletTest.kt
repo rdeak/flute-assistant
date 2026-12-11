@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.ui.flute
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +18,8 @@ import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
+import hr.bertlab.fluteassistant.ui.common.KEY_HEIGHT
+import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import hr.bertlab.fluteassistant.ui.common.TabletHost
 import hr.bertlab.fluteassistant.ui.common.TabletSize
@@ -69,7 +72,6 @@ class FluteTabletTest {
     }
 
     private fun key(name: String) = compose.onNodeWithContentDescription(name)
-    private fun book() = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another")
     private fun staff() = compose.onNodeWithContentDescription("Your tune, 2 notes")
     /** `TabletHost`'s forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
     private fun assertNear(what: String, expected: Dp, actual: Dp, tolerance: Float = TOLERANCE): Unit =
@@ -135,18 +137,50 @@ class FluteTabletTest {
         }
     }
 
+    /** On its side writing's staff rests at the tablet's cap (0.91 on the 10 inch), where the card's inside has it (stage 5). */
     @Test
-    fun sideways_the_staff_rests_at_0_91() {
+    fun sideways_the_writing_staff_rests_at_the_tablets_cap() {
         show(TabletSize.TEN_SIDEWAYS)
-        val below = bounds(book()).top - bounds(staff()).top
-        assertNear("the book under the staff's top", StaffGeometry.bookButtonTop(TabletGeometry.sidewaysStaffScale(size.zoom)).dp, below)
+        for (each in listOf(TabletSize.TEN_SIDEWAYS, TabletSize.EIGHT_SIDEWAYS)) {
+            on(each)
+            val inner = each.logicalHeight - 2 * SidewaysGeometry.MARGIN - PageGeometry.ROW - 32f
+            val scale = minOf(TabletGeometry.sidewaysStaffScale(each.zoom), inner / StaffGeometry.TOTAL_HEIGHT)
+            assertNear("$each: the staff's height", tuneStaffHeight(scale), bounds(staff()).bottom - bounds(staff()).top, tolerance = 1f)
+            assertNear("$each: the card under the row", (SidewaysGeometry.MARGIN + PageGeometry.ROW).dp, bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG)).top)
+        }
+    }
+
+    /**
+     * On its side a tablet's keys keep upright's rule on the column's height (stage 5): the pills 48, a letter key the rest
+     * but never taller than twice its width, the tools what that cap leaves up to their 72.
+     */
+    @Test
+    fun sideways_a_letter_key_is_never_taller_than_twice_its_width() {
+        show(TabletSize.TEN_SIDEWAYS)
+        for (each in listOf(TabletSize.TEN_SIDEWAYS, TabletSize.EIGHT_SIDEWAYS)) {
+            on(each)
+            val column = each.logicalHeight - 2 * SidewaysGeometry.MARGIN - PageGeometry.ROW
+            val rest = column - (WritingKeysGeometry.leastHeight - KEY_HEIGHT)
+            val c4 = bounds(key("C4"))
+            val letter = minOf(rest, 2 * (c4.right - c4.left).value)
+            assertNear("$each: C4's height", letter.dp, c4.bottom - c4.top)
+            val tool = bounds(key("Rest"))
+            assertNear("$each: the tools' height", minOf(72f, KEY_HEIGHT + rest - letter).dp, tool.bottom - tool.top)
+            assertNear("$each: a pill's touch area", (48 + 3 + 8).dp, bounds(key("Octave 4")).bottom - bounds(key("Octave 4")).top)
+        }
     }
 
     @Test
-    fun a_running_staff_keeps_its_scale() {
-        show(TabletSize.TEN_SIDEWAYS, FluteUiState(score = score(twoNotes), playing = Playing(0)))
-        val below = bounds(book()).top - bounds(staff()).top
-        assertNear("the book under the staff's top", StaffGeometry.bookButtonTop(4f / 3f).dp, below)
+    fun the_pages_scale_is_the_same_at_rest_and_in_play_on_its_side() {
+        // Stage 5: on its side the first screen, the phone's layout zoomed (ruling R5); the page at its size in both.
+        show(TabletSize.TEN_SIDEWAYS, view = FluteView.FIRST)
+        val rest = bounds(staff())
+        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
+        compose.runOnIdle { state = FluteUiState(score = score(twoNotes), playing = Playing(0), view = FluteView.FIRST) }
+        compose.waitForIdle()
+        val play = bounds(staff())
+        assertNear("the staff's height", rest.bottom - rest.top, play.bottom - play.top, tolerance = 0.5f)
+        assertNear("the staff's top", rest.top, play.top, tolerance = 0.5f)
     }
 
     private companion object {

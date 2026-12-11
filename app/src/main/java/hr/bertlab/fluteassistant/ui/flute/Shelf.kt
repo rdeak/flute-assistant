@@ -47,7 +47,6 @@ import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
-import hr.bertlab.fluteassistant.ui.common.fadedUnless
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /**
@@ -65,44 +64,8 @@ enum class Sweet(val emoji: String, @StringRes val nameRes: Int) {
 }
 
 /**
- * The open book in the staff's left corner, under the treble clef and beside the names row, while a tune runs and on a
- * phone on its side (upright at rest the tune's tab, [TuneTab], stands in its place since 2026-12-10): the slot drawer's
- * little book at about half its size ([CornerBook]: spine, page edges, the [sweet] on the
- * cover, no label, since the tune is on the staff beside it), in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) as the open book is in the
- * drawer, so the child sees on the staff the very book they picked, and the speed knob's
- * twin one corner down. It is [StaffGeometry.CORNER_BUTTON] wide with its page edges and
- * [StaffGeometry.BOOK_BUTTON_HEIGHT] tall, always shown. A tap on the cover is [onClick] and
- * opens the slot drawer ([SlotDrawer]). While the tune is [running] (Play or Your turn) the book stays, faded as one
- * and not pressable, as the knob does. A screen reader hears the sweet's name ("Tune: Cookie,
- * tap to change"), never a number.
- */
-@Composable
-fun BookButton(
-    sweet: Sweet,
-    running: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val description = stringResource(R.string.flute_slot_button, stringResource(sweet.nameRes))
-    LittleBook(
-        look = CornerBook,
-        color = FluteTheme.colors.chosen,
-        onClick = onClick,
-        enabled = !running,
-        coverModifier = Modifier.semantics { contentDescription = description },
-        modifier = modifier.size(StaffGeometry.CORNER_BUTTON.dp, StaffGeometry.BOOK_BUTTON_HEIGHT.dp),
-    ) {
-        // In dp, not sp, as in the drawer: a large font scale cannot push the sweet off the narrow cover.
-        Emoji(sweet.emoji, size = CornerSweetSize, modifier = Modifier.align(Alignment.Center))
-    }
-}
-
-/** The sweet on the book button: the round button's 26, which fits the room between the spine and the cover's edge. */
-internal val CornerSweetSize = 26.dp
-
-/**
- * The sizes of a little book. The slot drawer's covers ([ShelfBook]) and the staff's book button
- * ([CornerBook]) are the same book drawn at two sizes by [LittleBook].
+ * The sizes of a little book, the slot drawer's covers' ([ShelfBook]), drawn by [LittleBook]. The staff's book button (`BookButton`,
+ * at about half the size) was the same book until it went with the old screens on its side (stage 5 of the redesign, 2026-12-11).
  */
 private class BookLook(
     val spine: Dp,
@@ -128,15 +91,6 @@ private val ShelfBook = BookLook(
     spineCorner = 6.dp, edgeCorner = 18.dp, pagesCorner = 8.dp, depth = 4.dp,
 )
 
-/**
- * The book button under the staff's clef, about half a shelf book (`book-button-shape.html`, the
- * user's pick of 2026-11-04), with the speed knob's shadow.
- */
-private val CornerBook = BookLook(
-    spine = 7.dp, pagesShow = 6.dp, pagesHidden = 8.dp, pagesTop = 4.dp, pagesBottom = 2.dp,
-    spineCorner = 4.dp, edgeCorner = 12.dp, pagesCorner = 6.dp, depth = StaffGeometry.CORNER_SHADOW.dp,
-)
-
 private val PagesOutline = 2.dp
 
 /** One page's edge and the line after it, across the page edges. */
@@ -148,8 +102,7 @@ private val PageLine = 1.dp
  * book's pages show) standing out past the cover's open edge, and over them the cover, a
  * [ChunkyButton] in [color] with a dark spine down its start edge, [content] in the room between
  * the spine and the cover's outline at its other edge. [coverModifier] goes on the cover, the
- * pressable part. A disabled book fades once, page edges and cover together as one layer, so the
- * page edges never show through a faded cover.
+ * pressable part.
  */
 @Composable
 private fun LittleBook(
@@ -158,12 +111,11 @@ private fun LittleBook(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     coverModifier: Modifier = Modifier,
-    enabled: Boolean = true,
     selected: Boolean? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = FluteTheme.colors
-    Box(modifier.fadedUnless(enabled, look.depth)) {
+    Box(modifier) {
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
@@ -188,7 +140,6 @@ private fun LittleBook(
             shape = look.shape,
             color = color,
             depth = look.depth,
-            enabled = enabled,
             selected = selected,
             fade = false,
             modifier = Modifier
@@ -236,10 +187,7 @@ private const val SWEET_FITS_SHARE = 0.85f
  * and where the books are narrowest (640 x 360, 44 to 48 dp of room, a label of one bubble; a 360 dp phone upright, 64) not
  * less than [SweetMinSize], or as near it as [SWEET_FITS_SHARE] of the room lets it. Every tile's since 2026-12-10, the
  * drawer's tiles being narrow both ways (the final review of stage 2; upright's half of the width, `sweetSize`, gave
- * the 360 dp phone's tiles 32 dp, under the mockup's 40). That
- * keeps it over the book button's [CornerSweetSize] for every sideways window: it holds for any
- * [width] of 31 dp or more (0.85 of it is 26), and the narrowest sideways window, 600 dp wide,
- * still leaves 41.7.
+ * the 360 dp phone's tiles 32 dp, under the mockup's 40).
  */
 internal fun coverSweetSize(width: Dp, height: Dp): Dp {
     val tall = maxOf(height * SWEET_SHARE, SweetMinSize)
@@ -331,7 +279,7 @@ internal fun BookCover(
 /**
  * The cover's white label: the [notes] as small bubbles in a solid ink outline, and for an [empty] book
  * blank in a dashed, pale one ([dashedBorder], as the staff's hint and every other empty place). For a book with only a
- * [piano] (since 2026-12-10, the user's pick A) the outline is solid and the toggle's own piano picture stands where the
+ * [piano] (since 2026-12-10, the user's pick A) the outline is solid and the instrument tabs' own piano picture stands where the
  * bubbles go, a bubble tall, and smaller where the label is narrower than it (one bubble, a phone on its side at 640 dp).
  * The label is as wide as the [coverNotesThatFit] full-size bubbles the cover has room for, and shows that many of the
  * notes, so every tile's label is the same size, an empty one too: three on a 412 dp phone, two at 360, three on its side

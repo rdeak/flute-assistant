@@ -27,6 +27,8 @@ import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
+import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertWhole
@@ -111,10 +113,10 @@ class FluteWritingScreenTest {
 
     private fun ok() = compose.onNodeWithContentDescription("Done writing")
     private fun stage() = compose.onNodeWithTag(FLUTE_STAGE_TAG)
-    private fun toggle() = compose.onNodeWithTag(PART_TOGGLE_TAG)
+    private fun tabs() = compose.onNodeWithTag(INSTRUMENT_TABS_TAG, useUnmergedTree = true)
 
     @Test
-    fun writing_shows_the_toggle_ok_the_staff_and_the_keys_and_no_play_row_knob_or_book() {
+    fun writing_shows_the_tabs_ok_the_staff_and_the_keys_and_no_play_row_knob_or_book() {
         show(FluteUiState(score = twoNotes))
         compose.onNodeWithTag(WRITING_SCREEN_TAG).assertExists()
         compose.onNodeWithContentDescription("Write the flute").assertIsDisplayed()
@@ -162,18 +164,46 @@ class FluteWritingScreenTest {
     }
 
     @Test
-    fun the_toggle_stands_left_of_ok_over_the_box_and_no_flute_note_comes_under_it() {
+    fun the_tabs_stand_on_the_cards_top_left_of_ok_and_no_flute_note_comes_under_them() {
         for (size in listOf(least, a55)) {
             show(FluteUiState(score = toC4), size)
-            val toggle = bounds(toggle())
+            val tabs = bounds(tabs())
             val ok = bounds(ok())
             val stage = bounds(stage())
-            assertTrue("$size: the toggle (${toggle.right}) is left of OK (${ok.left})", toggle.right <= ok.left)
-            assertNear("$size: the toggle at the row's start", 20.dp, toggle.left)
+            assertTrue("$size: the tabs (${tabs.right}) are left of OK (${ok.left})", tabs.right <= ok.left)
+            assertNear("$size: the tabs in from the card's start", stage.left + StageCorner, tabs.left)
             assertNear("$size: OK at the row's end", size.width - 20.dp, ok.right)
-            // Over the box, its shadow too: nothing the staff draws can come under it.
-            assertTrue("$size: the toggle (${toggle.bottom}) over the box (${stage.top})", toggle.bottom + 4.dp <= stage.top)
+            // On the card's top edge, over the box: nothing the staff draws can come under them; OK's shadow over it too.
+            assertNear("$size: the tabs' foot on the card's top", stage.top + OutlineWidth, tabs.bottom)
             assertTrue("$size: OK (${ok.bottom}) over the box (${stage.top})", ok.bottom + 4.dp <= stage.top)
+        }
+    }
+
+    @Test
+    fun writings_card_stands_where_the_first_screens_page_does() {
+        // Stage 5 (2026-12-11): writing's top row is the first screen's, 67 dp, and no gap under it, so the card does not
+        // move when writing opens.
+        for (size in listOf(least, a55)) {
+            show(FluteUiState(score = twoNotes), size)
+            val writing = bounds(stage()).top
+            compose.runOnIdle { shown.view = FluteView.FIRST }
+            compose.waitForIdle()
+            val first = bounds(compose.onNodeWithTag(FLUTE_PAGE_TAG)).top
+            assertNear("$size: the card's top", first, writing)
+            assertNear("$size: under the tab's padding and the row", 4.dp + PageGeometry.ROW.dp, writing)
+        }
+    }
+
+    @Test
+    fun oks_word_is_the_same_size_at_twice_the_text() {
+        // The user at the fourth drawing of stage 5: "uredu here looks very big"; its word is in dp since.
+        for ((locale, word) in listOf(Locale.ENGLISH to "OK", Locale.forLanguageTag("hr") to "U redu")) {
+            show(FluteUiState(score = twoNotes), a55, locale, fontScale = 1f)
+            val once = bounds(compose.onNodeWithText(word, useUnmergedTree = true)).let { it.bottom - it.top }
+            show(FluteUiState(score = twoNotes), a55, locale, fontScale = 2f)
+            val twice = bounds(compose.onNodeWithText(word, useUnmergedTree = true)).let { it.bottom - it.top }
+            assertNear("$locale: the word's height at twice the text", once, twice, tolerance = 1f)
+            assertWhole("$locale: OK", compose.onNodeWithText(word, useUnmergedTree = true), textScale = 2f)
         }
     }
 
@@ -185,7 +215,7 @@ class FluteWritingScreenTest {
         val tab = bounds(compose.onNodeWithTag(TAB))
         val keys = bounds(compose.onNodeWithContentDescription("Flute keys"))
         assertTrue("the keys (${keys.bottom}) end in the tab (${tab.bottom})", keys.bottom <= tab.bottom - 16.dp + 0.5.dp)
-        assertTrue("the top row is in the tab", bounds(toggle()).top >= tab.top)
+        assertTrue("the top row is in the tab", bounds(tabs()).top >= tab.top)
     }
 
     @Test
@@ -193,11 +223,11 @@ class FluteWritingScreenTest {
         show(FluteUiState(score = twoNotes), least, Locale.forLanguageTag("hr"), fontScale = 2f)
         assertWhole("OK in Croatian", compose.onNodeWithText("U redu", useUnmergedTree = true), textScale = 2f)
         compose.onNodeWithContentDescription("Gotovo s pisanjem").assertExists()
-        assertTrue("OK stays clear of the toggle", bounds(toggle()).right <= bounds(compose.onNodeWithContentDescription("Gotovo s pisanjem")).left)
-        // Nothing passes the edge: OK and the toggle stay inside the tab's 20 dp sides (Review focus 5).
+        assertTrue("OK stays clear of the tabs", bounds(tabs()).right <= bounds(compose.onNodeWithContentDescription("Gotovo s pisanjem")).left)
+        // Nothing passes the edge: OK and the tabs stay inside the tab's 20 dp sides (Review focus 5).
         val tab = bounds(compose.onNodeWithTag(TAB))
         assertTrue("OK inside the tab's side", bounds(compose.onNodeWithContentDescription("Gotovo s pisanjem")).right <= tab.right - 20.dp + 0.5.dp)
-        assertTrue("the toggle inside the tab's side", bounds(toggle()).left >= tab.left + 20.dp - 0.5.dp)
+        assertTrue("the tabs inside the tab's side", bounds(tabs()).left >= tab.left + 20.dp - 0.5.dp)
     }
 
     @Test
@@ -226,8 +256,9 @@ class FluteWritingScreenTest {
 
     @Test
     fun the_pills_are_48_tall_and_the_letter_keys_take_the_rest_at_618_x_360_and_651_x_412() {
-        // Call 6: about 94 on the least tab, 127 on the A55; the pills 48 (40 until stage 4), the tools a key's 58.
-        for ((size, letter) in listOf(least to 94f, a55 to 127f)) {
+        // Call 6: 89 on the least tab, 122 on the A55 (94 and 127 until stage 5 gave the row its 8 dp of air and took the gap
+        // under it); the pills 48 (40 until stage 4), the tools a key's 58.
+        for ((size, letter) in listOf(least to 89f, a55 to 122f)) {
             show(FluteUiState(score = twoNotes), size)
             val pill = key("Octave 4")
             // A pill's node is its touch area: the pill, its 3 dp shadow and the 8 dp under it.
@@ -246,21 +277,21 @@ class FluteWritingScreenTest {
     }
 
     @Test
-    fun at_the_least_582_the_keys_fill_the_tab_and_under_it_the_screen_scrolls() {
-        // The screen's choice (`keysRoom` against the keys' least) and the room the keys are given agree at the line: at 582 the
-        // letters are 58, nothing scrolls and the keys end at the tab's padding; at 581 the screen scrolls to the keys' least.
+    fun at_the_least_587_the_keys_fill_the_tab_and_under_it_the_screen_scrolls() {
+        // The screen's choice (`keysRoom` against the keys' least) and the room the keys are given agree at the line: at 587 (582 until stage 5) the
+        // letters are 58, nothing scrolls and the keys end at the tab's padding; at 586 the screen scrolls to the keys' least.
         val writing = compose.onNodeWithTag(WRITING_SCREEN_TAG)
-        show(FluteUiState(score = twoNotes), DpSize(360.dp, 582.dp))
-        assertFalse("at 582 nothing scrolls", writing.fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
-        assertNear("at 582 the letters keep 58", 58.dp, key("C4").let { it.bottom - it.top }, tolerance = 1f)
+        show(FluteUiState(score = twoNotes), DpSize(360.dp, 587.dp))
+        assertFalse("at 587 nothing scrolls", writing.fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
+        assertNear("at 587 the letters keep 58", 58.dp, key("C4").let { it.bottom - it.top }, tolerance = 1f)
         val keys = bounds(compose.onNodeWithContentDescription("Flute keys"))
-        assertNear("at 582 the keys end at the tab's padding", bounds(compose.onNodeWithTag(TAB)).bottom - 16.dp, keys.bottom, tolerance = 0.5f)
+        assertNear("at 587 the keys end at the tab's padding", bounds(compose.onNodeWithTag(TAB)).bottom - 16.dp, keys.bottom, tolerance = 0.5f)
         val sponge = key("Erase the last note")
-        assertTrue("at 582 the tools' shadow inside the keys, ${sponge.bottom} + 5 against ${keys.bottom}", sponge.bottom + 5.dp <= keys.bottom + 0.5.dp)
-        assertNear("at 582 the tools a key's height", 58.dp, sponge.bottom - sponge.top, tolerance = 1f)
-        show(FluteUiState(score = twoNotes), DpSize(360.dp, 581.dp))
-        assertTrue("at 581 the screen scrolls", writing.fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
-        assertNear("at 581 the letters keep 58", 58.dp, key("C4").let { it.bottom - it.top }, tolerance = 1f)
+        assertTrue("at 587 the tools' shadow inside the keys, ${sponge.bottom} + 5 against ${keys.bottom}", sponge.bottom + 5.dp <= keys.bottom + 0.5.dp)
+        assertNear("at 587 the tools a key's height", 58.dp, sponge.bottom - sponge.top, tolerance = 1f)
+        show(FluteUiState(score = twoNotes), DpSize(360.dp, 586.dp))
+        assertTrue("at 586 the screen scrolls", writing.fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
+        assertNear("at 586 the letters keep 58", 58.dp, key("C4").let { it.bottom - it.top }, tolerance = 1f)
     }
 
     @Test

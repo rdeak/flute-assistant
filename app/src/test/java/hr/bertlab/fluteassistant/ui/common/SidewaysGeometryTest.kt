@@ -3,8 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
-import hr.bertlab.fluteassistant.ui.flute.WritingKeysGeometry
-import hr.bertlab.fluteassistant.ui.flute.StaffGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -84,33 +82,6 @@ class SidewaysGeometryTest {
         assertDp(4f, SidewaysGeometry.keyGap(556f))
         assertDp(6f, SidewaysGeometry.keyGap(630f))
         assertDp(4f, SidewaysGeometry.keyGap(629f))
-    }
-
-    @Test
-    fun `a key is half of what the height leaves under the pills, its shadow less, from 58 to 88`() {
-        // Two rows and the octave pills since 2026-11-18 (three rows before): every phone on its side gives its keys the most.
-        assertDp(88f, SidewaysGeometry.keyHeight(411f))
-        assertDp(85.5f, SidewaysGeometry.keyHeight(360f))
-        assertDp(60.5f, SidewaysGeometry.keyHeight(310f))
-        assertDp(58f, SidewaysGeometry.keyHeight(305f))
-        assertDp(88f, SidewaysGeometry.keyHeight(800f))
-    }
-
-    @Test
-    fun `a staff with room for c4 is drawn as large as the card's height lets it`() {
-        // 2026-11-18: a tune above c³ has up to 63 dp of room over the released 257.
-        val tall = StaffGeometry.TOTAL_HEIGHT + StaffGeometry.HIGH_ROOM
-        assertScale(1f, SidewaysGeometry.restingStaffScale(360f, StaffGeometry.TOTAL_HEIGHT))
-        assertScale(0.956f, SidewaysGeometry.restingStaffScale(360f, tall))
-        assertScale(1f, SidewaysGeometry.restingStaffScale(411f, tall))
-        assertScale(0.956f, SidewaysGeometry.runningStaffScale(360f, tall))
-        assertScale(1.116f, SidewaysGeometry.runningStaffScale(411f, tall))
-    }
-
-    @Test
-    fun `the running staff is 4 over 3 where it fits and the largest that fits below`() {
-        assertScale(4f / 3f, SidewaysGeometry.runningStaffScale(411f, StaffGeometry.TOTAL_HEIGHT))
-        assertScale(1.19f, SidewaysGeometry.runningStaffScale(360f, StaffGeometry.TOTAL_HEIGHT))
     }
 
     @Test
@@ -217,25 +188,6 @@ class SidewaysGeometryTest {
         assertDp(52f, SidewaysGeometry.ARROW_SIZE)
         assertDp(20f, SidewaysGeometry.ARROW_GAP)
         assertDp(20f, SidewaysGeometry.FINGERING_GAP)
-    }
-
-    /**
-     * The page needs its two margins, the keys at their least, the gap, and Play with its shadow: 16 + 189 + 8 + 92. The keys'
-     * least on its side counts its 40 dp pills (`WritingKeysGeometry.sidewaysLeastHeight`): upright's grew to 48 at stage 4
-     * of the redesign (2026-12-11), and stage 5 decides the sideways ones.
-     */
-    @Test
-    fun `writing needs 305 dp, which is the keys' least height and the buttons`() {
-        assertDp(305f, SidewaysGeometry.WRITING_MIN_HEIGHT)
-        assertDp(2 * SidewaysGeometry.MARGIN + WritingKeysGeometry.sidewaysLeastHeight + 8f + 92f, SidewaysGeometry.WRITING_MIN_HEIGHT)
-        assertDp(289f, SidewaysGeometry.WRITING_MIN_HEIGHT - 2 * SidewaysGeometry.MARGIN)
-    }
-
-    /** Where the keys fit the formula's own height is the least a key has, so nothing is lost by the scroll below it. */
-    @Test
-    fun `a key is its least at the height where writing stops fitting`() {
-        assertDp(58f, SidewaysGeometry.keyHeight(SidewaysGeometry.WRITING_MIN_HEIGHT))
-        assertTrue(SidewaysGeometry.keyHeight(SidewaysGeometry.WRITING_MIN_HEIGHT + 30f) > 58f)
     }
 
     /**

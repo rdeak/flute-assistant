@@ -75,7 +75,7 @@ fun TempoBand.labelRes(): Int = when (this) {
     TempoBand.CHEETAH -> R.string.band_cheetah
 }
 
-/** The refused file's line (`RefusalLine`; the shelf's line from stage 2 until 2026-12-10) for an opened file that is not taken. */
+/** The refused file's words (the first screen's words row; the shelf's line from stage 2 until 2026-12-10) for an opened file that is not taken. */
 @StringRes
 fun Refusal.labelRes(): Int = when (this) {
     Refusal.NOT_A_TUNE -> R.string.flute_file_not_a_tune
