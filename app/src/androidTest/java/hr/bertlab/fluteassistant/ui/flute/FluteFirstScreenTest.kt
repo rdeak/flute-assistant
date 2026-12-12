@@ -1324,9 +1324,8 @@ class FluteFirstScreenTest {
     @Test
     fun listen_to_me_shows_no_corner_and_a_nap_of_plays_shows_nowhere() {
         // Listen to me is the flute alone (since 2026-12-11), with no corner picture, so no 💤 says the flute sleeps while the
-        // child plays it (the final review of stage 3, m3, when the corner stood there awake). The nap itself stays (it is
-        // Play's), and since 2026-12-12 the first screen after Stop does not show it either (the user: "first view can't show
-        // disabled state").
+        // child plays it (the final review of stage 3, m3, when the corner stood there awake). Since 2026-12-12 a nap ends with
+        // its Play, and neither screen shows one even if handed it (the user: "first view can't show disabled state").
         show(listening(duetTune, wrong = false).copy(fluteAsleep = true))
         compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true).assertDoesNotExist()
         compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)

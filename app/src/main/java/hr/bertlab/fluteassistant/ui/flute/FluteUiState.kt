@@ -154,9 +154,12 @@ data class FluteUiState(
     val playScore: Score? = null,
     /** The piano's step sounding in Play now (an index into its `steps`); null when Play is not in one. */
     val pianoStep: Int? = null,
-    /** The flute's picture was tapped asleep: Play leaves its notes out (since 2026-12-08). Until another tune comes. */
+    /**
+     * The flute's picture in Play was tapped asleep: Play leaves its notes out (since 2026-12-08). Until that Play ends (since
+     * 2026-12-12; until another tune came before): never at rest.
+     */
     val fluteAsleep: Boolean = false,
-    /** The piano's picture was tapped asleep: Play leaves its notes out. Until another tune comes. */
+    /** The piano's picture in Play was tapped asleep: Play leaves its notes out. Until that Play ends: never at rest. */
     val pianoAsleep: Boolean = false,
     /**
      * The screen shown (since 2026-12-10): the first screen as the tab opens and after OK, Play, Listen to me, a file's

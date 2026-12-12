@@ -2322,11 +2322,13 @@ when; `FluteDuetTest` holds it still, on the page since stage 3). A tap puts its
 (`onFluteNap`, `onPianoNap`; `fluteAsleep`, `pianoAsleep` in `FluteUiState`): the key turns grey, the picture at 0.45, with a 💤 at its top right, and its part is silent
 from that moment (the flute's note ends at once; the piano's keys are let go, `pianoOff()`). A second tap wakes it, and
 it plays from its next note. With 🪈 asleep the child plays their own flute with the piano. A sleeping piano's lines
-fade in Play; the flute's never do, as the child reads them. A nap stays through Stop, ends with another book or a placed
-file, and is never stored. It is Play's alone: Listen to me, which has no piano, draws no corner picture (the final review
-of stage 3: the 💤 stood over the flute the child was playing), and the first screen at rest shows both parts awake, its
-corner pictures with no 💤 and the piano's lines unfaded (since 2026-12-12, the user: "first view can't show disabled
-state"; the nap showed there after Stop from stage 3 until then); the nap shows again on the keys at the next Play. To a screen reader each key is a switch, "Flute" / "Flauta" and "Piano" / "Klavir"
+fade in Play; the flute's never do, as the child reads them. A nap is Play's alone and lasts while its Play runs: Stop or
+the tune's end wakes both parts, a tap with no Play naps nothing, and it is never stored (since 2026-12-12, the user's ok
+"so the first screen tells the truth about the next Play"; it stayed through Stop until then, and ended with another book
+or a placed file). Listen to me, which has no piano, draws no corner picture (the final review of stage 3: the 💤 stood over
+the flute the child was playing), and the first screen at rest shows both parts awake, its corner pictures with no 💤 and
+the piano's lines unfaded (since 2026-12-12, the user: "first view can't show disabled state"; the nap showed there after
+Stop from stage 3 until then), as every Play now starts. To a screen reader each key is a switch, "Flute" / "Flauta" and "Piano" / "Klavir"
 (`flute_part_flute`, `flute_part_piano`), on while awake; the piano's lines say nothing. No word or number is added on
 the screen.
 

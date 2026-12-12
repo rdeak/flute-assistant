@@ -215,24 +215,26 @@ class FlutePianoTest {
     }
 
     @Test
-    fun `naps stay through Stop and end with another book or a placed file`() = runTest(dispatcher) {
+    fun `a nap ends with its Play, at Stop or at the tune's end, and a tap at rest naps nothing`() = runTest(dispatcher) {
+        // 2026-12-12, the user's ok: a nap ends at Stop, so the first screen, which shows both parts awake, tells the truth
+        // about the next Play (it stayed through Stop until then, and ended with another book or a placed file).
         val vm = loaded()
+        vm.onFluteNap()
+        vm.onPianoNap()
+        assertFalse("no nap at rest", vm.state.value.fluteAsleep || vm.state.value.pianoAsleep)
         play(vm)
         vm.onFluteNap()
         vm.onPianoNap()
-        vm.togglePlayback()
         assertTrue(vm.state.value.fluteAsleep && vm.state.value.pianoAsleep)
-        val sent = tonePlayer.moments.size
+        vm.togglePlayback()
+        assertFalse("Stop wakes both", vm.state.value.fluteAsleep || vm.state.value.pianoAsleep)
         play(vm)
-        after(3000)
-        assertEquals("both asleep, Play asks for nothing", sent, tonePlayer.moments.size)
-        vm.openBook(1)
-        assertFalse(vm.state.value.fluteAsleep || vm.state.value.pianoAsleep)
-        vm.openBook(0)
-        vm.onFluteNap()
-        inbox.offer(Opened.Tune(duet)) // it goes into the open book at once (since 2026-12-10)
-        runCurrent()
-        assertFalse(vm.state.value.fluteAsleep)
+        assertEquals("the next Play asks for both", listOf(PlayAsk.FluteOn(72), PlayAsk.PianoOn(48)), tonePlayer.moments.last())
+        vm.onPianoNap()
+        after(5000)
+        assertNull("the tune ended", vm.state.value.playing)
+        assertFalse("its end wakes the piano", vm.state.value.pianoAsleep)
+        assertEquals(listOf("flute" to true, "piano" to true, "piano" to true), logger.events("flute.nap").map { it["part"] to it["asleep"] })
     }
 
     @Test

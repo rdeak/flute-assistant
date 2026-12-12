@@ -90,7 +90,8 @@ import kotlin.time.TimeSource
  *   metronome's clicks fall; [FluteUiState.beatPulse] counts them for the animal's hop and
  *   [Playing.at] says how far into the playing step the last one fell. Since 2026-12-08 one loop plays a [Performance]:
  *   the flute's steps and a piano's notes as moments, each waited for by [playClock] from the tune's first step, a
- *   moment's sounds sent together ([FluteTonePlayer.play]); a part whose picture was tapped asleep is left out.
+ *   moment's sounds sent together ([FluteTonePlayer.play]); a part whose picture was tapped asleep is left out, until
+ *   that Play ends (since 2026-12-12).
  * - **Your turn**, on the beat since 2026-11-27 ([BeatRun]). [startListening] lays the tune on the beat ([Timetable]),
  *   opens the session, starts the run's own tick ([MetronomePlayer], owner RUN, at the metronome's pulse as it is then,
  *   silent with the bell off, [setTick]; no tick, no run) and opens the tuner's microphone ([TunerEngine]). After a bar's
@@ -137,7 +138,7 @@ import kotlin.time.TimeSource
  * 2026-11-18), `flute.play` (notes, rests, bpm, time; since 2026-11-28 leadIn: the clicks of its count-in, a stone each,
  * and tick: whether a tick sounds for them; since 2026-12-08 piano: its notes, only when it has any; since 2026-12-09
  * holds: its fermatas, each a hold, only when it has any), `flute.play_done`,
- * `flute.nap` (part: flute or piano, asleep: whether its picture was tapped asleep, since 2026-12-08),
+ * `flute.nap` (part: flute or piano, asleep: whether its picture in Play was tapped asleep, since 2026-12-08),
  * `flute.part` (part: flute or piano, when an instrument tab on the writing card, the toggle over the writing staff until
  * 2026-12-11, chose whose notes the keys write, since stage 2 of the piano); with the piano chosen, its own: `flute.piano_note` (midi, heldMs, length, added, replaced) and
  * `flute.piano_rest` (heldMs, length, added, replaced) per key ended, `flute.piano_rejoin` (midi, gapMs), `flute.piano_select`
@@ -309,8 +310,7 @@ class FluteViewModel @Inject constructor(
 
     /**
      * A file's [tune] goes into the open slot, over what it held (the user at stage 2: "in case full is choosen override
-     * whatever it is inside"): the staff shows it, the metronome takes its speed and beat, the naps end and a refusal's line
-     * goes. `flute.file_placed`: `replaced` is the open book as the child sees it now, not as it was last stored (M7).
+     * whatever it is inside"): the staff shows it, the metronome takes its speed and beat, and a refusal's line goes. `flute.file_placed`: `replaced` is the open book as the child sees it now, not as it was last stored (M7).
      */
     private fun placeInOpenSlot(tune: Score) {
         val index = _state.value.openBook
@@ -323,8 +323,6 @@ class FluteViewModel @Inject constructor(
                 score = writer.score,
                 books = s.books.toMutableList().also { it[index] = Book(tune) },
                 refused = null,
-                fluteAsleep = false,
-                pianoAsleep = false,
             )
         }
         preparePiano()
@@ -587,25 +585,34 @@ class FluteViewModel @Inject constructor(
         is PlayAsk.PianoOn, is PlayAsk.PianoOff -> !_state.value.pianoAsleep
     }
 
-    /** [state] with Play over: nothing playing, and Play's own score and piano step gone. */
-    private fun ended(state: FluteUiState): FluteUiState = state.copy(playing = null, playScore = null, pianoStep = null)
+    /**
+     * [state] with Play over: nothing playing, Play's own score and piano step gone, and both parts awake (since 2026-12-12,
+     * the user's ok: a nap ends with its Play, so the first screen, which shows both awake, tells the truth about the next).
+     */
+    private fun ended(state: FluteUiState): FluteUiState =
+        state.copy(playing = null, playScore = null, pianoStep = null, fluteAsleep = false, pianoAsleep = false)
 
     /**
      * The flute's picture in Play was tapped (since 2026-12-08): it falls asleep, and a note it holds ends, or it wakes and
-     * plays from its next note on (`flute.nap`).
+     * plays from its next note on (`flute.nap`). Nothing with no Play: a nap is Play's alone (since 2026-12-12).
      */
     fun onFluteNap() {
+        if (!_state.value.isPlaying) return
         val asleep = !_state.value.fluteAsleep
         _state.update { it.copy(fluteAsleep = asleep) }
-        if (asleep && _state.value.isPlaying) tonePlayer.play(listOf(PlayAsk.FluteOff), if (_state.value.hasPiano) DUET_VOLUME else TONE_VOLUME)
+        if (asleep) tonePlayer.play(listOf(PlayAsk.FluteOff), if (_state.value.hasPiano) DUET_VOLUME else TONE_VOLUME)
         logger.d(LogTags.FLUTE, "flute.nap", "part" to "flute", "asleep" to asleep)
     }
 
-    /** The piano's picture in Play was tapped: it falls asleep, every key it holds let go, or it wakes (`flute.nap`). */
+    /**
+     * The piano's picture in Play was tapped: it falls asleep, every key it holds let go, or it wakes (`flute.nap`). Nothing
+     * with no Play.
+     */
     fun onPianoNap() {
+        if (!_state.value.isPlaying) return
         val asleep = !_state.value.pianoAsleep
         _state.update { it.copy(pianoAsleep = asleep) }
-        if (asleep && _state.value.isPlaying) tonePlayer.pianoOff()
+        if (asleep) tonePlayer.pianoOff()
         logger.d(LogTags.FLUTE, "flute.nap", "part" to "piano", "asleep" to asleep)
     }
 
@@ -972,8 +979,6 @@ class FluteViewModel @Inject constructor(
                 score = writer.score,
                 openBook = index,
                 books = s.books.toMutableList().also { it[open] = Book(leaving) },
-                fluteAsleep = false,
-                pianoAsleep = false,
             )
         }
         preparePiano()

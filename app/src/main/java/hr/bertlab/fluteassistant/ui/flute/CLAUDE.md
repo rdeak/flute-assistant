@@ -460,10 +460,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   until then no piano was drawn, the knob and the book stayed, and two picture keys (`InstrumentKey`) stood over Stop. The
   pictures stand still, no ring and no hop (the user, 2026-12-09: "maybe animation of instruments is distracting"); a tap on
   one puts its part to sleep (grey with 💤, silent from that moment), the one change it shows; a sleeping piano's lines fade
-  in Play, the flute's never do (the child reads them), and the piano's step is lit only while it is awake. A nap stays through Stop, ends with
-  another book or a placed file, and is never stored; the first screen at rest never shows it (since 2026-12-12, the user: "first
-  view can't show disabled state"): its corner pictures stand awake (`PartCorner`'s flat picture has no asleep look) and the
-  piano's lines unfaded. The nap keys stand on the page, under its swipe, which moves the row through a hold of its own
+  in Play, the flute's never do (the child reads them), and the piano's step is lit only while it is awake. A nap lasts while its Play runs: Stop or
+  the tune's end wakes both parts (`ended`), a tap with no Play naps nothing, and it is never stored (since 2026-12-12, the user's
+  ok, "so the first screen tells the truth about the next Play"; it stayed through Stop until then and ended with another book or
+  a placed file). The first screen at rest shows both awake (the user, the same day: "first view can't show disabled state"):
+  `PartCorner`'s flat picture has no asleep look, and the piano's lines fade in Play alone. The nap keys stand on the page, under its swipe, which moves the row through a hold of its own
   (`PageSwipe`, the same day; the user: "button is often unresponsive during the play"): while the tune runs it counts only its
   own moves as the row scrolling (at rest the row's too, so a finger still stops a fling and opens nothing). Handed the row's
   own state, the swipe took a finger's down whenever the row moved, the animal's slide of every click included, and a key

@@ -200,11 +200,9 @@ class FluteViewsTest : FluteVmTestBase() {
     }
 
     @Test
-    fun `a tune from a file goes into the open slot at once, the metronome takes its speed and beat, the naps end`() = runTest(dispatcher) {
+    fun `a tune from a file goes into the open slot at once, and the metronome takes its speed and beat`() = runTest(dispatcher) {
         settings.openBook = 2
         val vm = loaded()
-        vm.onFluteNap()
-        vm.onPianoNap()
         fileComes()
         assertEquals(fileTune, vm.state.value.score)
         assertEquals(2, vm.state.value.openBook)
@@ -214,8 +212,6 @@ class FluteViewsTest : FluteVmTestBase() {
         assertEquals(2, settings.openBook)
         assertEquals(MetronomeConfig(88, TimeSignature.THREE_FOUR), metronome.config.value)
         assertEquals(KeySignature(1) to Duration.QUARTER, vm.state.value.score.key to vm.state.value.score.pickup)
-        assertFalse(vm.state.value.fluteAsleep)
-        assertFalse(vm.state.value.pianoAsleep)
         assertNull("nothing waits", inbox.opened.value)
         val placed = logger.events("flute.file_placed").single()
         assertEquals(listOf(2, false, 3, 1, 4), listOf(placed["book"], placed["replaced"], placed["notes"], placed["key"], placed["pickup"]))
