@@ -192,7 +192,7 @@ over writing comes upright on the page), and `FirstScreen` and `FlutePage` draw 
 where it stood, from `state.isRunning`. The run's words stand in the knob's and the tab's row, which are gone until the
 run ends (`WordsRow`, below; they faded and did nothing in their places from stage 3 until 2026-12-11), and one wide red Stop stands where Play and Listen to me
 were (`StopRow`, the Play row's height and shadow), the phone's Back with it. On the page the names come into their room,
-the speed's animal walks the flute's staff (`FirstScreen` builds it, as `TuneAndKeys` did), the lit steps ring, the count-in's
+the speed's animal walks the flute's staff (`FirstScreen` builds it, as `TuneAndKeys` did), the lit step stands on its rectangle, the count-in's
 stones stand, and nothing opens writing: no tap on the page, the lines, a step or the hint, and the piano's half says
 nothing (a swipe still scrolls). In Play of a tune with a piano the corner pictures are the nap keys (`PartCorner`'s key,
 40 dp, 48 to the touch, white, grey with 💤 asleep): the flute's round its picture's middle, the piano's 5 dp over the band's
@@ -341,17 +341,48 @@ user asked for the current note "with same color as note name and buttons are, k
 of four drawn at true size (the pill's own colour with or without the staff's ring, a stronger shade with the ring, the
 pill's colour inside an ink edge) the user picked the stronger shade with the ring ("go with c"; spec
 `2026-11-30-flute-current-note-colour-design.md`). So the note in the yellow ring (playing, the animal's, held or chosen)
-has its head, stem, flag, dot, own sign and ties in 28 November's shade of its letter's colour (`FluteColors.litNote`;
+had its head, stem, flag, dot, own sign and ties in 28 November's shade of its letter's colour (`FluteColors.litNote`;
 the pill's own yellow E cannot be read on white), the colour going with the ring; its beam, which its neighbours share,
-stays ink, and a current rest or breath is ink in its ring. On 2026-12-01 the user asked for version 2.0.2's colours,
-the notes kept black and white: the note in the ring now takes its letter's own colour, the pill's (`NoteLetterColors`,
+stayed ink, and a current rest or breath was ink in its ring. On 2026-12-01 the user asked for version 2.0.2's colours,
+the notes kept black and white: the current note took its letter's own colour, the pill's (`NoteLetterColors`,
 in both themes, as 2.0.2 drew every note), and the stronger shades left the code (git `6a2e839f` has them). The same day
 the user asked for colours "plaful and enaging with good contrast on black and white" and, from the app's own pictures,
 picked Rainbow for every note colour in the app, the pills' and this note's alike (spec
-`2026-12-01-note-colours-rainbow-design.md`): a held or ringed E is gold now and stands out from its yellow. Do not colour
-any other note, change these colours or add a switch for it without the user's word. A breath is the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
-band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and at night 0.2 from the evening of 2026-11-30, the user's "ok" to the app's pictures of both, so the current note's stronger shade of then read about 3 to 1 on it where it read 2; 0.15 since 2026-12-01, the user's "sounds good", so Rainbow's notes read 2.99 to 1 on it where they read 2.61), and is drawn under its neighbours (`zIndex(-1)`, its name pill with it) so the ring never covers the
-head beside it. Its name pill had a yellow ring round it, a little outside, which the names beside it covered; on 2026-12-11
+`2026-12-01-note-colours-rainbow-design.md`): a held or ringed E was gold from then and stood out from its yellow, as it
+does on the lit rectangle since 2026-12-12 (the colour goes with the rectangle; the beam stays ink, a current rest or breath
+is ink on it). Do not colour
+any other note, change these colours or add a switch for it without the user's word. A breath is the comma with 😮‍💨 over the staff; ties go under the heads.
+
+**The lit rectangle** (since 2026-12-12; the user: "I dont like yellow ring on notes name, I whould like rather to create
+yellow rectangle that will at same time higlight note in notes lines and note name ... it should be in background so it
+does not overlap adjundant note names"). The step at `litIndex` (playing, the animal's, held), at `selectedIndex` and at
+`heldIndex` stands on one yellow rectangle (`drawLitBand`): the step's own room in width, from 6 dp over the top line (or
+16 dp over a head higher than that, `StaffGeometry.litTop`) down to 6 dp under its name pill, so the marks under the staff
+and the loudness line stand inside it (with no names row, a duet on its side, 6 dp under the bottom line, 16 under a lower
+head or 6 under the step's own staccato, accent or tenuto, `litBottom`, and not lower for the loudness line, which is a line
+of its own there: the review of the same day found a loudness mark anywhere in the tune hanging every lit step's yellow
+22 dp into the empty room under the staff), its corners 7 dp. The step is drawn under its neighbours (`zIndex(-1)`, its name pill with it), so the rectangle stops at
+their room and never covers a name, a head or a bar line beside it. It is solid, `FluteColors.litBand`: by day `#FFF2BB`,
+the held band's `Sun` at 0.35 on the white card made solid; at night `#504200`, a dark gold at `Sun`'s hue, where the held
+band's `Sun` at 0.15 on the navy card was a grey (`#444348`, chroma 0.008). The night's was weighed on the app's pictures
+against that grey and a brighter gold `#5F4D00`: every Rainbow letter is as light as the others (luminance 0.27), so a
+yellow light enough to look bright drops the playing note to 2.5 to 1 and under; the dark gold keeps 3.0, 1.44 to the card,
+and the lines 9.2 on it (`ThemeContrastTest`). The staff's five lines are drawn under the steps, so the rectangle draws its
+own five again over itself, in the ink; a ledger line, the heads and the marks are the step's and come after it. A chosen
+breath, which has no name, has a rectangle its slot wide from over its face to just under the staff, and is drawn under
+its neighbours too when chosen (the review: a flag reaching 1.6 dp past the step before was cut by it). A long note sliding
+out at the row's left is cut at the edge with its name (`StaffGeometry.litShare` hides a lit head that would stand there
+as a sliver); nothing fades. The name pills, flute and piano writing alike, have corners of 7 dp since the same day
+(`PILL_RADIUS`; 13 before: the square pills a throwaway build showed on 2026-12-11, which the user liked). Picked from the
+emulator's pictures of four looks (A this one, B a stronger yellow, C A with the ring kept) and of three night colours
+(`.superpowers/brainstorm/lit-rect-2026-12-12/`): the user's "go with your recommendation A" and "looks good, go". Not
+changed: the piano's yellow (Play's thin ring on its sounding heads, the ring round a chosen piano pill), the notes and
+Fingers tabs' pills, which step is lit, the note colours.
+
+What it took the place of. The step at `litIndex` had a yellow ring per head (2026-11-28 to 2026-12-12, a disc before), the
+one at `heldIndex` also a yellow band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and at night 0.2 from
+the evening of 2026-11-30, 0.15 from 2026-12-01), drawn under its neighbours so the ring never covered the head beside it.
+Its name pill had a yellow ring round it, a little outside, which the names beside it covered; on 2026-12-11
 the user asked for it in front of them ("keep yellow border in front of adjencentant note names"), and a layer drew the
 ring's parts past the step's room again over the row, kept off a bar line beside it (the review of the same day found it
 covering half of one at 0.8 and all of one at 0.62). The same day, shown the pictures, the user asked for another way
@@ -359,11 +390,12 @@ covering half of one at 0.8 and all of one at 0.62). The same day, shown the pic
 and blue (`flute-lit-colour.html`: every note colour has the luminance 0.27, so an outline's contrast is one number against
 all of them, and yellow is the app's "now" and the head's ring): the lit or chosen pill's outline is `Sun` in place of
 the ink, the same 3 dp, and nothing yellow stands outside the pill, so the names and a bar line beside it keep their look
-(`NamePill`, `LitPillDrawTest`). A ring round the pill is not to come back. The held step grows in place because its length in `tune` is updated as it
+(`NamePill`, `LitPillDrawTest`), until the rectangle took its place the next day. A ring round the pill is not to come
+back, nor a ring round the heads. The held step grows in place because its length in `tune` is updated as it
 grows. Text on the staff (the time signature, the emoji) is measured at a fixed dp size, so it
 stays in the staff at any font scale. The staff with its names is `TuneStaffHeight` (241 dp, the staff 175) at every tune, so
 the keys never move; c³'s stem (87 dp above the top line) may reach 12 dp into the stage's padding
-and c¹'s ring and tie 8 dp into the gap above the names, which `StaffGeometryTest` checks for
+and c¹'s tie and its yellow (with no names row; its ring until 2026-12-12) 8 dp into the gap above the names, which `StaffGeometryTest` checks for
 every height; with the names the stage fits a 412 x 915 phone without scrolling. The tab needs 618 dp
 upright since 2026-11-19 (610 for a day, with smaller pills) (`FitsHeight` in `FluteScreen.kt`, `RunningFitsHeight` since 2026-12-10: the stage, the pills and two key rows, the Play row, their
 gaps and the column's padding; until 2026-12-10 what a phone had over it went to the staff's box first, up to 63 dp; the writing
@@ -1294,7 +1326,7 @@ While a key is held on the chosen step ⌒ is off and does nothing (`canJoin`'s 
 the end, not after the held one, and a join set then outlived the choice and joined that note to the last step, even
 a rest (the review of 2026-11-24). A key held at the end joins its note to the next, as before.
 Choosing another step, or letting the chosen one go, drops a waiting ⌒ (`flute.join_cancel`, reason select): the note
-it would join from changed. A breath is chosen like a note, its yellow disc behind its face (the final review of the
+it would join from changed. A breath is chosen like a note, the lit rectangle behind its face (a yellow disc, then a ring, until 2026-12-12; the final review of the
 build found a breath could not be chosen, and a step turned into a breath stayed chosen with nothing showing it). A note joined
 to a step that is removed, or that becomes a rest or a breath, loses its join (`replaceAt`, `unjoin`); a note in its
 place keeps it. 🧽 removes the chosen step and ends the choice, after a waiting ⌒ or ♯♭ goes first as always; with a
@@ -1304,8 +1336,8 @@ step only, never "not selected" on the others. Play, Listen to me, the book, the
 leaving the tab let it go, and ✓ OK and Back on the writing screen (since 2026-12-10) (`FluteViewModel.dropWaiting`, the call that drops a waiting ⌒ and ♯♭; on the listening path
 this is the one change, and nothing in `ListenRun`, `TuneCheck`, `Listening`, `Joins` or `domain/listen` changed);
 it is never saved. The look (the user's pick, A, of three drawn at true size): the step lit as Play and Your turn light
-"this note", the yellow ring on its heads and its pill's yellow outline (a ring round the pill until 2026-12-11), kept on; a key held on it adds the soft band of writing. Not taken:
-the band kept on as well (selected and held would look the same) and an ink frame round the column. Each step of the
+"this note", kept on: the yellow ring on its heads and its pill's yellow outline then (a ring round the pill until 2026-12-11), the lit rectangle since 2026-12-12 ("The stage"); a key held on it added the soft band of writing. Not taken
+then: the band kept on as well (selected and held would look the same), which is what the rectangle has done since, at the user's own ask, and an ink frame round the column. Each step of the
 writing staff takes a tap in its whole box, the staff's height and the step's width (`StaffStep`'s `onTap`); the
 running staff takes none (the knob and the book button kept theirs while they stood in the staff's corner). While a step is chosen the staff does not
 follow on by itself (`TuneMarks`' scroll effect is skipped): the chosen step, and a key held on it, would otherwise be
@@ -1480,7 +1512,7 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
   (`restingScale` counts it, and on its side `StaffGeometry.fit`; `belowToggle` did too, with a fermata over the top note,
   until stage 5), so a tune with low marks may be drawn a
   little smaller (the user, 2026-12-09: "yes, that's fine"); the running card and the duet's card grow by it at the bottom
-  (`duetScale` until stage 3 of 2026-12-10, when the page's size took its place, `PageGeometry`; `tuneStaffHeight`), the names, Your turn's marks row, the held band, the arcs under the pills and the book
+  (`duetScale` until stage 3 of 2026-12-10, when the page's size took its place, `PageGeometry`; `tuneStaffHeight`), the names, Your turn's marks row, the lit rectangle's foot, the arcs under the pills and the book
   going down with it. The names keep their 11 dp floor below scale 0.647 (`nameMost`). Known: at the cap, c¹ with a staccato
   or an accent and f, ff or mf under it needs more than 24 dp, and the loudness mark stands over the foot of its marks
   (`MarkGeometryTest` pins it); a loudness mark under the writing staff's last note may stand past the row's right edge.
@@ -1644,9 +1676,9 @@ bar; the wait is capped at a second) let the frames walk the animal on and the c
 view model sets `beatPlace` to `placeAt(0)` as the run begins and the run keeps no walk (the user's "ok" to the
 recommendation; `FluteViewModelTest`, "before a click is heard the animal waits at the first note"). At Gate 2 the pictures showed the
 yellow ring (then the run's own place, by its frames) on D while the animal (the tick's place) still stood over C; the
-user took the recommendation ("yes go with yours suggestions"): on the beat the ring follows the animal, as in Play
-(`FluteUiState.litIndex`). The live bubble of the note heard now still stands under the note whose time it is by the
-frames (`Listening.index`), so it can stand a step from the ring for a moment.
+user took the recommendation ("yes go with yours suggestions"): on the beat the lit step (the ring then, the rectangle since
+2026-12-12) follows the animal, as in Play (`FluteUiState.litIndex`). The live bubble of the note heard now still stands
+under the note whose time it is by the frames (`Listening.index`), so it can stand a step from the lit one for a moment.
 
 **The count-in's stones.** Since 2026-11-28 (spec `docs/superpowers/specs/2026-11-28-flute-count-in-stones-design.md`,
 plan `docs/superpowers/plans/2026-11-28-flute-count-in-stones.md`, ledger
@@ -1676,7 +1708,7 @@ is, so the row slides one beat a click and the animal stays at the second place 
 that morning this was a rule of the lead-in alone, `StaffGeometry.leadKept`, and once a note had come before the
 animal's step the staff went back to `StaffLine.anchor`; the same evening the whole run took the stones' rule,
 `StaffGeometry.runKept`, "The animal keeps its place" below.) Nothing is
-ringed on a stone (`FluteUiState.litIndex`), the line says "🪈 Get ready: B4" / "🪈 Pripremi se: h¹"
+lit on a stone (`FluteUiState.litIndex`), the line says "🪈 Get ready: B4" / "🪈 Pripremi se: h¹"
 (`flute_ready_prompt`, in `flute_play_prompt`'s place), and on the last stone the breath's face, the breath key's own
 😮‍💨, stands up and to the right of the animal (`LeadBreath`: 16 dp at rest, its middle 20.5 right of and 12 above the
 animal's, moving along with it and not hopping, so its top stays within 3 dp of the box). The breath was Claude's
@@ -1782,10 +1814,10 @@ line through its pill (a tied note, on the click past the line) it stands in the
 long has nowhere to go and slides out as it is. The head does not go along: a head is where the note begins. This is
 Claude's reading of "it should show end with notes number" (the name in the pill, c², with what the note earned); the
 user had not seen it when this was written. Only on a running staff: the writing staff's names stay under their heads.
-The lit head's yellow goes out with its head (`StaffGeometry.litShare`, read by the lit step alone where it is drawn):
-the yellow is wider than a head, and the first pictures showed 5 dp of it standing at the row's edge beside the time
-figures on the third beat of every long note, with a dp of a whole note's wider head in it; from half a beat's room out
-neither is drawn.
+A lit head goes out at the row's edge (`StaffGeometry.litShare`, read by the lit step alone where it is drawn): from half
+a beat's room out it is not drawn, as a dp of a whole note's wider head stood at the row's edge beside the time figures on
+the third beat of every long note. Until 2026-12-12 its ring faded out by the same share (the first pictures showed 5 dp
+of the ring standing there); the lit rectangle is cut at the row's edge with the step and its name, and nothing fades.
 
 Not done, by choice: a steady glide between clicks. It needs a place by the frames or a timer between the clicks, which
 went on 2026-11-28 ("do not bring back a place by the frames"), and a glide was one of the three moving mockups of
@@ -2453,8 +2485,9 @@ pill whose name they would meet (1.5 dp of air round its letters): a step's firs
 its name then stands where the bar line falls. The staves above show the bar line there (the final review: a line broken
 round the name left stubs over and under it and a dot between a chord's two names; the name moved past the bar line, as
 the flute's names are, `StaffGeometry.stuck`, has no more room there, a quarter over the bar having 14.5 dp a side). The yellow column
-(`heldBand`) runs from 6 dp over the flute's pills to 6 dp under the piano's, where the next note goes, the held note's
-room while it grows; not while a step is chosen. The chosen or held step is ringed and its heads are in their letters'
+(`litBand`, the lit rectangle's colour since 2026-12-12; `heldBand` before) runs from 6 dp over the flute's pills to 6 dp
+under the piano's, where the next note goes, the held note's room while it grows; not while a step is chosen. The chosen
+or held piano step is ringed (the piano's ring stays: the flute's took the rectangle) and its heads are in their letters'
 colours. On its side the knob stays and the book's middle stands on the piano's pills' middle; upright the writing screen
 draws neither since 2026-12-10 (the knob and the tune's tab are the first screen's), so the stage is the box alone.
 
@@ -2539,11 +2572,11 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   (`TuneStaff`'s `namesRow`), and its room, the pills and the 6 dp under them (`StaffGeometry.NAMES_ROW`, 42 dp at scale 1),
   goes to the music. The marks row stood where the names stood (`marksTop`; empty since the marks became Listen to me's
   alone later the same day, as Listen to me's page shows no piano) until that evening, when it went too (the next
-  paragraph); the slurs' floor and the loud and soft letters keep the 14 dp under the staff they had; the arcs under the pills and the held band's foot go with the pills. One
+  paragraph); the slurs' floor and the loud and soft letters keep the 14 dp under the staff they had; the arcs under the pills and the lit rectangle's foot go with the pills (since 2026-12-12 it ends 6 dp under the bottom line, or 16 under a lower head). One
   rule on every page: the build first kept the row where the page drew the names at 0.8 or more, and the review found that
   on a tablet (a page about 385 to 413 dp inside) it came and went with the tune, a staccato under the staff taking every
-  name away; so a tablet loses the row too, and its music grows. The yellow ring round the lit head, the animal, the marks
-  and the bubbles are as before (the pill's yellow outline goes with the pill), the page the same at rest and in Play, and a
+  name away; so a tablet loses the row too, and its music grows. The yellow ring round the lit head (the lit rectangle since 2026-12-12), the animal, the marks
+  and the bubbles are as before (the pill's yellow outline went with the pill), the page the same at rest and in Play, and a
   screen reader still hears each step's name (its description). Upright, the flute alone on its side, Listen to me (a
   flute-only page) and writing keep their names. The drawings showed 0.50 and 0.75, leaving out the 14 dp over the names and
   keeping the 6 under them; the build keeps the 14 for what stands under the staff, 0.49 and 0.72 (0.55 and 0.82 since the
@@ -2555,7 +2588,7 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   day the marks stand on Listen to me's screen alone, and that screen never shows the piano (`showsPiano`), so a page with
   the piano had an empty row under the flute's names. `PageGeometry.marksRow(piano)`: a page with the piano has none,
   upright or on its side (`TuneStaff`'s `marksRow`, `LocalStaffMarksRow`: no step lays out a marks row), and the flute's
-  part ends under what its names row draws, the muted arcs under joined steps and the held band's foot
+  part ends under what its names row draws, the muted arcs under joined steps and the lit rectangle's foot
   (`StaffGeometry.PILL_ARC_ROOM`, 11 dp under the pills: the arcs' 4 dp gap and 5 dp dip and half the waiting arc's stroke,
   rounded up), or on its side, with no names row, at the names' top (`NAMES_TOP`: the slurs' floor and the band's foot are
   over it). Upright that gives a duet 21 dp of its part at scale 1 (the 6 dp gap and the 26 dp row, less the arcs' 11), on

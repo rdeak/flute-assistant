@@ -23,25 +23,23 @@ import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.drawLedgerLines
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_RADIUS
-import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAND_TOP
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BAR_LINE_WIDTH
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.BOTTOM_LINE_Y
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.MIDDLE_LINE_Y
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.TOP_LINE_Y
 import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.yOf
-import hr.bertlab.fluteassistant.ui.theme.Sun
 
 // What one step draws on the staff: its notes with their stems, flags, signs and ties, or its rest.
 
 /** The strokes, made once: a step on a running staff is drawn again at every frame the row scrolls. */
-private val LitRingStroke = Stroke(StaffGeometry.LIT_RING_WIDTH)
 private val TieStroke = Stroke(StaffGeometry.TIE_WIDTH, cap = StrokeCap.Round)
 
 /**
- * Draws one step where [layout] puts its pieces, in dp: the band and the rings first, so no piece's ring covers another
- * piece's head. The pieces in [stemTops] (their ordinals among the step's lengths, since 2026-11-25) are joined to their
- * neighbours by a beam (`BeamLayer`): each draws its stem up to the y given and no flag. [slid]: on a running staff, how
- * far the step's start has slid out at the row's left, for a lit head's yellow to go with it ([StaffGeometry.litShare]).
+ * Draws one step where [layout] puts its pieces, in dp: the current step's rectangle first ([drawLitBand], [lit] or
+ * [growing] under a held key), under all of the step. The pieces in [stemTops] (their ordinals among the step's lengths,
+ * since 2026-11-25) are joined to their neighbours by a beam (`BeamLayer`): each draws its stem up to the y given and no
+ * flag. [slid]: on a running staff, how far the step's start has slid out at the row's left, for a lit head to go with it
+ * ([StaffGeometry.litShare]).
  */
 internal fun DrawScope.drawStep(
     item: LineItem,
@@ -55,13 +53,8 @@ internal fun DrawScope.drawStep(
     under: Float = 0f,
     namesRow: Boolean = true,
 ) {
-    if (growing) {
-        drawRoundRect(
-            ink.band,
-            topLeft = Offset(1f, BAND_TOP),
-            size = Size(layout.width - 2f, StaffGeometry.bandBottom(namesRow) + under - BAND_TOP),
-            cornerRadius = CornerRadius(BAND_RADIUS),
-        )
+    if (lit || growing) {
+        drawLitBand(layout.width, (item as? Sounding)?.let { yOf(it.pitch.place) }, ink, under, namesRow, MarkGeometry.marksFoot(item))
     }
     for (x in layout.bars) drawLine(ink.line, Offset(x, TOP_LINE_Y), Offset(x, BOTTOM_LINE_Y), BAR_LINE_WIDTH)
     // Each piece's head centre and length.
@@ -70,13 +63,12 @@ internal fun DrawScope.drawStep(
     when (item) {
         is Sounding -> {
             val position = item.pitch.place // a black note on its letter's place
-            // The current note, in its ring, is its letter's colour, its name's (since 2026-12-01, Rainbow, the colour of
-            // its name pill; a stronger shade from the evening of 2026-11-30); every other note is the staff's ink.
+            // The current note, on its rectangle, is its letter's colour, its name's (since 2026-12-01, Rainbow, the colour
+            // of its name pill; a stronger shade from the evening of 2026-11-30); every other note is the staff's ink.
             val color = if (lit) ink.litNote(item.pitch) else ink.line
-            if (lit) pieces.forEach { (cx, _) -> drawLitRing(Offset(cx, yOf(position)), StaffGeometry.LIT_RADIUS, StaffGeometry.litShare(cx, slid)) }
             pieces.forEachIndexed { at, (cx, length) ->
-                // A lit head that has slid out with its ring is not drawn: a whole note's is wider than the others
-                // and stood a dp inside the row's edge, and a dotted half's dot beside it.
+                // A lit head that has slid out is not drawn: a whole note's is wider than the others and stood a dp
+                // inside the row's edge in its letter's colour, and a dotted half's dot beside it.
                 if (lit && StaffGeometry.litShare(cx, slid) == 0f) return@forEachIndexed
                 drawNote(cx, position, length, ink, color, signed = at == 0 && sign != null, stemTop = stemTops[at])
             }
@@ -86,7 +78,6 @@ internal fun DrawScope.drawStep(
             }
         }
         is Silence -> {
-            if (lit) pieces.forEach { (cx, length) -> drawLitRing(Offset(cx, StaffGeometry.restLitY(length)), StaffGeometry.REST_LIT_RADIUS, StaffGeometry.litShare(cx, slid)) }
             pieces.forEach { (cx, length) -> if (!lit || StaffGeometry.litShare(cx, slid) > 0f) drawRest(cx, length, ink) }
         }
         Breath -> Unit
@@ -96,17 +87,25 @@ internal fun DrawScope.drawStep(
 }
 
 /**
- * The yellow ring round a playing or chosen step (since 2026-11-28; a yellow disc before), centred on [centre], its outer
- * edge [outer] from it and [StaffGeometry.LIT_RING_WIDTH] wide, at [alpha]. In the staff's own dp, so it scales with what
- * it rings, which is drawn as when it is not lit.
+ * The yellow rectangle behind the current step and its name (since 2026-12-12; [StaffGeometry.LIT_AIR] says why and what
+ * it took the place of), [width] dp wide from the step's left, its top and foot by the head at [headY] (null for a rest)
+ * and, with no names row, the step's own marks under the staff ([marksFoot]): [StaffGeometry.litTop], [StaffGeometry.litBottom]. It is solid (`FluteColors.litBand`), and the staff's five lines are
+ * drawn under the steps, so they are drawn again over it here, as `TuneStaff` draws them: they stay the staff's ink inside
+ * it. Whatever else the step draws comes after, over it.
  */
-internal fun DrawScope.drawLitRing(centre: Offset, outer: Float, alpha: Float = 1f) = drawCircle(
-    Sun,
-    radius = outer - StaffGeometry.LIT_RING_WIDTH / 2,
-    center = centre,
-    alpha = alpha,
-    style = LitRingStroke,
-)
+internal fun DrawScope.drawLitBand(width: Float, headY: Float?, ink: StaffInk, under: Float, namesRow: Boolean, marksFoot: Float? = null) {
+    val top = StaffGeometry.litTop(headY)
+    drawRoundRect(
+        ink.band,
+        topLeft = Offset(0f, top),
+        size = Size(width, StaffGeometry.litBottom(headY, under, namesRow, marksFoot) - top),
+        cornerRadius = CornerRadius(BAND_RADIUS),
+    )
+    for (line in 0..4) {
+        val y = TOP_LINE_Y + line * StaffGeometry.LINE_GAP
+        drawLine(ink.line, Offset(0f, y), Offset(width, y), StaffGeometry.LINE_WIDTH)
+    }
+}
 
 /**
  * One note at [position] in the music font's symbols (since 2026-11-24, spec `2026-11-24-flute-staff-music-symbols-design.md`),
@@ -116,8 +115,8 @@ internal fun DrawScope.drawLitRing(centre: Offset, outer: Float, alpha: Float = 
  * right (none for a whole note) and an eighth's flag (a dotted eighth's too) or a sixteenth's two (since 2026-11-25); a
  * beamed piece's stem ([stemTop], the beam's top edge over it) runs up into its beam, with no flag; a filled head
  * (sixteenth to dotted quarter) and an open one (half, dotted half, whole), whose hollow shows the card as a book's
- * does; a dotted value's dot (the dotted quarter's and the dotted eighth's since 2026-11-25, drawn only by a split or a
- * tie run). All of it is drawn in [color]: the staff's ink, but for the current note, in its ring ([drawLitRing]),
+ * does (the lit rectangle, under the current note); a dotted value's dot (the dotted quarter's and the dotted eighth's since 2026-11-25, drawn only by a split or a
+ * tie run). All of it is drawn in [color]: the staff's ink, but for the current note, on its rectangle ([drawLitBand]),
  * which is its letter's colour (since 2026-12-01, Rainbow, the colour of its name pill; a stronger shade from the evening
  * of 2026-11-30). Its ledger lines are the staff's, always in the ink.
  */
@@ -180,7 +179,7 @@ private fun DrawScope.drawTies(heads: List<Float>, y: Float, color: Color) {
 
 /**
  * One piece of a rest centred on [cx] in the music font's symbols, in the staff's ink (since 2026-11-24; `mutedText`
- * before), lit or not: a playing or chosen one has its ring round it ([drawLitRing]). The eighth and the quarter rest stand
+ * before), lit or not: a playing or chosen one stands on its rectangle ([drawLitBand]). The eighth and the quarter rest stand
  * on the middle line at [StaffGeometry.REST_SHARE] (the sixteenth rest too, since 2026-11-25, as a book sets it); the
  * half rest sits on the middle line and the whole rest hangs from the line above it at [StaffGeometry.REST_BLOCK_SHARE],
  * the width drawn before; a dotted half rest's dot stands where it stood, and a dotted quarter rest's (since 2026-11-25)

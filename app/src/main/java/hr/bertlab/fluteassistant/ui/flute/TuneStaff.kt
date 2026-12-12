@@ -127,7 +127,6 @@ import hr.bertlab.fluteassistant.ui.flute.StaffGeometry.TOP_LINE_Y
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.Nunito
-import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -201,7 +200,7 @@ internal val LocalStaffRoom = compositionLocalOf { 0f }
 
 /**
  * The room under the staff for its marks, in dp at rest (since 2026-12-09, [MarkGeometry.under]): the names and marks rows,
- * the arcs under the pills and the held band's foot stand that much lower; the staff itself does not move.
+ * the arcs under the pills and the lit rectangle's foot stand that much lower; the staff itself does not move.
  */
 internal val LocalStaffUnder = compositionLocalOf { 0f }
 
@@ -244,7 +243,7 @@ internal inline fun DrawScope.atStaff(scale: Float, room: Float, crossinline blo
 }
 
 /**
- * The staff's ink, the current note's colours, the held band's and the music font's paint, as the staff's drawing takes them. The
+ * The staff's ink, the current note's colours, the lit rectangle's and the music font's paint, as the staff's drawing takes them. The
  * walking animal recomposes the staff on each hop, and the steps that did not change skip because `TuneStaff` remembers
  * one instance of this and hands that same one down until the theme changes (a [Paint] is not a stable type).
  */
@@ -257,10 +256,10 @@ internal data class StaffInk(
     val line: Color,
     /**
      * The current note's colours, one a letter, C to B (`FluteColors.litNote`, the names' colours since 2026-12-01): the
-     * note in the yellow ring is drawn in its letter's ([litNote]), every other note in [line].
+     * note on the yellow rectangle is drawn in its letter's ([litNote]), every other note in [line].
      */
     val litNotes: List<Color>,
-    /** The band behind a step still growing under its key (`FluteColors.heldBand`: weaker at night since 2026-11-30). */
+    /** The rectangle behind the current step and its name (`FluteColors.litBand`, since 2026-12-12; `drawLitBand`). */
     val band: Color,
     /**
      * The music font's paint (`rememberMusicPaint`), made once per screen. A Paint is not a stable type: the steps skip
@@ -286,7 +285,7 @@ internal data class StaffInk(
  * and the [score]'s time signature (the metronome's, which the view model keeps it in) stand at the left while the
  * steps scroll past after them, as the score writes them ([StaffLine.of], since 2026-11-26). Every symbol is the music font's
  * (since 2026-11-24, `ui/common/MusicSymbols`), in the staff's ink as a book prints it, a note too (since
- * 2026-11-30, the user's "like paper"), but for the note in the yellow ring, in its letter's colour
+ * 2026-11-30, the user's "like paper"), but for the note on the yellow rectangle, in its letter's colour
  * ([StaffInk.litNote]; since 2026-12-01, a stronger shade before): each note at its true height, a filled head from a sixteenth to a
  * dotted quarter, an open head with the card in its hollow from a
  * half note up, a stem up on its right, ledger lines where it needs them, a flag on an eighth (two on a sixteenth)
@@ -297,9 +296,10 @@ internal data class StaffInk(
  * staff and no pill; a bar line follows every full bar, through the names too, and a note running
  * past one is drawn as heads tied under them over one pill with the bar line through it, a rest just
  * split under its one 💤 (since 2026-11-25; its pieces follow the beat, `Engraver`). The
- * step at [litIndex] (sounding now, the animal's in Your turn, or held) gets a yellow ring on every head and
- * round its pill, and the one at [heldIndex], still growing under a finger, a soft yellow band across
- * its room, covering its notes and its names together. Everything is drawn [scale] times its
+ * step at [litIndex] (sounding now, the animal's in Your turn, or held), the one at [selectedIndex] and the one at
+ * [heldIndex], still growing under a finger, stand on a yellow rectangle across their room, behind their notes and
+ * their name together (since 2026-12-12; a yellow ring on every head and a yellow pill outline before, and the band for
+ * the held step alone). Everything is drawn [scale] times its
  * resting size (the geometry is one table in dp, so the running staff is one multiplication).
  * While the child writes, the staff follows the newest step and the lit one, keeping the last note before the lit one
  * in view ([StaffLine.anchor]: that note stays on the staff, and the lit step is the second thing in view), and on from
@@ -361,8 +361,8 @@ fun TuneStaff(
     // Remembered: a Paint is not a stable type, so the steps skip only while they are handed this same ink (the final
     // review, 2026-11-24: rebuilt on every recomposition, every step redrew on each hop of the walking animal).
     val symbols = rememberMusicPaint()
-    val ink = remember(colors.text, colors.litNote, colors.heldBand, symbols) {
-        StaffInk(line = colors.text, litNotes = colors.litNote, band = colors.heldBand, symbols = symbols)
+    val ink = remember(colors.text, colors.litNote, colors.litBand, symbols) {
+        StaffInk(line = colors.text, litNotes = colors.litNote, band = colors.litBand, symbols = symbols)
     }
     val measurer = rememberTextMeasurer()
     Box(
@@ -660,7 +660,7 @@ private fun TuneMarks(
     }
     // While the tune runs a long step sliding out at the row's left keeps its name and its mark in view.
     val rowSlide = remember(listState, lead, animal != null) { if (animal != null) RowSlide(listState, lead) else null }
-    // The row starts a little before the first step, so a ring round it is never cut off; after the key signature's room.
+    // The row starts a little before the first step (so the ring of before was never cut off); after the key signature's room.
     Box(
         Modifier
             .padding(start = (if (writing) StaffGeometry.writingClip(score.key, s) else StaffGeometry.notesClip(score.key) * s).dp)
@@ -1041,9 +1041,9 @@ internal fun lengthWords(name: String, length: Duration): String {
  * One note or rest as written: its [parts], a piece per length with a bar line between two of
  * them where it crosses one, a note's heads tied, its names under them ([NameRow]) and, under
  * those, what it earned ([MarkRow]: [mark], or the wrong note [heard] for it). A screen reader
- * hears it once, by its whole length, then what it earned. The lit step is drawn under its neighbours, so its head's yellow
- * ring never covers the edge of the head beside it; its name pill's outline turns yellow ([NamePill], since 2026-12-11), and
- * nothing yellow stands outside the pill. With [onTap] (the writing staff, since 2026-11-24) a tap
+ * hears it once, by its whole length, then what it earned. The lit step stands on its yellow rectangle (`drawLitBand`,
+ * since 2026-12-12), drawn under its neighbours, so the rectangle stops at their room and never covers a name, a head or
+ * a bar line beside it; its name pill keeps its ink outline. With [onTap] (the writing staff, since 2026-11-24) a tap
  * anywhere in its box, the staff's height and the step's width, chooses it for the keys to change; a screen reader
  * hears it as "selected" when it is the [chosen] one, and can tap it ("Change this note").
  */
@@ -1119,7 +1119,7 @@ private fun StaffStep(
         } ?: Modifier
         // The first screen draws no names at rest (since 2026-12-10): their room stays, so nothing moves when they come.
         // With no names row (since 2026-12-11) none, and a marks row, where there is one, stands where the names stood.
-        if (names && namesRow) NameRow(item, lit, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp), along)
+        if (names && namesRow) NameRow(item, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp), along)
         // With no marks row (a page with the piano, since 2026-12-11) none: its room is the music's.
         if (marksRow) {
             MarkRow(
@@ -1137,22 +1137,22 @@ private fun StaffStep(
  * for a rest; each bar line the step crosses drawn through the pill. Until then a pill per piece, tied under them.
  */
 @Composable
-private fun NameRow(item: LineItem, lit: Boolean, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier, along: Modifier = Modifier) {
+private fun NameRow(item: LineItem, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier, along: Modifier = Modifier) {
     val s = LocalStaffScale.current
     Box(modifier = modifier.height((StaffGeometry.PILL_HEIGHT * s).dp)) {
-        NamePill(item, layout, lit, Modifier.padding(start = (StaffGeometry.PILL_GAP / 2 * s).dp), along)
+        NamePill(item, layout, Modifier.padding(start = (StaffGeometry.PILL_GAP / 2 * s).dp), along)
     }
 }
 
 /**
  * A step's one pill: the note's name in its letter's colour, or 💤 on grey for a rest, and the bar lines it crosses.
  * [along] moves the name inside the pill: on a running staff it goes along with the part of a long pill still in view
- * ([StaffGeometry.stuck], since 2026-11-28). When [lit] (the playing step or the chosen one) its outline is yellow in place
- * of the ink (since 2026-12-11, the user's idea, "maybe change black border to yellow", picked from the app's pictures over
- * a ring outside the pill, which covered the names beside it; the yellow, `Sun`, over lime, white and blue).
+ * ([StaffGeometry.stuck], since 2026-11-28). Its outline is the ink whether the step is lit or not: the current step's
+ * yellow is the rectangle behind it (since 2026-12-12; a yellow outline from 2026-12-11, a ring round the pill before).
+ * Its corners are nearly square ([StaffGeometry.PILL_RADIUS], since 2026-12-12).
  */
 @Composable
-private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, lit: Boolean, modifier: Modifier = Modifier, along: Modifier = Modifier) {
+private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier, along: Modifier = Modifier) {
     val s = LocalStaffScale.current
     val colors = FluteTheme.colors
     val shape = RoundedCornerShape((StaffGeometry.PILL_RADIUS * s).dp)
@@ -1169,7 +1169,7 @@ private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, lit: Bool
                 drawContent()
                 for (bar in layout.bars) drawPillBarLine((bar - StaffGeometry.PILL_GAP / 2) * s * density, barColor)
             }
-            .border(OutlineWidth, if (lit) Sun else colors.outline, shape),
+            .border(OutlineWidth, colors.outline, shape),
     ) {
         // The name stands in the first beat's room, under the head; a longer pill runs on after it.
         Box(
@@ -1252,20 +1252,24 @@ private fun BarLineMark(ink: StaffInk, names: Boolean) {
 /**
  * A breath: no time, only a little room for the breath mark in the top space and the breathing face over the staff; no
  * name. With [onTap] (the writing staff, since 2026-11-24) it can be chosen like a step, and the [chosen] one has the
- * lit steps' yellow ring round its face (since 2026-11-28; a disc behind it before).
+ * lit steps' yellow rectangle behind it, its slot wide, from over its face to just under the staff (since 2026-12-12; a
+ * yellow ring round its face from 2026-11-28, a disc behind it before).
  */
 @Composable
 private fun BreathMark(ink: StaffInk, measurer: TextMeasurer, chosen: Boolean = false, onTap: (() -> Unit)? = null) {
     val s = LocalStaffScale.current
     val room = LocalStaffRoom.current
     val under = LocalStaffUnder.current
+    val namesRow = LocalStaffNamesRow.current
     val description = stringResource(R.string.flute_breath_here)
     val changeLabel = stringResource(R.string.flute_step_change)
     val currentOnTap by rememberUpdatedState(onTap)
     val face = staffText(measurer, BREATH_EMOJI, BREATH_FACE_SIZE)
     Spacer(
         modifier = Modifier
-            .size((BREATH_SLOT * s).dp, tuneStaffHeight(s, room, under, LocalStaffNamesRow.current, LocalStaffMarksRow.current))
+            .size((BREATH_SLOT * s).dp, tuneStaffHeight(s, room, under, namesRow, LocalStaffMarksRow.current))
+            // Chosen, it is drawn under the steps beside it, as a lit step is: a flag reaching past the step before stays whole.
+            .zIndex(if (chosen) -1f else 0f)
             .clearAndSetSemantics {
                 contentDescription = description
                 if (onTap != null) {
@@ -1279,7 +1283,8 @@ private fun BreathMark(ink: StaffInk, measurer: TextMeasurer, chosen: Boolean = 
             .drawBehind {
                 atStaff(s, room) {
                     val x = BREATH_SLOT / 2
-                    if (chosen) drawLitRing(Offset(x, BREATH_FACE_Y), StaffGeometry.LIT_RADIUS)
+                    // A breath has no name: its rectangle ends just under the staff, its marks' room and the names row left out.
+                    if (chosen) drawLitBand(BREATH_SLOT, BREATH_FACE_Y, ink, under = 0f, namesRow = false)
                     // The font's comma, at the size and place of the one drawn before 2026-11-24: its foot on the top line's 9.75.
                     drawMusicSymbol(
                         ink.symbols, MusicSymbols.BREATH, x, TOP_LINE_Y + 9.75f,

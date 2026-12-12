@@ -218,7 +218,7 @@ internal fun PianoWriting(
                     if (chosen == null) {
                         val next = geometry.next
                         drawRoundRect(
-                            colors.heldBand,
+                            colors.litBand,
                             topLeft = Offset(px(next.x + 1f), (top - PianoWritingGeometry.COLUMN_AIR) * dp),
                             size = Size((next.width - 2f) * dp, (PianoWritingGeometry.BLOCK + 2 * PianoWritingGeometry.COLUMN_AIR) * dp),
                             cornerRadius = CornerRadius(StaffGeometry.BAND_RADIUS * dp),

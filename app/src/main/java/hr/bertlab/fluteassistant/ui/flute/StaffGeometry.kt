@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
  * of the canvas's size ([LINE_GAP] 18, a step 9; chosen while a name bubble briefly sat there) to
  * leave room for that line and for c³'s stem, 87 dp above the top line. Spacing along the
  * staff stays the canvas's 29 dp a beat. c³'s stem may reach [OVERFLOW_TOP] above the box, into
- * the stage's padding, and c¹'s ring and the tie under it [OVERFLOW_BOTTOM] below it, into the gap
+ * the stage's padding, and c¹'s tie and, with no names row, its yellow [OVERFLOW_BOTTOM] below it, into the gap
  * above the line of pills, rather than make the staff that much taller; both stay inside what the
  * scrolling row lets a child draw beyond it (30 dp). Kept apart from the drawing so a unit test can
  * check that no note, at any height and length, lit or tied, goes further.
@@ -51,13 +51,19 @@ internal object StaffGeometry {
     const val MIDDLE_LINE_Y = TOP_LINE_Y + LINE_GAP * 2
     const val LINE_WIDTH = 2f
 
-    /** The staff's height: down to c¹, two steps under the bottom line, and its ring. */
+    /**
+     * The staff's height: down to c¹, two steps under the bottom line. Its yellow with no names row ([LIT_AIR] under its head)
+     * reaches 6 dp past it, within [OVERFLOW_BOTTOM]; with the names row the yellow runs on down past the names.
+     */
     const val HEIGHT = 175f
 
     /** How far c³'s stem (and b²'s, a little) may reach above the box: within the stage's 16 dp padding, clear of its 3 dp border. */
     const val OVERFLOW_TOP = 12f
 
-    /** How far c¹'s ring and the tie under it may reach below the box: within the gap above the names. */
+    /**
+     * How far c¹'s yellow (the rectangle's foot with no names row, [litBottom]; its ring until 2026-12-12) and the tie
+     * under it may reach below the box: within the gap above the names.
+     */
     const val OVERFLOW_BOTTOM = 8f
 
     /**
@@ -69,7 +75,13 @@ internal object StaffGeometry {
     const val NAMES_TOP = HEIGHT + NAMES_GAP
     const val PILL_HEIGHT = 36f
     const val PILL_GAP = 3f
-    const val PILL_RADIUS = 13f
+
+    /**
+     * A name pill's corners: nearly square, about a fifth of its height (since 2026-12-12, with the lit rectangle; the user
+     * liked the square pills a throwaway build showed on 2026-12-11, measured from those pictures); 13, round, before. The
+     * piano writing stage's pills take the same, by their height.
+     */
+    const val PILL_RADIUS = 7f
 
     /**
      * The marks row under the names (since 2026-11-04, "Your turn"): under each name, in the
@@ -98,7 +110,7 @@ internal object StaffGeometry {
     /**
      * The room under the name pills on a staff with no marks row (since 2026-12-11): the muted arcs under joined steps,
      * [PILL_TIE_GAP] under the pills and dipping [PILL_TIE_DIP], with half the waiting arc's 2.2 stroke (`StaffSlurs.kt`),
-     * rounded up for the edge's anti-aliasing; the held band's foot ([BAND_BOTTOM], 6 under the pills) is inside it.
+     * rounded up for the edge's anti-aliasing; the lit rectangle's foot ([BAND_BOTTOM], 6 under the pills) is inside it.
      */
     const val PILL_ARC_ROOM = 11f
 
@@ -106,7 +118,7 @@ internal object StaffGeometry {
      * The staff's height with its names row ([namesRow]) and its marks row ([marksRow]): [TOTAL_HEIGHT]; with no names row
      * [NAMES_ROW] less. With no marks row (a page with the piano, since 2026-12-11, the user: "give it to music": the marks
      * stand on Listen to me's page alone, which shows no piano) it ends under what the names row draws, [PILL_ARC_ROOM]
-     * under the pills, or with no names row either at the names' top, [NAMES_TOP]: the slurs' floor and the held band's
+     * under the pills, or with no names row either at the names' top, [NAMES_TOP]: the slurs' floor and the lit rectangle's
      * foot are over it.
      */
     fun totalHeight(namesRow: Boolean, marksRow: Boolean = true): Float = when {
@@ -219,7 +231,7 @@ internal object StaffGeometry {
     /**
      * The staff's symbols come from the music font (since 2026-11-24; spec `2026-11-24-flute-staff-music-symbols-design.md`,
      * part 3): a SMuFL em is four line gaps, and each symbol is drawn at a share of it that keeps today's room, so the
-     * animal, the slurs, the rings, the knob and the book keep their numbers. The sizes these give are `MusicSymbols`'
+     * animal, the slurs, the knob and the book keep their numbers (the lit ring's too, until 2026-12-12). The sizes these give are `MusicSymbols`'
      * (Bravura 1.482's, in staff spaces) times [LINE_GAP] times the share.
      */
     const val EM = 4 * LINE_GAP
@@ -309,7 +321,7 @@ internal object StaffGeometry {
         return if (ANIMAL_Y + half - headTop <= ANIMAL_COVER) ANIMAL_Y else half + HOP
     }
 
-    /** Where the first step starts; the notes scroll in from [NOTES_CLIP] so a ring is never cut. */
+    /** Where the first step starts; the notes scroll in from [NOTES_CLIP] (so the ring of before was never cut). */
     const val NOTES_START = 62f
     const val NOTES_CLIP = 57f
     const val NOTES_END_PADDING = 4f
@@ -534,13 +546,13 @@ internal object StaffGeometry {
         maxOf(-leadRoom(leadIn), animalX - RUN_PLACE - maxOf(0f, between - (NOTES_START - NOTES_CLIP)))
 
     /**
-     * How much of its yellow a lit head keeps on a running staff, 0 to 1, with its middle at [headX] in a step whose
-     * start has [slid] out past the start of the row's first place (both in dp at rest): all of it while the middle is
-     * in the first place or after, less as it slides on, none half a beat's room out, where the head itself has just
-     * gone under the row's edge. The yellow, the ring (a disc until later on 2026-11-28), is wider than the head
-     * ([LIT_RADIUS]): left whole, 5 dp of the disc stood at the row's edge beside the time figures for a beat, on the third
-     * beat of every long note (the emulator's pictures of 2026-11-28). At none the lit head is not drawn either
-     * (`drawStep`): a whole note's head is a dp wider than the row's cut allows.
+     * How much of a lit head is left on a running staff, 0 to 1, with its middle at [headX] in a step whose start has
+     * [slid] out past the start of the row's first place (both in dp at rest): all of it while the middle is in the first
+     * place or after, less as it slides on, none half a beat's room out, where the head itself has just gone under the
+     * row's edge. At none the lit head is not drawn (`drawStep`): a whole note's head is a dp wider than the row's cut
+     * allows, and stood there as a sliver in its letter's colour. Until 2026-12-12 its yellow ring faded by this too (5 dp
+     * of the ring, a disc before, stood at the row's edge on the third beat of every long note); the rectangle behind the
+     * step is cut at the row's edge with the step, as its name is.
      */
     fun litShare(headX: Float, slid: Float): Float = ((headX - slid) / HEAD_X + 1f).coerceIn(0f, 1f)
 
@@ -622,8 +634,8 @@ internal object StaffGeometry {
 
     /**
      * A head's half sizes, the music font's at its share (since 2026-11-24): a black or half head 19.1 x 16.2 dp at
-     * [HEAD_SHARE], the size of the tilted oval drawn before, so the animal, the slurs, the ties, the rings and the ledger
-     * lines keep their numbers; a whole head at [WHOLE_SHARE], today's width. Every head, filled or open, is the font's
+     * [HEAD_SHARE], the size of the tilted oval drawn before, so the animal, the slurs, the ties and the ledger lines
+     * keep their numbers; a whole head at [WHOLE_SHARE], today's width. Every head, filled or open, is the font's
      * symbol in the staff's ink with nothing round it and nothing in an open one's hollow (since 2026-11-30; in its
      * note's colour for two days before; `StaffDrawing`).
      */
@@ -713,46 +725,51 @@ internal object StaffGeometry {
     const val DOTTED_ROOM = HEAD_X + DOT_X + DOT_RADIUS + 2.5f
 
     /**
-     * Where a lit or chosen rest's ring ([REST_LIT_RADIUS]) is centred: on the middle line, but a sixteenth rest's on the
-     * rest itself, which hangs lower (the final review of 2026-11-25, when the yellow was a disc: at night the rest's foot
-     * fell off it into the dark), and a whole rest's on its block, which hangs from the line above (the final review of
-     * 2026-11-28: the ring ran across the block, and at night white on yellow was lost). A half rest's block, sitting on
-     * the middle line, stands inside a ring there.
+     * The yellow rectangle behind the current step, the playing, the animal's, the chosen or the held one, and its name
+     * (since 2026-12-12, the user's pick A from the app's pictures: "I would like rather to create yellow rectangle that will
+     * at same time higlight note in notes lines and note name ... in background so it does not overlap adjundant note
+     * names"). It took the place of the yellow ring round the step's heads (2026-11-28 to 2026-12-12; a disc before) and of
+     * the band behind a held step alone. It fills the step's own room, so it stops where the next name's room starts, and
+     * the lit step stands under its neighbours; it reaches [LIT_AIR] over a head higher than [BAND_TOP] and, with no names
+     * row, under one lower than the staff, as far as the ring did, so every room kept for the ring holds it.
      */
-    fun restLitY(length: NoteValue): Float = when (length) {
-        NoteValue.SIXTEENTH ->
-            MIDDLE_LINE_Y + (MusicSymbols.REST_SIXTEENTH_DROP - MusicSymbols.REST_SIXTEENTH_RISE) / 2 * LINE_GAP * REST_SHARE
-        NoteValue.WHOLE ->
-            MIDDLE_LINE_Y - LINE_GAP + (MusicSymbols.REST_WHOLE_DROP - MusicSymbols.REST_WHOLE_RISE) / 2 * LINE_GAP * REST_BLOCK_SHARE
-        else -> MIDDLE_LINE_Y
-    }
+    const val LIT_AIR = 16f
 
-    /**
-     * The yellow ring round the playing or chosen step, [LIT_RING_WIDTH] wide (since 2026-11-28; a yellow disc before):
-     * its outer edge this far from a head's centre, a chosen breath's face too, and [REST_LIT_RADIUS] from a rest's. The
-     * ring holds a black or half head with 2 dp of card between them and a whole one with 1, and ends short of the next
-     * step.
-     */
-    const val LIT_RADIUS = 16f
-    const val LIT_RING_WIDTH = 4f
-    const val REST_LIT_RADIUS = 16.5f
-
-    /**
-     * The soft band behind the step still growing under a finger: its notes on the staff and its names under it. Its
-     * colour is the theme's (`FluteColors.heldBand`, weaker at night since the evening of 2026-11-30).
-     */
-    const val BAND_TOP = TOP_LINE_Y - 6f
+    /** How far the rectangle reaches past the staff's top line, and with no names row past its bottom line. */
+    const val BAND_AIR = 6f
+    const val BAND_TOP = TOP_LINE_Y - BAND_AIR
     const val BAND_BOTTOM = NAMES_TOP + PILL_HEIGHT + 6f
 
-    /** The held band's foot: under the pills, or with no names row ([namesRow] false) the same far up, at the marks row's top. */
-    fun bandBottom(namesRow: Boolean): Float = if (namesRow) BAND_BOTTOM else BAND_BOTTOM - NAMES_ROW
+    /** Its corners, as square as a name pill's. */
+    const val BAND_RADIUS = PILL_RADIUS
+
+    /**
+     * The rectangle's top: just over the top line ([BAND_TOP]), or [LIT_AIR] over the head at [headY] where that is higher
+     * (a note over the staff; a chosen breath's face). A rest, with no head, [headY] null.
+     */
+    fun litTop(headY: Float?): Float = if (headY == null) BAND_TOP else minOf(BAND_TOP, headY - LIT_AIR)
+
+    /**
+     * The rectangle's foot. With the names row: under the name pills ([BAND_BOTTOM]), [under] lower as the names are, down to
+     * the marks row's top, so the marks under the staff and the loudness line stand inside it. With none (a duet on its
+     * side): just under the bottom line, or [LIT_AIR] under the head at [headY] where that is lower (c¹), or [BAND_AIR] under
+     * the step's own marks under the staff ([marksFoot], `MarkGeometry.marksFoot`) where those are lower, and never past the
+     * step's box ([NAMES_TOP] and [under]); not [under] lower, as nothing under the staff moves down with it there but the
+     * loudness line, which, as the hairpins, is a line of its own and not the step's (the review of 2026-12-12: a loudness
+     * mark anywhere in a tune hung every lit step's yellow 22 dp into the empty room under the staff).
+     */
+    fun litBottom(headY: Float?, under: Float, namesRow: Boolean, marksFoot: Float? = null): Float =
+        if (namesRow) {
+            BAND_BOTTOM + under
+        } else {
+            minOf(maxOf(BOTTOM_LINE_Y + BAND_AIR, (headY ?: 0f) + LIT_AIR, (marksFoot ?: 0f) + BAND_AIR), NAMES_TOP + under)
+        }
 
     /**
      * The top of the muted arcs under the name pills, [under] lower for the marks under the staff; with no pills drawn
      * ([pills] false: none at rest on the first screen, or no names row), none: the arcs go with the pills.
      */
     fun pillArcTop(under: Float, pills: Boolean): Float? = if (pills) NAMES_TOP + PILL_HEIGHT + PILL_TIE_GAP + under else null
-    const val BAND_RADIUS = 9f
 
     /** A tie, always under the heads: from [TIE_INSET] inside each head, [TIE_START] below its centre, curving to [TIE_CONTROL]. */
     const val TIE_INSET = 4.5f

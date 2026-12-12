@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -612,8 +611,8 @@ class FluteScreenTest {
 
     /**
      * A tied note is lit as the one note it is (since 2026-11-25; one step since 2026-11-26): here the key held on a tie
-     * press, which grows that note, the same `litIndex` that Play and Your turn light. The yellow ring stands round the one
-     * head.
+     * press, which grows that note, the same `litIndex` that Play and Your turn light. Its one head is its letter's colour,
+     * on the yellow rectangle (since 2026-12-12; a ring round it before).
      */
     @Test
     fun a_tied_note_is_lit_while_a_tie_press_grows_it() {
@@ -622,8 +621,9 @@ class FluteScreenTest {
         val row = tuneRow()
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
         val y = StaffGeometry.yOf(StaffNotes.positionOf(64)) + roomOf(row)
-        // Under the head, in the ring's band: the ring's own yellow, not the held band's paler one.
-        assertTrue(row.countNear(Sun, first - 2f, first + 2f, y + StaffGeometry.LIT_RADIUS - 2.5f) > 0)
+        // e¹ is on the bottom line: read 4 dp over its middle, clear of the line. A step growing and not lit is the ink.
+        assertTrue("the tied e¹ is E's shade", row.countNear(LightFluteColors.litNote[2], first - 5f, first + 5f, y - 4f) > 0)
+        assertTrue("on the rectangle", row.countNear(LightFluteColors.litBand, first - 13f, first - 11f, y - 4f, tolerance = 0.03f) > 0)
     }
 
     /** The key signature (stage 2) is spoken, and the time figures and the notes stand right of it by its room. */
@@ -1655,7 +1655,7 @@ class FluteScreenTest {
         note(72, HoldLength.HALF), note(71, HoldLength.HALF),
     ) + List(24) { note(if (it % 2 == 0) 60 else 62, HoldLength.QUARTER) }
 
-    /** A run of [tune] in 4/4 as the view model shows it on click [click]: the animal where the tick put it, the ring with it. */
+    /** A run of [tune] in 4/4 as the view model shows it on click [click]: the animal where the tick put it, the lit step with it. */
     private fun onClick(tune: List<LineItem>, click: Int): FluteUiState {
         val written = score(tune)
         val timetable = Timetable.of(written.line.items, Pulse(80))
@@ -2339,8 +2339,9 @@ class FluteScreenTest {
     /**
      * What a note that is not current must not show on the flute's staff (since 2026-11-30, the user's "like paper"): a
      * letter's own colour, which the current note is drawn in, by day and at night. Since 2026-12-01 (Rainbow) E is a
-     * gold and no longer `Sun`, the yellow of the ring and of a held step's band, so neither counts as a letter's colour
-     * here; until then this had to stay off a box that held a lit ring or a held band.
+     * gold and no longer `Sun`, the yellow of the ring and of a held step's band then, so neither counted as a letter's
+     * colour here; until then this had to stay off a box that held a lit ring or a held band. The lit rectangle (since
+     * 2026-12-12) is no letter's colour either.
      */
     private val lettersColours = NoteLetterColors + LightFluteColors.litNote + DarkFluteColors.litNote
 
@@ -2447,12 +2448,13 @@ class FluteScreenTest {
     }
 
     /**
-     * 2026-11-28: the chosen (or playing) step has a yellow ring round it, the disc before; its head stands on the card.
-     * Since the evening of 2026-11-30 the current note's head is its letter's colour, not the ink: since 2026-12-01 the
-     * name's own (E's gold, Rainbow; that morning 2.0.2's yellow, `Sun` itself), a stronger shade before. The head is read
-     * within 5 dp of its middle, clear of the ring.
+     * The chosen (or playing) step stands on the yellow rectangle (since 2026-12-12; a ring round it from 2026-11-28, a disc
+     * before). Since the evening of 2026-11-30 the current note's head is its letter's colour, not the ink: since 2026-12-01
+     * the name's own (E's gold, Rainbow; that morning 2.0.2's yellow, `Sun` itself), a stronger shade before. The head is
+     * read within 5 dp of its middle; between its edge (about 8 dp out on this row) and the step's room's edge (14.5) is the
+     * rectangle, where the ring's card and the ring stood, and past the room the card.
      */
-    private fun assertAChosenEStandsOnTheCardInsideARing(dark: Boolean) {
+    private fun assertAChosenEStandsOnItsRectangle(dark: Boolean) {
         needsDevice()
         val colors = if (dark) DarkFluteColors else LightFluteColors
         show(FluteUiState(score = score(listOf(note(64, HoldLength.QUARTER))), selected = 0), dark = dark)
@@ -2460,23 +2462,23 @@ class FluteScreenTest {
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
         // e¹ is on the bottom line: read 4 dp over its middle, clear of the line, and left of it, clear of the stem.
         val y = StaffGeometry.yOf(StaffNotes.positionOf(64)) + roomOf(row) - 4f
-        // On this row the head ends about 8 dp left of its middle, the ring's band runs from 11.3 to 15.5.
         assertTrue("the head is E's shade", row.countNear(colors.litNote[2], first - 5f, first + 5f, y) > 0)
         assertEquals("no ink in the head", 0, row.countNear(colors.text, first - 5f, first + 5f, y, tolerance = 0.03f))
-        assertEquals("no yellow between the head and the ring: the disc is gone", 0, row.countNear(Sun, first - 11f, first - 9f, y))
-        assertTrue("the card shows there", row.countNear(colors.card, first - 11f, first - 9f, y, tolerance = 0.03f) > 0)
-        assertTrue("the ring", row.countNear(Sun, first - 15f, first - 12f, y) > 0)
+        assertTrue("the rectangle beside the head", row.countNear(colors.litBand, first - 13f, first - 10f, y, tolerance = 0.03f) > 0)
+        assertEquals("no card inside the room", 0, row.countNear(colors.card, first - 13f, first - 10f, y, tolerance = 0.03f))
+        assertTrue("the card past the room", row.countNear(colors.card, first - 18f, first - 16f, y, tolerance = 0.03f) > 0)
+        assertEquals("no ring", 0, row.countNear(Sun, first - 18f, first + 18f, y))
     }
 
     @Test
-    fun by_day_a_chosen_e_stands_on_the_card_inside_a_yellow_ring() = assertAChosenEStandsOnTheCardInsideARing(dark = false)
+    fun by_day_a_chosen_e_stands_on_its_yellow_rectangle() = assertAChosenEStandsOnItsRectangle(dark = false)
 
     @Test
-    fun at_night_a_chosen_e_stands_on_the_card_inside_a_yellow_ring() = assertAChosenEStandsOnTheCardInsideARing(dark = true)
+    fun at_night_a_chosen_e_stands_on_its_dark_gold_rectangle() = assertAChosenEStandsOnItsRectangle(dark = true)
 
-    /** A chosen rest at night is the night's ink inside its ring: no disc under it, so it needs no dark ink of its own. */
+    /** A chosen rest at night is the night's ink on its rectangle, which is dark enough that it needs no dark ink of its own. */
     @Test
-    fun at_night_a_chosen_rest_is_the_nights_ink_inside_its_ring() {
+    fun at_night_a_chosen_rest_is_the_nights_ink_on_its_rectangle() {
         needsDevice()
         show(FluteUiState(score = score(listOf(rest(HoldLength.QUARTER))), selected = 0), dark = true)
         val row = tuneRow()
@@ -2485,8 +2487,8 @@ class FluteScreenTest {
         // Rows off the staff's lines (the middle line and the ones 18 dp from it are night ink themselves).
         val rows = listOf(-7f, -5f, 5f, 7f).map { middle + it }
         assertTrue("the rest in the night's ink", rows.sumOf { row.countNear(DarkFluteColors.text, first - 6f, first + 6f, it) } > 0)
-        assertEquals("no yellow under it", 0, rows.sumOf { row.countNear(Sun, first - 6f, first + 6f, it) })
-        assertTrue("its ring", row.countNear(Sun, first - 15.5f, first - 12f, middle + 5f) > 0)
+        assertEquals("no yellow", 0, rows.sumOf { row.countNear(Sun, first - 14f, first + 14f, it) })
+        assertTrue("its rectangle", row.countNear(DarkFluteColors.litBand, first - 13f, first - 10f, middle + 5f, tolerance = 0.03f) > 0)
     }
 
     /**
@@ -2515,11 +2517,12 @@ class FluteScreenTest {
     }
 
     /**
-     * The whole rest hangs from the line over the middle one, so a chosen one's ring is centred on its block (the final
-     * review of 2026-11-28: centred on the middle line, the ring ran across the block, and at night white on yellow was lost).
+     * The whole rest hangs from the line over the middle one: a chosen one's block is the night's ink on its rectangle,
+     * which runs past the block on both sides (the final review of 2026-11-28 found the ring of then running across the
+     * block, white on yellow, lost).
      */
     @Test
-    fun at_night_a_chosen_whole_rest_stands_inside_its_ring() {
+    fun at_night_a_chosen_whole_rest_stands_on_its_rectangle() {
         needsDevice()
         show(FluteUiState(score = score(listOf(rest(HoldLength.WHOLE))), selected = 0), dark = true)
         val row = tuneRow()
@@ -2533,7 +2536,8 @@ class FluteScreenTest {
         for (y in listOf(middle, under)) {
             assertEquals("no yellow across the block or just under it, at $y", 0, row.countNear(Sun, first - half - 2.5f, first + half + 2.5f, y))
         }
-        assertTrue("its ring beside it", row.countNear(Sun, first - StaffGeometry.REST_LIT_RADIUS - 0.5f, first - half - 3f, middle) > 0)
+        assertTrue("its rectangle beside it", row.countNear(DarkFluteColors.litBand, first - 13f, first - half - 3f, middle, tolerance = 0.03f) > 0)
+        assertTrue("and under it", row.countNear(DarkFluteColors.litBand, first - half, first + half, under, tolerance = 0.03f) > 0)
     }
 
     /** 2026-11-28, the spec's list: the staff itself stays the staff's ink at night, its clef and a bar line too. */
@@ -2655,8 +2659,8 @@ class FluteScreenTest {
         // 30 dp over the head's middle, 90 dp: 2 dp clear of the line at 93.
         assertTrue("its stem too", row.at(first + StaffGeometry.STEM_X, y - 30f).near(a))
         assertTrue("the next a¹ is the staff's ink", row.at(second, y).isNear(LightFluteColors.text))
-        // The next head's box, the lines' rows left out. It starts about 2 dp right of the first note's ring, whose yellow
-        // is E's own colour: keep it no wider.
+        // The next head's box, the lines' rows left out: in the next step's room, where the current step's rectangle has
+        // ended (the ring's yellow of before, E's own colour, ended 2 dp left of it).
         val lines = (0..4).map { StaffGeometry.TOP_LINE_Y + room + it * StaffGeometry.LINE_GAP }
         val d = compose.density
         val rows = (with(d) { (y - StaffGeometry.HEAD_RY - 1.5f).dp.roundToPx() }..with(d) { (y + StaffGeometry.HEAD_RY + 1.5f).dp.roundToPx() })
@@ -2701,7 +2705,7 @@ class FluteScreenTest {
         val c1 = StaffGeometry.yOf(StaffNotes.positionOf(60)) + room - 4f
         val g1 = StaffGeometry.yOf(StaffNotes.positionOf(67)) + room - 4f
         assertTrue("c¹'s head is C's shade", row.countNear(LightFluteColors.litNote[0], first - 5f, first + 5f, c1) > 0)
-        // Its ledger line stays ink: read it between the head (to 9.6 dp) and the ring (from 12 dp), on the line itself.
+        // Its ledger line stays ink over the rectangle: read it past the head (to 9.6 dp), on the line itself.
         val ledger = StaffGeometry.yOf(StaffNotes.positionOf(60)) + room
         assertTrue("c¹'s ledger line is the staff's ink", row.at(first - 10.8f, ledger).isNear(LightFluteColors.text))
         assertTrue("g¹'s head is the staff's ink", row.at(first + StaffGeometry.BEAT_WIDTH, g1).isNear(LightFluteColors.text))
@@ -2716,8 +2720,8 @@ class FluteScreenTest {
     }
 
     /**
-     * A note still growing under its key is current too (`litIndex` falls back to `heldIndex`): its head is its shade over
-     * the held step's yellow band. The other tests make a note current by choosing it; this one by holding its key.
+     * A note still growing under its key is current too (`litIndex` falls back to `heldIndex`): its head is its shade on
+     * the yellow rectangle. The other tests make a note current by choosing it; this one by holding its key.
      */
     @Test
     fun a_held_note_is_its_colour_too() {
@@ -2725,50 +2729,50 @@ class FluteScreenTest {
         show(FluteUiState(score = score(listOf(note(69, HoldLength.QUARTER))), held = Held(69, index = 0)))
         val row = tuneRow()
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
-        // a¹ stands in a space: its middle at 120 dp. The head is drawn over the band.
+        // a¹ stands in a space: its middle at 120 dp. The head is drawn over the rectangle.
         val y = StaffGeometry.yOf(StaffNotes.positionOf(69)) + roomOf(row)
         assertTrue("the held a¹ is A's shade", row.at(first, y).near(LightFluteColors.litNote[5]))
     }
 
     /**
-     * A held E is gold on the band's yellow (Rainbow, since 2026-12-01): about 2.9 to 1 on it by day, where 2.0.2's E,
-     * the band's own `Sun`, read 1.2 and was lost in it.
+     * A held E is gold on the rectangle's yellow (Rainbow, since 2026-12-01; the held band's yellow, solid, since
+     * 2026-12-12): about 2.9 to 1 on it by day, where 2.0.2's E, the band's own `Sun`, read 1.2 and was lost in it.
      */
     @Test
-    fun a_held_e_is_gold_and_stands_out_from_its_band() {
+    fun a_held_e_is_gold_and_stands_out_from_its_rectangle() {
         needsDevice()
         show(FluteUiState(score = score(listOf(note(64, HoldLength.QUARTER))), held = Held(64, index = 0)))
         val row = tuneRow()
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
         // e¹ is on the bottom line: read 4 dp over its middle, clear of the line.
         val head = row.at(first, StaffGeometry.yOf(StaffNotes.positionOf(64)) + roomOf(row) - 4f)
-        // 10 dp left of the head at 100 dp: far over its ring, clear of its stem and of the lines at 93 and 111.
+        // 10 dp left of the head at 100 dp: on its rectangle, clear of its stem and of the lines at 93 and 111.
         val band = row.at(first - 10f, 100f + roomOf(row))
-        val expected = LightFluteColors.heldBand.compositeOver(LightFluteColors.card)
+        val expected = LightFluteColors.litBand
         assertTrue("the sample is the band, $expected, not $band", band.isNear(expected))
         assertTrue("the held e¹ is E's gold, not $head", head.near(NoteLetterColors[2]))
         val contrast = (maxOf(head.luminance(), band.luminance()) + 0.05f) / (minOf(head.luminance(), band.luminance()) + 0.05f)
-        assertTrue("the held e¹ reads $contrast to 1 on its band, needs 2.5", contrast >= 2.5f)
+        assertTrue("the held e¹ reads $contrast to 1 on its rectangle, needs 2.5", contrast >= 2.5f)
     }
 
     /**
-     * The held step's band is the theme's (`FluteColors.heldBand`): weaker at night since the evening of 2026-11-30 (the
-     * user's "ok"), so the current note's stronger shade of then read about 3 to 1 on it where it read 2.
+     * The held step's rectangle is the theme's (`FluteColors.litBand`): at night a dark gold since 2026-12-12 (the user's
+     * "looks good, go"), where the held band's `Sun` at 0.15 on the navy card was grey.
      */
     @Test
-    fun at_night_the_held_band_is_the_nights_weaker_sun() {
+    fun at_night_the_held_steps_rectangle_is_the_dark_gold() {
         needsDevice()
         show(FluteUiState(score = score(listOf(note(69, HoldLength.QUARTER))), held = Held(69, index = 0)), dark = true)
         val row = tuneRow()
         val first = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP + StaffGeometry.HEAD_X
-        // 10 dp left of the head and 20 over its middle: 22 dp from it, clear of its ring (16), its stem, and of the lines
-        // at 93 and 111 (100 dp).
+        // 10 dp left of the head and 20 over its middle: 22 dp from it, clear of its stem and of the lines at 93 and 111
+        // (100 dp).
         val band = row.at(first - 10f, 100f + roomOf(row))
-        val expected = DarkFluteColors.heldBand.compositeOver(DarkFluteColors.card)
-        assertTrue("the band at night is $expected, not $band", band.isNear(expected))
+        val expected = DarkFluteColors.litBand
+        assertTrue("the rectangle at night is $expected, not $band", band.isNear(expected))
     }
 
-    /** The colour goes with the ring: when the choice moves on, the note left is the staff's ink again at once. */
+    /** The colour goes with the rectangle: when the choice moves on, the note left is the staff's ink again at once. */
     @Test
     fun when_the_choice_moves_on_the_first_note_is_ink_again() {
         needsDevice()

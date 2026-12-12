@@ -57,18 +57,26 @@ change that part). The songbook is in `SONGBOOK.md`.
   (`ui/common/MusicSymbols`, the Fingers tab's too; spec `2026-11-24-flute-staff-music-symbols-design.md`). Every part of a
   note is the staff's ink, the font's own shape with no letter's colour and no edge (since 2026-11-30, the user's "like
   paper"; spec `2026-11-30-flute-notes-like-paper-design.md`): a letter's colour is its name's (the pills, the bubbles, the
-  keys). The one exception is the current note, the one in the yellow ring (playing, the animal's, held or chosen): its
+  keys). The one exception is the current note, the one on the yellow rectangle (playing, the animal's, held or chosen): its
   head, stem, flag, dot, own sign and ties are its letter's colour, the name's (`FluteColors.litNote`, `NoteLetterColors` in
   both themes since 2026-12-01: the user asked for version 2.0.2's colours, the notes kept black and white, and the same day
   picked Rainbow for every note colour, spec `2026-12-01-note-colours-rainbow-design.md`; a stronger shade from the evening
-  of 2026-11-30, spec `2026-11-30-flute-current-note-colour-design.md`), and the colour goes with the ring; its
+  of 2026-11-30, spec `2026-11-30-flute-current-note-colour-design.md`), and the colour goes with the rectangle; its
   beam stays ink. Do not colour any other note, change these colours or add a switch for it without the user's word: the look changed five times in November (`DESIGN.md`, "The stage").
-  The lit step is drawn under its neighbours, so its head's ring never covers the head beside it; its name pill's outline
-  turns yellow (`Sun`, in place of the ink; since 2026-12-11, the user's idea, "maybe change black border to yellow", picked
-  from the app's pictures over a ring outside the pill, which covered the names beside it, and the yellow over lime, white
-  and blue), so nothing yellow stands outside the pill and the names and a bar line beside it keep their look. Do not bring
-  a ring round the pill back, or raise the lit step for it. Each symbol stands at a share of the em in `StaffGeometry`
-  (`HEAD_SHARE` and the rest) that keeps today's room, so the animal, slurs, rings, knob and book keep their numbers;
+  **The lit rectangle** (since 2026-12-12, the user's pick A from the app's pictures: "I dont like yellow ring on notes
+  name ... create yellow rectangle that will at same time higlight note in notes lines and note name ... in background so
+  it does not overlap adjundant note names"; `DESIGN.md`, "The stage"): the step at `litIndex`, the chosen one and the held
+  one stand on one rectangle (`drawLitBand`), the step's own room wide, from just over the top line (or over a higher
+  head) to just under its name (with no names row, just under the staff, a lower head or the step's own staccato, accent
+  or tenuto: `StaffGeometry.litTop`, `litBottom`), corners 7 dp, solid `FluteColors.litBand` (`#FFF2BB` by day, the dark gold `#504200` at night: a lighter
+  yellow drops the playing note under 3 to 1, `ThemeContrastTest`), the staff's five lines drawn again over it. The lit
+  step is drawn under its neighbours, so the rectangle never covers a name, a head or a bar line beside it; its name
+  pill keeps its ink outline. A chosen breath's is its slot wide, from over its face to just under the staff, and the breath is then drawn under its
+  neighbours too. Playing,
+  chosen and held look the same. Do not bring back a ring round the heads or the pill, a yellow pill outline, or a
+  translucent yellow (at night it turns grey on the navy card). The name pills' corners are 7 dp (`PILL_RADIUS`, 13
+  before), the piano writing stage's too. Each symbol stands at a share of the em in `StaffGeometry`
+  (`HEAD_SHARE` and the rest) that keeps today's room, so the animal, slurs, knob and book keep their numbers;
   the ♯♭ key keeps `ui/common/StaffSigns.kt`'s drawn signs. `FluteKeys` builds its keys from `ui/common/KeyLook.kt`'s `ChunkyKey` (shared with the
   Fingers tab since 2026-11-17); the ♯♭ key is that file's `SharpFlatKey`, drawn with `StaffSigns.kt`'s signs
   (`SharpFlatPicture`; the staff's own were these until 2026-11-24), and the ⌒ key its `TapKey`. Which black note a letter writes is `NoteSpelling.blackOf`, in
@@ -126,8 +134,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   one owner below both tabs, never an import of `MetronomeViewModel`), to that click's place (`beatPlace`, `Timetable.placeAt`), never by the frames: from the
   run's start it stands on the first stone of the count-in (`placeAt(0)`, the next rule), and the run has no walk of its own (since
   2026-11-28, the user's "ok": do not bring back a place by the frames, not as a fallback either). The
-  yellow ring follows it (`litIndex`; Gate 2, the user: "yes go with yours suggestions"), and rings nothing while it is on a stone. The live bubble stands under
-  the note whose time it is by the frames (`Listening.index`), which need not be the ringed note; in silence nothing
+  lit step follows it (`litIndex`; Gate 2, the user: "yes go with yours suggestions"), and nothing is lit while it is on a stone. The live bubble stands under
+  the note whose time it is by the frames (`Listening.index`), which need not be the lit note; in silence nothing
   stands there. The old run's waiting step (the animal waiting at a head, "play this one", the dots under the step
   waited on, `Listening.waiting`) went with it (Task 12's follow-up, 2026-11-27): do not bring it back.
 - **The count-in is stepping stones** (since 2026-11-28: the child could not tell when to start, and of four moving
@@ -141,7 +149,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   stones had first and the whole tune has since the same evening (`StaffGeometry.runKept`, "the animal keeps the row's
   second place" below), so after a rest the tune opens with the animal never hops back. The staff follows a stone
   though nothing is lit: a step chosen and let go before the run must not hold it (`TuneMarks`' `following`). Nothing says "play"
-  before beat one: no step is ringed on a stone, and the line says "🪈 Get ready: B4" / "🪈 Pripremi se: h¹"
+  before beat one: no step is lit on a stone, and the line says "🪈 Get ready: B4" / "🪈 Pripremi se: h¹"
   (`flute_ready_prompt`). On the last stone 😮‍💨 stands beside the animal (`LeadBreath`; Claude's proposal, in the mockup
   and the design the user approved). The lead-in is the row's start padding, never an item: the slur, beam and animal
   layers go by the row's item indexes, and `staffPlace` is the writing staff's too. Its room stays while the run's
@@ -150,7 +158,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   same stones (since 2026-11-28, the rule above; a stone when its click is queued, `Playing.stone`), and their room
   stays while the tune plays; the writing staff draws none. It is display only: `BeatRun`, its rules, the tick and the
   recorder know nothing of it. Do not bring back
-  the ring or "Play" before beat one, show a number, add a switch for it, or wait for the child's first note (her own
+  the lit step or "Play" before beat one, show a number, add a switch for it, or wait for the child's first note (her own
   first ask, "she wants be first and the app should follow", was left out: the beat leads).
 - The run's time is its frames' hops added up, never a clock, so the app, the tests and a replay hear a run alike; the
   clicks come beside the frames (`BeatRun.onClick`, numbered by bar and beat) and a session keeps each. When a click is
@@ -282,7 +290,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   for that click (`roomBefore`). A long note sliding out keeps its name, in its pill, and its mark or live bubble in
   the part of it still in view, up to its last beat's room (`StaffGeometry.stuck`, `RowSlide`; Claude's reading of
   "show end with notes number"), clear of a bar line through the pill; a note a beat long slides out as it is. A lit
-  head's yellow goes out with its head (`StaffGeometry.litShare`), or a sliver of it stands at the row's edge. A staff
+  head goes out at the row's edge (`StaffGeometry.litShare`), or a sliver of it stands there; its rectangle is cut at
+  the edge with its name, and nothing fades. A staff
   the child drags back comes back on the next click. Do not bring back, for the running staff: the note before the lit
   one as what is kept (`StaffLine.anchor` is the writing staff's alone: it stood the staff still along a long note and
   then slid a whole note at once while the animal leapt back), a second animation beside the slide (the row's own
@@ -377,7 +386,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 - Changing a note (the user, 2026-11-24: "tap on note, mark note as selected and change with note user tap, to unselect
   tap again and selection is gone, if note is selected and sponge is tapped remove selected note"; spec
   `docs/superpowers/specs/2026-11-24-flute-edit-a-note-design.md`, `DESIGN.md`, "Changing a note"): a tap on a step of
-  the writing staff chooses it (`ScoreWriter.select`), lit with Play's yellow ring; the next key writes in its place, the
+  the writing staff chooses it (`ScoreWriter.select`), lit as Play lights a step (the rectangle); the next key writes in its place, the
   length from the hold as always, and lets the choice go when it is let go (the user, the same day: "if user tap on
   notes it should also deselect currently selected note"), 😮‍💨 at once; the same tap lets it go, a tap on another moves it,
   and a tap on the stage beside the notes lets it go (the user: "when user tap on white section with metronom and notes,
@@ -395,7 +404,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   on a step or on the stage does nothing), and ⌒ is off and does nothing then, the next note being written at the end
   (`ScoreWriter.unselect`, `canJoin`). A tied note acts as one (since 2026-11-25, the user: "acts as one note"; one step
   since 2026-11-26): a tap anywhere on it chooses it, a key, 💤 or 😮‍💨 replaces all of it, 🧽 erases all of it, and a tap
-  sounds its whole length. A breath is chosen like a note (a yellow disc behind its face). A note
+  sounds its whole length. A breath is chosen like a note (the rectangle behind its face). A note
   joined to a step removed or turned into a rest or a breath loses its join; two breaths never stand side by side;
   choosing another step drops a waiting ⌒ (its note changed); 💤 pressed again later does not go on with the rest it
   wrote in the middle. While a
@@ -500,7 +509,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   A tune with no mark is drawn to the pixel as before: no room under the staff, no hairpin layer, the slurs' floor as it was.
   Every mark is the staff's ink, the current note's too (`markInk`): never give a mark the lit colour. Under a slur the marks
   stand inside it and the slur goes round them (`slurFor`). The room under the staff (`MarkGeometry.under`, at most 24 dp)
-  moves the names, the marks row, the held band, the pill arcs and the book down with it; the writing box never grows for it
+  moves the names, the marks row, the lit rectangle's foot, the pill arcs and the book down with it; the writing box never grows for it
   (the staff stands higher and may be drawn smaller), the running card does. A step draws its own marks, so they scroll with
   it; hairpins are a `RowLayer` (never one node as wide as the row) and end at the next loudness mark or hairpin, else the end.
   A step says its marks after its name and length (`markWords`), in both languages. Text on the staff stays in dp.

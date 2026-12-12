@@ -11,6 +11,7 @@ import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
+import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
@@ -26,8 +27,6 @@ import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 class StaffGeometryTest {
@@ -55,11 +54,10 @@ class StaffGeometryTest {
         assertEquals(-StaffGeometry.OVERFLOW_TOP, noteExtent(StaffNotes.ALL.size - 1).start)
         // The stage's padding (16 dp, 3 of them its border) and the 14 dp gap above the line of pills hold what reaches out.
         assertTrue(StaffGeometry.OVERFLOW_TOP <= 16f - 3f && StaffGeometry.OVERFLOW_BOTTOM < 14f)
-        // A rest's ring stays on the staff; the band covers the staff and the names under it, and stays in the whole.
-        assertTrue(StaffGeometry.MIDDLE_LINE_Y + StaffGeometry.REST_LIT_RADIUS <= StaffGeometry.HEIGHT)
+        // The lit rectangle covers the staff and the names under it, and stays in the whole.
         assertTrue(StaffGeometry.BAND_TOP >= 0f && StaffGeometry.BAND_BOTTOM <= StaffGeometry.TOTAL_HEIGHT)
         assertTrue(StaffGeometry.BAND_BOTTOM >= StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT)
-        // What reaches below the staff (c¹'s ring and tie) stops short of the names, and a tie under the pills starts above the marks row.
+        // What reaches below the staff (c¹'s yellow and tie) stops short of the names, and a tie under the pills starts above the marks row.
         assertTrue(StaffGeometry.HEIGHT + StaffGeometry.OVERFLOW_BOTTOM <= StaffGeometry.NAMES_TOP)
         assertTrue(StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT + StaffGeometry.PILL_TIE_GAP <= StaffGeometry.MARKS_TOP)
         assertEquals(StaffGeometry.TOTAL_HEIGHT, StaffGeometry.MARKS_TOP + StaffGeometry.MARKS_HEIGHT)
@@ -88,16 +86,17 @@ class StaffGeometryTest {
         assertEquals(StaffGeometry.totalHeight(namesRow = false), StaffGeometry.marksTop(namesRow = false) + StaffGeometry.MARKS_HEIGHT)
     }
 
-    /** What hangs from the pills goes with them: the arcs under them are not drawn, and the held band ends inside the box. */
+    /** What hangs from the pills goes with them: the arcs under them are not drawn, and the lit rectangle ends inside the box. */
     @Test
     fun `with no names row nothing hangs below the box`() {
+        val lowest = StaffGeometry.yOf(0) // c¹'s head
         for (under in listOf(0f, MarkGeometry.UNDER_MOST)) {
             assertEquals(StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT + StaffGeometry.PILL_TIE_GAP + under, StaffGeometry.pillArcTop(under, pills = true))
             assertEquals(null, StaffGeometry.pillArcTop(under, pills = false))
+            assertEquals(StaffGeometry.BAND_BOTTOM + under, StaffGeometry.litBottom(null, under, namesRow = true))
+            assertTrue(StaffGeometry.litBottom(lowest, under, namesRow = false) <= StaffGeometry.marksTop(namesRow = false) + under)
+            assertTrue(StaffGeometry.litBottom(null, under, namesRow = false) > StaffGeometry.BOTTOM_LINE_Y)
         }
-        assertEquals(StaffGeometry.BAND_BOTTOM, StaffGeometry.bandBottom(namesRow = true))
-        assertTrue(StaffGeometry.bandBottom(namesRow = false) <= StaffGeometry.marksTop(namesRow = false))
-        assertTrue(StaffGeometry.bandBottom(namesRow = false) > StaffGeometry.BOTTOM_LINE_Y)
     }
 
     /**
@@ -129,18 +128,19 @@ class StaffGeometryTest {
 
     /**
      * What a names row draws under its pills stays inside a staff with no marks row: the muted arcs under joined steps (their
-     * top, their dip and half the waiting arc's 2.2 stroke, `StaffSlurs.kt`) and the held band's foot; with no names row
-     * the band's foot and the slurs' floor, at any room under the staff.
+     * top, their dip and half the waiting arc's 2.2 stroke, `StaffSlurs.kt`) and the lit rectangle's foot; with no names row
+     * the rectangle's foot under c¹ and the slurs' floor, at any room under the staff.
      */
     @Test
-    fun `the arcs under the pills and the held band end inside a staff with no marks row`() {
+    fun `the arcs under the pills and the lit rectangle end inside a staff with no marks row`() {
         for (under in listOf(0f, MarkGeometry.UNDER_MOST)) {
             val withNames = StaffGeometry.totalHeight(namesRow = true, marksRow = false) + under
             val arcFoot = StaffGeometry.pillArcTop(under, pills = true)!! + StaffGeometry.PILL_TIE_DIP + 1.1f
             assertTrue("$under: the arcs' foot $arcFoot inside $withNames", arcFoot <= withNames)
-            assertTrue("$under: the held band's foot", StaffGeometry.bandBottom(namesRow = true) + under <= withNames)
+            assertTrue("$under: the rectangle's foot", StaffGeometry.litBottom(null, under, namesRow = true) <= withNames)
             val noNames = StaffGeometry.totalHeight(namesRow = false, marksRow = false) + under
-            assertTrue("$under: the held band's foot with no names row", StaffGeometry.bandBottom(namesRow = false) + under <= noNames)
+            val foot = StaffGeometry.litBottom(StaffGeometry.yOf(0), under, namesRow = false)
+            assertTrue("$under: the rectangle's foot under c¹ with no names row, $foot", foot <= noNames)
             assertTrue("$under: the slurs' floor with no names row", StaffGeometry.NAMES_TOP + under - StaffGeometry.SLUR_PILL_AIR <= noNames)
         }
     }
@@ -326,18 +326,18 @@ class StaffGeometryTest {
     }
 
     @Test
-    fun `a lit head's yellow goes out with its head, and leaves no sliver at the row's edge`() {
+    fun `a lit head goes out at the row's edge, and leaves no sliver there`() {
         val head = StaffGeometry.HEAD_X // a whole note's head, in its first beat's room
         assertEquals("the note at the second place", 1f, StaffGeometry.litShare(head, -29f), 0f)
         assertEquals("its second beat: the head at the first place", 1f, StaffGeometry.litShare(head, 0f), 0f)
         assertEquals("halfway out", 0.5f, StaffGeometry.litShare(head, 21.75f), 0.001f)
         assertEquals("its third beat: the head has just gone under the row's edge", 0f, StaffGeometry.litShare(head, 29f), 0f)
         assertEquals(0f, StaffGeometry.litShare(head, 87f), 0f)
-        // There a quarter's or a half's head ends where the row is cut, 5 dp before the first place; the yellow and a
-        // whole note's wider head would not, so neither is drawn then.
+        // There a quarter's or a half's head ends where the row is cut, 5 dp before the first place; a whole note's wider
+        // head would not, so it is not drawn then. (The rectangle behind the step is cut at the row's edge with it.)
         val cut = StaffGeometry.BEAT_WIDTH - (StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP)
         assertTrue(head + StaffGeometry.HEAD_RX <= cut + 0.1f)
-        assertTrue(head + StaffGeometry.LIT_RADIUS > cut && head + StaffGeometry.WHOLE_RX > cut)
+        assertTrue(head + StaffGeometry.WHOLE_RX > cut)
     }
 
     @Test
@@ -415,8 +415,6 @@ class StaffGeometryTest {
         assertTrue(StaffGeometry.NOTES_START + twoBars + StaffGeometry.NOTES_END_PADDING <= 334f)
         // Each pill fits its note's room with a gap, wide enough for a name.
         assertTrue(NoteValue.entries.all { StaffGeometry.slotWidth(it) - StaffGeometry.PILL_GAP >= 26f })
-        // The first note's ring is not cut where the notes start to scroll.
-        assertTrue(StaffGeometry.NOTES_START + StaffGeometry.HEAD_X - StaffGeometry.LIT_RADIUS >= StaffGeometry.NOTES_CLIP)
     }
 
     @Test
@@ -962,21 +960,80 @@ class StaffGeometryTest {
         assertEquals(listOf(beam.left to beam.right), beam.seconds)
     }
 
-    // ---- The ring round the playing or chosen step (2026-11-28), where a yellow disc was ----
+    // ---- The yellow rectangle behind the current step (2026-12-12), where a ring (and a disc before it) was ----
 
     @Test
-    fun `the ring round a playing step holds its head and keeps clear of the next step`() {
-        assertEquals(4f, StaffGeometry.LIT_RING_WIDTH)
-        assertEquals(16f, StaffGeometry.LIT_RADIUS)
-        val inner = StaffGeometry.LIT_RADIUS - StaffGeometry.LIT_RING_WIDTH
-        // Card shows between a head and its ring: 2 dp round a black or half head, 1 round a whole one.
-        assertTrue(StaffGeometry.HEAD_RX + 2f <= inner)
-        assertTrue(StaffGeometry.WHOLE_RX + 1f <= inner)
-        // A chosen breath's face stands inside it.
-        assertTrue(StaffGeometry.BREATH_FACE_SIZE / 2 <= inner)
-        // The next step a beat on: 3 dp to its head, and not into its sign.
-        assertTrue(StaffGeometry.LIT_RADIUS + 3f <= StaffGeometry.BEAT_WIDTH - StaffGeometry.HEAD_RX)
-        assertTrue(StaffGeometry.LIT_RADIUS <= StaffGeometry.BEAT_WIDTH + StaffGeometry.ACCIDENTAL_ROOM - StaffGeometry.SIGN_X - StaffGeometry.SIGN_HALF_WIDTH)
+    fun `the lit rectangle starts just over the top line, or over a head or a breath's face higher than that`() {
+        assertEquals(StaffGeometry.TOP_LINE_Y - 6f, StaffGeometry.litTop(null))
+        for (position in StaffNotes.ALL.indices) {
+            val head = StaffGeometry.yOf(position)
+            val top = StaffGeometry.litTop(head)
+            assertTrue("position $position: the rectangle's top $top", top <= StaffGeometry.BAND_TOP && top <= head - StaffGeometry.LIT_AIR)
+            // As high as it must be and no higher: the top line's air, or the head's.
+            assertEquals(minOf(StaffGeometry.BAND_TOP, head - StaffGeometry.LIT_AIR), top)
+        }
+        // Over the staff it reaches as far over a head as the ring did, 16 dp, well clear of the head's top.
+        assertEquals(16f, StaffGeometry.LIT_AIR)
+        assertTrue(StaffGeometry.HEAD_RY + 2f <= StaffGeometry.LIT_AIR)
+        val face = StaffGeometry.BREATH_FACE_Y
+        assertTrue("a chosen breath's face inside it", StaffGeometry.litTop(face) <= face - StaffGeometry.BREATH_FACE_SIZE / 2 - 2f)
+    }
+
+    @Test
+    fun `the lit rectangle ends under the names, or with no names row just under the staff or a head lower than that`() {
+        assertEquals(StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT + 6f, StaffGeometry.litBottom(null, 0f, namesRow = true))
+        assertEquals(StaffGeometry.BAND_BOTTOM + 24f, StaffGeometry.litBottom(StaffGeometry.yOf(0), 24f, namesRow = true))
+        assertEquals(StaffGeometry.BOTTOM_LINE_Y + 6f, StaffGeometry.litBottom(null, 0f, namesRow = false))
+        assertEquals(StaffGeometry.BOTTOM_LINE_Y + 6f, StaffGeometry.litBottom(StaffGeometry.yOf(10), 0f, namesRow = false))
+        val c1 = StaffGeometry.yOf(0)
+        assertEquals(c1 + StaffGeometry.LIT_AIR, StaffGeometry.litBottom(c1, 0f, namesRow = false))
+        // c¹'s yellow stays in the room under the box, where its ring stood.
+        assertTrue(StaffGeometry.litBottom(c1, 0f, namesRow = false) <= StaffGeometry.HEIGHT + StaffGeometry.OVERFLOW_BOTTOM)
+        // With no names row the room under the staff moves nothing it covers down: a loudness mark elsewhere in the tune
+        // (the room at 22) leaves an e² step's foot just under the staff and c¹'s under its head (the review of 2026-12-12).
+        assertEquals(StaffGeometry.BOTTOM_LINE_Y + 6f, StaffGeometry.litBottom(StaffGeometry.yOf(9), 22f, namesRow = false))
+        assertEquals(c1 + StaffGeometry.LIT_AIR, StaffGeometry.litBottom(c1, 22f, namesRow = false))
+    }
+
+    /** With no names row the rectangle covers the step's own marks under the staff, and never reaches past its box. */
+    @Test
+    fun `with no names row the lit rectangle ends under the step's own marks under the staff`() {
+        val f1 = n(65, 4).copy(marks = Marks(setOf(Articulation.STACCATO, Articulation.ACCENT)))
+        val foot = MarkGeometry.marksFoot(f1)!!
+        assertTrue("the marks reach under the staff's air: $foot", foot + 6f > StaffGeometry.BOTTOM_LINE_Y + 6f)
+        assertEquals(foot + 6f, StaffGeometry.litBottom(StaffGeometry.yOf(3), 0f, namesRow = false, marksFoot = foot))
+        // With the names row the marks stand inside it anyway.
+        assertEquals(StaffGeometry.BAND_BOTTOM, StaffGeometry.litBottom(StaffGeometry.yOf(3), 0f, namesRow = true, marksFoot = foot))
+        // Marks kept only NAMES_AIR over the names: the foot stops at the step's box.
+        val low = StaffGeometry.NAMES_TOP - MarkGeometry.NAMES_AIR
+        assertEquals(StaffGeometry.NAMES_TOP, StaffGeometry.litBottom(null, 0f, namesRow = false, marksFoot = low))
+        assertEquals(StaffGeometry.NAMES_TOP + 10f, StaffGeometry.litBottom(null, 10f, namesRow = false, marksFoot = low + 10f))
+    }
+
+    /** Every rest stands wholly inside the rectangle, from its top to its foot with no names row (the least of them). */
+    @Test
+    fun `a lit rest stands inside its rectangle`() {
+        val m = StaffGeometry.MIDDLE_LINE_Y
+        val symbol = StaffGeometry.LINE_GAP * StaffGeometry.REST_SHARE
+        val block = StaffGeometry.LINE_GAP * StaffGeometry.REST_BLOCK_SHARE
+        val hangs = m - StaffGeometry.LINE_GAP
+        val rests = mapOf(
+            "the sixteenth" to (m - MusicSymbols.REST_SIXTEENTH_RISE * symbol)..(m + MusicSymbols.REST_SIXTEENTH_DROP * symbol),
+            "the quarter" to (m - MusicSymbols.REST_QUARTER_RISE * symbol)..(m + MusicSymbols.REST_QUARTER_DROP * symbol),
+            "the half" to (m - MusicSymbols.REST_HALF_RISE * block)..(m + MusicSymbols.REST_HALF_DROP * block),
+            "the whole" to (hangs - MusicSymbols.REST_WHOLE_RISE * block)..(hangs + MusicSymbols.REST_WHOLE_DROP * block),
+        )
+        val inside = StaffGeometry.litTop(null)..StaffGeometry.litBottom(null, 0f, namesRow = false)
+        for ((name, reach) in rests) {
+            assertTrue("$name rest, $reach, inside $inside", reach.start >= inside.start + 2f && reach.endInclusive <= inside.endInclusive - 2f)
+        }
+    }
+
+    @Test
+    fun `the rectangle's corners and a name pill's are nearly square, a fifth of the pill's height`() {
+        assertEquals(7f, StaffGeometry.PILL_RADIUS)
+        assertEquals(StaffGeometry.PILL_RADIUS, StaffGeometry.BAND_RADIUS)
+        assertTrue(StaffGeometry.PILL_RADIUS <= StaffGeometry.PILL_HEIGHT / 5)
     }
 
     @Test
@@ -1029,42 +1086,6 @@ class StaffGeometryTest {
         val anchor = StaffLine.anchor(lineMarks, tune, 1)
         assertTrue("past a 282 dp row", StaffGeometry.followScroll(starts[anchor], x, 282f, 1f) > 0f)
         assertEquals("nothing held, nothing followed", null, heldX(null, tune, lineMarks, starts))
-    }
-
-    /**
-     * The whole rest hangs from the line over the middle one: its ring is centred on its block, so the block, as the half
-     * rest's, stands wholly inside the ring (the final review of 2026-11-28: at night the white block lay on the yellow).
-     */
-    @Test
-    fun `a lit whole rest's block stands inside its ring, and a half rest's too`() {
-        val share = StaffGeometry.LINE_GAP * StaffGeometry.REST_BLOCK_SHARE
-        val half = MusicSymbols.REST_BLOCK_WIDTH * share / 2
-        val inner = StaffGeometry.REST_LIT_RADIUS - StaffGeometry.LIT_RING_WIDTH
-        val hangs = StaffGeometry.MIDDLE_LINE_Y - StaffGeometry.LINE_GAP
-        val blocks = listOf(
-            Triple(NoteValue.WHOLE, hangs - MusicSymbols.REST_WHOLE_RISE * share, hangs + MusicSymbols.REST_WHOLE_DROP * share),
-            Triple(NoteValue.HALF, StaffGeometry.MIDDLE_LINE_Y - MusicSymbols.REST_HALF_RISE * share, StaffGeometry.MIDDLE_LINE_Y + MusicSymbols.REST_HALF_DROP * share),
-        )
-        for ((length, top, bottom) in blocks) {
-            val centre = StaffGeometry.restLitY(length)
-            val reach = hypot(half, max(centre - top, bottom - centre))
-            assertTrue("$length's block reaches $reach from its ring's middle, past $inner", reach <= inner)
-        }
-    }
-
-    /**
-     * A lit or chosen sixteenth rest hangs low: its ring is centred on it, so neither end reaches past the ring's outer
-     * edge (its tips cross the ring, as the quarter rest's do).
-     */
-    @Test
-    fun `a lit sixteenth rest reaches no further than its ring`() {
-        val share = StaffGeometry.LINE_GAP * StaffGeometry.REST_SHARE
-        val top = StaffGeometry.MIDDLE_LINE_Y - MusicSymbols.REST_SIXTEENTH_RISE * share
-        val bottom = StaffGeometry.MIDDLE_LINE_Y + MusicSymbols.REST_SIXTEENTH_DROP * share
-        val centre = StaffGeometry.restLitY(NoteValue.SIXTEENTH)
-        assertTrue("top ${centre - top}", centre - top <= StaffGeometry.REST_LIT_RADIUS)
-        assertTrue("foot ${bottom - centre}", bottom - centre <= StaffGeometry.REST_LIT_RADIUS)
-        assertEquals("the others' rings stay on the middle line", StaffGeometry.MIDDLE_LINE_Y, StaffGeometry.restLitY(NoteValue.QUARTER))
     }
 
     // The room under the staff (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "The room under the
@@ -1152,13 +1173,14 @@ class StaffGeometryTest {
 }
 
 /**
- * The highest and the lowest y anything drawn for a note at [position] reaches, lit and tied: its stem, yellow ring, head,
+ * The highest and the lowest y anything drawn for a note at [position] reaches, lit and tied: its stem, the lit rectangle's
+ * reach past its head ([StaffGeometry.LIT_AIR], where the ring reached), its head,
  * ledger lines and the tie under it (in `StaffGeometry` until stage 5 of the redesign, when the toggle's fit, its last user
  * in the app, went: the box's room is checked by it here).
  */
 private fun noteExtent(position: Int): ClosedFloatingPointRange<Float> {
     val y = StaffGeometry.yOf(position)
-    val ring = StaffGeometry.LIT_RADIUS
+    val ring = StaffGeometry.LIT_AIR
     val stem = StaffGeometry.STEM_REACH + StaffGeometry.STEM_WIDTH / 2
     val ledgers = StaffNotes.ledgerLinesFor(position).map(StaffGeometry::yOf)
     return minOf(y - maxOf(ring, stem), ledgers.minOrNull() ?: y)..maxOf(y + maxOf(ring, StaffGeometry.TIE_LOW), ledgers.maxOrNull() ?: y)

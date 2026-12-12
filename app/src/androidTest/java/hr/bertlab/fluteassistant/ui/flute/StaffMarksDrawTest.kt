@@ -38,7 +38,9 @@ import hr.bertlab.fluteassistant.domain.score.hairpins
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
+import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -105,7 +107,15 @@ class StaffMarksDrawTest {
 
     private fun inkIn(colors: List<Color>): Int = colors.count { it.alpha > 0.5f && it.luminance() < 0.4f }
 
-    /** A slur over three notes, the last one held: what draws under the pills, the arcs and the held band. */
+    /** Where [map] is ink from [top] to [bottom] dp down, from [left] dp along, in its pixels. */
+    private fun inkAt(map: PixelMap, top: Float, bottom: Float, left: Float): Set<Pair<Int, Int>> {
+        val density = compose.density.density
+        val xs = (left * density).toInt() until map.width
+        val ys = (top * density).toInt() until minOf(map.height, (bottom * density).toInt())
+        return ys.flatMap { y -> xs.filter { x -> map[x, y].let { it.alpha > 0.5f && it.luminance() < 0.4f } }.map { x -> x to y } }.toSet()
+    }
+
+    /** A slur over three notes, the last one held: what draws under the pills, the arcs and the lit rectangle. */
     private val slurred = score(n(60, 4), n(64, 4, slurred = true), n(67, 4))
 
     /** How many pixels of [map] from [top] to [bottom] dp down are not the empty background (its bottom left pixel). */
@@ -116,7 +126,7 @@ class StaffMarksDrawTest {
 
     /**
      * A staff with no names row (on its side with a piano, since 2026-12-11) draws nothing under its box: no arc under the
-     * pills of a slur and no held band reaching down to where the pills would be.
+     * pills of a slur and no lit rectangle reaching down to where the pills would be.
      */
     @Test
     fun with_no_names_row_nothing_is_drawn_under_the_staff() {
@@ -127,7 +137,7 @@ class StaffMarksDrawTest {
             }
         }
         val map = picture()
-        assertTrue("the held band is drawn", drawnIn(map, StaffGeometry.TOP_LINE_Y, StaffGeometry.NAMES_TOP) > 0)
+        assertTrue("the held step's rectangle is drawn", band(map, StaffGeometry.TOP_LINE_Y, StaffGeometry.NAMES_TOP).any { it.isNear(LightFluteColors.litBand) })
         assertEquals("drawn under the box", 0, drawnIn(map, StaffGeometry.totalHeight(namesRow = false) + 1f, 300f))
     }
 
@@ -169,14 +179,20 @@ class StaffMarksDrawTest {
         val ink = StaffInk(line = Color.Black, litNotes = List(7) { Color.Red }, band = Color.Yellow, symbols = Paint())
         assertEquals(Color.Black, markInk(ink))
         needsDevice()
-        // c2's accent stands under the staff, clear of the lit ring: its pixels are the same lit or not.
+        // c2's accent stands under the staff, on the lit rectangle when the note is lit (since 2026-12-12; clear of the lit
+        // ring before): its ink is the same lit or not, the rectangle's yellow only under it.
         val tune = score(n(72, 4).copy(marks = Marks(setOf(ACCENT))), n(74, 4))
         show(tune)
         val plain = picture()
         lit.value = 0
         compose.waitForIdle()
-        assertTrue("the accent is drawn", inkIn(band(plain, ACCENT_TOP, ACCENT_BOTTOM, left = NOTES)) > 20)
-        assertAlike("the accent lit and not", plain, picture(), ACCENT_TOP, ACCENT_BOTTOM, NOTES)
+        val litPicture = picture()
+        val unlitInk = inkAt(plain, ACCENT_TOP, ACCENT_BOTTOM, NOTES)
+        val litInk = inkAt(litPicture, ACCENT_TOP, ACCENT_BOTTOM, NOTES)
+        assertTrue("the accent is drawn", unlitInk.size > 20)
+        assertTrue("every ink pixel stays ink when lit: ${(unlitInk - litInk).size} do not", litInk.containsAll(unlitInk))
+        assertTrue("and the accent grows no more than its edges: ${litInk.size} against ${unlitInk.size}", litInk.size <= unlitInk.size * 11 / 10)
+        assertTrue("the rectangle is under it", band(litPicture, ACCENT_TOP, ACCENT_BOTTOM, left = NOTES).any { it.isNear(LightFluteColors.litBand) })
     }
 
     @Test

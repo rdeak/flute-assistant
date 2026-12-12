@@ -27,7 +27,6 @@ import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Sun
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -37,17 +36,22 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The lit or chosen note's name pill has a yellow outline in place of its dark one (since 2026-12-11, the user's idea:
- * "maybe change black border to yellow", picked from the app's pictures over a ring outside the pill, which covered the
- * names beside it). Nothing yellow stands outside the pill, and the names beside it and a bar line beside it keep their look.
+ * The lit or chosen step stands on a yellow rectangle (`drawLitBand`, since 2026-12-12, the user's pick A from the app's
+ * pictures: "I dont like yellow ring on notes name ... create yellow rectangle that will at same time higlight note in notes
+ * lines and note name ... in background so it does not overlap adjundant note names"): its own room, from just over the
+ * staff to just under its name, the staff's lines drawn again over it. Its name keeps the ink outline (yellow from
+ * 2026-12-11 until then), and the names, the rooms and a bar line beside it keep their look.
  */
 @RunWith(AndroidJUnit4::class)
 class LitPillDrawTest {
     @get:Rule
     val compose = createComposeRule()
 
-    /** The theme's outline colour, read inside the staff's theme. */
+    /** The theme's colours, read inside the staff's theme. */
     private var outline = Color.Unspecified
+    private var ink = Color.Unspecified
+    private var band = Color.Unspecified
+    private var card = Color.Unspecified
 
     private fun show(
         lit: Int?,
@@ -61,6 +65,9 @@ class LitPillDrawTest {
                 // Inside LocaleProvider, whose own theme follows the phone (the memory "Pixel test traps").
                 FluteAssistantTheme(darkTheme = night) {
                     outline = FluteTheme.colors.outline
+                    ink = FluteTheme.colors.text
+                    band = FluteTheme.colors.litBand
+                    card = FluteTheme.colors.card
                     Box(Modifier.requiredSize(412.dp, 300.dp).testTag(STAFF)) {
                         TuneStaff(score = tune, litIndex = lit, heldIndex = null, selectedIndex = selected, scale = scale)
                     }
@@ -91,55 +98,63 @@ class LitPillDrawTest {
         return abs(c.red - colour.red) + abs(c.green - colour.green) + abs(c.blue - colour.blue) < 0.15f
     }
 
-    private fun PixelMap.isSun(x: Float, y: Float) = near(x, y, Sun)
+    private val px get() = compose.density.density
 
     /** The outline is [OutlineWidth] (3 dp) wide, drawn inside the pill: its middle is 1.5 dp in from the pill's edge. */
-    private val inOutline get() = 1.5f * compose.density.density
+    private val inOutline get() = 1.5f * px
+
+    /** [y] dp down a full-size staff with no room over it, in the picture's pixels, by this pill's top ([StaffGeometry.NAMES_TOP]). */
+    private fun Rect.staffY(y: Float) = top - (StaffGeometry.NAMES_TOP - y) * px
+
+    /** The bottom space of the staff, clear of the heads of c², d² and e² and of their stems. */
+    private val bottomSpace = StaffGeometry.BOTTOM_LINE_Y - StaffGeometry.STEP
 
     @Test
-    fun the_lit_names_outline_is_yellow_and_the_names_beside_it_keep_theirs() {
+    fun the_lit_step_stands_on_the_rectangle_and_its_name_keeps_its_ink_outline() {
         needsDevice()
         show(lit = 1)
         val (map, pills) = picture()
         val (left, lit, right) = pills
         val middle = lit.center.y
-        assertTrue("the lit pill's left edge", map.isSun(lit.left + inOutline, middle))
-        assertTrue("the lit pill's right edge", map.isSun(lit.right - inOutline, middle))
-        assertTrue("the left neighbour's edge facing it is the outline's ink", map.near(left.right - inOutline, middle, outline))
-        assertTrue("the right neighbour's edge facing it is the outline's ink", map.near(right.left + inOutline, middle, outline))
+        assertTrue("over the lit name, the rectangle", map.near(lit.center.x, lit.top - 4f * px, band))
+        assertTrue("under it, as far as 6 dp", map.near(lit.center.x, lit.bottom + 3f * px, band))
+        assertTrue("in the staff", map.near(lit.center.x, lit.staffY(bottomSpace), band))
+        assertTrue("the bottom line drawn over it in ink", map.near(lit.center.x, lit.staffY(StaffGeometry.BOTTOM_LINE_Y), ink))
+        assertTrue("the lit pill's left edge is the outline's ink", map.near(lit.left + inOutline, middle, outline))
+        assertTrue("the lit pill's right edge too", map.near(lit.right - inOutline, middle, outline))
+        assertTrue("the left neighbour's edge facing it", map.near(left.right - inOutline, middle, outline))
+        assertTrue("the right neighbour's edge facing it", map.near(right.left + inOutline, middle, outline))
     }
 
     @Test
-    fun nothing_yellow_stands_outside_the_lit_pill() {
+    fun the_rectangle_stays_in_the_lit_steps_room_and_nothing_is_the_old_yellow() {
         needsDevice()
         show(lit = 1)
         val (map, pills) = picture()
-        val px = compose.density.density
-        val lit = pills[1]
-        val middle = lit.center
-        var out = 0.5f * px
-        while (out <= 3f * px) {
-            assertFalse("left of the pill, ${out / px} dp out", map.isSun(lit.left - out, middle.y))
-            assertFalse("right of the pill, ${out / px} dp out", map.isSun(lit.right + out, middle.y))
-            assertFalse("over the pill, ${out / px} dp out", map.isSun(middle.x, lit.top - out))
-            assertFalse("under the pill, ${out / px} dp out", map.isSun(middle.x, lit.bottom + out))
-            out += 0.5f
+        val (left, lit, right) = pills
+        for (x in listOf(left.center.x, left.right - 4f * px, right.left + 4f * px, right.center.x)) {
+            assertTrue("over a neighbour's name at $x, the card", map.near(x, lit.top - 4f * px, card))
+            assertTrue("in a neighbour's staff space at $x, the card", map.near(x, lit.staffY(bottomSpace), card))
         }
+        var sun = 0
+        for (y in 0 until map.height) for (x in 0 until map.width) if (map.near(x.toFloat(), y.toFloat(), Sun)) sun++
+        assertEquals("pixels of the ring's and the old outline's yellow", 0, sun)
     }
 
     @Test
-    fun a_step_chosen_on_the_writing_staff_has_the_yellow_outline() {
+    fun a_step_chosen_on_the_writing_staff_stands_on_the_rectangle() {
         needsDevice()
         show(lit = null, selected = 1)
         val (map, pills) = picture()
         val chosen = pills[1]
-        assertTrue(map.isSun(chosen.left + inOutline, chosen.center.y))
-        assertTrue(map.isSun(chosen.right - inOutline, chosen.center.y))
-        assertTrue("the step beside it keeps its ink", map.near(pills[0].right - inOutline, chosen.center.y, outline))
+        assertTrue(map.near(chosen.center.x, chosen.top - 4f * px, band))
+        assertTrue(map.near(chosen.center.x, chosen.staffY(bottomSpace), band))
+        assertTrue("its outline is ink", map.near(chosen.left + inOutline, chosen.center.y, outline))
+        assertTrue("the step beside it keeps the card", map.near(pills[0].center.x, chosen.top - 4f * px, card))
     }
 
     @Test
-    fun next_to_a_bar_line_the_bar_line_and_the_outline_both_show() {
+    fun next_to_a_bar_line_the_bar_line_keeps_its_ink() {
         needsDevice()
         // c d e f | g at 0.8, the least upright page: f is lit, the bar line after it.
         show(lit = 3, tune = score(n(72, 4), n(74, 4), n(76, 4), n(77, 4), n(79, 4)), scale = 0.8f)
@@ -147,29 +162,34 @@ class LitPillDrawTest {
         val lit = pills[3]
         val bar = tagged(NAME_BAR_TAG).single()
         assertTrue("the bar line comes after the lit pill", bar.left > lit.right)
-        assertFalse("the bar line's middle", map.isSun(bar.center.x, lit.center.y))
-        assertTrue("the lit pill's right edge", map.isSun(lit.right - inOutline, lit.center.y))
+        assertTrue("the bar line's middle is ink", map.near(bar.center.x, lit.center.y, ink))
+        // The bar line's own slot, a dp left of the line and over the names: the rectangle stops at the lit step's room.
+        assertTrue("the bar line's slot keeps the card", map.near(bar.left - 1f * px, lit.top - 3f * px, card))
+        assertTrue("the rectangle over the lit name", map.near(lit.center.x, lit.top - 3f * px, band))
+        assertTrue("the lit pill's right edge is ink", map.near(lit.right - inOutline, lit.center.y, outline))
     }
 
     @Test
-    fun a_lit_rest_has_the_yellow_outline() {
+    fun a_lit_rest_stands_on_the_rectangle() {
         needsDevice()
         show(lit = 1, tune = score(n(72, 4), s(4), n(76, 4)))
         val (map, pills) = picture()
         val rest = pills[1]
-        assertTrue(map.isSun(rest.left + inOutline, rest.center.y))
-        assertTrue(map.isSun(rest.right - inOutline, rest.center.y))
+        assertTrue(map.near(rest.center.x, rest.top - 4f * px, band))
+        assertTrue("its outline is ink", map.near(rest.left + inOutline, rest.center.y, outline))
     }
 
     @Test
-    fun at_night_the_lit_outline_is_yellow() {
+    fun at_night_the_rectangle_is_the_dark_gold_and_the_lines_stay_the_nights_ink() {
         needsDevice()
         show(lit = 1, night = true)
         val (map, pills) = picture()
         val lit = pills[1]
-        assertTrue(map.isSun(lit.left + inOutline, lit.center.y))
-        assertTrue(map.isSun(lit.right - inOutline, lit.center.y))
-        assertTrue("the name beside it keeps the night's outline", map.near(pills[0].right - inOutline, lit.center.y, outline))
+        assertTrue("over the lit name", map.near(lit.center.x, lit.top - 4f * px, band))
+        assertTrue("in the staff", map.near(lit.center.x, lit.staffY(bottomSpace), band))
+        assertTrue("the bottom line over it", map.near(lit.center.x, lit.staffY(StaffGeometry.BOTTOM_LINE_Y), ink))
+        assertTrue("the lit name keeps the night's outline", map.near(lit.left + inOutline, lit.center.y, outline))
+        assertTrue("the name beside it too", map.near(pills[0].right - inOutline, lit.center.y, outline))
     }
 
     private companion object {

@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -64,6 +63,7 @@ import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
+import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.Sun
 import java.util.Locale
 import kotlin.math.abs
@@ -288,8 +288,7 @@ class PianoWritingTest {
         // A held note growing at the end: ringed, the column its room.
         compose.runOnIdle { state.value = state.value.copy(pianoSelected = null, pianoHeld = PianoHeld(55, PianoTime(192), key = 4)) }
         assertTrue("the held step ringed", at(middle, pillTop - 4f).isNear(Sun))
-        val band = Sun.copy(alpha = 0.35f).compositeOver(Color.White) // the day's held band
-        assertTrue("the column over the held step", at(middle, columnAir).isNear(band))
+        assertTrue("the column over the held step", at(middle, columnAir).isNear(LightFluteColors.litBand))
     }
 
     @Test
