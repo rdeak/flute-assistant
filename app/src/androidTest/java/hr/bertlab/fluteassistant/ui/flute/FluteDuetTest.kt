@@ -188,7 +188,7 @@ class FluteDuetTest {
         compose.onNodeWithContentDescription("Flute").assertIsDisplayed()
         compose.onNodeWithContentDescription("Piano").assertIsDisplayed()
         compose.onNodeWithContentDescription("Speed", substring = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("Book:", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription(", tap to choose another", substring = true).assertDoesNotExist()
         // The piano's lines under the flute's part, and the piano's key on the band between them.
         val flute = bounds(FIRST_FLUTE_TAG)
         val lines = bounds(PIANO_STAFF_TAG)

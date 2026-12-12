@@ -186,7 +186,7 @@ run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, list
   $ADB push "site/public/musicxml/Twinkle, Twinkle.musicxml" /sdcard/Android/data/$PKG/files/tune.musicxml >/dev/null
   $ADB shell am start -a android.intent.action.VIEW -t application/vnd.recordare.musicxml+xml \
     -d "file:///sdcard/Android/data/$PKG/files/tune.musicxml" -n $PKG/.MainActivity >/dev/null
-  $ADB shell sleep 2; tap "desc (Book|Pjesmica): .*, (tap to choose another|dodirni za drugu)"; $ADB shell sleep 1
+  $ADB shell sleep 2; tap "desc (Book|Pjesmica) [1-6], (tap to choose another|dodirni za drugu)"; $ADB shell sleep 1
   shot "$L" books; $ADB shell input keyevent 4; $ADB shell sleep 1
   # Notes: Hear after its phrase has played, then the notes to choose from. The tab opens on its grid of games (since
   # 2026-12-03): a tile opens a game, and the round arrow (BACK, "Back to the games") goes back to the grid for the next.

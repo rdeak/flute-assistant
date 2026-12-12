@@ -565,18 +565,18 @@ class FluteFirstScreenTest {
         compose.onNodeWithTag(FIRST_SCREEN_TAG).assertDoesNotExist()
     }
 
-    private fun tab(sweet: String = "Lollipop") = compose.onNodeWithContentDescription("Book: $sweet, tap to choose another")
+    private fun tab(number: Int = 1) = compose.onNodeWithContentDescription("Book $number, tap to choose another")
 
     @Test
-    fun the_tab_shows_the_open_slots_sweet_with_its_arrow_and_is_48_dp_to_the_touch() {
+    fun the_tab_shows_the_open_slots_number_with_its_arrow_and_is_48_dp_to_the_touch() {
         show(FluteUiState(score = twoNotes, openBook = 1))
-        val tab = bounds(tab("Cookie").assertHasClickAction())
+        val tab = bounds(tab(2).assertHasClickAction())
         assertTrue("48 dp wide to the touch: $tab", tab.right - tab.left >= 48.dp)
         assertTrue("48 dp tall to the touch: $tab", tab.bottom - tab.top >= 48.dp)
-        // The open slot's sweet, by its name; the arrow and the sweet are drawn (the gate's screenshots), and silent.
+        // The open slot by its number; the arrow and the number are drawn (the gate's screenshots), and silent.
         show(FluteUiState(score = twoNotes, openBook = 3))
-        tab("Donut").assertExists()
-        tab("Cookie").assertDoesNotExist()
+        tab(4).assertExists()
+        tab(2).assertDoesNotExist()
     }
 
     @Test
@@ -676,7 +676,7 @@ class FluteFirstScreenTest {
     @Test
     fun the_tab_speaks_croatian() {
         show(FluteUiState(score = twoNotes, openBook = 2), locale = Locale.forLanguageTag("hr"))
-        compose.onNodeWithContentDescription("Pjesmica: Muffin, dodirni za drugu").assertExists()
+        compose.onNodeWithContentDescription("Pjesmica 3, dodirni za drugu").assertExists()
     }
 
     // ---- 📂 on the tune's tab (stage 6, the last run of 2026-12-11) ----
@@ -715,12 +715,12 @@ class FluteFirstScreenTest {
     @Test
     fun the_tab_is_two_buttons_to_a_screen_reader() {
         show(FluteUiState(score = twoNotes, openBook = 2))
-        for (half in listOf(tab("Cupcake"), folder())) {
+        for (half in listOf(tab(3), folder())) {
             half.assertHasClickAction()
             half.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         }
         show(FluteUiState(score = twoNotes, openBook = 2), locale = Locale.forLanguageTag("hr"))
-        compose.onNodeWithContentDescription("Pjesmica: Muffin, dodirni za drugu").assertHasClickAction()
+        compose.onNodeWithContentDescription("Pjesmica 3, dodirni za drugu").assertHasClickAction()
         folder("Učitaj pjesmicu").assertHasClickAction()
     }
 
@@ -729,7 +729,7 @@ class FluteFirstScreenTest {
     fun the_knob_and_the_tab_do_not_meet_at_360_dp_wide_and_twice_the_text() {
         show(FluteUiState(score = twoNotes), size = least, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
         val knob = bounds(compose.onNodeWithContentDescription("Brzina:", substring = true))
-        val slot = bounds(compose.onNodeWithContentDescription("Pjesmica:", substring = true))
+        val slot = bounds(compose.onNodeWithContentDescription(", dodirni za drugu", substring = true))
         val folder = bounds(folder("Učitaj pjesmicu"))
         assertTrue("the knob ${knob.right} clear of the tab ${slot.left}", knob.right < slot.left)
         assertTrue("the folder ${folder.right} within the page ${bounds(page()).right}", folder.right <= bounds(page()).right)
@@ -962,7 +962,7 @@ class FluteFirstScreenTest {
 
     private fun stop() = compose.onNodeWithText("Stop")
     private fun listen() = compose.onNodeWithText("Listen to me")
-    private fun tab() = compose.onNodeWithContentDescription("Book:", substring = true)
+    private fun tab() = compose.onNodeWithContentDescription(", tap to choose another", substring = true)
     private fun nodeBounds(node: androidx.compose.ui.semantics.SemanticsNode): DpRect = with(compose.density) {
         DpRect(node.boundsInRoot.left.toDp(), node.boundsInRoot.top.toDp(), node.boundsInRoot.right.toDp(), node.boundsInRoot.bottom.toDp())
     }

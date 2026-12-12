@@ -813,9 +813,8 @@ class FluteScreenTest {
     fun the_corner_buttons_are_on_at_rest_and_gone_once_the_tune_starts() {
         show(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))), view = FluteView.FIRST)
         // The first screen's tab and knob at rest; while the tune runs the run's words stand in their row (since 2026-12-11;
-        // faded in their places from stage 3), so a screen reader finds neither. The book button, with the same name,
-        // stands on its side alone.
-        val tab = "Book: Lollipop, tap to choose another"
+        // faded in their places from stage 3), so a screen reader finds neither.
+        val tab = "Book 1, tap to choose another"
         val knob = "Speed: Rabbit, tap to change"
         assertTrue("the tab at rest", accessibilityEnabled(tab))
         assertTrue("the knob at rest", accessibilityEnabled(knob))
@@ -830,7 +829,7 @@ class FluteScreenTest {
      * enabled, read from the merged button a screen reader focuses. Not from a `uiautomator dump`
      * matched by `content-desc`: when a merged button has children, Compose adds a child node
      * holding only the description (`SemanticsNode.emitFakeNodes`), and that child always reads
-     * enabled. The book's cover has its sweet as a child; the knob loses its animal while the tune
+     * enabled. The book's cover has its number as a child; the knob loses its animal while the tune
      * runs, which is why a dump showed the knob off and the book on.
      */
     private fun accessibilityEnabled(description: String): Boolean {
@@ -845,32 +844,32 @@ class FluteScreenTest {
 
     // ---- The slot drawer (since 2026-12-10; its tiles are `SlotDrawerTest`'s) ----
 
-    /** Six books, all empty but the cookie's, which holds three notes. */
-    private val threeNoteCookie = List(6) { Book() }.toMutableList().also {
+    /** Six books, all empty but book 2's, which holds three notes. */
+    private val threeNotesInTwo = List(6) { Book() }.toMutableList().also {
         it[1] = Book(score(listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), note(64, HoldLength.QUARTER)), tempo = 120))
     }
 
     @Test
     fun the_tab_opens_the_slot_drawer_over_the_first_screen_and_a_tile_opens_its_slot() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").performClick()
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNotesInTwo), view = FluteView.FIRST)
+        compose.onNodeWithContentDescription("Book 1, tap to choose another").performClick()
         assertEquals(1, slotOpens)
-        listOf("Lollipop, open now", "Cookie, 3 notes", "Cupcake, empty", "Donut, empty", "Ice cream, empty", "Candy, empty")
+        listOf("Book 1, open now", "Book 2, 3 notes", "Book 3, empty", "Book 4, empty", "Book 5, empty", "Book 6, empty")
             .forEach { compose.onNodeWithContentDescription(it).assertIsDisplayed() }
-        compose.onNodeWithContentDescription("Cookie, 3 notes").performClick()
+        compose.onNodeWithContentDescription("Book 2, 3 notes").performClick()
         assertEquals(listOf(1), chosenSlots)
-        compose.onNodeWithContentDescription("Cookie, 3 notes").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Book 2, 3 notes").assertDoesNotExist()
         compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
-        compose.onNodeWithContentDescription("Book: Cookie, tap to choose another").assertExists()
+        compose.onNodeWithContentDescription("Book 2, tap to choose another").assertExists()
     }
 
     @Test
     fun the_screen_under_the_drawer_is_hidden_from_a_screen_reader_and_takes_no_tap() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, drawer = FluteDrawer.SLOTS), view = FluteView.FIRST)
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNotesInTwo, drawer = FluteDrawer.SLOTS), view = FluteView.FIRST)
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Book 1, tap to choose another").assertDoesNotExist()
         compose.onNodeWithText("Play").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Book 2, 3 notes").assertIsDisplayed()
         // A tap on the scrim, high over the drawer where the knob stands, closes it and reaches nothing under it.
         compose.onRoot().performTouchInput { click(Offset(60f, 60f)) }
         assertEquals(1, drawerDismissals)
@@ -881,8 +880,8 @@ class FluteScreenTest {
     @Test
     fun the_drawer_stands_over_writing_too() {
         // Upright the drawer opens from the first screen; it stands over whatever screen is shown (sideways: writing).
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, drawer = FluteDrawer.SLOTS))
-        compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNotesInTwo, drawer = FluteDrawer.SLOTS))
+        compose.onNodeWithContentDescription("Book 2, 3 notes").assertIsDisplayed()
         compose.onNodeWithContentDescription("C4").assertDoesNotExist()
     }
 
@@ -895,7 +894,7 @@ class FluteScreenTest {
         assertEquals(1, loadOpens)
         compose.onNodeWithText("Tunes on the website").assertIsDisplayed()
         compose.onNodeWithText("A file on the phone").assertIsDisplayed()
-        compose.onNodeWithContentDescription("The new tune goes into Cupcake").assertIsDisplayed()
+        compose.onNodeWithContentDescription("The new tune goes into Book 3").assertIsDisplayed()
         // The screen under it says nothing to a screen reader, and a tap on the scrim reaches nothing under it.
         compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").assertDoesNotExist()
         compose.onNodeWithContentDescription("Bring in a tune").assertDoesNotExist()
@@ -946,8 +945,8 @@ class FluteScreenTest {
 
     @Test
     fun back_closes_the_slot_drawer_first_and_changes_nothing() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie), view = FluteView.FIRST)
-        compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another").performClick()
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNotesInTwo), view = FluteView.FIRST)
+        compose.onNodeWithContentDescription("Book 1, tap to choose another").performClick()
         back.press(compose)
         assertEquals(1, drawerDismissals)
         assertEquals(emptyList<Int>(), chosenSlots)
@@ -957,7 +956,7 @@ class FluteScreenTest {
 
     @Test
     fun back_closes_the_drawer_before_writing() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, drawer = FluteDrawer.SLOTS))
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNotesInTwo, drawer = FluteDrawer.SLOTS))
         back.press(compose)
         assertEquals(1, drawerDismissals)
         assertTrue("writing stays open", writeDones.isEmpty())
@@ -3164,7 +3163,7 @@ class FluteScreenTest {
 
     @Test
     fun the_first_screen_at_rest_has_no_refusal_line() {
-        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie), view = FluteView.FIRST)
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNotesInTwo), view = FluteView.FIRST)
         refusalLines.values.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
     }
 

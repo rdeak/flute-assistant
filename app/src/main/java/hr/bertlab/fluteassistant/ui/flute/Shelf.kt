@@ -3,7 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,24 +45,43 @@ import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
-import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
+
+/** Slot [slot]'s number as the child reads it, 1 to [Songbook.SIZE]: the slots are 0 to 5 in the code and the files. */
+internal fun slotNumber(slot: Int): Int = slot + 1
+
+/** What a screen reader calls slot [slot]: "Book 3" / "Pjesmica 3" (`flute_slot_name`). */
+@Composable
+internal fun slotName(slot: Int): String = stringResource(R.string.flute_slot_name, slotNumber(slot))
+
+/** The number's text size, as a share of the [SlotNumber]'s size: the drawing the user picked (2026-12-12). */
+private const val SLOT_NUMBER_FONT = 1.1f
 
 /**
- * The picture and name of each of the six books (the slots), in their order, so that
- * `Sweet.entries[book]` names a book. A book keeps its sweet for good: the child finds a tune by
- * its sweet, never by a number, and a screen reader says the [nameRes] ("Cookie").
+ * The mark of slot [slot]: its number ([slotNumber], 1 to 6) in the app's font, bold, in [color] (the text's, or [InkOnFill] on
+ * a bright fill: at night the chosen colour is as light as the text), at [SLOT_NUMBER_FONT] times [size], the room a sweet of
+ * that size took, in dp, so large text grows nothing. Silent: its caller says [slotName].
+ *
+ * Since 2026-12-12 the slots are numbered, a bare figure with no #, where a sweet stood from 2026-11-04 (`SONGBOOK.md`,
+ * "The slots' numbers"; root CLAUDE.md, "Kid-friendly UI constraint", for the numbers a main screen may show).
  */
-enum class Sweet(val emoji: String, @StringRes val nameRes: Int) {
-    LOLLIPOP("🍭", R.string.book_lollipop),
-    COOKIE("🍪", R.string.book_cookie),
-    CUPCAKE("🧁", R.string.book_cupcake),
-    DONUT("🍩", R.string.book_donut),
-    ICE_CREAM("🍦", R.string.book_ice_cream),
-    CANDY("🍬", R.string.book_candy),
+@Composable
+internal fun SlotNumber(slot: Int, size: Dp, modifier: Modifier = Modifier, color: Color = FluteTheme.colors.text) {
+    val font = (size * SLOT_NUMBER_FONT).asTextSize()
+    Text(
+        text = slotNumber(slot).toString(),
+        style = MaterialTheme.typography.titleLarge.copy(fontSize = font, lineHeight = font),
+        fontWeight = FontWeight.Bold,
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+        modifier = modifier.clearAndSetSemantics { },
+    )
 }
 
 /**
@@ -159,39 +180,40 @@ private fun LittleBook(
     }
 }
 
-/** The sweet's share of its cover's height: the mockup's 36 px sweet on a 112 px cover. */
-private const val SWEET_SHARE = 0.32f
+/** The mark's share of its cover's height: the mockup's 36 px sweet on a 112 px cover. */
+private const val MARK_SHARE = 0.32f
 
-/** The sweet on a short cover, where a third would be smaller. */
-private val SweetMinSize = 40.dp
+/** The mark on a short cover, where a third would be smaller. */
+private val MarkMinSize = 40.dp
 
 /**
- * The share of the label room the sweet may take: the tiles are narrow (and the sideways shelf's books were, until
+ * The share of the label room the mark may take: the tiles are narrow (and the sideways shelf's books were, until
  * 2026-12-10, 300 dp tall), so half the width left the sweet at 46 dp on the 915 dp phone where the mockup draws 58
- * ([width] 92.8 dp times this is 58), and the sweet is the only cue a child who cannot read has for a tune.
+ * ([width] 92.8 dp times this is 58), and the mark is a child's only cue for "my school tune".
  */
-private const val SWEET_WIDTH_SHARE = 0.625f
+private const val MARK_WIDTH_SHARE = 0.625f
 
 /**
- * The most of the room the sweet may take where the cover is too narrow to reach [SweetMinSize]
- * by [SWEET_WIDTH_SHARE]: the emoji is about 1.05 times as wide as its size, so 0.85
- * leaves it a little air in the room, which already stands 6 dp clear of the spine and the edge.
+ * The most of the room the mark may take where the cover is too narrow to reach [MarkMinSize] by [MARK_WIDTH_SHARE]: a
+ * sweet was about 1.05 times as wide as its size, so 0.85 left it a little air in the room, which already stands 6 dp clear
+ * of the spine and the edge; a number ([SlotNumber]) is narrower than the sweet was.
  */
-private const val SWEET_FITS_SHARE = 0.85f
+private const val MARK_FITS_SHARE = 0.85f
 
 /**
- * How big a cover's sweet is drawn, in dp, on a cover whose room between the spine and the other edge is [width] wide and
- * [height] tall: about a third of the height ([SWEET_SHARE], as the mockup draws it), at least [SweetMinSize], across at
- * most [SWEET_WIDTH_SHARE] of the [width] (58 dp at 915 x 411, 47 at 800 x 360, on the sideways shelf's 300 dp books;
+ * How big a cover's mark is drawn, in dp, on a cover whose room between the spine and the other edge is [width] wide and
+ * [height] tall: the size a sweet was drawn at, and the number takes it as it stands ([SlotNumber]: the drawing the user
+ * picked on 2026-12-12). About a third of the height ([MARK_SHARE], as the mockup draws it), at least [MarkMinSize], across
+ * at most [MARK_WIDTH_SHARE] of the [width] (58 dp at 915 x 411, 47 at 800 x 360, on the sideways shelf's 300 dp books;
  * the slot drawer's tiles are lower, and the third of their height is then the less: about 45 dp on a 412 dp phone),
  * and where the books are narrowest (640 x 360, 44 to 48 dp of room, a label of one bubble; a 360 dp phone upright, 64) not
- * less than [SweetMinSize], or as near it as [SWEET_FITS_SHARE] of the room lets it. Every tile's since 2026-12-10, the
+ * less than [MarkMinSize], or as near it as [MARK_FITS_SHARE] of the room lets it. Every tile's since 2026-12-10, the
  * drawer's tiles being narrow both ways (the final review of stage 2; upright's half of the width, `sweetSize`, gave
  * the 360 dp phone's tiles 32 dp, under the mockup's 40).
  */
-internal fun coverSweetSize(width: Dp, height: Dp): Dp {
-    val tall = maxOf(height * SWEET_SHARE, SweetMinSize)
-    val wide = maxOf(width * SWEET_WIDTH_SHARE, minOf(SweetMinSize, width * SWEET_FITS_SHARE))
+internal fun coverMarkSize(width: Dp, height: Dp): Dp {
+    val tall = maxOf(height * MARK_SHARE, MarkMinSize)
+    val wide = maxOf(width * MARK_WIDTH_SHARE, minOf(MarkMinSize, width * MARK_FITS_SHARE))
     return minOf(tall, wide)
 }
 
@@ -224,23 +246,23 @@ internal fun coverNotesThatFit(labelWidth: Dp): Int =
 
 /**
  * One slot's book in the slot drawer ([SlotDrawer], since 2026-12-10; a book of the shelf before), drawn as a little book (`sweets-shelf-v2.html`): a cover with a dark
- * spine down its start edge and the page edges showing past its other edge, its [sweet] large in
- * the middle ([coverSweetSize]: about a third of the cover's height) and under it a label with the tune's first notes ([Book.coverNotes]) in their
- * letters' colours, or for a book with only a piano ([Book.pianoOnly], since 2026-12-10) the piano's picture. An empty book has its sweet whole, as every book, and a blank label with a dashed, pale
+ * spine down its start edge and the page edges showing past its other edge, its [slot]'s number large in
+ * the middle ([SlotNumber] at [coverMarkSize]: about a third of the cover's height; a sweet until 2026-12-12) and under it a label with the tune's first notes ([Book.coverNotes]) in their
+ * letters' colours, or for a book with only a piano ([Book.pianoOnly], since 2026-12-10) the piano's picture. An empty book has its number whole, as every book, and a blank label with a dashed, pale
  * outline, the app's sign for an empty place (since 2026-11-10; its sweet was faded before, and faded is
  * what a button that cannot be pressed looks like, where an empty book is the one to tap for a new tune);
- * the [open] one's cover is the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01). The book is one radio button whose description says it all, so the bubbles stay silent.
+ * the [open] one's cover is the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01), its number in [InkOnFill]. The book is one radio button whose description says it all ("Book 2, 3 notes"), so the number and the bubbles stay silent.
  */
 @Composable
 internal fun BookCover(
-    sweet: Sweet,
+    slot: Int,
     book: Book,
     open: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = FluteTheme.colors
-    val name = stringResource(sweet.nameRes)
+    val name = slotName(slot)
     val description = when {
         open -> stringResource(R.string.flute_book_open, name)
         book.isEmpty -> stringResource(R.string.flute_book_empty, name)
@@ -262,14 +284,14 @@ internal fun BookCover(
                 .padding(horizontal = LabelMargin)
                 .clearAndSetSemantics { },
         ) {
-            // In dp, not sp: the sweet grows with its cover, and a large font scale cannot push it out.
-            val picture = coverSweetSize(maxWidth, maxHeight)
+            // In dp, not sp: the number grows with its cover, and a large font scale cannot push it out.
+            val mark = coverMarkSize(maxWidth, maxHeight)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                Emoji(sweet.emoji, size = picture)
+                SlotNumber(slot, size = mark, color = if (open) InkOnFill else colors.text)
                 CoverLabel(book.coverNotes, empty = book.isEmpty, piano = book.pianoOnly)
             }
         }

@@ -209,7 +209,7 @@ class FluteSidewaysTest {
     private fun key(name: String) = compose.onNodeWithContentDescription(name)
     private fun word(text: String) = compose.onNodeWithText(text)
     private fun knob() = compose.onNodeWithContentDescription("Speed: Rabbit, tap to change")
-    private fun book() = compose.onNodeWithContentDescription("Book: Lollipop, tap to choose another")
+    private fun book() = compose.onNodeWithContentDescription("Book 1, tap to choose another")
     private fun ring() = compose.onNodeWithContentDescription(RING)
     private fun staff() = compose.onNodeWithContentDescription("Your tune, 2 notes")
     private fun page() = compose.onNodeWithTag(FLUTE_PAGE_TAG)

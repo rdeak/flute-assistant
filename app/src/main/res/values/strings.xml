@@ -280,28 +280,23 @@
     <string name="flute_keys">Flute keys</string>
     <!-- The yellow animal knob at the staff's top left (its content description; the argument is the speed's animal, e.g. "Rabbit"): a tap opens the metronome's ring in place -->
     <string name="flute_speed_knob">Speed: %1$s, tap to change</string>
-    <!-- The sweet's half of the tab on the top edge of the flute's page (its content description; the argument is the open slot's sweet, e.g. "Cupcake"): a tap opens the drawer of the six slots (since 2026-12-10; the book button under the staff's clef had the same name until it went, 2026-12-11) -->
-    <string name="flute_slot_button">Book: %1$s, tap to choose another</string>
+    <!-- The number's half of the tab on the top edge of the flute's page (its content description; the argument is the open slot's name, flute_slot_name, e.g. "Book 3"): a tap opens the drawer of the six slots (since 2026-12-10; the book button under the staff's clef had the same name until it went, 2026-12-11) -->
+    <string name="flute_slot_button">%1$s, tap to choose another</string>
     <!-- The 📂 half of the same tab (its content description, and the Load drawer's name, said by a screen reader as it opens and never drawn): a tap opens the drawer with the website's tunes and a file on the phone (since 2026-12-11) -->
     <string name="flute_load_button">Bring in a tune</string>
-    <!-- The Load drawer's one line, drawn with the open slot's sweet as a picture after it (since 2026-12-11) -->
+    <!-- The Load drawer's one line, drawn with the open slot's number after it (since 2026-12-11) -->
     <string name="flute_load_line">🎵 The new tune goes into</string>
-    <!-- The same line as a screen reader says it, the sweet by its name (the argument, e.g. "Cupcake") -->
-    <string name="flute_load_line_spoken">The new tune goes into %1$s</string>
+    <!-- The same line as a screen reader says it, the slot by its number (the argument, 1 to 6); its own words, so a language that declines the slot's name can -->
+    <string name="flute_load_line_spoken">The new tune goes into Book %1$d</string>
     <!-- The Load drawer's 🌍 tile: a tap opens the website's tunes page in the browser -->
     <string name="flute_load_web">Tunes on the website</string>
     <!-- The Load drawer's 📂 tile: a tap opens Android's file picker -->
     <string name="flute_load_file">A file on the phone</string>
     <!-- The slot drawer's name, said by a screen reader as the drawer opens (its pane title); never drawn on the screen (since 2026-12-10) -->
     <string name="flute_slots_title">Books</string>
-    <!-- The screen reader's names for the six books (slots) of the flute's tunes, each the sweet that marks its book (the tab shows the open one's) -->
-    <string name="book_lollipop">Lollipop</string>
-    <string name="book_cookie">Cookie</string>
-    <string name="book_cupcake">Cupcake</string>
-    <string name="book_donut">Donut</string>
-    <string name="book_ice_cream">Ice cream</string>
-    <string name="book_candy">Candy</string>
-    <!-- The shelf's books (each one's content description; the argument is its sweet, e.g. "Cookie"): the open one, an empty one, one holding only a piano (no flute note), and one holding notes -->
+    <!-- The screen reader's name for one of the six books (slots) of the flute's tunes, by the number that marks it, 1 to 6 (the tab shows the open one's; a sweet each until 2026-12-12) -->
+    <string name="flute_slot_name">Book %1$d</string>
+    <!-- The drawer's books (each one's content description; the argument is its name, flute_slot_name, e.g. "Book 2"): the open one, an empty one, one holding only a piano (no flute note), and one holding notes -->
     <string name="flute_book_open">%1$s, open now</string>
     <string name="flute_book_empty">%1$s, empty</string>
     <string name="flute_book_piano">%1$s, piano</string>

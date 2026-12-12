@@ -19,8 +19,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   files and the one-time conversion). It replaced `Tune`, `TuneWriter`, `Bars` and `Joins`, which kept a press list.
 - Two screens upright since 2026-12-10 (spec `docs/superpowers/specs/2026-12-10-flute-tab-redesign-design.md`, plan
   `docs/superpowers/plans/2026-12-10-flute-tab-redesign.md`): the **first screen** (`FluteFirstScreen.kt`'s `FirstScreen`:
-  the knob on the speed row with the tune's tab at its right, `TuneTab.kt` (a `PageTab`, the instrument tabs' shape too), since stage 2, whose sweet's half opens the slot
-  drawer, `SlotDrawer.kt`, a `BottomDrawer` over every screen, and since stage 6 its 📂 half the Load drawer, `LoadDrawer.kt`; the page, `FlutePage.kt`; and the Play row) to read and start, and **writing**, opened
+  the knob on the speed row with the tune's tab at its right, `TuneTab.kt` (a `PageTab`, the instrument tabs' shape too), since stage 2, whose number's half (the open slot's number, 1 to 6, `Shelf.kt`'s `SlotNumber`; its sweet until
+  2026-12-12, `SONGBOOK.md`, "The slots' numbers") opens the slot drawer, `SlotDrawer.kt`, a `BottomDrawer` over every screen, and since stage 6 its 📂 half the Load drawer, `LoadDrawer.kt`; the page, `FlutePage.kt`; and the Play row) to read and start, and **writing**, opened
   by a tap on the page's lines (since stage 5 its top row is the first screen's, `PageGeometry.ROW`, with the instrument tabs,
   `InstrumentTabs.kt`, on the card at its start, so the card stands where the page does). Which one shows is the view model's (`FluteUiState.view`: `FIRST`, `WRITING` or `SPEED`,
   the speed panel), so it outlives a turn and a re-creation; another tab chosen brings `FIRST` back (`leftTab`), the
@@ -439,8 +439,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   starts Listen to me (`askingMic`, plan call 13; until 2026-12-10 `startListening` did nothing while a tune waited).
 - **Load** (since 2026-12-11, the redesign's stage 6; the user: "build stage 6 load by spec description and with web,
   review is less important than this feature"; spec "Load: the drawer, the website, the file", `DESIGN.md`, "Load"). The
-  tune's tab is two halves, each a button with its own words: the sweet with ▾ (the slot drawer) and 📂, "Bring in a tune"
-  (`openLoad`), which opens the Load drawer (`LoadDrawer`): one line, "🎵 The new tune goes into" and the open slot's sweet,
+  tune's tab is two halves, each a button with its own words: the slot's number with ▾ (the slot drawer) and 📂, "Bring in a tune"
+  (`openLoad`), which opens the Load drawer (`LoadDrawer`): one line, "🎵 The new tune goes into" and the open slot's number,
   and two tiles, 🌍 "Tunes on the website" and 📂 "A file on the phone". A tile closes the drawer (`pickLoad`,
   `flute.load_pick`), then 🌍 opens the website's tunes page in the app's language (`credits_library_url`) in the phone's
   default browser, not a Custom Tab (`openInBrowser`), logged `flute.library_open` with `opened`, and 📂 opens Android's own

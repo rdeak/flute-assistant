@@ -56,7 +56,7 @@ import org.junit.runner.RunWith
 
 /**
  * The Load drawer (since 2026-12-11, spec `2026-12-10-flute-tab-redesign-design.md`, "Load"; plan Task 20): opened by the
- * tune's tab's 📂, one line saying where the new tune goes ("🎵 The new tune goes into 🧁") and two tiles, 🌍 the website's
+ * tune's tab's 📂, one line saying where the new tune goes ("🎵 The new tune goes into 3") and two tiles, 🌍 the website's
  * tunes and 📂 a file on the phone. Back, the scrim and a swipe down close it with nothing changed.
  */
 @RunWith(AndroidJUnit4::class)
@@ -72,7 +72,7 @@ class LoadDrawerTest {
 
     private val hr = Locale.forLanguageTag("hr")
 
-    private data class Frame(val sweet: Sweet, val size: DpSize, val phone: Phone?, val locale: Locale, val fontScale: Float)
+    private data class Frame(val slot: Int, val size: DpSize, val phone: Phone?, val locale: Locale, val fontScale: Float)
 
     private var frame: MutableState<Frame>? = null
 
@@ -81,13 +81,13 @@ class LoadDrawerTest {
 
     /** The drawer alone over a tab of [size] upright, or a phone [phone] on its side; a second call changes what it shows. */
     private fun show(
-        sweet: Sweet = Sweet.CUPCAKE,
+        slot: Int = 2,
         size: DpSize = DpSize(412.dp, 653.dp),
         phone: Phone? = null,
         locale: Locale = Locale.ENGLISH,
         fontScale: Float = 1f,
     ) {
-        val next = Frame(sweet, size, phone, locale, fontScale)
+        val next = Frame(slot, size, phone, locale, fontScale)
         frame?.let { shown ->
             compose.runOnIdle { shown.value = next }
             compose.waitForIdle()
@@ -101,7 +101,7 @@ class LoadDrawerTest {
                 val content = @Composable {
                     colors = FluteTheme.colors
                     Box(Modifier.fillMaxSize().testTag(ROOM)) {
-                        LoadDrawer(sweet = now.sweet, onWeb = { webs++ }, onFile = { files++ }, onDismiss = { dismissals++ })
+                        LoadDrawer(slot = now.slot, onWeb = { webs++ }, onFile = { files++ }, onDismiss = { dismissals++ })
                     }
                 }
                 val phone = now.phone
@@ -128,14 +128,14 @@ class LoadDrawerTest {
     )
 
     @Test
-    fun the_line_names_the_open_slots_sweet() {
-        show(sweet = Sweet.CUPCAKE)
-        // Drawn: its words, then the sweet's picture (the gate's pictures); said: one node, the sweet by its name.
+    fun the_line_names_the_open_slots_number() {
+        show(slot = 2)
+        // Drawn: its words, then the slot's number (the gate's pictures); said: one node, the slot by its name.
         compose.onNodeWithText("🎵 The new tune goes into", useUnmergedTree = true).assertExists()
-        compose.onNodeWithContentDescription("The new tune goes into Cupcake").assertExists()
-        show(sweet = Sweet.DONUT, locale = hr)
+        compose.onNodeWithContentDescription("The new tune goes into Book 3").assertExists()
+        show(slot = 3, locale = hr)
         compose.onNodeWithText("🎵 Nova pjesmica ide ovdje:", useUnmergedTree = true).assertExists()
-        compose.onNodeWithContentDescription("Nova pjesmica ide ovdje: Krafna").assertExists()
+        compose.onNodeWithContentDescription("Nova pjesmica ide u pjesmicu 4").assertExists()
     }
 
     @Test
@@ -178,7 +178,7 @@ class LoadDrawerTest {
     fun upright_the_two_tiles_stand_side_by_side_132_dp_tall_12_apart_under_the_line() {
         show()
         val room = bounds(compose.onNodeWithTag(ROOM))
-        val line = bounds(compose.onNodeWithContentDescription("The new tune goes into Cupcake"))
+        val line = bounds(compose.onNodeWithContentDescription("The new tune goes into Book 3"))
         val a = bounds(web())
         val b = bounds(file())
         assertNear("one row", a.top, b.top)
@@ -249,7 +249,7 @@ class LoadDrawerTest {
             }
         }
         web().assertExists()
-        compose.onNodeWithContentDescription("The new tune goes into Cupcake").assertExists()
+        compose.onNodeWithContentDescription("The new tune goes into Book 3").assertExists()
         compose.runOnIdle { side.value = true }
         compose.waitForIdle()
         web().assertExists()

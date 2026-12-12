@@ -42,12 +42,12 @@ internal val ScrimRoom = 48.dp
 /**
  * The slot drawer (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The slot drawer"): the [Songbook.SIZE]
  * slots as big tiles in a [BottomDrawer] over the tab, three by two upright and six in one row on a phone on its side
- * ([LocalSideways]), in the sweets' order. Each tile is a book's cover ([BookCover]: its sweet over its first notes, a
- * dashed label for an empty slot, the piano for a slot of only a piano), the [openBook]'s in the chosen colour
+ * ([LocalSideways]), in their numbers' order, 1 to 6. Each tile is a book's cover ([BookCover]: its number over its first
+ * notes, a dashed label for an empty slot, the piano for a slot of only a piano), the [openBook]'s in the chosen colour
  * (`FluteColors.chosen`). A tap on a tile is [onSlot] with its index, the open one's too; the phone's Back, a swipe down and
- * a tap outside are [onDismiss], which changes nothing. No word and no number on it; a screen reader hears each tile as
- * "Cookie, 3 notes", "Cupcake, empty" or "Lollipop, open now". It replaced the shelf screen, whose books were the same
- * covers.
+ * a tap outside are [onDismiss], which changes nothing. No word on it, and no number but the slots' own (a sweet each until
+ * 2026-12-12); a screen reader hears each tile as "Book 2, 3 notes", "Book 3, empty" or "Book 1, open now". It replaced the
+ * shelf screen, whose books were the same covers.
  *
  * A tile is as wide as its share of the drawer and [TILE_TALL] times that tall, less where the room would not hold the rows
  * under [ScrimRoom] of the screen; sizes are in dp, so large text grows nothing.
@@ -69,17 +69,16 @@ internal fun SlotDrawer(books: List<Book>, openBook: Int, onSlot: (Int) -> Unit,
                     .fillMaxWidth()
                     .selectableGroup(),
             ) {
-                Sweet.entries.chunked(columns).forEach { row ->
+                (0 until Songbook.SIZE).chunked(columns).forEach { row ->
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(gap),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(tileHeight),
                     ) {
-                        row.forEach { sweet ->
-                            val index = sweet.ordinal
+                        row.forEach { index ->
                             BookCover(
-                                sweet = sweet,
+                                slot = index,
                                 book = books.getOrElse(index) { Book() },
                                 open = index == openBook,
                                 onClick = { onSlot(index) },

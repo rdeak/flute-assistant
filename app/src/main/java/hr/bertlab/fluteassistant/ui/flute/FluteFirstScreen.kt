@@ -130,7 +130,7 @@ internal fun FirstScreen(
             SpeedRow(
                 bpm = metronome.config.bpm,
                 onSpeed = actions.onSpeedOpen,
-                sweet = Sweet.entries[state.openBook],
+                slot = state.openBook,
                 onSlots = actions.onSlotsOpen,
                 onLoad = actions.onLoadOpen,
                 modifier = Modifier.zIndex(1f),
@@ -250,15 +250,15 @@ private val SideButtonShape = RoundedCornerShape(34.dp)
  * The row over the page (since 2026-12-10), [PageGeometry.ROW] tall: the speed knob alone at its start, its shadow
  * included, and no lift (plan, call 9), [PageGeometry.ROW_AIR] over the card (since stage 5, the user: "metronome is maybe to
  * close to border of white section?"), a tap opening the speed panel ([onSpeed]); at its end the tune's tab ([TuneTab]),
- * the open slot's [sweet], its foot on the page's top edge, [StageCorner] in from the card's end, clear of its round corner,
- * a tap on the sweet's half opening the slot drawer ([onSlots]) and on its 📂 half the Load drawer ([onLoad], since
+ * the open [slot]'s number, its foot on the page's top edge, [StageCorner] in from the card's end, clear of its round corner,
+ * a tap on the number's half opening the slot drawer ([onSlots]) and on its 📂 half the Load drawer ([onLoad], since
  * 2026-12-11). The caller draws the row after the page, so the tab's foot covers the card's outline. While the tune runs, or a refused file's words stand, [WordsRow] takes the row's place (since 2026-12-11).
  */
 @Composable
 internal fun SpeedRow(
     bpm: Int,
     onSpeed: () -> Unit,
-    sweet: Sweet,
+    slot: Int,
     onSlots: () -> Unit,
     onLoad: () -> Unit,
     modifier: Modifier = Modifier,
@@ -266,7 +266,7 @@ internal fun SpeedRow(
     Box(modifier.fillMaxWidth().height(PageGeometry.ROW.dp)) {
         SpeedKnob(bpm = bpm, onClick = onSpeed, modifier = Modifier.align(Alignment.TopStart))
         TuneTab(
-            sweet = sweet,
+            slot = slot,
             onSlots = onSlots,
             onLoad = onLoad,
             modifier = Modifier

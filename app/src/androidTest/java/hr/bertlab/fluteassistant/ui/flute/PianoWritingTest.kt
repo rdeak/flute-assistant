@@ -166,7 +166,7 @@ class PianoWritingTest {
         // Since stage 5 writing on its side is the writing screen upright's, side by side: no knob, no book (drawing 4).
         showSideways(640, 360)
         compose.onNode(hasContentDescription("Speed:", substring = true)).assertDoesNotExist()
-        compose.onNode(hasContentDescription("Book:", substring = true)).assertDoesNotExist()
+        compose.onNode(hasContentDescription(", tap to choose another", substring = true)).assertDoesNotExist()
         val stage = bounds(FLUTE_STAGE_TAG)
         assertEquals("the tabs' foot on the card's top", (stage.top + OutlineWidth).value, bounds(INSTRUMENT_TABS_TAG).bottom.value, 0.5f)
     }
@@ -315,7 +315,7 @@ class PianoWritingTest {
             }
         }
         // The writing screen has no book and no knob, upright since 2026-12-10 and on its side since stage 5: the stage is the box alone.
-        compose.onNode(hasContentDescription("Book:", substring = true)).assertDoesNotExist()
+        compose.onNode(hasContentDescription(", tap to choose another", substring = true)).assertDoesNotExist()
         compose.onNode(hasContentDescription("Speed:", substring = true)).assertDoesNotExist()
         val column = bounds(PIANO_COLUMN_TAG)
         assertEquals(box.top.value + blockTop() - PianoWritingGeometry.COLUMN_AIR, column.top.value, 0.5f)

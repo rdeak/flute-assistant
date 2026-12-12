@@ -41,24 +41,25 @@ Work through it before a release (`README.md`), then empty it.
     mobitela“, i odaberite pjesmu u mapi Preuzimanja. „Pjesmice na webu“ u istoj ladici vraća vas ovamo."
 - [ ] **The guide's books card**, `site/src/i18n/guide/en.ts:103-108` and `hr.ts:104-109`:
   - `does` ("pick a book", "opens from the robot’s long press, with “Open a tune file”"):
-    - en: "Six little books keep six tunes, each with a sweet on its cover and its first notes underneath. 📂 on the tune’s
-      tab brings in more, from this website’s tune library or a file on the phone, into the book that is open."
-    - hr: "Šest knjiga čuva šest pjesmica, svaka sa slatkišem na koricama i prvim notama ispod. 📂 na kartici pjesmice donosi
-      nove, iz knjižnice pjesama na ovoj stranici ili datoteku s mobitela, u knjigu koja je otvorena."
+    - en: "Six little books keep six tunes, each with its number on the cover, 1 to 6, and its first notes underneath. 📂 on
+      the tune’s tab brings in more, from this website’s tune library or a file on the phone, into the book that is open."
+    - hr: "Šest knjiga čuva šest pjesmica, svaka sa svojim brojem na koricama, od 1 do 6, i prvim notama ispod. 📂 na kartici
+      pjesmice donosi nove, iz knjižnice pjesama na ovoj stranici ili datoteku s mobitela, u knjigu koja je otvorena."
+      (The slots are numbered since 2026-12-12, where a sweet each stood: `ui/flute/SONGBOOK.md`, "The slots' numbers".)
   - `why` ("hide behind a long press on the robot, so nothing on a child’s screens leads out of the app"):
-    - en: "A child who can’t read file names can still find the lollipop book, and the drawer shows which book the new tune
-      goes into before anything is chosen."
-    - hr: "Dijete koje ne čita imena datoteka ipak će pronaći knjigu s lizalicom, a ladica prije izbora pokazuje u koju
-      knjigu ide nova pjesma."
+    - en: "A child finds a tune by its book’s number, never by a file name, and the drawer shows which book the new tune goes
+      into before anything is chosen."
+    - hr: "Dijete pjesmu pronalazi po broju knjige, nikad po imenu datoteke, a ladica prije izbora pokazuje u koju knjigu ide
+      nova pjesma."
   - `how`: its last sentence, "so pick an empty one" / "zato odaberite praznu", becomes "so open an empty one first" /
     "zato najprije otvorite praznu".
   - `shotAlt` (the shelf): describe the retaken `books.jpg` (section 4), e.g. "The six books in the drawer under the tune’s
-    tab, each its sweet over its first notes; the open one is blue." / "Šest knjiga u ladici ispod kartice pjesmice, svaka
-    sa slatkišem iznad prvih nota; otvorena je plava."
+    tab, each its number over its first notes; the open one is blue." / "Šest knjiga u ladici ispod kartice pjesmice, svaka
+    sa svojim brojem iznad prvih nota; otvorena je plava."
 - [ ] **The comments** `site/src/data/store.ts:43` ("The shelf with a library tune waiting for its book") and
   `site/src/data/og.ts:31` ("The shelf where a downloaded tune waits for its book"): say what the retaken pictures show.
 - [ ] **The Croatian word for a book.** The site calls a slot "knjiga"; the app's Croatian has said "Pjesmica" since
-  2026-12-10 (the tab: "Pjesmica: Muffin, dodirni za drugu"; the drawer: "Pjesmice"), and `site/CLAUDE.md` asks the site to
+  2026-12-10 (the tab: "Pjesmica 3, dodirni za drugu"; the drawer: "Pjesmice"), and `site/CLAUDE.md` asks the site to
   use the app's words. Recommendation: leave "knjiga" in this release's other sentences as written above, and ask the user
   whether the site follows the app's "pjesmica" before rewriting every Croatian paragraph that names a book.
 
@@ -128,6 +129,13 @@ Work through it before a release (`README.md`), then empty it.
   - hr: "Novu pjesmu donosi mapa na kartici pjesmice na ekranu Flauta: iz knjižnice pjesama ili s mobitela."
   - Paste it into the Play Console's store listing too (`play-console.md`): the file is the record, the console is what
     shows.
+- [ ] **The sweets in the Play listing** (the slots are numbered since 2026-12-12, `ui/flute/SONGBOOK.md`, "The slots'
+  numbers"): `play-listing/text/en/full-description.txt:9` ("Six little books, each with a sweet on its cover, keep your
+  tunes.") and `text/hr/full-description.txt:9` ("Šest knjiga, svaka sa slatkišem na koricama, čuva tvoje pjesmice."):
+  - en: "Six numbered little books keep your tunes."
+  - hr: "Šest knjiga s brojevima čuva tvoje pjesmice."
+  - and `play-console.md:35`, the listing's own words "the animals and the sweets", becomes "the animals and the numbered
+    books". Paste the description into the console with the item above.
 - [ ] **The site's policy test**, `site/test/privacy.test.ts:22`, `:31` and `:44-45`: it asserts the policy names the
   credits' "Open a tune file" / "Otvori datoteku s pjesmom", which the new policy text above takes out, so `npm test` and the
   site's deploy fail until it changes with the policy. `credits: /Open a tune file/` becomes `load: /A file on the phone/`
@@ -143,7 +151,8 @@ Work through it before a release (`README.md`), then empty it.
 ## 4. Pictures
 
 - [ ] The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both
-  languages: `books.jpg` (the slot drawer, or the Load drawer: pick one, and write its alt to match), `play.jpg` and
+  languages: `books.jpg` (the slot drawer, or the Load drawer: pick one, and write its alt to match; numbers on the covers
+  since 2026-12-12), `play.jpg` and
   `listen.jpg` (the first screen in motion: the words over the page, no fingering, no marks in Play), and `credits.jpg`
   (no buttons).
 - [ ] The store's flute screenshots and the tunes picture (`npm run store-shots` from new captures; the `release` skill),

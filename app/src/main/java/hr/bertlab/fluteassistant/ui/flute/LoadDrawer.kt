@@ -36,9 +36,9 @@ import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
-/** The line's words (the mockup's `.line`: 19 px, semibold) and the sweet after them, in dp: large text grows neither. */
+/** The line's words (the mockup's `.line`: 19 px, semibold) and the slot's number after them ([SlotNumber]'s size: the sweet's, which it replaced), in dp: large text grows neither. */
 private val LoadLineSize = 19.dp
-private val LoadLineSweet = 24.dp
+private val LoadLineNumber = 24.dp
 
 /** Between the line and the tiles, and between two tiles upright (the mockup's 12). */
 private val LoadGap = 12.dp
@@ -56,10 +56,10 @@ private val LoadTileShape = RoundedCornerShape(26.dp)
 /**
  * The Load drawer (since 2026-12-11, stage 6 of the redesign; spec `2026-12-10-flute-tab-redesign-design.md`, "Load"),
  * opened by the tune's tab's 📂: a [BottomDrawer] over the tab, as the slot drawer is, with one line, "🎵 The new tune goes
- * into" and the open slot's [sweet] as a picture, so the child sees where a tune brought in goes, and two tiles side by side:
+ * into" and the open [slot]'s number ([SlotNumber]; its sweet until 2026-12-12), so the child sees where a tune brought in goes, and two tiles side by side:
  * 🌍 the website's tunes ([onWeb]) and 📂 a file on the phone ([onFile]). The phone's Back, a swipe down and a tap outside are
  * [onDismiss], which changes nothing. A screen reader hears "Bring in a tune" as it opens (its pane title, never drawn), the
- * line as one sentence with the sweet by its name ("The new tune goes into Cupcake"), and each tile as a button named by its
+ * line as one sentence with the slot by its name ("The new tune goes into Book 3"), and each tile as a button named by its
  * words.
  *
  * The tiles are [LoadTileHeight] tall, less where the room under [ScrimRoom] would not hold them (two apps side by side on a
@@ -69,10 +69,10 @@ private val LoadTileShape = RoundedCornerShape(26.dp)
  * words, which shrink to [WordFloor] before a word is cut.
  */
 @Composable
-internal fun LoadDrawer(sweet: Sweet, onWeb: () -> Unit, onFile: () -> Unit, onDismiss: () -> Unit) {
+internal fun LoadDrawer(slot: Int, onWeb: () -> Unit, onFile: () -> Unit, onDismiss: () -> Unit) {
     val sideways = LocalSideways.current
     val colors = FluteTheme.colors
-    val spoken = stringResource(R.string.flute_load_line_spoken, stringResource(sweet.nameRes))
+    val spoken = stringResource(R.string.flute_load_line_spoken, slotNumber(slot))
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gap = if (sideways) SidewaysGeometry.MARGIN.dp else LoadGap
         // What the drawer may hold under the scrim's room: the line takes what it measures, the tiles what is left.
@@ -101,7 +101,7 @@ internal fun LoadDrawer(sweet: Sweet, onWeb: () -> Unit, onFile: () -> Unit, onD
                             .weight(1f, fill = false)
                             .semantics { hideFromAccessibility() },
                     )
-                    Emoji(sweet.emoji, size = LoadLineSweet)
+                    SlotNumber(slot, size = LoadLineNumber)
                 }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(gap),

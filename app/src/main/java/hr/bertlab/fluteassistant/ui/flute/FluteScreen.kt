@@ -259,7 +259,7 @@ class FluteActions(
  * stays open while the phone turns; while it is open the screen under it is silent to a screen reader and takes no tap.
  *
  * A tap on the tab's 📂 ([FluteActions.onLoadOpen], since 2026-12-11) opens the Load drawer ([LoadDrawer]) the same way: one
- * line naming the open slot's sweet and two tiles, the website's tunes ([FluteActions.onLoadWeb]) and a file on the phone
+ * line naming the open slot's number and two tiles, the website's tunes ([FluteActions.onLoadWeb]) and a file on the phone
  * ([FluteActions.onLoadFile]), which `LoadWays` wires to the browser and to Android's file picker; Back, a swipe down and a
  * tap outside are [FluteActions.onDrawerDismiss].
  *
@@ -348,7 +348,7 @@ fun FluteContent(
         when (state.drawer) {
             FluteDrawer.SLOTS -> SlotDrawer(books = state.shelf, openBook = state.openBook, onSlot = actions.onSlot, onDismiss = actions.onDrawerDismiss)
             FluteDrawer.LOAD -> LoadDrawer(
-                sweet = Sweet.entries[state.openBook],
+                slot = state.openBook,
                 onWeb = actions.onLoadWeb,
                 onFile = actions.onLoadFile,
                 onDismiss = actions.onDrawerDismiss,

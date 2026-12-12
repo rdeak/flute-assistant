@@ -136,10 +136,13 @@ tab's CLAUDE.md; these rules hold on all of them:
 
 - Do not reintroduce numbers or jargon (BPM, Hz, cents, Italian markings) or extra controls on the
   main screens; an "advanced mode" is the intended home for those features.
-- Two numbers are meant to be there, keep them: the metronome's tempo figure (also in the flute's
-  speed panel) and the time signature's figures on the flute's staff, the one number the user asked
+- Three numbers are meant to be there, keep them: the metronome's tempo figure (also in the flute's
+  speed panel), the time signature's figures on the flute's staff, the first number the user asked
   for on a main screen (and on the piano's lines, under it in Play since 2026-12-08 and on its writing stage since
-  2026-12-09, the same figures: the piano spec, "The stage while 🎹 is chosen"). The notes game's summary and Your turn show no number, and Your turn has no
+  2026-12-09, the same figures: the piano spec, "The stage while 🎹 is chosen"), and since 2026-12-12 the flute's slots'
+  numbers, 1 to 6, on the tune's tab, the slot drawer's covers and the Load drawer's line, where a sweet each stood (the
+  user: "I don't like sweets as marks of save slots, convert them to numbers"; of #1 to #6 and 1 to 6 drawn on the app, the
+  user's pick B: a bare figure, as a # beside the key signature's ♯ reads as a sharp; `ui/flute/SONGBOOK.md`). The notes game's summary and Your turn show no number, and Your turn has no
   summary, but for the ended run's one line when a third of its notes were missed, late or early ("🐢 Try a
   slower speed", "➡️ Often late. Try a slower speed", "⬅️ Often early. Wait for the tick"; since 2026-11-27,
   when the beat began to lead Your turn, `ui/flute/CLAUDE.md`; it took the place of the line about speed,

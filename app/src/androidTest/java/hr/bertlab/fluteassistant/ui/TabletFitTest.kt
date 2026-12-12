@@ -97,7 +97,7 @@ class TabletFitTest {
      * language. A panel's own words, [stays], must still be there each time, or the rest of the run
      * would be testing the screen under it.
      */
-    private fun assertFitsEverywhere(opens: () -> Unit = {}, @StringRes stays: Int? = null, screen: @Composable () -> Unit) {
+    private fun assertFitsEverywhere(opens: () -> Unit = {}, @StringRes stays: Int? = null, staysArgs: Array<Any> = emptyArray(), screen: @Composable () -> Unit) {
         compose.setContent {
             LocaleProvider(locale) {
                 TabletHost(size, textScale) {
@@ -116,17 +116,17 @@ class TabletFitTest {
                     }
                     compose.waitForIdle()
                     val case = "$each, text $scale, ${language.language}"
-                    if (stays != null) assertStillOpen(case, localized(language, stays))
+                    if (stays != null) assertStillOpen(case, localized(language, stays, *staysArgs))
                     assertFits(case)
                 }
             }
         }
     }
 
-    private fun localized(language: Locale, @StringRes id: Int): String {
+    private fun localized(language: Locale, @StringRes id: Int, vararg args: Any): String {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val configuration = Configuration(context.resources.configuration).apply { setLocale(language) }
-        return context.createConfigurationContext(configuration).getString(id)
+        return context.createConfigurationContext(configuration).getString(id, *args)
     }
 
     private fun assertStillOpen(case: String, words: String) {
@@ -213,7 +213,8 @@ class TabletFitTest {
 
     @Test
     fun the_slot_drawer_fits() = assertFitsEverywhere(
-        stays = R.string.book_cookie,
+        stays = R.string.flute_slot_name,
+        staysArgs = arrayOf(2), // a tile's "Book 2": the tab says the open book 1's
     ) { Flute(FluteUiState(score = score(tune), drawer = FluteDrawer.SLOTS)) } // the view model's since 2026-12-10, the shelf's place
 
     @Test

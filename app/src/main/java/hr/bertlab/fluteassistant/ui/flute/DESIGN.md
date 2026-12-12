@@ -177,7 +177,7 @@ colour since stage 5 (the user: ""+" is still black on dark theme"; it took no c
 ("Write the piano" to a screen reader; Claude's addition in the spec): its tap opens writing with the piano. An empty slot
 shows the empty staff with "✏️ Tap the lines to write a tune" (`flute_first_hint`, two lines where one is too few), which a
 screen reader can tap too. Over the page's top edge, at the right of the knob's row, stands the tune's tab (`TuneTab`,
-since stage 2: the open slot's sweet and ▾, a tap opening the slot drawer; `SONGBOOK.md`; since stage 6, 2026-12-11, a
+since stage 2: the open slot's number and ▾, a sweet until 2026-12-12, a tap opening the slot drawer; `SONGBOOK.md`; since stage 6, 2026-12-11, a
 second half with 📂, a tap opening the Load drawer, "Load" below). A refused file's words stand in
 the knob's and the tab's row, as the run's do, until the next tap ("The first screen in motion"; since 2026-12-11, after a
 morning on which they stood under the flute's part or on the band between the parts, the user's "keep that line position
@@ -243,16 +243,17 @@ keys over Stop.
 
 Load (since 2026-12-11, stage 6 of the redesign; spec "Load: the drawer, the website, the file"; plan Tasks 19 to 21; the
 user: "build stage 6 load by spec description and with web, review is less important than this feature"). The tune's tab
-has two halves since then, each `TuneTabWidth` (80 dp) wide, 160 dp in all, the mockup's: the open slot's sweet with ▾
-(the slot drawer) and 📂 at 26 dp, two smaller than the sweet, split by a 2 dp line in the card's border colour, 10 dp short
+has two halves since then, each `TuneTabWidth` (80 dp) wide, 160 dp in all, the mockup's: the open slot's number with ▾
+(the slot drawer; a sweet until 2026-12-12, `SONGBOOK.md`, "The slots' numbers") and 📂 at 26 dp, two smaller than the sweet was, split by a 2 dp line in the card's border colour, 10 dp short
 of the tab's top and foot (the mockup's `.div6`). Each half takes the tab's whole height to the touch, its foot too, and is
-a button of its own to a screen reader: "Book: Cupcake, tap to choose another" and "Bring in a tune" / "Učitaj pjesmicu"
+a button of its own to a screen reader: "Book 3, tap to choose another" and "Bring in a tune" / "Učitaj pjesmicu"
 (`flute_load_button`). On its side the tab is the same row's, in the page's column (stage 5's ruling R4: the spec's "the
 slot and 📂 as one pill in the column" is the tab itself there). A tap on 📂 is `openLoad` (as `openSlots`: a run, a held
 key, a waiting ♯♭ or ⌒ and the sticker face end first) and the Load drawer (`LoadDrawer.kt`, the app's `BottomDrawer`, as
-the slot drawer) rises over the screen: one line, "🎵 The new tune goes into" and the open slot's sweet at 24 dp after it
+the slot drawer) rises over the screen: one line, "🎵 The new tune goes into" and the open slot's number after it (`SlotNumber`
+at 24 dp, the sweet's size until 2026-12-12)
 (Claude's addition in the spec: she knows before she chooses where the tune will land; 19 dp semibold in the muted colour,
-the mockup's, one line shrinking to `WordFloor`; a screen reader hears one sentence, "The new tune goes into Cupcake",
+the mockup's, one line shrinking to `WordFloor`; a screen reader hears one sentence, "The new tune goes into Book 3",
 `flute_load_line_spoken`), and two tiles side by side, 132 dp tall (less where the room under the scrim's 48 dp would not
 hold them, two apps side by side on a phone on its side: they take what the line leaves, the line measured as the phone
 draws it; the final review of 2026-12-11 found it counted at 1.2 times the sweet's size, an emoji's line being about 1.37),
@@ -261,8 +262,8 @@ the ink outline and its 4 dp shadow, as the slot drawer's covers, with the mocku
 first tiles, in the card's colours with its pale border and no shadow, looked like places that cannot be pressed, and the
 final review of 2026-12-11 found the mockup draws them raised), its emoji at 44 dp over its words (`titleMedium`'s size in
 dp, up to two lines, shrinking to `WordFloor`), a button named by its words: 🌍 "Tunes on the website" / "Pjesmice na webu" and 📂 "A file on the phone" /
-"Datoteka s mobitela" (the Croatian Claude's, at the hand-over for the user's yes; a colon in the line's "ide ovdje:" so no
-sweet's name has to be declined). Its name, said as it opens and never drawn, is the 📂's words. A tile is `pickLoad`,
+"Datoteka s mobitela" (the Croatian Claude's, at the hand-over for the user's yes; a colon in the line's "ide ovdje:" so the
+mark after it needs no case; the spoken line has its own words since 2026-12-12, "Nova pjesmica ide u pjesmicu 3"). Its name, said as it opens and never drawn, is the 📂's words. A tile is `pickLoad`,
 which closes the drawer and logs `flute.load_pick` and answers that it acted; then the screen does what it picked, only then, so a second tap in the same
 frame opens nothing (`LoadWays.kt`, `rememberLoadWays`): 🌍 opens the website's tunes page in the app's language (`credits_library_url`, `/tunes/` or
 `/hr/tunes/`) in the phone's default browser, not a Custom Tab (`openInBrowser`), and logs `flute.library_open` with

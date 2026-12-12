@@ -48,8 +48,8 @@ internal val TuneTabHeight = 52.dp
 /** Round at the top, square at the foot, where it joins the card. */
 private val PageTabShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
 
-/** The sweet on the tab, and its ▾; 📂 two dp smaller than the sweet (the mockup's 28 and 26). */
-private val TabSweetSize = 28.dp
+/** The slot's number on the tab ([SlotNumber]'s size: the sweet's, which it replaced), and its ▾; 📂 two dp smaller (the mockup's 28 and 26). */
+private val TabNumberSize = 28.dp
 private val TabArrowSize = 15.dp
 private val TabFolderSize = 26.dp
 
@@ -94,16 +94,16 @@ internal fun PageTab(joined: Boolean, modifier: Modifier = Modifier, width: Dp =
  * The tune's tab (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The first screen (upright)"): a
  * [PageTab] standing on the page's top edge at its right, joined to the card, so it reads as part of the tune. Since stage 6
  * (2026-12-11) it has two halves, each [TuneTabWidth] wide, split by a thin line in the card's border colour: the open
- * slot's [sweet] with a ▾, a tap on which is [onSlots] (the slot drawer), and 📂, a tap on which is [onLoad] (the Load
- * drawer). Each half takes the tab's whole height to the touch, over its foot too, so each is at least 48 dp each way.
+ * [slot]'s number ([SlotNumber]; its sweet until 2026-12-12) with a ▾, a tap on which is [onSlots] (the slot drawer), and 📂,
+ * a tap on which is [onLoad] (the Load drawer). Each half takes the tab's whole height to the touch, over its foot too, so each is at least 48 dp each way.
  * While a tune runs it is not there: the run's words stand in its row (since 2026-12-11; it faded in its place from stage
- * 3). A screen reader hears two buttons: "Book: Cupcake, tap to choose another" (`flute_slot_button`) and "Bring in a tune"
- * (`flute_load_button`); the sweet, the ▾ and 📂 are silent.
+ * 3). A screen reader hears two buttons: "Book 3, tap to choose another" (`flute_slot_button`) and "Bring in a tune"
+ * (`flute_load_button`); the number, the ▾ and 📂 are silent.
  */
 @Composable
-internal fun TuneTab(sweet: Sweet, onSlots: () -> Unit, onLoad: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TuneTab(slot: Int, onSlots: () -> Unit, onLoad: () -> Unit, modifier: Modifier = Modifier) {
     val colors = FluteTheme.colors
-    val slotWords = stringResource(R.string.flute_slot_button, stringResource(sweet.nameRes))
+    val slotWords = stringResource(R.string.flute_slot_button, slotName(slot))
     val loadWords = stringResource(R.string.flute_load_button)
     Box(modifier.size(TuneTabWidth * 2, TuneTabHeight + OutlineWidth)) {
         PageTab(joined = true, width = TuneTabWidth * 2, modifier = Modifier.clearAndSetSemantics { }) {
@@ -114,7 +114,7 @@ internal fun TuneTab(sweet: Sweet, onSlots: () -> Unit, onLoad: () -> Unit, modi
                     modifier = Modifier.weight(1f),
                 ) {
                     // In dp: large text cannot grow them out of the tab.
-                    Emoji(sweet.emoji, size = TabSweetSize)
+                    SlotNumber(slot, size = TabNumberSize)
                     // Its line as tall as its size, in dp too: a line height in sp doubled at twice the text and cut it.
                     val arrow = TabArrowSize.asTextSize()
                     Text("▾", fontSize = arrow, lineHeight = arrow, fontWeight = FontWeight.Bold, color = colors.mutedText, maxLines = 1)

@@ -6,50 +6,45 @@ package hr.bertlab.fluteassistant.ui.flute
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class SweetTest {
+/** A slot drawer cover's face: the slots' numbers (since 2026-12-12), the size of the number and how many first notes its label shows. */
+class SlotNumberTest {
 
     @Test
-    fun `every book on the shelf has its own sweet`() {
-        assertEquals(Songbook.SIZE, Sweet.entries.size)
-    }
-
-    @Test
-    fun `the sweets keep the shelf's order`() {
-        assertEquals(listOf("🍭", "🍪", "🧁", "🍩", "🍦", "🍬"), Sweet.entries.map { it.emoji })
+    fun `the six slots are numbered 1 to 6 in their order`() {
+        assertEquals((1..6).toList(), (0 until Songbook.SIZE).map(::slotNumber))
     }
 
     /**
      * The drawer's upright tiles take the same rule since 2026-12-10: on a 360 dp phone a tile is 98.7 dp wide and 124 tall,
-     * 63.7 dp of room between its spine and its edge and 120 under its depth, and the sweet is the mockup's 40 (upright's
+     * 63.7 dp of room between its spine and its edge and 120 under its depth, and the mark is the mockup's 40 (upright's
      * half of the width gave 32); on a 412 dp phone, 81 by 142, a third of the height, 45.
      */
     @Test
-    fun `an upright tile's sweet is the mockup's 40 dp on a 360 dp phone and 45 on a 412 dp one`() {
-        assertEquals(40.dp, coverSweetSize(width = 63.7.dp, height = 120.dp))
-        assertEquals(45.4f, coverSweetSize(width = 81.dp, height = 142.dp).value, 0.1f)
+    fun `an upright tile's mark is the mockup's 40 dp on a 360 dp phone and 45 on a 412 dp one`() {
+        assertEquals(40.dp, coverMarkSize(width = 63.7.dp, height = 120.dp))
+        assertEquals(45.4f, coverMarkSize(width = 81.dp, height = 142.dp).value, 0.1f)
     }
 
     @Test
-    fun `the sideways sweet is the mockup's 58 dp on the widest books and 47 on the next`() {
+    fun `the sideways mark is the mockup's 58 dp on the widest books and 47 on the next`() {
         // 915 x 411: 92.8 dp of room on a 300 dp cover. Upright's half of the width gave 46 here.
-        assertEquals(58f, coverSweetSize(width = 92.8.dp, height = 300.dp).value, 0.1f)
+        assertEquals(58f, coverMarkSize(width = 92.8.dp, height = 300.dp).value, 0.1f)
         // 800 x 360: 75 dp of room.
-        assertEquals(46.9f, coverSweetSize(width = 75.dp, height = 300.dp).value, 0.1f)
+        assertEquals(46.9f, coverMarkSize(width = 75.dp, height = 300.dp).value, 0.1f)
     }
 
     @Test
-    fun `the sideways sweet on the narrowest books keeps 40 dp`() {
+    fun `the sideways mark on the narrowest books keeps 40 dp`() {
         // 640 x 360: 48.3 dp of room, where a share of the width alone gives 30 dp.
-        assertEquals(40.dp, coverSweetSize(width = 48.3.dp, height = 300.dp))
+        assertEquals(40.dp, coverMarkSize(width = 48.3.dp, height = 300.dp))
     }
 
     @Test
-    fun `a sideways sweet is no bigger than a third of its cover's height`() {
-        assertEquals(40.dp, coverSweetSize(width = 200.dp, height = 100.dp))
-        assertEquals(64f, coverSweetSize(width = 200.dp, height = 200.dp).value, 0.01f)
+    fun `a sideways mark is no bigger than a third of its cover's height`() {
+        assertEquals(40.dp, coverMarkSize(width = 200.dp, height = 100.dp))
+        assertEquals(64f, coverMarkSize(width = 200.dp, height = 200.dp).value, 0.01f)
     }
 
     @Test
