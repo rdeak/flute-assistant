@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,7 +46,6 @@ import hr.bertlab.fluteassistant.ui.common.LocalTabZoom
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SystemBarsFollowTheme
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
-import hr.bertlab.fluteassistant.ui.common.openInBrowser
 import hr.bertlab.fluteassistant.ui.common.zoomedBy
 import hr.bertlab.fluteassistant.ui.fingers.FingersScreen
 import hr.bertlab.fluteassistant.ui.fingers.FingersViewModel
@@ -200,10 +198,6 @@ fun MainScreen(
         showFlute = { go(route.select(AppTab.FLUTE)) },
         seen = fluteViewModel::fileSeen,
     )
-    // The credits' Tune library (since stage 2): the website's tunes page in the phone's browser, logged by the flute,
-    // as the frame has no log tag of its own. The credits stay open under the browser.
-    val context = LocalContext.current
-    val onLibrary: (String) -> Unit = { url -> fluteViewModel.logLibraryOpen(opened = context.openInBrowser(url)) }
     // Before the tab, so a panel the tab opens over itself (the tuner's guide) takes Back first.
     BackToTab(tab = route.back, onBack = onSelectTab)
 
@@ -222,8 +216,6 @@ fun MainScreen(
                             dark = dark,
                             onDarkChange = themeViewModel::setDark,
                             panels = barPanels,
-                            onLibrary = onLibrary,
-                            onOpenFile = onOpenFile,
                         )
                     },
                     tabBar = {
@@ -241,8 +233,6 @@ fun MainScreen(
                             drumBeating = metronomeState.isPlaying,
                             beatPulse = metronomeState.beatPulse,
                             panels = barPanels,
-                            onLibrary = onLibrary,
-                            onOpenFile = onOpenFile,
                         )
                     },
                     tablet = tablet,
@@ -258,6 +248,7 @@ fun MainScreen(
                             state = fluteState,
                             viewModel = fluteViewModel,
                             metronome = metronomeState,
+                            onOpenFile = onOpenFile,
                         )
                         AppTab.FINGERS -> FingersScreen(state = fingersState, viewModel = fingersViewModel, onTune = onTuneNote)
                     }

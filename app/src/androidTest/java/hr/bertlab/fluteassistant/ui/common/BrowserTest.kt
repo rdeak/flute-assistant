@@ -17,8 +17,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The credits' Tune library opens the website's page in the phone's browser (stage 2, spec "The credits"); with no
- * browser it does nothing. A context that records what it is asked to start stands in for the phone, on the JVM and on
+ * The flute's Load drawer's 🌍 (since 2026-12-11; the credits' Tune library from stage 2 until then) and the credits' address
+ * open a page in the phone's browser; with no browser it does nothing. A context that records what it is asked to start stands in for the phone, on the JVM and on
  * the emulator alike, so no browser opens during a test.
  */
 @RunWith(AndroidJUnit4::class)

@@ -57,6 +57,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.score.Hand
@@ -402,6 +403,57 @@ class FluteDuetTest {
         compose.onNodeWithContentDescription("Speed", substring = true).assertDoesNotExist()
     }
 
+    /**
+     * Upright a duet keeps its names in Play and has no marks row, at rest or in Play (since 2026-12-11, the user: "give it to
+     * music"): the marks stand on Listen to me's page alone, which shows no piano. The flute's part is the page's, worked out
+     * with no marks row.
+     */
+    @Test
+    fun upright_a_duet_keeps_its_names_and_has_no_marks_row() {
+        show(FluteUiState(score = duet))
+        compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true).assertCountEquals(0)
+        val inner = PageGeometry.pageInner(653f)
+        val s = PageGeometry.scale(inner, 0f, 0f, PianoGeometry.CARD)
+        assertEquals(
+            "the flute's part, a forced size's rounding aside",
+            PageGeometry.flute(s, 0f, 0f, namesRow = true, marksRow = false),
+            bounds(FIRST_FLUTE_TAG).height.value,
+            1f,
+        )
+        assertEquals("tuneStaffHeight says the same", PageGeometry.flute(s, 0f, 0f, namesRow = true, marksRow = false), tuneStaffHeight(s, marksRow = false).value, 0.001f)
+        state.value = playing(duet)
+        compose.waitForIdle()
+        assertTrue("the names are drawn in Play", compose.onAllNodesWithTag(NAME_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    /**
+     * Listen to me of a tune with a piano runs on a flute-only page (Review focus 5 of the last run), so it keeps its marks
+     * row: in the run and on the ended run's screen, where its marks stand until Stop.
+     */
+    @Test
+    fun listen_to_me_of_a_duet_tune_keeps_its_marks_row() {
+        show(FluteUiState(score = duet, listening = Listening(index = 1), marks = mapOf(0 to StepMark.FIRST_TRY)))
+        compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
+        assertTrue("a marks row under the steps", compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithContentDescription("G4, 1 beat, got it").assertExists()
+        assertEquals(
+            "the flute alone's part, with its marks row",
+            tuneStaffHeight(PageGeometry.scale(PageGeometry.pageInner(653f), 0f, 0f, piano = null)).value,
+            bounds(FIRST_FLUTE_TAG).height.value,
+            1f,
+        )
+        state.value = FluteUiState(
+            score = duet,
+            listening = Listening(index = 5, finishing = true, ended = true),
+            marks = (0..5).associateWith { StepMark.FIRST_TRY },
+        )
+        compose.waitForIdle()
+        compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
+        assertTrue("the ended screen's marks row", compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onAllNodesWithContentDescription("got it", substring = true).fetchSemanticsNodes().let { assertTrue("its marks: ${it.size}", it.isNotEmpty()) }
+    }
+
     @Test
     fun on_its_side_play_shows_both_parts_on_the_page_with_their_nap_keys_on_it() {
         // Stage 5 (2026-12-11): the first screen on its side, the piano's lines in the card (the picture keys over Stop and
@@ -420,8 +472,12 @@ class FluteDuetTest {
         }
     }
 
+    /**
+     * At 412 x 653 everything fits; at 360 x 602 at twice the text a plain duet fits too since its marks row went to the music
+     * (2026-12-11: drawn at 0.83, where it scrolled at 0.8 with the row), and a duet up to c⁴ scrolls to Stop.
+     */
     @Test
-    fun everything_fits_at_412_by_653_and_scrolls_to_Stop_at_360_by_602_at_twice_the_text() {
+    fun everything_fits_at_412_by_653_and_at_360_by_602_at_twice_the_text_where_a_duet_to_c4_scrolls_to_Stop() {
         show(playing(duet), Frame(412, 653))
         val lines = bounds(PIANO_STAFF_TAG)
         val stop = compose.onNodeWithText("Stop").getUnclippedBoundsInRoot()
@@ -429,8 +485,11 @@ class FluteDuetTest {
         assertTrue("Stop is under the piano's lines", stop.top >= lines.bottom)
         // The flute's part is the page's (since stage 3): the size it has at rest, never under the page's least.
         val part = bounds(FIRST_FLUTE_TAG)
-        assertTrue("the flute's part is ${part.height} tall", part.height.value >= StaffGeometry.TOTAL_HEIGHT * PageGeometry.LEAST_SCALE - 0.5f)
+        assertTrue("the flute's part is ${part.height} tall", part.height.value >= StaffGeometry.totalHeight(namesRow = true, marksRow = false) * PageGeometry.LEAST_SCALE - 0.5f)
         frame.value = Frame(360, 602, fontScale = 2f)
+        compose.waitForIdle()
+        assertTrue("a plain duet's Stop is on the tab", compose.onNodeWithText("Stop").getUnclippedBoundsInRoot().bottom <= 602.dp + 0.5.dp)
+        state.value = playing(score(listOf(note(67, HoldLength.QUARTER), note(96, HoldLength.QUARTER))).copy(piano = duet.piano))
         compose.onNodeWithText("Stop").performScrollTo().assertIsDisplayed()
     }
 

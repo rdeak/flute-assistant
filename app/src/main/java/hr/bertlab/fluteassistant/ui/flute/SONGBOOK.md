@@ -134,7 +134,8 @@ open slot's sweet at 28 dp and a ▾ in muted text, both in dp; a screen reader 
 (`flute_slot_button`), and the sweet and the ▾ say nothing. A tap is `openSlots()`, as the book button's was. While a tune
 runs it stays where it stands, faded and doing nothing, as the knob beside it (since stage 3, when Play and Listen to me came
 onto the first screen; the running screen kept the book button until then); it has no shadow to keep, as part of the page.
-Stage 6 adds 📂 as its second half, the mockup's 160 dp.
+Since stage 6 (2026-12-11) it has a second half, 📂, split from the sweet's by a thin line in the border colour, the two
+the mockup's 160 dp, each half a button to the touch and to a screen reader: 📂 opens the Load drawer (`DESIGN.md`, "Load").
 
 The slot drawer (`SlotDrawer`, `SlotDrawer.kt`, since 2026-12-10; the shelf screen, `TuneShelf`, before, which took the
 place of the stage, the keys and the Play row): a `BottomDrawer` (`ui/common`) that rises over whatever screen is shown,
@@ -185,7 +186,9 @@ note-count plural), "Cupcake, empty" or "Lollipop, open now", and the bubbles on
 A tune from a file (since stage 2, 2026-11-26, spec `docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`;
 since 2026-12-10 it goes into the open slot at once, spec `docs/superpowers/specs/2026-12-10-flute-tab-redesign-design.md`,
 the user: "when file is loaded it should automatically populate current slot"): a MusicXML file opened with the app
-(`data/musicxml/CLAUDE.md`) is checked and put in the `TuneInbox`; the flute's view model takes it as it comes
+(`data/musicxml/CLAUDE.md`), or, since 2026-12-11, picked through the tune's tab's 📂 (the Load drawer's "A file on the
+phone", Android's own picker; `DESIGN.md`, "Load"), or downloaded through its 🌍 and opened with the app, is checked and put
+in the `TuneInbox`; the flute's view model takes it as it comes
 (`onIncoming`, once the books are read: a file can be what starts the app, and then it lands in the book that opens with
 it). What runs stops, a held key ends with the length it made, a waiting ♯♭ or ⌒ and the sticker face close (reason
 `file`), and a tune is written over the open book with no question (`placeInOpenSlot`; the user's call of stage 2: a

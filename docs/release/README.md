@@ -3,6 +3,9 @@
 Application id `hr.bertlab.fluteassistant`. Play requires an Android App Bundle (AAB) signed
 with the upload key; Google holds the app signing key (Play App Signing).
 
+Before a release, work through `next-release.md` (what the release must change outside the app: the website, the policy,
+Play's notes, pictures), then empty it.
+
 ## 1. Version
 
 Edit `gradle.properties`:

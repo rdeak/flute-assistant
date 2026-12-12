@@ -3,33 +3,30 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import androidx.compose.ui.test.assertHasClickAction
-import androidx.compose.ui.test.assertIsNotEnabled
-import hr.bertlab.fluteassistant.domain.flute.Listening
-import hr.bertlab.fluteassistant.domain.flute.Often
-import hr.bertlab.fluteassistant.domain.flute.Refusal
-import hr.bertlab.fluteassistant.domain.flute.StepMark
-import hr.bertlab.fluteassistant.domain.flute.WrongNote
-import hr.bertlab.fluteassistant.domain.listen.Hearing
-import hr.bertlab.fluteassistant.domain.perform.Performance
-import hr.bertlab.fluteassistant.ui.common.OutlineWidth
-import hr.bertlab.fluteassistant.ui.common.StageCorner
-import hr.bertlab.fluteassistant.ui.common.assertNearBySize
-import hr.bertlab.fluteassistant.ui.common.assertSameBounds
-import hr.bertlab.fluteassistant.ui.common.assertWholeWords
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -41,17 +38,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasNoClickAction
-import androidx.compose.ui.test.assert
-import hr.bertlab.fluteassistant.ui.common.SAY_ANEW_MS
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.test.click
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -60,14 +50,18 @@ import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.flute.Listening
+import hr.bertlab.fluteassistant.domain.flute.Often
+import hr.bertlab.fluteassistant.domain.flute.Refusal
+import hr.bertlab.fluteassistant.domain.flute.StepMark
+import hr.bertlab.fluteassistant.domain.flute.WrongNote
+import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
-import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
-import hr.bertlab.fluteassistant.ui.theme.FluteTheme
-import kotlin.math.abs
+import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.score.Articulation
-import hr.bertlab.fluteassistant.domain.score.Loudness
 import hr.bertlab.fluteassistant.domain.score.Hairpin
 import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.Loudness
 import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
@@ -78,15 +72,24 @@ import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
+import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.SAY_ANEW_MS
+import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
+import hr.bertlab.fluteassistant.ui.common.assertNearBySize
+import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
+import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
+import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -112,6 +115,7 @@ class FluteFirstScreenTest {
     private val writeOpens = mutableListOf<Part>()
     private var speedOpens = 0
     private var slotOpens = 0
+    private var loadOpens = 0
     private var refusedSeen = 0
     private var stops = 0
     private var fluteNaps = 0
@@ -188,6 +192,7 @@ class FluteFirstScreenTest {
                                 },
                                 onSpeedDone = { shown.view = FluteView.FIRST },
                                 onSlotsOpen = { slotOpens++ },
+                                onLoadOpen = { loadOpens++ },
                                 onRefusedSeen = {
                                     refusedSeen++
                                     state.value = state.value.copy(refused = null)
@@ -314,7 +319,7 @@ class FluteFirstScreenTest {
             show(FluteUiState(score = twoNotes.copy(piano = piano)), size)
             val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
             val corner = bounds(compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true))
-            val s = (flute.bottom - flute.top) / tuneStaffHeight(1f)
+            val s = (flute.bottom - flute.top) / tuneStaffHeight(1f, marksRow = false)
             val clefTip = flute.top + (StaffGeometry.CLEF_TIP_Y * s).dp
             assertTrue("$size: the flute's picture (${corner.bottom}) is clear of its clef's tip ($clefTip)", corner.bottom + PageGeometry.CORNER_AIR.dp <= clefTip + 0.5.dp)
             assertTrue("$size: the flute's picture stands in the part", corner.top >= flute.top - 0.5.dp)
@@ -640,7 +645,10 @@ class FluteFirstScreenTest {
             assertTrue("$size: the tab stands over the page", tab.top < page.top)
             // At the right, clear of the card's rounded corner; the knob at the left, clear of the tab.
             assertTrue("$size: the tab ${tab.right} within the page's straight edge ${page.right}", tab.right <= page.right - StageCorner + 0.5.dp)
-            assertTrue("$size: the tab at the right half", tab.left > (page.left + page.right) / 2)
+            // Its middle in the right half: since stage 6 the tab is the mockup's 160 dp, the slot's half and 📂's, and starts
+            // left of the page's middle on a phone, as the mockup draws it (80 dp, the slot's half alone, until then).
+            val whole = tab.left..bounds(compose.onNodeWithContentDescription("Bring in a tune")).right
+            assertTrue("$size: the tab at the right", (whole.start + whole.endInclusive) / 2 > (page.left + page.right) / 2)
             assertTrue("$size: the knob at the left, ${knob.left} at ${page.left}", knob.left <= page.left + 1.dp)
             assertTrue("$size: the knob ${knob.right} clear of the tab ${tab.left}", knob.right < tab.left)
         }
@@ -666,6 +674,63 @@ class FluteFirstScreenTest {
     fun the_tab_speaks_croatian() {
         show(FluteUiState(score = twoNotes, openBook = 2), locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Pjesmica: Muffin, dodirni za drugu").assertExists()
+    }
+
+    // ---- 📂 on the tune's tab (stage 6, the last run of 2026-12-11) ----
+
+    private fun folder(words: String = "Bring in a tune") = compose.onNodeWithContentDescription(words)
+
+    /** The spec, "The first screen (upright)": two halves split by a thin line, the slot's and 📂, each 48 dp to the touch. */
+    @Test
+    fun the_tab_holds_the_slot_and_the_folder_each_48_dp_to_the_touch_the_folder_at_its_end() {
+        for (size in listOf(a55, least)) {
+            show(FluteUiState(score = twoNotes), size = size)
+            val slot = bounds(tab())
+            val folder = bounds(folder())
+            for ((name, half) in listOf("the slot" to slot, "the folder" to folder)) {
+                assertTrue("$size: $name 48 dp wide to the touch: $half", half.width >= 48.dp)
+                assertTrue("$size: $name 48 dp tall to the touch: $half", half.height >= 48.dp)
+            }
+            assertTrue("$size: the folder ${folder.left} after the slot ${slot.right}", folder.left >= slot.right - 0.5.dp)
+            assertNear("$size: the two halves are the tab's 160 dp", 160.dp, folder.right - slot.left)
+            assertTrue("$size: the folder ends within the page's straight edge", folder.right <= bounds(page()).right - StageCorner + 0.5.dp)
+        }
+    }
+
+    @Test
+    fun a_tap_on_the_folder_opens_the_load_drawer() {
+        show(FluteUiState(score = twoNotes))
+        folder().performClick()
+        assertEquals(1, loadOpens)
+        assertEquals("not the slot drawer", 0, slotOpens)
+        assertTrue("nor writing", writeOpens.isEmpty())
+        tab().performClick()
+        assertEquals(1, slotOpens)
+        assertEquals("the slot's half is the slot's", 1, loadOpens)
+    }
+
+    @Test
+    fun the_tab_is_two_buttons_to_a_screen_reader() {
+        show(FluteUiState(score = twoNotes, openBook = 2))
+        for (half in listOf(tab("Cupcake"), folder())) {
+            half.assertHasClickAction()
+            half.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        }
+        show(FluteUiState(score = twoNotes, openBook = 2), locale = Locale.forLanguageTag("hr"))
+        compose.onNodeWithContentDescription("Pjesmica: Muffin, dodirni za drugu").assertHasClickAction()
+        folder("Učitaj pjesmicu").assertHasClickAction()
+    }
+
+    /** Review focus 4 of the last run: at 360 dp wide and twice the text, in Croatian, the knob and the tab do not meet. */
+    @Test
+    fun the_knob_and_the_tab_do_not_meet_at_360_dp_wide_and_twice_the_text() {
+        show(FluteUiState(score = twoNotes), size = least, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
+        val knob = bounds(compose.onNodeWithContentDescription("Brzina:", substring = true))
+        val slot = bounds(compose.onNodeWithContentDescription("Pjesmica:", substring = true))
+        val folder = bounds(folder("Učitaj pjesmicu"))
+        assertTrue("the knob ${knob.right} clear of the tab ${slot.left}", knob.right < slot.left)
+        assertTrue("the folder ${folder.right} within the page ${bounds(page()).right}", folder.right <= bounds(page()).right)
+        assertTrue("the tab within the window", folder.right <= least.width && slot.left >= 0.dp)
     }
 
     /**
@@ -1145,7 +1210,7 @@ class FluteFirstScreenTest {
             // Clear of the flute's clef tip and of the piano's clef, its shadow and the air included.
             val shadow = 4.dp
             val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
-            val s = (flute.bottom - flute.top) / tuneStaffHeight(1f)
+            val s = (flute.bottom - flute.top) / tuneStaffHeight(1f, marksRow = false)
             val clefTip = flute.top + (StaffGeometry.CLEF_TIP_Y * s).dp
             assertTrue("$size: the flute's key (${fluteKey.bottom}) clear of its clef's tip ($clefTip)", fluteKey.bottom + shadow + PageGeometry.CORNER_AIR.dp <= clefTip + 0.5.dp)
             val pianoLines = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG))
@@ -1187,7 +1252,9 @@ class FluteFirstScreenTest {
     @Test
     fun at_602_x_360_and_twice_the_text_the_screen_scrolls_to_stop() {
         // FluteDuetTest's fit test until stage 3, on the page: below its least the run's screen scrolls, and Stop is reached.
-        show(playing(FluteUiState(score = duetTune)), DpSize(360.dp, 602.dp), fontScale = 2f)
+        // A duet up to c⁴: a plain one fits here since its marks row went to the music (2026-12-11).
+        val highDuet = score(listOf(note(67, HoldLength.QUARTER), note(96, HoldLength.QUARTER))).copy(piano = piano)
+        show(playing(FluteUiState(score = highDuet)), DpSize(360.dp, 602.dp), fontScale = 2f)
         assertTrue("the screen scrolls", compose.onNodeWithTag(FIRST_SCREEN_TAG).fetchSemanticsNode().config.contains(SemanticsActions.ScrollBy))
         stop().performScrollTo().assertIsDisplayed()
         assertTrue("Stop is reached in the tab", bounds(stop()).bottom <= bounds(compose.onNodeWithTag(TAB)).bottom + 0.5.dp)

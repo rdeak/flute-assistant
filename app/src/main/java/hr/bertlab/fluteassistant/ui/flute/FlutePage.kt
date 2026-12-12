@@ -113,7 +113,8 @@ private const val PIANO_KEY_LIFT = 5f
  *
  * [namesRow] false ([PageGeometry.namesRow]: on its side with a piano, since 2026-12-11, the user's pick A) the
  * flute's part has no names row, at rest or in Play: its room goes to the music, both parts in view, and the page is the
- * same at rest and in Play.
+ * same at rest and in Play. [marksRow] false ([PageGeometry.marksRow]: beside the piano, upright or on its side, since the
+ * same evening, the user: "give it to music") it has no marks row either: the marks stand on Listen to me's page alone.
  */
 @Composable
 internal fun FlutePage(
@@ -126,6 +127,7 @@ internal fun FlutePage(
     pianoHeight: Float = PianoGeometry.CARD,
     gutter: Dp = 0.dp,
     namesRow: Boolean = true,
+    marksRow: Boolean = true,
 ) {
     val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
     // The parts' start: the gutter is the corner pictures' with a piano alone.
@@ -160,6 +162,7 @@ internal fun FlutePage(
                 under = under,
                 names = running,
                 namesRow = namesRow,
+                marksRow = marksRow,
                 hint = R.string.flute_first_hint,
                 onHintTap = writeFlute.takeUnless { running },
                 modifier = Modifier.padding(start = partStart).testTag(FIRST_FLUTE_TAG),

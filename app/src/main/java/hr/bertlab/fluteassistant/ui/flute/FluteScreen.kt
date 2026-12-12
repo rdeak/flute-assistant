@@ -63,13 +63,16 @@ import hr.bertlab.fluteassistant.ui.theme.ActionGo
  * microphone: a tap with RECORD_AUDIO granted starts listening at once, without it the tap asks
  * the phone and the answer goes to [FluteViewModel.onMicResult] (a yes listens, a no shows the
  * microphone card, whose "Yes" asks again and which offers "Settings", the app's page, only once
- * the phone will not ask again). The tab never asks for the microphone on its own; only the button does.
+ * the phone will not ask again). The tab never asks for the microphone on its own; only the button does. The Load drawer's
+ * 🌍 opens the website's tunes page in the browser and its 📂 calls [onOpenFile], Android's own file picker
+ * (`MainActivity`'s; since 2026-12-11, `rememberLoadWays`).
  */
 @Composable
 fun FluteScreen(
     state: FluteUiState,
     viewModel: FluteViewModel,
     metronome: MetronomeUiState,
+    onOpenFile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val mic = rememberMicrophonePermission(viewModel::onMicResult)
@@ -77,7 +80,12 @@ fun FluteScreen(
         viewModel.enterTab()
         onStopOrDispose { viewModel.leaveTab() }
     }
-    val actions = remember(viewModel, mic) {
+    val ways = rememberLoadWays(
+        pick = viewModel::pickLoad,
+        libraryOpened = { viewModel.logLibraryOpen(opened = it) },
+        openFile = onOpenFile,
+    )
+    val actions = remember(viewModel, mic, ways) {
         FluteActions(
             onKeyPressed = viewModel::onKeyPressed,
             onKeyReleased = viewModel::onKeyReleased,
@@ -117,6 +125,9 @@ fun FluteScreen(
             onSpeedDone = viewModel::closeSpeed,
             onTick = viewModel::setTick,
             onSlotsOpen = viewModel::openSlots,
+            onLoadOpen = viewModel::openLoad,
+            onLoadWeb = ways.web,
+            onLoadFile = ways.file,
             onSlot = viewModel::chooseSlot,
             onDrawerDismiss = viewModel::dismissDrawer,
             onRefusedSeen = viewModel::dismissRefused,
@@ -194,6 +205,12 @@ class FluteActions(
     val onTick: (Boolean) -> Unit = {},
     /** The tune's tab was tapped (the book button too, on a phone on its side, until 2026-12-11): the slot drawer opens. */
     val onSlotsOpen: () -> Unit = {},
+    /** The tune's tab's 📂 was tapped (since 2026-12-11): the Load drawer opens. */
+    val onLoadOpen: () -> Unit = {},
+    /** The Load drawer's 🌍 was tapped (since 2026-12-11): the drawer closes and the website's tunes page opens in the browser. */
+    val onLoadWeb: () -> Unit = {},
+    /** The Load drawer's 📂 was tapped (since 2026-12-11): the drawer closes and Android's file picker opens. */
+    val onLoadFile: () -> Unit = {},
     /** A tile of the slot drawer was tapped (its index): that slot opens and the drawer closes. */
     val onSlot: (Int) -> Unit = {},
     /** The phone's Back, a swipe down or a tap outside closed the drawer: nothing changes. */
@@ -240,6 +257,11 @@ class FluteActions(
  * [FluteActions.onSlot] with its index, the open one's too; Back, a swipe down and a tap outside are
  * [FluteActions.onDrawerDismiss], which changes nothing. The drawer is the view model's ([FluteUiState.drawer]), so it
  * stays open while the phone turns; while it is open the screen under it is silent to a screen reader and takes no tap.
+ *
+ * A tap on the tab's 📂 ([FluteActions.onLoadOpen], since 2026-12-11) opens the Load drawer ([LoadDrawer]) the same way: one
+ * line naming the open slot's sweet and two tiles, the website's tunes ([FluteActions.onLoadWeb]) and a file on the phone
+ * ([FluteActions.onLoadFile]), which `LoadWays` wires to the browser and to Android's file picker; Back, a swipe down and a
+ * tap outside are [FluteActions.onDrawerDismiss].
  *
  * A file opened with the app goes into the open slot at once (since 2026-12-10, the view model's): the first screen shows
  * it, with any drawer closed. A refused file's words ([FluteUiState.refused]) stand where the run's do, in the row over the
@@ -323,8 +345,15 @@ fun FluteContent(
         }
         // Composed last: it stands over every screen, and its Back is asked before theirs (the last handler added is asked
         // first; writing, which a turn can compose after it, turns its own off while a drawer is open).
-        if (state.drawer == FluteDrawer.SLOTS) {
-            SlotDrawer(books = state.shelf, openBook = state.openBook, onSlot = actions.onSlot, onDismiss = actions.onDrawerDismiss)
+        when (state.drawer) {
+            FluteDrawer.SLOTS -> SlotDrawer(books = state.shelf, openBook = state.openBook, onSlot = actions.onSlot, onDismiss = actions.onDrawerDismiss)
+            FluteDrawer.LOAD -> LoadDrawer(
+                sweet = Sweet.entries[state.openBook],
+                onWeb = actions.onLoadWeb,
+                onFile = actions.onLoadFile,
+                onDismiss = actions.onDrawerDismiss,
+            )
+            null -> Unit
         }
     }
 }

@@ -3251,7 +3251,7 @@ class FluteViewModelTest {
 
     // ---- A tune from a file: its tests moved to FluteViewsTest with the slot drawer (stage 2 of 2026-12-10) ----
 
-    /** The credits' Tune library: the line says whether a browser took the page, so it never claims an opening that was none. */
+    /** The Load drawer's 🌍 (the credits' Tune library until 2026-12-11): the line says whether a browser took the page, so it never claims an opening that was none. */
     @Test
     fun `the tune library button is logged with whether a browser opened`() {
         val vm = viewModel()

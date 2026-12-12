@@ -167,8 +167,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   listen only while their balloon or staff is on screen.
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
-  press on the logo; since stage 2 they hold the app's ways to the web, a button to the website's tunes page and, since
-  2026-11-28, the address as a link, `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
+  press on the logo; they hold the address as a link, since 2026-11-28; the website's tunes page and the file picker are the
+  flute's Load drawer since 2026-12-11, `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
   the speed knob and the metronome stage it opens in place, and note lengths as a control (lengths
   come only from how long a key is held; the user drew this on 2026-10-24). On 2026-11-17, after a parent
   found the tab packed and could not tell the two levels apart, the user took out Listen to me's levels

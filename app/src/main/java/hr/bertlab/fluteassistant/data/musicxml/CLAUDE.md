@@ -114,8 +114,8 @@ What must not be broken:
   part). **The piano never makes a file refused**: whatever its reading trips on, the flute's tune is read as with no
   piano (`a piano that cannot be read leaves the flute's tune`), and a piano that plays nothing is none. Part names are
   only searched, never kept or logged.
-- **The way in** (`FileOpener`, `MainActivity`, `ViewIntent`, the manifest): a file picked with the credits' 📂 Open a
-  tune file (Android's own picker, every type), or a "view" of a MusicXML file (both of its types, the `content` and
+- **The way in** (`FileOpener`, `MainActivity`, `ViewIntent`, the manifest): a file picked with the flute's Load drawer's 📂 A
+  file on the phone (Android's own picker, every type; the credits' 📂 Open a tune file until 2026-12-11), or a "view" of a MusicXML file (both of its types, the `content` and
   `file` schemes), or of `application/octet-stream`, `application/xml`, `text/xml`, `application/zip` or
   `application/x-zip-compressed` only when the address ends in `.musicxml` or `.mxl` (`pathPattern` for one to four
   dots in a name, `pathSuffix` from Android 12; `OpenWithTest`). The file is read at once, off the main thread, while
@@ -135,8 +135,8 @@ What must not be broken:
   - Samsung My Files (the user's phone): not offered. Before, it offered a Play Store search for "musicxml". A probe build
     with a catch-all filter, deleted after, showed why: My Files hands over `content://media/…` (no name) with an
     empty type (`typ=`, logged `type=other`). Only a `*/*` filter catches that, and it would put the app in every Open
-    with list for every file (photos too), so it is not in the manifest. The credits' 📂 is the way in there.
-  - the credits' 📂 Open a tune file: Android's picker → Downloads → the file: read (the provider labels a
+    with list for every file (photos too), so it is not in the manifest. The flute's Load drawer's 📂 is the way in there (the credits' until 2026-12-11).
+  - the flute's Load drawer's 📂 (since 2026-12-11; the credits' 📂 Open a tune file until then, the same picker): Android's picker → Downloads → the file: read (the provider labels a
     `.musicxml` `application/octet-stream`, which is why the picker offers every type);
   - Chrome, a tune downloaded from the site served as `application/vnd.recordare.musicxml+xml` (GitHub Pages types by
     extension from mime-db, as `.musicxml` is there): "Open" on the download goes straight to the app, no chooser;
@@ -144,8 +144,8 @@ What must not be broken:
     the site's publish, `curl -I` a tune and write its type here; if it is not MusicXML's, serve `.mxl` (spec,
     section 7);
   - the Files app (Downloads): not offered: it hands over `application/octet-stream` and an address with no name
-    (`content://…downloads.documents/document/…`), which the filters cannot tell from any other file; the credits'
-    button is the way there;
+    (`content://…downloads.documents/document/…`), which the filters cannot tell from any other file; the flute's
+    Load drawer's 📂 is the way there (the credits' button until 2026-12-11);
   - a `file://` view with the MusicXML type (adb): read; mail, Drive and messengers: not checked (no account on the
     emulator).
 - **The website's library must open here**: `LibraryTunesTest` (with `LibraryGate`, test code) reads

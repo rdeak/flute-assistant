@@ -58,17 +58,17 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   condition, its notice in every copy, is met by `assets/flute/LICENSE.txt` and `assets/piano/LICENSE.txt` in the app
   and by `NOTICE`, so no licence text comes onto a screen). The website's address is a link since 2026-11-28 (the user: "make
   web page clickable to open in browser"; plain text before): a tap opens the home page in the app's language
-  (`credits_website_link`, `/` or `/hr/`) through `openInBrowser`, not logged. Since stage 2 (2026-11-26) they hold one button,
-  🌍 Tune library ↗: with the address, the only ways out of the app to the web, to the website's own tunes
-  page in the app's language (`credits_library_url`), opened in the browser (`openInBrowser`) and logged
-  as `flute.library_open` with `opened`, whether a browser took it. Under it, after stage 2's last gate (the user: "add button for loading musicxml files from
-  device", placed in the credits), 📂 Open a tune file opens Android's own file picker (`MainActivity`'s
-  `OpenDocument`, every type, through `pickAnyFile`: on a phone with no picker it does nothing, where the uncaught launch
-  closed the app until 2026-11-27) and the file goes the way a file opened with the app goes. Nothing else in the app links out, and no child's screen leads to it: the
-  long press is a grown-up's (the stage 2 spec, "Teacher Approved and the policies"). The website's practice guide
+  (`credits_website_link`, `/` or `/hr/`) through `openInBrowser`, not logged. The credits keep the version, the address as
+  a link, the copyright and the sound lines, and nothing else: the two buttons they held from stage 2 (🌍 Tune library ↗ and
+  📂 Open a tune file) went on 2026-12-11 to the flute's Load drawer (the user: "review is less important than this
+  feature"; `flute/CLAUDE.md`, "Load"), which opens the website's tunes page (`credits_library_url`, the name kept) in the
+  browser, logged as `flute.library_open`, and Android's own file picker (`MainActivity`'s `OpenDocument` through
+  `pickAnyFile`, handed to the flute as `onOpenFile`). That drawer is a child's screen: since that day a child's screen
+  leads to the web (stage 2's rule that none did is history, spec `2026-12-10-flute-tab-redesign-design.md`, "Stage 6 and
+  the Teacher Approved review"). The website's practice guide
   pictures the credits (its grown-ups' corner, `site/src/assets/guide/<lang>/credits.jpg`): a change to them retakes
-  it with `tools/play-screenshots.sh guide credits` and reads the corner's words in `site/src/i18n/guide/<lang>.ts`. The one other button that leaves the app,
-  the microphone card's Settings, shows only once the phone will not ask again (`tuner/CLAUDE.md`,
+  it with `tools/play-screenshots.sh guide credits` and reads the corner's words in `site/src/i18n/guide/<lang>.ts`. Beside the address and the
+  Load drawer's 🌍, the one button that leaves the app, the microphone card's Settings, shows only once the phone will not ask again (`tuner/CLAUDE.md`,
   "Asking for the microphone").
 - **A tune opened from a file** (a MusicXML file "opened with" the app, since stage 2) is read by
   `data/musicxml/FileOpener` and put in the `TuneInbox`; the flute's view model puts it into the open slot at once (since
@@ -78,7 +78,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   notes picker and the flute's speed panel, ✓ OK on the flute's writing screen (since 2026-12-10, to its first screen), the ⬅️ on a notes game (the picker's closes the picker, a game's goes to the
   grid, since 2026-12-03; on a page of the scales game's Pick, since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`,
   the ⬅️, OK and the phone's Back go back to its four pictures first, and from the four pictures they close Pick: one rule,
-  `pickerBack` in `notes/NotesScreen.kt`'s `OpenGame`), closing the flute's slot drawer before the screen under it (since 2026-12-10,
+  `pickerBack` in `notes/NotesScreen.kt`'s `OpenGame`), closing the flute's slot drawer (since 2026-12-11 its Load drawer too) before the screen under it (since 2026-12-10,
   `BottomDrawer`: composed last, its Back is added last and asked first, and writing's is off while it is open, as a turn
   composes writing after it), Not now on the
   flute's microphone card and on the notes tab's Hold card (since 2026-11-28) and scales card (since 2026-12-03), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open

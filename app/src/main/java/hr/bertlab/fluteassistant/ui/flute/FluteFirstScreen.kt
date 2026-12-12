@@ -118,6 +118,8 @@ internal fun FirstScreen(
     val fits = PageGeometry.fits(inner, needed, under, piano, sideways)
     // On its side with a piano the flute has no names row (since 2026-12-11, the user's pick A).
     val namesRow = PageGeometry.namesRow(piano, sideways)
+    // Beside the piano no marks row (since 2026-12-11, the user: "give it to music").
+    val marksRow = PageGeometry.marksRow(piano)
     // The row over the page and the page under it, the same upright and on its side.
     val rowAndPage: @Composable ColumnScope.() -> Unit = {
         if (words != null) {
@@ -130,6 +132,7 @@ internal fun FirstScreen(
                 onSpeed = actions.onSpeedOpen,
                 sweet = Sweet.entries[state.openBook],
                 onSlots = actions.onSlotsOpen,
+                onLoad = actions.onLoadOpen,
                 modifier = Modifier.zIndex(1f),
             )
         }
@@ -146,6 +149,7 @@ internal fun FirstScreen(
                 pianoHeight = pianoHeight,
                 gutter = if (sideways) PageGeometry.GUTTER.dp else 0.dp,
                 namesRow = namesRow,
+                marksRow = marksRow,
             )
         }
     }
@@ -247,8 +251,8 @@ private val SideButtonShape = RoundedCornerShape(34.dp)
  * included, and no lift (plan, call 9), [PageGeometry.ROW_AIR] over the card (since stage 5, the user: "metronome is maybe to
  * close to border of white section?"), a tap opening the speed panel ([onSpeed]); at its end the tune's tab ([TuneTab]),
  * the open slot's [sweet], its foot on the page's top edge, [StageCorner] in from the card's end, clear of its round corner,
- * a tap opening the slot drawer ([onSlots]). The caller draws the row after the page, so the tab's foot covers the card's
- * outline. While the tune runs, or a refused file's words stand, [WordsRow] takes the row's place (since 2026-12-11).
+ * a tap on the sweet's half opening the slot drawer ([onSlots]) and on its 📂 half the Load drawer ([onLoad], since
+ * 2026-12-11). The caller draws the row after the page, so the tab's foot covers the card's outline. While the tune runs, or a refused file's words stand, [WordsRow] takes the row's place (since 2026-12-11).
  */
 @Composable
 internal fun SpeedRow(
@@ -256,6 +260,7 @@ internal fun SpeedRow(
     onSpeed: () -> Unit,
     sweet: Sweet,
     onSlots: () -> Unit,
+    onLoad: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxWidth().height(PageGeometry.ROW.dp)) {
@@ -263,6 +268,7 @@ internal fun SpeedRow(
         TuneTab(
             sweet = sweet,
             onSlots = onSlots,
+            onLoad = onLoad,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = StageCorner)

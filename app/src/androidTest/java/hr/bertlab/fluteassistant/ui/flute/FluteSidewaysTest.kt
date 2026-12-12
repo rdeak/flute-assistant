@@ -118,6 +118,7 @@ class FluteSidewaysTest {
     private lateinit var shown: ShownView
     private var chosenSignature: TimeSignature? = null
     private var slotOpens = 0
+    private var loadOpens = 0
     private var refusedSeen = 0
 
     private val Phone.keysWidth: Float get() = SidewaysGeometry.keysWidth(contentWidth)
@@ -160,6 +161,7 @@ class FluteSidewaysTest {
                                 shown.view = FluteView.FIRST
                             },
                             onSlotsOpen = { slotOpens++ },
+                            onLoadOpen = { loadOpens++ },
                             // ✓ OK and Back on writing go to the first screen, as the view model does (stage 5 on its side).
                             onWriteDone = { shown.view = FluteView.FIRST },
                             onRefusedSeen = {
@@ -954,6 +956,29 @@ class FluteSidewaysTest {
         // The drawer itself is the view model's ([FluteUiState.drawer]): `SlotDrawerTest`.
     }
 
+    /**
+     * Stage 6 (the last run of 2026-12-11): the tab with 📂 is the same row on its side (stage 5's ruling R4, the spec's call 13
+     * "the slot and 📂 as one pill in the column"): on the least phone on its side it fits the row, clear of the knob, each
+     * half 48 dp to the touch, and 📂 opens the Load drawer.
+     */
+    @Test
+    fun on_its_side_the_tab_with_the_folder_fits_the_row_at_640_x_360() {
+        phone = Phone(640, 360)
+        show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
+        val slot = bounds(book())
+        val folder = bounds(compose.onNodeWithContentDescription("Bring in a tune"))
+        val card = bounds(page())
+        for ((name, half) in listOf("the slot" to slot, "the folder" to folder)) {
+            assertTrue("$name 48 dp wide: $half", half.right - half.left >= 48.dp)
+            assertTrue("$name 48 dp tall: $half", half.bottom - half.top >= 48.dp)
+        }
+        assertTrue("the folder ${folder.left} after the slot ${slot.right}", folder.left >= slot.right - 0.5.dp)
+        assertTrue("the folder within the card's straight edge", folder.right <= card.right - StageCorner + 0.5.dp)
+        assertTrue("the knob ${bounds(knob()).right} clear of the tab ${slot.left}", bounds(knob()).right < slot.left)
+        compose.onNodeWithContentDescription("Bring in a tune").performClick()
+        assertEquals(1, loadOpens)
+    }
+
     @Test
     fun on_its_side_the_knob_has_8_dp_of_air_over_the_card() {
         show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
@@ -1071,12 +1096,12 @@ class FluteSidewaysTest {
 
     /**
      * With a piano a phone on its side has no names row, in Play too (2026-12-11, the user's pick A; the stage 5 review: at
-     * the sideways scale the names were cut): its room goes to the music, the flute drawn at the size the page gives it with
-     * no names row, and its marks row stands where the names stood (empty: since the same day the marks stand only on Listen
-     * to me's page, which has no piano).
+     * the sideways scale the names were cut), and no marks row either (the same day, the user: "give it to music": the marks
+     * stand only on Listen to me's page, which has no piano): their room goes to the music, the flute drawn at the size the
+     * page gives it with neither row.
      */
     @Test
-    fun on_its_side_a_duet_has_no_names_row_and_its_marks_row_stands_where_the_names_stood() {
+    fun on_its_side_a_duet_has_no_names_row_and_no_marks_row() {
         show(FluteUiState(score = duetTune), view = FluteView.FIRST)
         val atRest = mutableMapOf<Phone, Pair<DpRect, DpRect>>()
         PHONES.forEach { each ->
@@ -1086,15 +1111,15 @@ class FluteSidewaysTest {
             val inner = PageGeometry.sidewaysInner(each.height.toFloat())
             val scale = PageGeometry.scale(inner, 0f, 0f, PianoGeometry.sidewaysHeight(duetTune), sideways = true)
             val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG, useUnmergedTree = true))
-            assertNear("$each: the flute's part with no names row", tuneStaffHeight(scale, namesRow = false), flute.bottom - flute.top, tolerance = 1f)
-            val mark = bounds(compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true)[0])
-            assertNear("$each: the marks row where the names stood", (StaffGeometry.NAMES_TOP * scale).dp, mark.top - flute.top, tolerance = 1f)
+            assertNear("$each: the flute's part with neither row", tuneStaffHeight(scale, namesRow = false, marksRow = false), flute.bottom - flute.top, tolerance = 1f)
+            compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true).assertCountEquals(0)
         }
         compose.runOnIdle { state.value = FluteUiState(score = duetTune, playing = Playing(0), playScore = null, pianoStep = 0) }
         compose.waitForIdle()
         PHONES.forEach { each ->
             on(each)
             compose.onAllNodesWithTag(NAME_TAG, useUnmergedTree = true).assertCountEquals(0)
+            compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true).assertCountEquals(0)
             // The page is the same at rest and in Play: nothing moves or resizes when Play starts.
             val (flute, piano) = atRest.getValue(each)
             assertEquals("$each: the flute's part in Play", flute, bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG, useUnmergedTree = true)))

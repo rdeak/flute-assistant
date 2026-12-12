@@ -142,6 +142,22 @@ class FileOpenerTest {
         assertEquals(null, inbox.opened.value)
     }
 
+    /**
+     * Android's picker covers the app, which is put away (`forget` on onStop) before the picked file's address comes: a
+     * read begun after that is the newest and is offered (the final review of 2026-12-11, Important 2: the flute's Load
+     * drawer's 📂 depends on it).
+     */
+    @Test
+    fun a_file_picked_after_the_app_was_put_away_is_offered() = runTest {
+        val tune = score(n(67, 4), n(69, 4))
+        val file = File(dir, "tune.musicxml").apply { writeText(MusicXmlWriter.write(tune)) }
+        val opener = opener()
+        opener.forget()
+        opener.openPicked(Uri.fromFile(file))
+        advanceUntilIdle()
+        assertEquals(Opened.Tune(tune), inbox.opened.value)
+    }
+
     @Test
     fun putting_the_app_away_lets_a_waiting_tune_go() = runTest {
         inbox.offer(Opened.Tune(score(n(67, 4))))

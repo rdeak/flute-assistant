@@ -1,0 +1,155 @@
+# What the next release must change outside the app
+
+The release that carries the flute tab's redesign (plan `docs/superpowers/plans/2026-12-10-flute-tab-redesign.md`, stages 1
+to 6) changes how a tune comes in: a file goes straight into the open book (since stage 2), and since 2026-12-11 the tune's
+tab has 📂, whose drawer holds "Tunes on the website" and "A file on the phone", while the credits keep only the address.
+The website deploys on push, so these changes go in with the release, not before it. Line numbers are those of
+2026-12-11, as a hint: search for the words given. Proposed new text is given in both languages where it is a sentence;
+a guide card's part stays under 300 characters (Croatian 340), and its reasons come from the app's own docs, never told as
+the app's history (`site/CLAUDE.md`). Check with `cd site && npm test && npm run build`.
+
+Work through it before a release (`README.md`), then empty it.
+
+## 1. The site's texts from stage 2: a file goes into the open book
+
+- [ ] **The store picture's alt**, `site/src/i18n/en.ts:53` and `hr.ts:53` ("The shelf of six books under the words “Tap a
+  book for the new tune”" / "Polica sa šest knjiga ispod riječi „Dodirni knjigu za novu pjesmu“"). The shelf is gone: retake
+  the picture (section 4) and describe what it shows. If it shows the Load drawer:
+  - en: "More tunes to play. The drawer under the tune’s folder: a tune from the tune library or a file on the phone goes
+    into the book that is open."
+  - hr: "Još pjesama za sviranje. Ladica ispod mape na kartici pjesmice: pjesma iz knjižnice pjesama ili datoteka s mobitela
+    ide u knjigu koja je otvorena."
+- [ ] **The FAQ's "Can I add my own tunes?"**, `en.ts:205` and `hr.ts:205` ("choose a book for it", "press and hold the
+  robot … “Open a tune file”", "so pick an empty one"). Keep the sentence about one-line tunes; the rest becomes:
+  - en: "Yes, as MusicXML files (.musicxml or .mxl). The easiest way is the [[tune library]] on this website: in the app,
+    tap 📂 on the tune’s tab, then “Tunes on the website”, tap a tune and open the download with Flute Assistant. For a file
+    from a teacher, tap “A file on the phone” instead. The new tune goes into the book that is open and replaces what it
+    held, so open an empty one first."
+  - hr: "Da, kao MusicXML datoteke (.musicxml ili .mxl). Najlakše je preko [[knjižnice pjesama]] na ovoj stranici: u
+    aplikaciji dodirnite 📂 na kartici pjesmice, pa „Pjesmice na webu“, dodirnite pjesmu i otvorite preuzetu datoteku
+    aplikacijom Flute Assistant. Za datoteku od nastavnika dodirnite „Datoteka s mobitela“. Nova pjesma ide u knjigu koja
+    je otvorena i zamjenjuje ono što je čuvala, zato najprije otvorite praznu."
+- [ ] **The tunes page's lead**, `en.ts:255` and `hr.ts:255` ("pick a book for it to live in" / "odaberite knjigu u kojoj
+  će živjeti"):
+  - en: "… as MusicXML files. Tap one and open it with the app: it goes into the book that is open."
+  - hr: "… kao MusicXML datoteke. Dodirnite pjesmu i otvorite je u aplikaciji: ide u knjigu koja je otvorena."
+- [ ] **The tunes page's how**, `en.ts:256` and `hr.ts:256` ("press and hold the robot in the app, tap “Open a tune file”",
+  "“Tune library” in the same place"):
+  - en: "If the phone doesn’t offer Flute Assistant for a tune, tap 📂 on the tune’s tab in the app, then “A file on the
+    phone”, and pick the tune from Downloads. “Tunes on the website” in the same drawer brings you back here."
+  - hr: "Ako mobitel za pjesmu ne ponudi Flute Assistant, u aplikaciji dodirnite 📂 na kartici pjesmice, pa „Datoteka s
+    mobitela“, i odaberite pjesmu u mapi Preuzimanja. „Pjesmice na webu“ u istoj ladici vraća vas ovamo."
+- [ ] **The guide's books card**, `site/src/i18n/guide/en.ts:103-108` and `hr.ts:104-109`:
+  - `does` ("pick a book", "opens from the robot’s long press, with “Open a tune file”"):
+    - en: "Six little books keep six tunes, each with a sweet on its cover and its first notes underneath. 📂 on the tune’s
+      tab brings in more, from this website’s tune library or a file on the phone, into the book that is open."
+    - hr: "Šest knjiga čuva šest pjesmica, svaka sa slatkišem na koricama i prvim notama ispod. 📂 na kartici pjesmice donosi
+      nove, iz knjižnice pjesama na ovoj stranici ili datoteku s mobitela, u knjigu koja je otvorena."
+  - `why` ("hide behind a long press on the robot, so nothing on a child’s screens leads out of the app"):
+    - en: "A child who can’t read file names can still find the lollipop book, and the drawer shows which book the new tune
+      goes into before anything is chosen."
+    - hr: "Dijete koje ne čita imena datoteka ipak će pronaći knjigu s lizalicom, a ladica prije izbora pokazuje u koju
+      knjigu ide nova pjesma."
+  - `how`: its last sentence, "so pick an empty one" / "zato odaberite praznu", becomes "so open an empty one first" /
+    "zato najprije otvorite praznu".
+  - `shotAlt` (the shelf): describe the retaken `books.jpg` (section 4), e.g. "The six books in the drawer under the tune’s
+    tab, each its sweet over its first notes; the open one is blue." / "Šest knjiga u ladici ispod kartice pjesmice, svaka
+    sa slatkišem iznad prvih nota; otvorena je plava."
+- [ ] **The comments** `site/src/data/store.ts:43` ("The shelf with a library tune waiting for its book") and
+  `site/src/data/og.ts:31` ("The shelf where a downloaded tune waits for its book"): say what the retaken pictures show.
+- [ ] **The Croatian word for a book.** The site calls a slot "knjiga"; the app's Croatian has said "Pjesmica" since
+  2026-12-10 (the tab: "Pjesmica: Muffin, dodirni za drugu"; the drawer: "Pjesmice"), and `site/CLAUDE.md` asks the site to
+  use the app's words. Recommendation: leave "knjiga" in this release's other sentences as written above, and ask the user
+  whether the site follows the app's "pjesmica" before rewriting every Croatian paragraph that names a book.
+
+## 2. The words row
+
+- [ ] **The guide's Listen to me card**, `guide/en.ts:90` and `guide/hr.ts:91`: "do what the line under the staff says" /
+  "učinite ono što kaže redak ispod crtovlja" becomes "do what the words over the music say" / "učinite ono što kažu riječi
+  iznad nota" (the run's words stand over the page since 2026-12-11).
+
+## 3. Stage 6, Load
+
+- [ ] **The privacy policy**, `docs/release/privacy-policy.md:12-15` and `privacy-policy.hr.md:14-18` (the credits' "Tune
+  library" and "Open a tune file"), and the date line at the top of each (`Last updated: 2 December 2026` /
+  `Posljednja izmjena: 2. prosinca 2026.`):
+  - en: "Its credits, which open with a long press on the app's logo, hold the website's address as a link. On the Flute
+    screen, the folder on the tune's tab opens a drawer with two ways to bring in a tune: "Tunes on the website" opens the
+    app's website in your browser (the browser loads the page, not the app), and "A file on the phone" opens Android's own
+    file picker; the file stays on the device."
+  - hr: "U zaslugama, koje se otvaraju dugim pritiskom na logotip aplikacije, adresa je web stranice kao poveznica. Na
+    ekranu Flauta mapa na kartici pjesmice otvara ladicu s dva načina za novu pjesmu: „Pjesmice na webu“ otvara web
+    stranicu aplikacije u vašem pregledniku (stranicu učitava preglednik, a ne aplikacija), a „Datoteka s mobitela“ otvara
+    Androidov birač datoteka; datoteka ostaje na uređaju."
+  - The site shows the policy from these files, so it changes with the push; the Play Console's link stays.
+- [ ] **`docs/release/play-console.md`**:
+  - `:54` (content rating): "the credits' address link and Tune library button open the app's own website" becomes "the
+    credits' address link and the flute tab's "Tunes on the website" open the app's own website".
+  - `:60-64` (Families, the ways out): there are still two, both to the app's own website, but one is now on a child's
+    screen: the website's address as a link in the credits, behind the long press on the logo (since 2026-11-28), and
+    "Tunes on the website" in the flute tab's Load drawer (since this release: two taps, 📂 on the tune's tab and then the
+    tile), to its tunes page. The drawer's "A file on the phone" opens Android's own file picker and stays on the device.
+  - `:91-95` (Data safety): "the credits' link and button hand the website's address to the browser" becomes "the credits'
+    link and the Load drawer's website tile hand the website's address to the browser"; "If a review objects to the Tune
+    library button, it is one string and one line of the credits to take out" becomes "If a review objects to the website
+    tile, it is one tile of the Load drawer to take out (`LoadDrawer.kt`, `LoadWays.kt`); the file tile stays".
+- [ ] **Teacher Approved.** Add to `play-console.md`'s notes: the Load drawer's "Tunes on the website" leads out of the app
+  from a child's screen, the user's decision of 2026-12-11 ("review is less important than this feature"), made while the
+  Teacher Approved review was open. It reverses the stage 2 rule that no child's screen leads out of the app. It opens
+  only the app's own website, in the phone's browser; the app has no internet permission.
+- [ ] **The site's FAQ, "Is there a corner for grown-ups?"**, `en.ts:217` and `hr.ts:217` ("so that nothing on a child’s
+  screens leads out of the app", "a button to the tune library and one to open a tune file"):
+  - en: "Yes: press and hold the robot at the top of the app. The credits open, with the app’s version and a link to this
+    website. New tunes come in on the Flute screen, through 📂 on the tune’s tab."
+  - hr: "Da: držite prst na robotu na vrhu aplikacije. Otvorit će se zasluge, s verzijom aplikacije i poveznicom na ovu
+    stranicu. Nove pjesme dolaze na ekranu Flauta, preko 📂 na kartici pjesmice."
+- [ ] **The guide's grown-ups' corner**, `guide/en.ts:192-196` and `guide/hr.ts:193-197`:
+  - `has` ("two buttons", "the tune waits on the Flute shelf for a book"):
+    - en: "Press and hold the robot at the top of the app and the credits open, with the app’s version, this website’s
+      address as a link, and the names behind the app and its sounds."
+    - hr: "Držite prst na robotu na vrhu aplikacije i otvorit će se zasluge, s verzijom aplikacije, adresom ove stranice kao
+      poveznicom te imenima onih koji stoje iza aplikacije i njezinih zvukova."
+  - `why` ("nothing on a child’s screens leads out of the app", "the app’s only ways to the web"):
+    - en: "A long press is a grown-up’s way in: the credits are for you, and nothing in them is a control for your child."
+    - hr: "Dugi pritisak način je ulaska za roditelje: zasluge su za vas i u njima nema ničega čime bi se dijete igralo."
+  - `how` ("Use “Tune library” … “Open a tune file”"):
+    - en: "Check the version here when you report a problem, and tap the address to open this website. New pieces come in
+      through 📂 on the Flute screen."
+    - hr: "Ovdje provjerite verziju kad javljate problem, a dodirom na adresu otvorite ovu stranicu. Nove skladbe dolaze
+      preko 📂 na ekranu Flauta."
+  - `shotAlt`: take out "the Tune library and Open a tune file buttons" / "tipke Knjižnica pjesama i Otvori datoteku s
+    pjesmom".
+
+- [ ] **The Play listing's full description**, `docs/release/play-listing/text/en/full-description.txt:12` and
+  `text/hr/full-description.txt:12` ("To open a file or the tune library, a grown-up can press and hold the robot at the top
+  of the app" / "Datoteku ili knjižnicu pjesama odrasla osoba otvara dugim pritiskom na robota na vrhu aplikacije"). A
+  Teacher Approved reviewer reads it. Its last sentence becomes:
+  - en: "To bring one in, tap the folder on the tune’s tab on the Flute screen: the tune library or a file on the phone."
+  - hr: "Novu pjesmu donosi mapa na kartici pjesmice na ekranu Flauta: iz knjižnice pjesama ili s mobitela."
+  - Paste it into the Play Console's store listing too (`play-console.md`): the file is the record, the console is what
+    shows.
+- [ ] **The site's policy test**, `site/test/privacy.test.ts:22`, `:31` and `:44-45`: it asserts the policy names the
+  credits' "Open a tune file" / "Otvori datoteku s pjesmom", which the new policy text above takes out, so `npm test` and the
+  site's deploy fail until it changes with the policy. `credits: /Open a tune file/` becomes `load: /A file on the phone/`
+  (hr `/Datoteka s mobitela/`), and the test's name and message "the credits' file picker" / "the credits' Open a tune file"
+  become "the Load drawer's file picker" / "the Load drawer's A file on the phone".
+- [ ] **The site's README**, `site/README.md:80` ("the tune library is "Tune library" on the page, as the app's credits name
+  it"): the app's word is now the Load drawer's "Tunes on the website", so "as the app's credits name it" becomes "the name
+  it has had since 2026-11-30 (the app's Load drawer says "Tunes on the website")". And `:106-112` (the grown-ups' corner:
+  "with the app's two ways to the web, 🌍 Tune library and 📂 Open a tune file", "the credits' 📂 is the way in"): the
+  corner holds the credits with the version and the website's address, and a file manager that does not offer the app is
+  met by the Load drawer's 📂.
+
+## 4. Pictures
+
+- [ ] The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both
+  languages: `books.jpg` (the slot drawer, or the Load drawer: pick one, and write its alt to match), `play.jpg` and
+  `listen.jpg` (the first screen in motion: the words over the page, no fingering, no marks in Play), and `credits.jpg`
+  (no buttons).
+- [ ] The store's flute screenshots and the tunes picture (`npm run store-shots` from new captures; the `release` skill),
+  then the link-preview cards (`npm run og-cards`), which draw from the guide's pictures.
+
+## 5. When this list is done
+
+- [ ] `cd site && npm test && npm run build` passes.
+- [ ] Empty this file to its first heading and the line that says to work through it, for the next release.

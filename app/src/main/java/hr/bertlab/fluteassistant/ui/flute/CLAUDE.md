@@ -19,8 +19,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   files and the one-time conversion). It replaced `Tune`, `TuneWriter`, `Bars` and `Joins`, which kept a press list.
 - Two screens upright since 2026-12-10 (spec `docs/superpowers/specs/2026-12-10-flute-tab-redesign-design.md`, plan
   `docs/superpowers/plans/2026-12-10-flute-tab-redesign.md`): the **first screen** (`FluteFirstScreen.kt`'s `FirstScreen`:
-  the knob on the speed row with the tune's tab at its right, `TuneTab.kt` (a `PageTab`, the instrument tabs' shape too), since stage 2, whose tap opens the slot
-  drawer, `SlotDrawer.kt`, a `BottomDrawer` over every screen; the page, `FlutePage.kt`; and the Play row) to read and start, and **writing**, opened
+  the knob on the speed row with the tune's tab at its right, `TuneTab.kt` (a `PageTab`, the instrument tabs' shape too), since stage 2, whose sweet's half opens the slot
+  drawer, `SlotDrawer.kt`, a `BottomDrawer` over every screen, and since stage 6 its 📂 half the Load drawer, `LoadDrawer.kt`; the page, `FlutePage.kt`; and the Play row) to read and start, and **writing**, opened
   by a tap on the page's lines (since stage 5 its top row is the first screen's, `PageGeometry.ROW`, with the instrument tabs,
   `InstrumentTabs.kt`, on the card at its start, so the card stands where the page does). Which one shows is the view model's (`FluteUiState.view`: `FIRST`, `WRITING` or `SPEED`,
   the speed panel), so it outlives a turn and a re-creation; another tab chosen brings `FIRST` back (`leftTab`), the
@@ -34,8 +34,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   (`PianoGeometry.sidewaysHeight`) and the parts 40 dp in (`PageGeometry.GUTTER`), the corner pictures in that gutter.
   With a piano the flute has no names row on its side, at rest or in Play, on every page, a tablet's too (since 2026-12-11,
   the user's pick A after the stage 5 review found them cut; `PageGeometry.namesRow`; `DESIGN.md`, "No names row in a duet
-  on its side"): its room is the music's and the marks row stands where the names stood (empty since the marks became
-  Listen to me's alone the same day: Listen to me shows no piano, so no mark stands on a duet's page). Do not weigh the row against the
+  on its side"): its room is the music's, and no marks row either (since 2026-12-11, the user: "give it to music"): a page
+  with the piano has none, upright or on its side (`PageGeometry.marksRow`; `DESIGN.md`, "No marks row beside the piano"),
+  as the marks are Listen to me's alone and Listen to me shows no piano; Listen to me's flute-only page keeps its. Do not weigh the row against the
   page (it came and went with the tune on a tablet), bring the names back there blank, or push the piano out of view for
   them (B and C, not picked); the staff drawn smaller for names at 0.8 (D, the user's own idea) was drawn and not picked:
   ask before building it. The flute alone on its side keeps its names on every page (the user's pick A, 2026-12-11, from
@@ -62,10 +63,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   picked Rainbow for every note colour, spec `2026-12-01-note-colours-rainbow-design.md`; a stronger shade from the evening
   of 2026-11-30, spec `2026-11-30-flute-current-note-colour-design.md`), and the colour goes with the ring; its
   beam stays ink. Do not colour any other note, change these colours or add a switch for it without the user's word: the look changed five times in November (`DESIGN.md`, "The stage").
-  The lit step is drawn under its neighbours, so its head's ring never covers the head beside it; the ring round its name
-  pill stands in front of the names beside it (since 2026-12-11, the user: "keep yellow border in front of adjencentant
-  note names"; `PillRingLayer`, the ring's parts past the step's own room drawn again over the row), while a bar line through
-  the names beside it stays over the ring, as it always stood (`StaffGeometry.ringRoom`). Do not raise the lit step for it. Each symbol stands at a share of the em in `StaffGeometry`
+  The lit step is drawn under its neighbours, so its head's ring never covers the head beside it; its name pill's outline
+  turns yellow (`Sun`, in place of the ink; since 2026-12-11, the user's idea, "maybe change black border to yellow", picked
+  from the app's pictures over a ring outside the pill, which covered the names beside it, and the yellow over lime, white
+  and blue), so nothing yellow stands outside the pill and the names and a bar line beside it keep their look. Do not bring
+  a ring round the pill back, or raise the lit step for it. Each symbol stands at a share of the em in `StaffGeometry`
   (`HEAD_SHARE` and the rest) that keeps today's room, so the animal, slurs, rings, knob and book keep their numbers;
   the ♯♭ key keeps `ui/common/StaffSigns.kt`'s drawn signs. `FluteKeys` builds its keys from `ui/common/KeyLook.kt`'s `ChunkyKey` (shared with the
   Fingers tab since 2026-11-17); the ♯♭ key is that file's `SharpFlatKey`, drawn with `StaffSigns.kt`'s signs
@@ -419,12 +421,24 @@ change that part). The songbook is in `SONGBOOK.md`.
   `OpenedFileTest`). Known: seven signs on a 360 dp phone leave the running staff less than a beat ahead of the animal
   (`StaffGeometryTest`); four, the most up to Grade 5, about two.
 - **A tune from a file goes into the open slot** (since 2026-12-10, the redesign's stage 2; `SONGBOOK.md`, "A tune from
-  a file"): at once, over what the slot held, with no question and nothing waiting; a refusal leaves the slot as it was
+  a file"), a file opened with the app or, since 2026-12-11, picked through the tab's 📂: at once, over what the slot held, with no question and nothing waiting; a refusal leaves the slot as it was
   and its words stand in the row over the page, over the knob and the tab, until the next tap (`FluteUiState.refused`). It ends a run, a held key (with
   its length), a waiting ♯♭ or ⌒ and the sticker face, closes writing, the speed panel, a drawer and the microphone card,
   and the frame shows the flute tab (`fileCame`, `MainScreen`). Nothing from a file is ever shown as words or logged.
   The phone's yes to the microphone can come after a slow file was read: only a yes to an ask no file has come after
   starts Listen to me (`askingMic`, plan call 13; until 2026-12-10 `startListening` did nothing while a tune waited).
+- **Load** (since 2026-12-11, the redesign's stage 6; the user: "build stage 6 load by spec description and with web,
+  review is less important than this feature"; spec "Load: the drawer, the website, the file", `DESIGN.md`, "Load"). The
+  tune's tab is two halves, each a button with its own words: the sweet with ▾ (the slot drawer) and 📂, "Bring in a tune"
+  (`openLoad`), which opens the Load drawer (`LoadDrawer`): one line, "🎵 The new tune goes into" and the open slot's sweet,
+  and two tiles, 🌍 "Tunes on the website" and 📂 "A file on the phone". A tile closes the drawer (`pickLoad`,
+  `flute.load_pick`), then 🌍 opens the website's tunes page in the app's language (`credits_library_url`) in the phone's
+  default browser, not a Custom Tab (`openInBrowser`), logged `flute.library_open` with `opened`, and 📂 opens Android's own
+  file picker (`pickAnyFile`, `MainActivity`'s, handed down as `onOpenFile`); the wiring is `LoadWays.kt`, where a test can
+  compose it. Back, a swipe down and the scrim close it with nothing changed (`flute.load_close`). A file that comes back goes
+  the way every file goes, into the open slot (the rule before); a picker backed out of changes nothing. The app asks for no
+  internet or storage permission. No word on the tab, no other tile, no file list or download of the app's own. The
+  credits lost their two buttons for it (`../CLAUDE.md`).
 - **A piano beside the flute, heard in Play only** (since 2026-12-08, stage 1 "Hear it"; the user: "add piano
   accompaniment", "it should be only on play view on flute tab"; spec
   `docs/superpowers/specs/2026-12-08-flute-piano-design.md`, `DESIGN.md`, "The piano in Play"). A file brings one, and
@@ -521,6 +535,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | A phone on its side (the first screen and writing on its side); a tablet | "Sideways" ("The first screen on its side", "Writing on its side"), "Tablets" |
 | Choosing a step on the staff, changing or removing it | "Changing a note" |
 | Books, the tune's tab and the slot drawer; a tune from a file going into the open slot | `SONGBOOK.md` |
+| The tab's 📂, the Load drawer, its website and file ways | "Load", the paragraph after "The first screen in motion" |
 | The key signature and the pickup on the staff | "Key signatures and pickups" |
 | The piano in Play: its part, the one timetable, its sound and level, the page's halves (two cards until stage 3), the picture keys and naps, a file's or a book's piano | "The piano in Play"; the spec `2026-12-08-flute-piano-design.md` |
 | The marks and loud and soft on the staff: where each stands, the hairpins, the ink, slurs round them, the room under the staff | "Marks and loud and soft on the staff" |

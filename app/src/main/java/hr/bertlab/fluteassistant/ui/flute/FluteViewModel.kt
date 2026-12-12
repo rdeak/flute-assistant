@@ -150,7 +150,9 @@ import kotlin.time.TimeSource
  * one's index; since 2026-12-10 the slot drawer opened, the name kept), `flute.book_open` (from, to, notes: the steps in the book opened, bpm and time:
  * what the metronome must be set to, none for an empty book, which leaves it alone) and
  * `flute.shelf_close` (book, when the drawer closed with nothing changed: Back, a swipe down, the scrim, or the open slot
- * tapped); while
+ * tapped); since 2026-12-11 (stage 6) `flute.load_open` (book: the open slot, the Load drawer opened by the tab's 📂),
+ * `flute.load_pick` (which: web or file, a tile picked, the drawer closed) and `flute.load_close` (book, the Load drawer
+ * closed with nothing picked: Back, a swipe down, the scrim); while
  * listening on the beat (since 2026-11-27), `flute.listen` (notes; countIn: the count-in's clicks; run: beat; tick: whether
  * the run's tick sounds), `flute.listen_refused` (reason: tick, the player would not start the run's tick; at `w`),
  * `flute.timing` (source: sound, clock or none, where the clicks' time came from; anchorMs: where the count-in's first
@@ -169,7 +171,7 @@ import kotlin.time.TimeSource
  * after two bars of nothing; over: the run had ended by itself and its screen stood, so a run's `flute.listen_done` or
  * `silent` line is followed by one with over when its screen closes, since 2026-12-11), `flute.listen_error`
  * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book: the open slot it went into, since 2026-12-10, replaced:
- * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths) and `flute.library_open` (the credits' button; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
+ * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths) and `flute.library_open` (the Load drawer's 🌍, the credits' button until 2026-12-11; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
  * and `flute.file_refused` (reason); never a word of the file. `flute.stop` and `flute.listen_stop` take reason file too.
  */
 @HiltViewModel
@@ -363,8 +365,9 @@ class FluteViewModel @Inject constructor(
     }
 
     /**
-     * The credits' Tune library was tapped (`flute.library_open`; the frame has no tag of its own); [opened] says whether
-     * a browser took the website's tunes page, false on a phone with none, where the button does nothing.
+     * The Load drawer's 🌍 opened the website's tunes page (`flute.library_open`, after `flute.load_pick`; since 2026-12-11,
+     * the credits' Tune library button from stage 2 until then, the name kept); [opened] says whether a browser took it,
+     * false on a phone with none, where the tile does nothing more.
      */
     fun logLibraryOpen(opened: Boolean) {
         logger.i(LogTags.FLUTE, "flute.library_open", "opened" to opened)
@@ -906,11 +909,40 @@ class FluteViewModel @Inject constructor(
         if (other && _state.value.openBook == index) _state.update { it.copy(view = FluteView.FIRST) }
     }
 
-    /** The drawer closed with nothing chosen (Back, a swipe down, the scrim): `flute.shelf_close`, as the open slot tapped. */
-    fun dismissDrawer() {
-        if (_state.value.drawer == null) return
+    /**
+     * The tune's tab's 📂 was tapped (since 2026-12-11, stage 6; the spec, "Load") and the Load drawer opens over the first
+     * screen, as [openSlots] opens the slot drawer: the playback, the listening and any held key end first.
+     * `flute.load_open` (book: the open slot, where a tune brought in goes).
+     */
+    fun openLoad() {
+        clearStage(reason = "book")
+        _state.update { it.copy(drawer = FluteDrawer.LOAD) }
+        logger.d(LogTags.FLUTE, "flute.load_open", "book" to _state.value.openBook)
+    }
+
+    /**
+     * A tile of the Load drawer was picked ([which]: the website or a file on the phone): the drawer closes and
+     * `flute.load_pick` says which; the screen then opens the browser or the file picker (`LoadWays`). Nothing else changes:
+     * the open slot stays, and a file that comes back goes into it as every file does ([placeInOpenSlot]). With no Load drawer
+     * open it does nothing. It answers whether it acted, and the screen opens the browser or the picker only then: a second
+     * tap in the same frame, after the first closed the drawer, opens nothing (the final review of 2026-12-11).
+     */
+    fun pickLoad(which: LoadPick): Boolean {
+        if (_state.value.drawer != FluteDrawer.LOAD) return false
         _state.update { it.copy(drawer = null) }
-        logger.d(LogTags.FLUTE, "flute.shelf_close", "book" to _state.value.openBook)
+        logger.d(LogTags.FLUTE, "flute.load_pick", "which" to which.name.lowercase())
+        return true
+    }
+
+    /**
+     * The drawer closed with nothing chosen (Back, a swipe down, the scrim): `flute.shelf_close` for the slot drawer, as the
+     * open slot tapped, and `flute.load_close` for the Load drawer (since 2026-12-11), each with the open slot (book).
+     */
+    fun dismissDrawer() {
+        val drawer = _state.value.drawer ?: return
+        _state.update { it.copy(drawer = null) }
+        val event = if (drawer == FluteDrawer.LOAD) "flute.load_close" else "flute.shelf_close"
+        logger.d(LogTags.FLUTE, event, "book" to _state.value.openBook)
     }
 
     /**

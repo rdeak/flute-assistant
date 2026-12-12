@@ -89,13 +89,31 @@ internal object StaffGeometry {
 
     /**
      * The names row and the gap under it: what a staff with no names row leaves out (since 2026-12-11, the user's pick A: on
-     * its side with a piano, where a phone's page drew the flute too small for whole names). Its marks row then stands
-     * where the names stood, so the slurs' floor and the loud and soft letters keep the room they keep from the names.
+     * its side with a piano, where a phone's page drew the flute too small for whole names). A marks row then stands where
+     * the names stood, so the slurs' floor and the loud and soft letters keep the room they keep from the names; since the
+     * same evening a page with the piano has no marks row either ([totalHeight]).
      */
     const val NAMES_ROW = MARKS_TOP - NAMES_TOP
 
-    /** The staff's height with its names row, [namesRow], or without it: [TOTAL_HEIGHT], or [NAMES_ROW] less. */
-    fun totalHeight(namesRow: Boolean): Float = if (namesRow) TOTAL_HEIGHT else TOTAL_HEIGHT - NAMES_ROW
+    /**
+     * The room under the name pills on a staff with no marks row (since 2026-12-11): the muted arcs under joined steps,
+     * [PILL_TIE_GAP] under the pills and dipping [PILL_TIE_DIP], with half the waiting arc's 2.2 stroke (`StaffSlurs.kt`),
+     * rounded up for the edge's anti-aliasing; the held band's foot ([BAND_BOTTOM], 6 under the pills) is inside it.
+     */
+    const val PILL_ARC_ROOM = 11f
+
+    /**
+     * The staff's height with its names row ([namesRow]) and its marks row ([marksRow]): [TOTAL_HEIGHT]; with no names row
+     * [NAMES_ROW] less. With no marks row (a page with the piano, since 2026-12-11, the user: "give it to music": the marks
+     * stand on Listen to me's page alone, which shows no piano) it ends under what the names row draws, [PILL_ARC_ROOM]
+     * under the pills, or with no names row either at the names' top, [NAMES_TOP]: the slurs' floor and the held band's
+     * foot are over it.
+     */
+    fun totalHeight(namesRow: Boolean, marksRow: Boolean = true): Float = when {
+        marksRow -> if (namesRow) TOTAL_HEIGHT else TOTAL_HEIGHT - NAMES_ROW
+        namesRow -> NAMES_TOP + PILL_HEIGHT + PILL_ARC_ROOM
+        else -> NAMES_TOP
+    }
 
     /** Where the marks row stands: under the names row, or with none ([namesRow] false) where the names stood. */
     fun marksTop(namesRow: Boolean): Float = if (namesRow) MARKS_TOP else MARKS_TOP - NAMES_ROW
@@ -413,18 +431,6 @@ internal object StaffGeometry {
     fun itemStarts(lineMarks: List<LineMark>, scale: Float, density: Float): List<Float> {
         val px = scale * density
         return lineMarks.runningFold(0) { sum, mark -> sum + (markWidth(mark) * scale * density).roundToInt() }.map { it / px }
-    }
-
-    /**
-     * Where along the row the lit name's ring at mark [at] is not drawn again over the row (`PillRingLayer`, since
-     * 2026-12-11), from [starts] ([itemStarts], the row's own pixels): its step's own room, where its pill's own ring stands
-     * under its marks row, and a bar line's room beside it, whose line through the names stands over the pill's own ring,
-     * the render the user picked (the review of 2026-12-11 found the ring drawn over the row covering half of it at 0.8).
-     */
-    fun ringRoom(lineMarks: List<LineMark>, at: Int, starts: List<Float>): ClosedFloatingPointRange<Float> {
-        val from = if (lineMarks.getOrNull(at - 1) == LineMark.BarLine) at - 1 else at
-        val to = if (lineMarks.getOrNull(at + 1) == LineMark.BarLine) at + 2 else at + 1
-        return starts[from]..starts[to]
     }
 
     /**

@@ -527,4 +527,122 @@ class FluteViewsTest : FluteVmTestBase() {
         fileComes(Opened.Tune(score(n(69, 4))))
         assertEquals(FluteView.FIRST, vm.state.value.view)
     }
+
+    // ---- The Load drawer (stage 6, the last run of 2026-12-11) ----
+
+    @Test
+    fun `the tab's folder opens the Load drawer and logs it`() = runTest(dispatcher) {
+        settings.openBook = 3
+        val vm = loaded(tune)
+        vm.openLoad()
+        assertEquals(FluteDrawer.LOAD, vm.state.value.drawer)
+        assertEquals(3, logger.events("flute.load_open").single()["book"])
+        assertTrue("not the slot drawer's line", logger.events("flute.shelf_open").isEmpty())
+    }
+
+    @Test
+    fun `a pick closes the Load drawer and logs which`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.openLoad()
+        // It answers that it acted, so the screen opens the browser or the picker only then (the final review, Minor 1).
+        assertEquals(true, vm.pickLoad(LoadPick.WEB))
+        assertNull(vm.state.value.drawer)
+        vm.openLoad()
+        assertEquals(true, vm.pickLoad(LoadPick.FILE))
+        assertNull(vm.state.value.drawer)
+        assertEquals(listOf("web", "file"), logger.events("flute.load_pick").map { it["which"] })
+        assertEquals("the slot and the tune as they were", tune, vm.state.value.score)
+        assertEquals(0, vm.state.value.openBook)
+    }
+
+    @Test
+    fun `a pick with no Load drawer open does nothing`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        val before = vm.state.value
+        // A second tap in the same frame, after the first closed the drawer: it says it did nothing, so nothing opens.
+        assertEquals(false, vm.pickLoad(LoadPick.WEB))
+        assertEquals(before, vm.state.value)
+        vm.openSlots()
+        assertEquals(false, vm.pickLoad(LoadPick.FILE))
+        assertEquals("the slot drawer stays", FluteDrawer.SLOTS, vm.state.value.drawer)
+        assertTrue(logger.events("flute.load_pick").isEmpty())
+    }
+
+    @Test
+    fun `Back on the Load drawer closes it and logs load_close, not shelf_close`() = runTest(dispatcher) {
+        settings.openBook = 2
+        val vm = loaded(tune)
+        vm.openLoad()
+        vm.dismissDrawer()
+        assertNull(vm.state.value.drawer)
+        assertEquals(2, logger.events("flute.load_close").single()["book"])
+        assertTrue(logger.events("flute.shelf_close").isEmpty())
+        // The slot drawer's Back still logs its own.
+        vm.openSlots()
+        vm.dismissDrawer()
+        assertEquals(listOf(2), logger.events("flute.shelf_close").map { it["book"] })
+        assertEquals(1, logger.events("flute.load_close").size)
+    }
+
+    @Test
+    fun `another tab chosen and a file that comes close the Load drawer`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.openLoad()
+        assertEquals(FluteDrawer.LOAD, vm.state.value.drawer)
+        vm.leftTab()
+        assertNull(vm.state.value.drawer)
+        vm.openLoad()
+        assertEquals(FluteDrawer.LOAD, vm.state.value.drawer)
+        fileComes()
+        assertNull(vm.state.value.drawer)
+        assertEquals(fileTune, vm.state.value.score)
+    }
+
+    // ---- The Load drawer's two ways out (Task 21; the plan's review focus 1 and 3) ----
+
+    @Test
+    fun `a file pick with no file changes nothing`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        val before = vm.state.value
+        vm.openLoad()
+        vm.pickLoad(LoadPick.FILE)
+        // The picker covers the app, which goes to the background and comes back with nothing (onStop, onStart).
+        vm.leaveTab()
+        vm.enterTab()
+        runCurrent()
+        // The picker backed out of: no file comes, and everything is as it was but the drawer, closed.
+        assertEquals(before, vm.state.value)
+        assertEquals(tune, store.scores[0])
+        assertTrue(logger.events("flute.file_placed").isEmpty())
+    }
+
+    /**
+     * The picker or the browser covers the app, which goes to the background (`leaveTab` on onStop) and comes back
+     * (`enterTab` on onStart) before the file is read (the final review, Important 2: `leftTab` is another tab chosen).
+     */
+    @Test
+    fun `a file that comes after the app went to the background lands in the slot open when the folder was tapped`() = runTest(dispatcher) {
+        settings.openBook = 4
+        val vm = loaded()
+        vm.openLoad()
+        vm.pickLoad(LoadPick.FILE)
+        vm.leaveTab()
+        vm.enterTab()
+        fileComes()
+        assertEquals(4, vm.state.value.openBook)
+        assertEquals(fileTune, store.scores[4])
+        assertEquals(fileTune, vm.state.value.score)
+        assertEquals(4, logger.events("flute.file_placed").single()["book"])
+    }
+
+    @Test
+    fun `no browser - library_open opened=false and the drawer closed`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.openLoad()
+        vm.pickLoad(LoadPick.WEB)
+        vm.logLibraryOpen(opened = false)
+        assertNull(vm.state.value.drawer)
+        assertEquals(listOf(false), logger.events("flute.library_open").map { it["opened"] })
+        assertEquals(listOf("web"), logger.events("flute.load_pick").map { it["which"] })
+    }
 }

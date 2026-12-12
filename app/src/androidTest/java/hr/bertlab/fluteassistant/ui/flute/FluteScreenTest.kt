@@ -155,6 +155,7 @@ class FluteScreenTest {
     private var slotOpens = 0
     private val chosenSlots = mutableListOf<Int>()
     private var drawerDismissals = 0
+    private var loadOpens = 0
     private var refusedSeen = 0
     private var yourTurns = 0
     private var stops = 0
@@ -237,6 +238,10 @@ class FluteScreenTest {
                             onSlotsOpen = {
                                 slotOpens++
                                 state.value = state.value.copy(drawer = FluteDrawer.SLOTS)
+                            },
+                            onLoadOpen = {
+                                loadOpens++
+                                state.value = state.value.copy(drawer = FluteDrawer.LOAD)
                             },
                             onSlot = {
                                 chosenSlots += it
@@ -879,6 +884,27 @@ class FluteScreenTest {
         show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), books = threeNoteCookie, drawer = FluteDrawer.SLOTS))
         compose.onNodeWithContentDescription("Cookie, 3 notes").assertIsDisplayed()
         compose.onNodeWithContentDescription("C4").assertDoesNotExist()
+    }
+
+    // ---- The Load drawer (stage 6, the last run of 2026-12-11; its line and tiles are `LoadDrawerTest`'s) ----
+
+    @Test
+    fun the_Load_drawer_stands_over_the_first_screen_and_the_screen_under_it_says_nothing() {
+        show(FluteUiState(score = score(listOf(note(67, HoldLength.HALF))), openBook = 2), view = FluteView.FIRST)
+        compose.onNodeWithContentDescription("Bring in a tune").performClick()
+        assertEquals(1, loadOpens)
+        compose.onNodeWithText("Tunes on the website").assertIsDisplayed()
+        compose.onNodeWithText("A file on the phone").assertIsDisplayed()
+        compose.onNodeWithContentDescription("The new tune goes into Cupcake").assertIsDisplayed()
+        // The screen under it says nothing to a screen reader, and a tap on the scrim reaches nothing under it.
+        compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Bring in a tune").assertDoesNotExist()
+        compose.onNodeWithText("Play").assertDoesNotExist()
+        compose.onRoot().performTouchInput { click(Offset(60f, 60f)) }
+        assertEquals(1, drawerDismissals)
+        assertEquals(0, speedOpens)
+        compose.onNodeWithText("Tunes on the website").assertDoesNotExist()
+        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
     }
 
     // ---- The phone's Back ----

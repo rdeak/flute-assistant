@@ -34,10 +34,10 @@ private val SidewaysTileGap = SidewaysGeometry.MARGIN.dp
 private const val TILE_TALL = 146f / 116f
 
 /** What [BottomDrawer] adds over and under its content: the handle's row (4 dp and 12 over and under it) and 20 under. */
-private val DrawerChrome = 28.dp + 20.dp
+internal val DrawerChrome = 28.dp + 20.dp
 
-/** The screen the drawer always leaves over itself, under the scrim, for a tap that closes it. */
-private val ScrimRoom = 48.dp
+/** The screen a drawer (this one and the Load drawer) always leaves over itself, under the scrim, for a tap that closes it. */
+internal val ScrimRoom = 48.dp
 
 /**
  * The slot drawer (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The slot drawer"): the [Songbook.SIZE]

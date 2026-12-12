@@ -44,9 +44,12 @@ enum class FluteView { FIRST, WRITING, SPEED }
 
 /**
  * A drawer over the flute tab's screen (since 2026-12-10, plan call 1): the slot drawer, the six books' tiles, opened by the
- * tune's tab. The Load drawer comes with stage 6.
+ * tune's tab's sweet, and since 2026-12-11 (stage 6) the Load drawer, opened by its 📂.
  */
-enum class FluteDrawer { SLOTS }
+enum class FluteDrawer { SLOTS, LOAD }
+
+/** What the Load drawer's tile picked (since 2026-12-11): the website's tunes page, or a file on the phone. */
+enum class LoadPick { WEB, FILE }
 
 /** How writing was left: ✓ OK, or the phone's Back. */
 enum class WriteDone { OK, BACK }

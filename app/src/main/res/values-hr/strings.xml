@@ -31,9 +31,7 @@
     <string name="credits_android_robot">Android robot preuzet je ili izmijenjen iz djela koje je stvorio i podijelio Google te se koristi u skladu s uvjetima licencije Creative Commons 3.0 Attribution.</string>
     <string name="credits_flute_sound">Zvukovi flaute i klavira su iz zbirke zvukova MuseScore General, čiji su autori Frank Wen, Michael Cowgill i S. Christian Collins, korišteni u skladu s uvjetima licencije MIT.</string>
     <string name="credits_done">U redu</string>
-    <string name="credits_library">Knjižnica pjesama</string>
     <string name="credits_library_url">https://flute-assistant.bertlab.hr/hr/tunes/</string>
-    <string name="credits_open_file">Otvori datoteku s pjesmom</string>
 
     <string name="band_snail">Puž</string>
     <string name="band_turtle">Kornjača</string>
@@ -220,6 +218,11 @@
     <string name="flute_speed_knob">Brzina: %1$s, dodirni za promjenu</string>
     <string name="speed_done">U redu</string>
     <string name="flute_slot_button">Pjesmica: %1$s, dodirni za drugu</string>
+    <string name="flute_load_button">Učitaj pjesmicu</string>
+    <string name="flute_load_line">🎵 Nova pjesmica ide ovdje:</string>
+    <string name="flute_load_line_spoken">Nova pjesmica ide ovdje: %1$s</string>
+    <string name="flute_load_web">Pjesmice na webu</string>
+    <string name="flute_load_file">Datoteka s mobitela</string>
     <string name="flute_slots_title">Pjesmice</string>
     <string name="book_lollipop">Lizalica</string>
     <string name="book_cookie">Keks</string>

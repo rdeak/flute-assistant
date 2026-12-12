@@ -37,10 +37,11 @@ class MainActivity : AppCompatActivity() {
     lateinit var fileOpener: FileOpener
 
     /**
-     * Android's own file picker, for the credits' Open a tune file (after stage 2's last gate): every type is offered, as
+     * Android's own file picker, for the flute's Load drawer's 📂 (since 2026-12-11; the credits' Open a tune file from stage
+     * 2's last gate until then, so it is handed to the flute through `MainScreen`): every type is offered, as
      * a phone may label a MusicXML file anything, and the check says what is not a tune. The chosen file goes the way a
      * file opened with the app goes; its label is asked of its provider there, off this thread ([FileOpener.openPicked]).
-     * Opened through [pickAnyFile]: on a phone with no picker the button does nothing.
+     * Opened through [pickAnyFile]: on a phone with no picker the tile does nothing.
      */
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let(fileOpener::openPicked)

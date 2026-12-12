@@ -28,8 +28,12 @@ class PageGeometryTest {
     /** The flute alone at rest: its part and the 🎹 ＋ strip under it. */
     private fun soloContent(scale: Float, needed: Float, under: Float) = flute(scale, needed, under) + PageGeometry.PIANO_STRIP
 
+    /** The flute's part beside the piano: its names row and no marks row (since 2026-12-11, the strip went to the music). */
+    private fun duetFlute(scale: Float, needed: Float, under: Float) =
+        (StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT + StaffGeometry.PILL_ARC_ROOM + needed + under) * scale
+
     /** A duet: the flute, the band between the halves and the piano's card. */
-    private fun duetContent(scale: Float, needed: Float, under: Float) = flute(scale, needed, under) + 28f + PianoGeometry.CARD
+    private fun duetContent(scale: Float, needed: Float, under: Float) = duetFlute(scale, needed, under) + 28f + PianoGeometry.CARD
 
     @Test
     fun `the page's inside is the tab less its padding, the speed row, the gap over Play, Play and its shadow and the page's padding`() {
@@ -85,11 +89,12 @@ class PageGeometryTest {
         val shorter = PageGeometry.pageInner(480f)
         assertEquals(0.8f, PageGeometry.scale(shorter, 63f, 0f, piano = null), 0f)
         assertFalse(PageGeometry.fits(shorter, 63f, 0f, piano = null))
-        // A duet up to c⁴ on the least tab scrolls 43 dp (the stage 5 addendum's table; 35 before the knob's air).
+        // A duet up to c⁴ on the least tab scrolls 26.2 dp: 43 with the marks row (the stage 5 addendum's table; 35 before
+        // the knob's air), until the strip went to the music (2026-12-11).
         val least = PageGeometry.pageInner(618f)
         assertEquals(0.8f, PageGeometry.scale(least, 63f, 0f, piano = PianoGeometry.CARD), 0f)
         assertFalse(PageGeometry.fits(least, 63f, 0f, piano = PianoGeometry.CARD))
-        assertEquals(43f, duetContent(0.8f, 63f, 0f) - least, 0.01f)
+        assertEquals(26.2f, duetContent(0.8f, 63f, 0f) - least, 0.01f)
     }
 
     @Test
@@ -110,8 +115,8 @@ class PageGeometryTest {
             val split = PageGeometry.split(inner, s, needed, under, PianoGeometry.CARD, namesRow = true)
             assertEquals(inner, split.flute + split.divider + split.piano, 0.01f)
             assertEquals(PageGeometry.BAND, split.divider, 0f)
-            val spare = inner - flute(s, needed, under) - PageGeometry.BAND - PianoGeometry.CARD
-            assertEquals(flute(s, needed, under) + spare / 2, split.flute, 0.01f)
+            val spare = inner - duetFlute(s, needed, under) - PageGeometry.BAND - PianoGeometry.CARD
+            assertEquals(duetFlute(s, needed, under) + spare / 2, split.flute, 0.01f)
             assertEquals(PianoGeometry.CARD + spare / 2, split.piano, 0.01f)
         }
     }
@@ -170,19 +175,20 @@ class PageGeometryTest {
 
     /**
      * The fifth drawing: the piano at its least (112.5), the flute as large as both then allow, nothing scrolls; since
-     * 2026-12-11 (the user's pick A) with no names row, whose room (the pills and the gap under them, 42) goes to the music:
-     * 0.49 at 360 and 0.72 on an A55, where it was 0.41 and 0.61 with names that could not be whole.
+     * 2026-12-11 (the user's pick A) with no names row, whose room (the pills and the gap under them, 42) goes to the music,
+     * and since that evening no marks row either (26, the user: "give it to music"): 0.55 at 360 and 0.82 on an A55, where
+     * it was 0.49 and 0.72 with the marks row, and 0.41 and 0.61 with names that could not be whole.
      */
     @Test
-    fun `on its side a duet has no names row and both parts are in view, the flute 0_49 at 360 and 0_72 on an A55`() {
+    fun `on its side a duet has no names row and both parts are in view, the flute 0_55 at 360 and 0_82 on an A55`() {
         val least = PianoGeometry.LEAST_CARD
         val small = PageGeometry.sidewaysInner(360f)
         assertFalse(PageGeometry.namesRow(least, sideways = true))
-        assertEquals((245f - 28f - 112.5f) / 215f, PageGeometry.scale(small, 0f, 0f, least, sideways = true), 0.0001f)
+        assertEquals((245f - 28f - 112.5f) / 189f, PageGeometry.scale(small, 0f, 0f, least, sideways = true), 0.0001f)
         assertTrue(PageGeometry.fits(small, 0f, 0f, least, sideways = true))
         val a55 = PageGeometry.sidewaysInner(411f)
-        assertEquals((296f - 28f - 112.5f) / 215f, PageGeometry.scale(a55, 0f, 0f, least, sideways = true), 0.0001f)
-        // Every tune on both: in view, the page filled (a duet up to c⁴ with marks at 360 is 0.35).
+        assertEquals((296f - 28f - 112.5f) / 189f, PageGeometry.scale(a55, 0f, 0f, least, sideways = true), 0.0001f)
+        // Every tune on both: in view, the page filled (a duet up to c⁴ with marks at 360 is 0.38).
         for (inner in listOf(small, a55)) for ((needed, under) in tunes) {
             assertTrue("$inner $needed $under", PageGeometry.fits(inner, needed, under, least, sideways = true))
             val s = PageGeometry.scale(inner, needed, under, least, sideways = true)
@@ -201,7 +207,7 @@ class PageGeometryTest {
             assertFalse("$tab dp tall, the piano $piano", PageGeometry.namesRow(piano, sideways = true))
             val inner = PageGeometry.sidewaysInner(tab)
             for ((needed, under) in tunes) {
-                val most = (inner - PageGeometry.BAND - piano) / (StaffGeometry.totalHeight(namesRow = false) + needed + under)
+                val most = (inner - PageGeometry.BAND - piano) / (StaffGeometry.totalHeight(namesRow = false, marksRow = false) + needed + under)
                 val s = PageGeometry.scale(inner, needed, under, piano, sideways = true)
                 assertEquals("$tab $piano $needed $under", most.coerceIn(PageGeometry.SIDEWAYS_LEAST, StaffGeometry.duetCap(needed)), s, 0.0001f)
             }
@@ -227,15 +233,51 @@ class PageGeometryTest {
     @Test
     fun `on its side under 0_3 the page scrolls`() {
         assertEquals(0.3f, PageGeometry.SIDEWAYS_LEAST, 0f)
-        // A piano crowding its lines (150) under a tune up to c⁴ with marks on a phone 360 dp tall, with no names row: 0.22 by
-        // the rule, drawn at 0.3, 23.6 dp past the page. With no high note or mark the same piano fits (0.31).
+        // A piano crowding its lines (150) under a tune up to c⁴ with marks on a phone 360 dp tall, with no names row and no
+        // marks row: 0.24 by the rule, drawn at 0.3, 15.8 dp past the page (23.6 with the marks row, until the strip went to
+        // the music, 2026-12-11). With no high note or mark the same piano fits (0.35).
         val small = PageGeometry.sidewaysInner(360f)
         assertEquals(0.3f, PageGeometry.scale(small, 63f, 24f, PianoGeometry.CARD, sideways = true), 0f)
         assertFalse(PageGeometry.fits(small, 63f, 24f, PianoGeometry.CARD, sideways = true))
-        assertEquals(23.6f, PageGeometry.content(0.3f, 63f, 24f, PianoGeometry.CARD, namesRow = false) - small, 0.01f)
+        assertEquals(15.8f, PageGeometry.content(0.3f, 63f, 24f, PianoGeometry.CARD, namesRow = false) - small, 0.01f)
         assertTrue(PageGeometry.fits(small, 0f, 0f, PianoGeometry.CARD, sideways = true))
         // Upright keeps its floor of 0.8.
         assertEquals(0.8f, PageGeometry.scale(small, 0f, 0f, PianoGeometry.CARD), 0f)
+    }
+
+    // ---- The last run (2026-12-11): a page with the piano has no marks row ----
+
+    /**
+     * The marks stand on Listen to me's screen alone, which never shows the piano (since 2026-12-11), so a page with the piano
+     * has no marks row, upright or on its side: the user, "give it to music". The flute alone keeps it.
+     */
+    @Test
+    fun `a page with the piano has no marks row`() {
+        assertFalse(PageGeometry.marksRow(120f))
+        assertFalse(PageGeometry.marksRow(PianoGeometry.CARD))
+        assertTrue(PageGeometry.marksRow(null))
+    }
+
+    /**
+     * The strip goes to the music: a duet upright on the least tab and on its side at 640 x 360 is drawn larger than the same
+     * page would be with the flute's marks row in it, each worked out from the page's content.
+     */
+    @Test
+    fun `the strip goes to the music`() {
+        val upright = Triple(PageGeometry.pageInner(618f), PianoGeometry.CARD, false)
+        val onItsSide = Triple(PageGeometry.sidewaysInner(360f), PianoGeometry.LEAST_CARD, true)
+        for ((inner, piano, sideways) in listOf(upright, onItsSide)) for ((needed, under) in listOf(0f to 0f, 0f to 24f)) {
+            val case = "${if (sideways) "on its side" else "upright"} $needed $under"
+            val namesRow = PageGeometry.namesRow(piano, sideways)
+            val s = PageGeometry.scale(inner, needed, under, piano, sideways)
+            // The page's content is a straight line in the scale: what it holds at no scale, and how much it grows by one.
+            fun grows(marksRow: Boolean) =
+                PageGeometry.content(1f, needed, under, piano, namesRow, marksRow) - PageGeometry.content(0f, needed, under, piano, namesRow, marksRow)
+            val fixed = PageGeometry.content(0f, needed, under, piano, namesRow, marksRow = true)
+            val withStrip = (inner - fixed) / grows(marksRow = true)
+            assertTrue("$case: $s fits", PageGeometry.content(s, needed, under, piano, namesRow) <= inner + 0.01f)
+            assertTrue("$case: $s is larger than $withStrip, the page with the marks row", s > withStrip + 0.01f)
+        }
     }
 
     @Test

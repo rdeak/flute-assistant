@@ -160,30 +160,20 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   must be shown, and it is the only place the app names the website. The address was plain text, never a link, until
   2026-11-28, when the user asked: "make web page clickable to open in browser". Now it is underlined in the text
   colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`, `/` or `/hr/`) the
-  way Tune library opens its page. It is not logged: `CreditsLogo` opens it itself, because `MainScreen`, which logs the
-  library's, was being edited by another session that day. Since stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
-  credits") it holds one button: 🌍 Tune library ↗ (one of the two rows described under "The look" below), which opens the website's tunes page, `/tunes/` or `/hr/tunes/` as
-  the app's language is, in the phone's browser in a task of its own (`ui/common/Browser.kt`); the credits stay open
-  under it and Back comes back to them. With the address it is the one way to the web, behind a long press no child's screen shows,
-  to the user's own page only; `MainScreen` logs `flute.library_open` through the flute's view model (the frame has
-  no tag), with `opened`, whether a browser took the page: on a phone with none the button does nothing and the line
-  says so (the review of 2026-11-27; it claimed an opening before). If a Teacher Approved review ever objects to it, it is one string and this one button to take out. Under
-  it, after the stage's last gate (the user's ask and pick, 2026-11-26), a second pill of the same look, 📂 Open a tune
-  file, with no ↗ as it does not leave the app: it opens Android's own file picker (`ActivityResultContracts
-  .OpenDocument` with every type, as a phone may label a MusicXML file anything; the check refuses what is not a
-  tune), registered in `MainActivity` and handed down as `onOpenFile`; the chosen file is read by `FileOpener` and
-  goes into the flute's open slot like any file opened with the app (since 2026-12-10; it waited on the shelf before).
-  Picking puts the app away for a moment: `FileOpener.forget`
-  runs, and the file read after it is the newest, so it is offered. It is
-  not a main screen, so its numbers are fine.
+  way Tune library opened its page (the flute's Load drawer's 🌍 since 2026-12-11). It is not logged: `CreditsLogo` opens it
+  itself, because `MainScreen`, which logged the library's until 2026-12-11, was being edited by another session that day. From stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
+  credits") until 2026-12-11 it held two buttons over the small print: 🌍 Tune library ↗, which opened the website's tunes
+  page in the browser (logged `flute.library_open` from `MainScreen`), and, after the stage's last gate, 📂 Open a tune
+  file, Android's own file picker. On 2026-12-11 both went to the flute's Load drawer, opened by the tune's tab's 📂 (the
+  redesign's stage 6; `flute/CLAUDE.md`, "Load"), with the same page, the same picker (`MainActivity`'s, handed down as
+  `onOpenFile` to the flute) and the same log line. The credits are not a main screen, so their numbers are fine.
   Its strings are read before the `Dialog`, whose own window `LocaleProvider` does not reach. It stays
   open across a turn (the open state lives in `MainScreen`, see below), and it scrolls on a short window.
   The look since 2026-11-28 (the user said "buttons look off": the Croatian "Otvori datoteku s pjesmom" spilled out of
   its pill. They picked version A of three true-size mockups; spec `2026-11-28-credits-tidy-design.md`): a
   `CreditsCard` as wide as a tab's column (the window less 20 dp a side, at most 372 dp, so a tablet or a phone on its
-  side keeps the phone's size). From the top: the logo at 72 dp, the name and the version; the two buttons as
-  `track`-filled rows at least 60 dp tall, their emoji lined up at the start, the words on one line shrinking to
-  `WordFloor`, and a drawn ↗ (`AppIcons.OpenOutside`) on the library's; then the small print above OK: the address
+  side keeps the phone's size). From the top: the logo at 72 dp, the name and the version (the two buttons stood under
+  them, `track`-filled rows with a drawn ↗ on the library's, until 2026-12-11); then the small print above OK: the address
   as a link (underlined, in the text colour), then the copyright, the robot's line and the flute's in `mutedText`. `CreditsTest` holds the width, and every word whole at 360 dp
   and twice the text in both languages.
 - `ui/common/ValueWheel` is the snapping three-row drum behind the metronome's `TempoWheel`. Its
@@ -205,8 +195,8 @@ under the tab bar). Each panel that takes a tab's place takes Back as its own wa
 - the flute's speed panel: as its OK, after an open tempo wheel, which closes first; the flute's writing screen: as its
   ✓ OK, to the first screen (since 2026-12-10, `flute.write_ok` with `how=back`; the first screen has none, so Back there
   is the phone's); the slot drawer (since 2026-12-10; the shelf's tap on the open book before): it closes with nothing
-  changed (`flute.shelf_close`), before the screen under it, as it is composed last over every screen (and writing's Back is
-  off while it is open: a turn composes writing after it, and the last handler added is asked first); the microphone card: as Not now; a tune that runs, Play or Your turn: as Stop
+  changed (`flute.shelf_close`; the Load drawer, since 2026-12-11, the same way with `flute.load_close`), before the screen
+  under it, as it is composed last over every screen (and writing's Back is off while it is open: a turn composes writing after it, and the last handler added is asked first); the microphone card: as Not now; a tune that runs, Play or Your turn: as Stop
   (`FluteContent`, a handler in each branch, and Compose asks the one composed last first);
 - the metronome tab: an open tempo wheel closes (`MetronomeContent`);
 - the tuner tab: the guide to tuning the flute closes (`TuningGuide`, since 2026-11-14);
@@ -311,7 +301,7 @@ the tuner and the flute's Your turn must read from arm's length and need no tap 
   switch relies on re-creation. The keyboard flags are for a tablet's keyboard case attached during a tune; Android
   17 does that by itself for an app targeting 37 (Google's Android 17 beta post, and seen on the emulator, where
   a manifest without them still reported them), older Android does not. So a tune, Your turn, the
-  tuner and the metronome run on through a turn, and an open panel (speed, the flute's slot drawer, picker) stays open. Going
+  tuner and the metronome run on through a turn, and an open panel (speed, the flute's slot drawer and Load drawer, picker) stays open. Going
   to the background (Home) still stops the flute (`flute.stop reason=leave`). `TurningThePhoneTest` reads the
   flags the activity reports and `ManifestFlagsTest` the manifest's own, as on API 37 the two differ.
 - **One call site for the tab.** `MainScreen` writes the `when (selectedTab)` once and hands it to the stateless

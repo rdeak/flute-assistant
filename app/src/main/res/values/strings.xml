@@ -36,11 +36,8 @@
     <string name="credits_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
     <string name="credits_flute_sound">The flute\'s and the piano\'s sounds are from MuseScore General, a soundfont by Frank Wen, Michael Cowgill and S. Christian Collins, used under the MIT License.</string>
     <string name="credits_done">OK</string>
-    <!-- The credits' one button (since stage 2): it opens the website's tune library in the phone's browser -->
-    <string name="credits_library">Tune library</string>
+    <!-- The website's tunes page in the app's language, opened in the browser by the flute's Load drawer's 🌍 (since 2026-12-11; the credits' Tune library button from stage 2 until then, so the name stays) -->
     <string name="credits_library_url">https://flute-assistant.bertlab.hr/tunes/</string>
-    <!-- The credits' second button (after stage 2's last gate): Android's own file picker, for a MusicXML file on the phone -->
-    <string name="credits_open_file">Open a tune file</string>
 
     <!-- The tempo ring's five speeds, slowest first, each with an animal emoji (ui/metronome/MetronomeUiState.kt) -->
     <string name="band_snail">Snail</string>
@@ -283,8 +280,18 @@
     <string name="flute_keys">Flute keys</string>
     <!-- The yellow animal knob at the staff's top left (its content description; the argument is the speed's animal, e.g. "Rabbit"): a tap opens the metronome's ring in place -->
     <string name="flute_speed_knob">Speed: %1$s, tap to change</string>
-    <!-- The tab on the top edge of the flute's page, and the little book under the staff's clef while a tune runs and on a phone on its side (their content description; the argument is the open slot's sweet, e.g. "Cupcake"): a tap opens the drawer of the six slots (since 2026-12-10; one name for both, the user's yes the same day) -->
+    <!-- The sweet's half of the tab on the top edge of the flute's page (its content description; the argument is the open slot's sweet, e.g. "Cupcake"): a tap opens the drawer of the six slots (since 2026-12-10; the book button under the staff's clef had the same name until it went, 2026-12-11) -->
     <string name="flute_slot_button">Book: %1$s, tap to choose another</string>
+    <!-- The 📂 half of the same tab (its content description, and the Load drawer's name, said by a screen reader as it opens and never drawn): a tap opens the drawer with the website's tunes and a file on the phone (since 2026-12-11) -->
+    <string name="flute_load_button">Bring in a tune</string>
+    <!-- The Load drawer's one line, drawn with the open slot's sweet as a picture after it (since 2026-12-11) -->
+    <string name="flute_load_line">🎵 The new tune goes into</string>
+    <!-- The same line as a screen reader says it, the sweet by its name (the argument, e.g. "Cupcake") -->
+    <string name="flute_load_line_spoken">The new tune goes into %1$s</string>
+    <!-- The Load drawer's 🌍 tile: a tap opens the website's tunes page in the browser -->
+    <string name="flute_load_web">Tunes on the website</string>
+    <!-- The Load drawer's 📂 tile: a tap opens Android's file picker -->
+    <string name="flute_load_file">A file on the phone</string>
     <!-- The slot drawer's name, said by a screen reader as the drawer opens (its pane title); never drawn on the screen (since 2026-12-10) -->
     <string name="flute_slots_title">Books</string>
     <!-- The screen reader's names for the six books (slots) of the flute's tunes, each the sweet that marks its book (the tab shows the open one's) -->

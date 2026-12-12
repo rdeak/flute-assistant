@@ -161,7 +161,9 @@ with a piano the band's and the piano's lines', capped by the running and the du
 me's fingering and line until 2026-12-11, when both left the page), so nothing resizes when a run starts (but Listen to me
 of a tune with a piano, a flute-only tune's page since 2026-12-11, "The first screen in motion"); under `LEAST_SCALE` (0.8) the screen scrolls. No names are drawn at rest (`TuneStaff`'s `names`
 false), nor a bar line's tick through them (since the stage 1 gate): their room stays, so the page does not change when Play brings them. With a piano each part takes its half
-(`PageGeometry.split`), centred in it: the flute's corner picture (`PartCorner`, 32 dp, flat, silent; a part napped in Play shows it there too, its picture at
+(`PageGeometry.split`), centred in it, the flute's part with no marks row (since 2026-12-11, the user's "give it to music":
+the marks stand on Listen to me's page alone, which shows no piano, so the row under the names was always empty there;
+`PageGeometry.marksRow`, "No marks row beside the piano" in "Sideways"): the flute's corner picture (`PartCorner`, 32 dp, flat, silent; a part napped in Play shows it there too, its picture at
 0.45 with a 💤 at its top right, since stage 3, the user's yes of 2026-12-10 to waiting for it) over its clef, the
 line's band (28 dp) with the piano's at its left end, from the band's top (since stage 3, when it moved over the band:
 the band squeezed it to 28 dp tall until then), and a 1 dp divider in the card's border colour from 8 dp right of it,
@@ -174,7 +176,8 @@ colour since stage 5 (the user: ""+" is still black on dark theme"; it took no c
 ("Write the piano" to a screen reader; Claude's addition in the spec): its tap opens writing with the piano. An empty slot
 shows the empty staff with "✏️ Tap the lines to write a tune" (`flute_first_hint`, two lines where one is too few), which a
 screen reader can tap too. Over the page's top edge, at the right of the knob's row, stands the tune's tab (`TuneTab`,
-since stage 2: the open slot's sweet and ▾, a tap opening the slot drawer; `SONGBOOK.md`). A refused file's words stand in
+since stage 2: the open slot's sweet and ▾, a tap opening the slot drawer; `SONGBOOK.md`; since stage 6, 2026-12-11, a
+second half with 📂, a tap opening the Load drawer, "Load" below). A refused file's words stand in
 the knob's and the tab's row, as the run's do, until the next tap ("The first screen in motion"; since 2026-12-11, after a
 morning on which they stood under the flute's part or on the band between the parts, the user's "keep that line position
 across every screen"; under the tab on the card's white over the staff before); the book button that stood at the page's left over the names'
@@ -227,6 +230,42 @@ and the bubbles of the notes heard instead stay in their row, with no names, and
 until the tune changes ("The staff keeps its place"; `LetGoPlace`'s `ended`). On its side the run is the first screen in
 motion too since stage 5 ("Sideways", "The first screen on its side"); until then it was its own screen, with the picture
 keys over Stop.
+
+Load (since 2026-12-11, stage 6 of the redesign; spec "Load: the drawer, the website, the file"; plan Tasks 19 to 21; the
+user: "build stage 6 load by spec description and with web, review is less important than this feature"). The tune's tab
+has two halves since then, each `TuneTabWidth` (80 dp) wide, 160 dp in all, the mockup's: the open slot's sweet with ▾
+(the slot drawer) and 📂 at 26 dp, two smaller than the sweet, split by a 2 dp line in the card's border colour, 10 dp short
+of the tab's top and foot (the mockup's `.div6`). Each half takes the tab's whole height to the touch, its foot too, and is
+a button of its own to a screen reader: "Book: Cupcake, tap to choose another" and "Bring in a tune" / "Učitaj pjesmicu"
+(`flute_load_button`). On its side the tab is the same row's, in the page's column (stage 5's ruling R4: the spec's "the
+slot and 📂 as one pill in the column" is the tab itself there). A tap on 📂 is `openLoad` (as `openSlots`: a run, a held
+key, a waiting ♯♭ or ⌒ and the sticker face end first) and the Load drawer (`LoadDrawer.kt`, the app's `BottomDrawer`, as
+the slot drawer) rises over the screen: one line, "🎵 The new tune goes into" and the open slot's sweet at 24 dp after it
+(Claude's addition in the spec: she knows before she chooses where the tune will land; 19 dp semibold in the muted colour,
+the mockup's, one line shrinking to `WordFloor`; a screen reader hears one sentence, "The new tune goes into Cupcake",
+`flute_load_line_spoken`), and two tiles side by side, 132 dp tall (less where the room under the scrim's 48 dp would not
+hold them, two apps side by side on a phone on its side: they take what the line leaves, the line measured as the phone
+draws it; the final review of 2026-12-11 found it counted at 1.2 times the sweet's size, an emoji's line being about 1.37),
+12 dp apart upright and `SidewaysGeometry.MARGIN` on its side, each a raised button (`ChunkyButton`: the plain raised fill,
+the ink outline and its 4 dp shadow, as the slot drawer's covers, with the mockup's `.tile2` corners, 26 dp; the build's
+first tiles, in the card's colours with its pale border and no shadow, looked like places that cannot be pressed, and the
+final review of 2026-12-11 found the mockup draws them raised), its emoji at 44 dp over its words (`titleMedium`'s size in
+dp, up to two lines, shrinking to `WordFloor`), a button named by its words: 🌍 "Tunes on the website" / "Pjesmice na webu" and 📂 "A file on the phone" /
+"Datoteka s mobitela" (the Croatian Claude's, at the hand-over for the user's yes; a colon in the line's "ide ovdje:" so no
+sweet's name has to be declined). Its name, said as it opens and never drawn, is the 📂's words. A tile is `pickLoad`,
+which closes the drawer and logs `flute.load_pick` and answers that it acted; then the screen does what it picked, only then, so a second tap in the same
+frame opens nothing (`LoadWays.kt`, `rememberLoadWays`): 🌍 opens the website's tunes page in the app's language (`credits_library_url`, `/tunes/` or
+`/hr/tunes/`) in the phone's default browser, not a Custom Tab (`openInBrowser`), and logs `flute.library_open` with
+`opened`, false on a phone with no browser, where nothing more happens; 📂 opens Android's own file picker
+(`MainActivity`'s `OpenDocument`, every type, through `pickAnyFile`, handed down as `onOpenFile`). Back, a swipe down and the
+scrim close it with nothing changed (`flute.load_close`, never `shelf_close`). Whatever comes back, a file picked or a
+download opened with the app, goes the way every file goes, into the open slot (`SONGBOOK.md`, "A tune from a file"): into
+the slot open when 📂 was tapped, even after the app went to the background for the picker; a picker backed out of changes
+nothing. The app has no internet permission and gains none; once the browser is open the app controls nothing. The credits
+lost their two buttons the same day (`ui/CLAUDE.md`): this drawer is a child's screen that leads to the web, which stage 2's
+rule forbade while the Teacher Approved review is open; the user put the feature first, and the outward texts that say
+otherwise (the privacy policy, Play's declarations' notes, the website's FAQ and guide) change at the release that carries
+it (`docs/release/next-release.md`).
 
 The writing screen, upright (since 2026-12-10; spec "The writing screen (upright)"; plan, Task 4; `FluteWriting.kt`'s
 `WritingScreen`): a top row, the first screen's since stage 5 (`PageGeometry.ROW`, 67 dp; a finger tall, 48, with a 14 dp gap
@@ -301,10 +340,16 @@ the user asked for colours "plaful and enaging with good contrast on black and w
 picked Rainbow for every note colour in the app, the pills' and this note's alike (spec
 `2026-12-01-note-colours-rainbow-design.md`): a held or ringed E is gold now and stands out from its yellow. Do not colour
 any other note, change these colours or add a switch for it without the user's word. A breath is the comma with 😮‍💨 over the staff; ties go under the heads. The step at `litIndex` gets a yellow ring per head, the one at `heldIndex` also a yellow
-band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and at night 0.2 from the evening of 2026-11-30, the user's "ok" to the app's pictures of both, so the current note's stronger shade of then read about 3 to 1 on it where it read 2; 0.15 since 2026-12-01, the user's "sounds good", so Rainbow's notes read 2.99 to 1 on it where they read 2.61), and is drawn under its neighbours (`zIndex(-1)`, its name pill with it, whose ring the names beside it then covered until 2026-12-11: since then `PillRingLayer` draws the parts of that ring past the step's own room again over the row, so it stands in front of them, the user's "keep yellow border in front of adjencentant note names"; inside its room only the pill's own ring, under its marks row, so the live bubble stays over it on a staff drawn small, and
-over a bar line beside the step neither, so the bar line through the names stays over the ring as before, `StaffGeometry.ringRoom`:
-the review of the same day found the layer covering half of it at 0.8 and all of it at 0.62) so the ring never covers the
-head beside it; it grows in place because the held step's length in `tune` is updated as it
+band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and at night 0.2 from the evening of 2026-11-30, the user's "ok" to the app's pictures of both, so the current note's stronger shade of then read about 3 to 1 on it where it read 2; 0.15 since 2026-12-01, the user's "sounds good", so Rainbow's notes read 2.99 to 1 on it where they read 2.61), and is drawn under its neighbours (`zIndex(-1)`, its name pill with it) so the ring never covers the
+head beside it. Its name pill had a yellow ring round it, a little outside, which the names beside it covered; on 2026-12-11
+the user asked for it in front of them ("keep yellow border in front of adjencentant note names"), and a layer drew the
+ring's parts past the step's room again over the row, kept off a bar line beside it (the review of the same day found it
+covering half of one at 0.8 and all of one at 0.62). The same day, shown the pictures, the user asked for another way
+("maybe change black border to yellow") and picked it (`flute-lit-name.html`, B), in the yellow (`Sun`) over lime, white
+and blue (`flute-lit-colour.html`: every note colour has the luminance 0.27, so an outline's contrast is one number against
+all of them, and yellow is the app's "now" and the head's ring): the lit or chosen pill's outline is `Sun` in place of
+the ink, the same 3 dp, and nothing yellow stands outside the pill, so the names and a bar line beside it keep their look
+(`NamePill`, `LitPillDrawTest`). A ring round the pill is not to come back. The held step grows in place because its length in `tune` is updated as it
 grows. Text on the staff (the time signature, the emoji) is measured at a fixed dp size, so it
 stays in the staff at any font scale. The staff with its names is `TuneStaffHeight` (241 dp, the staff 175) at every tune, so
 the keys never move; c³'s stem (87 dp above the top line) may reach 12 dp into the stage's padding
@@ -499,7 +544,7 @@ note deliberately skips the note off), and `onBreath` ends a held key and append
 the last step is one (a breath at the cap or after a breath adds nothing); `togglePlayback()`
 plays the tune from the start at the metronome's tempo, each note for its length, lighting it
 on the staff, on its name and on its key, silent for each rest's whole length (its symbol and
-its pill ringed, the rest key sunk: `restLit`) and straight past each breath, and
+its pill's outline yellow, the rest key sunk: `restLit`) and straight past each breath, and
 stops at once on the pill, on a key press, on `openSpeed()`, on `openSlots()` (`openShelf()` until 2026-12-10) or `openBook()` or on `eraseLast()`, which drops the
 last step (the erase key repeats while held). The erase key (🧽, `EraseKey` in `FluteKeys.kt`) sinks while held and
 repeats like a keyboard's backspace, but for a press that only drops what waits (a ⌒, a ♯♭ or the sticker face, since
@@ -1249,7 +1294,7 @@ step only, never "not selected" on the others. Play, Listen to me, the book, the
 leaving the tab let it go, and ✓ OK and Back on the writing screen (since 2026-12-10) (`FluteViewModel.dropWaiting`, the call that drops a waiting ⌒ and ♯♭; on the listening path
 this is the one change, and nothing in `ListenRun`, `TuneCheck`, `Listening`, `Joins` or `domain/listen` changed);
 it is never saved. The look (the user's pick, A, of three drawn at true size): the step lit as Play and Your turn light
-"this note", the yellow ring on its heads and pills, kept on; a key held on it adds the soft band of writing. Not taken:
+"this note", the yellow ring on its heads and its pill's yellow outline (a ring round the pill until 2026-12-11), kept on; a key held on it adds the soft band of writing. Not taken:
 the band kept on as well (selected and held would look the same) and an ink frame round the column. Each step of the
 writing staff takes a tap in its whole box, the staff's height and the step's width (`StaffStep`'s `onTap`); the
 running staff takes none (the knob and the book button kept theirs while they stood in the staff's corner). While a step is chosen the staff does not
@@ -1321,6 +1366,11 @@ rests and breaths counted, `bpm` and `time` what the metronome was set to, `none
 book left it alone) and `flute.shelf_close` (book, when the drawer closed with nothing changed: Back, a swipe down, the
 scrim, or the open slot tapped), so every `flute.shelf_open` has a closing line but for a drawer closed by a file that
 came in or another tab chosen;
+for the Load drawer (since 2026-12-11, stage 6 of the redesign), `flute.load_open` (book: the open slot, where a tune
+brought in goes, when the tune's tab's 📂 opens the drawer), `flute.load_pick` (which: web or file, a tile picked and the
+drawer closed; the browser or the file picker opens after it) and `flute.load_close` (book, when the drawer closed with
+nothing picked: Back, a swipe down, the scrim; never `flute.shelf_close`, which is the slot drawer's), so every
+`flute.load_open` has a closing line but for a drawer closed by a file that came in or another tab chosen;
 for the book files (since 2026-11-26, `data/books`), `flute.books_converted` (books: how many books an older build
 kept in the settings were written as files, failed: how many could not be; logged when there were old books to
 convert, which is once unless a write failed), `flute.book_unreadable` (book, with the exception: a file that cannot be
@@ -1333,8 +1383,8 @@ doubles, below, uneven, steps), `flute.file_placed` (book: the open
 slot it went into, since 2026-12-10, when a tune goes there as it comes; a tapped book before,
 replaced: whether a tune was written over, notes: its steps, key: the key signature's fifths, pickup: in sixteenths);
 `flute.file_dropped` (a waiting tune let go) was written until 2026-12-10, when nothing waits any more; and for
-the credits' Tune library button, `flute.library_open` (opened: whether a browser took the page, false on a phone
-with none, since 2026-11-27; logged here as the frame has no tag of its own);
+the Load drawer's 🌍 (since 2026-12-11; the credits' Tune library button from 2026-11-27 until then, logged here as the
+frame has no tag of its own), `flute.library_open` (opened: whether a browser took the page, false on a phone with none);
 for Your turn, `flute.listen` (notes: how many there are to check; from 2026-11-16 to 17 also listenLevel, and a
 `flute.level` line; since 2026-11-27 countIn: the count-in's clicks, run: beat, and tick: whether the run's tick
 sounds), and since 2026-11-27, on the beat ("Your turn on the beat" below): `flute.listen_refused` (reason: tick, the
@@ -2474,18 +2524,32 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   23 dp apart); the user took A ("ok go with A"), as the child watches the notes, and the names are the writing screen's and
   upright's. `PageGeometry.namesRow`: on its side with a piano the flute's part has no names row, at rest or in Play
   (`TuneStaff`'s `namesRow`), and its room, the pills and the 6 dp under them (`StaffGeometry.NAMES_ROW`, 42 dp at scale 1),
-  goes to the music. The marks row stands where the names stood (`marksTop`; empty since the marks became Listen to me's
-  alone later the same day, as Listen to me's page shows no piano), so the slurs' floor and the loud and soft
-  letters keep the 14 dp under the staff they had; the arcs under the pills and the held band's foot go with the pills. One
+  goes to the music. The marks row stood where the names stood (`marksTop`; empty since the marks became Listen to me's
+  alone later the same day, as Listen to me's page shows no piano) until that evening, when it went too (the next
+  paragraph); the slurs' floor and the loud and soft letters keep the 14 dp under the staff they had; the arcs under the pills and the held band's foot go with the pills. One
   rule on every page: the build first kept the row where the page drew the names at 0.8 or more, and the review found that
   on a tablet (a page about 385 to 413 dp inside) it came and went with the tune, a staccato under the staff taking every
   name away; so a tablet loses the row too, and its music grows. The yellow ring round the lit head, the animal, the marks
-  and the bubbles are as before (the ring round the pill goes with the pill), the page the same at rest and in Play, and a
+  and the bubbles are as before (the pill's yellow outline goes with the pill), the page the same at rest and in Play, and a
   screen reader still hears each step's name (its description). Upright, the flute alone on its side, Listen to me (a
   flute-only page) and writing keep their names. The drawings showed 0.50 and 0.75, leaving out the 14 dp over the names and
-  keeping the 6 under them; the build keeps the 14 for what stands under the staff, 0.49 and 0.72. The same review found the
+  keeping the 6 under them; the build keeps the 14 for what stands under the staff, 0.49 and 0.72 (0.55 and 0.82 since the
+  marks row went, the next paragraph). The same review found the
   arcs under the pills drawn at rest under the blank names room (since the first screen's first stage, 2026-12-10): they go
   with the pills there too (`SlurLayer`'s `names`).
+- **No marks row beside the piano** (2026-12-11, the evening; the user, shown the empty strip on a duet's page on its side:
+  "give it to music"; upright offered in the same question, and the reply went on to Load without objecting). Since that
+  day the marks stand on Listen to me's screen alone, and that screen never shows the piano (`showsPiano`), so a page with
+  the piano had an empty row under the flute's names. `PageGeometry.marksRow(piano)`: a page with the piano has none,
+  upright or on its side (`TuneStaff`'s `marksRow`, `LocalStaffMarksRow`: no step lays out a marks row), and the flute's
+  part ends under what its names row draws, the muted arcs under joined steps and the held band's foot
+  (`StaffGeometry.PILL_ARC_ROOM`, 11 dp under the pills: the arcs' 4 dp gap and 5 dp dip and half the waiting arc's stroke,
+  rounded up), or on its side, with no names row, at the names' top (`NAMES_TOP`: the slurs' floor and the band's foot are
+  over it). Upright that gives a duet 21 dp of its part at scale 1 (the 6 dp gap and the 26 dp row, less the arcs' 11), on
+  its side 26 (the row): a plain duet is drawn at 0.90 on the least tab and 1.04 on an A55 (0.83 and 0.96 with the row), one
+  up to c⁴ still at the floor of 0.8 on the least tab but scrolling 26 dp where it scrolled 43, and on its side 0.55 at 360
+  dp tall and 0.82 on an A55 (0.49 and 0.72). Listen to me of a tune with a piano runs on a flute-only page and keeps its
+  marks row, its ended screen too (`FluteDuetTest`). The flute alone and writing keep theirs.
 - **The flute alone on its side keeps its names** (2026-12-11, the user's pick A). The same review's probe found the flute
   alone's names cut on a phone 360 dp tall: a tune reaching c⁴ (or c¹ with a staccato under it) is drawn at 0.62 at 640
   and 800 dp wide, and a pill's name room (14 px for 17.5 px of "C4") drops the octave figure, on the JVM and the

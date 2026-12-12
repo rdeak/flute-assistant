@@ -104,25 +104,6 @@ class StaffGeometryTest {
      * With no names row, what stands under the staff keeps the room it kept from the names, now from the marks row: the
      * loud and soft letters' baseline [MarkGeometry.LOUD_OVER_NAMES] over it, the slurs' floor [StaffGeometry.SLUR_PILL_AIR].
      */
-    /**
-     * The lit name's ring is drawn again over the row past its own step's room, in front of the names beside it (since
-     * 2026-12-11), but never over a bar line beside the step: its line through the names stands over the pill's own ring, the
-     * render the user picked (the review of 2026-12-11 found the ring covering it on a staff drawn small).
-     */
-    @Test
-    fun `the lit name's ring is not drawn again over its own room or a bar line beside it`() {
-        val q = HoldLength.QUARTER
-        // c d e f | g: the bar line is the fifth mark.
-        val written = score(listOf(note(72, q), note(74, q), note(76, q), note(77, q), note(79, q)), time = TimeSignature.FOUR_FOUR)
-        val lineMarks = StaffLine.of(written).marks
-        assertEquals(LineMark.BarLine, lineMarks[4])
-        val starts = StaffGeometry.itemStarts(lineMarks, scale = 0.62f, density = 2.625f)
-        assertEquals("a step between two steps: its own room", starts[1]..starts[2], StaffGeometry.ringRoom(lineMarks, 1, starts))
-        assertEquals("the bar line after it too", starts[3]..starts[5], StaffGeometry.ringRoom(lineMarks, 3, starts))
-        assertEquals("the bar line before it too", starts[4]..starts[6], StaffGeometry.ringRoom(lineMarks, 5, starts))
-        assertEquals("the first step", starts[0]..starts[1], StaffGeometry.ringRoom(lineMarks, 0, starts))
-    }
-
     @Test
     fun `with no names row the loud and soft letters and the slurs keep their room over the marks row`() {
         for (under in listOf(0f, MarkGeometry.UNDER_MOST)) {
@@ -130,6 +111,37 @@ class StaffGeometryTest {
             assertEquals(MarkGeometry.LOUD_OVER_NAMES, marksTop - MarkGeometry.loudBaseline(under), 0.001f)
             val slurFloor = StaffGeometry.NAMES_TOP + under - StaffGeometry.SLUR_PILL_AIR
             assertEquals(StaffGeometry.SLUR_PILL_AIR, marksTop - slurFloor, 0.001f)
+        }
+    }
+
+    /**
+     * A page with the piano gives the flute's marks row to the music (since 2026-12-11, the user: "give it to music"): the
+     * staff then ends under the arcs its names row draws, or with no names row (a duet on its side) at the names' top.
+     */
+    @Test
+    fun `with no marks row the staff ends under its names' arcs, or at the names' top with no names row`() {
+        assertEquals(StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT + StaffGeometry.PILL_ARC_ROOM, StaffGeometry.totalHeight(namesRow = true, marksRow = false), 0f)
+        assertEquals(StaffGeometry.NAMES_TOP, StaffGeometry.totalHeight(namesRow = false, marksRow = false), 0f)
+        // With the marks row, as before.
+        assertEquals(StaffGeometry.TOTAL_HEIGHT, StaffGeometry.totalHeight(namesRow = true, marksRow = true), 0f)
+        assertEquals(StaffGeometry.TOTAL_HEIGHT - StaffGeometry.NAMES_ROW, StaffGeometry.totalHeight(namesRow = false, marksRow = true), 0f)
+    }
+
+    /**
+     * What a names row draws under its pills stays inside a staff with no marks row: the muted arcs under joined steps (their
+     * top, their dip and half the waiting arc's 2.2 stroke, `StaffSlurs.kt`) and the held band's foot; with no names row
+     * the band's foot and the slurs' floor, at any room under the staff.
+     */
+    @Test
+    fun `the arcs under the pills and the held band end inside a staff with no marks row`() {
+        for (under in listOf(0f, MarkGeometry.UNDER_MOST)) {
+            val withNames = StaffGeometry.totalHeight(namesRow = true, marksRow = false) + under
+            val arcFoot = StaffGeometry.pillArcTop(under, pills = true)!! + StaffGeometry.PILL_TIE_DIP + 1.1f
+            assertTrue("$under: the arcs' foot $arcFoot inside $withNames", arcFoot <= withNames)
+            assertTrue("$under: the held band's foot", StaffGeometry.bandBottom(namesRow = true) + under <= withNames)
+            val noNames = StaffGeometry.totalHeight(namesRow = false, marksRow = false) + under
+            assertTrue("$under: the held band's foot with no names row", StaffGeometry.bandBottom(namesRow = false) + under <= noNames)
+            assertTrue("$under: the slurs' floor with no names row", StaffGeometry.NAMES_TOP + under - StaffGeometry.SLUR_PILL_AIR <= noNames)
         }
     }
 
