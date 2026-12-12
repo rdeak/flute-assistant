@@ -4,9 +4,12 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,9 +25,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -176,18 +182,21 @@ internal fun FlutePage(
                         onNap = actions.onFluteNap,
                     )
                 } else {
-                    PartCorner(Part.FLUTE, Modifier.align(Alignment.TopStart), awake = !state.fluteAsleep)
+                    PartCorner(Part.FLUTE, Modifier.align(Alignment.TopStart))
                 }
             }
         }
     }
     val direction = LocalLayoutDirection.current
+    val runs by rememberUpdatedState(running)
+    val swipe = remember(staffPlace) { PageSwipe(staffPlace.list) { runs } }
     BoxWithConstraints(
         modifier = modifier
             .testTag(FLUTE_PAGE_TAG)
-            // A swipe anywhere on the page scrolls the tune: the flute's row takes the ones on it first.
+            // A swipe anywhere on the page scrolls the tune: the flute's row takes the ones on it first. Through a hold of
+            // its own on the row ([PageSwipe]), so in Play the nap keys on the page take their taps while the row slides.
             .scrollable(
-                staffPlace.list, Orientation.Horizontal,
+                swipe, Orientation.Horizontal,
                 reverseDirection = ScrollableDefaults.reverseDirection(direction, Orientation.Horizontal, false),
                 interactionSource = staffPlace.drags,
             )
@@ -216,12 +225,37 @@ internal fun FlutePage(
                     onNap = actions.onPianoNap,
                 )
             } else {
-                PartCorner(Part.PIANO, Modifier.offset(y = split.flute.dp), awake = !state.pianoAsleep)
+                PartCorner(Part.PIANO, Modifier.offset(y = split.flute.dp))
             }
         } else {
             // As near the middle as the strip under it allows, at rest and in a run alike (the user, 2026-12-11).
             flute(Modifier.padding(top = PageGeometry.fluteTop(maxHeight.value, scale, needed, under).dp))
             if (!running) PianoStrip(onClick = writePiano, modifier = Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+/**
+ * The page's own hold on the flute's [row], for its swipe (since 2026-12-12): every scroll it asks for goes to the row, at the
+ * asked priority, so a swipe on the page still takes the row from the animal's slide once it moves; but while the tune
+ * [runs] it says the row is scrolling only while its own drag or fling moves it. Handed the row itself, the swipe stopped
+ * the row at a finger's down whenever the row moved, the slide of every click in Play included (Compose takes that down
+ * before a child sees it, to stop a fling), so a nap key on the page lost every tap made in a slide (the user: "button is
+ * often unresponsive during the play"), and the tap was taken as a drag. At rest it says what the row says, so a finger on
+ * the page stops a fling of the row, and that tap opens no writing, as before.
+ */
+@Stable
+private class PageSwipe(private val row: ScrollableState, private val runs: () -> Boolean) : ScrollableState by row {
+    private var moving by mutableIntStateOf(0)
+
+    override val isScrollInProgress: Boolean get() = moving > 0 || (!runs() && row.isScrollInProgress)
+
+    override suspend fun scroll(scrollPriority: MutatePriority, block: suspend ScrollScope.() -> Unit) {
+        moving++
+        try {
+            row.scroll(scrollPriority, block)
+        } finally {
+            moving--
         }
     }
 }
@@ -287,7 +321,7 @@ private fun PianoHalf(
         PianoStaff(
             score = state.shownScore,
             lit = state.pianoStep?.takeIf { running }?.takeUnless { state.pianoAsleep }?.let { state.score.piano.steps.getOrNull(it) },
-            awake = !state.pianoAsleep,
+            awake = !(running && state.pianoAsleep),
             scale = scale,
             listState = staffPlace.list,
             height = height,

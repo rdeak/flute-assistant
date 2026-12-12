@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -46,9 +47,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -80,6 +83,10 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.Sun
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -220,6 +227,112 @@ class FluteDuetTest {
         assertEquals(androidx.compose.ui.semantics.Role.Switch, role)
     }
 
+    private lateinit var place: RowPlace
+    private lateinit var scope: CoroutineScope
+
+    private val writes = mutableListOf<Part>()
+
+    /**
+     * The page of [duet] alone in [shown] (Play by default), its parts [gutter] in, with its row's place and a scope kept here
+     * to hold the row.
+     */
+    private fun showPage(gutter: Dp = 0.dp, shown: FluteUiState = playing(duet)) {
+        compose.setContent {
+            LocaleProvider(Locale.ENGLISH) {
+                place = rememberRowPlace()
+                scope = rememberCoroutineScope()
+                FlutePage(
+                    shown.ticked(), 1f, place,
+                    FluteActions(onFluteNap = { fluteNaps++ }, onPianoNap = { pianoNaps++ }, onWriteOpen = { writes += it }),
+                    Modifier.requiredSize(400.dp, 500.dp),
+                    gutter = gutter,
+                )
+            }
+        }
+    }
+
+    /** The row held in a slide, as the walking animal holds it through each hop (`walkWithStaff`), until the job ends. */
+    private fun slide(): Job {
+        val job = scope.launch { place.list.scroll { awaitCancellation() } }
+        compose.waitForIdle()
+        assertTrue("the row slides", place.list.isScrollInProgress)
+        return job
+    }
+
+    /**
+     * 2026-12-12, the user: the key "is often unresponsive during the play". On each click the row slides under the animal
+     * for the hop's time, and the page's swipe, handed the row itself, took a finger's down in that time to stop the slide,
+     * before a key on the page saw one: the tap was lost, and taken as a drag of the row.
+     */
+    private fun assertTheKeysTakeTapsInASlide() {
+        for (name in listOf("Flute", "Piano")) {
+            val slide = slide()
+            compose.onNodeWithContentDescription(name).performClick()
+            compose.waitForIdle()
+            assertTrue("a tap on the $name key leaves the row its slide", slide.isActive)
+            slide.cancel()
+        }
+        assertEquals("the flute's key in a slide", 1, fluteNaps)
+        assertEquals("the piano's key in a slide", 1, pianoNaps)
+    }
+
+    @Test
+    fun a_nap_key_takes_a_tap_while_the_row_slides() {
+        showPage(0.dp)
+        assertTheKeysTakeTapsInASlide()
+    }
+
+    @Test
+    fun a_nap_key_in_the_sideways_gutter_takes_a_tap_while_the_row_slides() {
+        showPage(PageGeometry.GUTTER.dp)
+        assertTheKeysTakeTapsInASlide()
+    }
+
+    @Test
+    fun a_swipe_on_the_page_still_takes_the_row_from_a_slide() {
+        // A finger on the page takes the row from the animal's slide as before, once it moves: on the piano's half, which
+        // has no swipe of its own.
+        showPage(0.dp)
+        val slide = slide()
+        compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true).performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertTrue("the swipe took the row", slide.isCancelled)
+    }
+
+    @Test
+    fun at_rest_a_tap_on_the_page_stops_the_rows_fling_and_opens_nothing() {
+        // At rest a fling of the row (begun on it) is stopped by the next finger on the page, as Compose stops a moving
+        // scrollable, and that tap opens no writing: the page's own hold on the row hides its moves in Play alone.
+        showPage(shown = FluteUiState(score = duet))
+        val fling = slide()
+        compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true).performClick()
+        compose.waitForIdle()
+        assertTrue("the tap stopped the row", fling.isCancelled)
+        assertEquals("nothing opened", emptyList<Part>(), writes)
+    }
+
+    @Test
+    fun a_nap_key_takes_a_tap_just_outside_its_drawn_edge() {
+        // 40 dp drawn, 48 to the touch ([CORNER_KEY]): a tap 2 dp outside each drawn edge is the key's.
+        show(playing(duet))
+        for ((name, naps) in listOf<Pair<String, () -> Int>>("Flute" to { fluteNaps }, "Piano" to { pianoNaps })) {
+            val key = compose.onNodeWithContentDescription(name).getUnclippedBoundsInRoot()
+            val middleX = (key.left + key.right) / 2
+            val middleY = (key.top + key.bottom) / 2
+            val outside = mapOf(
+                "left" to DpOffset(key.left - 2.dp, middleY),
+                "right" to DpOffset(key.right + 2.dp, middleY),
+                "top" to DpOffset(middleX, key.top - 2.dp),
+                "bottom" to DpOffset(middleX, key.bottom + 2.dp),
+            )
+            for ((edge, at) in outside) {
+                val before = naps()
+                compose.onRoot().performTouchInput { click(Offset(at.x.toPx(), at.y.toPx())) }
+                assertEquals("a tap 2 dp past the $name key's $edge edge", before + 1, naps())
+            }
+        }
+    }
+
     /**
      * The two corner keys alone on the card, each with room round it (since stage 3 of 2026-12-10, plan Task 8): the flute's
      * awake as [fluteAwake] says and the piano's as [pianoAwake], by night while [night]; flat pictures if not [keys].
@@ -271,20 +384,14 @@ class FluteDuetTest {
     }
 
     @Test
-    fun a_flat_corner_picture_says_nothing_and_shows_its_part_asleep() {
-        // At rest the corners are pictures, not keys; a part napped in Play shows it there too (stage 1's ruling: the
-        // asleep look waits for stage 3).
-        val pianoAwake = mutableStateOf(true)
-        showCorners(pianoAwake = pianoAwake, keys = false)
+    fun a_flat_corner_picture_says_nothing_and_never_sleeps() {
+        // At rest the corners are pictures, not keys, and always awake (since 2026-12-12, the user: "first view can't show
+        // disabled state"; a part napped in Play showed its 💤 there from stage 3 until then).
+        showCorners(pianoAwake = mutableStateOf(false), fluteAwake = mutableStateOf(false), keys = false)
         compose.onNodeWithContentDescription("Flute").assertDoesNotExist()
         compose.onNodeWithContentDescription("Piano").assertDoesNotExist()
         compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
-        pianoAwake.value = false
-        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(1)
-        val sleep = compose.onNodeWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val piano = bounds(PIANO_CORNER_TAG)
-        assertTrue("the 💤 $sleep at the piano's top right $piano", sleep.left >= piano.left + piano.width / 2 && sleep.top < piano.top)
-        assertEquals(32f, piano.width.value, 0.5f)
+        assertEquals(32f, bounds(PIANO_CORNER_TAG).width.value, 0.5f)
     }
 
     /** What a key shows: its fill under its top edge, the 💤's pixels over its top right, its picture's darkest and brightest. */

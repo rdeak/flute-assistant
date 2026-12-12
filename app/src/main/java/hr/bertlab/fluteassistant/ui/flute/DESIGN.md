@@ -163,8 +163,9 @@ of a tune with a piano, a flute-only tune's page since 2026-12-11, "The first sc
 false), nor a bar line's tick through them (since the stage 1 gate): their room stays, so the page does not change when Play brings them. With a piano each part takes its half
 (`PageGeometry.split`), centred in it, the flute's part with no marks row (since 2026-12-11, the user's "give it to music":
 the marks stand on Listen to me's page alone, which shows no piano, so the row under the names was always empty there;
-`PageGeometry.marksRow`, "No marks row beside the piano" in "Sideways"): the flute's corner picture (`PartCorner`, 32 dp, flat, silent; a part napped in Play shows it there too, its picture at
-0.45 with a 💤 at its top right, since stage 3, the user's yes of 2026-12-10 to waiting for it) over its clef, the
+`PageGeometry.marksRow`, "No marks row beside the piano" in "Sideways"): the flute's corner picture (`PartCorner`, 32 dp, flat, silent, always awake: a part napped in Play showed it there, its
+picture at 0.45 with a 💤 at its top right, from stage 3, the user's yes of 2026-12-10 to waiting for it, until 2026-12-12,
+the user: "first view can't show disabled state") over its clef, the
 line's band (28 dp) with the piano's at its left end, from the band's top (since stage 3, when it moved over the band:
 the band squeezed it to 28 dp tall until then), and a 1 dp divider in the card's border colour from 8 dp right of it,
 then the piano's lines (Play's card's drawing, 150 dp), which follow the flute's row and whose tap opens writing with the
@@ -198,6 +199,15 @@ nothing (a swipe still scrolls). In Play of a tune with a piano the corner pictu
 middle (`PIANO_KEY_LIFT`; 4 until the final review of stage 3, which left a crowded piano's clef 0.4 dp short of its air on
 an A55), so its shadow and the corner's air stay clear of the piano's clef, its top in the flute's half
 left of the first step, where nothing is drawn; it is drawn after the piano's half, so its lower edge takes its own taps.
+The page's swipe moves the flute's row through a hold of its own (`PageSwipe`, since 2026-12-12, the user: "button is often
+unresponsive during the play"): every scroll goes to the row at the asked priority, so a swipe still takes the row from a
+slide once it moves, but while the tune runs it says the row scrolls only while the swipe itself moves it. Handed the row's
+own state, it took a finger's down whenever the row moved, to stop it, before a key on the page saw the down (Compose does
+so for a moving scrollable): the animal's slide of every click, 220 ms a beat, left the keys dead for that long, and the
+lost tap was taken as a drag of the row. At rest it says what the row says, so a finger on the page still stops a fling of
+the row and that tap opens no writing. Moving the keys out from under the swipe was weighed and not taken: by Compose's hit
+test, read in its source and not measured, a key's 48 dp to the touch, a 40 dp key stretched, would go to a sibling under it
+that is hit outright.
 The band between the parts holds the divider alone. Listen to me has no piano (the microphone must not hear one; the user:
 "piano would make listen checks very hard"): a tune with one runs on a flute-only tune's page, the flute's part at that size
 and place, with no corner picture, no divider and no key (`FluteUiState.showsPiano`, which `FirstScreen`'s sizes and
@@ -2312,10 +2322,11 @@ when; `FluteDuetTest` holds it still, on the page since stage 3). A tap puts its
 (`onFluteNap`, `onPianoNap`; `fluteAsleep`, `pianoAsleep` in `FluteUiState`): the key turns grey, the picture at 0.45, with a 💤 at its top right, and its part is silent
 from that moment (the flute's note ends at once; the piano's keys are let go, `pianoOff()`). A second tap wakes it, and
 it plays from its next note. With 🪈 asleep the child plays their own flute with the piano. A sleeping piano's lines
-fade; the flute's never do, as the child reads them. A nap stays through Stop, ends with another book or a placed file,
-and is never stored. It is Play's alone: Listen to me, which has no piano, draws the flute's corner picture awake though
-Play left it asleep, and the nap shows again after its Stop (the final review of stage 3: the 💤 stood over the flute the
-child was playing). To a screen reader each key is a switch, "Flute" / "Flauta" and "Piano" / "Klavir"
+fade in Play; the flute's never do, as the child reads them. A nap stays through Stop, ends with another book or a placed
+file, and is never stored. It is Play's alone: Listen to me, which has no piano, draws no corner picture (the final review
+of stage 3: the 💤 stood over the flute the child was playing), and the first screen at rest shows both parts awake, its
+corner pictures with no 💤 and the piano's lines unfaded (since 2026-12-12, the user: "first view can't show disabled
+state"; the nap showed there after Stop from stage 3 until then); the nap shows again on the keys at the next Play. To a screen reader each key is a switch, "Flute" / "Flauta" and "Piano" / "Klavir"
 (`flute_part_flute`, `flute_part_piano`), on while awake; the piano's lines say nothing. No word or number is added on
 the screen.
 
@@ -2345,8 +2356,8 @@ Tests: `PianoPartTest`, `PianoCarriedTest` (every change keeps the piano), `Perf
 moments to the ms), `PianoPageTest`, `PianoSynthTest`, `PianoToFileTest` (the listening files and the limiter's
 measure), `ToneRenderLoopTest`, `PianoFileTest`, `PianoBookTest` (a book with no piano is the bytes of before),
 `FlutePianoTest` (a tune without a piano plays as before; naps; Listen to me never asks for a piano note),
-`PianoGeometryTest`, and `FluteDuetTest` (the page's halves and the nap keys, the fit at 412 by 653 dp, upright and on its
-side; the two cards until stage 3; on the JVM and the emulator).
+`PianoGeometryTest`, and `FluteDuetTest` (the page's halves and the nap keys, their taps while the row slides and 2 dp past their drawn edge since
+2026-12-12, the fit at 412 by 653 dp, upright and on its side; the two cards until stage 3; on the JVM and the emulator).
 
 ## Writing the piano
 

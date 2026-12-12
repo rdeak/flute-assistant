@@ -334,18 +334,21 @@ class FluteFirstScreenTest {
     }
 
     @Test
-    fun a_part_napped_in_play_shows_its_sleep_on_its_corner_at_rest() {
-        // Stage 1's ruling, the user's yes: the corner's asleep look came with the nap keys (stage 3).
-        show(FluteUiState(score = twoNotes.copy(piano = piano), pianoAsleep = true))
-        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(1)
-        val sleep = bounds(compose.onNodeWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true))
-        val pianoCorner = bounds(compose.onNodeWithTag(PIANO_CORNER_TAG, useUnmergedTree = true))
-        assertTrue("the 💤 $sleep is at the piano's corner $pianoCorner", sleep.left >= pianoCorner.left && sleep.top < pianoCorner.top)
-        show(FluteUiState(score = twoNotes.copy(piano = piano), fluteAsleep = true))
-        val fluteCorner = bounds(compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true))
-        assertTrue("now at the flute's corner", bounds(compose.onNodeWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true)).left >= fluteCorner.left)
-        show(FluteUiState(score = twoNotes.copy(piano = piano)))
-        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
+    fun the_first_screen_shows_both_parts_awake_whatever_play_napped() {
+        // 2026-12-12, the user: "first view can't show disabled state". A nap shows on Play's keys alone: at rest no 💤 on a
+        // corner and no faded piano, the screen to the pixel as with no nap (a nap showed there from stage 3 until then).
+        val duet = twoNotes.copy(piano = piano)
+        show(FluteUiState(score = duet))
+        val awake = compose.onRoot().captureToImage().toPixelMap()
+        for (napped in listOf(FluteUiState(score = duet, pianoAsleep = true), FluteUiState(score = duet, fluteAsleep = true))) {
+            show(napped)
+            compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
+            val now = compose.onRoot().captureToImage().toPixelMap()
+            assertEquals(awake.width to awake.height, now.width to now.height)
+            var differ = 0
+            for (x in 0 until now.width) for (y in 0 until now.height) if (now[x, y] != awake[x, y]) differ++
+            assertEquals("pixels that differ from the screen with no nap (flute asleep: ${napped.fluteAsleep})", 0, differ)
+        }
     }
 
     @Test
@@ -1319,15 +1322,17 @@ class FluteFirstScreenTest {
     }
 
     @Test
-    fun listen_to_me_shows_no_corner_and_a_nap_of_plays_shows_again_after_stop() {
+    fun listen_to_me_shows_no_corner_and_a_nap_of_plays_shows_nowhere() {
         // Listen to me is the flute alone (since 2026-12-11), with no corner picture, so no 💤 says the flute sleeps while the
         // child plays it (the final review of stage 3, m3, when the corner stood there awake). The nap itself stays (it is
-        // Play's), and the corner shows it again after Stop.
+        // Play's), and since 2026-12-12 the first screen after Stop does not show it either (the user: "first view can't show
+        // disabled state").
         show(listening(duetTune, wrong = false).copy(fluteAsleep = true))
         compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true).assertDoesNotExist()
         compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
         compose.runOnIdle { state.value = FluteUiState(score = duetTune, fluteAsleep = true) }
-        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true).assertExists()
+        compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
     }
 
     /** Forty-one quarter notes up and up the semitones from C4, so the steps in view are told apart by what each says. */

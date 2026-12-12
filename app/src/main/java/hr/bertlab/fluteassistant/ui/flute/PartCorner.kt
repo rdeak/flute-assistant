@@ -37,7 +37,7 @@ internal const val PIANO_CORNER_TAG = "flute_corner_piano"
 /** The 💤 on an asleep part's corner, for the tests. */
 internal const val CORNER_SLEEP_TAG = "flute_corner_sleep"
 
-/** How strong an asleep part's picture is drawn, on its key and on its corner. */
+/** How strong an asleep part's picture is drawn on its nap key. */
 internal const val ASLEEP_ALPHA = 0.45f
 
 /** The nap key's drawn size: 48 dp to the touch, as Compose stretches a smaller target's (spec, "Play (upright)"). */
@@ -57,31 +57,30 @@ private val SleepUp = 8.dp
  * "The page" and "Play (upright)"; plan, calls 4 and 10): 🪈 over the flute's clef, 🎹 at the left end of the band
  * between the halves, taking no column: it stands in room the page already has.
  *
- * At rest ([onNap] null) a flat [PageGeometry.CORNER_PICTURE] picture, silent to a screen reader. While the tune runs it is
- * the part's nap key (since stage 3 upright, and on its side since stage 5, in place of Play's picture keys over Stop): a white key [CORNER_KEY] dp drawn,
- * the picture in it, a tap [onNap] putting the part to sleep or waking it; to a screen reader a switch called "Flute" or
- * "Piano", on while [awake]. It stands still: no ring, no hop (the user, 2026-12-09). Asleep the picture is at
- * [ASLEEP_ALPHA] with a 💤 at its top right, on a grey key ([FluteTheme]'s track) or, at rest, alone, so a part napped in
- * Play shows it on the first screen too.
+ * At rest ([onNap] null) a flat [PageGeometry.CORNER_PICTURE] picture, silent to a screen reader, and always awake: the first
+ * screen never shows a part asleep (since 2026-12-12, the user: "first view can't show disabled state"; a nap of Play's
+ * showed there with its 💤 from stage 3). While the tune runs it is the part's nap key (since stage 3 upright, and on its
+ * side since stage 5, in place of Play's picture keys over Stop): a white key [CORNER_KEY] dp drawn, the picture in it, a
+ * tap [onNap] putting the part to sleep or waking it; to a screen reader a switch called "Flute" or "Piano", on while
+ * [awake]. It stands still: no ring, no hop (the user, 2026-12-09). Asleep the key is grey ([FluteTheme]'s track), the
+ * picture at [ASLEEP_ALPHA] with a 💤 at its top right.
  */
 @Composable
 internal fun PartCorner(part: Part, modifier: Modifier = Modifier, awake: Boolean = true, onNap: (() -> Unit)? = null) {
     val picture = painterResource(if (part == Part.FLUTE) R.drawable.ic_part_flute else R.drawable.ic_part_piano)
-    val alpha = if (awake) 1f else ASLEEP_ALPHA
     val tag = if (part == Part.FLUTE) FLUTE_CORNER_TAG else PIANO_CORNER_TAG
     if (onNap == null) {
         Box(contentAlignment = Alignment.Center, modifier = modifier.size(PageGeometry.CORNER_PICTURE.dp).testTag(tag)) {
             Image(
                 painter = picture,
                 contentDescription = null,
-                alpha = alpha,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().clearAndSetSemantics { },
             )
-            if (!awake) Sleep(Modifier.align(Alignment.TopEnd))
         }
         return
     }
+    val alpha = if (awake) 1f else ASLEEP_ALPHA
     val name = stringResource(if (part == Part.FLUTE) R.string.flute_part_flute else R.string.flute_part_piano)
     Box(modifier.size(CORNER_KEY.dp).testTag(tag)) {
         ChunkyButton(
@@ -106,7 +105,7 @@ internal fun PartCorner(part: Part, modifier: Modifier = Modifier, awake: Boolea
     }
 }
 
-/** The 💤 of an asleep part, over its corner's top right; silent, as the switch says it is off. */
+/** The 💤 of an asleep part, over its nap key's top right; silent, as the switch says it is off. */
 @Composable
 private fun Sleep(modifier: Modifier) {
     Emoji(
