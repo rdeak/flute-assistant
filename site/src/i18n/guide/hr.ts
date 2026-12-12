@@ -82,7 +82,7 @@ export const guideHr: Guide = {
       why: 'Odbrojavanje je isto kao kod „Poslušaj me“. Glazba klizi, a životinja stoji na mjestu, pa je notu koja zvuči lako pratiti pogledom.',
       how: 'Neka dijete jednom posluša i pokazuje svaku notu dok zvuči, a zatim posluša ponovno s flautom u rukama i prstima prati note bez puhanja. Ako pjesmica proleti prebrzo, najprije smanjite brzinu.',
       shotAlt:
-        'Odsviraj usred pjesmice: zec iznad note koja zvuči, a ona je žuto zaokružena na crtovlju i u retku s imenima; ispod je tipka Stani.',
+        'Odsviraj usred pjesmice: zec iznad note koja zvuči, žuti pravokutnik iza te note i njezina imena u retku s imenima, a ispod tipka Stani.',
     },
     listen: {
       title: 'Poslušaj me: na pravoj flauti',
