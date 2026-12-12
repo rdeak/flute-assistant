@@ -18,7 +18,8 @@ committed).
 
 - The chosen note in every octave the flute plays (`domain/fingers/FingerChart.notesOf`: four for C, three for the
   rest, c1 to c4), low to high. Each row upright: the note on a small staff in Bravura's symbols (`NoteOnStaff`, its
-  sizes in `SymbolStaff`), and beside it the note's name in a pill over the chart (`ui/common/FingeringDiagram`, the
+  sizes in `SymbolStaff`), and beside it the note's name in a pill (its corners every name pill's, `ui/common/NamePill`,
+  since 2026-12-12; round ends before) over the chart (`ui/common/FingeringDiagram`, the
   one the tuner and Listen to me show), with two brackets under the chart and "Left hand" and "Right hand" under them
   (`NoteRow`'s `ChartWithHands`, which measures its lines and estimates none). The hand names are the row's own text
   in dp, never drawn into the picture, so a 360 dp phone or large text cannot push them into the keys. Each is centred

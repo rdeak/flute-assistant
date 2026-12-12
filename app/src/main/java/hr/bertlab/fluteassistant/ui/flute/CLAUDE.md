@@ -75,7 +75,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   neighbours too. Playing,
   chosen and held look the same. Do not bring back a ring round the heads or the pill, a yellow pill outline, or a
   translucent yellow (at night it turns grey on the navy card). The name pills' corners are 7 dp (`PILL_RADIUS`, 13
-  before), the piano writing stage's too. Each symbol stands at a share of the em in `StaffGeometry`
+  before), the piano writing stage's too: every name pill's share of its height, `ui/common/NamePill`, which Fingers' and the
+  scales game's pills take too since the same day. Each symbol stands at a share of the em in `StaffGeometry`
   (`HEAD_SHARE` and the rest) that keeps today's room, so the animal, slurs, knob and book keep their numbers;
   the ♯♭ key keeps `ui/common/StaffSigns.kt`'s drawn signs. `FluteKeys` builds its keys from `ui/common/KeyLook.kt`'s `ChunkyKey` (shared with the
   Fingers tab since 2026-11-17); the ♯♭ key is that file's `SharpFlatKey`, drawn with `StaffSigns.kt`'s signs

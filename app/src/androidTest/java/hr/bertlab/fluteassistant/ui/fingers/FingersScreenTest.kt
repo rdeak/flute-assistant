@@ -49,6 +49,7 @@ import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import java.util.Locale
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -130,6 +131,24 @@ class FingersScreenTest {
         compose.onNodeWithContentDescription("Fingering for C♯5").assertHasClickAction().performClick()
         compose.onNodeWithContentDescription("Fingering for C♯4").performClick()
         assertEquals(listOf(73, 61), tuned)
+    }
+
+    /**
+     * The pill's corners are every name pill's, nearly square (`NamePill`, since 2026-12-12; round ends before): a little in from
+     * its corner, along the diagonal, is its ink outline, where a round end leaves nothing. The pill is captured alone (a capture of
+     * the whole screen came out blank now and then when the class ran together), so beside its shape is the capture's own ground.
+     */
+    @Test
+    fun the_pill_has_the_square_corners_of_every_name_pill() {
+        show(FingerPick(6))
+        val pill = compose.onAllNodesWithTag("fingers_pill", useUnmergedTree = true)[0].captureToImage().toPixelMap()
+        // A dp, measured off the pill's 24. Along the diagonal its outline stands from about 1.4 to 2.8 dp in (the border rounds its
+        // width up to whole pixels), so 2 dp in is inside it at every common density; a round end's arc crosses at 3.5 dp.
+        val dp = pill.height / 24f
+        val edge = pill[dp.roundToInt(), pill.height / 2]
+        val corner = pill[(2f * dp).roundToInt(), (2f * dp).roundToInt()]
+        assertTrue("the capture holds the pill: a dp in at its left is its outline ($edge)", edge.isNear(LightFluteColors.outline, 0.1f))
+        assertTrue("in from the corner is the outline too, not the ground: $corner", corner.isNear(LightFluteColors.outline, 0.1f))
     }
 
     @Test

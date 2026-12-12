@@ -68,6 +68,7 @@ import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Sounding
 
+import hr.bertlab.fluteassistant.ui.common.NamePill
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteText
@@ -451,7 +452,7 @@ private fun DrawScope.drawPill(
     nameX: Float,
 ): List<Rect> {
     if (right - left < outline * 2) return emptyList()
-    val radius = minOf(StaffGeometry.PILL_RADIUS * height / PianoWritingGeometry.PIANO_PILL, (right - left) / 2, height / 2)
+    val radius = minOf(NamePill.corner(height), (right - left) / 2, height / 2)
     val shape = Path().apply { addRoundRect(RoundRect(left, top, right, top + height, CornerRadius(radius))) }
     val part = height / fills.size
     clipPath(shape) {
@@ -512,7 +513,7 @@ private fun DrawScope.drawRing(left: Float, right: Float, top: Float) {
         color = Sun,
         topLeft = Offset(left - outset, top - outset),
         size = Size(right - left + 2 * outset, height + 2 * outset),
-        cornerRadius = CornerRadius(StaffGeometry.PILL_RADIUS.dp.toPx() + outset),
+        cornerRadius = CornerRadius(NamePill.corner(PianoWritingGeometry.PIANO_PILL).dp.toPx() + outset),
         style = Stroke(stroke),
     )
 }

@@ -295,7 +295,7 @@ with 40 dp pills, until stage 4), the screen scrolls; on a tablet the letters ar
 The writing staff, the stage (the user's canvas of 2026-11-02, boards `Flute*.dc.html`, then changed by the user the
 same evening) holds `TuneStaff`, with the speed knob over its top left (described after this
 paragraph) and the book button under its clef (`SONGBOOK.md`): the staff and, under each note in the place the canvas gave
-the fingering, its name (`NameRow` / `NamePill`, `StaffGeometry.NAMES_TOP`): a pill in its letter's
+the fingering, its name (`NameRow` / `StepPill`, `StaffGeometry.NAMES_TOP`): a pill in its letter's
 colour as wide as the note's room on the staff less a 3 dp gap, the name in the first beat's room
 under the head, a grey 💤 pill for a rest, no pill for a breath, the bar line drawn through the
 names too. Since 2026-11-25 (the user's pick "3", above) a step has one pill across all its pieces, the bar lines it
@@ -376,8 +376,10 @@ as a sliver); nothing fades. The name pills, flute and piano writing alike, have
 (`PILL_RADIUS`; 13 before: the square pills a throwaway build showed on 2026-12-11, which the user liked). Picked from the
 emulator's pictures of four looks (A this one, B a stronger yellow, C A with the ring kept) and of three night colours
 (`.superpowers/brainstorm/lit-rect-2026-12-12/`): the user's "go with your recommendation A" and "looks good, go". Not
-changed: the piano's yellow (Play's thin ring on its sounding heads, the ring round a chosen piano pill), the notes and
-Fingers tabs' pills, which step is lit, the note colours.
+changed: the piano's yellow (Play's thin ring on its sounding heads, the ring round a chosen piano pill), which step is lit,
+the note colours. The notes and Fingers tabs' pills followed the same evening (the user's pick A of three drawn on the emulator,
+`.superpowers/brainstorm/25437-1797077635/`): the corner is one share of the pill's height, `ui/common/NamePill` (7 on the
+flute's 36), which `PILL_RADIUS` reads; a flat 7 dp on their shorter pills (B) and keeping them round (C) were not picked.
 
 What it took the place of. The step at `litIndex` had a yellow ring per head (2026-11-28 to 2026-12-12, a disc before), the
 one at `heldIndex` also a yellow band across its room (the theme's `heldBand`: `Sun` at 0.35 by day and at night 0.2 from
@@ -390,7 +392,7 @@ covering half of one at 0.8 and all of one at 0.62). The same day, shown the pic
 and blue (`flute-lit-colour.html`: every note colour has the luminance 0.27, so an outline's contrast is one number against
 all of them, and yellow is the app's "now" and the head's ring): the lit or chosen pill's outline is `Sun` in place of
 the ink, the same 3 dp, and nothing yellow stands outside the pill, so the names and a bar line beside it keep their look
-(`NamePill`, `LitPillDrawTest`), until the rectangle took its place the next day. A ring round the pill is not to come
+(`StepPill`, `LitPillDrawTest`), until the rectangle took its place the next day. A ring round the pill is not to come
 back, nor a ring round the heads. The held step grows in place because its length in `tune` is updated as it
 grows. Text on the staff (the time signature, the emoji) is measured at a fixed dp size, so it
 stays in the staff at any font scale. The staff with its names is `TuneStaffHeight` (241 dp, the staff 175) at every tune, so

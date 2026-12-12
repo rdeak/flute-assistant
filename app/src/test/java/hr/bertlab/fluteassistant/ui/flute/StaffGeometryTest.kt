@@ -24,6 +24,7 @@ import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.NamePill
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -1032,6 +1033,7 @@ class StaffGeometryTest {
     @Test
     fun `the rectangle's corners and a name pill's are nearly square, a fifth of the pill's height`() {
         assertEquals(7f, StaffGeometry.PILL_RADIUS)
+        assertEquals("every name pill's share", NamePill.corner(StaffGeometry.PILL_HEIGHT), StaffGeometry.PILL_RADIUS)
         assertEquals(StaffGeometry.PILL_RADIUS, StaffGeometry.BAND_RADIUS)
         assertTrue(StaffGeometry.PILL_RADIUS <= StaffGeometry.PILL_HEIGHT / 5)
     }

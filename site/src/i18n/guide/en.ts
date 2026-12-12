@@ -81,7 +81,7 @@ export const guideEn: Guide = {
       why: 'The count-in is the same one Listen to me uses. The music slides while the animal stays put, so the note that’s sounding is easy to keep track of.',
       how: 'Listen once and point at each note as it sounds. Listen again with the flute in hand, fingering along without blowing. If the tune whizzes by too fast to follow, turn the speed down first.',
       shotAlt:
-        'Play in the middle of a tune: a rabbit above the sounding note, which is ringed in yellow on the staff and in the row of names, and a Stop button.',
+        'Play in the middle of a tune: a rabbit above the sounding note, a yellow rectangle behind that note and its name in the row of names, and a Stop button.',
     },
     listen: {
       title: 'Listen to me: play it on the real flute',

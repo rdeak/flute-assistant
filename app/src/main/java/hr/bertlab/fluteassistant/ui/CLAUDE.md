@@ -110,7 +110,11 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   `drawStaffLines`, `drawLedgerLines`, `staffY`; the Fingers tab's staff, the notes game's, the scales game's, the game tile's and
   the flute's ledger lines each had their own loops): a staff hands them its own heights and sizes, so every staff's numbers stay
   its own, and the flute's tune still draws its five lines itself; text measured for a picture and drawn with its middle on a
-  point goes through `drawTextCentred` (`CanvasText.kt`, the same day);
+  point goes through `drawTextCentred` (`CanvasText.kt`, the same day); every note-name pill's corners are `NamePill`'s
+  (`NamePill.kt`, since 2026-12-12, the user's pick A from the emulator's pictures): 7/36 of the pill's height (about a fifth), the flute's 7 dp on
+  its 36 dp names, which `StaffGeometry.PILL_RADIUS` reads, and so the piano writing stage's pills, Fingers' pill (`NotePill`) and the
+  scales game's names; only the corner is shared, each pill stays its own, and the round things that carry a name (the bubbles, the
+  beads, the balloons) and every key and button keep their shapes;
   `noteInWords` (`Labels.kt`) is the words of a string with a written note in it, its octave figure small and raised: the flute's
   "Get ready" and the scales game's lines say a note through it. `ChunkyKey` draws and speaks; each key brings its own gesture in its modifier.
 - **Five tabs.** The bar and the rail take their words' floor, their emoji and the word's growth with the text size

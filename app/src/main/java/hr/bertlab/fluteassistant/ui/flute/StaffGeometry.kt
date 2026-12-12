@@ -14,6 +14,7 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.KeySignaturePlaces
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.NamePill
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
 import kotlin.math.roundToInt
 
@@ -77,11 +78,12 @@ internal object StaffGeometry {
     const val PILL_GAP = 3f
 
     /**
-     * A name pill's corners: nearly square, about a fifth of its height (since 2026-12-12, with the lit rectangle; the user
-     * liked the square pills a throwaway build showed on 2026-12-11, measured from those pictures); 13, round, before. The
-     * piano writing stage's pills take the same, by their height.
+     * A name pill's corners: nearly square, about a fifth of its height, 7 (since 2026-12-12, with the lit rectangle; the user
+     * liked the square pills a throwaway build showed on 2026-12-11, measured from those pictures); 13, round, before. The share
+     * is every name pill's ([NamePill], in `ui/common`): the piano writing stage's pills, Fingers' and the scales game's take it
+     * by their height.
      */
-    const val PILL_RADIUS = 7f
+    const val PILL_RADIUS = NamePill.CORNER * PILL_HEIGHT / NamePill.HEIGHT
 
     /**
      * The marks row under the names (since 2026-11-04, "Your turn"): under each name, in the

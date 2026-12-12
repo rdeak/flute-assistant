@@ -2862,6 +2862,34 @@ class NotesScreenTest {
         assertTrue("the slot asks for the next note", drawn.slotAsks)
     }
 
+    /**
+     * A name pill's corners are every name pill's, nearly square (`NamePill`, since 2026-12-12; round ends before): a little in from
+     * the corner of G4's pill, along the diagonal, is G's colour, where a round end left the card showing. On a device, as the staff's
+     * other pictures: on the JVM the staff came out blank when the class ran together (alone it drew, and failed with round ends).
+     */
+    @Test
+    fun scales_a_name_pill_has_the_square_corners_of_every_name_pill() {
+        needsDevice()
+        showScaleStaff(scaleRound(scaleG4, Mode.MAJOR, Span.OCTAVE, played = 2), KeySignature(1))
+        val image = compose.onNodeWithTag("scale_card").captureToImage().toPixelMap()
+        val g = noteColor(scaleG4)
+        val ys = ArrayList<Int>()
+        val xs = ArrayList<Int>()
+        for (y in 0 until image.height) for (x in 0 until image.width) if (image[x, y].isNear(g, 0.01f)) {
+            ys += y
+            xs += x
+        }
+        // The pill is the lowest of G's colour (its head stands higher, on the staff): the stretch a pill's height over its foot.
+        val pillHeight = ScaleStaffGeometry.PILL_HEIGHT * compose.density.density
+        val foot = ys.max()
+        val inPill = ys.indices.filter { ys[it] > foot - pillHeight }
+        val left = inPill.minOf { xs[it] }
+        val top = inPill.minOf { ys[it] }
+        val inset = pillHeight * 2.5f / ScaleStaffGeometry.PILL_HEIGHT
+        val corner = image[(left + inset).roundToInt(), (top + inset).roundToInt()]
+        assertTrue("in from the corner is G's colour, not the card: $corner", corner.isNear(g, 0.05f))
+    }
+
     /** D major over two octaves, nine played, on the user's phone: four heads beside the slot (at 16 dp), then one more and the row goes a note. */
     @Test
     fun scales_older_notes_slide_off_to_the_left_a_note_at_a_time() {

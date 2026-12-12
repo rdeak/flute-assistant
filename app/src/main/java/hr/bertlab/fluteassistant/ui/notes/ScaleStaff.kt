@@ -46,6 +46,7 @@ import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.ui.common.KeySignaturePlaces
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.NamePill
 import hr.bertlab.fluteassistant.ui.common.drawLedgerLines
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbolPath
@@ -192,13 +193,13 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
                 clipRect(left = namesFrom) {
                     val pill = Offset(centreX - px(PILL_WIDTH) / 2, px(frame.pillsTop))
                     val pillSize = Size(px(PILL_WIDTH), px(PILL_HEIGHT))
-                    val corner = CornerRadius(pillSize.height / 2)
+                    val corner = CornerRadius(NamePill.corner(pillSize.height))
                     if (sprite.shown) {
                         val half = px(ScaleStaffGeometry.PILL_OUTLINE) / 2
                         drawRoundRect(colors.card, pill, pillSize, corner)
                         drawRoundRect(
                             noteColor(sprite.pitch), pill + Offset(half, half), Size(pillSize.width - 2 * half, pillSize.height - 2 * half),
-                            CornerRadius(pillSize.height / 2 - half),
+                            CornerRadius(NamePill.corner(pillSize.height) - half),
                             style = Stroke(
                                 px(ScaleStaffGeometry.PILL_OUTLINE),
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(px(ScaleStaffGeometry.PILL_DASH_ON), px(ScaleStaffGeometry.PILL_DASH_OFF))),

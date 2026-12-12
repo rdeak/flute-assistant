@@ -664,7 +664,7 @@ built and not ruled"; the user has not seen the built screens on a phone.
   the same one-bar rule gives a chromatic scale sharps going up, flats coming down and a natural where the way up had a sharp, as a book
   prints one (`ScaleStaffGeometryTest` pins the one from G). Played notes are heads
   in their letters' colours with the ink edge (no stems, no lengths: this game says nothing of rhythm), each with its name in a pill under
-  it. The next place is Hear's ❓ slot, a pale yellow capsule with a dashed outline; the tonic, and a note after its second miss, stand in
+  it, its corners every name pill's (`ui/common/NamePill`, 7/36 of its height, about a fifth, since 2026-12-12; round ends before). The next place is Hear's ❓ slot, a pale yellow capsule with a dashed outline; the tonic, and a note after its second miss, stand in
   it with their head, sign and a dashed pill. Once the columns are full each note slides the row a column left (250 ms, the oldest
   going off under the clef); a miss shakes the slot (6 dp each way, 300 ms); a second note inside a slide goes on from where the row is
   and, while the row is still filling, the slot stands on the newest column at once; two credited at once (the unheard rule) jump the

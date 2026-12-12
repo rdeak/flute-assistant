@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +37,7 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.FingeringGeometry
+import hr.bertlab.fluteassistant.ui.common.NamePill
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.noteColor
@@ -157,16 +157,20 @@ private fun HandBrackets() {
     }
 }
 
-/** The note's name in a small pill of its letter's colour, the octave raised as everywhere in the app. */
+/**
+ * The note's name in a small pill of its letter's colour, the octave raised as everywhere in the app. Its corners are every name
+ * pill's ([NamePill], since 2026-12-12; round ends before).
+ */
 @Composable
 internal fun NotePill(midi: Int, modifier: Modifier = Modifier) {
+    val shape = NamePill.shape(PillHeight)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .testTag("fingers_pill")
             .height(PillHeight)
-            .background(noteColor(midi), CircleShape)
-            .border(2.dp, FluteTheme.colors.outline, CircleShape)
+            .background(noteColor(midi), shape)
+            .border(2.dp, FluteTheme.colors.outline, shape)
             .padding(horizontal = 8.dp),
     ) {
         Text(

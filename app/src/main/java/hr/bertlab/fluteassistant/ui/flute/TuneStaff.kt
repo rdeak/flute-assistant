@@ -1140,7 +1140,7 @@ private fun StaffStep(
 private fun NameRow(item: LineItem, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier, along: Modifier = Modifier) {
     val s = LocalStaffScale.current
     Box(modifier = modifier.height((StaffGeometry.PILL_HEIGHT * s).dp)) {
-        NamePill(item, layout, Modifier.padding(start = (StaffGeometry.PILL_GAP / 2 * s).dp), along)
+        StepPill(item, layout, Modifier.padding(start = (StaffGeometry.PILL_GAP / 2 * s).dp), along)
     }
 }
 
@@ -1152,7 +1152,7 @@ private fun NameRow(item: LineItem, layout: StaffGeometry.StepLayout, modifier: 
  * Its corners are nearly square ([StaffGeometry.PILL_RADIUS], since 2026-12-12).
  */
 @Composable
-private fun NamePill(item: LineItem, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier, along: Modifier = Modifier) {
+private fun StepPill(item: LineItem, layout: StaffGeometry.StepLayout, modifier: Modifier = Modifier, along: Modifier = Modifier) {
     val s = LocalStaffScale.current
     val colors = FluteTheme.colors
     val shape = RoundedCornerShape((StaffGeometry.PILL_RADIUS * s).dp)
