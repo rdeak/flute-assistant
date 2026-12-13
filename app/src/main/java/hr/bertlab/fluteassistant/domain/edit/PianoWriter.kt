@@ -6,7 +6,6 @@ package hr.bertlab.fluteassistant.domain.edit
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Companion.HOLD_REJOIN_MS
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Companion.MAX_ITEMS
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Companion.WRITING_PULSE
-import hr.bertlab.fluteassistant.domain.perform.Playback
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
@@ -34,7 +33,7 @@ data class PianoHeld(
  * Writes the piano's part with the flute's keys (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "Writing
  * it (stage 2)"; plan `2026-12-09-flute-piano-write-it.md`, Task 2): the flute's rules for a hold ([ScoreWriter]'s class
  * comment: the sixteenth that grows at [WRITING_PULSE] into one of six lengths, the newest press winning, the rejoin window,
- * the rest key going on with its silence, the ♯♭ key, the octave, the cap), on the piano's own time. Its differences:
+ * the rest key adding to its silence, the ♯♭ key, the octave, the cap), on the piano's own time. Its differences:
  *
  * - A letter's note is struck after everything has ended, at the part's end, and the part ends with it; the hand is
  *   [PianoKeys.handOf] its note's.
@@ -76,7 +75,7 @@ class PianoWriter(private val writer: ScoreWriter) {
         private set
 
     /** The key the finger let go of last, while a press of it may still go on with its hold; [floor], its [heldFloor]. */
-    private data class LetGo(val key: PianoHeld, val pressedAt: Long, val at: Long, val length: HoldLength, val floor: PianoTime)
+    private data class LetGo(val key: PianoHeld, val pressedAt: Long, val at: Long, val floor: PianoTime)
 
     private var heldKey: PianoHeld? = null
 
@@ -163,8 +162,8 @@ class PianoWriter(private val writer: ScoreWriter) {
     private fun goOn(again: LetGo, now: Long): ScoreWriter.Press {
         letGo = null
         val gap = now - again.at
-        val elapsed = if (gap <= HOLD_REJOIN_MS) now - again.pressedAt else Playback.durationMs(again.length.duration, WRITING_PULSE)
-        pressedAt = now - elapsed
+        val elapsed = now - again.pressedAt
+        pressedAt = again.pressedAt
         heldKey = again.key
         heldFloor = again.floor
         if (again.key.replaces) chosen = again.key.start // the hold that changed the chosen step goes on
@@ -199,7 +198,7 @@ class PianoWriter(private val writer: ScoreWriter) {
         grow(length)
         heldKey = null
         if (key.replaces) chosen = null // the key that changed the chosen step lets the choice go
-        letGo = LetGo(key, pressedAt, at = now, length = length, floor = heldFloor)
+        letGo = LetGo(key, pressedAt, at = now, floor = heldFloor)
         return ScoreWriter.Ended(key.midi, heldMs, length, added = key.start != null, replaced = key.replaces)
     }
 
@@ -306,8 +305,7 @@ class PianoWriter(private val writer: ScoreWriter) {
         synced()
         val last = letGo ?: return null
         if (last.key.key != key || heldKey != null) return null
-        val inTime = (key == null && !last.key.replaces) || now - last.at <= HOLD_REJOIN_MS
-        return if (inTime) last else null
+        return if (now - last.at <= HOLD_REJOIN_MS) last else null
     }
 
     /** When all that [part] sounds has ended: its last note's end, nothing when it has none. */

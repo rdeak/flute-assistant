@@ -59,6 +59,7 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
+import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.score.sixteenths
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
@@ -1144,6 +1145,20 @@ class FluteViewModelTest {
     }
 
     @Test
+    fun `activating the rest key again adds another quarter to the silence`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onRestActivated()
+        clock.now += ScoreWriter.TAP_MS
+        advanceTimeBy(ScoreWriter.TAP_MS + 1)
+        clock.now += 1_000 // a screen reader's second double tap, far past the window: a hold of its own (2026-12-13)
+        vm.onRestActivated()
+        clock.now += ScoreWriter.TAP_MS
+        advanceTimeBy(ScoreWriter.TAP_MS + 1)
+        assertFalse(vm.current.held?.isRest == true)
+        assertEquals(listOf(rest(HALF)), vm.current.tune)
+    }
+
+    @Test
     fun `at the cap a rest or a breath is not added`() {
         storeTune(List(200) { note(60, QUARTER) })
         val vm = viewModel()
@@ -1452,41 +1467,38 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `the rest key pressed again after a pause goes on with its rest from the length it has`() = runTest(dispatcher) {
+    fun `the rest key pressed again after a pause adds a hold of its own to its rest`() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.rest(180) // an eighth rest, which goes on from an eighth's time, half a beat
-        clock.now += 500 // far past HOLD_REJOIN_MS: a pause the child did not ask silence for
+        vm.rest(180) // an eighth rest
+        clock.now += 500 // far past HOLD_REJOIN_MS: a hold of its own (since 2026-12-13), added to the silence
         advanceTimeBy(500)
         vm.onRestPressed()
         assertTrue(vm.current.held?.isRest == true)
         assertEquals(0, vm.current.heldIndex)
-        assertEquals(listOf(rest(EIGHTH)), vm.current.tune) // still the one rest
-        advanceTimeBy(growAt[1] - eighth + 1) // half a beat into the rest, it grows at ¾ of a beat
+        assertEquals("still the one silence, a sixteenth longer", listOf(s(2 + 1)), vm.current.tune)
+        advanceTimeBy(growAt[1] + 1) // the new hold grows from a sixteenth: a quarter at ¾ of a beat
         runCurrent()
-        assertEquals(listOf(rest(QUARTER)), vm.current.tune)
-        clock.now += quarter - eighth // a quarter of rest all told
-        advanceTimeBy(quarter - growAt[1] - 1)
+        assertEquals(listOf(s(2 + 4)), vm.current.tune)
+        clock.now += quarter
         vm.onRestReleased()
-        assertEquals(listOf(rest(QUARTER)), vm.current.tune)
+        assertEquals(listOf(s(2 + 4)), vm.current.tune)
         assertEquals(vm.current.tune, storedTune())
-        val rejoin = logger.events("flute.rejoin").single()
-        assertNull(rejoin["midi"])
-        assertEquals(500L, rejoin["gapMs"])
+        assertTrue(logger.events("flute.rejoin").isEmpty())
         assertEquals(listOf(180L, quarter), logger.events("flute.rest").map { it["heldMs"] })
     }
 
     @Test
-    fun `a whole rest pressed again stays one whole rest`() {
+    fun `a whole rest pressed again after a pause comes out longer`() {
         val vm = viewModel()
-        vm.rest(hold(WHOLE)) // four beats: as long as a rest gets
+        vm.rest(hold(WHOLE))
         clock.now += quarter
         vm.rest(quarter)
-        assertEquals(listOf(rest(WHOLE)), vm.current.tune) // a second rest takes a note or a breath before it
-        assertEquals(1, logger.events("flute.rejoin").size)
+        assertEquals("never shorter: a hold of its own, added", listOf(s(16 + 4)), vm.current.tune)
+        assertTrue(logger.events("flute.rejoin").isEmpty())
         vm.onBreath()
         clock.now += 60
         vm.rest(180)
-        assertEquals(listOf(rest(WHOLE), Breath, rest(EIGHTH)), vm.current.tune)
+        assertEquals(listOf(s(16 + 4), Breath, rest(EIGHTH)), vm.current.tune)
     }
 
     @Test

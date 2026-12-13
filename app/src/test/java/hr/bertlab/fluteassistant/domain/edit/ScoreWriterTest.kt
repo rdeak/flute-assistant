@@ -146,12 +146,37 @@ class ScoreWriterTest {
     }
 
     @Test
-    fun `the rest key going on after a pause goes on in its round`() {
-        // Past the window a silence goes on from the length it has: a whole, four beats into the first round, so pressed
-        // again it comes round once the whole's two beats at the top are over, 0.7 s on.
+    fun `a rest pressed again after a pause never comes out shorter`() {
+        // Since 2026-12-13 (the user's yes to (b)) the rest key goes on with its hold only inside the window, as a note
+        // key does: past it a press is a hold of its own, added to the silence. A whole rest and then 0.7 s of the key
+        // is a whole and a half, where going on from the whole's time came round to a sixteenth.
         tap(null, at = 0, heldMs = hold(WHOLE))
         tap(null, at = 3000, heldMs = 700)
-        assertEquals(listOf(rest(SIXTEENTH)), writer.tune)
+        assertEquals(listOf(s(16 + 8)), writer.tune)
+    }
+
+    @Test
+    fun `a rest longer than a bar is made by pressing the rest key again`() {
+        writer.retime(TimeSignature.TWO_FOUR) // the top is a half
+        tap(null, at = 0, heldMs = hold(HALF))
+        tap(null, at = 2_000, heldMs = hold(HALF))
+        assertEquals("two bars' rest", listOf(s(16)), writer.tune)
+    }
+
+    @Test
+    fun `after a new beat the rest key pressed again adds to the silence`() {
+        tap(null, at = 0, heldMs = hold(WHOLE))
+        writer.retime(TimeSignature.TWO_FOUR) // the whole is past the new top's round
+        val press = writer.press(null, 5_000)!!
+        assertNull(press.rejoinGapMs)
+        assertEquals("the whole rest and the new hold's sixteenth", listOf(s(16 + 1)), writer.tune)
+    }
+
+    @Test
+    fun `a quick second tap of the rest key adds a sixteenth to its silence`() {
+        tap(null, at = 0, heldMs = quarter)
+        tap(null, at = 1_000, heldMs = 100)
+        assertEquals(listOf(s(4 + 1)), writer.tune)
     }
 
     @Test
@@ -201,13 +226,24 @@ class ScoreWriterTest {
     }
 
     @Test
-    fun `the rest key goes on with its rest however long the pause, from the length it has`() {
+    fun `the rest key pressed again after a pause adds a hold of its own to the silence`() {
         tap(null, at = 0, heldMs = quarter) // a quarter rest
         val press = writer.press(null, 5_000)!!
-        assertEquals(5_000L - quarter, press.rejoinGapMs)
-        assertEquals("the pause is not counted", quarter, press.elapsedMs)
+        assertNull("a press, not the hold going on", press.rejoinGapMs)
+        assertEquals(0L, press.elapsedMs)
+        assertEquals(Held(null, index = 0, key = null, base = QUARTER.duration), writer.held)
         writer.release(5_000 + quarter) // another quarter's hold: a half rest in all
         assertEquals(listOf(rest(HALF)), writer.tune)
+    }
+
+    @Test
+    fun `the rest key pressed again inside the window goes on with its silence, gap included`() {
+        tap(null, at = 0, heldMs = 100)
+        val press = writer.press(null, 100 + ScoreWriter.HOLD_REJOIN_MS)!!
+        assertEquals(ScoreWriter.HOLD_REJOIN_MS, press.rejoinGapMs)
+        assertEquals("counted from the first press", 100 + ScoreWriter.HOLD_REJOIN_MS, press.elapsedMs)
+        writer.release(quarter)
+        assertEquals(listOf(rest(QUARTER)), writer.tune)
     }
 
     @Test
@@ -362,8 +398,8 @@ class ScoreWriterTest {
         w.retime(TimeSignature.TWO_FOUR) // a half is a whole bar now: no pickup
         w.retime(TimeSignature.FOUR_FOUR)
         assertEquals(Duration.ZERO, w.score.pickup)
-        w.press(null, 5_000) // goes on with its rest, however long the pause
-        w.release(5_000 + quarter)
+        w.press(null, quarter + 30) // a bounce: the same hold goes on, under the pickup the new beat set
+        w.release(quarter + 30 + quarter)
         assertEquals(Duration.ZERO, w.score.pickup)
         assertEquals("it went on: one rest, longer", 2, w.tune.size)
     }

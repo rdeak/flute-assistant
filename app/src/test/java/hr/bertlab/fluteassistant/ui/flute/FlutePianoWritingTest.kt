@@ -171,6 +171,20 @@ class FlutePianoWritingTest : FluteVmTestBase() {
     }
 
     @Test
+    fun `a screen reader's piano rest activated again adds another quarter`() = runTest(dispatcher) {
+        val vm = pianoChosen()
+        vm.onKeyActivated(4) // G3
+        after(ScoreWriter.TAP_MS)
+        vm.onRestActivated()
+        after(ScoreWriter.TAP_MS)
+        after(1_000) // far past the window: the second activation is a hold of its own (2026-12-13)
+        vm.onRestActivated()
+        after(ScoreWriter.TAP_MS)
+        assertNull(vm.now.pianoHeld)
+        assertEquals(PianoPart.of(listOf(key(55, LOWER, 0, 48)), PianoTime(144)), vm.now.score.piano)
+    }
+
+    @Test
     fun `every piano change is saved, and a book with only a piano comes back in a new model`() = runTest(dispatcher) {
         val vm = pianoChosen(Score())
         vm.onKeyPressed(0)

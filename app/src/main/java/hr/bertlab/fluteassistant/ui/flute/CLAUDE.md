@@ -410,8 +410,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   since 2026-11-26): a tap anywhere on it chooses it, a key, 💤 or 😮‍💨 replaces all of it, 🧽 erases all of it, and a tap
   sounds its whole length. A breath is chosen like a note (the rectangle behind its face). A note
   joined to a step removed or turned into a rest or a breath loses its join; two breaths never stand side by side;
-  choosing another step drops a waiting ⌒ (its note changed); 💤 pressed again later does not go on with the rest it
-  wrote in the middle. While a
+  choosing another step drops a waiting ⌒ (its note changed); 💤 pressed again later adds at the end, as every key past
+  the rejoin window does (since 2026-12-13). While a
   step is chosen, and after it is let go or erased until the next key writes at the end, the staff does not follow on
   by itself (the user: "keep where it is until the next key writes at the end"). No adding a step in the middle (the user:
   "not in this feature"), and no new key, word or mode for it.

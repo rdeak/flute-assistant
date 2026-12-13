@@ -61,7 +61,7 @@ class PianoWriterTest {
     @Test
     fun `the same presses and releases make the flute's lengths`() {
         var bounces = 0
-        var restsGoingOn = 0
+        var restsAdded = 0
         var overHeld = 0
         repeat(300) { seed ->
             val random = Random(seed)
@@ -70,6 +70,7 @@ class PianoWriterTest {
             var now = 0L
             var holding = false
             var last: Int? = null
+            var lastRest = false
             repeat(random.nextInt(1, 30)) {
                 // Long and short holds and pauses, and bounces within the rejoin window.
                 now += when (random.nextInt(4)) {
@@ -85,14 +86,20 @@ class PianoWriterTest {
                     holding = false
                 } else {
                     // A new key, the key let go of again, or a press over a held key.
+                    val holdingBefore = holding
                     val letter = if (random.nextInt(3) == 0) last else if (random.nextInt(10) < 3) null else random.nextInt(7)
                     val pressed = flute.press(letter, now)
                     val struck = piano.press(letter, now)
                     assertEquals("seed $seed", pressed?.rejoinGapMs, struck?.rejoinGapMs)
                     assertEquals("seed $seed", pressed?.ended?.length, struck?.ended?.length)
-                    if (struck?.rejoinGapMs != null) if (letter == null && struck.rejoinGapMs!! > ScoreWriter.HOLD_REJOIN_MS) restsGoingOn++ else bounces++
+                    if (struck?.rejoinGapMs != null) {
+                        val gap = struck.rejoinGapMs!!
+                        assertTrue("seed $seed: only a bounce goes on", gap <= ScoreWriter.HOLD_REJOIN_MS)
+                        bounces++
+                    } else if (letter == null && lastRest && !holdingBefore) restsAdded++
                     if (struck?.ended != null) overHeld++
                     last = letter
+                    lastRest = letter == null
                     holding = true
                 }
             }
@@ -101,9 +108,10 @@ class PianoWriterTest {
             piano.release(now)
             assertEquals("seed $seed", flute.tune.map { PianoTime.of(it.duration) }, piano.part.steps.map { it.end - it.start })
         }
-        // The sequences went through each rule: a bounce, the rest key going on after a pause, a press over a held key.
+        // The sequences went through each rule: a bounce, the rest key let go of and pressed again after a pause (a
+        // hold of its own, added to the silence, since 2026-12-13), a press over a held key.
         assertTrue("bounces $bounces", bounces >= 50)
-        assertTrue("rests going on $restsGoingOn", restsGoingOn >= 50)
+        assertTrue("rests added after a pause $restsAdded", restsAdded >= 50)
         assertTrue("presses over a held key $overHeld", overHeld >= 50)
     }
 
@@ -120,6 +128,16 @@ class PianoWriterTest {
             ended
         }
         assertEquals(listOf(HoldLength.SIXTEENTH, QUARTER, EIGHTH), lengths)
+    }
+
+    @Test
+    fun `the piano's rest key pressed again after a pause adds to its silence`() {
+        val piano = PianoWriter(ScoreWriter())
+        piano.press(null, 0)
+        piano.release(hold(WHOLE))
+        assertNull("a press, not the hold going on", piano.press(null, 3_000)?.rejoinGapMs)
+        piano.release(3_700) // a half: never shorter, where going on from the whole came round to a sixteenth
+        assertEquals(PianoTime.of(Duration(16 + 8)), piano.part.end)
     }
 
     @Test

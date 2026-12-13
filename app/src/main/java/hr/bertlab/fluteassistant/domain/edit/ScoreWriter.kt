@@ -47,10 +47,12 @@ data class Held(
  * [HoldLength.of]), going round at [holdTop] (since 2026-12-12). A press while another key is held ends that one first:
  * the newest press wins. At [MAX_ITEMS] a key is held but nothing is added.
  *
- * A key let go of and pressed again goes on with the same note or silence instead of adding one, as long as nothing else
- * happened in between ([forget], a breath, an erase, another book): a note key within [HOLD_REJOIN_MS], counted from the
- * press that began it, gap included; the rest key however long the pause, and past the window from the length its
- * silence has, the pause not counted (more of the rest key is only more of the same silence).
+ * A key let go of and pressed again within [HOLD_REJOIN_MS] goes on with the same note or silence instead of adding
+ * one, counted from the press that began it, gap included, as long as nothing else happened in between ([forget], a
+ * breath, an erase, another book). The rest key too, since 2026-12-13 (the user's yes to (b)): past the window its
+ * press is a hold of its own, which [Line.order] adds to the silence the line ends in, so a silence never comes out
+ * shorter. Until then it went on however long the pause, from the length its silence had, and once the length went
+ * round that made a whole rest pressed again a sixteenth.
  *
  * The ⌒ key (since 2026-11-16, [join]) joins the next note pressed to the last one, a slur, or a tie when it is the same
  * note: one tap per pair, nothing left switched on. A key held counts, its note being the last step. While a join waits,
@@ -86,11 +88,9 @@ data class Held(
  * 1. A tie is one note: ⌒ and then the same note makes the last note longer by the new hold ([Held.base]); the key held
  *    is that note, growing. Nothing is added to the line.
  * 2. [erase] with nothing chosen erases the last item of the line whole, a tied note too (the user, 2026-11-26).
- * 3. Rests side by side are one silence, chosen, changed and erased whole: the rest key on a line that ends in a silence
- *    makes it longer, by the hold, which starts at a sixteenth, or goes on where the rule above lets the rest key go on:
- *    there, since the length goes round (2026-12-12), a hold past the top comes round, so a silence gone on with can come
- *    out shorter than it was (a whole rest pressed again comes round 0.7 s on). A silence can be any length; a hold still
- *    makes one of its six.
+ * 3. Rests side by side are one silence, chosen, changed and erased whole: the rest key on a line that ends in a
+ *    silence always makes it longer, by the hold, which starts at a sixteenth, or goes on inside the window. A silence
+ *    can be any length; a hold still makes one of its six.
  * 4. A breath belongs to the item before it: [breath] does nothing on an empty staff and never takes the first step's
  *    place.
  * 5. The cap counts line items: a rest press that only makes the last silence longer adds none and is taken at the cap.
@@ -208,7 +208,7 @@ class ScoreWriter(score: Score = Score()) {
     data class Erase(val dropped: Dropped, val erased: Boolean, val selected: Boolean = false)
 
     /** The key the finger let go of last, while a press of it may still go on with its hold; [joined]: its press spent a join. */
-    private data class LetGo(val key: Held, val pressedAt: Long, val at: Long, val length: HoldLength, val joined: Boolean)
+    private data class LetGo(val key: Held, val pressedAt: Long, val at: Long, val joined: Boolean)
 
     private var pressedAt = 0L
     private var letGo: LetGo? = null
@@ -277,11 +277,10 @@ class ScoreWriter(score: Score = Score()) {
     }
 
     /**
-     * The key let go of ([again]) is down again at [now], and its hold goes on, signed or not. A touch screen can report
-     * one hold as several (its palm rejection cancelling a flat finger and starting it over, or a bounce): within the
-     * window the gap counts as held. Longer ago (only the rest key gets here) the pause was not silence the child asked
-     * for. No key is held here ([rejoinable]), so none ends. A waiting join and sign stay for the next note, but the
-     * rest key cancels the join, as it does on a new press.
+     * The key let go of ([again]) is down again at [now], within the window, and its hold goes on, signed or not. A
+     * touch screen can report one hold as several (its palm rejection cancelling a flat finger and starting it over, or
+     * a bounce): the gap counts as held. No key is held here ([rejoinable]), so none ends. A waiting join and sign stay
+     * for the next note, but the rest key cancels the join, as it does on a new press.
      */
     private fun goOn(again: LetGo, now: Long): Press {
         letGo = null
@@ -289,8 +288,8 @@ class ScoreWriter(score: Score = Score()) {
         val dropped = Dropped(join = joinWaiting && rest)
         if (rest) joinWaiting = false
         val gap = now - again.at
-        val elapsed = if (gap <= HOLD_REJOIN_MS) now - again.pressedAt else Playback.durationMs(again.length.duration, WRITING_PULSE)
-        pressedAt = now - elapsed
+        val elapsed = now - again.pressedAt
+        pressedAt = again.pressedAt
         held = again.key
         heldJoined = again.joined
         if (again.key.replaces) selected = again.key.index // the hold that changed the chosen step goes on
@@ -321,7 +320,7 @@ class ScoreWriter(score: Score = Score()) {
         grow(length)
         held = null
         if (key.replaces) selected = null // the key that changed the chosen step lets the choice go
-        letGo = LetGo(key, pressedAt, at = now, length = length, joined = heldJoined)
+        letGo = LetGo(key, pressedAt, at = now, joined = heldJoined)
         return Ended(key.midi, heldMs, length, added = key.index != null, joined = heldJoined && key.index != null, replaced = key.replaces)
     }
 
@@ -567,10 +566,7 @@ class ScoreWriter(score: Score = Score()) {
     private fun rejoinable(key: Int?, now: Long): LetGo? {
         val last = letGo ?: return null
         if (last.key.key != key || held != null) return null
-        // The rest key goes on with its silence however long the pause, but not with one written in place of a chosen
-        // step: pressed again there, it writes anew, as a note key does.
-        val inTime = (key == null && !last.key.replaces) || now - last.at <= HOLD_REJOIN_MS
-        return if (inTime) last else null
+        return if (now - last.at <= HOLD_REJOIN_MS) last else null
     }
 
     companion object {
@@ -606,11 +602,12 @@ class ScoreWriter(score: Score = Score()) {
         val TAP_MS: Long = Playback.durationMs(HoldLength.QUARTER.duration, WRITING_PULSE)
 
         /**
-         * A note key let go of and pressed again within this long is one hold, not two notes. A touch screen can report
-         * one hold as several: its palm rejection cancels a flat finger and starts it over, or the contact bounces, a few
-         * frames apart. A child's quickest deliberate repeat of a note takes well over 100 ms, and Android itself takes an
-         * up and a down under 40 ms (`ViewConfiguration.getDoubleTapMinTime`) for jitter rather than a second tap. The rest
-         * key is not bound by it: within it a hold's gap counts as held, past it the silence goes on from the length it has.
+         * A key let go of and pressed again within this long is one hold, not two notes or rests. A touch screen can
+         * report one hold as several: its palm rejection cancels a flat finger and starts it over, or the contact
+         * bounces, a few frames apart. A child's quickest deliberate repeat of a note takes well over 100 ms, and
+         * Android itself takes an up and a down under 40 ms (`ViewConfiguration.getDoubleTapMinTime`) for jitter rather
+         * than a second tap. The rest key keeps it too since 2026-12-13: past it a press adds a hold of its own to the
+         * silence.
          */
         const val HOLD_REJOIN_MS = 60L
 

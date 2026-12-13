@@ -575,14 +575,15 @@ whole hold has made and growing from there (`TuneWriter.press`, logged as `flute
 cancelling a flat finger and starting it over, or a bounce), and each piece became an eighth note
 of its own, the user's "bunch of short notes" when holding a key; a deliberate repeat of a note is
 far slower than the window, and Android itself takes an up and a down under 40 ms for jitter
-(Compose turns a system cancel into a release too, `FluteScreenTest` checks); the rest key goes on
-with its rest however long the pause, since 2026-11-04: on the user's phone a long hold of the
-rest key still came out as many rests, the pieces further apart than the window, and more of the
+(Compose turns a system cancel into a release too, `FluteScreenTest` checks); the rest key went on
+with its rest however long the pause from 2026-11-04 until 2026-12-13: on the user's phone a long
+hold of the rest key still came out as many rests, the pieces further apart than the window, and more of the
 rest key is only more of the same silence (two eighth rests are a quarter rest), so a press of it
 while its rest is still the last thing done never starts a rest of its own: within the window the
 gap counts as held, as for a note, past it the rest goes on from the length it has, the pause not
 counted, and grows from there (a whole rest no further: a second rest takes a note or a breath
-before it); a note past the window is a repeat, a new note;
+before it); since 2026-12-13 it keeps the window too, and past it adds a hold of its own to the
+silence ("The length goes round"); a note past the window is a repeat, a new note;
 `onKeyActivated(midi)` is the screen-reader path (one beat: a quarter note);
 `onRestPressed` / `onRestReleased` / `onRestActivated` are the same for the rest key without a
 sound (`restHeld`; a rest that takes over a held note silences it, since a note taking over a
@@ -1385,7 +1386,7 @@ leave, part, file, ok or back; since 2026-12-09), `flute.mark` (step; kind: stac
 crescendo or diminuendo; on: put on or taken off; a sticker placed, since 2026-12-09), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in;
 since 2026-11-18), `flute.rest` (heldMs, length, added, replaced, per rest
 ended), `flute.rejoin` (midi: the note gone on with, E♭ for E's key when the ♯♭ key wrote it; `none` for the rest; gapMs: a key let go of and pressed again within
-`HOLD_REJOIN_MS`, or the rest key at any time, went on with its note or rest, so the `flute.note`
+`HOLD_REJOIN_MS` (the rest key at any time until 2026-12-13) went on with its note or rest, so the `flute.note`
 or `flute.rest` before it was not the end of that step), `flute.breath` (added: false at the cap or right after a breath; replaced: it took the chosen step's place), `flute.play` (notes,
 rests, bpm, time, and since 2026-11-28 leadIn, the count-in's clicks, and tick, whether they sound; since 2026-12-08 piano,
 the piano's notes, only when it has any, while notes and rests stay the child's line, never Play's added rest; since
@@ -1503,14 +1504,24 @@ whatever the picture shows. Counted at the writing pace, as every hold.
 - **Why two beats at the top**: a long note let go a little late stays long. Before, any hold over 1.6 s was a whole
   note for sure; now the two beats are the cushion.
 - **What it costs** (named to the user): a note longer than a bar cannot be made in one hold (a whole in 3/4, a dotted
-  half or a whole in 2/4, a half or longer in 3/8); it takes ⌒ and the same note again. A rest has no ⌒: a silence
-  longer than the top (over a half in 2/4, a whole in 3/4, 6/8 and 7/8, over a quarter in 3/8) is no longer made by the
-  rest key alone, and the rest key going on with a silence after a pause can make it shorter (below).
+  half or a whole in 2/4, a half or longer in 3/8); it takes ⌒ and the same note again. A rest needs no ⌒: the rest key
+  pressed again adds to its silence (below).
 - The same round for the rest key, for ⌒ then the same note (the added part goes round, `Held.base` plus the round's
-  length), a bounce of the key (counted from the first press, so it goes on in the same round), the rest key going on
-  after a pause (from the length its silence has: a whole rest pressed again comes round 0.7 s on) and the piano's keys
+  length), a bounce of the key (counted from the first press, so it goes on in the same round) and the piano's keys
   (`PianoWriter` reads `ScoreWriter.holdTop`, so its top is the score's bar too). `flute.note`'s `length` is the length
   written, after the round; its `heldMs` says how long the key was held.
+- **The rest key pressed again after a pause adds to its silence** (since 2026-12-13; the stage gate's review found it,
+  the user's yes to (b)). As the round was first built, the rest key went on with its silence however long the pause
+  (the rule of 2026-11-04, above), from the length it had: past the top that came round, so a whole rest pressed again
+  for 0.7 s became a sixteenth, a rest longer than a bar could not be made, and the same key added or replaced by state
+  the child cannot see (an octave pill in between ended the window). Now the rest key goes on only inside
+  `HOLD_REJOIN_MS`, as every key does; past it the press is a hold of its own, which `Line.order` adds to the silence
+  the line ends in: a silence never comes out shorter, and two bars' rest in 2/4 is two holds. What it costs: a quick
+  second tap adds a sixteenth where it added nothing. The reason of 2026-11-04 still holds: a long flat-finger hold that
+  a phone reports in pieces further apart than the window is still one silence (rests side by side are one since
+  2026-11-26), now as long as its pieces added up, each at least a sixteenth, where it was one hold going on. Not looked
+  at on a phone yet: a long flat-finger 💤 hold on the A55, read from `flute.rest`. A screen reader's second activation
+  of 💤 adds another quarter, where it added nothing.
 - **The view model's timer** (`growing`) has no end: it waits for `HoldLength.nextChangeMs` again and again until the
   release cancels it. Each change is counted from the larger of the waits added up and the time the clock says the key
   has been held, so a wait that ends late on a phone never adds up lap after lap until the length shown is not the one
