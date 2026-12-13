@@ -33,11 +33,11 @@ import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,6 +47,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.AbstractLongTimeSource
 import kotlin.time.DurationUnit
 
@@ -84,7 +85,14 @@ class FlutePianoTest {
     private fun viewModel() = FluteViewModel(
         settings, store, metronome, tonePlayer, engine, FakeClock(10_000L), logger, FakeListenRecorder(), inbox,
         FakeMetronomePlayer(), FakeOutputRoute(), playClock,
-    )
+    ).also { made += it }
+
+    /** Every model this test made, for [runTest] to stop. */
+    private val made = mutableListOf<FluteViewModel>()
+
+    /** The test's `runTest`, which stops every model it made when the body ends: [runTestStoppingModels]. */
+    private fun runTest(context: CoroutineContext, body: suspend TestScope.() -> Unit): TestResult =
+        runTestStoppingModels(made, context, body)
 
     private fun key(midi: Int, start: Int, end: Int, hand: Hand = Hand.UPPER) =
         PianoNote(Pitch.of(midi), PianoTime(start), PianoTime(end - start), hand)

@@ -11,8 +11,12 @@ What must not be broken:
 - **Every change goes through the writer and comes out as a score** (`ScoreWriter.score`, written again from the bar it
   reaches, `../engrave/CLAUDE.md`); the view model saves that score and nothing else.
 - A length comes only from how long a key is held, at `WRITING_PULSE` (130 a minute), whatever the knob says: six
-  lengths, the sixteenth/eighth line at 174 ms. A tie press or the rest key beside a silence makes that item longer
-  (`Held.base` plus the hold); it never adds a second step.
+  lengths, the sixteenth/eighth line at 174 ms. They go round (since 2026-12-12, `HoldLength`): up to the top, the longest
+  that fits one bar of the tune's time (`ScoreWriter.holdTop`), which stays two beats, then from a sixteenth again, each
+  length one beat and the top two, for as long as the key is held; the piano's keys take the same round. A tie press or
+  the rest key beside a silence makes that item longer (`Held.base` plus the hold); it never adds a second step. The rest
+  key going on with its silence after a pause goes on from the length it has, in its round, so past the top it comes
+  round and the silence can come out shorter (a whole rest pressed again, 0.7 s on).
 - The cap counts line items (`MAX_ITEMS`, 200): a tie is one.
 - **A hold is written under the pickup the tune had when its key went down** (`pickupAtPress`, the review of
   2026-11-27): a key pressed on a chosen step begins as a sixteenth, and in a tune hardly longer than its pickup that

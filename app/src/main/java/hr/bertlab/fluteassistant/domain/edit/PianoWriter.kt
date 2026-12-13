@@ -168,7 +168,7 @@ class PianoWriter(private val writer: ScoreWriter) {
         heldKey = again.key
         heldFloor = again.floor
         if (again.key.replaces) chosen = again.key.start // the hold that changed the chosen step goes on
-        grow(HoldLength.of(elapsed, WRITING_PULSE))
+        grow(HoldLength.of(elapsed, WRITING_PULSE, writer.holdTop))
         return ScoreWriter.Press(ended = null, rejoinGapMs = gap, elapsedMs = elapsed)
     }
 
@@ -195,7 +195,7 @@ class PianoWriter(private val writer: ScoreWriter) {
     fun release(now: Long, heldMs: Long = (now - pressedAt).coerceAtLeast(0)): ScoreWriter.Ended? {
         synced()
         val key = heldKey ?: return null
-        val length = HoldLength.of(heldMs, WRITING_PULSE)
+        val length = HoldLength.of(heldMs, WRITING_PULSE, writer.holdTop)
         grow(length)
         heldKey = null
         if (key.replaces) chosen = null // the key that changed the chosen step lets the choice go

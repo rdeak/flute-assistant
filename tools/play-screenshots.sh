@@ -135,7 +135,8 @@ run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers
   # so the held step's yellow band has grown to a half note, as on the canvas board.
   for n in "${TUNE[@]:0:$((${#TUNE[@]} - 1))}"; do hold "$n" 500; done
   r=$(find_node exact "$last"); read -r x y _ <<<"$r"
-  $ADB shell input swipe "$x" "$y" "$x" "$y" 2500 & $ADB shell sleep 1.0; shot "$L" 1-flute; wait
+  # Held 2000 ms, a whole note (1616 to 2538 ms): past 2538 the length comes round to a sixteenth (2026-12-12).
+  $ADB shell input swipe "$x" "$y" "$x" "$y" 2000 & $ADB shell sleep 1.0; shot "$L" 1-flute; wait
   close_writing
   # Metronome, running so a beat bubble is lit with the speed's animal on it.
   tap "$TAB_METRONOME"; $ADB shell sleep 1

@@ -92,7 +92,10 @@ class ScoreWriterTest {
         // 2026-11-23 ("reduce speed of adding notes to 130, just adding notes, not metronome").
         assertEquals(130, ScoreWriter.WRITING_PULSE.bpm)
         assertEquals(60_000.0 / 130, ScoreWriter.WRITING_PULSE.quarterMs, 1e-9)
-        assertEquals(listOf(174L, 347L, 693L, 1154L, 1616L), HoldLength.growAtMs(ScoreWriter.WRITING_PULSE))
+        assertEquals(
+            listOf(174L, 347L, 693L, 1154L, 1616L),
+            generateSequence(0L) { HoldLength.nextChangeMs(it, ScoreWriter.WRITING_PULSE, WHOLE) }.drop(1).take(5).toList(),
+        )
         assertEquals(462L, ScoreWriter.TAP_MS)
         val edges = listOf(
             173L to SIXTEENTH, 174L to EIGHTH, 346L to EIGHTH, 347L to QUARTER, 692L to QUARTER, 693L to HALF,
@@ -103,6 +106,61 @@ class ScoreWriterTest {
             writer.press(writer.key(60), 0)
             assertEquals("held $heldMs ms", length, writer.release(heldMs)?.length)
         }
+    }
+
+    // A held key's length goes round (2026-12-12, the user: "duration should cycle, when full bar reached it should start
+    // from shortest duration"): up to a full bar of the tune's time, two beats there, then from a sixteenth again.
+
+    @Test
+    fun `a key held past the full bar comes round to a sixteenth`() {
+        tap(67, at = 0, heldMs = 2600)
+        assertEquals(listOf(note(67, SIXTEENTH)), writer.tune)
+    }
+
+    @Test
+    fun `a key held to the second round's quarter writes a quarter`() {
+        tap(67, at = 0, heldMs = 3700) // 8.0 beats: the second round's quarter (3462 to 3924 ms)
+        assertEquals(listOf(note(67, QUARTER)), writer.tune)
+    }
+
+    @Test
+    fun `in three-four a hold turns at the dotted half`() {
+        writer.retime(TimeSignature.THREE_FOUR)
+        tap(67, at = 0, heldMs = 2000) // 4.33 beats: still the top
+        tap(69, at = 3000, heldMs = 2100) // 4.55 beats: round again
+        assertEquals(listOf(note(67, DOTTED_HALF), note(69, SIXTEENTH)), writer.tune)
+    }
+
+    @Test
+    fun `the rest key's silence goes round too`() {
+        tap(null, at = 0, heldMs = 2600)
+        assertEquals(listOf(rest(SIXTEENTH)), writer.tune)
+    }
+
+    @Test
+    fun `a tie press adds the round's length to the note`() {
+        tap(67, at = 0, heldMs = quarter)
+        writer.join()
+        tap(67, at = 1000, heldMs = 2600)
+        assertEquals(listOf(Sounding(Pitch.of(67), QUARTER.duration + SIXTEENTH.duration)), writer.tune)
+    }
+
+    @Test
+    fun `the rest key going on after a pause goes on in its round`() {
+        // Past the window a silence goes on from the length it has: a whole, four beats into the first round, so pressed
+        // again it comes round once the whole's two beats at the top are over, 0.7 s on.
+        tap(null, at = 0, heldMs = hold(WHOLE))
+        tap(null, at = 3000, heldMs = 700)
+        assertEquals(listOf(rest(SIXTEENTH)), writer.tune)
+    }
+
+    @Test
+    fun `a bounce just after the wrap goes on in the same round`() {
+        writer.press(writer.key(67), 0)
+        writer.release(2560) // just past the wrap at 2539: a sixteenth
+        writer.press(writer.key(67), 2590) // the touch screen split the hold (30 ms)
+        writer.release(3100) // 3100 ms from the first press: the second round's eighth
+        assertEquals(listOf(note(67, EIGHTH)), writer.tune)
     }
 
     @Test

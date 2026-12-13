@@ -108,8 +108,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   2026-11-25 (the teacher's ask, the user's pick A: a quick tap writes a sixteenth; spec
   `docs/superpowers/specs/2026-11-25-flute-sixteenths-design.md`): the sixteenth/eighth line is at 174 ms (⅜ of a
   beat), the eighth/quarter line at 347 ms: change either only at the user's word or from a phone test (`flute.note`'s
-  `heldMs`). A written length is a `Duration` (since 2026-11-26; MusicXML's duration at four divisions to the quarter,
-  a sixteenth one; sixteenths since 2026-11-25), never a bare number (`domain/score/CLAUDE.md`). The time between
+  `heldMs`). Since 2026-12-12 the length goes round (`HoldLength`; `DESIGN.md`, "The length goes round"): up to the
+  longest of the six that fits a bar of the tune's time, which stays two beats, then from a sixteenth again, each length
+  one beat and the top two, for as long as the key is held. A written length is a `Duration` (since 2026-11-26;
+  MusicXML's duration at four divisions to the quarter, a sixteenth one; sixteenths since 2026-11-25), never a bare
+  number (`domain/score/CLAUDE.md`). The time between
   presses is never recorded. No record button, clear-all or length control (root CLAUDE.md, "Turned down").
 - "Your turn" runs on the beat (since 2026-11-27; the child's teacher through the user: "tempo shouold be driver on
   listen to me feature on flute tab"; spec `2026-11-27-flute-listen-on-the-beat-design.md`, `DESIGN.md`, "Your turn on
@@ -493,9 +496,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   A change (`onPart`) silences a tapped note, ends a held key, lets a chosen step go and drops a waiting ♯♭ or ⌒ (reason
   `part`). The tabs stand over the box, upright and on its side, so nothing in it keeps clear of them (on its side the
   staff stood lower, or smaller, under the toggle until stage 5: `Fit.drop`, `belowToggle`). With 🎹: octave pills C2–B2 to C5–B5 (C3–B3 first, the flute's octave kept apart), no
-  ⌒ or 😮‍💨, and the letters, ♯♭, 💤 and 🧽 keep the flute's rules (lengths, pace, newest key, rejoin, 200 steps; and nothing
-  begins past 1,200 quarters, `PianoPart.MAX_QUARTERS`, which the book's reader keeps no note past); a note is
-  added after everything has ended, from c¹ up on the upper line. A press goes to the chosen part's writer, a release to the
+  ⌒ or 😮‍💨, and the letters, ♯♭, 💤 and 🧽 keep the flute's rules (lengths and their round, pace, newest key, rejoin,
+  200 steps; and nothing begins past 1,200 quarters, `PianoPart.MAX_QUARTERS`, which the book's reader keeps no note
+  past); a note is added after everything has ended, from c¹ up on the upper line. A press goes to the chosen part's
+  writer, a release to the
   writer that holds the key. **One owner**: `PianoWriter` reads and writes the part through `ScoreWriter` (`piano(part)`)
   and keeps no copy; every piano change goes through `save()`. A changed step stays in its place and **no other note moves**;
   the flute's 🧽 never wipes the piano, and a held 🧽 erases only in the part its hold began under (`onEraseLast(part)`). A piano

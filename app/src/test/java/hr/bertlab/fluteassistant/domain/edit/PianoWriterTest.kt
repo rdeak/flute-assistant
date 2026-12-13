@@ -108,6 +108,29 @@ class PianoWriterTest {
     }
 
     @Test
+    fun `the piano's keys go round as the flute's`() {
+        val flute = ScoreWriter()
+        val piano = PianoWriter(ScoreWriter())
+        val holds = listOf(0L to 2600L, 3000L to 6700L, 7000L to 7300L) // 5.6, 8.0 and 0.65 beats
+        val lengths = holds.map { (at, until) ->
+            flute.press(4, at)
+            piano.press(4, at)
+            val ended = flute.release(until)?.length
+            assertEquals("held from $at to $until", ended, piano.release(until)?.length)
+            ended
+        }
+        assertEquals(listOf(HoldLength.SIXTEENTH, QUARTER, EIGHTH), lengths)
+    }
+
+    @Test
+    fun `the piano's round turns at the score's bar`() {
+        val piano = PianoWriter(ScoreWriter(Score(time = TimeSignature.THREE_FOUR)))
+        piano.press(4, 0)
+        // 4.55 beats: past 3/4's top, the dotted half, and its two beats (in 4/4 it would still be a whole note)
+        assertEquals(HoldLength.SIXTEENTH, piano.release(2100)?.length)
+    }
+
+    @Test
     fun `a letter is struck after everything has ended`() {
         // A bass held past the last treble note: the new note starts at its end.
         val piano = writerOf(PianoPart.of(listOf(key(64, UPPER, 0, 48), key(36, LOWER, 0, 192))))

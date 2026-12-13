@@ -53,6 +53,7 @@ import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Marks
+import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
@@ -85,13 +86,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FluteViewModelTest {
@@ -118,6 +120,14 @@ class FluteViewModelTest {
     private val metronome by lazy { MetronomeSettings(settings) }
 
     private fun viewModel() = FluteViewModel(settings, store, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
+        .also { made += it }
+
+    /** Every model this test made, for [runTest] to stop. */
+    private val made = mutableListOf<FluteViewModel>()
+
+    /** The test's `runTest`, which stops every model it made when the body ends: [runTestStoppingModels]. */
+    private fun runTest(context: CoroutineContext, body: suspend TestScope.() -> Unit): TestResult =
+        runTestStoppingModels(made, context, body)
 
     /** Stores [items] as the open book's tune, in the metronome's beat at its speed, as the app saves a book. */
     private fun storeTune(items: List<LineItem>) {
@@ -155,8 +165,11 @@ class FluteViewModelTest {
     private val quarter = hold(QUARTER)
     private val half = hold(HALF)
 
-    /** When a key held grows at the writing pace, counted from its press: to an eighth, a quarter, a half, a dotted half, a whole. */
-    private val growAt = HoldLength.growAtMs(ScoreWriter.WRITING_PULSE)
+    /**
+     * When a key held changes at the writing pace in 4/4, counted from its press: to an eighth, a quarter, a half, a dotted
+     * half, a whole, then round (since 2026-12-12) to a sixteenth and on, two rounds.
+     */
+    private val growAt = generateSequence(0L) { HoldLength.nextChangeMs(it, ScoreWriter.WRITING_PULSE, WHOLE) }.drop(1).take(12).toList()
 
     /** Presses the key of [midi], holds it for [heldMs] of fake time and lets go. */
     private fun FluteViewModel.tap(midi: Int, heldMs: Long) {
@@ -273,10 +286,11 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `a quick tap is a sixteenth and a long hold stays a whole note`() {
+    fun `a quick tap is a sixteenth and a hold of two seconds a whole note`() {
+        // Past a full bar the length comes round (2026-12-12): a whole note is held from 1616 to 2538 ms.
         val vm = viewModel()
         vm.tap(67, 30)
-        vm.tap(69, 4200)
+        vm.tap(69, 2000)
         assertEquals(listOf(note(67, SIXTEENTH), note(69, WHOLE)), vm.current.tune)
     }
 
@@ -302,12 +316,65 @@ class FluteViewModelTest {
         advanceTimeBy(growAt[4] - growAt[3])
         runCurrent()
         assertEquals(WHOLE, vm.current.tune[0].length)
-        clock.now += growAt[4] + 50
+        // Past the full bar it goes round (2026-12-12): a sixteenth again, then each length one beat, the whole two.
+        val rounds = listOf(SIXTEENTH, EIGHTH, QUARTER, HALF, DOTTED_HALF, WHOLE, SIXTEENTH)
+        for ((i, length) in rounds.withIndex()) {
+            advanceTimeBy(growAt[5 + i] - growAt[4 + i] - 1)
+            runCurrent()
+            assertEquals("just before change ${5 + i}", rounds.getOrElse(i - 1) { WHOLE }, vm.current.tune[0].length)
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals("change ${5 + i}", length, vm.current.tune[0].length)
+        }
+        clock.now += growAt[11] + 50
         vm.onKeyReleased(4)
-        assertEquals(listOf(note(67, WHOLE)), vm.current.tune)
+        assertEquals(listOf(note(67, SIXTEENTH)), vm.current.tune)
         assertNull(vm.current.held)
         advanceTimeBy(5000)
-        assertEquals(listOf(note(67, WHOLE)), vm.current.tune)
+        assertEquals(listOf(note(67, SIXTEENTH)), vm.current.tune)
+    }
+
+    @Test
+    fun `a held note's changes follow the clock, so a late wait never adds up`() = runTest(dispatcher) {
+        // On a phone each wait ends a little late; with the length going round for as long as a key is held, the next
+        // change is counted from the time the clock says it has been held, not from the sum of the waits.
+        val vm = viewModel()
+        vm.onKeyPressed(vm.key(67))
+        runCurrent() // the timer starts with the press
+        clock.now += 400 // the first wait, 174 ms, ends 226 ms late: the key has been held 400 ms by then
+        advanceTimeBy(growAt[0])
+        runCurrent()
+        assertEquals("the length 400 ms makes", QUARTER, vm.current.tune[0].length)
+        clock.now += growAt[2] - 400 - 1 // from here the clocks go together: the half is due 693 ms from the press
+        advanceTimeBy(growAt[2] - 400 - 1)
+        runCurrent()
+        assertEquals(QUARTER, vm.current.tune[0].length)
+        clock.now += 1
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals("at 693 ms by the clock, not 226 ms later", HALF, vm.current.tune[0].length)
+    }
+
+    @Test
+    fun `a held piano key's note comes round too`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onPart(Part.PIANO)
+        vm.onKeyPressed(0)
+        advanceTimeBy(2600) // past the full bar of 4/4 at 2539 ms
+        runCurrent()
+        assertEquals(PianoTime.of(SIXTEENTH.duration), vm.current.score.piano.notes.single().length)
+    }
+
+    @Test
+    fun `the round's top follows the tune's time`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.setTimeSignature(TimeSignature.THREE_FOUR)
+        runCurrent()
+        assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
+        vm.onKeyPressed(vm.key(67))
+        advanceTimeBy(2100) // 4.55 beats: past the dotted half's two beats; in 4/4 it would still be a whole note
+        runCurrent()
+        assertEquals(SIXTEENTH, vm.current.tune[0].length)
     }
 
     @Test
@@ -3162,6 +3229,7 @@ class FluteViewModelTest {
         val gate = CompletableDeferred<Unit>()
         val gated = GatedBooks(gate, List(Songbook.SIZE) { if (it == 0) score(n(67, 4)) else Score() })
         val vm = FluteViewModel(settings, gated, metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
+            .also { made += it }
         vm.onKeyPressed(0)
         vm.onKeyReleased(0)
         vm.onRestPressed()
@@ -3184,6 +3252,7 @@ class FluteViewModelTest {
     fun `before the shelf has loaded the empty staff shows the metronome's beat`() = runTest(dispatcher) {
         settings.config = MetronomeConfig(timeSignature = TimeSignature.THREE_FOUR)
         val vm = FluteViewModel(settings, GatedBooks(CompletableDeferred(), emptyList()), metronome, tonePlayer, engine, clock, logger, recorder, inbox, player, route, dispatcher.scheduler.timeSource)
+            .also { made += it }
         assertEquals(TimeSignature.THREE_FOUR, vm.current.score.time)
     }
 

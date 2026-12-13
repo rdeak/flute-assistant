@@ -23,7 +23,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -143,7 +142,7 @@ class FluteViewsTest : FluteVmTestBase() {
         val vm = FluteViewModel(
             settings, waiting, metronome, tonePlayer, engine, clock, logger, FakeListenRecorder(), inbox,
             FakeMetronomePlayer(), FakeOutputRoute(), dispatcher.scheduler.timeSource,
-        )
+        ).also { made += it }
         vm.openWriting(Part.FLUTE)
         assertEquals(FluteView.FIRST, vm.state.value.view)
         assertTrue(logger.events("flute.write_open").isEmpty())
@@ -386,7 +385,7 @@ class FluteViewsTest : FluteVmTestBase() {
         val vm = FluteViewModel(
             settings, books, metronome, tonePlayer, engine, clock, logger, FakeListenRecorder(), inbox,
             FakeMetronomePlayer(), FakeOutputRoute(), dispatcher.scheduler.timeSource,
-        )
+        ).also { made += it }
         runCurrent()
         assertTrue("nothing is placed before the books are read", saved.isEmpty())
         gate.complete(Unit)

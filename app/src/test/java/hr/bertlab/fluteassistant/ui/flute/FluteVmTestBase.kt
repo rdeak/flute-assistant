@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import androidx.lifecycle.viewModelScope
 import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
@@ -17,7 +18,9 @@ import hr.bertlab.fluteassistant.fakes.FakeSettingsStore
 import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -25,8 +28,27 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.AbstractLongTimeSource
 import kotlin.time.DurationUnit
+
+/**
+ * [kotlinx.coroutines.test.runTest], stopping the work of every model in [made] when the body ends, passed or failed. A held
+ * key's length goes round for as long as it is held (since 2026-12-12), so its timer never ends by itself, and the test's
+ * last drain of the scheduler would run it forever: a test that ended with a key down, or failed with one down, hung instead
+ * of passing or failing.
+ */
+internal fun runTestStoppingModels(
+    made: List<FluteViewModel>,
+    context: CoroutineContext,
+    body: suspend TestScope.() -> Unit,
+): TestResult = kotlinx.coroutines.test.runTest(context) {
+    try {
+        body()
+    } finally {
+        made.forEach { it.viewModelScope.cancel() }
+    }
+}
 
 /**
  * A flute view model with every fake, for the tests of writing the piano (plan `2026-12-09-flute-piano-write-it.md`): the
@@ -51,6 +73,13 @@ abstract class FluteVmTestBase {
 
     private val playClock = PlayClock()
 
+    /** Every model this test made, for [runTest] to stop. */
+    protected val made = mutableListOf<FluteViewModel>()
+
+    /** The test's `runTest`, which stops every model it made when the body ends: [runTestStoppingModels]. */
+    protected fun runTest(context: CoroutineContext, body: suspend TestScope.() -> Unit): TestResult =
+        runTestStoppingModels(made, context, body)
+
     @Before
     fun setUpMain() = Dispatchers.setMain(dispatcher)
 
@@ -60,7 +89,7 @@ abstract class FluteVmTestBase {
     protected fun viewModel() = FluteViewModel(
         settings, store, metronome, tonePlayer, engine, clock, logger, FakeListenRecorder(), inbox,
         FakeMetronomePlayer(), FakeOutputRoute(), playClock,
-    )
+    ).also { made += it }
 
     /** A model whose open book holds [tune], loaded. */
     protected fun TestScope.loaded(tune: Score = Score()): FluteViewModel {

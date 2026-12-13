@@ -79,9 +79,10 @@ import kotlin.time.TimeSource
  * clock, the sound, the microphone, the storage and the log:
  *
  * - **Writing.** [ScoreWriter] turns key presses and releases into the tune, a score (since 2026-11-26, the MusicXML
- *   stage): a key sounds through [FluteTonePlayer] while it is held, its note (or the rest key's silence) grows at each
- *   of [HoldLength.growAtMs] and takes the length the hold made; a key let go of and pressed again at once goes on with
- *   the same note. The breath key adds a breath, erase drops the last step. A hold is counted at the writing pace
+ *   stage): a key sounds through [FluteTonePlayer] while it is held, its note (or the rest key's silence) changes at each
+ *   of [HoldLength.nextChangeMs], going round past a full bar (since 2026-12-12), and takes the length the hold made; a
+ *   key let go of and pressed again at once goes on with the same note. The breath key adds a breath, erase drops the
+ *   last step. A hold is counted at the writing pace
  *   ([ScoreWriter.WRITING_PULSE], since 2026-11-17), never the metronome's;
  *   Play and Your turn count in the metronome's [Pulse], read from [MetronomeSettings] (the one owner
  *   of the tempo and the beat, which the speed panel sets through [setBpm] and [setTimeSignature]).
@@ -207,7 +208,7 @@ class FluteViewModel @Inject constructor(
 
     val state: StateFlow<FluteUiState> = _state.asStateFlow()
 
-    /** Grows the held key's note or rest at each of [HoldLength.growAtMs] while the key stays down. */
+    /** Changes the held key's note or rest at each of [HoldLength.nextChangeMs] while the key stays down. */
     private var growJob: Job? = null
     private var playbackJob: Job? = null
 
@@ -1213,7 +1214,8 @@ class FluteViewModel @Inject constructor(
      * the tune and is saved; a hold that only goes on is not.
      */
     private fun press(key: Int?) {
-        val press = writer.press(key, clock.nowMillis()) ?: return // a key not taken; onKeyPressed asks first
+        val now = clock.nowMillis()
+        val press = writer.press(key, now) ?: return // a key not taken; onKeyPressed asks first
         if (press.dropped.stickers) { // the rest key only closed the sticker face: nothing written, held or grown
             written()
             logDropped(press.dropped, reason = "rest")
@@ -1231,7 +1233,7 @@ class FluteViewModel @Inject constructor(
             // The hold that changed the chosen step goes on with it chosen again; the release before logged it let go.
             if (writer.held?.replaces == true) logger.d(LogTags.FLUTE, "flute.select", "index" to writer.selected, "reason" to "key")
         }
-        growJob = growing(press.elapsedMs, writer::grow)
+        growJob = growing(now, press.elapsedMs, writer.holdTop, writer::grow)
     }
 
     /**
@@ -1247,7 +1249,8 @@ class FluteViewModel @Inject constructor(
         stopRunning(reason = "key")
         activationJob?.cancel()
         val before = piano.held?.midi
-        val press = piano.press(key, clock.nowMillis())
+        val now = clock.nowMillis()
+        val press = piano.press(key, now)
         if (press == null) {
             ringing?.let { tonePlayer.play(listOf(PlayAsk.PianoOff(it)), TONE_VOLUME) }
             return
@@ -1271,19 +1274,28 @@ class FluteViewModel @Inject constructor(
             logger.d(LogTags.FLUTE, "flute.piano_rejoin", "midi" to held?.midi, "gapMs" to press.rejoinGapMs)
             if (held?.replaces == true && piano.selected != null) logPianoSelect(piano.selected, reason = "key")
         }
-        growJob = growing(press.elapsedMs, piano::grow)
+        growJob = growing(now, press.elapsedMs, writer.holdTop, piano::grow)
     }
 
-    /** The held key's step grows at each of [HoldLength.growAtMs] at the writing pace, from [elapsedMs] held already, through [grow]. */
-    private fun growing(elapsedMs: Long, grow: (HoldLength) -> Unit): Job {
+    /**
+     * The held key's step changes at each of [HoldLength.nextChangeMs] at the writing pace, from [elapsedMs] held already
+     * when the writer took the press at [now], through [grow], going round at [top] (since 2026-12-12) for as long as the
+     * key stays down: the release cancels it. Each change is counted from the larger of the time [clock] says the key has
+     * been held and the waits added up. On a phone the clock is never behind the waits, so it leads: a wait ends a little
+     * late there, and with no end to the round the waits alone would add the lateness up until the length shown was not
+     * the one the release writes. The waits lead only where the clock stands still, as a test's fake clock does.
+     */
+    private fun growing(now: Long, elapsedMs: Long, top: HoldLength, grow: (HoldLength) -> Unit): Job {
         val pulse = ScoreWriter.WRITING_PULSE
+        val pressedAt = now - elapsedMs // the writer's own origin, so the length shown and the one written agree
         return viewModelScope.launch {
             var waited = elapsedMs
-            for (at in HoldLength.growAtMs(pulse)) {
-                if (at <= waited) continue
-                delay(at - waited)
-                waited = at
-                grow(HoldLength.of(at, pulse))
+            while (true) {
+                val held = maxOf(waited, clock.nowMillis() - pressedAt)
+                val at = HoldLength.nextChangeMs(held, pulse, top)
+                delay(at - held)
+                waited += at - held
+                grow(HoldLength.of(maxOf(waited, clock.nowMillis() - pressedAt), pulse, top))
                 written()
             }
         }

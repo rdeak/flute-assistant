@@ -148,6 +148,25 @@ Work through it before a release (`README.md`), then empty it.
   corner holds the credits with the version and the website's address, and a file manager that does not offer the app is
   met by the Load drawer's 📂.
 
+## 3a. The length goes round (2026-12-12)
+
+A held key's note grows to a full bar of the tune's time and then comes round to a sixteenth (spec
+`docs/superpowers/specs/2026-12-12-flute-writing-caret-and-length-round-design.md`; `ui/flute/DESIGN.md`, "The length goes
+round"), so "to a whole note" is no longer true in 2/4, 3/4, 3/8, 6/8 and 7/8, and a long hold no longer stops at the
+longest note.
+
+- [ ] **The guide's writing card**, `site/src/i18n/guide/en.ts:72` and `guide/hr.ts:73`, `does` ("A key held longer writes a
+  longer note, from a quick sixteenth to a whole note." / "Što dulje drži tipku, nota je dulja, od brze šesnaestinke do
+  cijele note."):
+  - en: "A key held longer writes a longer note, from a sixteenth to a full bar, then starts over." (the part: 299
+    characters; "quick" did not fit)
+  - hr: "Što dulje drži tipku, nota je dulja, od brze šesnaestinke do punog takta, a zatim ispočetka." (312 characters,
+    "brze" kept: it fits)
+  - The home page's "Hold a letter key for a long note, tap it for a short one" (`site/src/i18n/en.ts:79`, `hr.ts:79`)
+    and the Play listing's "Hold a colourful key for a long note, tap it for a short one" stay true.
+- [ ] **The store pictures' hold** (`tools/play-screenshots.sh`, the flute shot): its last key was held 2500 ms, 39 ms from
+  the wrap, and is 2000 ms since 2026-12-12; nothing to retake for this alone.
+
 ## 4. Pictures
 
 - [ ] The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both

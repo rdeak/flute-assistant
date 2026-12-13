@@ -59,7 +59,8 @@ the rest key for, a breath only a sign for the player, no sound and no time), at
 (200, rests and breaths included). Since the canvas of 2026-10-24 a note's `HoldLength` (and a rest's) is how long its key was held,
 snapped to the writing pace (below; the metronome tab's tempo until 2026-11-17): the nearest of a sixteenth (since
 2026-11-25, "Sixteenths and ties drawn as one note" below), an eighth, a quarter, a half, a dotted half and a whole
-note (`HoldLength.ofBeats`, split halfway: ⅜, ¾, 1½, 2½, 3½ beats; longer stays a whole note).
+note (`HoldLength.ofBeats`, split halfway: ⅜, ¾, 1½, 2½, 3½ beats; longer stayed a whole note until 2026-12-12,
+when the length began to go round: "The length goes round" below).
 Lengths are kept in beats, so the tempo applies only at playback and changing it later keeps
 the rhythm. A hold is counted at the writing pace, `TuneWriter.WRITING_PULSE` (`WRITING_BPM`): 130 quarter notes a
 minute whatever the speed knob and the time signature say, so a quarter is about 460 ms of holding and a whole note
@@ -562,8 +563,8 @@ and closes it in `leaveTab()` (`FluteScreen`'s `LifecycleStartEffect`, so the fi
 never late and nothing plays off screen; a turn of the phone does neither, and Home or another tab
 still logs `flute.stop reason=leave` for a tune that was running); `onKeyPressed(midi)` sounds the key at once
 and appends it as a sixteenth (an eighth until 2026-11-25; not at the cap, where it only sounds), then grows
-it while the key stays down at `Tune.growAtMs` (the step's length in `tune`,
-which the staff shows); `onKeyReleased(midi)` silences it and records the length the hold made from
+it while the key stays down at `Tune.growAtMs` (`HoldLength.nextChangeMs` since 2026-12-12, going round; the step's
+length in `tune`, which the staff shows); `onKeyReleased(midi)` silences it and records the length the hold made from
 `MonotonicClock` (`Tune.lengthOf`, the same rule, so the note never changes at lift-off), ignored
 unless that key is the one held (the newest press wins; sliding off a key releases it); a key the
 finger let go of and pressed again within `HOLD_REJOIN_MS` (60 ms), nothing else having happened
@@ -1480,6 +1481,45 @@ build adds `session.open` (path: where this run's session folder is) and `sessio
 and inside the session log alone `session.reopened` (frame, samples, rate, source: the microphone opened
 again inside one session, which no run does and a Hold round does when Pick is opened in the middle; the audio keeps
 the first opening's rate so the rows still line up with it, and `samples` says where in it the opening begins).
+
+## The length goes round (2026-12-12)
+
+The user, 2026-12-12: "if duration is longer than wanted only way to fix it is to remove note and start over, duration
+should cycle, when full bar reached it should start from shortest duration" (spec
+`docs/superpowers/specs/2026-12-12-flute-writing-caret-and-length-round-design.md`, "The length goes round"; stage 1 of
+that change, the caret is stage 2). A held key's note grows as before up to the top, then comes round to a sixteenth and
+grows again for as long as the key is held, and takes the length shown when it is let go; the flute sounds all the while,
+whatever the picture shows. Counted at the writing pace, as every hold.
+
+- **The top** (the user's pick i, of i and ii) is the longest of the six that fits one bar of the tune's time
+  (`HoldLength.top`, `ScoreWriter.holdTop`): a whole in 4/4, 2/2, 5/4, 9/8 and 12/8, a dotted half in 3/4, 6/8 and 7/8, a
+  half in 2/4, a quarter in 3/8. Turned down: what is left of the bar, since the same hold would give different notes by
+  where it starts, and a held note over a bar line (2026-11-25) would need ⌒.
+- **The rounds** (pick b, of a and b): the first is the old timing up to the top (174, 347, 693, 1154, 1616 ms in 4/4),
+  and the top stays two beats (to 2538 ms); in later rounds each length below the top stays one beat and the top two
+  (in 4/4 a sixteenth at 2539, an eighth at 3000, a quarter at 3462, a half at 3924, a dotted half at 4385, a whole from
+  4847 to 5769, then round). Turned down: every round like the first, whose sixteenth and eighth show for 173 ms each,
+  too quick to catch a second time; and one beat per length from the press, which would undo the quick-tap sixteenth.
+- **Why two beats at the top**: a long note let go a little late stays long. Before, any hold over 1.6 s was a whole
+  note for sure; now the two beats are the cushion.
+- **What it costs** (named to the user): a note longer than a bar cannot be made in one hold (a whole in 3/4, a dotted
+  half or a whole in 2/4, a half or longer in 3/8); it takes ⌒ and the same note again. A rest has no ⌒: a silence
+  longer than the top (over a half in 2/4, a whole in 3/4, 6/8 and 7/8, over a quarter in 3/8) is no longer made by the
+  rest key alone, and the rest key going on with a silence after a pause can make it shorter (below).
+- The same round for the rest key, for ⌒ then the same note (the added part goes round, `Held.base` plus the round's
+  length), a bounce of the key (counted from the first press, so it goes on in the same round), the rest key going on
+  after a pause (from the length its silence has: a whole rest pressed again comes round 0.7 s on) and the piano's keys
+  (`PianoWriter` reads `ScoreWriter.holdTop`, so its top is the score's bar too). `flute.note`'s `length` is the length
+  written, after the round; its `heldMs` says how long the key was held.
+- **The view model's timer** (`growing`) has no end: it waits for `HoldLength.nextChangeMs` again and again until the
+  release cancels it. Each change is counted from the larger of the waits added up and the time the clock says the key
+  has been held, so a wait that ends late on a phone never adds up lap after lap until the length shown is not the one
+  the release writes. With no end to it, a coroutine test's last drain of the scheduler would run it forever whenever a
+  test ends, or fails, with a key down: the flute's view model tests take a `runTest` of their own
+  (`runTestStoppingModels`, `FluteVmTestBase.kt`) that stops every model they made when the body ends. It does not
+  help inside the body: `advanceUntilIdle()` with a key held never returns either, so a test with a key down advances by
+  a time. And the work a model still had pending when the body ended no longer runs in the last drain, which used to
+  surface a crash there.
 
 ## Marks and loud and soft on the staff
 

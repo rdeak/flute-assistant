@@ -44,8 +44,8 @@ data class Held(
  * item (since 2026-11-26, the MusicXML stage; spec `2026-11-26-musicxml-score-model-design.md`: `TuneWriter` wrote a
  * press list). A key pressed adds a sixteenth (an eighth until 2026-11-25; a note, or a silence for the rest key), which
  * [grow]s while the key stays down and takes the length the whole hold made when it is let go ([release],
- * [HoldLength.of]). A press while another key is held ends that one first: the newest press wins. At [MAX_ITEMS] a key is
- * held but nothing is added.
+ * [HoldLength.of]), going round at [holdTop] (since 2026-12-12). A press while another key is held ends that one first:
+ * the newest press wins. At [MAX_ITEMS] a key is held but nothing is added.
  *
  * A key let go of and pressed again goes on with the same note or silence instead of adding one, as long as nothing else
  * happened in between ([forget], a breath, an erase, another book): a note key within [HOLD_REJOIN_MS], counted from the
@@ -59,8 +59,8 @@ data class Held(
  *
  * A hold is counted at [WRITING_PULSE], 130 a minute, whatever the speed knob says (since 2026-11-17, the user: "set max
  * tempo 200 just when child type notes and want to set duration, is just for note duration"; 130 since 2026-11-23): a
- * whole note takes 1.6 s of holding at any speed. The knob sets how fast Play plays and how long Listen to me asks a note
- * to last.
+ * whole note takes 1.6 s of holding at any speed, and past a full bar the length comes round to a sixteenth. The knob
+ * sets how fast Play plays and how long Listen to me asks a note to last.
  *
  * The ♯♭ key (since 2026-11-17, [sign]) makes the next note key pressed write its letter's black note
  * ([FluteNotes.inOctave], [writes]): one tap per note, as the join. While it waits D and A write nothing (a press of one
@@ -87,8 +87,10 @@ data class Held(
  *    is that note, growing. Nothing is added to the line.
  * 2. [erase] with nothing chosen erases the last item of the line whole, a tied note too (the user, 2026-11-26).
  * 3. Rests side by side are one silence, chosen, changed and erased whole: the rest key on a line that ends in a silence
- *    always makes it longer, by the hold, which goes on where the rule above lets the rest key go on and starts at a
- *    sixteenth otherwise. A silence can be any length; a hold still makes one of its six.
+ *    makes it longer, by the hold, which starts at a sixteenth, or goes on where the rule above lets the rest key go on:
+ *    there, since the length goes round (2026-12-12), a hold past the top comes round, so a silence gone on with can come
+ *    out shorter than it was (a whole rest pressed again comes round 0.7 s on). A silence can be any length; a hold still
+ *    makes one of its six.
  * 4. A breath belongs to the item before it: [breath] does nothing on an empty staff and never takes the first step's
  *    place.
  * 5. The cap counts line items: a rest press that only makes the last silence longer adds none and is taken at the cap.
@@ -116,6 +118,9 @@ class ScoreWriter(score: Score = Score()) {
     /** The tune as the page prints it. */
     var score: Score = score
         private set
+
+    /** Where a held key's length comes round ([HoldLength.top]): the longest length that fits a bar of the tune's time. */
+    val holdTop: HoldLength get() = HoldLength.top(score.time)
 
     /**
      * How many times another book's score has taken this one's place ([open]). The piano's writer reads it to see another
@@ -289,7 +294,7 @@ class ScoreWriter(score: Score = Score()) {
         held = again.key
         heldJoined = again.joined
         if (again.key.replaces) selected = again.key.index // the hold that changed the chosen step goes on
-        grow(HoldLength.of(elapsed, WRITING_PULSE))
+        grow(HoldLength.of(elapsed, WRITING_PULSE, holdTop))
         return Press(ended = null, rejoinGapMs = gap, elapsedMs = elapsed, dropped)
     }
 
@@ -312,7 +317,7 @@ class ScoreWriter(score: Score = Score()) {
      */
     fun release(now: Long, heldMs: Long = (now - pressedAt).coerceAtLeast(0)): Ended? {
         val key = held ?: return null
-        val length = HoldLength.of(heldMs, WRITING_PULSE)
+        val length = HoldLength.of(heldMs, WRITING_PULSE, holdTop)
         grow(length)
         held = null
         if (key.replaces) selected = null // the key that changed the chosen step lets the choice go
@@ -594,7 +599,7 @@ class ScoreWriter(score: Score = Score()) {
          */
         const val WRITING_BPM: Int = 130
 
-        /** [WRITING_BPM] as the pulse [HoldLength.of] and [HoldLength.growAtMs] count a hold in. */
+        /** [WRITING_BPM] as the pulse [HoldLength.of] and [HoldLength.nextChangeMs] count a hold in. */
         val WRITING_PULSE: Pulse = Pulse(WRITING_BPM, TimeSignature.FOUR_FOUR)
 
         /** How long a key a screen reader activates is held for: one beat of the writing pace, a quarter note or rest. */
