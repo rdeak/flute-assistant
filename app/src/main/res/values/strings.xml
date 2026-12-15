@@ -276,7 +276,15 @@
     <string name="flute_your_turn">Listen to me</string>
     <string name="flute_erase">Erase the last note</string>
     <string name="flute_erase_chosen">Erase the chosen note</string>
+    <!-- The sponge key's name for a screen reader while the caret stands before the end of the tune: it erases the note before the caret, "the next note's place" (flute_caret), not the last note (since 2026-12-13) -->
+    <string name="flute_erase_before_caret">Erase the note before where the next note goes</string>
     <string name="flute_step_change">Change this note</string>
+    <!-- The action a screen reader offers on a step of the writing staff the caret is not after: a tap puts the caret after it (since 2026-12-12) -->
+    <string name="flute_step_write_after">Write after this note</string>
+    <!-- The writing staff's clef, key signature and time figures as one place to tap, for a screen reader: the caret before the first step (since 2026-12-12) -->
+    <string name="flute_clef_write_before">Write before the first note</string>
+    <!-- Accessibility name of the writing staff's caret, the blue bar where the next note goes (since 2026-12-12) -->
+    <string name="flute_caret">Next note goes here</string>
     <string name="flute_keys">Flute keys</string>
     <!-- The yellow animal knob at the staff's top left (its content description; the argument is the speed's animal, e.g. "Rabbit"): a tap opens the metronome's ring in place -->
     <string name="flute_speed_knob">Speed: %1$s, tap to change</string>

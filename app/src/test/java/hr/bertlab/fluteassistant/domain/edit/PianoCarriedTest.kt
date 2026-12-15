@@ -76,8 +76,8 @@ class PianoCarriedTest {
         kept("⌒") { writer.join(); writer.tap(79, now) }
         kept("♯♭") { writer.sign(); writer.tap(77, now) }
         kept("erase") { writer.erase() }
-        kept("a chosen step replaced") { writer.select(0); writer.tap(81, now) }
-        kept("a chosen step erased") { writer.select(1); writer.erase() }
+        kept("a chosen step replaced") { writer.choose(0); writer.tap(81, now) }
+        kept("a chosen step erased") { writer.choose(1); writer.erase() }
     }
 
     @Test
@@ -125,7 +125,7 @@ class PianoCarriedTest {
                     2 -> writer.join()
                     3 -> writer.sign()
                     4 -> writer.erase()
-                    5 -> if (writer.tune.isNotEmpty()) writer.select(random.nextInt(writer.tune.size))
+                    5 -> if (writer.tune.isNotEmpty()) writer.choose(random.nextInt(writer.tune.size))
                     6 -> writer.retime(times.random(random))
                     else -> writer.tap(60 + random.nextInt(37), now, 1L + random.nextInt(2000))
                 }

@@ -114,7 +114,10 @@ data class FluteUiState(
     val openBook: Int = 0,
     /** The shelf as last stored; the open entry may lag behind [score], so the shelf draws [shelf]. */
     val books: List<Book> = List(Songbook.SIZE) { Book() },
-    /** The ⌒ key was tapped: the next note pressed will be joined to the last one (since 2026-11-16). */
+    /**
+     * The ⌒ key was tapped: the next note pressed will be joined to the step before the caret (since 2026-11-16; the last
+     * one until 2026-12-12).
+     */
     val joinWaiting: Boolean = false,
     /** The ♯♭ key was tapped: the next note key pressed writes its letter's sharp or flat (since 2026-11-17). */
     val signWaiting: Boolean = false,
@@ -122,6 +125,11 @@ data class FluteUiState(
     val octave: Int = 1,
     /** The step chosen on the staff for the keys to change (since 2026-11-24); null when none. Never saved. */
     val selected: Int? = null,
+    /**
+     * Where the flute's keys write (since 2026-12-12, `ScoreWriter.caret`), a place between steps; null at the end, so a
+     * state built with only a score has its caret there ([caretAt]). Never saved.
+     */
+    val caret: Int? = null,
     /** The octave the letter keys write the piano in, 2 to 5 (C2–B2 to C5–B5), C3–B3 first; kept apart from the flute's [octave]. Not stored. */
     val pianoOctave: Int = PianoKeys.FIRST_OCTAVE,
     /** The piano's key under a finger, its note sounding (since stage 2 of the piano); null when none. */
@@ -178,11 +186,25 @@ data class FluteUiState(
     /** The octave the keys show and write in: the chosen part's ([pianoOctave] with 🎹, else [octave]). */
     val keysOctave: Int get() = if (writing == Part.PIANO) pianoOctave else octave
 
-    /** Whether the sponge has something to take: the piano's part with 🎹 chosen, else the flute's line. */
-    val eraseEnabled: Boolean get() = if (writing == Part.PIANO) !score.piano.isEmpty else !isEmpty
+    /** Where the flute's keys write: [caret], or the end of the line. */
+    val caretAt: Int get() = caret?.coerceIn(0, score.line.items.size) ?: score.line.items.size
+
+    /**
+     * Whether the sponge has something to take: the piano's part with 🎹 chosen, else the flute's chosen step, the step
+     * before the caret (since 2026-12-12; off with the caret before the first step) or a ♯♭ waiting, which it drops (at the
+     * start too, the stage gate's review of 2026-12-13).
+     */
+    val eraseEnabled: Boolean
+        get() = if (writing == Part.PIANO) !score.piano.isEmpty else !isEmpty && (selected != null || caretAt > 0 || signWaiting)
 
     /** Whether a step is chosen for the sponge to make silent or erase: the piano's with 🎹 chosen, else the flute's. */
     val eraseChosen: Boolean get() = if (writing == Part.PIANO) pianoSelected != null else selected != null
+
+    /**
+     * Whether the sponge erases the flute's step before a caret that stands before the end (since the stage gate's review of
+     * 2026-12-13): it then says so, and not "the last note". Never on the piano's keys, which erase from the end.
+     */
+    val eraseBeforeCaret: Boolean get() = writing == Part.FLUTE && selected == null && caretAt < score.line.items.size
 
     /** Whether the tune has a piano with a note in it (since 2026-12-08). */
     val hasPiano: Boolean get() = score.piano.notes.isNotEmpty()
@@ -201,21 +223,21 @@ data class FluteUiState(
     val showsPiano: Boolean get() = hasPiano && !isListening
 
     /**
-     * Whether the ⌒ key has a note to join the next one to: the last step is a note and the tune is not full, or, with a
-     * step [selected], the step before it is a note; never while the key [held] is changing the chosen step
+     * Whether the ⌒ key has a note to join the next one to: the step before the caret is a note and the tune is not full,
+     * or, with a step [selected], the step before it is a note; never while the key [held] is changing the chosen step
      * ([ScoreWriter.canJoin]).
      */
-    val canJoin: Boolean get() = ScoreWriter.canJoin(tune, selected, held)
+    val canJoin: Boolean get() = ScoreWriter.canJoin(tune, selected, caretAt, held)
 
     /**
      * The sticker key is on: the child's tune has a step to put a sticker on ([ScoreWriter.stickerTarget], the writer's
      * own rule, read from the score so that no way the score comes leaves it stale).
      */
-    val stickerKeyOn: Boolean get() = ScoreWriter.stickerTarget(score.line.items, selected) != null
+    val stickerKeyOn: Boolean get() = ScoreWriter.stickerTarget(score.line.items, selected, caretAt) != null
 
     /** The stickers that would write nothing on the face now, grey keys: staccato, accent and tenuto on a rest. */
     val stickersOff: Set<Sticker>
-        get() = if (!stickersOpen) emptySet() else Sticker.entries.filterNotTo(mutableSetOf()) { ScoreWriter.canStick(score.line.items, selected, it) }
+        get() = if (!stickersOpen) emptySet() else Sticker.entries.filterNotTo(mutableSetOf()) { ScoreWriter.canStick(score.line.items, selected, caretAt, it) }
 
     /** [books] with the open entry's score replaced by [score], the tune as the child sees it now. */
     val shelf: List<Book>

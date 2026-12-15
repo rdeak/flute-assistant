@@ -1305,8 +1305,9 @@ recommendation"). Tests: `FluteNotesTest`, `TuneWriterTest`, `FluteUiStateTest`,
 `StaffGeometryTest`, `SidewaysGeometryTest`, `TabletGeometryTest`, `FluteScreenTest`, `FluteSidewaysTest`, and
 `ListenPathTest` (three h³ heard as the same notes two octaves down).
 
-Changing a note (2026-11-24; since 2026-11-25 a tie run drawn as one note is chosen, changed and erased whole, and a
-tap sounds its whole length: "Sixteenths and ties drawn as one note" above; spec
+Changing a note (2026-11-24; since 2026-12-12 a step is chosen by a second tap, the caret's, and what of this paragraph
+that changed is named in "The caret (2026-12-12)" below; since 2026-11-25 a tie run drawn as one note is chosen, changed
+and erased whole, and a tap sounds its whole length: "Sixteenths and ties drawn as one note" above; spec
 `docs/superpowers/specs/2026-11-24-flute-edit-a-note-design.md`, plan
 `docs/superpowers/plans/2026-11-24-flute-edit-a-note.md`, both local; the look from
 `.superpowers/brainstorm/63487-1795518129/content/selection-look.html`). It came out of a brainstorm about reading a
@@ -1371,8 +1372,12 @@ buffer and, since 2026-12-02, capacity frames: the buffer is the part of the tra
 (underruns, and since then the buffer frames it ended with) / `tone.error` (reason; `load_failed` since 2026-11-28, when the
 flute's notes cannot be read; `piano_load_failed` since 2026-12-08, the piano's, once), `flute.note` (midi, heldMs,
 length, added: false at the cap, joined: joined to the note before, since 2026-11-16; replaced: it took the place of the
-step chosen on the staff, since 2026-11-24; per note ended), `flute.select` (index: the step chosen on the staff, `none`
-when it is let go; reason: tap; key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the
+step chosen on the staff, since 2026-11-24; inserted: added before the end, at the caret, since 2026-12-12; per note
+ended), `flute.caret` (at: the caret's place, `end` at the end; reason: tap, clef, bar, stage, open or erase: the caret
+moved by a tap on a step, the clef, a bar line or the card, writing opened, or 🧽; logged only when its place changed, and
+not for a key's own move, which its `flute.note`, `flute.rest` or `flute.breath` tells; since 2026-12-12),
+`flute.select` (index: the step chosen on the staff, `none` when it is let go; reason: tap (since 2026-12-12 the second
+tap on a step, the one the caret stands after, or the tap that lets it go); key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the
 touch screen split that key's hold, which goes on with its step chosen again); or play, listen, book, speed or leave
 when that let it go; since 2026-11-24; and part, since stage 2 of the piano; and ok or back, writing left, since 2026-12-10;
 and sticker, a sticker put on the chosen step, since 2026-12-09), `flute.join`
@@ -1384,10 +1389,11 @@ stickers: a waiting sign dropped; since 2026-11-17), `flute.stickers` (open; gro
 pill; sticker, a sticker put on; or what closed the face: join, sign, rest, breath, erase, select, play, listen, book, speed,
 leave, part, file, ok or back; since 2026-12-09), `flute.mark` (step; kind: staccato, accent, tenuto, fermata, pp, p, mp, mf, f, ff,
 crescendo or diminuendo; on: put on or taken off; a sticker placed, since 2026-12-09), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in;
-since 2026-11-18), `flute.rest` (heldMs, length, added, replaced, per rest
+since 2026-11-18), `flute.rest` (heldMs, length, added, replaced, inserted (since 2026-12-12), per rest
 ended), `flute.rejoin` (midi: the note gone on with, E♭ for E's key when the ♯♭ key wrote it; `none` for the rest; gapMs: a key let go of and pressed again within
 `HOLD_REJOIN_MS` (the rest key at any time until 2026-12-13) went on with its note or rest, so the `flute.note`
-or `flute.rest` before it was not the end of that step), `flute.breath` (added: false at the cap or right after a breath; replaced: it took the chosen step's place), `flute.play` (notes,
+or `flute.rest` before it was not the end of that step), `flute.breath` (added: false at the cap, at the line's start or beside a breath; replaced: it took the chosen step's place;
+inserted: added before the end, since 2026-12-12), `flute.play` (notes,
 rests, bpm, time, and since 2026-11-28 leadIn, the count-in's clicks, and tick, whether they sound; since 2026-12-08 piano,
 the piano's notes, only when it has any, while notes and rests stay the child's line, never Play's added rest; since
 2026-12-09 holds, the line's fermatas, only when it has any),
@@ -1516,7 +1522,7 @@ whatever the picture shows. Counted at the writing pace, as every hold.
   for 0.7 s became a sixteenth, a rest longer than a bar could not be made, and the same key added or replaced by state
   the child cannot see (an octave pill in between ended the window). Now the rest key goes on only inside
   `HOLD_REJOIN_MS`, as every key does; past it the press is a hold of its own, which `Line.order` adds to the silence
-  the line ends in: a silence never comes out shorter, and two bars' rest in 2/4 is two holds. What it costs: a quick
+  beside it at the caret (the one the line ends in, with the caret at the end): a silence never comes out shorter, and two bars' rest in 2/4 is two holds. What it costs: a quick
   second tap adds a sixteenth where it added nothing. The reason of 2026-11-04 still holds: a long flat-finger hold that
   a phone reports in pieces further apart than the window is still one silence (rests side by side are one since
   2026-11-26), now as long as its pieces added up, each at least a sixteenth, where it was one hold going on. Not looked
@@ -1531,6 +1537,98 @@ whatever the picture shows. Counted at the writing pace, as every hold.
   help inside the body: `advanceUntilIdle()` with a key held never returns either, so a test with a key down advances by
   a time. And the work a model still had pending when the body ended no longer runs in the last drain, which used to
   surface a crash there.
+
+## The caret (2026-12-12)
+
+The user, 2026-12-12: "editor is confusing, it's unclear where note will be added, also if duration is longer than wanted
+only way to fix it is to remove note and start over, duration should cycle, when full bar reached it should start from
+shortest duration, I think we should show caret similar like text editor does" (spec
+`docs/superpowers/specs/2026-12-12-flute-writing-caret-and-length-round-design.md`, plan
+`docs/superpowers/plans/2026-12-12-flute-writing-caret-and-length-round.md`, both local; stage 2 of that change, the length's
+round is stage 1, "The length goes round" above). Picked from the app's own pictures (the probe in
+`.superpowers/brainstorm/caret-2026-12-12/`): **C**, a caret and a second tap that chooses, of A (a caret at the end only)
+and B (a text editor's caret, no chosen step); **the thin blue bar**, of it and an empty dashed slot a beat wide (which
+pushed the notes after it right); and for the round **b** and **i** (above).
+
+- **The rule is the writer's** (`ScoreWriter.caret`, `domain/edit/CLAUDE.md`): a place between steps, 0 to the line's
+  length, never saved, at the end when writing opens (`caretToEnd`), another book or a file comes, and the line empties. The
+  taps (`tapStep`, `placeCaret`): a tap on a step puts the caret right after it; a tap on the step it already stands after
+  chooses that step (the old choice, the lit rectangle, the caret hidden); a tap on the chosen step lets it go, the caret
+  after it; the clef and the time figures put it before the first step, and so do the row's few dp before its first step
+  at the row's start (`beforeFirstStep`, the stage gate's review of 2026-12-13: they reached the card and sent the caret to
+  the end; a first step under 48 dp wide takes that tap itself, a touch target being never less), a bar line after the step
+  or breath before it, the card beside the notes at the end. A tap still sounds its step. Why after the tapped step and not on its nearer side, as
+  a text editor does: half a step is under 15 dp wide upright, about 9 on its side, so a child's tap would often land a
+  place off.
+- **The spec's six calls.** (1) The second tap reads the caret, not a count of taps, so the note just written (the caret
+  follows it) is chosen by one tap and fixed by one key, as before. (2) A key with nothing chosen always adds a step of its
+  own: in this model a slur between two notes of one pitch is a tie, and `Line.order` merged a forgotten note into its
+  neighbour; the one merge kept is a waiting ⌒ and the step before's pitch, a tie, and 💤 beside a silence lengthens it.
+  (3) A note added inside a slur joins it on both sides, but on a side whose note has its pitch, where the slur breaks. (4)
+  The staff's place, below. (5) Writing opens at the caret, the end: the place the first screen left (since 2026-12-10,
+  `RowPlace`, call 14) is not carried in, as a caret off the card is the problem this fixed. (6) Nothing moves for the
+  caret (changed while planning and okayed by the user before the build): the drawing's 9 dp of air after a bar line came
+  and went with each tap and slid the steps after it under the finger, and one that went away left of a tapped step moved
+  that step 9 dp, so a quick second tap of C landed on its neighbour. The caret is a layer over the row, as the beams are
+  (`StaffCaret.kt`'s `CaretLayer`): between two steps on their boundary, on a bar line inside the tune over it (3 dp wide
+  and down into the names row, so while it blinks off the bar line shows), at the end 4 dp past the last step or 6 past a
+  last bar line, in an end room the writing staff always has (`CARET_END_ROOM`, 14 dp after the row's own 4: the brief's
+  reading of the spec's "14 dp always", as the probe the user saw drew a 14 dp caret after the 4). Whether the bar is read
+  as a bar line is judged on the emulator's pictures for the user; the fallback, air given to every bar line of the writing
+  staff (still nothing moving on a tap), is to be shown to the user before it is built.
+- **The look**: 3 dp, round ends, from 2 dp over the band's top to under the names (with no names row, just under the staff),
+  in `FluteColors.caret`, Listen to me's blue by day and #8DB6FF at night, never the ink (`ThemeContrastTest`: 3 to 1 on the
+  card at least, 6.1 and 7.0 as built). It blinks 530 ms on and 530 off, starting shown and again on every move, and stays
+  shown while a key is held; an infinite transition's frames, which a screen test's clock leaves shown, read in the draw
+  phase with hard steps, so nothing recomposes for it. Not drawn while a step is chosen, on the empty staff or on any screen
+  but writing; the piano's writing stage has none and keeps choosing a step with a tap (the spec's non-goal).
+- **The staff's place** (`TuneStaff.kt`'s `WritingPlace`, `StaffGeometry.writingMove` and `writingAnchor`; the first screen's
+  and a run's rules are untouched). It moves only when a key or 🧽 writes: a step held in the line's middle and on the row
+  moves it on only as far as its head needs, with half the knob's box after it, never back as its length goes round, and
+  never to the anchor, which would move the steps before it on every key; a step held at the line's end goes to the anchor
+  as before, where the row's end stops it; else it goes to the anchor (the note before the step before the caret, so that
+  step and the caret stand second; the line's start at caret 0; with a breath before the caret the note before the breath,
+  found by `markOf`, as `StaffLine.anchor` finds no breath and sent the staff to the tune's end: the stage gate's review)
+  only when the caret, or the start of the step before it, has left the row, so a held 🧽 walking back keeps the step it
+  takes next in view. A key let go is a write too (the stage gate's review): while it was held only its head was
+  followed, so its tail and the caret may stand past the edge, and its release brings the caret back by the same rule,
+  the tune changed or not. A tap changes no tune and never moves
+  it: the caret, the anchor and the scroll are read as they are when it moves, and the effect is not keyed on them. A
+  chosen step holds it, as before. A staff that comes after the first screen's is writing opened: it goes to the caret and
+  the carried place is let go (`LetGoPlace.release`), so OK brings the first screen back at its own start; after another
+  writing staff (a turn of the phone, or back from 🎹) the child's place stays, as before. A drag and a tap (the caret moved,
+  a step chosen or let go, no key held) are the child's place (`LetGoPlace.placed`), kept by the first screen, a turn and the
+  piano's opening place until the tune changes, as a step let go was. Known, from the emulator on 2026-12-13: a tap on the
+  clef or on the card beside the notes, with the tune's start or end scrolled off the card, puts the caret where nothing
+  shows it until a key writes; the spec's reason for "a tap never moves the staff" (a second tap landing on another step)
+  is a step's, and a tap on the card also lets a chosen step go, where the user kept the staff still on 2026-11-24. Put to
+  the user at stage 2's hand-over.
+- **What of 2026-11-24 it replaced**: "No adding a step in the middle" (the user then: "not in this feature"), the one tap
+  that chose a step (now the second), the next key "written at the end" after a choice was let go, and the staff's "keep
+  where it is until the next key writes at the end", which held only because every key wrote at the end; it holds now
+  where the caret stays on the card. 🧽 with nothing chosen is a backspace from the caret (it erased the last step), off at
+  the line's start but while a ♯♭ waits, which it drops there as anywhere (the stage gate's review), and a press that
+  erased nothing answers false, so a hold ends there (`eraseLast`); ⌒ joins from the step before the caret and a sticker
+  goes on the last step before it that is not a breath (both took the last step).
+- **Speech** (spec "Speech and words"): each step says what it said, with the action "Write after this note"
+  (`flute_step_write_after`), or "Change this note" on the step the caret stands after and on the chosen one ("selected"
+  too); the clef area "Write before the first note" (`flute_clef_write_before`), as its name and its action, under the key
+  signature and the time figures, which keep their own; the caret "Next note goes here" (`flute_caret`), no action. A bar line
+  takes a tap but is no stop for a screen reader: the step before it offers the same. The first screen's steps, whose tap
+  opens writing, keep "Change this note". 🧽 says "Erase the note before where the next note goes"
+  (`flute_erase_before_caret`, the stage gate's review: "Erase the last note" was false mid-tune) with the caret before the
+  end, "Erase the last note" at the end and on the piano's keys, "Erase the chosen note" with a step chosen. Croatian
+  (informal): "Piši iza ove note", "Piši ispred prve note", "Ovdje ide sljedeća nota", "Obriši notu ispred mjesta za
+  sljedeću notu".
+- **Logs**: `flute.caret` (at, reason: tap, clef, bar, stage, open, erase), logged only when the place changed; `inserted`
+  on `flute.note`, `flute.rest` and `flute.breath`; `flute.select` reason tap for the second and third taps ("Log events").
+- Tests: `ScoreWriterTest` (the caret's table, insert, slurs, erase, a random walk over every key), `FluteViewModelTest`,
+  `FluteUiStateTest`, `StaffGeometryTest` (`caretCut`, `caretX`, `writingAnchor`, `writingMove`), `ThemeContrastTest`,
+  `FluteWritingScreenTest` (where the caret stands, a tap moving no step, a key at a caret, a backspace walk, the end room,
+  the clef's and the bar lines' taps and words, the strip before the first step, 😮‍💨 and a long note let go near the right
+  edge, the sponge's words and a held sponge down to the start), `FluteSidewaysTest` (a turn keeps a drag's and a tap's
+  place, and the caret after a breath),
+  `FluteScreenTest`, `FluteFirstScreenTest`.
 
 ## Marks and loud and soft on the staff
 
@@ -1591,11 +1689,13 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
   (`FluteUiState.stickersOff`). Every picture is drawn in dp at a fixed size, and only smaller where its key or pill is
   narrower (`StickerPicture`): at twice the text nothing grows. No key moves: the tools stay, and the face's keys stand in
   the pills' and letters' own places (`StickerKeysTest`).
-- **A sticker** goes on the chosen step, else the last that is not a breath, through `save()` (so Your turn's marks go);
+- **A sticker** goes on the chosen step, else the last step before the caret that is not a breath (the line's last, with the
+  caret at the end; since 2026-12-12), through `save()` (so Your turn's marks go);
   the face closes and the choice is let go (`flute.select` reason `sticker`). Closing the face writes nothing: ⌒, ♯♭, 💤,
   😮‍💨 and 🧽 only close it (a held 🧽 goes no further, as after a waiting ⌒: the next press erases; since 2026-12-10, the
-  review's finding that a hold erased from its first repeat, each erase saved with no undo), a step tapped closes it and is
-  chosen, a tap on the stage beside the notes closes it as it lets the chosen step go (`flute.stickers` reason `select`;
+  review's finding that a hold erased from its first repeat, each erase saved with no undo), a step tapped closes it and
+  takes the caret or the choice as every tap does (it was chosen at once until 2026-12-12), and the clef, a bar line and
+  the card beside the notes close it as they move the caret and let a chosen step go (`flute.stickers` reason `select`;
   the final review of 2026-12-09: the face never outlives the step it writes on), and Play, Listen to me, a file, the book,
   the speed panel, 🎹, ✓ OK and Back on the writing screen (since 2026-12-10, reasons `ok` and `back`) and leaving the tab
   close it through `dropWaiting`.

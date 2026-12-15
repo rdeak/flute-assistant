@@ -3084,28 +3084,46 @@ class FluteScreenTest {
         assertEquals(before, compose.onNodeWithContentDescription("E5, 1 beat").getBoundsInRoot().left)
     }
 
+    /**
+     * Since 2026-12-12 (the caret) the staff moves only when a key or 🧽 writes and the caret would leave the card: until then
+     * a step let go or erased held it until the next key wrote at the end ("keep where it is until the next key writes at the
+     * end"), and that key always wrote at the end. A tap never moves it.
+     */
     @Test
-    fun a_step_let_go_leaves_the_staff_where_it_is_until_a_key_writes_at_the_end() {
+    fun a_step_let_go_leaves_the_staff_where_it_is_and_a_key_moves_it_only_when_the_caret_leaves_the_card() {
         val tune = List(24) { note(if (it == 3) 76 else 60, HoldLength.QUARTER) } // E5 is the fourth step
         show(FluteUiState(score = score(tune)))
         compose.onNodeWithContentDescription("Your tune, 24 notes").performTouchInput { swipeRight() } // back to the start
         compose.waitForIdle()
         fun e5() = compose.onNodeWithContentDescription("E5, 1 beat").getBoundsInRoot().left
         val before = e5()
-        state.value = state.value.copy(selected = 2)
+        state.value = state.value.copy(selected = 2, caret = 3)
         compose.waitForIdle()
-        state.value = state.value.copy(selected = null) // the same tap again lets it go
+        state.value = state.value.copy(selected = null) // a tap lets it go, the caret after it
         compose.waitForIdle()
         assertEquals("let go", before, e5())
-        state.value = state.value.copy(selected = 5)
+        state.value = state.value.copy(selected = 5, caret = 6)
         compose.waitForIdle()
-        state.value = state.value.copy(score = score(tune.filterIndexed { index, _ -> index != 5 }), selected = null) // 🧽 on it
+        val erased = tune.filterIndexed { index, _ -> index != 5 }
+        state.value = state.value.copy(score = score(erased), selected = null, caret = 5) // 🧽 on it: the caret where it was
         compose.waitForIdle()
         assertEquals("erased", before, e5())
-        // The next key writes at the end, and the staff follows it there again.
-        state.value = state.value.copy(score = score(state.value.tune + note(67, HoldLength.EIGHTH)), held = Held(67, index = 23))
+        // A key at the caret, on the card: the note goes in there and nothing before it moves.
+        val added = erased.toMutableList().apply { add(5, note(67, HoldLength.EIGHTH)) }
+        state.value = state.value.copy(score = score(added), held = Held(67, index = 5), caret = 6)
         compose.waitForIdle()
+        state.value = state.value.copy(held = null)
+        compose.waitForIdle()
+        assertEquals("a key at the caret on the card", before, e5())
         compose.onNodeWithContentDescription("G4, half a beat").assertIsDisplayed()
+        // A tap on the card beside the notes puts the caret at the end, off the card: the next key writes there, and the staff
+        // follows it.
+        state.value = state.value.copy(caret = null)
+        compose.waitForIdle()
+        assertEquals("the caret moved, the staff did not", before, e5())
+        state.value = state.value.copy(score = score(added + note(71, HoldLength.EIGHTH)), held = Held(71, index = added.size))
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("B4, half a beat").assertIsDisplayed()
     }
 
     @Test

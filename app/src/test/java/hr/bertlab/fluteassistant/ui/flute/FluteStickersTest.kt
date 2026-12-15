@@ -47,7 +47,7 @@ class FluteStickersTest : FluteVmTestBase() {
     @Test
     fun `a sticker goes on the chosen step and lets the choice go`() = runTest(dispatcher) {
         val vm = loaded(tune)
-        vm.onStepTapped(1)
+        vm.choose(1)
         vm.onStickers()
         assertTrue(vm.state.value.stickersOpen)
         assertEquals("the face keeps the choice: it names the step", 1, vm.state.value.selected)
@@ -194,13 +194,17 @@ class FluteStickersTest : FluteVmTestBase() {
     }
 
     @Test
-    fun `a step tapped closes the face and is chosen`() = runTest(dispatcher) {
+    fun `a step tapped closes the face, and a second tap chooses it`() = runTest(dispatcher) {
+        // One tap chose it until the user's C (2026-12-12); the first tap now puts the caret after it.
         val vm = loaded(tune)
         vm.onStickers()
         vm.onStepTapped(1)
         assertFalse(vm.state.value.stickersOpen)
-        assertEquals(1, vm.state.value.selected)
+        assertNull(vm.state.value.selected)
+        assertEquals(2, vm.state.value.caret)
         assertEquals("select", logger.events("flute.stickers").last()["reason"])
+        vm.onStepTapped(1)
+        assertEquals(1, vm.state.value.selected)
     }
 
     @Test

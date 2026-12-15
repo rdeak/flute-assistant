@@ -12,6 +12,7 @@ import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Line
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Ordered
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
@@ -50,12 +51,13 @@ data class Held(
  * A key let go of and pressed again within [HOLD_REJOIN_MS] goes on with the same note or silence instead of adding
  * one, counted from the press that began it, gap included, as long as nothing else happened in between ([forget], a
  * breath, an erase, another book). The rest key too, since 2026-12-13 (the user's yes to (b)): past the window its
- * press is a hold of its own, which [Line.order] adds to the silence the line ends in, so a silence never comes out
- * shorter. Until then it went on however long the pause, from the length its silence had, and once the length went
+ * press is a hold of its own, which [Line.order] adds to the silence beside it at the caret (the one the line ends in,
+ * with the caret at the end), so a silence never comes out shorter. Until then it went on however long the pause, from the length its silence had, and once the length went
  * round that made a whole rest pressed again a sixteenth.
  *
- * The ⌒ key (since 2026-11-16, [join]) joins the next note pressed to the last one, a slur, or a tie when it is the same
- * note: one tap per pair, nothing left switched on. A key held counts, its note being the last step. While a join waits,
+ * The ⌒ key (since 2026-11-16, [join]) joins the next note pressed to the step before the caret (the last one until
+ * 2026-12-12), a slur, or a tie when it is the same note: one tap per pair, nothing left switched on. A key held counts,
+ * its note being the step before the caret. While a join waits,
  * a second tap, the rest key, a breath, another book and [dropWaiting] drop it, and [erase] drops it first and erases
  * nothing. A join ends the window in which a key let go of goes on with its note, as a breath does.
  *
@@ -75,33 +77,53 @@ data class Held(
  * key is its letter, so a key held when the octave changes keeps its note; a pill ends the rejoin window and drops no
  * waiting join or sign. In octave 4 only c⁴ writes.
  *
- * A step can be chosen on the staff (since 2026-11-24, [select]; spec `2026-11-24-flute-edit-a-note-design.md`): while
- * one is [selected], a key writes in its place instead of at the end, at the cap too, its length from the hold as
- * always, and the choice ends when that key is let go (a bounce of the key goes on with it, chosen again); the rest key
- * writes a silence there, the breath key a breath (which ends the choice at once), and a waiting sign, octave and join
- * apply to it (the join to the step before it, [canJoin]). [erase] removes the chosen step and ends the choice. A note
- * joined to a step that is removed, or that becomes a silence or a breath, is no longer joined. The same step tapped
- * again lets it go; a tap while a key is held changes nothing, on a step or beside them ([unselect]), and the ⌒ key does
- * nothing while that key is changing the chosen step: the next note is written at the end, not after the held one.
+ * The keys write at the [caret] (since 2026-12-12, the user's pick C; spec
+ * `2026-12-12-flute-writing-caret-and-length-round-design.md`), a place between steps: 0 before the first, the line's
+ * length at the end, where a new writer, another book ([open]), writing opened ([caretToEnd]) and a line that becomes
+ * empty put it. Never saved. A tap on a step ([tapStep]) puts it right after that step; a tap on the step it already
+ * stands after chooses that step, and a tap on the chosen step lets it go, the caret after it. The clef, a bar line and
+ * the card beside the notes place it ([placeCaret]). A key with nothing chosen adds its note or silence at the caret,
+ * which then stands right after it as it grows ([Line.order] puts it in order: the rest key beside a silence makes that
+ * silence longer). It always adds a step of its own: a note added inside a slur is joined into it on both sides, but on
+ * a side whose note has its pitch the slur breaks, so it never merges into a neighbour. The one merge is a waiting ⌒ and
+ * the step before's pitch: a tie, one longer note. The breath key adds a breath at the caret (never at 0, nor beside a
+ * breath), ⌒ joins from the step before it, a sticker goes on the last step before it that is not a breath, and [erase]
+ * is a backspace: the step before the caret goes and the caret moves back. "No adding a step in the middle"
+ * (2026-11-24) ended with it.
+ *
+ * A step can be chosen (since 2026-11-24, spec `2026-11-24-flute-edit-a-note-design.md`; by a second tap since
+ * 2026-12-12): while one is [selected], the caret stands right after it and is not drawn, and a key writes in its place,
+ * at the cap too, its length from the hold as always; the choice ends when that key is let go (a bounce of the key goes
+ * on with it, chosen again), the caret after the step it wrote. The rest key writes a silence there, the breath key a
+ * breath (which ends the choice at once), and a waiting sign, octave and join apply to it (the join to the step before
+ * it, [canJoin]). [erase] removes the chosen step and ends the choice, the caret where it was. A note joined to a step
+ * that is removed, or that becomes a silence or a breath, is no longer joined. A tap while a key is held changes
+ * nothing, on a step ([tapStep]), the clef, a bar line or the card beside them ([placeCaret]), and the ⌒ key does nothing
+ * while that key is changing the chosen step: the key's own note is the one being written, and the step before it is not
+ * the one the next note follows.
  *
  * What the score changed on 2026-11-26 (the spec's "The keys"):
- * 1. A tie is one note: ⌒ and then the same note makes the last note longer by the new hold ([Held.base]); the key held
- *    is that note, growing. Nothing is added to the line.
- * 2. [erase] with nothing chosen erases the last item of the line whole, a tied note too (the user, 2026-11-26).
- * 3. Rests side by side are one silence, chosen, changed and erased whole: the rest key on a line that ends in a
- *    silence always makes it longer, by the hold, which starts at a sixteenth, or goes on inside the window. A silence
+ * 1. A tie is one note: ⌒ and then the same note makes the note before the caret longer by the new hold ([Held.base];
+ *    the last note, with the caret at the end); the key held is that note, growing. Nothing is added to the line.
+ * 2. [erase] with nothing chosen erases the item before the caret whole (the last item until 2026-12-12), a tied note
+ *    too (the user, 2026-11-26).
+ * 3. Rests side by side are one silence, chosen, changed and erased whole: the rest key beside a silence at the caret
+ *    (the line's last, with the caret at the end) always makes it longer, by the hold, which starts at a sixteenth, or
+ *    goes on inside the window. A silence
  *    can be any length; a hold still makes one of its six.
  * 4. A breath belongs to the item before it: [breath] does nothing on an empty staff and never takes the first step's
  *    place.
- * 5. The cap counts line items: a rest press that only makes the last silence longer adds none and is taken at the cap.
+ * 5. The cap counts line items: a rest press that only makes a silence beside the caret longer adds none and is taken at
+ *    the cap.
  *
  * The sticker key (since 2026-12-09, [stickers]; spec `2026-12-09-flute-marks-and-dynamics-design.md`, "The keys") opens
  * a second face of the keys: two groups ([group], [chooseGroup]) and their stickers in place of the letters. A sticker
- * ([stick], [Stickers.applied]) goes on the chosen step, or with none on the last step that is not a breath
+ * ([stick], [Stickers.applied]) goes on the chosen step, or with none on the last step before the caret that is not a breath
  * ([stickerTarget]), closes the face, lets the choice go and ends the rejoin window. The face is the writer's state, like
  * a waiting sign: opening it drops a waiting join or sign, and what drops a waiting sign closes it ([dropWaiting], another
- * book); the ⌒, ♯♭, rest and breath keys and the sponge only close it, writing nothing, and a step tapped closes it and is
- * chosen. While it is open no letter key is taken ([takes]). The group is kept until the app ends, never stored.
+ * book); the ⌒, ♯♭, rest and breath keys and the sponge only close it, writing nothing, and a step tapped closes it and
+ * takes the caret or the choice as [tapStep] says (since 2026-12-12; it was chosen at once until then), as the clef, a bar
+ * line or the card close it ([placeCaret]). While it is open no letter key is taken ([takes]). The group is kept until the app ends, never stored.
  *
  * A pickup (since stage 2) is the first bar's length, and never longer than the line ([Engraver.write]). A key held in
  * place of a chosen step is written under the pickup the tune had when it went down ([pickupAtPress]): the sixteenth it
@@ -137,7 +159,7 @@ class ScoreWriter(score: Score = Score()) {
     var held: Held? = null
         private set
 
-    /** The next note pressed will be joined to the last one ([join]). */
+    /** The next note pressed will be joined to the step before the caret, or before the chosen step ([join]). */
     var joinWaiting: Boolean = false
         private set
 
@@ -145,8 +167,15 @@ class ScoreWriter(score: Score = Score()) {
     var signWaiting: Boolean = false
         private set
 
-    /** The step chosen on the staff for the keys to change ([select], since 2026-11-24); null when none. Never saved. */
+    /** The step chosen on the staff for the keys to change (since 2026-11-24, [tapStep]); null when none. Never saved. */
     var selected: Int? = null
+        private set
+
+    /**
+     * Where the keys write (since 2026-12-12): a place between steps, 0 before the first, the line's length at the end.
+     * Always in `0..tune.size`, and right after the chosen step while one is chosen. Never saved.
+     */
+    var caret: Int = score.line.items.size
         private set
 
     /** The octave the letter keys write in, 1 to 4 ([chooseOctave], since 2026-11-18). Kept until another is chosen, through another book too. */
@@ -163,8 +192,10 @@ class ScoreWriter(score: Score = Score()) {
 
     /**
      * A hold that ended: the key ([midi], null for the rest), how long it was held, the length that made, whether it is
-     * in the tune, whether its press joined its note to the one before ([joined], since 2026-11-16), and whether it took
-     * the place of the step chosen on the staff ([replaced], since 2026-11-24).
+     * in the tune, whether its press joined its note to the one before ([joined], since 2026-11-16), whether it took
+     * the place of the step chosen on the staff ([replaced], since 2026-11-24), and whether it wrote before the end, at
+     * a caret in the middle ([inserted], since 2026-12-12: a step added there, or a note tied on or a silence made longer
+     * there).
      */
     data class Ended(
         val midi: Int?,
@@ -173,6 +204,7 @@ class ScoreWriter(score: Score = Score()) {
         val added: Boolean,
         val joined: Boolean = false,
         val replaced: Boolean = false,
+        val inserted: Boolean = false,
     )
 
     /**
@@ -196,14 +228,14 @@ class ScoreWriter(score: Score = Score()) {
     data class Stuck(val step: Int, val kind: MarkKind, val on: Boolean)
 
     /**
-     * What a tap of the breath key did: whether a breath was [added], the waiting join it [dropped] (a sign stays), and
-     * whether the breath took the chosen step's place ([replaced]).
+     * What a tap of the breath key did: whether a breath was [added], the waiting join it [dropped] (a sign stays),
+     * whether the breath took the chosen step's place ([replaced]), and whether it went in before the end ([inserted]).
      */
-    data class BreathTap(val added: Boolean, val dropped: Dropped, val replaced: Boolean = false)
+    data class BreathTap(val added: Boolean, val dropped: Dropped, val replaced: Boolean = false, val inserted: Boolean = false)
 
     /**
      * What a tap of the erase key did: it [dropped] what waited and erased nothing, or it [erased] a step (false:
-     * refused), the chosen one when [selected], else the last.
+     * refused), the chosen one when [selected], else the one before the caret.
      */
     data class Erase(val dropped: Dropped, val erased: Boolean, val selected: Boolean = false)
 
@@ -236,7 +268,8 @@ class ScoreWriter(score: Score = Score()) {
     fun takes(key: Int, now: Long): Boolean = !stickersOpen && (rejoinable(key, now) != null || writes(key) != null)
 
     /**
-     * The letter key [key] (null: the rest key) went down at [now]. Null, and nothing changes, for a note key that is not
+     * The letter key [key] (null: the rest key) went down at [now]: its note or silence goes in at the caret, or in the
+     * chosen step's place, and the caret stands right after it. Null, and nothing changes, for a note key that is not
      * taken ([takes]). With the sticker face open the rest key only closes it.
      */
     fun press(key: Int?, now: Long): Press? {
@@ -259,21 +292,42 @@ class ScoreWriter(score: Score = Score()) {
         pressedAt = now
         heldJoined = joined
         // The shortest length, a sixteenth since 2026-11-25: the hold grows it from there. Put in order, it may go on
-        // with the item before it (a tie, a silence) or after it (a note or a silence written beside its like).
+        // with the item before it (a tie, a silence) or after it (a silence written beside a silence).
         val fresh: LineItem = if (midi == null) Silence(Duration.SIXTEENTH) else Sounding(Pitch.of(midi), Duration.SIXTEENTH, slurred = joined)
         val at = selected
-        // Written in a chosen step's place, it keeps that step's marks (a silence all but its articulations, `Marks.onRest`).
-        val item = if (at != null) fresh.withMarks(tune[at].marks) else fresh
-        val ordered = Line.order(if (at != null) tune.toMutableList().also { it[at] = item } else tune + item)
+        val ordered = Line.order(
+            // Written in a chosen step's place, it keeps that step's marks (a silence all but its articulations, `Marks.onRest`).
+            if (at != null) tune.toMutableList().also { it[at] = fresh.withMarks(tune[at].marks) } else withAdded(fresh, caret),
+        )
         if (at == null && ordered.items.size > MAX_ITEMS) {
             held = Held(midi, index = null, key = key)
             return Press(ended, rejoinGapMs = null, elapsedMs = 0, dropped)
         }
-        val index = ordered.at[at ?: ordered.at.lastIndex]
-        held = Held(midi, index, key, replaces = at != null, base = ordered.items[index].duration - item.duration)
+        val index = ordered.at[at ?: caret]
+        held = Held(midi, index, key, replaces = at != null, base = ordered.items[index].duration - fresh.duration)
         if (at != null) selected = index
         write(ordered.items)
+        caret = index + 1
         return Press(ended, rejoinGapMs = null, elapsedMs = 0, dropped)
+    }
+
+    /**
+     * The line with [item], a key's new note or silence, put in at the caret [at], before it is put in order: a note added
+     * between two notes joined by a slur is joined into it on both sides (a forgotten note added inside a phrase belongs
+     * to it), except on a side whose note has its pitch, where the slur breaks, so it stays a note of its own. A silence
+     * ends the slur ([Line.order]).
+     */
+    private fun withAdded(item: LineItem, at: Int): List<LineItem> {
+        val before = tune.getOrNull(at - 1)
+        val after = tune.getOrNull(at)
+        val items = tune.toMutableList()
+        var added = item
+        if (item is Sounding && after is Sounding && after.slurred) {
+            if (before is Sounding && item.midi != before.midi) added = item.copy(slurred = true)
+            if (item.midi == after.midi) items[at] = after.copy(slurred = false)
+        }
+        items.add(at, added)
+        return items
     }
 
     /**
@@ -293,6 +347,7 @@ class ScoreWriter(score: Score = Score()) {
         held = again.key
         heldJoined = again.joined
         if (again.key.replaces) selected = again.key.index // the hold that changed the chosen step goes on
+        again.key.index?.let { caret = it + 1 }
         grow(HoldLength.of(elapsed, WRITING_PULSE, holdTop))
         return Press(ended = null, rejoinGapMs = gap, elapsedMs = elapsed, dropped)
     }
@@ -319,31 +374,60 @@ class ScoreWriter(score: Score = Score()) {
         val length = HoldLength.of(heldMs, WRITING_PULSE, holdTop)
         grow(length)
         held = null
-        if (key.replaces) selected = null // the key that changed the chosen step lets the choice go
+        if (key.replaces) selected = null // the key that changed the chosen step lets the choice go; the caret stays after it
         letGo = LetGo(key, pressedAt, at = now, joined = heldJoined)
-        return Ended(key.midi, heldMs, length, added = key.index != null, joined = heldJoined && key.index != null, replaced = key.replaces)
+        val inserted = key.index != null && !key.replaces && key.index < tune.lastIndex
+        return Ended(
+            key.midi, heldMs, length, added = key.index != null, joined = heldJoined && key.index != null,
+            replaced = key.replaces, inserted = inserted,
+        )
     }
 
     /**
-     * A tap on the step at [index] of the staff: it is chosen for the keys to change, or let go when it was the chosen
-     * one; another step moves the choice there. A step not in the tune, or a tap while a key is held, changes nothing.
-     * Says the chosen step after it. A waiting sign stays, a waiting join is dropped (the note it would join from is
-     * another now), and the rejoin window ends. A tied note is one step (since 2026-11-26).
+     * A tap on the step at [index] of the staff (since 2026-12-12, the user's pick C), by the spec's table: the caret goes
+     * right after it; a step the caret already stands after, with nothing chosen, is chosen; the chosen step is let go,
+     * and another step while one is chosen chooses nothing, the caret after the tapped one either way. Refused (false,
+     * nothing changes) while a key is held or for a step not in the tune. It closes the sticker face, drops a waiting join
+     * (the note it would join from is another now) and ends the rejoin window; a waiting sign stays. A tied note is one
+     * step.
      */
-    fun select(index: Int): Int? {
-        if (held != null || index !in tune.indices) return selected
+    fun tapStep(index: Int): Boolean {
+        if (held != null || index !in tune.indices) return false
         closeStickers()
-        selected = if (index == selected) null else index
-        joinWaiting = false // the note it would join from ([joinFrom]) is another now
+        joinWaiting = false
         forget()
-        return selected
+        selected = if (selected == null && caret == index + 1) index else null
+        caret = index + 1
+        return true
     }
 
     /**
-     * Lets the chosen step go (a tap on the stage beside the notes, Play, Listen to me, the book, the speed panel, leaving
-     * the tab); says whether one was chosen. The rejoin window ends with it, so the rest key does not go on with a silence
-     * written in the middle, and a waiting join is dropped, as by [select]: the note it would join from changed.
-     * Nothing while a key is held, as [select]: the key changing the chosen step lets the choice go itself ([release]).
+     * The caret at [at], kept in the tune, and nothing chosen: the clef's tap (0), a bar line's (after the step or breath
+     * before it) and the card's beside the notes (the end). Refused (false) while a key is held. It drops a waiting join,
+     * closes the sticker face and ends the rejoin window every time, so no key goes on with a hold at the old place.
+     */
+    fun placeCaret(at: Int): Boolean {
+        if (held != null) return false
+        selected = null
+        joinWaiting = false
+        closeStickers()
+        forget()
+        caret = at.coerceIn(0, tune.size)
+        return true
+    }
+
+    /** The caret at the end and nothing chosen, for writing opened. Nothing while a key is held. */
+    fun caretToEnd() {
+        if (held != null) return
+        selected = null
+        caret = tune.size
+    }
+
+    /**
+     * Lets the chosen step go (Play, Listen to me, the book, the speed panel, 🎹, leaving the tab); says whether one was
+     * chosen. The caret stays right after it. The rejoin window ends with it, so the rest key does not go on with a silence
+     * written in the middle, and a waiting join is dropped, as by [tapStep]: the note it would join from changed.
+     * Nothing while a key is held, as [tapStep]: the key changing the chosen step lets the choice go itself ([release]).
      * The sticker face, open on the step let go, closes too, as a tapped step closes it: the face never outlives a change
      * of the step it writes on (the final review of 2026-12-09).
      */
@@ -362,14 +446,14 @@ class ScoreWriter(score: Score = Score()) {
     }
 
     /**
-     * A tap of the ⌒ key: while a join waits it is cancelled (false); with nothing to join from ([canJoin]: the last
-     * step, or the one before the chosen step; never while a key is held on the chosen step) nothing changes (false);
+     * A tap of the ⌒ key: while a join waits it is cancelled (false); with nothing to join from ([canJoin]: the step before
+     * the caret, or the one before the chosen step; never while a key is held on the chosen step) nothing changes (false);
      * else the next note pressed will be joined to that note (true), and the rejoin window ends. Choosing another step
-     * drops it ([select]). With the sticker face open it only closes it (false).
+     * drops it ([tapStep], [placeCaret]). With the sticker face open it only closes it (false).
      */
     fun join(): Boolean {
         if (closeStickers()) return false
-        if (joinWaiting || !canJoin(tune, selected, held)) {
+        if (joinWaiting || !canJoin(tune, selected, caret, held)) {
             joinWaiting = false
             return false
         }
@@ -410,11 +494,12 @@ class ScoreWriter(score: Score = Score()) {
     }
 
     /**
-     * Marks a breath after the last step, unless the tune is empty (a breath belongs to the item before it), at the cap
-     * or ends in one already, and drops a waiting join (a breath in the middle of a slur would contradict it); a waiting
-     * sign stays for the next note key. With a step chosen the breath takes its place instead, unless it is a breath
-     * already, a breath stands beside it, or it is the first step: two breaths never stand side by side. With the sticker
-     * face open it only closes it.
+     * Marks a breath at the caret, which then stands after it, unless the caret is at 0 (a breath belongs to the item
+     * before it), the tune is at the cap or a breath stands just before or just after the caret, and drops a waiting
+     * join (a breath in the middle of a slur would contradict it; the note after it is no longer joined); a waiting sign
+     * stays for the next note key. With a step chosen the breath takes its place instead, unless it is a breath already,
+     * a breath stands beside it, or it is the first step: two breaths never stand side by side. With the sticker face
+     * open it only closes it.
      */
     fun breath(): BreathTap {
         if (closeStickers()) return BreathTap(added = false, Dropped(stickers = true))
@@ -424,37 +509,51 @@ class ScoreWriter(score: Score = Score()) {
             val beside = tune.getOrNull(at - 1) == Breath || tune.getOrNull(at + 1) == Breath
             val replaced = at > 0 && tune[at] != Breath && !beside
             if (replaced) {
-                write(Line.order(tune.toMutableList().also { it[at] = Breath }).items)
+                val ordered = Line.order(tune.toMutableList().also { it[at] = Breath })
+                write(ordered.items)
                 selected = null
+                caret = ordered.at[at] + 1
             }
             return BreathTap(added = replaced, dropped, replaced = replaced)
         }
-        val added = tune.isNotEmpty() && tune.size < MAX_ITEMS && tune.last() != Breath
-        if (added) write(tune + Breath)
-        return BreathTap(added, dropped)
+        val at = caret
+        val added = at > 0 && tune.size < MAX_ITEMS && tune[at - 1] != Breath && tune.getOrNull(at) != Breath
+        if (!added) return BreathTap(added = false, dropped)
+        val inserted = at < tune.size
+        val ordered = Line.order(tune.toMutableList().also { it.add(at, Breath) })
+        write(ordered.items)
+        caret = ordered.at[at] + 1
+        return BreathTap(added = true, dropped, inserted = inserted)
     }
 
     /**
-     * Drops the chosen step, and the choice with it, or else the last step whole, a tied note too (since 2026-11-26, the
-     * user); refused while a key is held or the tune is empty. A waiting join or sign goes first: both dropped, nothing
-     * erased; the sticker face open, it is closed and nothing erased.
+     * Drops the chosen step, and the choice with it, or else the step before the caret, a backspace (since 2026-12-12;
+     * the last step until then), whole, a tied note too (since 2026-11-26, the user); the caret then stands where the step
+     * was, after the one silence two make where they meet. Refused while a key is held, the tune is empty or, with
+     * nothing chosen, the caret is at 0. A waiting join or sign goes first: both dropped, nothing erased; the sticker face
+     * open, it is closed and nothing erased.
      */
     fun erase(): Erase {
         val dropped = dropWaiting()
         if (dropped.any || held != null || tune.isEmpty()) return Erase(dropped, erased = false)
+        val chosen = selected
+        val at = chosen ?: (caret - 1)
+        if (at < 0) return Erase(dropped, erased = false)
         letGo = null // the step let go of last may be the one erased
-        val at = selected ?: run {
-            write(tune.dropLast(1))
-            return Erase(dropped, erased = true)
-        }
         val items = tune.toMutableList()
         items.removeAt(at)
         // The note after it was joined to the step removed: it is joined no more.
         (items.getOrNull(at) as? Sounding)?.let { if (it.slurred) items[at] = it.copy(slurred = false) }
-        write(Line.order(items).items)
+        val ordered = Line.order(items)
+        write(ordered.items)
         selected = null
-        return Erase(dropped, erased = true, selected = true)
+        caret = caretIn(ordered, at)
+        return Erase(dropped, erased = true, selected = chosen != null)
     }
+
+    /** The caret that stood at [at] in the line [ordered] was put in order from, in [ordered]: right after what came before it. */
+    private fun caretIn(ordered: Ordered, at: Int): Int =
+        (at - 1 downTo 0).firstOrNull { ordered.at[it] >= 0 }?.let { ordered.at[it] + 1 } ?: 0
 
     /**
      * Drops a waiting join and a waiting sign and closes the sticker face, for what takes the tab from the keys (Play,
@@ -489,12 +588,12 @@ class ScoreWriter(score: Score = Score()) {
 
     /**
      * The step a sticker goes on: the chosen step (none when it is a breath, which carries no marks), or with none chosen
-     * the last step that is not a breath; null when there is none.
+     * the last step before the caret that is not a breath; null when there is none.
      */
-    fun stickerTarget(): Int? = stickerTarget(tune, selected)
+    fun stickerTarget(): Int? = stickerTarget(tune, selected, caret)
 
     /** Whether [sticker] writes something now: a step to put it on, and not staccato, accent or tenuto on a silence. */
-    fun canStick(sticker: Sticker): Boolean = canStick(tune, selected, sticker)
+    fun canStick(sticker: Sticker): Boolean = canStick(tune, selected, caret, sticker)
 
     /**
      * A sticker tapped on the open face ([Stickers.applied]): it is put on the step [stickerTarget] names, or taken off,
@@ -517,11 +616,12 @@ class ScoreWriter(score: Score = Score()) {
     /** Closes the sticker face; says whether it was open. */
     private fun closeStickers(): Boolean = stickersOpen.also { stickersOpen = false }
 
-    /** Another book's [score] takes this one's place. */
+    /** Another book's [score] takes this one's place, the caret at its end. */
     fun open(score: Score) {
         this.score = score
         opened++
         selected = null
+        caret = tune.size
         forget()
         dropWaiting()
     }
@@ -560,6 +660,7 @@ class ScoreWriter(score: Score = Score()) {
                 Engraver.write(items, score.time, score.tempo, score.key, pickupAtPress).copy(piano = score.piano)
             else -> Engraver.replace(score, items)
         }
+        caret = caret.coerceIn(0, tune.size)
     }
 
     /** The hold a press of the key [key] at [now] goes on with: see the class comment; null for a new note or silence. */
@@ -571,19 +672,21 @@ class ScoreWriter(score: Score = Score()) {
 
     companion object {
         /**
-         * The step a sticker goes on in [tune] with [selected] chosen ([ScoreWriter.stickerTarget]): here, so the screen
-         * reads the sticker key's state from the score as the writer decides it, whichever way the score came.
+         * The step a sticker goes on in [tune] with [selected] chosen and the caret at [caret] ([ScoreWriter.stickerTarget]):
+         * here, so the screen reads the sticker key's state from the score as the writer decides it, whichever way the
+         * score came.
          */
-        fun stickerTarget(tune: List<LineItem>, selected: Int?): Int? {
+        fun stickerTarget(tune: List<LineItem>, selected: Int?, caret: Int): Int? {
             selected?.let { return it.takeIf { tune.getOrNull(it).let { item -> item != null && item != Breath } } }
-            return tune.indexOfLast { it != Breath }.takeIf { it >= 0 }
+            return (minOf(caret, tune.size) - 1 downTo 0).firstOrNull { tune[it] != Breath }
         }
 
-        /** Whether [sticker] writes something on [tune] with [selected] chosen ([ScoreWriter.canStick]). */
-        fun canStick(tune: List<LineItem>, selected: Int?, sticker: Sticker): Boolean {
-            val at = stickerTarget(tune, selected) ?: return false
+        /** Whether [sticker] writes something on [tune] with [selected] chosen and the caret at [caret] ([ScoreWriter.canStick]). */
+        fun canStick(tune: List<LineItem>, selected: Int?, caret: Int, sticker: Sticker): Boolean {
+            val at = stickerTarget(tune, selected, caret) ?: return false
             return Stickers.applied(tune[at].marks, sticker, rest = tune[at] is Silence) != null
         }
+
 
         /**
          * The pace a held key is counted at, in quarter notes a minute whatever the time signature: 130 since
@@ -615,23 +718,23 @@ class ScoreWriter(score: Score = Score()) {
         const val MAX_ITEMS = 200
 
         /**
-         * Whether the ⌒ key has a note to join the next one to: with no step chosen, the last step is a note and the
-         * tune is not full; with one ([selected]), the step before it is a note. Never while the key [held] is changing
-         * the chosen step ([Held.replaces]): the next note is written at the end, not after the held one (the review of
-         * 2026-11-24).
+         * Whether the ⌒ key has a note to join the next one to: with no step chosen, the step before the [caret] is a
+         * note and the tune is not full; with one ([selected]), the step before it is a note. Never while the key [held]
+         * is changing the chosen step ([Held.replaces]; the review of 2026-11-24): the step before the chosen one is not
+         * the one the next note follows, which is the held note itself.
          */
-        fun canJoin(items: List<LineItem>, selected: Int?, held: Held? = null): Boolean = when {
+        fun canJoin(items: List<LineItem>, selected: Int?, caret: Int, held: Held? = null): Boolean = when {
             held?.replaces == true -> false
-            selected == null -> items.lastOrNull() is Sounding && items.size < MAX_ITEMS
-            else -> joinFrom(items, selected) != null
+            selected == null -> joinFrom(items, null, caret) != null && items.size < MAX_ITEMS
+            else -> joinFrom(items, selected, caret) != null
         }
 
         /**
-         * The note a waiting ⌒ joins the next note to: the last step with no step chosen, the step before the chosen one
-         * with one ([selected]); null when that step is not a note. The staff draws the waiting arc from it.
+         * The note a waiting ⌒ joins the next note to: the step before the [caret] with no step chosen, the step before the
+         * chosen one with one ([selected]); null when that step is not a note. The staff draws the waiting arc from it.
          */
-        fun joinFrom(items: List<LineItem>, selected: Int?): Int? {
-            val from = if (selected == null) items.lastIndex else selected - 1
+        fun joinFrom(items: List<LineItem>, selected: Int?, caret: Int): Int? {
+            val from = if (selected == null) caret - 1 else selected - 1
             return from.takeIf { items.getOrNull(it) is Sounding }
         }
     }

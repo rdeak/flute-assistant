@@ -2,7 +2,7 @@
 
 `ScoreWriter` is every key's rule (spec `2026-11-26-musicxml-score-model-design.md`, "The keys"; it was `TuneWriter`,
 which kept a press list, until 2026-11-26): a key held makes a note, the rejoin window, the cap, the rest key, breath,
-⌒ and ♯♭, the octave, erase and the step chosen on the staff. `HoldLength` is how long a hold was. Plain Kotlin; the
+⌒ and ♯♭, the octave, erase, the caret and the step chosen on the staff. `HoldLength` is how long a hold was. Plain Kotlin; the
 view model gives it the clock and the sound. What each key does, and what the user decided, is in
 `../../ui/flute/CLAUDE.md`.
 
@@ -18,6 +18,16 @@ What must not be broken:
   bounce goes on with a hold (`HOLD_REJOIN_MS`), the rest key's too since 2026-12-13 (the user's yes to (b)): past the
   window the rest key is a hold of its own added to the silence, so a silence never comes out shorter.
 - The cap counts line items (`MAX_ITEMS`, 200): a tie is one.
+- **The caret is the writer's** (since 2026-12-12, the user's pick C; spec
+  `2026-12-12-flute-writing-caret-and-length-round-design.md`): `ScoreWriter.caret`, a place between steps, always in
+  `0..tune.size` and right after the chosen step while one is chosen; never saved. A new writer, another book (`open`),
+  writing opened (`caretToEnd`) and a line that becomes empty put it at the end. The taps' table is `tapStep` (a tap puts
+  it after a step, a tap on the step it stands after chooses it) and `placeCaret` (the clef, a bar line, the card). A key
+  with nothing chosen always adds a step of its own at the caret: a note added inside a slur is joined into it on both
+  sides but never merges into a neighbour of its pitch (the slur breaks there); the one merge is a waiting ⌒ and the step
+  before's pitch, a tie, and `Line.order` still makes the rest key beside a silence lengthen it. 🧽 with nothing chosen
+  is a backspace, ⌒ joins from the step before the caret and a sticker goes on the last step before it that is not a
+  breath (`canJoin`, `joinFrom`, `stickerTarget`, `canStick` take the caret).
 - **A hold is written under the pickup the tune had when its key went down** (`pickupAtPress`, the review of
   2026-11-27): a key pressed on a chosen step begins as a sixteenth, and in a tune hardly longer than its pickup that
   moment's line ends inside the pickup's bar. The pickup is as long as the line only while it is that short and is back
@@ -31,9 +41,11 @@ What must not be broken:
   time) and is refused while a key is held or with no step to stick on; what drops a waiting ♯♭ closes it (`dropWaiting`,
   another book: `Dropped.stickers`); ⌒, ♯♭, the rest key, the breath and 🧽 only close it, writing nothing (`join` and
   `sign` keep their `Boolean` and say false: the view model reads `stickersOpen` before the call to log the close); a step
-  tapped closes it and is chosen, and `unselect` (a tap beside the notes) closes it with the choice it lets go, as the face
-  never outlives the step it writes on (the final review of 2026-12-09); no letter key is taken while it is open. A sticker goes on the chosen step, else the last
-  step that is not a breath (`stickerTarget`), through `write(Line.order(...))` like every change, and closes the face, lets
+  tapped closes it (and is chosen by a second tap since 2026-12-12), and so do `placeCaret` (the clef, a bar line and the card
+  beside the notes, since 2026-12-12) and `unselect` (what lets a choice go: Play, the book, the part; a tap beside the notes
+  until 2026-12-12), each with the choice it lets go, as the face never outlives the step it writes on (the final review of
+  2026-12-09); no letter key is taken while it is open. A sticker goes on the chosen step, else the last
+  step before the caret that is not a breath (`stickerTarget`), through `write(Line.order(...))` like every change, and closes the face, lets
   the choice go and ends the rejoin window. `Stickers.applied` is what a sticker does to a step's marks: on or off, a second
   loudness replaces the first, the hairpin crescendo, diminuendo, off; staccato, accent and tenuto write nothing on a
   silence.

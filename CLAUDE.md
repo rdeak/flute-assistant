@@ -160,7 +160,7 @@ tab's CLAUDE.md; these rules hold on all of them:
 - Added at the user's request, so they stay. Each is told in full, with what must not change, in its file; read that
   before proposing a change to it: the day/night switch (`ui/DESIGN.md`), the tuner's picture cards
   (`ui/tuner/CLAUDE.md`), the Fingers tab (`ui/fingers/CLAUDE.md`); on the flute (`ui/flute/CLAUDE.md`) the ⌒ and ♯♭
-  keys, choosing a step to change, the octave pills (never hide the octave figure, work the octave out for the child or
+  keys, the caret and choosing a step to change, the octave pills (never hide the octave figure, work the octave out for the child or
   move the notes over rows), the speed panel's bell (no word, no other setting, no volume), the count-in's stepping
   stones (no number, nothing that says "play" before beat one) the instrument tabs 🪈 🎹 on the writing card (two
   pictures, no word; the 🪈 | 🎹 toggle until 2026-12-11; the piano's writing stage under them) and the sticker key (since 2026-12-09: pictures only, its second face on the pills and the letter keys,

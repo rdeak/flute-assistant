@@ -8,20 +8,31 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.domain.edit.Held
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
@@ -31,8 +42,10 @@ import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
+import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -58,6 +71,15 @@ class FluteWritingScreenTest {
     private lateinit var frame: MutableState<Frame>
     private val writeDones = mutableListOf<WriteDone>()
     private val parts = mutableListOf<Part>()
+
+    /** What a tap on a step does: nothing by default, a test's own fake where it says (the writer's table, `tapStep`). */
+    private var onStep: (Int) -> Unit = {}
+    private val clefTaps = mutableListOf<Unit>()
+    private val barTaps = mutableListOf<Int>()
+    private var stageTaps = 0
+
+    /** What the sponge does: answers true by default, a test's own fake where it says (the view model's `eraseLast`). */
+    private var onErase: (Part) -> Boolean = { true }
     private val back = BackKey()
 
     private val a55 = DpSize(412.dp, 651.dp)
@@ -103,6 +125,11 @@ class FluteWritingScreenTest {
                                     shown.view = FluteView.FIRST
                                 },
                                 onPart = { parts += it },
+                                onStepTapped = { onStep(it) },
+                                onClefTapped = { clefTaps += Unit },
+                                onBarTapped = { barTaps += it },
+                                onStageTapped = { stageTaps++ },
+                                onEraseLast = { onErase(it) },
                             ),
                         )
                     }
@@ -242,6 +269,381 @@ class FluteWritingScreenTest {
         val smaller = bounds(compose.onNodeWithContentDescription("C5, 1 beat")).let { it.right - it.left }
         assertEquals("the step's width at c⁴ over at c³", 0.80f, smaller / full, 0.01f)
     }
+
+    // ---- The caret (since 2026-12-12, spec `2026-12-12-flute-writing-caret-and-length-round-design.md`, "The staff") ----
+
+    /** C D E F | G A B C | D E F G | ... : 24 quarters, the first fourteen of them named apart (C4 to B5). */
+    private val long: Score = score((0 until 24).map { note(listOf(60, 62, 64, 65, 67, 69, 71)[it % 7] + 12 * (it / 7 % 2), HoldLength.QUARTER) })
+
+    private fun caret() = compose.onNodeWithContentDescription("Next note goes here")
+    private fun middleX(rect: DpRect) = (rect.left + rect.right) / 2
+    private fun step(name: String) = bounds(compose.onNodeWithContentDescription(name))
+
+    @Test
+    fun the_caret_stands_between_the_two_steps_it_is_between() {
+        show(FluteUiState(score = score(listOf(60, 62, 64, 65, 67).map { note(it, HoldLength.QUARTER) }), caret = 2))
+        val d = step("D4, 1 beat")
+        val e = step("E4, 1 beat")
+        assertNear("D ends where E starts", d.right, e.left, tolerance = 0.5f)
+        assertNear("the caret's middle on the boundary", e.left, middleX(bounds(caret())), tolerance = 0.5f)
+    }
+
+    @Test
+    fun the_caret_at_the_end_stands_after_the_last_step_inside_the_card() {
+        show(FluteUiState(score = score(listOf(60, 62, 64).map { note(it, HoldLength.QUARTER) })))
+        val last = step("E4, 1 beat")
+        val at = bounds(caret())
+        assertTrue("after the last step: ${at.left} against ${last.right}", at.left >= last.right)
+        assertTrue("inside the row", at.isInside(bounds(compose.onNodeWithContentDescription("Your tune, 3 notes"))))
+    }
+
+    @Test
+    fun no_caret_while_a_step_is_chosen_on_the_empty_staff_or_with_the_pianos_tab_chosen() {
+        show(FluteUiState(score = twoNotes, caret = 1))
+        caret().assertExists()
+        show(FluteUiState(score = twoNotes, selected = 0, caret = 1))
+        caret().assertDoesNotExist()
+        show(FluteUiState(score = score(emptyList())))
+        caret().assertDoesNotExist()
+        show(FluteUiState(score = twoNotes, writing = Part.PIANO))
+        caret().assertDoesNotExist()
+    }
+
+    @Test
+    fun the_first_screen_draws_no_caret() {
+        show(FluteUiState(score = twoNotes))
+        caret().assertExists()
+        compose.runOnIdle { shown.view = FluteView.FIRST }
+        compose.waitForIdle()
+        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
+        caret().assertDoesNotExist()
+    }
+
+    /**
+     * Nothing moves for the caret (the plan review): a room that came and went with each tap slid the steps under the
+     * child's finger, and a second tap of C landed on its neighbour.
+     */
+    @Test
+    fun a_tap_on_a_step_does_not_move_a_step() {
+        // The caret after step 7 (C5): the staff came with B4 first, mid-tune, where a staff that went to a tapped caret
+        // would move (at the tune's end the row's end would stop it).
+        show(FluteUiState(score = long, caret = 8), least)
+        val names = (0 until 24).map { "${noteName(it)}, 1 beat" }.distinct()
+        fun visible(): Map<String, DpRect> = names.filter { compose.onAllNodesWithContentDescription(it).fetchSemanticsNodes().size == 1 }
+            .associateWith { step(it) }
+        val before = visible()
+        assertTrue("some steps are in view: $before", before.size >= 4)
+        // Bar 3 ends after G5 (step 11), bar 4 starts with A5 (step 12).
+        assertTrue("F5, G5 and A5 in view: ${before.keys}", listOf("F5", "G5", "A5").all { "$it, 1 beat" in before })
+        for ((what, change) in listOf(
+            "the caret on the bar line after G5" to { s: FluteUiState -> s.copy(caret = 12) },
+            "the caret after the bar line, after A5" to { s: FluteUiState -> s.copy(caret = 13) },
+            "a step chosen" to { s: FluteUiState -> s.copy(caret = 13, selected = 12) },
+        )) {
+            compose.runOnIdle { state.value = change(state.value) }
+            compose.waitForIdle()
+            assertEquals(what, before.keys, visible().keys)
+            for ((name, rect) in before) assertSameBounds("$what: $name", rect, step(name), tolerance = 0.5f)
+        }
+        // Two taps at the one spot reach the one step, through the writer's table: the first puts the caret after it, the second
+        // chooses it.
+        compose.runOnIdle { state.value = state.value.copy(caret = 8, selected = null) }
+        compose.waitForIdle()
+        val taps = mutableListOf<Int>()
+        onStep = { index ->
+            taps += index
+            val now = state.value
+            state.value = now.copy(selected = if (now.selected == null && now.caretAt == index + 1) index else null, caret = index + 1)
+        }
+        val spot = before.getValue("F5, 1 beat")
+        val row = bounds(compose.onNodeWithContentDescription("Your tune, 24 notes"))
+        repeat(2) {
+            compose.onNodeWithContentDescription("Your tune, 24 notes").performTouchInput {
+                click(Offset((middleX(spot) - row.left).toPx(), height / 2f))
+            }
+            compose.waitForIdle()
+        }
+        assertEquals("F5 was tapped", 10, taps[0])
+        assertEquals("both taps on one step", 2, taps.size)
+        assertEquals("both taps on one step", taps[0], taps[1])
+        assertEquals("the second tap chose it", taps[0], state.value.selected)
+    }
+
+    /** A note added at a caret on the card moves no step before it: the staff stays, only the steps after it make room. */
+    @Test
+    fun a_key_pressed_at_a_caret_on_the_card_moves_no_step_before_it() {
+        show(FluteUiState(score = long, caret = 3), least)
+        val before = listOf("D4, 1 beat", "E4, 1 beat").associateWith { step(it) }
+        // C♯4: a note under c³, so the staff keeps its size.
+        val added = long.line.items.toMutableList().apply { add(3, note(61, HoldLength.SIXTEENTH)) }
+        compose.runOnIdle { state.value = state.value.copy(score = score(added), held = Held(61, index = 3), caret = 4) }
+        compose.waitForIdle()
+        step("C♯4, a quarter of a beat") // the note added, on the card
+        for ((name, rect) in before) assertSameBounds("$name stays", rect, step(name), tolerance = 0.5f)
+    }
+
+    @Test
+    fun at_a_bar_line_the_caret_is_drawn_on_it() {
+        show(FluteUiState(score = score(listOf(60, 62, 64, 65, 67).map { note(it, HoldLength.QUARTER) }), caret = 4))
+        val bar = (step("F4, 1 beat").right + step("G4, 1 beat").left) / 2
+        assertNear("on the bar line", bar, middleX(bounds(caret())), tolerance = 0.5f)
+    }
+
+    @Test
+    fun writing_opens_with_the_caret_at_the_end_in_view() {
+        show(FluteUiState(score = long), least)
+        assertTrue("in the row", bounds(caret()).isInside(bounds(compose.onNodeWithContentDescription("Your tune, 24 notes"))))
+        compose.onAllNodesWithContentDescription("C4, 1 beat").assertCountEquals(0)
+    }
+
+    /**
+     * The writing staff's end room is the row's own 4 dp and the caret's 14 (the brief's reading of the spec's "14 dp always",
+     * as the drawing the user saw had them: the caret's 14 after the row's 4), at full size on the A55.
+     */
+    @Test
+    fun the_writing_staffs_end_room_is_the_rows_four_and_the_carets_fourteen() {
+        val tune = score((0 until 21).map { note(listOf(60, 62, 64, 65, 67, 69, 71)[it % 7], HoldLength.QUARTER) } + note(76, HoldLength.QUARTER))
+        show(FluteUiState(score = tune))
+        val row = bounds(tuneRow())
+        assertNear(
+            "after the last step", (StaffGeometry.NOTES_END_PADDING + StaffGeometry.CARET_END_ROOM).dp,
+            row.right - step("E5, 1 beat").right, tolerance = 0.5f,
+        )
+    }
+
+    /**
+     * A held 🧽 walking back from the middle: the step it takes next stays in view, and at the start the first step. Every
+     * semitone from c¹ to h², each named apart, as the tune grows shorter and brings later steps into view.
+     */
+    @Test
+    fun a_held_sponge_walking_back_to_the_start_keeps_the_step_it_takes_next_in_view() {
+        var items = chromatic.line.items
+        var at = 12
+        show(FluteUiState(score = chromatic, caret = at), least)
+        while (at > 0) {
+            items = items.filterIndexed { index, _ -> index != at - 1 }
+            at -= 1
+            compose.runOnIdle { state.value = state.value.copy(score = score(items), caret = at) }
+            compose.waitForIdle()
+            val row = bounds(tuneRow())
+            val next = if (at > 0) "${semitone(at - 1)}, 1 beat" else "${semitone(12)}, 1 beat"
+            val shown = step(next)
+            assertTrue("caret $at: $next in view, $shown in $row", shown.left >= row.left - 0.5.dp && shown.right <= row.right + 0.5.dp)
+        }
+    }
+
+    /**
+     * 😮‍💨 at a caret near the right edge (the stage gate's review of 2026-12-13): the caret leaves the card by the breath's
+     * room, and the staff brings it back with the note before the breath first, mid-tune; a breath's anchor fell at the tune's
+     * end, where neither stood.
+     */
+    @Test
+    fun a_breath_keyed_near_the_right_edge_brings_the_caret_back_mid_tune() {
+        show(FluteUiState(score = chromatic, caret = 8), least)
+        val row = bounds(tuneRow())
+        val names = (0 until 24).map { "${semitone(it)}, 1 beat" }
+        fun laidOut(name: String) = compose.onAllNodesWithContentDescription(name).fetchSemanticsNodes().size == 1
+        // The last step laid out, at the row's right edge: the caret after it (a tap, which moves nothing), and the breath
+        // pushes the caret past the edge.
+        val cut = names.indices.last { laidOut(names[it]) }
+        assertTrue("${names[cut]} at the right edge", step(names[cut]).right > row.right - 30.dp)
+        compose.runOnIdle { state.value = state.value.copy(caret = cut + 1) }
+        compose.waitForIdle()
+        val items = chromatic.line.items.toMutableList().apply { add(cut + 1, Breath) }
+        compose.runOnIdle { state.value = state.value.copy(score = score(items), caret = cut + 2) }
+        compose.waitForIdle()
+        val now = bounds(tuneRow())
+        assertTrue("the caret back on the card", bounds(caret()).isInside(now))
+        // The staff went to the breath's anchor: the note before the breath stands first.
+        val first = names.indices.filter { laidOut(names[it]) && step(names[it]).left >= now.left - 0.5.dp }.minBy { step(names[it]).left.value }
+        assertEquals("the note before the breath first", names[cut], names[first])
+    }
+
+    /**
+     * A long note added mid-tune near the right edge and let go (the stage gate's review of 2026-12-13): while it is held the
+     * staff follows only its head, so its tail and the caret run past the edge; let go, the caret comes back on the card, as
+     * after any key that leaves it off.
+     */
+    @Test
+    fun a_long_note_let_go_mid_tune_brings_the_caret_back_on_the_card() {
+        show(FluteUiState(score = chromatic, caret = 13), least)
+        val row = bounds(tuneRow())
+        val names = (0 until 24).map { "${semitone(it)}, 1 beat" }
+        fun laidOut(name: String) = compose.onAllNodesWithContentDescription(name).fetchSemanticsNodes().size == 1
+        // A bar's start whose step before ends 40 to 110 dp before the row's edge: a whole note there fills the bar and ties
+        // nothing, its head stays on the card and its tail and the caret run past the edge.
+        val at = (4 until 24 step 4).first {
+            laidOut(names[it - 1]) && step(names[it - 1]).right.let { right -> right <= row.right - 40.dp && right >= row.right - 110.dp }
+        }
+        compose.runOnIdle { state.value = state.value.copy(caret = at) }
+        compose.waitForIdle()
+        val items = chromatic.line.items.toMutableList().apply { add(at, note(61, HoldLength.WHOLE)) }
+        compose.runOnIdle { state.value = state.value.copy(score = score(items), held = Held(61, index = at), caret = at + 1) }
+        compose.waitForIdle()
+        assertFalse("while held, the caret past the edge", bounds(caret()).isInside(bounds(tuneRow())))
+        compose.runOnIdle { state.value = state.value.copy(held = null) }
+        compose.waitForIdle()
+        assertTrue("let go, the caret on the card", bounds(caret()).isInside(bounds(tuneRow())))
+    }
+
+    /**
+     * A key held on a chosen step that grows past the right edge (the stage gate's review of 2026-12-13): the chosen step
+     * holds the staff while the key is down, and the choice ends when it is let go, so the caret after it comes back on the
+     * card by the caret's rule.
+     */
+    @Test
+    fun a_chosen_step_replaced_by_a_long_note_brings_the_caret_back_when_let_go() {
+        show(FluteUiState(score = chromatic, caret = 13), least)
+        val row = bounds(tuneRow())
+        val names = (0 until 24).map { "${semitone(it)}, 1 beat" }
+        fun laidOut(name: String) = compose.onAllNodesWithContentDescription(name).fetchSemanticsNodes().size == 1
+        val at = (4 until 24 step 4).first {
+            laidOut(names[it - 1]) && step(names[it - 1]).right.let { right -> right <= row.right - 40.dp && right >= row.right - 110.dp }
+        }
+        compose.runOnIdle { state.value = state.value.copy(caret = at + 1, selected = at) }
+        compose.waitForIdle()
+        val items = chromatic.line.items.toMutableList().apply { set(at, note(61, HoldLength.WHOLE)) }
+        compose.runOnIdle { state.value = state.value.copy(score = score(items), held = Held(61, index = at)) }
+        compose.waitForIdle()
+        compose.runOnIdle { state.value = state.value.copy(held = null, selected = null) }
+        compose.waitForIdle()
+        assertTrue("let go, the caret on the card", bounds(caret()).isInside(bounds(tuneRow())))
+    }
+
+    private fun tuneRow() = compose.onNode(hasContentDescription("Your tune,", substring = true))
+
+    // ---- The clef's and the bar lines' taps, and what a screen reader hears (since 2026-12-12, spec "Speech and words") ----
+
+    private val cdefg: Score = score(listOf(60, 62, 64, 65, 67).map { note(it, HoldLength.QUARTER) }) // C D E F | G
+
+    private fun clickLabel(name: String): String? =
+        compose.onNodeWithContentDescription(name).fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.label
+
+    @Test
+    fun a_tap_on_the_clef_calls_onClefTapped() {
+        show(FluteUiState(score = cdefg))
+        compose.onNodeWithContentDescription("Write before the first note").performTouchInput { click(Offset(width / 4f, height / 2f)) }
+        assertEquals(1, clefTaps.size)
+    }
+
+    /**
+     * The row's few dp before its first step, at its start, are the clef's (the stage gate's review of 2026-12-13): a tap
+     * there puts the caret before the first step, never at the end, as the card beside the notes does. A first step under
+     * 48 dp wide takes such a tap itself (a touch target is never less), so the step here is a whole note, wider.
+     */
+    @Test
+    fun a_tap_just_before_the_first_step_is_the_clefs() {
+        show(FluteUiState(score = score(listOf(note(60, HoldLength.WHOLE), note(62, HoldLength.QUARTER)))))
+        val row = bounds(tuneRow())
+        val first = step("C4, 4 beats")
+        assertTrue("a step no touch target widens: $first", first.right - first.left >= 48.dp)
+        assertTrue("room before the first step", first.left - row.left >= 3.dp)
+        tuneRow().performTouchInput { click(Offset(1.dp.toPx(), height / 2f)) }
+        assertEquals("the clef's", 1, clefTaps.size)
+        assertEquals("not the card's", 0, stageTaps)
+    }
+
+    @Test
+    fun a_tap_on_a_bar_line_calls_onBarTapped_with_the_step_before_it() {
+        show(FluteUiState(score = cdefg))
+        val bar = (step("F4, 1 beat").right + step("G4, 1 beat").left) / 2
+        val row = bounds(tuneRow())
+        tuneRow().performTouchInput { click(Offset((bar - row.left).toPx(), height / 2f)) }
+        assertEquals(listOf(3), barTaps)
+    }
+
+    @Test
+    fun a_tap_on_a_step_calls_onStepTapped() {
+        val taps = mutableListOf<Int>()
+        onStep = { taps += it }
+        show(FluteUiState(score = cdefg))
+        compose.onNodeWithContentDescription("D4, 1 beat").performTouchInput { click(center) }
+        assertEquals(listOf(1), taps)
+        assertTrue("a step's tap is the step's", clefTaps.isEmpty() && barTaps.isEmpty())
+    }
+
+    @Test
+    fun a_step_says_write_after_it_or_change_it_when_the_caret_stands_after_it() {
+        show(FluteUiState(score = score(listOf(60, 62, 64).map { note(it, HoldLength.QUARTER) }), caret = 1))
+        assertEquals("Change this note", clickLabel("C4, 1 beat"))
+        assertEquals("Write after this note", clickLabel("D4, 1 beat"))
+        // A chosen step says change it, and selected.
+        show(FluteUiState(score = score(listOf(60, 62, 64).map { note(it, HoldLength.QUARTER) }), selected = 2, caret = 3))
+        assertEquals("Change this note", clickLabel("E4, 1 beat"))
+        assertEquals("Write after this note", clickLabel("C4, 1 beat"))
+    }
+
+    /**
+     * The sponge says what it erases (the stage gate's review of 2026-12-13): with the caret before the end, the note before
+     * it, not "the last note"; at the end, and on the piano's keys, the last note; a step chosen, that step.
+     */
+    @Test
+    fun the_sponge_says_what_it_erases() {
+        val three = score(listOf(60, 62, 64).map { note(it, HoldLength.QUARTER) })
+        show(FluteUiState(score = three, caret = 1))
+        compose.onNodeWithContentDescription("Erase the note before where the next note goes").assertExists()
+        compose.onNodeWithContentDescription("Erase the last note").assertDoesNotExist()
+        show(FluteUiState(score = three))
+        compose.onNodeWithContentDescription("Erase the last note").assertExists()
+        show(FluteUiState(score = three, caret = 3))
+        compose.onNodeWithContentDescription("Erase the last note").assertExists()
+        show(FluteUiState(score = three, selected = 0, caret = 1))
+        compose.onNodeWithContentDescription("Erase the chosen note").assertExists()
+        show(FluteUiState(score = three, caret = 1, writing = Part.PIANO))
+        compose.onNodeWithContentDescription("Erase the note before where the next note goes").assertDoesNotExist()
+    }
+
+    /**
+     * A 🧽 held from mid-tune backspaces to the start and stops there (the stage gate's review of 2026-12-13): the notes after
+     * the caret stay, the sponge is off, and the hold asks nothing more of it. The fake erases as the view model does, the
+     * step before the caret, and answers false when nothing was erased.
+     */
+    @Test
+    fun a_held_sponge_backspaces_to_the_start_and_stops_with_the_notes_after_it_left() {
+        show(FluteUiState(score = cdefg, caret = 2))
+        var erases = 0
+        onErase = {
+            erases++
+            val now = state.value
+            if (now.caretAt == 0) {
+                false
+            } else {
+                val items = now.score.line.items.toMutableList().apply { removeAt(now.caretAt - 1) }
+                state.value = now.copy(score = score(items), caret = now.caretAt - 1)
+                true
+            }
+        }
+        val sponge = compose.onNodeWithContentDescription("Erase the note before where the next note goes")
+        compose.mainClock.autoAdvance = false
+        sponge.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(2_000)
+        sponge.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals("the notes after the caret are left", cdefg.line.items.drop(2), state.value.score.line.items)
+        assertEquals(0, state.value.caret)
+        assertEquals("the two before the caret, and nothing asked after", 2, erases)
+        sponge.assertIsNotEnabled()
+    }
+
+    @Test
+    fun the_clef_says_write_before_the_first_note() {
+        show(FluteUiState(score = cdefg))
+        assertEquals("Write before the first note", clickLabel("Write before the first note"))
+        // Not on the empty staff, where there is no first note.
+        show(FluteUiState(score = score(emptyList())))
+        compose.onNodeWithContentDescription("Write before the first note").assertDoesNotExist()
+    }
+
+    /** c¹ to h², a quarter each. */
+    private val chromatic: Score = score((60..83).map { note(it, HoldLength.QUARTER) })
+
+    /** The name of [chromatic]'s step [index], in the app's one spelling. */
+    private fun semitone(index: Int): String =
+        listOf("C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B")[index % 12] + (4 + index / 12)
+
+    /** The name the long tune's step [index] has: C4 to B5, then C4 to B5 again. */
+    private fun noteName(index: Int): String = listOf("C", "D", "E", "F", "G", "A", "B")[index % 7] + (4 + index / 7 % 2)
 
     // ---- The keys fill the room (stage 4, 2026-12-11; spec "The writing screen (upright)", plan calls 6 and 7) ----
 

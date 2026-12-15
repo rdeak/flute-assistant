@@ -225,10 +225,14 @@ class FluteFirstScreenTest {
     private fun play() = compose.onNodeWithText("Play")
     private fun fluteRow(notes: Int) = compose.onNodeWithContentDescription(if (notes == 1) "Your tune, 1 note" else "Your tune, $notes notes")
 
-    /** The steps of the flute's row now laid out, left to right, by what a screen reader hears of each. */
+    /**
+     * The steps of the flute's row now laid out, left to right, by what a screen reader hears of each. Only placed ones: on a
+     * device the row composes the next step ahead of a scroll (prefetch) and leaves it unplaced at the row's left edge.
+     */
     private fun steps(notes: Int): List<Pair<Dp, String>> =
         compose.onAllNodes(hasParent(hasContentDescription(if (notes == 1) "Your tune, 1 note" else "Your tune, $notes notes")))
             .fetchSemanticsNodes()
+            .filter { it.layoutInfo.isPlaced }
             .mapNotNull { node ->
                 val key = androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
                 val said = if (key in node.config) node.config[key].firstOrNull() else null
@@ -240,10 +244,11 @@ class FluteFirstScreenTest {
     /** The piano writing row's steps now laid out, left to right, by what a screen reader hears of each. */
     private fun pianoSteps(steps: Int): List<String> = pianoStepsAt(steps).map { it.second }
 
-    /** The same, each with its left edge. */
+    /** The same, each with its left edge; placed ones only, as [steps]. */
     private fun pianoStepsAt(steps: Int): List<Pair<Dp, String>> =
         compose.onAllNodes(hasParent(hasContentDescription("Your piano, $steps notes")))
             .fetchSemanticsNodes()
+            .filter { it.layoutInfo.isPlaced }
             .mapNotNull { node ->
                 val key = androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
                 val said = if (key in node.config) node.config[key].firstOrNull() else null
@@ -406,24 +411,38 @@ class FluteFirstScreenTest {
         settle()
     }
 
+    /**
+     * Writing opens with the caret at the tune's end in view (since 2026-12-12, spec `2026-12-12-flute-writing-caret-and-length-round-design.md`,
+     * "When writing opens"): the place the child left on the first screen is no longer carried in, as a caret off the card is what
+     * that change fixed (call 14 of 2026-12-10 carried it). The first screen still keeps a place the child put the staff at in
+     * writing, and follows its own start after a writing staff that only followed its caret.
+     */
     @Test
-    fun a_place_the_child_scrolled_to_stays_from_the_first_screen_into_writing_and_back() {
+    fun writing_opens_at_its_caret_and_the_first_screen_keeps_a_place_the_child_scrolled_to_in_writing() {
         show(FluteUiState(score = long), least)
         compose.waitForIdle()
-        // The child looks on and comes back to bar 1, then taps the lines: writing opens on bar 1, not at the tune's end
-        // where it would stand by itself (call 14).
         scrollToTheEnd(14, "B5, 1 beat") { fluteRow(14) }
         scrollToTheStart(14) { fluteRow(14) }
         page().performTouchInput { click(center) }
         compose.waitForIdle()
         compose.onNodeWithTag(WRITING_SCREEN_TAG).assertExists()
-        assertEquals("writing keeps the child's place", "C4, 1 beat", firstStep(14))
-        // In writing the child drags to the end: OK brings the first screen back there, not to the tune's start.
-        scrollToTheEnd(14, "B5, 1 beat") { fluteRow(14) }
+        assertTrue("writing shows the tune's end, where the caret is", steps(14).any { it.second == "B5, 1 beat" })
+        // In writing the child drags back to bar 1: OK brings the first screen back there.
+        scrollToTheStart(14) { fluteRow(14) }
         compose.onNodeWithContentDescription("Done writing").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
-        assertNotEquals("the first screen keeps the child's place", "C4, 1 beat", firstStep(14))
+        assertEquals("the first screen keeps the child's place", "C4, 1 beat", firstStep(14))
+        // The child drags the first screen on, opens writing, which goes to its caret, and comes back: the first screen
+        // follows its own start, as writing's place was the caret's, not the child's.
+        fluteRow(14).performTouchInput { swipeLeft() }
+        settle()
+        assertNotEquals("dragged on", "C4, 1 beat", firstStep(14))
+        page().performTouchInput { click(center) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Done writing").performClick()
+        compose.waitForIdle()
+        assertEquals("the first screen's own start", "C4, 1 beat", firstStep(14))
         // Another tune is followed again: the first screen shows its start.
         val longer = score((0 until 15).map { note(listOf(60, 62, 64, 65, 67, 69, 71)[it % 7] + 12 * (it / 7), HoldLength.QUARTER) })
         show(FluteUiState(score = longer), least)
@@ -431,15 +450,16 @@ class FluteFirstScreenTest {
     }
 
     @Test
-    fun a_swipe_on_the_pianos_lines_moves_the_flutes_row_and_writing_the_flute_opens_where_it_stands() {
+    fun a_swipe_on_the_pianos_lines_moves_the_flutes_row_and_writing_the_flute_opens_at_its_caret() {
         show(FluteUiState(score = long.copy(piano = piano)), least)
         compose.waitForIdle()
-        // A swipe on the piano's lines moves the flute's row too: on, and back to bar 1, which writing keeps.
+        // A swipe on the piano's lines moves the flute's row too: on, and back to bar 1. Writing the flute opens at the
+        // caret, the tune's end (since 2026-12-12; until then it kept bar 1), and the first screen then follows its start.
         scrollToTheEnd(14, "B5, 1 beat") { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         scrollToTheStart(14) { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         compose.runOnIdle { shown.view = FluteView.WRITING }
         compose.waitForIdle()
-        assertEquals("writing", "C4, 1 beat", firstStep(14))
+        assertTrue("writing shows the tune's end", steps(14).any { it.second == "B5, 1 beat" })
         compose.runOnIdle { shown.view = FluteView.FIRST }
         compose.waitForIdle()
         assertEquals("the first screen again", "C4, 1 beat", firstStep(14))

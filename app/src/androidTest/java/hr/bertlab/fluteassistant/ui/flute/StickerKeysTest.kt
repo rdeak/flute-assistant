@@ -74,6 +74,7 @@ class StickerKeysTest {
                             restLit = false,
                             eraseEnabled = true,
                             eraseChosen = false,
+                            eraseBeforeCaret = false,
                             joinWaiting = false,
                             joinEnabled = true,
                             actions = FluteActions(

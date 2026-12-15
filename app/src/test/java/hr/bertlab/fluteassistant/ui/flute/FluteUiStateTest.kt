@@ -260,6 +260,21 @@ class FluteUiStateTest {
         assertTrue("a key held at the end joins its note to the next", FluteUiState(score = score(tune), held = Held(64, index = 2)).canJoin)
     }
 
+    @Test
+    fun `the join key and the sponge read the caret`() {
+        val tune = listOf(rest(HoldLength.QUARTER), note(62, HoldLength.QUARTER), note(64, HoldLength.QUARTER))
+        assertEquals("no caret: the end", 3, FluteUiState(score = score(tune)).caretAt)
+        assertFalse("after the rest", FluteUiState(score = score(tune), caret = 1).canJoin)
+        assertTrue("after D", FluteUiState(score = score(tune), caret = 2).canJoin)
+        assertTrue(FluteUiState(score = score(tune), caret = 1).eraseEnabled)
+        assertFalse("nothing before the caret", FluteUiState(score = score(tune), caret = 0).eraseEnabled)
+        assertTrue("a ♯♭ waiting at the start: the sponge drops it", FluteUiState(score = score(tune), caret = 0, signWaiting = true).eraseEnabled)
+        assertTrue("a chosen step", FluteUiState(score = score(tune), caret = 1, selected = 0).eraseEnabled)
+        assertFalse(FluteUiState(score = score(emptyList())).eraseEnabled)
+        assertFalse("nothing before the caret to stick on", FluteUiState(score = score(tune), caret = 0).stickerKeyOn)
+        assertTrue(FluteUiState(score = score(tune), caret = 1).stickerKeyOn)
+    }
+
     // ---- Your turn on the beat (since 2026-11-27) ----
 
     @Test

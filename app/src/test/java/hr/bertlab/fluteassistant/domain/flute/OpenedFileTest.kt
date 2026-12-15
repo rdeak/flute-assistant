@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.domain.flute
 import hr.bertlab.fluteassistant.data.musicxml.MusicXmlReader
 import hr.bertlab.fluteassistant.data.musicxml.MusicXmlWriter
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
+import hr.bertlab.fluteassistant.domain.edit.choose
 import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.flute.Refusal.NOT_A_TUNE
 import hr.bertlab.fluteassistant.domain.flute.Refusal.NOT_WRITTEN_YET
@@ -111,7 +112,7 @@ class OpenedFileTest {
         val file = taken(read(byHand(Pitch(Letter.D, 1, 5)).let { s -> s.copy(measures = listOf(Measure(listOf(Pitched(Pitch(Letter.D, 1, 5), NoteValue.HALF), Pitched(Pitch(Letter.E, 0, 5), NoteValue.HALF))))) }))
         val writer = ScoreWriter(file)
         writer.chooseOctave(2)
-        writer.select(0)
+        writer.choose(0)
         writer.sign()
         writer.press(2, 0) // E, under ♯♭: E♭
         writer.release(1_000)

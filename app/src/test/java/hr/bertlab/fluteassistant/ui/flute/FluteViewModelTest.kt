@@ -2958,7 +2958,7 @@ class FluteViewModelTest {
         vm.tap(60, quarter)
         vm.tap(62, quarter)
         vm.tap(64, quarter)
-        vm.onStepTapped(1)
+        vm.choose(1)
         assertEquals(1, vm.current.selected)
         assertEquals(mapOf("index" to 1, "reason" to "tap"), logger.events("flute.select").single().fields)
         vm.tap(67, half)
@@ -2967,7 +2967,7 @@ class FluteViewModelTest {
         assertEquals(true, logger.events("flute.note").last()["replaced"])
         assertNull(vm.current.selected)
         assertEquals(mapOf("index" to null, "reason" to "key"), logger.events("flute.select").last().fields)
-        vm.onStepTapped(2)
+        vm.choose(2)
         vm.onBreath()
         assertNull("the breath key ends it too", vm.current.selected)
         assertEquals(mapOf("index" to null, "reason" to "breath"), logger.events("flute.select").last().fields)
@@ -2979,7 +2979,7 @@ class FluteViewModelTest {
         vm.tap(60, quarter)
         vm.tap(62, quarter)
         vm.tap(64, quarter)
-        vm.onStepTapped(0)
+        vm.choose(0)
         vm.eraseLast()
         assertEquals(listOf(note(62, QUARTER), note(64, QUARTER)), vm.current.tune)
         assertEquals(vm.current.tune, storedTune())
@@ -2993,7 +2993,7 @@ class FluteViewModelTest {
             val vm = viewModel()
             vm.tap(60, quarter)
             vm.tap(62, quarter)
-            vm.onStepTapped(0)
+            vm.choose(0)
             when (reason) {
                 "play" -> vm.togglePlayback()
                 "book" -> vm.openSlots()
@@ -3040,6 +3040,186 @@ class FluteViewModelTest {
         val lines = logger.events("flute.select").size
         vm.onStageTapped()
         assertEquals("nothing chosen: nothing happens", lines, logger.events("flute.select").size)
+    }
+
+    // The caret (since 2026-12-12, the user's pick C, spec 2026-12-12-flute-writing-caret-and-length-round-design.md).
+
+    @Test
+    fun `a tap on a step puts the caret after it and logs it`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        assertNull("at the end", vm.current.caret)
+        vm.onStepTapped(0)
+        assertEquals(1, vm.current.caret)
+        assertNull(vm.current.selected)
+        assertEquals(mapOf("at" to 1, "reason" to "tap"), logger.events("flute.caret").single().fields)
+        assertTrue("nothing chosen", logger.events("flute.select").isEmpty())
+    }
+
+    @Test
+    fun `a second tap chooses the step and logs flute select, a third lets it go`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onStepTapped(0)
+        vm.onStepTapped(0)
+        assertEquals(0, vm.current.selected)
+        assertEquals(mapOf("index" to 0, "reason" to "tap"), logger.events("flute.select").single().fields)
+        vm.onStepTapped(0)
+        assertNull(vm.current.selected)
+        assertEquals(1, vm.current.caret)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.select").last().fields)
+        assertEquals("the caret moved once", 1, logger.events("flute.caret").size)
+    }
+
+    @Test
+    fun `a key with the caret in the middle adds there and logs inserted`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onStepTapped(0)
+        vm.tap(67, quarter)
+        assertEquals(listOf(note(60, QUARTER), note(67, QUARTER), note(62, QUARTER), note(64, QUARTER)), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
+        assertEquals(2, vm.current.caret)
+        assertEquals(true, logger.events("flute.note").last()["inserted"])
+        assertEquals(false, logger.events("flute.note").first()["inserted"])
+        assertEquals("a key's own move is told by its note", 1, logger.events("flute.caret").size)
+    }
+
+    @Test
+    fun `a rest and a breath at the caret log inserted`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.onStepTapped(0)
+        vm.rest(quarter)
+        assertEquals(true, logger.events("flute.rest").single()["inserted"])
+        vm.onBreath()
+        assertEquals(listOf(note(60, QUARTER), rest(QUARTER), Breath, note(62, QUARTER)), vm.current.tune)
+        assertEquals(true, logger.events("flute.breath").single()["inserted"])
+    }
+
+    @Test
+    fun `opening writing puts the caret at the end`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.onStepTapped(0)
+        vm.closeWriting(WriteDone.OK)
+        vm.openWriting(Part.FLUTE)
+        assertNull(vm.current.caret)
+        assertEquals(mapOf("at" to "end", "reason" to "open"), logger.events("flute.caret").last().fields)
+        val lines = logger.events("flute.caret").size
+        vm.closeWriting(WriteDone.OK)
+        vm.openWriting(Part.FLUTE)
+        assertEquals("only when it moved", lines, logger.events("flute.caret").size)
+    }
+
+    @Test
+    fun `the clef, a bar line and the card move the caret`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onClefTapped()
+        assertEquals(0, vm.current.caret)
+        assertEquals(mapOf("at" to 0, "reason" to "clef"), logger.events("flute.caret").last().fields)
+        vm.onBarTapped(1)
+        assertEquals(2, vm.current.caret)
+        assertEquals(mapOf("at" to 2, "reason" to "bar"), logger.events("flute.caret").last().fields)
+        vm.onStepTapped(1)
+        assertEquals(1, vm.current.selected)
+        vm.onStageTapped()
+        assertNull(vm.current.caret)
+        assertNull(vm.current.selected)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.select").last().fields)
+        assertEquals(mapOf("at" to "end", "reason" to "stage"), logger.events("flute.caret").last().fields)
+        val lines = logger.events("flute.caret").size
+        vm.onStageTapped()
+        assertEquals("at the end already: nothing", lines, logger.events("flute.caret").size)
+    }
+
+    @Test
+    fun `the sponge backspaces from the caret and is off at the start`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onStepTapped(1)
+        assertTrue(vm.eraseLast())
+        assertEquals(listOf(note(60, QUARTER), note(64, QUARTER)), vm.current.tune)
+        assertEquals(vm.current.tune, storedTune())
+        assertEquals(1, vm.current.caret)
+        assertEquals(mapOf("at" to 1, "reason" to "erase"), logger.events("flute.caret").last().fields)
+        vm.eraseLast()
+        assertEquals(listOf(note(64, QUARTER)), vm.current.tune)
+        assertEquals(0, vm.current.caret)
+        assertFalse("nothing before the caret", vm.current.eraseEnabled)
+        assertFalse("nothing erased: a hold goes no further", vm.eraseLast())
+        assertEquals(listOf(note(64, QUARTER)), vm.current.tune)
+        assertEquals(2, logger.events("flute.erase").size)
+    }
+
+    @Test
+    fun `another book and a file put the caret at the end`() = runTest(dispatcher) {
+        store.scores[1] = score(listOf(note(67, QUARTER), note(69, QUARTER)))
+        val vm = viewModel()
+        runCurrent()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onClefTapped()
+        assertEquals(0, vm.current.caret)
+        vm.openBook(1)
+        assertNull("another book: the end", vm.current.caret)
+        vm.onClefTapped()
+        assertEquals(0, vm.current.caret)
+        inbox.offer(Opened.Tune(score(listOf(note(71, QUARTER), note(72, QUARTER), note(74, QUARTER)))))
+        runCurrent()
+        assertEquals("the file came", 3, vm.current.tune.size)
+        assertNull("a file: the end", vm.current.caret)
+    }
+
+    @Test
+    fun `the sponge at the end moves no caret line`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.eraseLast()
+        assertEquals(listOf(note(60, QUARTER)), vm.current.tune)
+        assertTrue(logger.events("flute.caret").isEmpty())
+    }
+
+    @Test
+    fun `with the piano chosen a tap on the flute's staff changes nothing, and the caret survives the switch`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onStepTapped(0)
+        vm.onPart(Part.PIANO)
+        vm.onStepTapped(2)
+        vm.onClefTapped()
+        vm.onBarTapped(1)
+        assertEquals(1, vm.current.caret)
+        vm.onPart(Part.FLUTE)
+        assertEquals(1, vm.current.caret)
+        assertEquals(1, logger.events("flute.caret").size)
+    }
+
+    @Test
+    fun `a tap on the clef while the tune plays changes nothing`() = runTest(dispatcher) {
+        val vm = playingViewModel()
+        vm.onClefTapped()
+        vm.onBarTapped(0)
+        assertNull(vm.current.caret)
+        assertTrue(logger.events("flute.caret").isEmpty())
+        vm.togglePlayback()
     }
 
     // A tapped note sounds (since 2026-11-24, the user: "when user tap on note it should play that note also").
@@ -3165,17 +3345,19 @@ class FluteViewModelTest {
         vm.tap(60, quarter)
         vm.tap(62, quarter)
         vm.rest(quarter)
-        vm.onStepTapped(1)
+        vm.choose(1)
         val letter = vm.key(64)
         vm.onKeyPressed(letter)
-        assertFalse("the next note is written at the end, not after the held one", vm.current.canJoin)
+        assertFalse("the step before the chosen one is not what the next note follows", vm.current.canJoin)
         vm.onJoin()
         assertFalse(vm.current.joinWaiting)
         assertEquals(false, logger.events("flute.join").single()["waiting"])
         clock.now += quarter
         vm.onKeyReleased(letter)
         vm.tap(65, quarter)
-        assertEquals("not joined over the rest", note(65, QUARTER), vm.current.tune.last())
+        // Since the user's C (2026-12-12) the next note goes right after the changed step, at the caret, not joined to
+        // it; it was written at the end, after the rest, until then.
+        assertEquals(listOf(note(60, QUARTER), note(64, QUARTER), note(65, QUARTER), rest(QUARTER)), vm.current.tune)
     }
 
     @Test
@@ -3284,7 +3466,7 @@ class FluteViewModelTest {
         assertNull("a tune runs at one beat: its screen goes", vm.current.listening)
         assertTrue("and its marks with it", vm.current.marks.isEmpty())
         assertEquals(TimeSignature.TWO_FOUR, store.scores[0].time)
-        vm.onStepTapped(1)
+        vm.choose(1)
         vm.setTimeSignature(TimeSignature.FOUR_FOUR)
         runCurrent()
         assertEquals(listOf(12), vm.current.score.measures.map { it.duration.sixteenths })

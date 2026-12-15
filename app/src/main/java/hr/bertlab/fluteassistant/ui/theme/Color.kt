@@ -124,6 +124,13 @@ data class FluteColors(
      */
     val chosen: Color,
     /**
+     * The writing staff's caret, where the next note goes (since 2026-12-12, the user's pick C; spec
+     * `2026-12-12-flute-writing-caret-and-length-round-design.md`): Listen to me's blue, [ActionListen], by day (6.1 to 1 on
+     * the white card) and a light blue at night (7.0 on the navy), as the drawing had them; at least 3 to 1 on the card, as a
+     * thin line must be, and never the staff's ink, so it is not read as a bar line (`ThemeContrastTest`).
+     */
+    val caret: Color,
+    /**
      * A green drawn straight on the card, the tuning guide's push-in arrow: [InTuneGreen] by day (5.42 to 1) and the
      * Sound switch's light green, [Go], at night (8.6), where the deep green read 2.63 (the final review of 2026-12-01).
      */
@@ -167,6 +174,7 @@ val LightFluteColors = FluteColors(
         Color(0xFFFFDDEB), // B (H in Croatian)
     ),
     chosen = Color(0xFFC1D8FF),
+    caret = ActionListen,
     goArrow = InTuneGreen,
     blackEmoji = Color.Unspecified,
 )
@@ -200,6 +208,7 @@ val DarkFluteColors = FluteColors(
         Color(0xFF6E3952), // B (H in Croatian)
     ),
     chosen = Color(0xFFF4F6FF),
+    caret = Color(0xFF8DB6FF),
     goArrow = Go,
     blackEmoji = Color(0xFFF4F6FF),
 )

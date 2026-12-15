@@ -51,7 +51,7 @@ class StickersTest {
         val writer = writer(n(60, 4), n(62, 4), n(64, 4))
         assertEquals(Stuck(2, MarkKind.STACCATO, on = true), writer.put(Sticker.STACCATO))
         assertEquals(Marks(setOf(STACCATO)), writer.tune[2].marks)
-        writer.select(0)
+        writer.choose(0)
         assertEquals(Stuck(0, MarkKind.ACCENT, on = true), writer.put(Sticker.ACCENT))
         assertEquals(Marks(setOf(ACCENT)), writer.tune[0].marks)
         assertEquals(Marks.NONE, writer.tune[1].marks)
@@ -127,7 +127,7 @@ class StickersTest {
     fun `a sticker closes the face and lets the choice go`() {
         // Spec: "the keyboard is letters again, the choice let go".
         val writer = writer(n(60, 4), n(62, 4), n(64, 4))
-        writer.select(1)
+        writer.choose(1)
         writer.put(Sticker.MF)
         assertFalse(writer.stickersOpen)
         assertNull(writer.selected)
@@ -168,7 +168,7 @@ class StickersTest {
         for ((name, close) in closers) {
             for (chosen in listOf(null, 1)) {
                 val writer = writer(n(60, 4), n(62, 4), s(4))
-                chosen?.let { writer.select(it) }
+                chosen?.let { writer.choose(it) }
                 val before = writer.score
                 assertTrue(name, writer.stickers().open)
                 val dropped = close(writer)
@@ -184,11 +184,12 @@ class StickersTest {
     }
 
     @Test
-    fun `a tapped step closes the face and is chosen`() {
-        // Spec: "a step tapped on the staff (it is chosen as always)".
+    fun `a tapped step closes the face`() {
+        // Spec: "a step tapped on the staff (it is chosen as always)"; since the user's C (2026-12-12) a tap puts the
+        // caret after it and a second tap chooses it.
         val writer = writer(n(60, 4), n(62, 4))
         writer.stickers()
-        assertEquals(0, writer.select(0))
+        assertTrue(writer.tapStep(0))
         assertFalse(writer.stickersOpen)
     }
 
@@ -197,7 +198,7 @@ class StickersTest {
     @Test
     fun `letting the chosen step go closes the face`() {
         val writer = writer(n(60, 4), n(62, 4))
-        writer.select(0)
+        writer.choose(0)
         writer.stickers()
         assertTrue(writer.unselect())
         assertFalse(writer.stickersOpen)
@@ -269,7 +270,7 @@ class StickersTest {
         assertEquals(Face(open = false, dropped = Dropped()), empty.stickers())
         assertFalse(empty.canStick(Sticker.FERMATA))
         val writer = writer(n(60, 4), Breath, n(62, 4))
-        writer.select(1)
+        writer.choose(1)
         assertNull(writer.stickerTarget())
         assertFalse(writer.stickers().open)
         assertFalse(writer.canStick(Sticker.P))
@@ -299,7 +300,7 @@ class StickersTest {
         // Spec: "🧽 takes a step with its marks; a hairpin that started there goes with it".
         val marked = Marks(setOf(STACCATO), loudness = Loudness.P, hairpin = Hairpin.CRESCENDO)
         val chosen = writer(n(60, 4), n(62, 4).copy(marks = marked), n(64, 4))
-        chosen.select(1)
+        chosen.choose(1)
         assertTrue(chosen.erase().erased)
         assertEquals(listOf(n(60, 4), n(64, 4)), chosen.tune)
         val last = writer(n(60, 4), n(62, 4).copy(marks = marked))

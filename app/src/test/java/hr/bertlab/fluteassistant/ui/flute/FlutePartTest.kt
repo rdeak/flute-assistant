@@ -67,7 +67,7 @@ class FlutePartTest : FluteVmTestBase() {
     @Test
     fun `choosing the piano lets a chosen step go and silences its note`() = runTest(dispatcher) {
         val vm = loaded(tune)
-        vm.onStepTapped(1)
+        vm.choose(1)
         assertEquals(1, vm.state.value.selected)
         assertTrue(tonePlayer.sounding != null)
         vm.onPart(Part.PIANO)
@@ -109,7 +109,7 @@ class FlutePartTest : FluteVmTestBase() {
     @Test
     fun `the chosen part again does nothing`() = runTest(dispatcher) {
         val vm = loaded(tune)
-        vm.onStepTapped(1)
+        vm.choose(1)
         vm.onPart(Part.FLUTE)
         assertEquals(1, vm.state.value.selected)
         vm.onPart(Part.PIANO)

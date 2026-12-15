@@ -102,6 +102,8 @@ fun FluteScreen(
             onOctave = viewModel::onOctave,
             onEraseLast = { viewModel.eraseLast(it) },
             onStepTapped = viewModel::onStepTapped,
+            onClefTapped = viewModel::onClefTapped,
+            onBarTapped = viewModel::onBarTapped,
             onStageTapped = viewModel::onStageTapped,
             onTogglePlayback = viewModel::togglePlayback,
             onFluteNap = viewModel::onFluteNap,
@@ -155,7 +157,7 @@ class FluteActions(
     val onRestReleased: () -> Unit = {},
     val onRestActivated: () -> Unit = {},
     val onBreath: () -> Unit = {},
-    /** The ⌒ key: the next note is joined to the last one (since 2026-11-16). */
+    /** The ⌒ key: the next note is joined to the step before the caret (since 2026-11-16; the last one until 2026-12-12). */
     val onJoin: () -> Unit = {},
     /** The ♯♭ key: the next note key pressed writes its letter's sharp or flat (since 2026-11-17). */
     val onSign: () -> Unit = {},
@@ -173,9 +175,16 @@ class FluteActions(
      * Answers whether the hold may go on: false when the press only dropped a waiting ⌒, ♯♭ or the sticker face.
      */
     val onEraseLast: (Part) -> Boolean = { true },
-    /** A tap on a step of the writing staff, its index: it is chosen for the keys to change, or let go (since 2026-11-24). */
+    /**
+     * A tap on a step of the writing staff, its index (since 2026-11-24): the caret goes after it, or, when it stands
+     * there already, the step is chosen for the keys to change; the chosen step is let go (since 2026-12-12).
+     */
     val onStepTapped: (Int) -> Unit = {},
-    /** A tap on the stage beside the notes: the chosen step is let go (since 2026-11-24). */
+    /** A tap on the writing staff's clef or time figures (since 2026-12-12): the caret before the first step. */
+    val onClefTapped: () -> Unit = {},
+    /** A tap on a bar line of the writing staff, with the index of the step or breath before it (since 2026-12-12): the caret after that step. */
+    val onBarTapped: (Int) -> Unit = {},
+    /** A tap on the stage beside the notes: the chosen step is let go (since 2026-11-24) and the caret goes to the end (since 2026-12-12). */
     val onStageTapped: () -> Unit = {},
     /** An instrument tab, 🪈 or 🎹, on the writing card (the 🪈 | 🎹 toggle until 2026-12-11): the keys write that part (since stage 2 of the piano). */
     val onPart: (Part) -> Unit = {},
@@ -415,6 +424,7 @@ internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: M
         restLit = state.restLit,
         eraseEnabled = state.eraseEnabled,
         eraseChosen = state.eraseChosen,
+        eraseBeforeCaret = state.eraseBeforeCaret,
         joinWaiting = state.joinWaiting,
         joinEnabled = state.canJoin,
         actions = actions,

@@ -13,8 +13,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   bars, ties, signs, the split by the beat and the three book rules, beams; `StaffLine`, what the staff draws, read
   back with no rule of its own), `domain/perform` (`Pulse`, Play's steps, and since 2026-11-27 `Timetable`, the tune
   on the beat for Your turn), `domain/edit` (`ScoreWriter`, every key's
-  rule: growth at the writing pace, the rejoin window, the cap, breath, the join, the sign, erase, the step chosen on
-  the staff; which key drops a waiting join or sign is its rule too, it says what it dropped, `ScoreWriter.Dropped`, and
+  rule: growth at the writing pace, the rejoin window, the cap, breath, the join, the sign, erase, the caret and the step
+  chosen on the staff; which key drops a waiting join or sign is its rule too, it says what it dropped, `ScoreWriter.Dropped`, and
   the view model only shows and logs that; `HoldLength`), `data/musicxml` (the file) and `data/books` (the six book
   files and the one-time conversion). It replaced `Tune`, `TuneWriter`, `Bars` and `Joins`, which kept a press list.
 - Two screens upright since 2026-12-10 (spec `docs/superpowers/specs/2026-12-10-flute-tab-redesign-design.md`, plan
@@ -274,9 +274,10 @@ change that part). The songbook is in `SONGBOOK.md`.
 - A turn of the phone stops nothing (`../CLAUDE.md`, "Rules"). `FluteKey` and `RestKey` release in a
   `finally`, so a key held through a turn ends its note. `staffPlace` (a `RowPlace`) and `pianoPlace` are created in `FluteContent`, above every screen and the turn (since
   2026-12-10, plan call 14; in `TuneAndKeys`, the old screen on its side, before), so the staff keeps its scroll through a turn, Play and Stop, and from
-  the first screen into writing and back: a staff that comes keeps the child's place (a drag, a step let go) until the
-  tune changes or something is lit, and otherwise stands at its own place, the first screen at the tune's start and
-  writing at its end (`DESIGN.md`, "The staff keeps its place"). Since stage 3 the place a run ended at is kept the same
+  writing back to the first screen: a staff that comes keeps the child's place (a drag, a step let go, since 2026-12-12 a tap
+  on the writing staff) until the tune changes or something is lit, and otherwise stands at its own place, the first screen
+  at the tune's start (`DESIGN.md`, "The staff keeps its place"). Writing opens at its caret, the end, and takes no place from
+  the first screen (since 2026-12-12, "The caret and choosing a step"). Since stage 3 the place a run ended at is kept the same
   way (`LetGoPlace`'s `ended`, a `RunPlace`: the step the animal kept at the row's start and how far into it): the ended
   run's screen shows the marks just earned where they were, and after Stop the page keeps the steps where they were and
   never scrolls back to bar 1; only for the tune the run went
@@ -300,8 +301,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   one as what is kept (`StaffLine.anchor` is the writing staff's alone: it stood the staff still along a long note and
   then slid a whole note at once while the animal leapt back), a second animation beside the slide (the row's own
   `animateScrollToItem` spring swayed the animal at every click), or a scroll by the frames between clicks (the beat
-  leads; a steady glide was shown and not picked on 2026-11-04). The writing staff keeps the note before the lit one
-  and scrolls on only for the head a held key grows (`StaffGeometry.followScroll`).
+  leads; a steady glide was shown and not picked on 2026-11-04). The writing staff has its own rules since 2026-12-12
+  (`StaffGeometry.writingMove`, "The caret and choosing a step").
 - Feedback, not stars (the user, 2026-11-14: "it's about giving right feedback how far it's from correct tone and
   cadence"): a note up to `highCents` above the written one is that note blown high (its bubble shows the written
   letter, the arrow beside it); under it a semitone's 50 hold, so an F sharp fingered for G stays wrong.
@@ -316,7 +317,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   completely"): do not bring a level, a badge or a view that explains one back.
 - Legato (the user, 2026-11-16: "legato is next thing child has learned and has notes with it"; spec
   `docs/superpowers/specs/2026-11-16-flute-legato-design.md`, `DESIGN.md`, "Legato"): the ⌒ key, left of 💤, joins the
-  next note pressed to the last one (`Sounding.slurred`, a slur or a tie in the file), one tap per pair; a tap while a
+  next note pressed to the step before the caret, the last one at the end (`Sounding.slurred`, a slur or a tie in the file),
+  one tap per pair; a tap while a
   key is held joins the held note and must not end it. A second tap, 💤, 😮‍💨, 🧽 (it cancels and erases nothing, and a hold of it goes no further:
   the next press erases, since 2026-12-10; `eraseLast` answers false), Play,
   Listen to me, the book, the speed panel, ✓ OK and Back on the writing screen (since 2026-12-10) and leaving the tab cancel a waiting join; it is never saved. Off (a grey key) with
@@ -387,34 +389,50 @@ change that part). The songbook is in `SONGBOOK.md`.
   and 1 at 411, c⁴ 0.77 and 0.93), the staff in the card's middle; the card is never under 250 dp (the piano's block,
   `PianoWritingGeometry.LEAST_BOX`, in its padding), so under 333 dp tall the screen scrolls, and the keys' column beside
   it has the pills and two rows of keys. A run on its side is the first screen's page (`PageGeometry`).
-- Changing a note (the user, 2026-11-24: "tap on note, mark note as selected and change with note user tap, to unselect
-  tap again and selection is gone, if note is selected and sponge is tapped remove selected note"; spec
-  `docs/superpowers/specs/2026-11-24-flute-edit-a-note-design.md`, `DESIGN.md`, "Changing a note"): a tap on a step of
-  the writing staff chooses it (`ScoreWriter.select`), lit as Play lights a step (the rectangle); the next key writes in its place, the
-  length from the hold as always, and lets the choice go when it is let go (the user, the same day: "if user tap on
-  notes it should also deselect currently selected note"), 😮‍💨 at once; the same tap lets it go, a tap on another moves it,
-  and a tap on the stage beside the notes lets it go (the user: "when user tap on white section with metronom and notes,
-  but does not select any note it should deselct currently selected note"; `onStageTapped`, the stage of the writing
-  tab only). A tapped note sounds for its written length at the knob's speed, a rest is silence (the user: "when user tap
-  on note it should play that note also"); a note key takes the voice from it, and the rest key, 😮‍💨, 🧽, Play, Listen
-  to me (whose microphone must not hear it) and leaving the stage silence it first (`hushTap`). Since 2026-11-30 a note
-  that ends rings its room on for a second and more, so Listen to me also hushes the voice as it starts
+- **The caret and choosing a step** (since 2026-12-12, the user's pick C: "it's unclear where note will be added ... I think
+  we should show caret similar like text editor does"; spec `docs/superpowers/specs/2026-12-12-flute-writing-caret-and-length-round-design.md`,
+  `DESIGN.md`, "The caret (2026-12-12)"; choosing a step since 2026-11-24, spec `2026-11-24-flute-edit-a-note-design.md`,
+  "Changing a note"). The caret is the writer's (`ScoreWriter.caret`, `domain/edit/CLAUDE.md`), a place between steps, never
+  saved, at the end when writing opens, another book or a file comes and the line empties. A tap on a step puts it right
+  after that step; a tap on the step it already stands after chooses the step (it reads the caret, not a count of taps), lit
+  as Play lights a step (the rectangle), the caret hidden; a tap on the chosen step lets it go. The clef and the time figures
+  put it before the first step (the row's few dp before its first step too, `beforeFirstStep`), a bar line after the step
+  before it, the card beside the notes at the end (`onClefTapped`, `onBarTapped`, `onStageTapped`). With nothing chosen every key adds a step of its own at the caret, 💤 and 😮‍💨 too (💤
+  beside a silence makes it longer, and pressed again past the rejoin window is a hold of its own, since 2026-12-13), and the
+  caret follows it; with a step chosen the key writes in its place, the length from the hold as always, and lets the choice
+  go when it is let go, 😮‍💨 at once. 🧽 erases the chosen step once ("Erase the chosen note", never repeating on), else the
+  step before the caret (a backspace, off at the start but while a ♯♭ waits, which it drops; repeating backwards when held,
+  a press that erased nothing ending the hold). ⌒ joins from the step before the
+  caret and is off and does nothing while a key is held on a chosen step; a sticker goes on the last step before the caret that
+  is not a breath.
+  **The staff**: the caret is a blinking bar in `FluteColors.caret` (Listen to me's blue, a light blue at night), never the
+  ink, drawn over the row (`CaretLayer`), so nothing moves for it, and on a bar line over that bar line; the writing staff's
+  end room is its 4 dp and the caret's 14, always (`CARET_END_ROOM`). Do not give the caret a room in the row that comes and
+  goes with a tap (it slid the steps under the child's finger). **A tap never moves the staff**: it moves only when a key or
+  🧽 writes, or a key is let go, and the caret, or the step before it, would leave the card (`StaffGeometry.writingMove`; a
+  step held in the middle only for its head, never back; a breath before the caret is read through `markOf`, never
+  `StaffLine.anchor`, which finds no breath), and writing opens with the caret at the end in view: the first screen's place is
+  not carried in (a turn and back from 🎹 keep the child's place). Known: a tap on the clef or on the card beside the notes,
+  with the tune's start or end off the card, leaves the caret out of view until a key writes (seen on the emulator; put to
+  the user at stage 2's hand-over, 2026-12-13). Not drawn while a step is chosen, on the empty staff or on
+  any screen but writing; the piano's stage has no caret and keeps choosing a step with a tap. No new key, word or mode for
+  it. A screen reader: "Write after this note" on a step, "Change this note" on the one the caret stands after and the
+  chosen one ("selected"), "Write before the first note" on the clef, "Next note goes here" on the caret, "Erase the note before where the
+  next note goes" on 🧽 with the caret before the end ("Erase the last note" at the end and with 🎹); a bar line is no stop. A tapped note sounds for its written length at the knob's speed, a rest is silence (the user, 2026-11-24: "when user
+  tap on note it should play that note also"); a note key takes the voice from it, and the rest key, 😮‍💨, 🧽, Play, Listen to
+  me (whose microphone must not hear it) and leaving the stage silence it first (`hushTap`). Since 2026-11-30 a note that
+  ends rings its room on for a second and more, so Listen to me also hushes the voice as it starts
   (`FluteTonePlayer.hush()` in `startListening`, before the run's tick is asked for: the microphone must not take a room
   for the child; keep it, and never hush at a note's own end, which is the flute she picked); a tap while a key is held
-  sounds nothing; 🧽 removes it
-  once ("Erase the chosen note"), never repeating on into the end. Play, Listen to me, the book, the speed panel and
-  leaving the tab let it go, and ✓ OK and Back on the writing screen (since 2026-12-10), through `FluteViewModel.dropWaiting`, the one change on the listening path; never saved;
-  nothing while a key is held or the tune runs: a key held on the chosen step keeps the choice until it is let go (a tap
-  on a step or on the stage does nothing), and ⌒ is off and does nothing then, the next note being written at the end
-  (`ScoreWriter.unselect`, `canJoin`). A tied note acts as one (since 2026-11-25, the user: "acts as one note"; one step
-  since 2026-11-26): a tap anywhere on it chooses it, a key, 💤 or 😮‍💨 replaces all of it, 🧽 erases all of it, and a tap
-  sounds its whole length. A breath is chosen like a note (the rectangle behind its face). A note
-  joined to a step removed or turned into a rest or a breath loses its join; two breaths never stand side by side;
-  choosing another step drops a waiting ⌒ (its note changed); 💤 pressed again later adds at the end, as every key past
-  the rejoin window does (since 2026-12-13). While a
-  step is chosen, and after it is let go or erased until the next key writes at the end, the staff does not follow on
-  by itself (the user: "keep where it is until the next key writes at the end"). No adding a step in the middle (the user:
-  "not in this feature"), and no new key, word or mode for it.
+  sounds nothing. Play, Listen to me, the book, the speed panel, leaving the tab, ✓ OK and Back on the writing screen let a
+  choice go (`FluteViewModel.dropWaiting`, the one change on the listening path); never saved; nothing while a key is held or
+  the tune runs: a key held on the chosen step keeps the choice until it is let go (a tap on a step or on the stage does
+  nothing). A tied note acts as one (since 2026-11-25, the user: "acts as one note"; one step since 2026-11-26): a tap
+  anywhere on it reaches it, a key, 💤 or 😮‍💨 replaces all of it, 🧽 erases all of it, and a tap sounds its whole length. A
+  breath takes the caret and the choice like a note (the rectangle behind its face). A note joined to a step removed or
+  turned into a rest or a breath loses its join; two breaths never stand side by side; choosing another step drops a waiting
+  ⌒ (its note changed). Replaced on 2026-12-12: "No adding a step in the middle" and the staff's "keep where it is until the
+  next key writes at the end" (2026-11-24).
 - **A key signature and a pickup** (since stage 2, the user's word at its first gate, 2026-11-26): the signs stand
   after the clef, each a note's sign's size and room (`StaffGeometry.KEY_SIGN_ROOM`, 10 dp; `keySigns` places them as a
   book does, on the places of `ui/common/KeySignaturePlaces`, shared with the notes tab's scales game since
@@ -554,7 +572,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | The ⌒ key, slurs and ties on the staff and in Play, ✂️ | "Legato" |
 | The running staff, the walking animal, the marks row | "While the tune runs"; where the animal stands and how the staff slides to it: "The animal keeps its place" (in "Your turn on the beat") |
 | A phone on its side (the first screen and writing on its side); a tablet | "Sideways" ("The first screen on its side", "Writing on its side"), "Tablets" |
-| Choosing a step on the staff, changing or removing it | "Changing a note" |
+| The caret, choosing a step on the staff, changing, adding or removing one, the writing staff's place | "The caret (2026-12-12)", then "Changing a note" |
 | Books, the tune's tab and the slot drawer; a tune from a file going into the open slot | `SONGBOOK.md` |
 | The tab's 📂, the Load drawer, its website and file ways | "Load", the paragraph after "The first screen in motion" |
 | The key signature and the pickup on the staff | "Key signatures and pickups" |

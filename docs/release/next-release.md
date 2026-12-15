@@ -167,6 +167,33 @@ longest note.
 - [ ] **The store pictures' hold** (`tools/play-screenshots.sh`, the flute shot): its last key was held 2500 ms, 39 ms from
   the wrap, and is 2000 ms since 2026-12-12; nothing to retake for this alone.
 
+## 3b. The caret (2026-12-12)
+
+The writing staff shows a blue caret where the next note goes, a note can be added anywhere, and a written note is chosen
+by a second tap (the first puts the caret after it) (spec
+`docs/superpowers/specs/2026-12-12-flute-writing-caret-and-length-round-design.md`; `ui/flute/DESIGN.md`, "The caret
+(2026-12-12)"). "A tap on a written note chooses it" is no longer true.
+
+- [ ] **The guide's writing card**, `site/src/i18n/guide/en.ts:72` and `guide/hr.ts:73`, `does`. This replaces 3a's text
+  for the same part (it keeps 3a's round): the octave, ♯♭ and ⌒ clause gives way to the caret, as the part's 300
+  characters (Croatian 340) hold no more, and the card's picture shows the pills, ♯♭ and ⌒.
+  - en (285 characters): "Your child presses the letter keys and the tune appears on a real staff, with its note names. A
+    key held longer writes a longer note, from a sixteenth to a full bar, then starts over. A blue line shows where the
+    next note goes: a tap on a note writes after it, a second tap changes it."
+  - hr (302 characters): "Dijete pritišće tipke sa slovima i pjesmica se pojavljuje na pravom crtovlju, s imenima nota
+    ispod. Što dulje drži tipku, nota je dulja, od brze šesnaestinke do punog takta, a zatim ispočetka. Plava crta pokazuje
+    kamo ide sljedeća nota: dodirom na notu dijete piše iza nje, a drugim dodirom je mijenja."
+- [ ] **The Play listing's full description**, line 9 of `docs/release/play-listing/text/en/full-description.txt` and
+  `hr/full-description.txt` (a Play Console change, which goes through a review):
+  - en: "…, as a music book writes it, and you can tap a written note to change or erase it." becomes "…, as a music book
+    writes it, and a blue line shows where the next note goes, so a forgotten note can be added anywhere and a written one
+    changed or erased."
+  - hr: "…, kao u knjizi s notama, a zapisanu notu dodirni da je promijeniš ili obrišeš." becomes "…, kao u knjizi s
+    notama, a plava crta pokazuje kamo ide sljedeća nota, pa zaboravljenu notu možeš dodati bilo gdje, a zapisanu
+    promijeniti ili obrisati."
+- [ ] **The guide's writing picture** is the store's flute capture (`site/src/data/guide.ts`, `write: { store: 'flute' }`):
+  retaken with section 4's store shots, it shows the caret at the end, blinking (a shot can catch it off: look at it).
+
 ## 4. Pictures
 
 - [ ] The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both

@@ -72,9 +72,11 @@ internal fun SlurLayer(
     ink: StaffInk,
     selectedIndex: Int? = null,
     names: Boolean = true,
+    caret: Int = tune.size,
 ) {
-    // From the last note, or, with a step chosen (since 2026-11-24), from the note before it.
-    val waitingFrom = ScoreWriter.joinFrom(tune, selectedIndex)?.takeIf { joinWaiting }
+    // From the note before the caret (since 2026-12-12; the last note before), or, with a step chosen (since 2026-11-24),
+    // from the note before it.
+    val waitingFrom = ScoreWriter.joinFrom(tune, selectedIndex, caret)?.takeIf { joinWaiting }
     val waitingOn = waitingFrom?.let { tune[it] as Sounding }
     if (slurs.isEmpty() && waitingOn == null) return
     val muted = FluteTheme.colors.mutedText

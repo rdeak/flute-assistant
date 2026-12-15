@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
+import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.score.Duration
@@ -388,8 +389,109 @@ internal object StaffGeometry {
      * The room after the last step: [NOTES_END_PADDING], and while the tune runs also what the arrow beside a live bubble
      * ([PITCH_ARROW_X]) reaches past a one-beat step, so on the last note of a long tune it is not cut at the row's end.
      */
-    fun endPadding(running: Boolean): Float =
-        NOTES_END_PADDING + if (running) maxOf(0f, BEAT_WIDTH / 2 + PITCH_ARROW_X + PITCH_ARROW_SIZE / 2 - BEAT_WIDTH) else 0f
+    fun endPadding(running: Boolean, writing: Boolean = false): Float =
+        NOTES_END_PADDING + (if (running) maxOf(0f, BEAT_WIDTH / 2 + PITCH_ARROW_X + PITCH_ARROW_SIZE / 2 - BEAT_WIDTH) else 0f) +
+            if (writing) CARET_END_ROOM else 0f
+
+    // ---- The writing staff's caret (since 2026-12-12, the user's pick C; spec `2026-12-12-flute-writing-caret-and-length-round-design.md`) ----
+
+    /** The caret's width: a bar with round ends, in Listen to me's blue (`FluteColors.caret`). */
+    const val CARET_WIDTH = 3f
+
+    /**
+     * The writing staff's room after its last mark, beside [NOTES_END_PADDING], whatever the caret ([endPadding]): the caret at
+     * the end stands in it, so nothing moves for it. The drawing's 9 dp of air after a bar line came and went with each tap and
+     * slid the steps after it under the child's finger (the plan's review, 2026-12-12): the caret is drawn over the row instead.
+     */
+    const val CARET_END_ROOM = 14f
+
+    /** How far past the last mark the caret at the end stands: [CARET_END_X] after a step, [CARET_END_X_AFTER_BAR] after a bar line. */
+    const val CARET_END_X = 4f
+    const val CARET_END_X_AFTER_BAR = 6f
+
+    /**
+     * Where in [marks] the caret at [caret] (a place between the line's steps, 0 to their count) stands: before the mark at the
+     * returned position, after the mark of step or breath `caret - 1` and a bar line right after it; [marks]' size at the end.
+     */
+    fun caretCut(marks: List<LineMark>, caret: Int): Int {
+        if (caret <= 0) return 0
+        val after = markOf(marks, caret - 1)
+        if (after < 0) return marks.size
+        val cut = after + 1
+        return if (cut < marks.size && marks[cut] == LineMark.BarLine) cut + 1 else cut
+    }
+
+    /** Where in [marks] step or breath [index] of the line stands; -1 for none. */
+    fun markOf(marks: List<LineMark>, index: Int): Int =
+        marks.indexOfFirst { it is LineMark.Step && it.index == index || it is LineMark.Breath && it.index == index }
+
+    /**
+     * The caret's x along the row, in dp at rest from its first mark ([starts]: where each mark starts, one more than the
+     * marks), for the place [cut] ([caretCut]): on a bar line just before it inside the tune, that bar line's own x, the caret
+     * drawn over it (wider and longer, so it covers the ink one and shows it as it blinks off); else the boundary before the
+     * mark at [cut]; at the end [CARET_END_X] past the last mark, [CARET_END_X_AFTER_BAR] when that is a bar line.
+     */
+    fun caretX(marks: List<LineMark>, starts: List<Float>, cut: Int): Float = when {
+        cut >= marks.size -> starts[marks.size] + if (marks.lastOrNull() == LineMark.BarLine) CARET_END_X_AFTER_BAR else CARET_END_X
+        cut > 0 && marks[cut - 1] == LineMark.BarLine -> starts[cut - 1] + BAR_SLOT / 2
+        else -> starts[cut]
+    }
+
+    /**
+     * Which of [marks] (the line [items]') the writing staff stands at its left edge when it moves: while step [litIndex] is
+     * held, the last note before it (`StaffLine.anchor`, as before); with the [caret] inside the line, the last note before the
+     * step or breath before it, so that one and the caret after it stand second (that one itself when no note comes before
+     * it); at the line's start its first mark; with the caret at the end, or a step chosen ([caret] null), the line's end, as
+     * before (since 2026-12-12). A breath is found by its own mark: `StaffLine.anchor` knows steps only, and gave the line's
+     * end for one (the stage gate's review of 2026-12-13).
+     */
+    fun writingAnchor(marks: List<LineMark>, items: List<LineItem>, litIndex: Int?, caret: Int?): Int = when {
+        litIndex != null -> StaffLine.anchor(marks, items, litIndex)
+        caret == null || caret >= items.size -> marks.lastIndex
+        caret <= 0 -> 0
+        else -> {
+            val before = markOf(marks, caret - 1)
+            if (before < 0) marks.lastIndex
+            else (before - 1 downTo 0).firstOrNull { (marks[it] as? LineMark.Step)?.let { step -> items[step.index] is Sounding } == true } ?: before
+        }
+    }
+
+    /** A held step on the writing staff, in dp on screen from the row's left edge: its [start], its last [head], and whether it is the line's [last]. */
+    data class HeldPlace(val start: Float, val head: Float, val last: Boolean)
+
+    /** What the writing staff does once a key or 🧽 has written ([writingMove]). */
+    sealed interface WritingMove {
+        /** It stays where it is. */
+        data object Stay : WritingMove
+
+        /** It goes to its anchor ([writingAnchor]), as the writing staff followed its end before. */
+        data object ToAnchor : WritingMove
+
+        /** It scrolls on [by] dp on screen, for a held step's head to stay in the row. */
+        data class On(val by: Float) : WritingMove
+    }
+
+    /**
+     * Where the writing staff goes once the tune changed, all in dp on screen from the left edge of a row [row] wide drawn at
+     * [scale] (since 2026-12-12, spec "The staff's place"): with a step [held] in the line's middle and on the row, on only as
+     * far as its head needs to stay in the row with half the knob's box after it ([followScroll]'s room), never back as its
+     * length goes round, and never to the anchor, which would move the steps before it on every key; held at the line's end,
+     * to the anchor as before (the row's end stops it there); else to the anchor only when the [caret] or the start of the
+     * step before it ([before], null at the line's start) has left the row, so a held 🧽 walking back keeps the step it takes
+     * next in view. A tap changes no tune and never moves it.
+     */
+    fun writingMove(row: Float, caret: Float, before: Float?, held: HeldPlace? = null, scale: Float): WritingMove {
+        if (held != null) {
+            if (held.last) return WritingMove.ToAnchor
+            if (held.start in 0f..row) {
+                val past = held.head + CORNER_BUTTON / 2 - row
+                return if (past > 0f) WritingMove.On(past) else WritingMove.Stay
+            }
+        }
+        val half = CARET_WIDTH / 2 * scale
+        val inRow = caret <= row - half && (before ?: (caret - half)) >= 0f
+        return if (inRow) WritingMove.Stay else WritingMove.ToAnchor
+    }
 
     /** Space per beat, as the canvas drew it; an eighth gets a quarter's, as half of it would crowd the heads. */
     const val BEAT_WIDTH = 29f

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -31,11 +32,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
+import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
@@ -881,6 +885,72 @@ class FluteSidewaysTest {
         compose.waitForIdle()
         assertTheStaffNeverGoesBackToItsStart { sideways = false }
         assertTheStaffNeverGoesBackToItsStart { sideways = true }
+    }
+
+    /** Every semitone from c¹ to c⁴, a quarter each: 37 steps, each named apart. */
+    private val chromatic = score((60..96).map { note(it, HoldLength.QUARTER) })
+
+    private fun row() = compose.onNode(hasContentDescription("Your tune,", substring = true))
+
+    /** The name of the first step whole in the writing staff's row. */
+    private fun firstWholeStep(): String {
+        val row = row().getUnclippedBoundsInRoot()
+        return compose.onAllNodes(hasContentDescription(" beat", substring = true)).fetchSemanticsNodes()
+            .filter { node -> with(compose.density) { node.boundsInRoot.left.toDp() } >= row.left - 0.5.dp }
+            .minBy { it.boundsInRoot.left }
+            .config[SemanticsProperties.ContentDescription].first()
+    }
+
+    private fun assertWholeInRow(what: String, name: String) {
+        val row = row().getUnclippedBoundsInRoot()
+        val at = compose.onNodeWithContentDescription(name).getUnclippedBoundsInRoot()
+        assertTrue("$what: $name ($at) in the row ($row)", at.left >= row.left - 0.5.dp && at.right <= row.right + 0.5.dp)
+    }
+
+    /**
+     * A turn keeps the writing staff where the child put it (since 2026-12-12): a staff that comes after a writing staff is a
+     * turn, not writing opened, which shows the caret at the end.
+     */
+    @Test
+    fun a_turn_keeps_the_place_the_child_dragged_the_writing_staff_to() {
+        show(FluteUiState(score = chromatic))
+        compose.waitForIdle()
+        row().performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        val first = firstWholeStep()
+        flip()
+        assertWholeInRow("upright", first)
+    }
+
+    @Test
+    fun a_turn_keeps_the_place_of_a_caret_the_child_tapped() {
+        // The staff came with the caret after step 11, so step 10 stands first; a tap on step 14 puts the caret after it, and
+        // nothing moves. Were the turn to go to the caret again, step 13 would stand first and step 10 would be gone.
+        show(FluteUiState(score = chromatic, caret = 12))
+        compose.waitForIdle()
+        val first = firstWholeStep()
+        compose.runOnIdle { state.value = state.value.copy(caret = 15) }
+        compose.waitForIdle()
+        assertEquals("a tap moves nothing", first, firstWholeStep())
+        flip()
+        assertWholeInRow("upright", first)
+    }
+
+    /**
+     * A turn after a breath keyed mid-tune (the stage gate's review of 2026-12-13): the staff stands at the caret after the
+     * breath, the note before it first, never at the tune's end, where a breath's anchor fell.
+     */
+    @Test
+    fun a_turn_after_a_breath_keyed_mid_tune_keeps_the_caret_on_the_card() {
+        show(FluteUiState(score = chromatic, caret = 12))
+        compose.waitForIdle()
+        val items = chromatic.line.items.toMutableList().apply { add(12, Breath) }
+        compose.runOnIdle { state.value = state.value.copy(score = score(items), caret = 13) }
+        compose.waitForIdle()
+        flip()
+        val row = row().getUnclippedBoundsInRoot()
+        val at = compose.onNodeWithContentDescription("Next note goes here").getUnclippedBoundsInRoot()
+        assertTrue("the caret ($at) in the row ($row)", at.left >= row.left - 0.5.dp && at.right <= row.right + 0.5.dp)
     }
 
     @Test

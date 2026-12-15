@@ -1161,6 +1161,107 @@ class StaffGeometryTest {
         }
     }
 
+    // ---- The writing staff's caret (since 2026-12-12): a place between steps, drawn over the row, nothing moving for it ----
+
+    /** C D E F | G in 4/4: marks C D E F, the bar line, G. */
+    private val fiveQuarters = StaffLine.of(score(listOf(60, 62, 64, 65, 67).map { note(it, HoldLength.QUARTER) })).marks
+
+    @Test
+    fun `the caret stands before the mark after its step, and past a bar line right after it`() {
+        assertEquals(LineMark.BarLine, fiveQuarters[4])
+        assertEquals("before E", 2, StaffGeometry.caretCut(fiveQuarters, 2))
+        assertEquals("before C", 0, StaffGeometry.caretCut(fiveQuarters, 0))
+        assertEquals("after F, past the bar line", 5, StaffGeometry.caretCut(fiveQuarters, 4))
+        assertEquals("at the end", fiveQuarters.size, StaffGeometry.caretCut(fiveQuarters, 5))
+        // A breath is a step of the line: C, a breath, D, the caret after the breath stands before D.
+        val breath = StaffLine.of(score(listOf(note(60, HoldLength.QUARTER), Breath, note(62, HoldLength.QUARTER)))).marks
+        assertEquals(LineMark.Breath(1), breath[1])
+        assertEquals(2, StaffGeometry.caretCut(breath, 2))
+        assertEquals(1, StaffGeometry.caretCut(breath, 1))
+    }
+
+    @Test
+    fun `the caret's x is a boundary, a bar line's own x inside the tune, and a little past the end`() {
+        val starts = fiveQuarters.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) }
+        assertEquals("between D and E", starts[2], StaffGeometry.caretX(fiveQuarters, starts, 2), 0.001f)
+        assertEquals("on the bar line", starts[4] + StaffGeometry.BAR_SLOT / 2, StaffGeometry.caretX(fiveQuarters, starts, 5), 0.001f)
+        assertEquals("past the last step", starts.last() + StaffGeometry.CARET_END_X, StaffGeometry.caretX(fiveQuarters, starts, fiveQuarters.size), 0.001f)
+        val fullBar = StaffLine.of(score(listOf(60, 62, 64, 65).map { note(it, HoldLength.QUARTER) })).marks
+        assertEquals(LineMark.BarLine, fullBar.last())
+        val barStarts = fullBar.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) }
+        assertEquals(
+            "past a last bar line", barStarts.last() + StaffGeometry.CARET_END_X_AFTER_BAR,
+            StaffGeometry.caretX(fullBar, barStarts, fullBar.size), 0.001f,
+        )
+    }
+
+    @Test
+    fun `the caret's numbers are the drawing's, and the writing staff's end room holds it`() {
+        assertEquals(3f, StaffGeometry.CARET_WIDTH)
+        assertEquals(14f, StaffGeometry.CARET_END_ROOM)
+        assertTrue(StaffGeometry.CARET_END_X_AFTER_BAR + StaffGeometry.CARET_WIDTH / 2 < StaffGeometry.CARET_END_ROOM)
+    }
+
+    @Test
+    fun `the writing staff keeps the note before the caret's step at its start, the line's start at 0 and its end at the end`() {
+        val tune = listOf(60, 62, 64, 65, 67).map { note(it, HoldLength.QUARTER) } // C D E F | G
+        val marks = StaffLine.of(score(tune)).marks
+        assertEquals("caret 3, after E: D first, E second", 1, StaffGeometry.writingAnchor(marks, tune, litIndex = null, caret = 3))
+        assertEquals("caret 0: the line's start, not its end", 0, StaffGeometry.writingAnchor(marks, tune, null, caret = 0))
+        assertEquals("caret 1: C, the first step, first", 0, StaffGeometry.writingAnchor(marks, tune, null, caret = 1))
+        assertEquals("at the end, the end", marks.lastIndex, StaffGeometry.writingAnchor(marks, tune, null, caret = 5))
+        assertEquals("a step chosen: the end, as before", marks.lastIndex, StaffGeometry.writingAnchor(marks, tune, null, caret = null))
+        assertEquals("a held step: the note before it", 2, StaffGeometry.writingAnchor(marks, tune, litIndex = 3, caret = 4))
+    }
+
+    @Test
+    fun `a breath just before the caret stands second, with the note before it first, never the line's end`() {
+        // C D 😮‍💨 E F | G: a breath is a mark of its own (the stage gate's review of 2026-12-13: it sent the staff to the end).
+        val tune = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), Breath, note(64, HoldLength.QUARTER), note(65, HoldLength.QUARTER), note(67, HoldLength.QUARTER))
+        val marks = StaffLine.of(score(tune)).marks
+        assertEquals(LineMark.Breath(2), marks[2])
+        assertEquals("caret 3, after the breath: D first, the breath second", 1, StaffGeometry.writingAnchor(marks, tune, null, caret = 3))
+        // A breath right after the first note: that note first.
+        val early = listOf(note(60, HoldLength.QUARTER), Breath, note(62, HoldLength.QUARTER))
+        val earlyMarks = StaffLine.of(score(early)).marks
+        assertEquals("caret 2, after a breath after C: C first", 0, StaffGeometry.writingAnchor(earlyMarks, early, null, caret = 2))
+        // A breath ending the line, the caret at the end: the end, as every caret at the end.
+        val ending = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), Breath)
+        val endingMarks = StaffLine.of(score(ending)).marks
+        assertEquals("at the end, the end", endingMarks.lastIndex, StaffGeometry.writingAnchor(endingMarks, ending, null, caret = 3))
+    }
+
+    @Test
+    fun `a key held in the middle moves the staff on only for its head, and never back as its length goes round`() {
+        val row = 250f
+        fun held(head: Float) = StaffGeometry.HeldPlace(start = head - 9f, head = head, last = false)
+        assertEquals("its head in the row", StaffGeometry.WritingMove.Stay, StaffGeometry.writingMove(row, caret = 220f, before = 150f, held = held(160f), scale = 1f))
+        val past = StaffGeometry.writingMove(row, caret = 300f, before = 200f, held = held(240f), scale = 1f)
+        assertEquals("on by its head and half the knob's box", StaffGeometry.WritingMove.On(240f + StaffGeometry.CORNER_BUTTON / 2 - row), past)
+        // The length came round to a sixteenth: the head is where it was, the caret back near it: nothing moves back.
+        assertEquals("shorter again", StaffGeometry.WritingMove.Stay, StaffGeometry.writingMove(row, caret = 180f, before = 151f, held = held(160f), scale = 1f))
+        // A key held where the child dragged the staff away: the step is off the row, so the staff goes to it.
+        assertEquals("off the row", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.writingMove(row, caret = 420f, before = 391f, held = held(400f), scale = 1f))
+    }
+
+    @Test
+    fun `a key held at the end follows it to the anchor as before, where the row's end stops it`() {
+        val last = StaffGeometry.HeldPlace(start = 200f, head = 209f, last = true)
+        assertEquals(StaffGeometry.WritingMove.ToAnchor, StaffGeometry.writingMove(250f, caret = 233f, before = 200f, held = last, scale = 1f))
+    }
+
+    @Test
+    fun `with no key held the staff moves only when the caret or the step before it leaves the row`() {
+        val row = 250f
+        assertEquals("in the row", StaffGeometry.WritingMove.Stay, StaffGeometry.writingMove(row, caret = 120f, before = 91f, scale = 1f))
+        assertEquals("past its end", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.writingMove(row, caret = 251f, before = 222f, scale = 1f))
+        assertEquals("half the caret cut at the end", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.writingMove(row, caret = row - 1f, before = 200f, scale = 1f))
+        // 🧽 walking back: the step it takes next must be in view, not only the caret.
+        assertEquals("the step before under the clef", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.writingMove(row, caret = 10f, before = -19f, scale = 1f))
+        assertEquals("the line's start in view", StaffGeometry.WritingMove.Stay, StaffGeometry.writingMove(row, caret = 5f, before = null, scale = 1f))
+        assertEquals("the line's start under the clef", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.writingMove(row, caret = -3f, before = null, scale = 1f))
+    }
+
     @Test
     fun `on its side the writing scale counts under`() {
         // The card's inside at its least (218: 250 less its padding), at 360 tall (245) and at 411 (296).

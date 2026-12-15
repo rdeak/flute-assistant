@@ -155,6 +155,21 @@ class ThemeContrastTest {
         assertEquals(Color(0xFF504200), DarkFluteColors.litBand)
     }
 
+    /**
+     * The writing staff's caret (since 2026-12-12, spec `2026-12-12-flute-writing-caret-and-length-round-design.md`): Listen
+     * to me's blue by day and a light blue at night, at least 3 to 1 on the card as a thin line must be, and never the
+     * staff's ink, so it is not read as a bar line.
+     */
+    @Test
+    fun `the caret reads on the card and is not the staff's ink in both themes`() {
+        assertEquals(ActionListen, LightFluteColors.caret)
+        assertEquals(Color(0xFF8DB6FF), DarkFluteColors.caret)
+        for (theme in themes) {
+            assertContrast("${theme.name}: the caret on the card", contrast(theme.colors.caret, theme.colors.card), 3f)
+            assertTrue("${theme.name}: the caret is not the ink", !theme.colors.caret.isNearly(theme.colors.text))
+        }
+    }
+
     @Test
     fun `the error line can be read on the card and on the page in both themes`() {
         for (theme in themes) {

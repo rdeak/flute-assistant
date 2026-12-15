@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
+import hr.bertlab.fluteassistant.domain.edit.choose
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Hairpin.CRESCENDO
 import hr.bertlab.fluteassistant.domain.score.Hairpin.DIMINUENDO
@@ -52,10 +53,10 @@ class HairpinTest {
     fun `erasing the end mark carries the hairpin to the next or the end`() {
         val writer = ScoreWriter(score(n(60, 4).copy(marks = cresc), n(62, 4), n(64, 4).copy(marks = forte), n(65, 4), n(67, 4).copy(marks = forte)))
         assertEquals(listOf(HairpinSpan(0, 2, CRESCENDO)), hairpins(writer.tune))
-        writer.select(2)
+        writer.choose(2)
         writer.erase()
         assertEquals(listOf(HairpinSpan(0, 3, CRESCENDO)), hairpins(writer.tune))
-        writer.select(3)
+        writer.choose(3)
         writer.erase()
         assertEquals(listOf(HairpinSpan(0, null, CRESCENDO)), hairpins(writer.tune))
     }

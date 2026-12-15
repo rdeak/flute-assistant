@@ -37,6 +37,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 /**
  * The writing rules by themselves, no clock and no coroutines: at the writing pace (130 a minute) a quarter note is about
@@ -341,7 +342,7 @@ class ScoreWriterTest {
     @Test
     fun `a key held in place of the pickup's one note keeps the pickup`() {
         val w = ScoreWriter(score(n(64, 4), pickup = Duration.QUARTER)) // E, the quarter before the first bar line
-        w.select(0)
+        w.choose(0)
         w.press(3, 0) // F, a sixteenth as it goes down
         w.release(quarter)
         assertEquals(score(n(65, 4), pickup = Duration.QUARTER), w.score)
@@ -350,7 +351,7 @@ class ScoreWriterTest {
     @Test
     fun `while that key is held the pickup is as long as the line, up to what it was`() {
         val w = ScoreWriter(score(n(64, 4), pickup = Duration.QUARTER))
-        w.select(0)
+        w.choose(0)
         w.press(3, 0)
         assertEquals(score(n(65, 1), pickup = Duration.QUARTER), w.score)
         w.grow(EIGHTH)
@@ -362,7 +363,7 @@ class ScoreWriterTest {
     @Test
     fun `with a short note after it the pickup comes back too`() {
         val w = ScoreWriter(score(n(64, 4), n(67, 2), pickup = Duration.QUARTER))
-        w.select(0)
+        w.choose(0)
         w.press(3, 0) // a sixteenth and an eighth: for a moment the line ends inside the pickup
         w.release(quarter)
         assertEquals(score(n(65, 4), n(67, 2), pickup = Duration.QUARTER), w.score)
@@ -372,7 +373,7 @@ class ScoreWriterTest {
     @Test
     fun `a quick tap in the pickup's place leaves the pickup as short as the tune`() {
         val w = ScoreWriter(score(n(64, 4), pickup = Duration.QUARTER))
-        w.select(0)
+        w.choose(0)
         w.press(3, 0)
         w.release(hold(SIXTEENTH))
         assertEquals(Duration.SIXTEENTH, w.score.pickup)
@@ -382,7 +383,7 @@ class ScoreWriterTest {
     @Test
     fun `a bounce of that key goes on under the pickup the hold began with`() {
         val w = ScoreWriter(score(n(64, 4), pickup = Duration.QUARTER))
-        w.select(0)
+        w.choose(0)
         w.press(3, 0)
         w.release(20) // the touch screen split the hold: a sixteenth for a moment
         w.press(3, 40)
@@ -461,12 +462,12 @@ class ScoreWriterTest {
 
     @Test
     fun `nothing to join from refuses the key`() {
-        assertFalse(ScoreWriter.canJoin(writer.tune, null))
+        assertFalse(ScoreWriter.canJoin(writer.tune, null, writer.caret))
         assertFalse(writer.join())
         assertFalse(writer.joinWaiting)
         tap(60, at = 0, heldMs = quarter)
         writer.breath()
-        assertFalse(ScoreWriter.canJoin(writer.tune, null))
+        assertFalse(ScoreWriter.canJoin(writer.tune, null, writer.caret))
         assertFalse(writer.join())
         tap(null, at = 1000, heldMs = quarter)
         assertFalse(writer.join())
@@ -746,19 +747,9 @@ class ScoreWriterTest {
     }
 
     @Test
-    fun `a tap selects a step, the same tap again unselects it, another moves it`() {
-        cde()
-        assertEquals(1, writer.select(1))
-        assertEquals(1, writer.selected)
-        assertEquals(2, writer.select(2))
-        assertNull(writer.select(2))
-        assertNull(writer.selected)
-    }
-
-    @Test
     fun `a key pressed on the selected step changes it in place, its length from the hold, and ends the choice`() {
         cde()
-        writer.select(1)
+        writer.choose(1)
         writer.press(writer.key(67), 3000)
         assertEquals(Held(67, index = 1, replaces = true), writer.held)
         assertEquals("chosen while the key is held", 1, writer.selected)
@@ -768,14 +759,18 @@ class ScoreWriterTest {
         assertNull("the key that changed it let the choice go", writer.selected)
         writer.press(writer.key(69), 4000)
         writer.release(4000 + hold(EIGHTH))
-        assertEquals("the next key writes at the end", note(69, EIGHTH), writer.tune.last())
-        assertEquals(4, writer.tune.size)
+        // Since the user's C (2026-12-12) the caret stays after the step changed; the next key wrote at the end until then.
+        assertEquals(
+            "the next key writes right after it",
+            listOf(note(60, QUARTER), note(67, HALF), note(69, EIGHTH), note(64, QUARTER)),
+            writer.tune,
+        )
     }
 
     @Test
     fun `a bounce of the key goes on with the chosen step's note`() {
         cde()
-        writer.select(1)
+        writer.choose(1)
         writer.press(writer.key(67), 3000)
         writer.release(3000 + quarter)
         assertNull(writer.selected)
@@ -791,13 +786,13 @@ class ScoreWriterTest {
     fun `the rest key and the breath key change the selected step too`() {
         tap(60, at = 0, heldMs = quarter)
         tap(62, at = 1000, heldMs = quarter)
-        writer.select(0)
+        writer.choose(0)
         writer.press(null, 2000)
         writer.release(2000 + quarter)
         assertEquals(listOf(rest(QUARTER), note(62, QUARTER)), writer.tune)
         assertNull("the rest key let the choice go", writer.selected)
         // A breath belongs to the step before it (2026-11-26): it takes the second step's place, never the first's.
-        writer.select(1)
+        writer.choose(1)
         val breath = writer.breath()
         assertTrue(breath.added)
         assertTrue(breath.replaced)
@@ -808,7 +803,7 @@ class ScoreWriterTest {
     @Test
     fun `a selected step is changed at the cap, where nothing can be added`() {
         repeat(ScoreWriter.MAX_ITEMS) { tap(60, at = it * 1000L, heldMs = quarter) }
-        writer.select(5)
+        writer.choose(5)
         writer.press(writer.key(62), 999_000)
         writer.release(999_000 + quarter)
         assertEquals(note(62, QUARTER), writer.tune[5])
@@ -820,11 +815,11 @@ class ScoreWriterTest {
         tap(60, at = 0, heldMs = quarter)
         writer.join()
         tap(62, at = 1000, heldMs = quarter) // d joined to c
-        writer.select(1)
+        writer.choose(1)
         writer.press(writer.key(64), 2000)
         writer.release(2000 + quarter)
         assertEquals("a replacement made without ⌒ is not joined", note(64, QUARTER), writer.tune[1])
-        writer.select(1)
+        writer.choose(1)
         writer.sign()
         writer.chooseOctave(2)
         assertTrue(writer.join())
@@ -837,26 +832,29 @@ class ScoreWriterTest {
     fun `the join key needs a note before the selected step`() {
         tap(null, at = 0, heldMs = quarter)
         tap(62, at = 1000, heldMs = quarter)
-        writer.select(1)
-        assertFalse(ScoreWriter.canJoin(writer.tune, writer.selected))
+        writer.choose(1)
+        assertFalse(ScoreWriter.canJoin(writer.tune, writer.selected, writer.caret))
         assertFalse(writer.join())
-        writer.select(0)
-        assertFalse(ScoreWriter.canJoin(writer.tune, 0))
+        writer.choose(0)
+        assertFalse(ScoreWriter.canJoin(writer.tune, 0, writer.caret))
         writer.unselect()
-        assertTrue(ScoreWriter.canJoin(writer.tune, null))
+        assertFalse("the caret stays after the rest (the user's C, 2026-12-12)", ScoreWriter.canJoin(writer.tune, null, writer.caret))
+        writer.placeCaret(2)
+        assertTrue(ScoreWriter.canJoin(writer.tune, null, writer.caret))
     }
 
     @Test
     fun `erase with a selection removes the selected step, after a waiting join or sign goes first`() {
         cde()
-        writer.select(1)
+        writer.choose(1)
         writer.sign()
         assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(sign = true), erased = false), writer.erase())
         assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(), erased = true, selected = true), writer.erase())
         assertEquals(listOf(note(60, QUARTER), note(64, QUARTER)), writer.tune)
         assertNull(writer.selected)
-        assertTrue("no selection: the last step again", writer.erase().erased)
-        assertEquals(listOf(note(60, QUARTER)), writer.tune)
+        // The last step until the user's C (2026-12-12); now a backspace from where the chosen step was.
+        assertTrue("no selection: the step before the caret", writer.erase().erased)
+        assertEquals(listOf(note(64, QUARTER)), writer.tune)
     }
 
     @Test
@@ -866,18 +864,19 @@ class ScoreWriterTest {
         tap(62, at = 1000, heldMs = quarter)
         writer.join()
         tap(64, at = 2000, heldMs = quarter) // c ⌒ d ⌒ e
-        writer.select(1)
+        writer.choose(1)
         writer.press(writer.key(65), 3000)
         writer.release(3000 + quarter)
         assertEquals("a note in its place keeps the next note's join", note(64, QUARTER, joined = true), writer.tune[2])
-        writer.select(1)
+        writer.choose(1)
         writer.press(null, 4000) // the chosen step becomes a rest
         writer.release(4000 + quarter)
         assertEquals(note(64, QUARTER), writer.tune[2])
+        writer.placeCaret(writer.tune.size) // the caret stood after the rest (the user's C, 2026-12-12)
         tap(60, at = 5000, heldMs = quarter)
         writer.join()
         tap(62, at = 6000, heldMs = quarter) // … c ⌒ d at the end
-        writer.select(3)
+        writer.choose(3)
         writer.erase() // removes the c the last d is joined to
         assertEquals(note(62, QUARTER), writer.tune.last())
     }
@@ -886,7 +885,7 @@ class ScoreWriterTest {
     fun `a tap while a key is held selects nothing`() {
         tap(60, at = 0, heldMs = quarter)
         writer.press(writer.key(62), 1000)
-        assertNull(writer.select(0))
+        assertFalse(writer.tapStep(0))
         assertNull(writer.selected)
     }
 
@@ -894,12 +893,12 @@ class ScoreWriterTest {
     fun `the selection never points outside the tune`() {
         tap(60, at = 0, heldMs = quarter)
         tap(62, at = 1000, heldMs = quarter)
-        assertNull(writer.select(2))
-        assertNull(writer.select(-1))
-        writer.select(1)
+        assertFalse(writer.tapStep(2))
+        assertFalse(writer.tapStep(-1))
+        writer.choose(1)
         writer.open(score(note(60, QUARTER)))
         assertNull(writer.selected)
-        writer.select(0)
+        writer.choose(0)
         writer.erase()
         assertNull(writer.selected)
         assertTrue(writer.tune.isEmpty())
@@ -909,40 +908,45 @@ class ScoreWriterTest {
     fun `choosing a step drops a waiting join, which then runs from the note before the chosen step`() {
         cde()
         assertTrue(writer.join())
-        writer.select(0)
+        writer.tapStep(0)
         assertFalse("the note it would join from changed", writer.joinWaiting)
+        writer.choose(0)
         writer.press(writer.key(65), 3000)
         writer.release(3000 + quarter)
         assertEquals(note(65, QUARTER), writer.tune[0])
-        assertNull("no note before the first step", ScoreWriter.joinFrom(writer.tune, 0))
-        assertEquals(0, ScoreWriter.joinFrom(writer.tune, 1))
-        assertEquals("nothing chosen: the last note", 2, ScoreWriter.joinFrom(writer.tune, null))
-        writer.select(1)
+        assertNull("no note before the first step", ScoreWriter.joinFrom(writer.tune, 0, caret = 1))
+        assertEquals(0, ScoreWriter.joinFrom(writer.tune, 1, caret = 2))
+        assertEquals("nothing chosen: the note before the caret", 2, ScoreWriter.joinFrom(writer.tune, null, caret = 3))
+        assertEquals(0, ScoreWriter.joinFrom(writer.tune, null, caret = 1))
+        writer.choose(1)
         assertTrue(writer.join())
-        writer.select(1) // let go: the join would now run from the last note
+        writer.tapStep(1) // let go: the join would now run from the note before the caret
         assertFalse(writer.joinWaiting)
     }
 
+    /**
+     * Until the user's C (2026-12-12) the rest key pressed again wrote a new rest at the end; the caret now stands after
+     * the rest written in the chosen step's place, and past the rejoin window a press adds to that silence.
+     */
     @Test
-    fun `the rest key again after changing the chosen step does not go on with that rest`() {
+    fun `the rest key again after changing the chosen step adds to that silence at the caret`() {
         cde()
-        writer.select(1)
+        writer.choose(1)
         writer.press(null, 3000)
         writer.release(3000 + hold(HALF))
         assertEquals(rest(HALF), writer.tune[1])
         writer.press(null, 5000)
         writer.release(5000 + quarter)
-        assertEquals("the rest in the middle stays as it was", rest(HALF), writer.tune[1])
-        assertEquals("a new rest at the end", rest(QUARTER), writer.tune.last())
+        assertEquals(listOf(note(60, QUARTER), rest(DOTTED_HALF), note(64, QUARTER)), writer.tune)
     }
 
     @Test
-    fun `letting the chosen step go ends the chance to go on with its rest`() {
+    fun `the card beside the notes puts the caret at the end, where the rest key then writes`() {
         cde()
-        writer.select(1)
+        writer.choose(1)
         writer.press(null, 3000)
         writer.release(3000 + quarter)
-        writer.unselect()
+        writer.placeCaret(writer.tune.size)
         writer.press(null, 5000)
         writer.release(5000 + quarter)
         assertEquals(
@@ -958,7 +962,7 @@ class ScoreWriterTest {
         tap(62, at = 1000, heldMs = quarter)
         writer.breath()
         tap(64, at = 2000, heldMs = quarter) // c , d , e
-        writer.select(2)
+        writer.choose(2)
         assertFalse(writer.breath().added)
         assertEquals(note(62, QUARTER), writer.tune[2])
         writer.erase() // d goes, and the two breaths would meet
@@ -968,7 +972,7 @@ class ScoreWriterTest {
     @Test
     fun `letting the chosen step go drops a waiting join`() {
         cde()
-        writer.select(1)
+        writer.choose(1)
         assertTrue(writer.join())
         assertTrue(writer.unselect())
         assertFalse("the note it would join from changed", writer.joinWaiting)
@@ -983,15 +987,17 @@ class ScoreWriterTest {
         tap(60, at = 0, heldMs = quarter)
         tap(62, at = 1000, heldMs = quarter)
         tap(null, at = 2000, heldMs = quarter) // c d 💤
-        writer.select(1)
+        writer.choose(1)
         writer.press(writer.key(64), 3000)
-        assertFalse("faded", ScoreWriter.canJoin(writer.tune, writer.selected, writer.held))
-        assertFalse("the next note is written at the end, not after the held one", writer.join())
+        assertFalse("faded", ScoreWriter.canJoin(writer.tune, writer.selected, writer.caret, writer.held))
+        assertFalse("the step before the chosen one is not what the next note follows", writer.join())
         assertFalse(writer.joinWaiting)
         writer.release(3000 + quarter)
         tap(65, at = 4000, heldMs = quarter)
+        // Since the user's C (2026-12-12) the next note goes right after the held one, at the caret, and is not joined;
+        // it was written at the end until then.
         assertEquals(
-            listOf(note(60, QUARTER), note(64, QUARTER), rest(QUARTER), note(65, QUARTER)),
+            listOf(note(60, QUARTER), note(64, QUARTER), note(65, QUARTER), rest(QUARTER)),
             writer.tune,
         )
     }
@@ -1000,7 +1006,7 @@ class ScoreWriterTest {
     fun `a key held at the end still joins its note to the next`() {
         tap(60, at = 0, heldMs = quarter)
         writer.press(writer.key(62), 1000)
-        assertTrue(ScoreWriter.canJoin(writer.tune, writer.selected, writer.held))
+        assertTrue(ScoreWriter.canJoin(writer.tune, writer.selected, writer.caret, writer.held))
         assertTrue(writer.join())
         writer.press(writer.key(64), 1000 + quarter)
         assertEquals(note(64, SIXTEENTH, joined = true), writer.tune.last())
@@ -1009,7 +1015,7 @@ class ScoreWriterTest {
     @Test
     fun `a key held on the chosen step keeps the choice until it is let go`() {
         cde()
-        writer.select(1)
+        writer.choose(1)
         writer.press(writer.key(65), 3000)
         assertFalse("nothing while a key is held, as a tap on a step", writer.unselect())
         assertEquals(1, writer.selected)
@@ -1051,13 +1057,14 @@ class ScoreWriterTest {
     fun `a tied note is one step`() {
         writer.open(tied)
         assertEquals(listOf(n(62, 4), n(60, 6, slurred = true), n(64, 4, slurred = true)), writer.tune)
-        assertEquals(1, writer.select(1))
+        writer.choose(1)
+        assertEquals(1, writer.selected)
     }
 
     @Test
     fun `a key replaces the whole tie with the one note it writes`() {
         writer.open(tied)
-        writer.select(1)
+        writer.choose(1)
         writer.press(writer.key(64), 0)
         // The replacement joins nothing (no ⌒ waited); e¹ after it was slurred to it, the same note: one note with it.
         assertEquals(Held(64, index = 1, replaces = true, base = Duration(4)), writer.held)
@@ -1069,7 +1076,7 @@ class ScoreWriterTest {
     @Test
     fun `a rest written over the tie drops the join of the note after it`() {
         writer.open(tied)
-        writer.select(1)
+        writer.choose(1)
         writer.press(null, 0)
         writer.release(500)
         assertEquals(listOf(note(62, QUARTER), rest(QUARTER), note(64, QUARTER)), writer.tune)
@@ -1078,7 +1085,7 @@ class ScoreWriterTest {
     @Test
     fun `a breath written over the tie takes its place whole`() {
         writer.open(tied)
-        writer.select(1)
+        writer.choose(1)
         writer.breath()
         assertEquals(listOf(note(62, QUARTER), Breath, note(64, QUARTER)), writer.tune)
     }
@@ -1086,7 +1093,7 @@ class ScoreWriterTest {
     @Test
     fun `the sponge erases the whole tie`() {
         writer.open(tied)
-        writer.select(1)
+        writer.choose(1)
         assertTrue(writer.erase().erased)
         assertEquals(listOf(note(62, QUARTER), note(64, QUARTER)), writer.tune)
         assertNull(writer.selected)
@@ -1095,7 +1102,7 @@ class ScoreWriterTest {
     @Test
     fun `a tie at the tune's end is erased whole`() {
         writer.open(score(note(62, QUARTER), note(60, QUARTER, joined = true), note(60, EIGHTH, joined = true)))
-        writer.select(1)
+        writer.choose(1)
         writer.erase()
         assertEquals(listOf(note(62, QUARTER)), writer.tune)
     }
@@ -1141,7 +1148,7 @@ class ScoreWriterTest {
         writer.tap(NoteSpelling.letterOf(60), 0)
         writer.tap(NoteSpelling.letterOf(62), 1_000)
         writer.tap(NoteSpelling.letterOf(64), 2_000) // C D E, quarters
-        writer.select(2)
+        writer.choose(2)
         writer.join()
         writer.press(NoteSpelling.letterOf(62), 3_000)
         assertEquals(listOf(n(60, 4), n(62, 5)), writer.tune)
@@ -1190,7 +1197,7 @@ class ScoreWriterTest {
         writer.tap(null, 1_000)
         writer.tap(g, 2_000)
         writer.tap(null, 3_000) // G rest G rest
-        writer.select(2)
+        writer.choose(2)
         writer.press(null, 9_000) // the second G becomes a rest
         assertEquals(listOf(n(67, 4), s(9)), writer.tune)
         assertEquals(1, writer.held?.index)
@@ -1202,7 +1209,7 @@ class ScoreWriterTest {
     fun `a breath does nothing on an empty staff and does not take the first step's place`() {
         assertEquals(ScoreWriter.BreathTap(added = false, dropped = ScoreWriter.Dropped()), writer.breath())
         writer.tap(g, 0)
-        writer.select(0)
+        writer.choose(0)
         assertFalse(writer.breath().added)
         assertEquals(listOf(n(67, 4)), writer.tune)
     }
@@ -1226,7 +1233,7 @@ class ScoreWriterTest {
         writer.tap(g, 0)
         writer.tap(g, 1_000)
         writer.tap(g, 2_000)
-        writer.select(1)
+        writer.choose(1)
         writer.sign()
         val line = writer.tune
         assertTrue(writer.retime(TimeSignature.TWO_FOUR))
@@ -1243,5 +1250,474 @@ class ScoreWriterTest {
         val first = writer.score.measures[0]
         writer.tap(0, 20_000)
         assertSame(first, writer.score.measures[0])
+    }
+
+    // ---- The caret (2026-12-12, the user's pick C, spec `2026-12-12-flute-writing-caret-and-length-round-design.md`): a
+    // tap puts it after a step, a key adds at it, a tap on the step it stands after chooses that step ----
+
+    @Test
+    fun `a new writer's caret is at the end, and so is an opened book's`() {
+        assertEquals(0, writer.caret)
+        cde()
+        assertEquals(3, writer.caret)
+        writer.tapStep(0)
+        writer.open(score(n(60, 4), n(62, 4), n(64, 4), n(65, 4), n(67, 4)))
+        assertEquals(5, writer.caret)
+    }
+
+    @Test
+    fun `a tap puts the caret after a step, a second tap chooses it, a third lets it go`() {
+        cde()
+        assertTrue(writer.tapStep(0))
+        assertEquals(1, writer.caret)
+        assertNull(writer.selected)
+        writer.tapStep(0)
+        assertEquals(0, writer.selected)
+        assertEquals(1, writer.caret)
+        writer.tapStep(0)
+        assertNull(writer.selected)
+        assertEquals(1, writer.caret)
+    }
+
+    @Test
+    fun `a tap on the step just written chooses it at once`() {
+        cde()
+        writer.tapStep(2)
+        assertEquals(2, writer.selected)
+    }
+
+    @Test
+    fun `a tap on another step while one is chosen moves the caret and chooses nothing`() {
+        cde()
+        writer.tapStep(2)
+        writer.tapStep(0)
+        assertNull(writer.selected)
+        assertEquals(1, writer.caret)
+    }
+
+    @Test
+    fun `a tap off the tune or while a key is held changes nothing`() {
+        cde()
+        assertFalse(writer.tapStep(3))
+        assertFalse(writer.tapStep(-1))
+        assertEquals(3, writer.caret)
+        writer.press(writer.key(65), 3_000)
+        assertFalse(writer.tapStep(0))
+        assertEquals(4, writer.caret)
+        assertNull(writer.selected)
+    }
+
+    @Test
+    fun `a tap drops a waiting join and closes the sticker face`() {
+        cde()
+        writer.join()
+        writer.tapStep(0)
+        assertFalse(writer.joinWaiting)
+        writer.stickers()
+        writer.tapStep(1)
+        assertFalse(writer.stickersOpen)
+    }
+
+    @Test
+    fun `the clef, a bar line and the card place the caret`() {
+        cde()
+        writer.tapStep(2) // chosen
+        assertTrue(writer.placeCaret(0))
+        assertEquals(0, writer.caret)
+        assertNull(writer.selected)
+        writer.placeCaret(2)
+        assertEquals(2, writer.caret)
+        writer.placeCaret(writer.tune.size)
+        assertEquals(3, writer.caret)
+        writer.placeCaret(9)
+        assertEquals("never past the end", 3, writer.caret)
+        writer.placeCaret(-1)
+        assertEquals("never before the start", 0, writer.caret)
+        writer.press(writer.key(65), 3_000)
+        assertFalse("refused while a key is held", writer.placeCaret(3))
+    }
+
+    @Test
+    fun `placing the caret ends the rejoin window and drops a waiting join`() {
+        cde()
+        writer.press(null, 3_000)
+        writer.release(3_100)
+        writer.placeCaret(1)
+        writer.press(null, 3_120) // inside the window, but the caret moved: a silence of its own
+        writer.release(3_120 + quarter)
+        assertEquals(listOf(note(60, QUARTER), rest(QUARTER), note(62, QUARTER), note(64, QUARTER), rest(SIXTEENTH)), writer.tune)
+        writer.placeCaret(3) // after D
+        assertTrue(writer.join())
+        writer.placeCaret(1)
+        assertFalse(writer.joinWaiting)
+        writer.stickers()
+        assertTrue(writer.stickersOpen)
+        writer.placeCaret(2)
+        assertFalse(writer.stickersOpen)
+    }
+
+    @Test
+    fun `with the caret in the middle the sponge drops what waits first`() {
+        cde()
+        writer.tapStep(1)
+        assertTrue(writer.join())
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(join = true), erased = false), writer.erase())
+        writer.sign()
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(sign = true), erased = false), writer.erase())
+        writer.stickers()
+        assertEquals(ScoreWriter.Erase(ScoreWriter.Dropped(stickers = true), erased = false), writer.erase())
+        assertEquals(3, writer.tune.size)
+        assertEquals(2, writer.caret)
+        assertTrue(writer.erase().erased)
+        assertEquals(listOf(note(60, QUARTER), note(64, QUARTER)), writer.tune)
+    }
+
+    @Test
+    fun `a press over a held key in the middle ends it and adds after it`() {
+        cde()
+        writer.tapStep(0)
+        writer.press(writer.key(67), 3_000)
+        val press = writer.press(writer.key(69), 3_000 + quarter) // the newest press wins
+        assertTrue(press!!.ended!!.inserted)
+        assertEquals(2, writer.held?.index)
+        assertEquals(3, writer.caret)
+        writer.release(3_000 + 2 * quarter)
+        assertEquals(listOf(note(60, QUARTER), note(67, QUARTER), note(69, QUARTER), note(62, QUARTER), note(64, QUARTER)), writer.tune)
+    }
+
+    @Test
+    fun `a tie or a longer silence written in the middle is told as inserted, at the end it is not`() {
+        cde()
+        writer.tapStep(0)
+        writer.join()
+        writer.press(writer.key(60), 3_000)
+        assertTrue("a tie in the middle", writer.release(3_000 + quarter)!!.inserted)
+        tap(null, at = 4_000, heldMs = quarter) // C rest D E, the caret after the rest
+        writer.press(null, 5_000)
+        assertTrue("a silence made longer in the middle", writer.release(5_000 + quarter)!!.inserted)
+        writer.placeCaret(writer.tune.size)
+        tap(null, at = 6_000, heldMs = quarter)
+        writer.forget()
+        writer.press(null, 7_000)
+        assertFalse("the last silence made longer", writer.release(7_000 + quarter)!!.inserted)
+    }
+
+    @Test
+    fun `a key with nothing chosen adds its note at the caret, and the caret follows it`() {
+        cde()
+        writer.tapStep(0)
+        writer.press(writer.key(67), 3_000)
+        assertEquals(2, writer.caret)
+        writer.grow(EIGHTH)
+        assertEquals("it stays after the note as it grows", 2, writer.caret)
+        val ended = writer.release(3_000 + quarter)!!
+        assertTrue(ended.inserted)
+        assertEquals(listOf(note(60, QUARTER), note(67, QUARTER), note(62, QUARTER), note(64, QUARTER)), writer.tune)
+        assertEquals(2, writer.caret)
+    }
+
+    @Test
+    fun `a key at the end is not inserted`() {
+        cde()
+        writer.press(writer.key(67), 3_000)
+        assertFalse(writer.release(3_000 + quarter)!!.inserted)
+    }
+
+    @Test
+    fun `a bounce of a key added in the middle goes on with it`() {
+        cde()
+        writer.tapStep(0)
+        writer.press(writer.key(67), 3_000)
+        writer.release(3_100)
+        writer.press(writer.key(67), 3_130) // the touch screen split one hold
+        assertEquals(1, writer.held?.index)
+        assertEquals(2, writer.caret)
+        writer.release(3_000 + hold(HALF))
+        assertEquals(listOf(note(60, QUARTER), note(67, HALF), note(62, QUARTER), note(64, QUARTER)), writer.tune)
+    }
+
+    @Test
+    fun `a key on a chosen step replaces it and leaves the caret after it`() {
+        cde()
+        writer.tapStep(1)
+        writer.tapStep(1)
+        tap(67, at = 3_000, heldMs = quarter)
+        assertEquals(listOf(note(60, QUARTER), note(67, QUARTER), note(64, QUARTER)), writer.tune)
+        assertNull(writer.selected)
+        assertEquals(2, writer.caret)
+    }
+
+    @Test
+    fun `a note added inside a slur joins it on both sides`() {
+        tap(60, at = 0, heldMs = quarter)
+        writer.join()
+        tap(62, at = 1_000, heldMs = quarter) // C ⌒ D
+        writer.tapStep(0)
+        tap(64, at = 2_000, heldMs = quarter)
+        assertEquals(listOf(note(60, QUARTER), note(64, QUARTER, joined = true), note(62, QUARTER, joined = true)), writer.tune)
+    }
+
+    @Test
+    fun `a note added inside a slur with a neighbour's pitch stays a note of its own`() {
+        tap(60, at = 0, heldMs = quarter)
+        writer.join()
+        tap(62, at = 1_000, heldMs = quarter) // C ⌒ D
+        writer.tapStep(0)
+        tap(60, at = 2_000, heldMs = quarter)
+        assertEquals(
+            "the step before's pitch: not joined to it, the slur goes on after it",
+            listOf(note(60, QUARTER), note(60, QUARTER), note(62, QUARTER, joined = true)),
+            writer.tune,
+        )
+        val other = ScoreWriter(score(note(60, QUARTER), note(62, QUARTER, joined = true)))
+        other.tapStep(0)
+        other.press(other.key(62), 0)
+        other.release(quarter)
+        assertEquals(
+            "the step after's pitch: joined to the step before, the step after on its own",
+            listOf(note(60, QUARTER), note(62, QUARTER, joined = true), note(62, QUARTER)),
+            other.tune,
+        )
+    }
+
+    @Test
+    fun `a rest or a breath added inside a slur ends it`() {
+        tap(60, at = 0, heldMs = quarter)
+        writer.join()
+        tap(62, at = 1_000, heldMs = quarter) // C ⌒ D
+        writer.tapStep(0)
+        tap(null, at = 2_000, heldMs = quarter)
+        assertEquals(listOf(note(60, QUARTER), rest(QUARTER), note(62, QUARTER)), writer.tune)
+        val breathed = ScoreWriter(score(note(60, QUARTER), note(62, QUARTER, joined = true)))
+        breathed.tapStep(0)
+        breathed.breath()
+        assertEquals(listOf(note(60, QUARTER), Breath, note(62, QUARTER)), breathed.tune)
+    }
+
+    @Test
+    fun `with a join waiting the step before's note ties to it`() {
+        cde()
+        writer.tapStep(0)
+        writer.join()
+        tap(60, at = 3_000, heldMs = quarter)
+        assertEquals(listOf(note(60, HALF), note(62, QUARTER), note(64, QUARTER)), writer.tune)
+        assertEquals(1, writer.caret)
+    }
+
+    @Test
+    fun `with a join waiting another note added in the middle is joined to the step before`() {
+        cde()
+        writer.tapStep(0)
+        writer.join()
+        tap(67, at = 3_000, heldMs = quarter)
+        assertEquals(listOf(note(60, QUARTER), note(67, QUARTER, joined = true), note(62, QUARTER), note(64, QUARTER)), writer.tune)
+    }
+
+    @Test
+    fun `the rest key beside a silence at the caret makes it longer`() {
+        tap(60, at = 0, heldMs = quarter)
+        tap(null, at = 1_000, heldMs = quarter)
+        tap(62, at = 2_000, heldMs = quarter) // C 💤 D
+        writer.tapStep(1)
+        assertEquals(2, writer.caret)
+        tap(null, at = 3_000, heldMs = quarter)
+        assertEquals(listOf(note(60, QUARTER), rest(HALF), note(62, QUARTER)), writer.tune)
+        assertEquals(2, writer.caret)
+        writer.tapStep(0)
+        tap(null, at = 4_000, heldMs = quarter) // just before the silence: one silence, the caret after it
+        assertEquals(listOf(note(60, QUARTER), rest(DOTTED_HALF), note(62, QUARTER)), writer.tune)
+        assertEquals(2, writer.caret)
+    }
+
+    @Test
+    fun `the sponge erases the step before the caret, and nothing at the start`() {
+        cde()
+        writer.tapStep(1)
+        val erase = writer.erase()
+        assertTrue(erase.erased)
+        assertFalse(erase.selected)
+        assertEquals(listOf(note(60, QUARTER), note(64, QUARTER)), writer.tune)
+        assertEquals(1, writer.caret)
+        writer.placeCaret(0)
+        assertFalse(writer.erase().erased)
+        assertEquals(2, writer.tune.size)
+    }
+
+    @Test
+    fun `the sponge on a chosen step erases it and leaves the caret where it was`() {
+        cde()
+        writer.tapStep(1)
+        writer.tapStep(1)
+        assertTrue(writer.erase().selected)
+        assertEquals(listOf(note(60, QUARTER), note(64, QUARTER)), writer.tune)
+        assertNull(writer.selected)
+        assertEquals(1, writer.caret)
+    }
+
+    @Test
+    fun `the sponge unjoins the note after the step it erases`() {
+        tap(60, at = 0, heldMs = quarter)
+        writer.join()
+        tap(62, at = 1_000, heldMs = quarter)
+        writer.join()
+        tap(64, at = 2_000, heldMs = quarter) // C ⌒ D ⌒ E
+        writer.tapStep(1)
+        writer.erase()
+        assertEquals(listOf(note(60, QUARTER), note(64, QUARTER)), writer.tune)
+    }
+
+    @Test
+    fun `where the sponge makes two silences meet, the caret stands after the one they make`() {
+        val w = ScoreWriter(score(s(4), n(62, 4), s(4), n(64, 4)))
+        w.tapStep(1)
+        w.erase()
+        assertEquals(listOf(s(8), n(64, 4)), w.tune)
+        assertEquals(1, w.caret)
+    }
+
+    @Test
+    fun `the sponge again and again stops at the start`() {
+        cde()
+        writer.tapStep(1)
+        assertTrue(writer.erase().erased)
+        assertTrue(writer.erase().erased)
+        assertFalse(writer.erase().erased)
+        assertEquals(listOf(note(64, QUARTER)), writer.tune)
+        assertEquals(0, writer.caret)
+    }
+
+    @Test
+    fun `a line that becomes empty has its caret at the end`() {
+        tap(60, at = 0, heldMs = quarter)
+        writer.erase()
+        assertEquals(0, writer.caret)
+        tap(62, at = 1_000, heldMs = quarter)
+        assertEquals(listOf(note(62, QUARTER)), writer.tune)
+    }
+
+    @Test
+    fun `a breath goes in at the caret, never first and never beside a breath`() {
+        cde()
+        writer.tapStep(0)
+        val breath = writer.breath()
+        assertTrue(breath.added)
+        assertTrue(breath.inserted)
+        assertEquals(listOf(note(60, QUARTER), Breath, note(62, QUARTER), note(64, QUARTER)), writer.tune)
+        assertEquals(2, writer.caret)
+        assertFalse("a breath just before the caret", writer.breath().added)
+        writer.placeCaret(1)
+        assertFalse("a breath just after the caret", writer.breath().added)
+        writer.placeCaret(0)
+        assertFalse("never first", writer.breath().added)
+        assertEquals(4, writer.tune.size)
+        writer.placeCaret(writer.tune.size)
+        val atEnd = writer.breath()
+        assertTrue(atEnd.added)
+        assertFalse(atEnd.inserted)
+    }
+
+    @Test
+    fun `the join key joins the next note to the step before the caret`() {
+        tap(60, at = 0, heldMs = quarter)
+        tap(null, at = 1_000, heldMs = quarter)
+        tap(62, at = 2_000, heldMs = quarter) // C 💤 D
+        assertFalse(ScoreWriter.canJoin(writer.tune, null, caret = 2))
+        assertTrue(ScoreWriter.canJoin(writer.tune, null, caret = 1))
+        assertFalse(ScoreWriter.canJoin(writer.tune, null, caret = 0))
+        assertEquals(0, ScoreWriter.joinFrom(writer.tune, null, caret = 1))
+        assertEquals("a chosen step: the step before it", 0, ScoreWriter.joinFrom(writer.tune, 1, caret = 2))
+        writer.tapStep(1)
+        assertFalse(writer.join())
+        writer.tapStep(0)
+        assertTrue(writer.join())
+    }
+
+    @Test
+    fun `at the cap a key adds nothing at the caret and the caret stays`() {
+        repeat(ScoreWriter.MAX_ITEMS) { tap(60 + it % 2 * 2, at = it * 1_000L, heldMs = 50) }
+        assertEquals(ScoreWriter.MAX_ITEMS, writer.tune.size)
+        writer.placeCaret(100)
+        writer.press(writer.key(64), 999_000)
+        assertNull(writer.held?.index)
+        assertEquals(100, writer.caret)
+        val ended = writer.release(999_000 + quarter)!!
+        assertFalse(ended.added)
+        assertFalse(ended.inserted)
+        assertEquals(ScoreWriter.MAX_ITEMS, writer.tune.size)
+        assertEquals(100, writer.caret)
+        assertFalse(ScoreWriter.canJoin(writer.tune, null, caret = 100))
+        assertFalse(writer.breath().added)
+    }
+
+    @Test
+    fun `adding at the start of a tune with a pickup keeps the pickup`() {
+        writer.open(score(n(64, 4), n(65, 16), pickup = Duration.QUARTER))
+        writer.placeCaret(0)
+        tap(67, at = 0, heldMs = quarter)
+        assertEquals(Duration.QUARTER, writer.score.pickup)
+        assertEquals(note(67, QUARTER), writer.tune[0])
+        assertEquals("the bars written again from the start", listOf(4, 16, 4), writer.score.measures.map { it.duration.sixteenths })
+    }
+
+    @Test
+    fun `adding inside a short first bar keeps the pickup`() {
+        writer.open(score(n(64, 2), n(62, 2), n(65, 16), pickup = Duration.QUARTER))
+        writer.tapStep(0)
+        tap(67, at = 0, heldMs = hold(EIGHTH))
+        assertEquals(Duration.QUARTER, writer.score.pickup)
+        assertEquals(listOf(n(64, 2), n(67, 2), n(62, 2), n(65, 16)), writer.tune)
+        assertEquals(listOf(4, 16, 2), writer.score.measures.map { it.duration.sixteenths })
+    }
+
+    @Test
+    fun `a letting go keeps the caret after the step`() {
+        cde()
+        writer.tapStep(1)
+        writer.tapStep(1)
+        assertTrue(writer.unselect())
+        assertEquals(2, writer.caret)
+    }
+
+    @Test
+    fun `the caret goes to the end for writing opened`() {
+        cde()
+        writer.tapStep(0)
+        writer.caretToEnd()
+        assertEquals(3, writer.caret)
+        writer.tapStep(1)
+        writer.tapStep(1)
+        writer.caretToEnd()
+        assertEquals(3, writer.caret)
+        assertNull(writer.selected)
+    }
+
+    @Test
+    fun `the caret never leaves the tune`() {
+        val random = Random(12)
+        var now = 0L
+        repeat(3_000) { step ->
+            when (random.nextInt(9)) {
+                0, 1 -> {
+                    val key = if (random.nextInt(5) == 0) null else writer.key(60 + random.nextInt(24))
+                    if (writer.press(key, now) != null) {
+                        writer.held?.index?.let { assertEquals("step $step: the caret after the held key", it + 1, writer.caret) }
+                        if (random.nextInt(4) == 0) writer.press(writer.key(60 + random.nextInt(12)), now + 1 + random.nextInt(2_000))
+                        writer.held?.index?.let { assertEquals("step $step: the caret after the newest key", it + 1, writer.caret) }
+                        writer.release(now + 2_001 + random.nextInt(2_000))
+                    }
+                }
+                2 -> writer.tapStep(random.nextInt(-1, writer.tune.size + 1))
+                3 -> writer.placeCaret(random.nextInt(-2, writer.tune.size + 3))
+                4 -> writer.erase()
+                5 -> writer.breath()
+                6 -> writer.join()
+                7 -> writer.sign()
+                else -> if (random.nextInt(20) == 0) writer.open(Score()) else writer.unselect()
+            }
+            now += 5_000
+            assertTrue("step $step: caret ${writer.caret} of ${writer.tune.size}", writer.caret in 0..writer.tune.size)
+            val chosen = writer.selected
+            assertTrue("step $step: chosen $chosen, caret ${writer.caret}", chosen == null || writer.caret == chosen + 1)
+        }
     }
 }

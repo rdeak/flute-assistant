@@ -20,6 +20,8 @@ import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -43,7 +45,7 @@ class ScoreWriterMarksTest {
     @Test
     fun `a letter on a chosen marked note keeps its marks`() {
         val writer = writer(n(60, 4), n(62, 4).copy(marks = marked), n(64, 4))
-        writer.select(1)
+        writer.choose(1)
         writer.press(writer.key(67), 0)
         writer.release(quarter * 2)
         assertEquals(Sounding(n(67, 8).pitch, n(67, 8).duration, marks = marked), writer.tune[1])
@@ -52,7 +54,7 @@ class ScoreWriterMarksTest {
     @Test
     fun `the rest key on a chosen marked note keeps its fermata and loudness and drops its articulations`() {
         val writer = writer(n(60, 4), n(62, 4).copy(marks = marked), n(64, 4))
-        writer.select(1)
+        writer.choose(1)
         writer.press(null, 0)
         writer.release(quarter)
         assertEquals(s(4).copy(marks = marked.copy(articulations = emptySet())), writer.tune[1])
@@ -61,12 +63,12 @@ class ScoreWriterMarksTest {
     @Test
     fun `a held key growing on a chosen step keeps its marks`() {
         val writer = writer(n(60, 4), s(4).copy(marks = Marks(fermata = true, loudness = Loudness.P)), n(64, 4))
-        writer.select(1)
+        writer.choose(1)
         writer.press(null, 0)
         writer.grow(HoldLength.HALF)
         assertEquals(s(8).copy(marks = Marks(fermata = true, loudness = Loudness.P)), writer.tune[1])
         val notes = writer(n(60, 4).copy(marks = marked), n(64, 4))
-        notes.select(0)
+        notes.choose(0)
         notes.press(notes.key(62), 0)
         notes.grow(HoldLength.WHOLE)
         assertEquals(n(62, 16).copy(marks = marked), notes.tune[0])
@@ -84,9 +86,25 @@ class ScoreWriterMarksTest {
     @Test
     fun `a breath on a chosen marked step carries none`() {
         val writer = writer(n(60, 4).copy(marks = Marks(setOf(TENUTO))), n(62, 4).copy(marks = marked), n(64, 4))
-        writer.select(1)
+        writer.choose(1)
         assertTrue(writer.breath().replaced)
         assertEquals(listOf(n(60, 4).copy(marks = Marks(setOf(TENUTO))), Breath, n(64, 4)), writer.tune)
+    }
+
+    @Test
+    fun `a sticker with nothing chosen goes on the step before the caret`() {
+        val writer = writer(n(60, 4), n(62, 4), Breath, n(64, 4))
+        writer.tapStep(2) // the caret after the breath
+        assertEquals(1, writer.stickerTarget())
+        assertEquals(1, ScoreWriter.stickerTarget(writer.tune, null, caret = 3))
+        writer.stickers()
+        writer.stick(Sticker.FERMATA)
+        assertTrue(writer.tune[1].marks.fermata)
+        assertEquals("the caret stays", 3, writer.caret)
+        writer.placeCaret(0)
+        assertNull("nothing before the caret", writer.stickerTarget())
+        assertFalse(ScoreWriter.canStick(writer.tune, null, caret = 0, Sticker.FERMATA))
+        assertFalse(writer.stickers().open)
     }
 
     /**
@@ -123,7 +141,7 @@ class ScoreWriterMarksTest {
                     allow(second) { kindOf(it) == "art" || kindOf(it) in have }
                 }
                 when (random.nextInt(9)) {
-                    0, 1, 2 -> { // a key held and let go, at the end or on the chosen step
+                    0, 1, 2 -> { // a key held and let go, at the caret or on the chosen step
                         val key = if (random.nextInt(5) == 0) null else random.nextInt(7)
                         if (key != null) writer.chooseOctave(1 + random.nextInt(4))
                         if (chosen != null) {
@@ -134,7 +152,7 @@ class ScoreWriterMarksTest {
                         writer.press(key, now)
                         writer.release(now + random.nextLong(30, 2_000))
                     }
-                    3 -> old.indices.randomOrNull(random)?.let { writer.select(it) }
+                    3 -> old.indices.randomOrNull(random)?.let { writer.tapStep(it) }
                     4 -> writer.join()
                     5 -> writer.sign()
                     6 -> {
@@ -142,7 +160,7 @@ class ScoreWriterMarksTest {
                         writer.breath()
                     }
                     else -> {
-                        val at = chosen ?: old.lastIndex
+                        val at = chosen ?: (writer.caret - 1)
                         if (at >= 0) {
                             allow(old[at])
                             allowJoin(old.getOrNull(at - 1), old.getOrNull(at + 1))

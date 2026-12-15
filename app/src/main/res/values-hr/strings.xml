@@ -213,7 +213,15 @@
     <string name="flute_your_turn">Poslušaj me</string>
     <string name="flute_erase">Obriši zadnju notu</string>
     <string name="flute_erase_chosen">Obriši odabranu notu</string>
+    <!-- The sponge key's name for a screen reader while the caret stands before the end of the tune: it erases the note before the caret, "the next note's place" (flute_caret), not the last note (since 2026-12-13) -->
+    <string name="flute_erase_before_caret">Obriši notu ispred mjesta za sljedeću notu</string>
     <string name="flute_step_change">Promijeni ovu notu</string>
+    <!-- The action a screen reader offers on a step of the writing staff the caret is not after: a tap puts the caret after it (since 2026-12-12) -->
+    <string name="flute_step_write_after">Piši iza ove note</string>
+    <!-- The writing staff's clef, key signature and time figures as one place to tap, for a screen reader: the caret before the first step (since 2026-12-12) -->
+    <string name="flute_clef_write_before">Piši ispred prve note</string>
+    <!-- Accessibility name of the writing staff's caret, the blue bar where the next note goes (since 2026-12-12) -->
+    <string name="flute_caret">Ovdje ide sljedeća nota</string>
     <string name="flute_keys">Tipke flaute</string>
     <string name="flute_speed_knob">Brzina: %1$s, dodirni za promjenu</string>
     <string name="speed_done">U redu</string>

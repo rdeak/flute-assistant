@@ -159,6 +159,7 @@ internal fun FluteKeys(
     restLit: Boolean,
     eraseEnabled: Boolean,
     eraseChosen: Boolean,
+    eraseBeforeCaret: Boolean,
     joinWaiting: Boolean,
     joinEnabled: Boolean,
     actions: FluteActions,
@@ -250,7 +251,7 @@ internal fun FluteKeys(
                 // the other part's line (the review of stage 2 of the piano).
                 key(piano) {
                     val part = if (piano) Part.PIANO else Part.FLUTE
-                    EraseKey(enabled = eraseEnabled, chosen = eraseChosen, onErase = { actions.onEraseLast(part) }, modifier = tool)
+                    EraseKey(enabled = eraseEnabled, chosen = eraseChosen, beforeCaret = eraseBeforeCaret, onErase = { actions.onEraseLast(part) }, modifier = tool)
                 }
             }
         }
@@ -373,8 +374,9 @@ private fun RestKey(
 
 /**
  * The join key (since 2026-11-16): a plain key with the slur it draws, the staff's own crescent. A finger going down
- * joins the next note to the last one, or cancels a join waiting ([FluteActions.onJoin]); while one waits the key stays
- * down in its yellow ring and a screen reader hears it selected. Off (a grey key) and inert with nothing to join from.
+ * joins the next note to the step before the caret (the last one, with the caret at the end), or cancels a join waiting
+ * ([FluteActions.onJoin]); while one waits the key stays down in its yellow ring and a screen reader hears it selected.
+ * Off (a grey key) and inert with nothing to join from.
  */
 @Composable
 private fun JoinKey(waiting: Boolean, enabled: Boolean, onJoin: () -> Unit, modifier: Modifier = Modifier) {
@@ -409,18 +411,26 @@ private fun BreathKey(onBreath: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * The erase key: a plain key with a sponge that erases the last step as the finger goes down and
- * keeps erasing while it stays, so a long line is cleared by holding; it sinks while held, like the
- * breath key. Off (a grey key) and inert while [enabled] is false; the gesture is attached only while it is
- * enabled, so a hold that empties the tune stops repeating and lets the key up at once. While a step is
- * [chosen] on the staff (since 2026-11-24) it is "Erase the chosen note", and a press that starts then
- * erases that step once and does not repeat on into the end of the tune. [onErase] answers whether the hold may go
- * on: false when the press only dropped what waited (⌒, ♯♭ or the sticker face, since 2026-12-10), and the hold
- * stops there, at its first press or at a repeat, so the next press is the one that erases.
+ * The erase key: a plain key with a sponge that erases the step before the caret (the last step, with the caret at the end;
+ * since 2026-12-12) as the finger goes down and keeps erasing backwards while it stays, to the line's start; it sinks while
+ * held, like the breath key. With the caret before the end ([beforeCaret]) it says "Erase the note before where the next
+ * note goes", else "Erase the last note" (the stage gate's review of 2026-12-13). Off (a grey key) and inert while
+ * [enabled] is false; the gesture is attached only while it is enabled, so a hold that reaches the start or empties the
+ * tune stops repeating and lets the key up at once. While a step is [chosen] on the staff (since 2026-11-24) it is "Erase
+ * the chosen note", and a press that starts then erases that step once and does not repeat on into the end of the tune.
+ * [onErase] answers whether the hold may go on: false when the press only dropped what waited (⌒, ♯♭ or the sticker
+ * face, since 2026-12-10) or erased nothing (since 2026-12-13), and the hold stops there, at its first press or at a
+ * repeat, so the next press is the one that erases.
  */
 @Composable
-private fun EraseKey(enabled: Boolean, chosen: Boolean, onErase: () -> Boolean, modifier: Modifier = Modifier) {
-    val label = stringResource(if (chosen) R.string.flute_erase_chosen else R.string.flute_erase)
+private fun EraseKey(enabled: Boolean, chosen: Boolean, beforeCaret: Boolean, onErase: () -> Boolean, modifier: Modifier = Modifier) {
+    val label = stringResource(
+        when {
+            chosen -> R.string.flute_erase_chosen
+            beforeCaret -> R.string.flute_erase_before_caret
+            else -> R.string.flute_erase
+        },
+    )
     val scope = rememberCoroutineScope()
     val currentOnErase by rememberUpdatedState(onErase)
     val currentChosen by rememberUpdatedState(chosen)

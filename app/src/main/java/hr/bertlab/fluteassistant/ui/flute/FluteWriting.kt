@@ -166,6 +166,10 @@ internal fun WritingScreen(
                 room = staff.room,
                 selectedIndex = state.selected,
                 onStepTap = actions.onStepTapped,
+                // Where the next note goes (since 2026-12-12): none while a step is chosen, on the empty staff or while the tune runs.
+                caret = state.caretAt.takeIf { state.selected == null && !state.isEmpty && !state.isRunning },
+                onClefTap = actions.onClefTapped,
+                onBarTap = actions.onBarTapped,
                 leadIn = state.stones,
                 writing = true,
                 under = staff.under,
