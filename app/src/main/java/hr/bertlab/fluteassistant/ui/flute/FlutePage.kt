@@ -106,7 +106,8 @@ private const val PIANO_KEY_LIFT = 5f
  *
  * While the tune runs (since stage 3, the spec's "Play (upright)" and "Listen to me (upright)") it is the same page in
  * motion, at the same [scale], each part where it stood: the names come into their room, the [animal] walks the flute's
- * staff and the lit steps ring, and nothing opens writing (a swipe still scrolls). In Play the corner pictures are the nap
+ * staff and the lit steps stand on their yellow rectangle (the piano's too, since 2026-12-15), and nothing opens writing (a swipe
+ * still scrolls). In Play the corner pictures are the nap
  * keys ([PartCorner]'s key, [CORNER_KEY] round the picture's middle). Listen to me has no piano and shows no fingering
  * (since 2026-12-11, the user: the run does not wait, and a child has no time to read it): a tune with a piano runs on a
  * flute-only tune's page, the part at its size and place ([FluteUiState.showsPiano]; the user: "listen to me does not have

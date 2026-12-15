@@ -378,8 +378,9 @@ as a sliver); nothing fades. The name pills, flute and piano writing alike, have
 (`PILL_RADIUS`; 13 before: the square pills a throwaway build showed on 2026-12-11, which the user liked). Picked from the
 emulator's pictures of four looks (A this one, B a stronger yellow, C A with the ring kept) and of three night colours
 (`.superpowers/brainstorm/lit-rect-2026-12-12/`): the user's "go with your recommendation A" and "looks good, go". Not
-changed: the piano's yellow (Play's thin ring on its sounding heads; the ring round a chosen piano pill went on 2026-12-15,
-when the piano's writing stage took the rectangle too, "Writing the piano"), which step is lit, the note colours. The notes and
+changed: which step is lit, the note colours. (The piano's yellow went on 2026-12-15, the ring round a chosen piano pill with
+the piano's writing stage taking the rectangle, "Writing the piano", and Play's thin ring on the sounding heads with Play's
+piano taking it too, "The piano in Play".) The notes and
 Fingers tabs' pills followed the same evening (the user's pick A of three drawn on the emulator,
 `.superpowers/brainstorm/25437-1797077635/`): the corner is one share of the pill's height, `ui/common/NamePill` (7 on the
 flute's 36), which `PILL_RADIUS` reads; a flat 7 dp on their shorter pills (B) and keeping them round (C) were not picked.
@@ -2527,7 +2528,8 @@ or after a bar line is never pushed out by a held one; a head tied in from a hea
 with its sign. A head tied in is no note struck: it carries no sign
 and is never lit; the bars it is held through show no rest (it sounds, so it is no silence). A black note carries its own
 sign (♯ or ♭), whatever the key, with no memory through the bar; a white note has none. The sounding step (`pianoStep`, the last step
-begun, until Play ends) has its heads in their letters' colours with a thin yellow ring, only while the piano is awake. For the piano the music font gained two symbols on
+begun, until Play ends) stands on the lit rectangle with its heads in their letters' colours, only while the piano is awake (a thin
+yellow ring round each head until 2026-12-15, below, "The lit step"). For the piano the music font gained two symbols on
 2026-12-09, the bass clef and an eighth's flag on a stem down (`MusicSymbols.F_CLEF`, `FLAG_EIGHTH_DOWN`):
 `tools/cut-music-font.py` keeps eighteen.
 
@@ -2539,6 +2541,46 @@ moment, the lowest and the highest are drawn; (3) a note more than three ledger 
 silent for a bar has a whole-bar rest, always drawn; a shorter silence of both hands has its rests, as the app writes
 rests (`Engraver.rests`, on the sixteenths), each a moment of its hand in rule 1. The same drawing is meant to serve
 stage 2's writing stage, where rule 1 leaves nothing out.
+
+**The lit step** (since 2026-12-15, stage 2 of the piano caret; spec `docs/superpowers/specs/2026-12-15-piano-caret-design.md`,
+"Play's piano step"). The step `Performance` is on (`pianoStep`, a silence too) stands on the lit rectangle as the flute's
+playing note does (`drawLitRect`, `FluteColors.litBand`, `StaffGeometry.BAND_RADIUS` corners, under everything, the staves' lines
+drawn again over it, its heads still in their letters' colours). Who decided what: **said to the user** on 2026-12-15 "unless
+you say no": the thin yellow ring round each sounding head, which was there until then, is gone, so "now" looks the same on both
+parts (`PianoStaff`'s `ring` parameter, its drawing and `RING_WIDTH` went with it). **The spec's own calls**, "after the builder
+check": the rectangle runs from the step's start to its end on the page's spacing (`PianoGeometry.RowTimes`), never narrower
+than its heads, from over the upper staff (or a higher head) to under the lower; a silence is lit as the flute's rest is, every
+step of the piano, silences too; a step whose heads the page leaves out (rule 1's 12 dp, rule 3's ledger lines) lights nothing,
+as it showed nothing before; only while the piano is awake. **Settled at the stage gate's review** (2026-12-15; all in
+`PianoLit`, worked out once a step, and `PianoGeometry.litAcross`, `litDown`, `headsAt`): **across**, the rectangle is the flute
+step's room at a piece's edge, as the flute's own rectangle is there. `RowTimes.x` gives a head's place and not a room's edge,
+so the edges have their own functions: `roomStart(start)` is the room left of the flute piece the step starts at (the step's
+first piece with its sign's room in, so a bar line or a breath before it stays outside; one after a bar line inside a flute
+note, the room after the line), and inside a piece the head's place less `StaffGeometry.HEAD_X`; `roomEnd(end)` is the room end
+of the piece the step ends in, before the bar line, breath or sign room that comes after it. So a step that ends at a bar line
+stops before the line's 10 dp slot and the next begins after it, its room never lies over a bar line or a breath between
+steps (a head flush right at a bar line widens the rectangle to its own reach, which can touch the line), and a bar line
+inside the step's own flute note stays inside the rectangle of a step that crosses it. Inside a piece the rectangle is
+shifted `HEAD_X` back from the head's place, so a piano step under a flute note has the rectangle the flute's own note has there, edge to edge; and in a step shorter than its flute piece (the piano's eighths under
+a flute half note) the head stands flush right, the rectangle running from where the step's share of the piece begins to
+the head's right edge (only the piece's last step reaches the piece's end). A drawn rest counts as
+heads do: the rests drawn while the step lasts (not a whole bar's, which stands in its bar's middle) are held in the
+rectangle, their glyphs centred on their place (a dotted rest's dot too), so an eighth silence under a flute quarter, whose
+rest stands on the room's end, is not half outside it, nor is the last of a silence's several rests, which stands on the
+next flute note's head, the rectangle's right edge (`PianoLit.across`, which also keeps a place, scaled with the row, apart
+from a glyph's reach, which is in drawn dp). Where the page's spacing gives a step less room than what it holds (a
+sixteenth's, 7 dp) the rectangle is as wide as its heads (and a black note's sign, a second's head beside the stem and the rests
+drawn there; not ledger lines, stems or flags), centred on them, and a room wide enough that still leaves some out is stretched
+to hold them. A silence is lit whether or not its rest glyph survived rule 1, and has no
+minimum width of its own. **Up and down**: 1.5 line gaps (`PianoGeometry.LIT_ROOM`) over the upper staff's top
+line to 1.5 under the lower's bottom line, or `StaffGeometry.LIT_AIR` (in dp, unscaled, as the writing stage's) over the highest
+head and under the lowest where a head reaches further, the span clamped to the card (a high head at the top of the card keeps
+its corners round); the card's least room is more than the 1.5 over and under, so the rectangle is whole. The numbers are the
+writing stage's (`PianoWritingGeometry.litSpan` reads the same `LIT_ROOM`; `highestHead` is `headsAt`), but the foot is the
+staves' and not the piano's pills', as Play's card has none. **Not lit**: a step with notes of which the page
+draws no struck head (a chord there that is only heads tied in from the bar before is no step's), and every step while the piano
+sleeps (`PianoStaff` is given `awake` and lights nothing when it is false, whatever step the run says; `PianoHalf` also hands it
+none). Tests: `FluteDuetTest` (pixels, on a device), `PianoLitTest`.
 
 **The pictures, and sleep.** A picture key (the corner's nap key, `PartCorner`: upright since stage 3, on its side since
 stage 5; on its side `InstrumentKey` before) is white in both themes, and stands still: no ring, no hop (the user,
@@ -2756,7 +2798,7 @@ word; tapping onto 🎹 with no piano is the commonest way in); it is not drawn 
 chosen step, or the one a key holds (a step a key grows, or the chosen one it writes over), stands on the lit rectangle
 (`drawLitRect`, `litBand`, 7 dp corners, the step's whole room wide, over a bar line inside it too, under everything, the staff
 lines drawn again over it) from the same top to the same foot, its heads in their letters' colours, with no ring round them or
-the pill (`PianoStaff`'s `ring` is off here; Play's card keeps it until its own stage). The row's end room is the flute writing
+the pill (Play's card the same since stage 2 of the same day, "The piano in Play"). The row's end room is the flute writing
 staff's (`StaffGeometry.endPadding(writing = true)`: its 4 dp and the caret's 14). The yellow column that stood at the end
 until 2026-12-15, with its cell (`PIANO_COLUMN_TAG`), is gone. On its side the knob stays and the book's middle stands on the
 piano's pills' middle; upright the writing screen draws neither since 2026-12-10 (the knob and the tune's tab are the first

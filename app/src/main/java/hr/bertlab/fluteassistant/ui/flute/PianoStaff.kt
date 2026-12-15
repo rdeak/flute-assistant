@@ -46,7 +46,6 @@ import hr.bertlab.fluteassistant.ui.common.fadedUnless
 import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Nunito
-import hr.bertlab.fluteassistant.ui.theme.Sun
 
 /** The piano's lines, for the tests. */
 internal const val PIANO_STAFF_TAG = "flute_piano_staff"
@@ -62,7 +61,6 @@ private const val LINE_WIDTH = 1.2f
 private const val SYSTEM_WIDTH = 1.6f
 private const val BAR_WIDTH = 1.4f
 private const val STEM_WIDTH = 1.3f
-private const val RING_WIDTH = 2f
 
 /**
  * The piano's two lines under the flute's, one canvas that reads the flute row's place ([listState], through `rowPx`) and
@@ -72,8 +70,9 @@ private const val RING_WIDTH = 2f
  * places at [scale], its notes after the flute's clip, its bar lines on the flute's; no key signature, so a black note
  * carries its own sign. In the staff's ink, a
  * book's way: a hollow head for a half or longer, a flag under a quarter, a stem down from the middle line up, no beams;
- * the [lit] step's heads in their letters' colours with a thin yellow ring. Asleep ([awake] false) it all fades. A screen
- * reader hears nothing of it.
+ * the [lit] step, while the piano is [awake], on the lit rectangle ([PianoLit], as the flute's playing note, since 2026-12-15)
+ * with its heads in their letters' colours. Asleep ([awake] false) it all fades and nothing is lit. A screen reader hears
+ * nothing of it.
  */
 @Composable
 internal fun PianoStaff(
@@ -98,6 +97,9 @@ internal fun PianoStaff(
     val drawing = remember(page, times, score, marks, starts) { PianoDrawing(page, score, times::x, barLinesOf(marks, starts)) }
     val figures = rememberPianoFigures(score.time, lines.gap)
     val ink = colors.text
+    // Only a piano that is awake lights its step; the one the page leaves out of its heads (rule 1) lights nothing.
+    val awakeLit = lit?.takeIf { awake }
+    val litStep = remember(awakeLit, drawing, times, lines, height) { awakeLit?.let { PianoLit.of(it, drawing, times, lines, height) } }
     Canvas(
         modifier
             .fadedUnless(awake, 0.dp)
@@ -106,12 +108,100 @@ internal fun PianoStaff(
         val g = lines.gap.dp.toPx()
         val upper = lines.upper.dp.toPx()
         val lower = lines.lower.dp.toPx()
-        drawPianoLines(paint, upper, lower, g, figures, (StaffGeometry.signatureX(score.key) * scale).dp.toPx(), ink)
         val clip = (StaffGeometry.notesClip(score.key) * scale).dp.toPx()
         // The row's place: where its x = 0 stands now, and a dp at rest in px.
-        val zero = rowPx(listState, starts, 0f, scale) ?: return@Canvas
-        drawPianoNotes(paint, drawing, upper, lower, g, clip, zero, (scale).dp.toPx(), lit, colors.litNote, ink, ring = true)
+        val zero = rowPx(listState, starts, 0f, scale)
+        // The lit rectangle under everything, the lines drawn over it, as the flute's.
+        if (zero != null && litStep != null) clipRect(left = clip) { drawLitStep(litStep, clip, zero, scale.dp.toPx(), colors.litBand) }
+        drawPianoLines(paint, upper, lower, g, figures, (StaffGeometry.signatureX(score.key) * scale).dp.toPx(), ink)
+        if (zero == null) return@Canvas
+        drawPianoNotes(paint, drawing, upper, lower, g, clip, zero, (scale).dp.toPx(), awakeLit, colors.litNote, ink)
     }
+}
+
+/**
+ * The step Play lights on the piano's lines (since 2026-12-15, spec `2026-12-15-piano-caret-design.md`, "Play's piano step"),
+ * worked out once a step and not each frame. The rectangle is the flute step's own room, as the flute's rectangle is: from
+ * where the room of the flute's piece that the step starts in begins (its sign's room in) to where the room of the piece it
+ * ends in ends ([PianoGeometry.RowTimes.roomStart], [PianoGeometry.RowTimes.roomEnd]; the spacing gives a head's place, not a
+ * room's edge). So it stops before a bar line or a breath between steps, as the flute's does, and the next one begins after,
+ * and a bar line inside a flute note's room stays inside the rectangle of a step that crosses it. It is never narrower than
+ * what it holds, the heads and a black note's sign and the rests drawn while it lasts ([PianoGeometry.litAcross]), and runs from
+ * over the upper staff to under the lower ([PianoGeometry.litDown]). A silence is lit across its room, its rest held, as the
+ * flute's rest is.
+ *
+ * @property roomLeft the room's left and [roomRight] its right, dp at rest along the row.
+ * @property at where the step's heads stand, dp at rest.
+ * @property reach how far its heads and a black note's sign reach either side of [at], in dp as drawn (null: a silence).
+ * @property rests the rests drawn while it lasts, each held in the rectangle as heads are.
+ * @property down its top and foot, dp from the card's top.
+ */
+internal class PianoLit(
+    val roomLeft: Float,
+    val roomRight: Float,
+    val at: Float,
+    val reach: ClosedFloatingPointRange<Float>?,
+    val rests: List<HeldRest>,
+    val down: ClosedFloatingPointRange<Float>,
+) {
+    /**
+     * Where the rectangle stands across, in px: the room ([roomLeft] to [roomRight]) never narrower than what it holds
+     * ([PianoGeometry.litAcross]). A place along the row (dp at rest) is [origin] px plus [perDp] px a dp; a reach is in dp as
+     * drawn, [dpToPx] px each.
+     */
+    fun across(origin: Float, perDp: Float, dpToPx: Float): ClosedFloatingPointRange<Float> {
+        var from = Float.POSITIVE_INFINITY
+        var to = Float.NEGATIVE_INFINITY
+        if (reach != null) {
+            from = origin + at * perDp + reach.start * dpToPx
+            to = origin + at * perDp + reach.endInclusive * dpToPx
+        }
+        for (rest in rests) {
+            from = minOf(from, origin + rest.at * perDp + rest.reach.start * dpToPx)
+            to = maxOf(to, origin + rest.at * perDp + rest.reach.endInclusive * dpToPx)
+        }
+        return PianoGeometry.litAcross(origin + roomLeft * perDp, origin + roomRight * perDp, if (from <= to) from..to else null)
+    }
+
+    companion object {
+        /**
+         * [step]'s lit rectangle on the page [drawing] holds, its lines at [lines] in a card [height] tall: null for a step with
+         * notes of which the page draws no struck head (rule 1's 12 dp, rule 3's ledger lines; a chord there of heads tied in
+         * only is no step's), which lights nothing, as it shows nothing.
+         */
+        fun of(step: PianoStep, drawing: PianoDrawing, times: PianoGeometry.RowTimes, lines: PianoGeometry.Lines, height: Float): PianoLit? {
+            val page = drawing.page
+            val chords = page.chords.indices.filter { page.chords[it].start == step.start }
+            if (step.notes.isNotEmpty() && chords.none { drawing.shapes[it].struck.any { struck -> struck } }) return null
+            val reach = chords.map { drawing.shapes[it].reach(lines.gap) }.takeIf { it.isNotEmpty() }
+                ?.let { reaches -> reaches.minOf { it.start }..reaches.maxOf { it.endInclusive } }
+            // The rests drawn while it lasts, each where it stands (a silence of several rests, the later ones off its start; a
+            // whole bar's, in its bar's middle, is no moment's).
+            val rests = page.rests.indices.filter { page.rests[it].at >= step.start && page.rests[it].at < step.end && !page.rests[it].wholeBar }
+                .map { HeldRest(drawing.restsX[it], page.rests[it].reach(lines.gap)) }
+            val heads = PianoGeometry.headsAt(chords.map(page.chords::get), lines.upper, lines.lower, lines.gap)
+            return PianoLit(
+                times.roomStart(step.start),
+                times.roomEnd(step.end),
+                times.x(step.start),
+                reach,
+                rests,
+                PianoGeometry.litDown(lines, height, heads, StaffGeometry.LIT_AIR),
+            )
+        }
+    }
+}
+
+/** A rest the lit step holds: where it stands along the row (dp at rest) and how far its glyph reaches either side of that, in dp as drawn. */
+internal class HeldRest(val at: Float, val reach: ClosedFloatingPointRange<Float>)
+
+/**
+ * [lit]'s rectangle ([drawLitRect], in px, its corners the flute's [StaffGeometry.BAND_RADIUS]) in [color], the row's x = 0 at
+ * [zero] px right of [clip] and a dp at rest [perDp] px. The caller clips it at the notes' clip.
+ */
+private fun DrawScope.drawLitStep(lit: PianoLit, clip: Float, zero: Float, perDp: Float, color: Color) {
+    val across = lit.across(clip + zero, perDp, 1.dp.toPx())
+    drawLitRect(across.start, lit.down.start.dp.toPx(), across.endInclusive, lit.down.endInclusive.dp.toPx(), color, StaffGeometry.BAND_RADIUS.dp.toPx())
 }
 
 /** The time's two figures for the piano's lines [gap] apart: the flute's figures' share of its own gap. */
@@ -175,8 +265,8 @@ internal fun DrawScope.drawPianoLines(
 /**
  * [drawing]'s bar lines, rests, chords and ties right of [clip], the row's x = 0 at [zero] px and a dp at rest [perDp] px: only
  * what may be in view, found by a binary search, not every chord and rest of the tune each frame. The [lit] step's heads in
- * their letters' colours ([litColors]), with a thin yellow [ring] round each: Play's card's; the writing stage's lit step
- * stands on the lit rectangle instead, with none (since 2026-12-15).
+ * their letters' colours ([litColors]): on the lit rectangle, which the caller draws under the lines (Play's card since
+ * 2026-12-15, the writing stage's too), with no ring round them.
  */
 internal fun DrawScope.drawPianoNotes(
     paint: Paint,
@@ -190,7 +280,6 @@ internal fun DrawScope.drawPianoNotes(
     lit: PianoStep?,
     litColors: List<Color>,
     ink: Color,
-    ring: Boolean,
 ) {
     val page = drawing.page
     fun topOf(hand: Hand) = if (hand == Hand.UPPER) upper else lower
@@ -221,7 +310,7 @@ internal fun DrawScope.drawPianoNotes(
             val top = topOf(chord.hand)
             if (x <= size.width + 3 * g) {
                 val sounding = lit != null && chord.start == lit.start
-                drawChord(paint, drawing.shapes[i], x, top, g, ink, if (sounding) litColors else null, ring)
+                drawChord(paint, drawing.shapes[i], x, top, g, ink, if (sounding) litColors else null)
             }
             // A tie shows from its first head: a note held from a wide bar's start has its arc before its next head
             // comes into view (the final review of 2026-12-09).
@@ -359,12 +448,45 @@ internal class ChordShape(chord: PianoChord) {
 }
 
 /**
+ * How far [this] rest reaches either side of the x it is drawn at, [g] between lines, in dp as drawn: its glyph's own width
+ * ([MusicSymbols], the font's advance, which [drawRest] centres it by) at [REST_SHARE] of the em, and a dotted one's dot
+ * 0.9 [g] right of its centre. A whole and a half rest are the block's width, a quarter, an eighth and a sixteenth each their own.
+ */
+private fun PianoRest.reach(g: Float): ClosedFloatingPointRange<Float> {
+    val width = when (value) {
+        NoteValue.WHOLE, NoteValue.HALF, NoteValue.DOTTED_HALF -> MusicSymbols.REST_BLOCK_WIDTH
+        NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> MusicSymbols.REST_QUARTER_WIDTH
+        NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> MusicSymbols.REST_EIGHTH_WIDTH
+        NoteValue.SIXTEENTH -> MusicSymbols.REST_SIXTEENTH_WIDTH
+    }
+    val half = width * g * REST_SHARE / 2
+    val right = if (value.dotted) 0.9f * g + MusicSymbols.DOT_WIDTH * g * REST_SHARE / 2 else half
+    return -half..maxOf(half, right)
+}
+
+/**
+ * How far [this] chord's heads reach either side of its x, [g] between lines, in the unit of [g]: the heads (a second's beside
+ * the stem too) and a black note's sign before the leftmost, where [drawChord] puts it. What the lit rectangle holds.
+ */
+private fun ChordShape.reach(g: Float): ClosedFloatingPointRange<Float> {
+    val head = MusicSymbols.NOTE_WIDTH * g * HEAD_SHARE
+    val edge = leftmost * head - head / 2
+    var left = edge
+    for ((i, note) in notes.withIndex()) {
+        val alter = note.pitch.alter
+        if (alter == 0 || !struck[i]) continue
+        val sign = if (alter > 0) Accidental.SHARP else Accidental.FLAT
+        left = minOf(left, edge - 0.2f * g - MusicSymbols.widthOf(sign) * g * SIGN_SHARE)
+    }
+    return left..(rightmost * head + head / 2)
+}
+
+/**
  * [shape]'s chord with its heads centred on [x], on the staff whose top line is [top], [g] between lines: ledger lines,
  * the heads (a second's upper head beside the stem on its right, a lower one on its left with the stem down), a black
- * note's sign, the stem and a flag. With [lit], the letters' colours, the heads in a thin yellow [ring], but for a head
- * tied in.
+ * note's sign, the stem and a flag. With [lit], the heads and signs in the letters' colours, but for a head tied in.
  */
-private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: Float, g: Float, ink: Color, lit: List<Color>?, ring: Boolean) {
+private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: Float, g: Float, ink: Color, lit: List<Color>?) {
     val em = 4 * g
     val head = MusicSymbols.NOTE_WIDTH * g * HEAD_SHARE
     val notes = shape.notes
@@ -393,7 +515,6 @@ private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: 
         val colour = lit?.takeIf { struck }?.get(note.pitch.letter.ordinal) ?: ink
         val cx = x + shape.side[i] * head
         val cy = y(shape.places[i])
-        if (ring && lit != null && struck) drawCircle(Sun, radius = 0.95f * g, center = Offset(cx, cy), style = Stroke(RING_WIDTH.dp.toPx()))
         drawMusicSymbol(paint, shape.symbols[i], cx, cy, em * HEAD_SHARE, colour, Paint.Align.CENTER)
         // No key signature on the piano's lines (the spec's "nothing to remember"): a black note carries its own sign.
         val alter = note.pitch.alter

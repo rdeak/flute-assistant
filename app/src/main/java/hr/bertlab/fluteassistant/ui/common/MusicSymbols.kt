@@ -111,9 +111,13 @@ object MusicSymbols {
     const val REST_HALF_RISE = 0.568f
     const val REST_HALF_DROP = 0.008f
 
-    /** The quarter rest's reach over and under the middle line. */
+    /** The quarter rest's width, and its reach over and under the middle line. */
+    const val REST_QUARTER_WIDTH = 1.08f
     const val REST_QUARTER_RISE = 1.492f
     const val REST_QUARTER_DROP = 1.5f
+
+    /** The eighth rest's width (since 2026-12-15: the piano's lit rectangle holds the rests it covers). */
+    const val REST_EIGHTH_WIDTH = 1.0f
 
     /** The sixteenth rest (since 2026-11-25): its width and its reach over and under the middle line. */
     const val REST_SIXTEENTH_WIDTH = 1.28f

@@ -68,6 +68,8 @@ class MusicSymbolsTest {
             width("the sixteenth rest's width", REST_SIXTEENTH_WIDTH, REST_SIXTEENTH)
             rise("the sixteenth rest's rise", REST_SIXTEENTH_RISE, REST_SIXTEENTH)
             drop("the sixteenth rest's drop", REST_SIXTEENTH_DROP, REST_SIXTEENTH)
+            width("the quarter rest's width", REST_QUARTER_WIDTH, REST_QUARTER)
+            width("the eighth rest's width", REST_EIGHTH_WIDTH, REST_EIGHTH)
             rise("the quarter rest's rise", REST_QUARTER_RISE, REST_QUARTER)
             drop("the quarter rest's drop", REST_QUARTER_DROP, REST_QUARTER)
             width("the half rest's width", REST_BLOCK_WIDTH, REST_HALF)

@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -65,6 +66,7 @@ import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
@@ -682,6 +684,192 @@ class FluteDuetTest {
         compose.waitForIdle()
         val struck = inkOf(staff.captureToImage().toPixelMap())
         assertTrue("the arc from the first head: $tied pixels of ink held, $struck struck again", tied > struck + 30)
+    }
+
+    // ---- The piano's lit step in Play (since 2026-12-15, spec `2026-12-15-piano-caret-design.md`, "Play's piano step") ----
+
+    /** The piano's lines as pixels, and how many pixels a dp is. */
+    private fun pianoShot(): Pair<androidx.compose.ui.graphics.PixelMap, Float> {
+        val pixels = compose.onNodeWithTag(PIANO_STAFF_TAG, useUnmergedTree = true).captureToImage().toPixelMap()
+        return pixels to pixels.width / bounds(PIANO_STAFF_TAG).width.value
+    }
+
+    /** The middle rows of the ten lines, read down a column at the picture's right edge, where only the lines stand. */
+    private fun lineRows(pixels: androidx.compose.ui.graphics.PixelMap): List<Float> {
+        val x = pixels.width - 3
+        val rows = mutableListOf<Float>()
+        var from = -1
+        for (y in 0..pixels.height) {
+            val ink = y < pixels.height && pixels[x, y].isNear(LightFluteColors.text, 0.2f)
+            if (ink && from < 0) from = y
+            if (!ink && from >= 0) {
+                rows += (from + y - 1) / 2f
+                from = -1
+            }
+        }
+        return rows
+    }
+
+    /** The box of the pixels near [color] (left, top, right, bottom, each pixel inclusive) and how many there are. */
+    private class Found(val count: Int, val left: Int, val top: Int, val right: Int, val bottom: Int)
+
+    private fun find(pixels: androidx.compose.ui.graphics.PixelMap, color: Color, tolerance: Float = 0.03f): Found {
+        var count = 0
+        var left = Int.MAX_VALUE
+        var top = Int.MAX_VALUE
+        var right = -1
+        var bottom = -1
+        for (x in 0 until pixels.width) {
+            for (y in 0 until pixels.height) {
+                if (!pixels[x, y].isNear(color, tolerance)) continue
+                count++
+                left = minOf(left, x)
+                top = minOf(top, y)
+                right = maxOf(right, x)
+                bottom = maxOf(bottom, y)
+            }
+        }
+        return Found(count, left, top, right, bottom)
+    }
+
+    private fun hex(color: Color) = "#%06X".format(color.toArgb() and 0xFFFFFF)
+
+    /**
+     * In Play, while the piano is awake, its lit step stands on the lit rectangle, as the flute's playing note does, and the
+     * thin yellow ring round its heads is gone: from 1.5 line gaps over the upper staff's top line to 1.5 under the lower's
+     * bottom line, a quarter's room wide under a quarter of the flute (centred on its head, as the flute's own), the
+     * staves' lines and the heads drawn over it in their letters' colours.
+     */
+    @Test
+    fun in_Play_the_pianos_step_stands_on_the_lit_rectangle_with_no_ring() {
+        needsDevice()
+        show(playing(duet))
+        val (pixels, k) = pianoShot()
+        val lines = lineRows(pixels)
+        assertEquals("the ten lines of the two staves, read at the right edge", 10, lines.size)
+        val g = (lines[4] - lines[0]) / 4
+        val band = LightFluteColors.litBand
+        val lit = find(pixels, band)
+        assertTrue("the step stands on the lit rectangle (${hex(band)}): ${lit.count} pixels of it", lit.count > 500)
+        assertEquals("its top, 1.5 line gaps over the upper staff's top line", lines[0] - 1.5f * g, lit.top.toFloat(), 2f)
+        assertEquals("its foot, 1.5 line gaps under the lower staff's bottom line", lines[9] + 1.5f * g, lit.bottom.toFloat(), 2f)
+        // E4's head, in its letter's colour, on the upper staff's bottom line: the rectangle is centred on it, a quarter's room.
+        val gold = LightFluteColors.litNote[Letter.E.ordinal]
+        val head = find(pixels, gold, 0.05f)
+        assertTrue("E4's head keeps its letter's colour (${hex(gold)}): ${head.count} pixels", head.count > 50)
+        val centre = (head.left + head.right) / 2f
+        assertEquals("centred on the head: ${centre - lit.left} px to its left edge, ${lit.right - centre} to its right", centre - lit.left, lit.right - centre, 2f * k)
+        val scale = PageGeometry.scale(PageGeometry.pageInner(653f), 0f, 0f, PianoGeometry.CARD)
+        assertEquals("a quarter's room wide, as the flute's note over it", StaffGeometry.BEAT_WIDTH * scale * k, (lit.right - lit.left + 1).toFloat(), 3f * k)
+        // Between the staves, just left of the head (past it, the head's own stem is further right): lit, as the flute's room is.
+        val between = ((lines[4] + lines[5]) / 2).toInt()
+        val left = pixels[(centre - 8 * k).toInt(), between]
+        assertTrue("lit just left of the head: ${hex(left)}, the rectangle ${hex(band)}", left.isNear(band))
+        // No ring: it ran a space (0.95) round the head's middle, 2 dp wide; its point 30 degrees up and right of the middle.
+        val cy = (head.top + head.bottom) / 2f
+        val ring = pixels[(centre + 0.82f * g).toInt(), (cy - 0.475f * g).toInt()]
+        assertTrue("the ring's place reads the rectangle: ${hex(ring)}, not ${hex(Sun)}", ring.isNear(band))
+        val yellow = find(pixels, Sun, 0.06f)
+        assertEquals("no pixel of the ring's yellow (${hex(Sun)}) on the lines", 0, yellow.count)
+    }
+
+    /**
+     * A step that ends at a bar line stops where the flute's room does, as the flute's rectangle does: the bar line, a room of its
+     * own between steps (10 dp, the line in its middle), is outside it, and so is the next step's, which begins after it.
+     */
+    @Test
+    fun a_lit_step_that_ends_at_a_bar_line_stops_before_it() {
+        needsDevice()
+        show(playing(duet, pianoStep = 3))
+        val (pixels, k) = pianoShot()
+        val band = LightFluteColors.litBand
+        val lit = find(pixels, band)
+        assertTrue("the fourth step stands on the lit rectangle (${hex(band)}): ${lit.count} pixels", lit.count > 500)
+        val bar = firstBarLine(pixels)
+        val scale = PageGeometry.scale(PageGeometry.pageInner(653f), 0f, 0f, PianoGeometry.CARD)
+        assertEquals(
+            "the bar line (column $bar) stands half the bar's room past the rectangle's right edge ${lit.right}",
+            StaffGeometry.BAR_SLOT / 2 * scale * k, bar - (lit.right + 1).toFloat(), 2f * k,
+        )
+        // The next step, lit, begins after the line by as much.
+        state.value = playing(duet, pianoStep = 4)
+        compose.waitForIdle()
+        val next = find(pianoShot().first, band)
+        assertTrue("the fifth step stands on the lit rectangle: ${next.count} pixels", next.count > 500)
+        assertEquals(
+            "the rectangle begins half the bar's room after the line (column $bar), at ${next.left}",
+            StaffGeometry.BAR_SLOT / 2 * scale * k, next.left - bar.toFloat(), 2f * k,
+        )
+    }
+
+    /**
+     * A lit silence is lit across its room, as the flute's rest is. A step the page leaves out (its moment less than 12 dp
+     * from another of its hand, the weaker one's heads not drawn) lights nothing, as it showed nothing before. A step whose
+     * room is narrower than its heads is lit as wide as they are, centred on them.
+     */
+    @Test
+    fun a_lit_piano_silence_is_lit_too_and_a_step_the_page_leaves_out_lights_nothing() {
+        needsDevice()
+        val q = PianoTime.PER_QUARTER
+        fun note(midi: Int, start: Int, length: Int) =
+            PianoNote(Pitch.of(midi), PianoTime(start), PianoTime(length), if (midi >= 60) Hand.UPPER else Hand.LOWER)
+        // Beat 1 silent; a sixteenth's chord of C4 and E4 on beat 2 and D4 right after it (7 dp on: left out); E4, F4 on beats 3, 4.
+        val tune = duet.copy(
+            piano = PianoPart.of(listOf(note(60, q, 12), note(64, q, 12), note(62, q + 12, q - 12), note(64, 2 * q, q), note(65, 3 * q, q))),
+        )
+        val steps = tune.piano.steps
+        assertEquals("a silence, the chord, D4, E4, F4", listOf(0, 2, 1, 1, 1), steps.map { it.notes.size })
+        val band = LightFluteColors.litBand
+        val scale = PageGeometry.scale(PageGeometry.pageInner(653f), 0f, 0f, PianoGeometry.CARD)
+        show(playing(tune, pianoStep = 0))
+        val (silence, k) = pianoShot()
+        val lines = lineRows(silence)
+        assertEquals(10, lines.size)
+        val g = (lines[4] - lines[0]) / 4
+        val room = find(silence, band)
+        assertTrue("the silence stands on the lit rectangle (${hex(band)}): ${room.count} pixels of it", room.count > 500)
+        assertEquals("a quarter's room wide, the flute's first note's", StaffGeometry.BEAT_WIDTH * scale * k, (room.right - room.left + 1).toFloat(), 3f * k)
+        assertEquals("its top", lines[0] - 1.5f * g, room.top.toFloat(), 2f)
+        assertEquals("its foot", lines[9] + 1.5f * g, room.bottom.toFloat(), 2f)
+        // The step the page leaves out lights nothing: no pixel of the rectangle anywhere.
+        state.value = playing(tune, pianoStep = 2)
+        compose.waitForIdle()
+        val none = find(pianoShot().first, band)
+        assertEquals("D4 is left out of the page: nothing is lit, ${none.count} pixels of ${hex(band)}", 0, none.count)
+        // The chord's room is a sixteenth of a quarter, 7 dp: narrower than its heads, so the rectangle is as wide as they are.
+        state.value = playing(tune, pianoStep = 1)
+        compose.waitForIdle()
+        val (chord, _) = pianoShot()
+        val lit = find(chord, band)
+        assertTrue("the chord stands on the lit rectangle: ${lit.count} pixels of ${hex(band)}", lit.count > 300)
+        val gold = LightFluteColors.litNote[Letter.E.ordinal]
+        val head = find(chord, gold, 0.05f)
+        assertTrue("E4's head in its letter's colour: ${head.count} pixels", head.count > 50)
+        assertTrue("the rectangle ${lit.left}..${lit.right} holds the head ${head.left}..${head.right}", lit.left <= head.left && lit.right >= head.right)
+        val centre = (head.left + head.right) / 2f
+        assertEquals("centred on the head: ${centre - lit.left} px to its left edge, ${lit.right - centre} to its right", centre - lit.left, lit.right - centre, 2f * k)
+        assertTrue("as wide as the head, not the room's 7 dp: ${lit.right - lit.left + 1} px", lit.right - lit.left + 1 >= head.right - head.left + 1)
+    }
+
+    /**
+     * A piano that sleeps lights nothing, whatever step the run says it is on: its lines look as with no step lit at all. (Awake,
+     * the same state lights its step: the control that tells the pixels are read.)
+     */
+    @Test
+    fun a_sleeping_piano_lights_nothing() {
+        val band = LightFluteColors.litBand
+        show(playing(duet, pianoStep = 0))
+        val awake = find(pianoShot().first, band)
+        assertTrue("awake, its step stands on the lit rectangle (${hex(band)}): ${awake.count} pixels", awake.count > 500)
+        state.value = playing(duet, pianoStep = 0, pianoAsleep = true)
+        compose.waitForIdle()
+        val asleep = pianoShot().first
+        state.value = playing(duet, pianoStep = null, pianoAsleep = true)
+        compose.waitForIdle()
+        val unlit = pianoShot().first
+        var different = 0
+        for (x in 0 until asleep.width) for (y in 0 until asleep.height) if (asleep[x, y] != unlit[x, y]) different++
+        assertEquals("asleep, the lines are the same with or without a step run on", 0, different)
     }
 
     /** How many of [pixels] are the staff's ink. */

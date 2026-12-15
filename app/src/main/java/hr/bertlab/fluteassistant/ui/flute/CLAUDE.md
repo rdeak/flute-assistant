@@ -464,7 +464,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   note still sounding at a silence is cut there); 🧽 erases the chosen step, a silence too, once, or backspaces the step before
   the caret, repeating backwards when held. The caret is the flute's bar (`CaretLayer`, handed its top and foot: from just over
   the upper staff's top line, or over a higher head, to just under the piano's pills; never over the flute's pills, which are
-  never lit) and a step chosen or held stands on the lit rectangle (`drawLitRect`, the step's whole room wide), its heads in
+  never lit) and a step chosen or held stands on the lit rectangle (`drawLitRect`, the step's whole room wide, as Play's card's
+  piano step does), its heads in
   their letters' colours, with no ring. On an empty piano the caret stands at the row's start (the flute's empty staff has a
   hint there, and a hint on the piano's stage would be a new word). The row moves as the flute's staff does, one rule for both
   (`WritingRowPlace`): a text editor's, on a write and on a tap, and opens at the caret when writing opens; a switch from 🪈
@@ -533,7 +534,11 @@ change that part). The songbook is in `SONGBOOK.md`.
   until then no piano was drawn, the knob and the book stayed, and two picture keys (`InstrumentKey`) stood over Stop. The
   pictures stand still, no ring and no hop (the user, 2026-12-09: "maybe animation of instruments is distracting"); a tap on
   one puts its part to sleep (grey with 💤, silent from that moment), the one change it shows; a sleeping piano's lines fade
-  in Play, the flute's never do (the child reads them), and the piano's step is lit only while it is awake. A nap lasts while its Play runs: Stop or
+  in Play, the flute's never do (the child reads them), and the piano's step is lit only while it is awake: since 2026-12-15 it
+  stands on the lit rectangle as the flute's playing note does, a silence too, with its heads in their letters' colours and no ring
+  (`PianoLit`, `DESIGN.md`, "The piano in Play"; its room is the flute step's, never over a bar line or a breath between steps (a head flush right there can touch the
+  line with its own reach), and the
+  rests drawn while it lasts are held in it; a step whose heads the page leaves out lights nothing). A nap lasts while its Play runs: Stop or
   the tune's end wakes both parts (`ended`), a tap with no Play naps nothing, and it is never stored (since 2026-12-12, the user's
   ok, "so the first screen tells the truth about the next Play"; it stayed through Stop until then and ended with another book or
   a placed file). The first screen at rest shows both awake (the user, the same day: "first view can't show disabled state"):

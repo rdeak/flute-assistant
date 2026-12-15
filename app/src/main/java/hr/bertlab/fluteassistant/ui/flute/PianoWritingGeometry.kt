@@ -4,7 +4,6 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.engrave.PianoPage
-import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.bar
@@ -200,7 +199,7 @@ internal class PianoWritingGeometry private constructor(
         fun litSpan(box: Float, lines: PianoGeometry.Lines, highestHead: Float?): ClosedFloatingPointRange<Float> {
             val top = blockTop(box)
             val staves = top + FLUTE_PILL
-            val over = staves + lines.upper - 1.5f * lines.gap
+            val over = staves + lines.upper - PianoGeometry.LIT_ROOM * lines.gap
             val from = if (highestHead == null) over else minOf(over, highestHead - StaffGeometry.LIT_AIR)
             return maxOf(staves, from)..(top + BLOCK + COLUMN_AIR)
         }
@@ -212,10 +211,7 @@ internal class PianoWritingGeometry private constructor(
          */
         fun highestHead(page: PianoPage, lines: PianoGeometry.Lines, box: Float, at: PianoTime): Float? {
             val staves = blockTop(box) + FLUTE_PILL
-            return page.chords.asSequence().filter { it.start == at }.minOfOrNull { chord ->
-                val staff = if (chord.hand == Hand.UPPER) lines.upper else lines.lower
-                staves + staff + PianoGeometry.down(chord.notes.maxOf { PianoGeometry.place(it) }) * lines.gap
-            }
+            return PianoGeometry.headsAt(page.chords.filter { it.start == at }, staves + lines.upper, staves + lines.lower, lines.gap)?.start
         }
 
         /** [score]'s row. */

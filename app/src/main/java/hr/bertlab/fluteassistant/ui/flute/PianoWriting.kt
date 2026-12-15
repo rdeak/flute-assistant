@@ -255,7 +255,7 @@ internal fun PianoWriting(
             }
             drawPianoLines(paint, upper, lower, g, figures, StaffGeometry.SIGNATURE_X * dp, colors.text)
             if (zero == null) return@Canvas
-            drawPianoNotes(paint, drawing, upper, lower, g, clip, zero, dp, lit, colors.litNote, colors.text, ring = false)
+            drawPianoNotes(paint, drawing, upper, lower, g, clip, zero, dp, lit, colors.litNote, colors.text)
             clipRect(left = clip) {
                 val nameBoxes = ArrayList<Rect>()
                 for (i in pills.steps(viewFrom, viewTo)) {

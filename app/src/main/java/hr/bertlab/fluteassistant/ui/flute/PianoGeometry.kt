@@ -35,7 +35,7 @@ internal object PianoGeometry {
     /** How many steps [fit] takes to the gap: enough for it to stand within a hundredth of a dp. */
     private const val FIT_STEPS = 8
 
-    /** The air, in dp, between whatever is drawn and the card's edge, which its border and a lit head's ring take. */
+    /** The air, in dp, between whatever is drawn and the card's edge, which its border takes. */
     const val EDGE = 6f
 
     /**
@@ -162,6 +162,57 @@ internal object PianoGeometry {
     }
 
     /**
+     * How far over the upper staff's top line and under the lower staff's bottom line the lit rectangle reaches, in spaces
+     * (since 2026-12-15, Play's card and the piano's writing stage alike; spec `2026-12-15-piano-caret-design.md`), unless a
+     * head is higher or lower ([StaffGeometry.LIT_AIR] from it).
+     */
+    const val LIT_ROOM = 1.5f
+
+    /**
+     * The highest and the lowest head of [chords], the chords of both hands that start at one time (a head tied in there too),
+     * in the unit of [upper] and [lower] (each staff's top line) and [gap]: the range's start is the highest head's middle, its
+     * end the lowest's. Null with no chord (a silence).
+     */
+    fun headsAt(chords: List<PianoChord>, upper: Float, lower: Float, gap: Float): ClosedFloatingPointRange<Float>? {
+        if (chords.isEmpty()) return null
+        var highest = Float.MAX_VALUE
+        var lowest = -Float.MAX_VALUE
+        for (chord in chords) {
+            val top = if (chord.hand == Hand.UPPER) upper else lower
+            highest = minOf(highest, top + down(chord.notes.maxOf { place(it) }) * gap)
+            lowest = maxOf(lowest, top + down(chord.notes.minOf { place(it) }) * gap)
+        }
+        return highest..lowest
+    }
+
+    /**
+     * Where Play's lit rectangle stands up and down (since 2026-12-15), in dp from the card's top: from [LIT_ROOM] spaces over
+     * the upper staff's top line to [LIT_ROOM] under the lower staff's bottom line, or [air] over the highest head and under the
+     * lowest ([heads], from [headsAt]) where those reach further, kept inside the card's [height] so its corners stay round.
+     */
+    fun litDown(lines: Lines, height: Float, heads: ClosedFloatingPointRange<Float>?, air: Float): ClosedFloatingPointRange<Float> {
+        var top = lines.upper - LIT_ROOM * lines.gap
+        var bottom = lines.lower + (4 + LIT_ROOM) * lines.gap
+        if (heads != null) {
+            top = minOf(top, heads.start - air)
+            bottom = maxOf(bottom, heads.endInclusive + air)
+        }
+        return maxOf(0f, top)..minOf(height, bottom)
+    }
+
+    /**
+     * Where Play's lit rectangle stands across the row (since 2026-12-15), all in one unit: the step's room ([roomLeft] to
+     * [roomRight]) and never narrower than its [heads], the reach of their ink and of a black note's sign. A room narrower than
+     * the heads gives way to them, centred on them; a room wide enough that still leaves some of them out is stretched to hold
+     * them. With no heads (a silence) it is the room.
+     */
+    fun litAcross(roomLeft: Float, roomRight: Float, heads: ClosedFloatingPointRange<Float>?): ClosedFloatingPointRange<Float> = when {
+        heads == null -> roomLeft..roomRight
+        roomRight - roomLeft < heads.endInclusive - heads.start -> heads
+        else -> minOf(roomLeft, heads.start)..maxOf(roomRight, heads.endInclusive)
+    }
+
+    /**
      * Where the piano's [time] stands along the flute's row: in dp at rest from the row's first mark, on [starts] (where the
      * row lays its [marks], `StaffGeometry.itemStarts`) for the line [tune]. Inside a piece of a flute note or rest, its
      * head and that share of the piece's room, so it passes over the bar lines as the row does; past the line's end, its
@@ -180,12 +231,16 @@ internal object PianoGeometry {
         return PianoTime((0 until items).sumOf { PianoTime.of(tune[it].duration).ticks })
     }
 
-    /** The pieces of a row, laid out once, for [x] to find a time's place in. */
+    /**
+     * The pieces of a row, laid out once, for [x] to find a time's place in, and for [roomStart] and [roomEnd] to find the
+     * edges of the flute's room where a time falls (since 2026-12-15: the lit step's rectangle).
+     */
     class RowTimes(tune: List<LineItem>, marks: List<LineMark>, starts: List<Float>) {
         private val begins = mutableListOf<Int>()
         private val ticks = mutableListOf<Int>()
         private val heads = mutableListOf<Float>()
         private val rooms = mutableListOf<Float>()
+        private val lefts = mutableListOf<Float>()
 
         init {
             var at = 0
@@ -201,6 +256,9 @@ internal object PianoGeometry {
                     ticks += length
                     heads += starts[i] + layout.heads[k]
                     rooms += StaffGeometry.slotWidth(part.length)
+                    // A step's first piece begins with the step's room, its sign's in it; one after a bar line inside the
+                    // step, where its head's own room does.
+                    lefts += if (k == 0) starts[i] else starts[i] + layout.heads[k] - StaffGeometry.HEAD_X
                     piece += length
                 }
             }
@@ -213,6 +271,29 @@ internal object PianoGeometry {
             val k = if (found >= 0) found else maxOf(0, -found - 2)
             val share = ((time.ticks - begins[k]).toFloat() / ticks[k]).coerceIn(0f, 1f)
             return heads[k] + share * rooms[k]
+        }
+
+        /**
+         * Where the flute's room that begins at [time] stands: at a piece's begin, that piece's room left (a step's first piece,
+         * the sign's room in it, so a bar line or a breath before it stays outside; one after a bar line inside the step, the
+         * room after the line), else [x] less the head's own room, as the room of a piece's share has no other edge.
+         */
+        fun roomStart(time: PianoTime): Float {
+            if (begins.isEmpty()) return 0f
+            val found = begins.binarySearch(time.ticks)
+            return if (found >= 0) lefts[found] else x(time) - StaffGeometry.HEAD_X
+        }
+
+        /**
+         * Where the flute's room that ends at [time] ends: the piece's own room end, before any bar line, breath or sign room
+         * that comes between it and the next piece, and a bar line inside a step stays inside a room that crosses it.
+         */
+        fun roomEnd(time: PianoTime): Float {
+            if (begins.isEmpty()) return 0f
+            val found = begins.binarySearch(time.ticks)
+            val k = maxOf(0, if (found >= 0) found - 1 else -found - 2)
+            val share = ((time.ticks - begins[k]).toFloat() / ticks[k]).coerceIn(0f, 1f)
+            return heads[k] - StaffGeometry.HEAD_X + share * rooms[k]
         }
     }
 }

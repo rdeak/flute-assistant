@@ -102,10 +102,10 @@ internal fun DrawScope.drawLitBand(width: Float, headY: Float?, ink: StaffInk, u
 }
 
 /**
- * The lit rectangle itself (the flute staff's [drawLitBand], and since 2026-12-15 the piano's writing stage, `PianoWriting`),
- * from ([left], [top]) to ([right], [bottom]) in [color] (`FluteColors.litBand`) with [radius] corners. Every number is in the
+ * The lit rectangle itself (the flute staff's [drawLitBand], and since 2026-12-15 the piano's writing stage, `PianoWriting`, and
+ * Play's piano step, `PianoStaff`), from ([left], [top]) to ([right], [bottom]) in [color] (`FluteColors.litBand`) with [radius] corners. Every number is in the
  * draw scope's own units, the corners' too: the flute's staff draws in dp at rest, as [atStaff] scales its canvas, where the
- * default [BAND_RADIUS] is dp; the piano's stage draws in pixels and hands its [BAND_RADIUS] in pixels.
+ * default [BAND_RADIUS] is dp; the piano's stage and Play's piano draw in pixels and hand their [BAND_RADIUS] in pixels.
  */
 internal fun DrawScope.drawLitRect(left: Float, top: Float, right: Float, bottom: Float, color: Color, radius: Float = BAND_RADIUS) {
     drawRoundRect(

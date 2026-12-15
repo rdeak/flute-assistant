@@ -209,6 +209,9 @@ text for this.
 - The Play listing (`docs/release/play-listing/text/en` and `hr`, the full and the short description, the "What's new"
   files) and the home page's texts (`site/src/i18n/en.ts`, `hr.ts`) do not mention the piano, and no store or guide picture
   shows its stage (`tools/play-screenshots.sh` names no piano), so there is no text to propose and no picture to retake.
+- Play's piano now lights its step on the flute's yellow rectangle, with no ring round the heads (spec
+  `2026-12-15-piano-caret-design.md`, "Play's piano step"). No text or picture of the guide, the store or the site shows a lit piano
+  step (`tools/play-screenshots.sh` names no piano), so nothing to retake or reword.
 - [ ] If the release's own texts begin to tell that the piano can be written (a "What's new", a guide card, the store
   description), write it as the flute's sentence of 3b: the piano's caret is the same blue line, and a tap on a written
   piano note writes after it.

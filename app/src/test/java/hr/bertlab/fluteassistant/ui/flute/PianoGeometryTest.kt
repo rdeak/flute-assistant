@@ -129,7 +129,7 @@ class PianoGeometryTest {
                 val reach = ink(places, stem)
                 val from = top + reach.start * lines.gap
                 val to = top + reach.endInclusive * lines.gap
-                // With air to the card's edge, which its border and a lit head's ring take.
+                // With air to the card's edge, which its border takes.
                 val air = 6f
                 assertTrue("$chord reaches $from to $to in a card of ${PianoGeometry.CARD}", from >= air - 0.01f && to <= PianoGeometry.CARD - air + 0.01f)
                 for (y in tiesReach(chord, top, lines.gap)) {
