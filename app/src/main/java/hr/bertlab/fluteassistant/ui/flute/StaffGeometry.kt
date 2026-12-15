@@ -467,7 +467,7 @@ internal object StaffGeometry {
         /** It goes to its anchor ([writingAnchor]), as the writing staff followed its end before. */
         data object ToAnchor : WritingMove
 
-        /** It scrolls on [by] dp on screen, for a held step's head to stay in the row. */
+        /** It scrolls on [by] dp on screen, for a held step's head, or a tapped caret ([tapMove]), to stand in the row. */
         data class On(val by: Float) : WritingMove
     }
 
@@ -478,7 +478,7 @@ internal object StaffGeometry {
      * length goes round, and never to the anchor, which would move the steps before it on every key; held at the line's end,
      * to the anchor as before (the row's end stops it there); else to the anchor only when the [caret] or the start of the
      * step before it ([before], null at the line's start) has left the row, so a held 🧽 walking back keeps the step it takes
-     * next in view. A tap changes no tune and never moves it.
+     * next in view. A tap changes no tune: where it moves the staff is [tapMove]'s.
      */
     fun writingMove(row: Float, caret: Float, before: Float?, held: HeldPlace? = null, scale: Float): WritingMove {
         if (held != null) {
@@ -492,6 +492,30 @@ internal object StaffGeometry {
         val inRow = caret <= row - half && (before ?: (caret - half)) >= 0f
         return if (inRow) WritingMove.Stay else WritingMove.ToAnchor
     }
+
+    /**
+     * Where the writing staff goes once a tap has put the caret at [caret] (dp on screen from the left edge of a row [row] wide
+     * drawn at [scale]; since 2026-12-15, the user: "it should behave exactly same as text editors, user can scroll and leave
+     * caret outside of viewport, but if user tap caret should be there"): nowhere while the whole bar is on the row; past the
+     * right edge by less than a row (a step cut at the edge), on only until the bar is on the row, [TAP_EDGE_AIR] in, as a
+     * text editor scrolls, so the step moves by little more than its hidden part and a second tap at the same spot lands on it
+     * again, but within the bar's width and that air of the edge; further, or past the left edge (the clef's tap, the card's
+     * with the end far on), to the anchor ([writingAnchor]: the start, the end). A drag still leaves the caret where it is.
+     * The move is made at once (`TuneStaff.kt`'s `WritingPlace`): a row still scrolling takes a quick second tap for itself.
+     */
+    fun tapMove(row: Float, caret: Float, scale: Float): WritingMove {
+        val half = CARET_WIDTH / 2 * scale
+        if (caret - half >= 0f && caret + half <= row) return WritingMove.Stay
+        val past = caret + half + TAP_EDGE_AIR * scale - row
+        return if (caret > 0f && past < row) WritingMove.On(past) else WritingMove.ToAnchor
+    }
+
+    /**
+     * The air a tapped caret brought on from past the right edge keeps from it ([tapMove]): 1 dp. Standing it the end room's
+     * 14 dp in moved a quarter cut at the edge so far that a second tap at the edge found the next step (the advisor's check
+     * of 2026-12-15).
+     */
+    const val TAP_EDGE_AIR = 1f
 
     /** Space per beat, as the canvas drew it; an eighth gets a quarter's, as half of it would crowd the heads. */
     const val BEAT_WIDTH = 29f

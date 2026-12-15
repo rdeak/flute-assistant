@@ -543,6 +543,160 @@ class FluteWritingScreenTest {
         assertEquals("not the card's", 0, stageTaps)
     }
 
+    /**
+     * The same before a first step narrower than 48 dp (the user's answer of 2026-12-15: "yes put caret in front of first note
+     * in that case"): the step's touch target, never under 48 dp, reaches over that room, and a tap there is still the clef's.
+     * A tap on the step itself is the step's.
+     */
+    @Test
+    fun a_tap_just_before_a_short_first_step_is_the_clefs_and_one_on_it_the_steps() {
+        val taps = mutableListOf<Int>()
+        onStep = { taps += it }
+        show(FluteUiState(score = cdefg))
+        val row = bounds(tuneRow())
+        val first = step("C4, 1 beat")
+        val width = first.right - first.left
+        assertTrue("a step a touch target widens: $first", width < 48.dp)
+        assertTrue("its touch target reaches over the room before it: $first in $row", first.left - row.left - 1.dp < (48.dp - width) / 2)
+        tuneRow().performTouchInput { click(Offset(1.dp.toPx(), height / 2f)) }
+        assertEquals("the clef's", 1, clefTaps.size)
+        assertEquals("not the step's", emptyList<Int>(), taps)
+        assertEquals("not the card's", 0, stageTaps)
+        compose.onNodeWithContentDescription("C4, 1 beat").performTouchInput { click(center) }
+        assertEquals("on the step, the step's", listOf(0), taps)
+        assertEquals("on the step, not the clef's", 1, clefTaps.size)
+    }
+
+    // ---- A tap brings the caret into view (the user's answer of 2026-12-15: "it should behave exactly same as text editors,
+    // user can scroll and leave caret outside of viewport, but if user tap caret should be there") ----
+
+    /** The clef's tap with the tune's start off the card: the staff goes to the start, the caret before the first step on it. */
+    @Test
+    fun a_tap_on_the_clef_brings_the_caret_before_the_first_step_into_view() {
+        show(FluteUiState(score = chromatic), least) // writing opens at the end
+        compose.onAllNodesWithContentDescription("${semitone(0)}, 1 beat").assertCountEquals(0)
+        compose.runOnIdle { state.value = state.value.copy(caret = 0) } // what the clef's tap makes of it (`onClefTapped`)
+        compose.waitForIdle()
+        val row = bounds(tuneRow())
+        assertTrue("the caret on the card", bounds(caret()).isInside(row))
+        assertTrue("the first step on the card", step("${semitone(0)}, 1 beat").isInside(row))
+    }
+
+    /** The card's tap beside the notes with the tune's end off the card: the staff goes to the end, the caret on it. */
+    @Test
+    fun a_tap_on_the_card_brings_the_caret_at_the_end_into_view() {
+        show(FluteUiState(score = chromatic, caret = 0), least) // opens at the caret, the start
+        compose.onAllNodesWithContentDescription("${semitone(23)}, 1 beat").assertCountEquals(0)
+        compose.runOnIdle { state.value = state.value.copy(caret = null) } // what the card's tap makes of it (`onStageTapped`)
+        compose.waitForIdle()
+        assertTrue("the caret at the end on the card", bounds(caret()).isInside(bounds(tuneRow())))
+    }
+
+    /**
+     * A tap on a step cut at the row's right edge: the caret after it would be off the card, so the staff moves on only as far as
+     * the caret needs, as a text editor does, and a second tap at the same spot still lands on that step and chooses it (why
+     * the staff stood still for every tap until 2026-12-15). A whole note, with 40 to 100 dp of it on the card.
+     */
+    @Test
+    fun a_tap_on_a_step_cut_at_the_right_edge_brings_the_caret_into_view_and_a_second_tap_there_chooses_it() {
+        val taps = mutableListOf<Int>()
+        onStep = { index ->
+            taps += index
+            val now = state.value
+            state.value = now.copy(selected = if (now.selected == null && now.caretAt == index + 1) index else null, caret = index + 1)
+        }
+        var cut: Int? = null
+        for (quarters in 0..3) {
+            // A few quarters, then whole notes, every step named apart.
+            val tune = score((0 until quarters).map { note(60 + it, HoldLength.QUARTER) } + (quarters until quarters + 6).map { note(60 + it, HoldLength.WHOLE) })
+            show(FluteUiState(score = tune, caret = 0), least)
+            val row = bounds(tuneRow())
+            cut = (quarters until quarters + 6).firstOrNull { i ->
+                val name = "${semitone(i)}, 4 beats"
+                compose.onAllNodesWithContentDescription(name).fetchSemanticsNodes().size == 1 &&
+                    step(name).let { it.right > row.right && it.left in (row.right - 100.dp)..(row.right - 40.dp) }
+            }
+            if (cut != null) break
+        }
+        val at = checkNotNull(cut) { "no whole note stands across the right edge" }
+        val name = "${semitone(at)}, 4 beats"
+        val row = bounds(tuneRow())
+        val x = (step(name).left + row.right) / 2
+        tuneRow().performTouchInput { click(Offset((x - row.left).toPx(), height / 2f)) }
+        compose.waitForIdle()
+        assertEquals("the whole note was tapped", listOf(at), taps)
+        assertTrue("the caret after it on the card", bounds(caret()).isInside(bounds(tuneRow())))
+        tuneRow().performTouchInput { click(Offset((x - row.left).toPx(), height / 2f)) }
+        compose.waitForIdle()
+        assertEquals("both taps on the whole note", listOf(at, at), taps)
+        assertEquals("the second tap chose it", at, state.value.selected)
+    }
+
+    /**
+     * A quarter cut at the right edge, tapped twice 3 dp inside the row's edge: the staff moves on only until the caret after
+     * it is on the card, so the spot is still on that quarter for the second tap (the advisor's check of 2026-12-15: a move
+     * that stood the caret 14 dp in put the spot on the next step).
+     */
+    @Test
+    fun a_quarter_cut_at_the_right_edge_tapped_twice_at_the_edge_is_chosen() {
+        val taps = tapTable()
+        val (at, x) = quarterCutAtTheEdge()
+        repeat(2) {
+            tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+            compose.waitForIdle()
+        }
+        assertEquals("both taps on the quarter", listOf(at, at), taps)
+        assertEquals("the second tap chose it", at, state.value.selected)
+    }
+
+    /**
+     * The same two taps a child's quick 150 ms apart: the staff's move for the first is over before the second comes, as a row
+     * still scrolling takes a finger's down for itself (`PageSwipe`'s lesson, `CLAUDE.md`) and the second tap was lost.
+     */
+    @Test
+    fun a_quick_second_tap_on_a_quarter_cut_at_the_right_edge_still_chooses_it() {
+        val taps = tapTable()
+        val (at, x) = quarterCutAtTheEdge()
+        compose.mainClock.autoAdvance = false
+        tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.mainClock.advanceTimeBy(150)
+        tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals("both taps on the quarter", listOf(at, at), taps)
+        assertEquals("the second tap chose it", at, state.value.selected)
+    }
+
+    /** Taps on steps go through the writer's table (`tapStep`): the caret after the step, a second tap there chooses it. Says the taps. */
+    private fun tapTable(): MutableList<Int> {
+        val taps = mutableListOf<Int>()
+        onStep = { index ->
+            taps += index
+            val now = state.value
+            state.value = now.copy(selected = if (now.selected == null && now.caretAt == index + 1) index else null, caret = index + 1)
+        }
+        return taps
+    }
+
+    /**
+     * [chromatic] shown from its start at 360 dp, after a few C♯4 quarters that move it along (a sign's room each beside a
+     * beat's), until a quarter stands across the row's right edge with 5 to 25 dp of it on the card: its index in the tune
+     * shown and a spot on it 3 dp inside the row's edge, from the row's left.
+     */
+    private fun quarterCutAtTheEdge(): Pair<Int, androidx.compose.ui.unit.Dp> {
+        for (lead in (0..3).map { count -> List(count) { note(61, HoldLength.QUARTER) } }) {
+            show(FluteUiState(score = score(lead + chromatic.line.items), caret = 0), least)
+            val row = bounds(tuneRow())
+            val cut = (0 until 24).firstOrNull { i ->
+                val name = "${semitone(i)}, 1 beat"
+                compose.onAllNodesWithContentDescription(name).fetchSemanticsNodes().size == 1 &&
+                    step(name).let { it.right > row.right + 2.dp && it.left in (row.right - 25.dp)..(row.right - 5.dp) }
+            }
+            if (cut != null) return (lead.size + cut) to (row.right - row.left - 3.dp)
+        }
+        error("no quarter stands across the right edge")
+    }
+
     @Test
     fun a_tap_on_a_bar_line_calls_onBarTapped_with_the_step_before_it() {
         show(FluteUiState(score = cdefg))

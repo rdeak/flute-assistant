@@ -1556,7 +1556,9 @@ pushed the notes after it right); and for the round **b** and **i** (above).
   chooses that step (the old choice, the lit rectangle, the caret hidden); a tap on the chosen step lets it go, the caret
   after it; the clef and the time figures put it before the first step, and so do the row's few dp before its first step
   at the row's start (`beforeFirstStep`, the stage gate's review of 2026-12-13: they reached the card and sent the caret to
-  the end; a first step under 48 dp wide takes that tap itself, a touch target being never less), a bar line after the step
+  the end), before a first step under 48 dp wide too, whose touch target, never less, reaches over that room and sees the tap
+  first: it hands one before its left edge to the clef (`StaffStep`'s `onTapBefore`; since 2026-12-15, the user's "yes put
+  caret in front of first note in that case", asked at stage 2's hand-over), a bar line after the step
   or breath before it, the card beside the notes at the end. A tap still sounds its step. Why after the tapped step and not on its nearer side, as
   a text editor does: half a step is under 15 dp wide upright, about 9 on its side, so a child's tap would often land a
   place off.
@@ -1592,17 +1594,27 @@ pushed the notes after it right); and for the round **b** and **i** (above).
   only when the caret, or the start of the step before it, has left the row, so a held 🧽 walking back keeps the step it
   takes next in view. A key let go is a write too (the stage gate's review): while it was held only its head was
   followed, so its tail and the caret may stand past the edge, and its release brings the caret back by the same rule,
-  the tune changed or not. A tap changes no tune and never moves
-  it: the caret, the anchor and the scroll are read as they are when it moves, and the effect is not keyed on them. A
-  chosen step holds it, as before. A staff that comes after the first screen's is writing opened: it goes to the caret and
+  the tune changed or not. The caret, the anchor and the scroll are read as they are when it moves, and that effect is not
+  keyed on them. A chosen step holds it, as before. **A tap brings the caret into view** (since 2026-12-15, the user's
+  answer at stage 2's hand-over: "it should behave exactly same as text editors, user can scroll and leave caret outside of
+  viewport, but if user tap caret should be there"; `StaffGeometry.tapMove`): a tap that leaves the caret off the card moves
+  the staff, and nothing else does but a write; a drag leaves the caret where it is. Past the right edge by less than a row
+  (a step cut at the edge) the staff moves on only until the caret is on the card, 1 dp in (`TAP_EDGE_AIR`), as a text
+  editor scrolls, so the step moves by little more than its hidden part and a second tap at the same spot lands on it
+  again, but within about 2.5 dp of the edge (the spec's reason for a tap that never moved the staff; standing the caret
+  14 dp in, where the caret at the end stands, put a second tap at the edge of a cut quarter on the next step: the
+  advisor's check before the hand-over); further, or past the left edge, it goes to the anchor: the clef's tap
+  to the tune's start, the card's to its end, a chosen step let go by the card's tap included (where the user kept the staff
+  still on 2026-11-24: their rule of 2026-12-15 is the later). A chosen step hides the caret, so the tap that chooses one
+  moves nothing. A tap's move is made at once, never animated as a write's is: a row still scrolling takes a finger's down
+  for itself, and on the emulator a second tap 150 ms after the first, to choose the step, was lost (the JVM's row gave it to
+  the step, so only the emulator's run shows it). A staff that comes after the first screen's is writing opened: it goes to the caret and
   the carried place is let go (`LetGoPlace.release`), so OK brings the first screen back at its own start; after another
   writing staff (a turn of the phone, or back from 🎹) the child's place stays, as before. A drag and a tap (the caret moved,
   a step chosen or let go, no key held) are the child's place (`LetGoPlace.placed`), kept by the first screen, a turn and the
-  piano's opening place until the tune changes, as a step let go was. Known, from the emulator on 2026-12-13: a tap on the
-  clef or on the card beside the notes, with the tune's start or end scrolled off the card, puts the caret where nothing
-  shows it until a key writes; the spec's reason for "a tap never moves the staff" (a second tap landing on another step)
-  is a step's, and a tap on the card also lets a chosen step go, where the user kept the staff still on 2026-11-24. Put to
-  the user at stage 2's hand-over.
+  piano's opening place until the tune changes, as a step let go was. Seen on the emulator on 2026-12-13, until a tap
+  brought the caret into view: a tap on the clef or on the card with the tune's start or end off the card put the caret where
+  nothing showed it until a key wrote.
 - **What of 2026-11-24 it replaced**: "No adding a step in the middle" (the user then: "not in this feature"), the one tap
   that chose a step (now the second), the next key "written at the end" after a choice was let go, and the staff's "keep
   where it is until the next key writes at the end", which held only because every key wrote at the end; it holds now
@@ -1625,8 +1637,10 @@ pushed the notes after it right); and for the round **b** and **i** (above).
 - Tests: `ScoreWriterTest` (the caret's table, insert, slurs, erase, a random walk over every key), `FluteViewModelTest`,
   `FluteUiStateTest`, `StaffGeometryTest` (`caretCut`, `caretX`, `writingAnchor`, `writingMove`), `ThemeContrastTest`,
   `FluteWritingScreenTest` (where the caret stands, a tap moving no step, a key at a caret, a backspace walk, the end room,
-  the clef's and the bar lines' taps and words, the strip before the first step, 😮‍💨 and a long note let go near the right
-  edge, the sponge's words and a held sponge down to the start), `FluteSidewaysTest` (a turn keeps a drag's and a tap's
+  the clef's and the bar lines' taps and words, the strip before the first step, before a short one too, 😮‍💨 and a long
+  note let go near the right edge, the sponge's words and a held sponge down to the start, and since 2026-12-15 a tap
+  bringing the caret into view: the clef's, the card's, a whole note's and a quarter's cut at the right edge, each tapped
+  twice, the quarter's also 150 ms apart), `FluteSidewaysTest` (a turn keeps a drag's and a tap's
   place, and the caret after a breath),
   `FluteScreenTest`, `FluteFirstScreenTest`.
 

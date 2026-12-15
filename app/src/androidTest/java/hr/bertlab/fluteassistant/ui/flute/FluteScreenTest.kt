@@ -101,6 +101,7 @@ import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.assertWholeShadowUnder
+import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteColor
@@ -3116,11 +3117,15 @@ class FluteScreenTest {
         compose.waitForIdle()
         assertEquals("a key at the caret on the card", before, e5())
         compose.onNodeWithContentDescription("G4, half a beat").assertIsDisplayed()
-        // A tap on the card beside the notes puts the caret at the end, off the card: the next key writes there, and the staff
-        // follows it.
+        // A tap on the card beside the notes puts the caret at the end, off the card: the staff brings it into view (since
+        // 2026-12-15, the user: "if user tap caret should be there"; it stayed until then), and the next key writes there.
         state.value = state.value.copy(caret = null)
         compose.waitForIdle()
-        assertEquals("the caret moved, the staff did not", before, e5())
+        assertTrue(
+            "the caret at the end on the card",
+            compose.onNodeWithContentDescription("Next note goes here").getBoundsInRoot()
+                .isInside(compose.onNodeWithContentDescription("Your tune, 24 notes").getBoundsInRoot()),
+        )
         state.value = state.value.copy(score = score(added + note(71, HoldLength.EIGHTH)), held = Held(71, index = added.size))
         compose.waitForIdle()
         compose.onNodeWithContentDescription("B4, half a beat").assertIsDisplayed()

@@ -396,7 +396,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   saved, at the end when writing opens, another book or a file comes and the line empties. A tap on a step puts it right
   after that step; a tap on the step it already stands after chooses the step (it reads the caret, not a count of taps), lit
   as Play lights a step (the rectangle), the caret hidden; a tap on the chosen step lets it go. The clef and the time figures
-  put it before the first step (the row's few dp before its first step too, `beforeFirstStep`), a bar line after the step
+  put it before the first step (the row's few dp before its first step too, `beforeFirstStep`, and since 2026-12-15 before a
+  first step under 48 dp wide, whose touch target reaches there: `StaffStep`'s `onTapBefore`), a bar line after the step
   before it, the card beside the notes at the end (`onClefTapped`, `onBarTapped`, `onStageTapped`). With nothing chosen every key adds a step of its own at the caret, 💤 and 😮‍💨 too (💤
   beside a silence makes it longer, and pressed again past the rejoin window is a hold of its own, since 2026-12-13), and the
   caret follows it; with a step chosen the key writes in its place, the length from the hold as always, and lets the choice
@@ -408,13 +409,15 @@ change that part). The songbook is in `SONGBOOK.md`.
   **The staff**: the caret is a blinking bar in `FluteColors.caret` (Listen to me's blue, a light blue at night), never the
   ink, drawn over the row (`CaretLayer`), so nothing moves for it, and on a bar line over that bar line; the writing staff's
   end room is its 4 dp and the caret's 14, always (`CARET_END_ROOM`). Do not give the caret a room in the row that comes and
-  goes with a tap (it slid the steps under the child's finger). **A tap never moves the staff**: it moves only when a key or
-  🧽 writes, or a key is let go, and the caret, or the step before it, would leave the card (`StaffGeometry.writingMove`; a
-  step held in the middle only for its head, never back; a breath before the caret is read through `markOf`, never
-  `StaffLine.anchor`, which finds no breath), and writing opens with the caret at the end in view: the first screen's place is
-  not carried in (a turn and back from 🎹 keep the child's place). Known: a tap on the clef or on the card beside the notes,
-  with the tune's start or end off the card, leaves the caret out of view until a key writes (seen on the emulator; put to
-  the user at stage 2's hand-over, 2026-12-13). Not drawn while a step is chosen, on the empty staff or on
+  goes with a tap (it slid the steps under the child's finger). **The staff moves as a text editor's** (the user, 2026-12-15:
+  "user can scroll and leave caret outside of viewport, but if user tap caret should be there"): when a key or 🧽 writes, or
+  a key is let go, and the caret, or the step before it, would leave the card (`StaffGeometry.writingMove`; a step held in the
+  middle only for its head, never back; a breath before the caret is read through `markOf`, never `StaffLine.anchor`, which
+  finds no breath), and when a tap leaves the caret off the card (`StaffGeometry.tapMove`: past the right edge by less than a
+  row on only until the caret is 1 dp in, so a second tap at the same spot finds the same step; never further, as standing it
+  14 dp in put a second tap at a cut quarter's edge on the next step; else the clef's to the start, the card's to the end; at
+  once, never animated, as a row still scrolling took a quick second tap's down on a device); a drag never brings it back. Writing opens with the caret at the end in view: the first screen's
+  place is not carried in (a turn and back from 🎹 keep the child's place). Not drawn while a step is chosen, on the empty staff or on
   any screen but writing; the piano's stage has no caret and keeps choosing a step with a tap. No new key, word or mode for
   it. A screen reader: "Write after this note" on a step, "Change this note" on the one the caret stands after and the
   chosen one ("selected"), "Write before the first note" on the clef, "Next note goes here" on the caret, "Erase the note before where the

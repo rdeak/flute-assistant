@@ -176,7 +176,8 @@ by a second tap (the first puts the caret after it) (spec
 
 - [ ] **The guide's writing card**, `site/src/i18n/guide/en.ts:72` and `guide/hr.ts:73`, `does`. This replaces 3a's text
   for the same part (it keeps 3a's round): the octave, ♯♭ and ⌒ clause gives way to the caret, as the part's 300
-  characters (Croatian 340) hold no more, and the card's picture shows the pills, ♯♭ and ⌒.
+  characters (Croatian 340) hold no more, and the card's picture shows the pills, ♯♭ and ⌒ (the user okayed dropping that
+  clause on 2026-12-15: "ok").
   - en (285 characters): "Your child presses the letter keys and the tune appears on a real staff, with its note names. A
     key held longer writes a longer note, from a sixteenth to a full bar, then starts over. A blue line shows where the
     next note goes: a tap on a note writes after it, a second tap changes it."
