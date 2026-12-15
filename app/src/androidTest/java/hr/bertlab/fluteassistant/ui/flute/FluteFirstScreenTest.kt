@@ -39,6 +39,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Dp
@@ -465,20 +466,31 @@ class FluteFirstScreenTest {
         assertEquals("the first screen again", "C4, 1 beat", firstStep(14))
     }
 
+    /** That the piano's writing row shows its caret, at the part's end, its last step in view. */
+    private fun assertPianoAtItsCaret(notes: Int, last: String) {
+        assertTrue("the piano's last step in view", pianoSteps(notes).contains(last))
+        val row = bounds(compose.onNodeWithContentDescription("Your piano, $notes notes"))
+        assertTrue("the caret on the card", bounds(compose.onNodeWithContentDescription("Next note goes here")).isInside(row))
+    }
+
+    /**
+     * Writing opened from the piano's lines shows the piano's caret, at the part's end (since 2026-12-15, spec
+     * `2026-12-15-piano-caret-design.md`, "Where the row opens", as the flute's writing since 2026-12-12): the page's place is
+     * not carried in (it was from the review of stage 1 until then, the row opening on the bar the page showed).
+     */
     @Test
-    fun a_tap_on_the_pianos_lines_opens_writing_with_the_piano_where_the_page_stands() {
+    fun a_tap_on_the_pianos_lines_opens_writing_with_the_piano_at_its_caret() {
         show(FluteUiState(score = long.copy(piano = longPiano)), least)
         compose.waitForIdle()
-        // The child looks on and comes back to bar 1, then taps the piano's lines there: the piano's row opens on bar 1,
-        // not at the part's end, where it stands by itself (the review of stage 1).
+        // The child looks on and comes back to bar 1, then taps the piano's lines there.
         scrollToTheEnd(14, "B5, 1 beat") { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         scrollToTheStart(14) { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         compose.onNodeWithTag(PIANO_STAFF_TAG).performTouchInput { click(center) }
         compose.waitForIdle()
         assertEquals(listOf(Part.PIANO), writeOpens)
         compose.onNodeWithTag(PIANO_WRITING_TAG).assertExists()
-        val first = pianoSteps(14).first()
-        assertTrue("the piano's row opens on bar 1: $first", first.contains("C4"))
+        assertPianoAtItsCaret(14, "C3, B5, 1 beat")
+        assertFalse("not on bar 1", pianoSteps(14).first().contains("C4"))
     }
 
     @Test
@@ -493,25 +505,28 @@ class FluteFirstScreenTest {
         assertEquals(listOf(Part.PIANO), writeOpens)
     }
 
+    /**
+     * The page left mid-tune: writing with 🎹 still opens at the piano's caret (since 2026-12-15; until then the row opened on
+     * the note the page's flute row showed first, which the piano's upper hand doubles).
+     */
     @Test
-    fun the_pianos_row_opens_at_the_time_the_page_shows_mid_tune() {
+    fun the_pianos_row_opens_at_its_caret_from_a_page_left_mid_tune() {
         show(FluteUiState(score = long.copy(piano = longPiano)), least)
         compose.waitForIdle()
-        // The page moved on to the tune's end: the piano's row opens on the note the flute's row shows first, which the
-        // piano's upper hand doubles (not on bar 1, which a row that only went to its start would show too).
         scrollToTheEnd(14, "B5, 1 beat") { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         // The flute's first step at the notes' start too, as the piano's below: since stage 5's smaller duet the row's end shows
         // the step before it as a sliver of 4 dp under the start padding, on both rows alike.
-        val fluteStart = bounds(fluteRow(14)).left
-        val shown = steps(14).first { it.first > fluteStart + 0.5.dp }.second
-        assertNotEquals("the page moved on", "C4, 1 beat", shown)
-        val name = shown.substringBefore(",")
+        val fluteStart = { bounds(fluteRow(14)).left }
+        val atTheEnd = steps(14).first { it.first > fluteStart() + 0.5.dp }.second
+        // Back a little, mid-tune: neither the end nor the start.
+        compose.onNodeWithTag(PIANO_STAFF_TAG).performTouchInput { swipe(center, center + Offset(100.dp.toPx(), 0f), durationMillis = 600) }
+        settle()
+        val shown = steps(14).first { it.first > fluteStart() + 0.5.dp }.second
+        assertNotEquals("the page moved back", atTheEnd, shown)
+        assertNotEquals("the page mid-tune", "C4, 1 beat", shown)
         compose.onNodeWithTag(PIANO_STAFF_TAG).performTouchInput { click(center) }
         compose.waitForIdle()
-        // The first step at the notes' start: the one before may show its last few dp under the row's start padding.
-        val row = bounds(compose.onNodeWithContentDescription("Your piano, 14 notes")).left
-        val first = pianoStepsAt(14).first { it.first > row + 0.5.dp }.second
-        assertTrue("the piano's row opens on the page's $name: $first", first.split(", ").contains(name))
+        assertPianoAtItsCaret(14, "C3, B5, 1 beat")
     }
 
     @Test
@@ -522,9 +537,11 @@ class FluteFirstScreenTest {
         scrollToTheStart(14) { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         compose.onNodeWithTag(PIANO_STAFF_TAG).performTouchInput { click(center) }
         compose.waitForIdle()
-        assertTrue("bar 1 first", pianoSteps(14).first().contains("C4"))
+        // At its caret, the part's end (since 2026-12-15; on the page's bar 1 until then).
+        assertPianoAtItsCaret(14, "C3, B5, 1 beat")
         // The child writes a chord at the piano's end, looks at the flute and comes back: the piano's row stands at its
-        // end, where it was written, not at the flute's bar 1 again (the flute's place was taken once, as writing came).
+        // end, where it was written, not at the flute's bar 1 (the page's place is not carried in, and the flute's writing
+        // staff, unmoved, gives no place either).
         val chord = listOf(
             PianoNote(Pitch.of(74), PianoTime(14 * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.UPPER),
             PianoNote(Pitch.of(48), PianoTime(14 * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.LOWER),

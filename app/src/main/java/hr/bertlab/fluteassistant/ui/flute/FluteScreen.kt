@@ -192,7 +192,11 @@ class FluteActions(
     val onWriteOpen: (Part) -> Unit = {},
     /** ✓ OK or the phone's Back on the writing screen: the first screen again. */
     val onWriteDone: (WriteDone) -> Unit = {},
-    /** A tap on a step of the piano's part, with 🎹 chosen, its index: it sounds and is chosen for the keys to change, or let go. */
+    /**
+     * A tap on a step of the piano's part, with 🎹 chosen, its index (since 2026-12-15 as the flute's): it sounds, a chord
+     * whole, and the caret goes after it, or, when it stands there already, the step is chosen for the keys to change; the
+     * chosen step is let go.
+     */
     val onPianoStepTapped: (Int) -> Unit = {},
     /** Play. */
     val onTogglePlayback: () -> Unit = {},

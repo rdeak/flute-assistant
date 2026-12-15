@@ -499,9 +499,11 @@ internal object StaffGeometry {
      * caret outside of viewport, but if user tap caret should be there"): nowhere while the whole bar is on the row; past the
      * right edge by less than a row (a step cut at the edge), on only until the bar is on the row, [TAP_EDGE_AIR] in, as a
      * text editor scrolls, so the step moves by little more than its hidden part and a second tap at the same spot lands on it
-     * again, but within the bar's width and that air of the edge; further, or past the left edge (the clef's tap, the card's
-     * with the end far on), to the anchor ([writingAnchor]: the start, the end). A drag still leaves the caret where it is.
-     * The move is made at once (`TuneStaff.kt`'s `WritingPlace`): a row still scrolling takes a quick second tap for itself.
+     * again, but for a tap within half the caret and that air of the edge (2.5 dp × [scale]), or, on a step that ends a bar,
+     * whose caret stands on the bar line half a [BAR_SLOT] past its end, within 7.5 dp × [scale]; further, or past the left
+     * edge (the clef's tap, the card's with the end far on), to the anchor ([writingAnchor]: the start, the end). A drag still
+     * leaves the caret where it is. The move is made at once (`TuneStaff.kt`'s `WritingRowPlace`): a row still scrolling
+     * takes a quick second tap for itself.
      */
     fun tapMove(row: Float, caret: Float, scale: Float): WritingMove {
         val half = CARET_WIDTH / 2 * scale
@@ -512,8 +514,8 @@ internal object StaffGeometry {
 
     /**
      * The air a tapped caret brought on from past the right edge keeps from it ([tapMove]): 1 dp. Standing it the end room's
-     * 14 dp in moved a quarter cut at the edge so far that a second tap at the edge found the next step (the advisor's check
-     * of 2026-12-15).
+     * 14 dp in moved a quarter cut at the edge so far that a second tap at the same spot found the next step and not the
+     * quarter (seen on 2026-12-15, tapping a cut quarter twice at the edge).
      */
     const val TAP_EDGE_AIR = 1f
 

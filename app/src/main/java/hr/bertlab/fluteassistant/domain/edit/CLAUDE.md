@@ -22,7 +22,8 @@ What must not be broken:
   `2026-12-12-flute-writing-caret-and-length-round-design.md`): `ScoreWriter.caret`, a place between steps, always in
   `0..tune.size` and right after the chosen step while one is chosen; never saved. A new writer, another book (`open`),
   writing opened (`caretToEnd`) and a line that becomes empty put it at the end. The taps' table is `tapStep` (a tap puts
-  it after a step, a tap on the step it stands after chooses it) and `placeCaret` (the clef, a bar line, the card). A key
+  it after a step, a tap on the step it stands after chooses it; its rule is `CaretTaps.tap`, which the piano's writer calls
+  too) and `placeCaret` (the clef, a bar line, the card). A key
   with nothing chosen always adds a step of its own at the caret: a note added inside a slur is joined into it on both
   sides but never merges into a neighbour of its pitch (the slur breaks there); the one merge is a waiting ⌒ and the step
   before's pitch, a tie, and `Line.order` still makes the rest key beside a silence lengthen it. 🧽 with nothing chosen
@@ -56,8 +57,22 @@ What must not be broken:
   `ScoreWriter.score` and writes it through `ScoreWriter.piano(part)`, the one method `ScoreWriter` gained for it (with `opened`, below), and keeps
   no copy, so a book opened under it is never written over; when the part it finds is not the one it last saw (by
   identity), or another book was opened (`ScoreWriter.opened`, since 2026-12-10: every empty piano is `PianoPart.EMPTY`, so
-  two books with none look alike), it drops its chosen step, sign and rejoin window first. A changed step stays in its place
-  and no other note moves (`PianoStepChangeTest`, over random parts); a note is added after everything has ended, and
-  nothing begins at `PianoPart.LIMIT` (1,200 quarters) or past it: there a key sounds and adds nothing, as at the cap, so
-  everything the keys write reads back from the book as written (`PianoBookTest`, near the limit). `ScoreWriter`'s own rules
-  did not change for it.
+  two books with none look alike), it drops its held key, chosen step, sign and rejoin window first, and puts its caret at
+  the end.
+  **The flute's caret and keys** (since 2026-12-15, spec `2026-12-15-piano-caret-design.md`; the user: "piano or flute notes
+  lines should behave exactly same"): `PianoWriter.caret`, a place between the part's steps, kept by the start of the step
+  before it (a caret at the end is always the end), never saved; the taps' table is `CaretTaps.tap`, which both writers
+  call. A key writes at the caret's time (the start of the step after it, the part's end at the end) or in the chosen step's
+  place, and the caret stands right after what it wrote from the press on (the choice ends when the key is let go, the
+  caret staying after the step); the rest key beside a silence makes that silence longer (`PianoHeld.base`); 🧽 erases the
+  chosen step, and the choice with it, or the step before the caret, and **one rule says what moves** (`PianoWriter`'s private
+  `changed`, and no other code): every note struck where the change ends or later moves by the time it added or took, and
+  the part's end with it; a note struck before keeps its start and its length (a note ringing across the caret too), but a
+  silence cuts one still sounding where it begins, and `PianoPart.of` cuts a note where its key in its hand is struck again
+  (`PianoStepChangeTest`'s random walk). Every length a hold grows to is worked out from the part as it was at the press
+  (`Hold`), never from the last length, so a length that comes round puts every later note back, and a bounce goes on from
+  that part. The cap counts the steps a press actually adds (a silence made longer adds none; a chosen step is changed at the
+  cap). Nothing begins at `PianoPart.LIMIT` (1,200 quarters) or past it: there a key sounds and adds nothing, and in the
+  middle (the caret before the end, or a step chosen) so does one when the last strike plus the hold's top reaches the limit
+  or the end plus the top would pass `PianoPart.LATEST_END`, so everything the keys write reads back from the book as
+  written (`PianoBookTest`, near the limit). `ScoreWriter`'s own rules did not change for it.

@@ -106,7 +106,7 @@ private val TopRowAir = 12.dp
  * ([SidewaysGeometry.keysWidth], or a tablet's [TabletGeometry.sidewaysKeys]), as tall as the card: upright's rule on its
  * height (the letters 138 dp at 360 tall, 189 at 411). The staff is as large as the card's inside lets it, at most 1 or a
  * tablet's cap ([StaffGeometry.fit]), in its middle; the piano's stage is centred in it. The card is never less than
- * [sidewaysLeastCard], 250 (the piano's block with its column, [PianoWritingGeometry.LEAST_BOX], in the card's padding; the
+ * [sidewaysLeastCard], 250 (the piano's block with its row's air, [PianoWritingGeometry.LEAST_BOX], in the card's padding; the
  * keys' least, 197, is less): under 333 dp tall the row, the card and the keys scroll together, so no key moves between 🪈
  * and 🎹.
  */
@@ -119,8 +119,10 @@ internal fun WritingScreen(
     pianoPlace: LazyListState,
 ) {
     val done by rememberUpdatedState(actions.onWriteDone)
-    // The flute's place as the piano's row last took it ([RowPlace.moves]; none yet on this visit).
+    // The flute's place as the piano's row last took it ([RowPlace.moves]; none yet on this visit), and whether the piano's
+    // stage has stood on this visit (a turn, or back from 🪈, keeps the row's place).
     val pianoTook = remember { intArrayOf(-1) }
+    val pianoStood = remember { booleanArrayOf(false) }
     // Off while a drawer stands over writing (the final review of stage 2): a turn upright composes this screen after the
     // drawer, and the last handler added is asked first, so writing would take the Back that closes the drawer.
     BackHandler(enabled = state.drawer == null) { done(WriteDone.BACK) }
@@ -136,19 +138,23 @@ internal fun WritingScreen(
     // The stage's content in a box [box] dp tall: the piano's writing stage under 🎹, else the writing staff.
     val content: @Composable (Float) -> Unit = { box ->
         if (state.writing == Part.PIANO) {
-            // The piano's row opens where the child left the flute's (the first screen's page, or the flute's writing
-            // staff before the tabs), else at its column (the review of stage 1). It takes that place once for each
-            // time the child put it: back on 🎹 with the flute unmoved, it stands at its column, where it was written.
+            // The piano's row opens at its caret when writing opens (since 2026-12-15, as the flute's writing staff: the first
+            // screen's place is not carried in); after a switch from 🪈 inside writing, where the child left the flute's writing
+            // staff, once for each time the child put it (since 2026-12-10); a turn, or back on 🎹 with the flute unmoved,
+            // keeps the row where it was.
             PianoWriting(
-                state, box, actions.onPianoStepTapped, Modifier.fillMaxWidth().height(box.dp), pianoPlace,
-                from = {
+                state, box, actions.onPianoStepTapped, actions.onClefTapped, actions.onBarTapped,
+                Modifier.fillMaxWidth().height(box.dp), pianoPlace,
+                opening = {
                     val tune = state.score.line.items
-                    if (staffPlace.keeps(tune) && staffPlace.moves != pianoTook[0]) {
-                        pianoTook[0] = staffPlace.moves
-                        PianoGeometry.timeOf(tune, StaffLine.of(state.score).marks, staffPlace.list.firstVisibleItemIndex)
-                    } else {
-                        null
-                    }
+                    when {
+                        staffPlace.letGo.writing && staffPlace.keeps(tune) && staffPlace.moves != pianoTook[0] -> {
+                            pianoTook[0] = staffPlace.moves
+                            PianoOpening.At(PianoGeometry.timeOf(tune, StaffLine.of(state.score).marks, staffPlace.list.firstVisibleItemIndex))
+                        }
+                        pianoStood[0] -> PianoOpening.Kept
+                        else -> PianoOpening.Caret
+                    }.also { pianoStood[0] = true }
                 },
             )
         } else {
@@ -258,7 +264,7 @@ internal fun WritingScreen(
 }
 
 /**
- * Writing's least card on a phone on its side: the piano's block with its column ([PianoWritingGeometry.LEAST_BOX]) in the
+ * Writing's least card on a phone on its side: the piano's block with its row's air ([PianoWritingGeometry.LEAST_BOX]) in the
  * card's padding, 250, or the keys' least ([WritingKeysGeometry.leastHeight], 197) were it more.
  */
 private val sidewaysLeastCard = maxOf(WritingKeysGeometry.leastHeight, PianoWritingGeometry.LEAST_BOX + 2 * StagePadding.value)

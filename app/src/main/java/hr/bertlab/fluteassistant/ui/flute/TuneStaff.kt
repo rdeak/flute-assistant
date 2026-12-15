@@ -11,11 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -63,7 +59,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -72,7 +67,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -407,7 +401,7 @@ fun TuneStaff(
             LocalStaffMarksRow provides marksRow,
         ) {
             // Under the key signature and the time figures, so a screen reader still finds them by touch.
-            if (onClefTap != null && score.line.items.isNotEmpty()) ClefTap(score.key, onClefTap)
+            if (onClefTap != null && score.line.items.isNotEmpty()) ClefTap(StaffGeometry.writingClip(score.key, scale).dp, onClefTap)
             KeySignatureMark(score.key)
             TimeSignatureMark(score.time, score.key, ink, measurer)
             if (score.line.items.isEmpty()) {
@@ -467,49 +461,6 @@ private fun KeySignatureMark(key: KeySignature) {
             .size((StaffGeometry.keyRoom(key) * s).dp, ((BOTTOM_LINE_Y - TOP_LINE_Y) * s).dp)
             .clearAndSetSemantics { contentDescription = description },
     )
-}
-
-/**
- * The writing staff's start, the clef, the [key] signature and the time figures, as one place to tap (since 2026-12-12): the
- * caret before the first step ([onTap]). The staff's whole height, from its left edge to where the row of steps starts
- * (`StaffGeometry.writingClip`); with the step's own tap style, so a drag on the row beside it still scrolls it. To a screen
- * reader, "Write before the first note".
- */
-@Composable
-private fun ClefTap(key: KeySignature, onTap: () -> Unit) {
-    val s = LocalStaffScale.current
-    val label = stringResource(R.string.flute_clef_write_before)
-    val currentOnTap by rememberUpdatedState(onTap)
-    Spacer(
-        modifier = Modifier
-            .width(StaffGeometry.writingClip(key, s).dp)
-            .fillMaxHeight()
-            .semantics {
-                contentDescription = label
-                onClick(label = label) { currentOnTap(); true }
-            }
-            .pointerInput(Unit) { detectTapGestures(onTap = { currentOnTap() }) },
-    )
-}
-
-/**
- * The row's room before its first step, at its start, as the clef's (the stage gate's review of 2026-12-13): a tap there is
- * [onTap], the caret before the first step, where the card beside the notes would put it at the end. It takes only such a
- * tap's up, so the card's tap gives way and a drag from there still scrolls the row; a step's own tap is never its. A first
- * step narrower than 48 dp reaches over this room with its touch target and sees the tap first: it hands a tap before its
- * left edge to the clef itself (`StaffStep`'s `onTapBefore`, since 2026-12-15, the user's "yes put caret in front of first
- * note"). The gesture is keyed on the row alone, so [onTap] reads the latest callback itself.
- */
-private fun Modifier.beforeFirstStep(listState: LazyListState, onTap: () -> Unit): Modifier = pointerInput(listState) {
-    awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = true)
-        val info = listState.layoutInfo
-        val first = info.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 } ?: return@awaitEachGesture
-        if (down.position.x >= info.beforeContentPadding + first.offset) return@awaitEachGesture
-        val up = waitForUpOrCancellation() ?: return@awaitEachGesture
-        up.consume()
-        onTap()
-    }
 }
 
 /** The index in the line of [this] mark's step or breath; none for a bar line. */
@@ -802,7 +753,13 @@ private fun TuneMarks(
         BeamLayer(beamPlaces, itemStarts, listState, ink)
         if (caret != null && animal == null) {
             val caretX = StaffGeometry.caretX(lineMarks, itemStarts, StaffGeometry.caretCut(lineMarks, caret))
-            CaretLayer(caretX, at = caret, held = heldIndex != null, itemStarts, listState)
+            val room = LocalStaffRoom.current
+            val under = LocalStaffUnder.current
+            val namesRow = LocalStaffNamesRow.current
+            // From just over the top line to just under the names (with no names row, just under the staff), lower by the room.
+            val top = StaffGeometry.BAND_TOP - 2f + room
+            val foot = (if (namesRow) StaffGeometry.BAND_BOTTOM + under else StaffGeometry.BOTTOM_LINE_Y + StaffGeometry.BAND_AIR) + room
+            CaretLayer(caretX, at = caret, held = heldIndex != null, itemStarts, listState, top = top, foot = foot, scale = s)
         }
         // The stones of a run's lead-in, under the animal that steps over them; the breath on the last of them.
         if (leadIn > 0) LeadStones(leadIn, at = animal?.stone ?: leadIn, itemStarts, listState)
@@ -821,7 +778,8 @@ private fun TuneMarks(
  * caret it placed is off the card (since 2026-12-15, the user: "exactly same as text editors ... if user tap caret should be
  * there"; [StaffGeometry.tapMove]): the clef's tap to the start, the card's to the end, a step's cut at the right edge on only
  * until the caret after it is on the card, so a second tap at the same spot lands on the same step. The caret, the target and
- * the scroll are read as they are when it moves.
+ * the scroll are read as they are when it moves. Since 2026-12-15 these rules are [WritingRowPlace]'s, the piano's writing row's
+ * too: the staff hands it only its places and its opening.
  *
  * A staff that comes ([come]) after the first screen's is writing opened: it goes to the caret, at the end then, and the place
  * the first screen had is not carried in, nor kept as the child's any more ([LetGoPlace.release]; the first screen then follows
@@ -850,67 +808,112 @@ private fun WritingPlace(
     val nowTarget by rememberUpdatedState(target)
     val nowScroll by rememberUpdatedState(scroll)
     val nowCaret by rememberUpdatedState(caret)
-    val seen = remember { WritingSeen() }
-    LaunchedEffect(lineMarks, selectedIndex, heldIndex) {
-        val offset = { with(density) { nowScroll.dp.roundToPx() } }
-        if (come.first) {
-            come.first = false
-            seen.tune = tune
-            seen.held = heldIndex
+    WritingRowPlace(
+        listState = listState,
+        starts = starts,
+        scale = s,
+        content = tune,
+        changes = lineMarks,
+        caret = caret,
+        chosen = selectedIndex,
+        held = heldIndex,
+        rowWidth = rowWidth,
+        come = come,
+        opening = {
             val turned = letGo.writing
             letGo.writing = true
-            if (turned && place.keeps(tune)) return@LaunchedEffect
-            if (!turned) letGo.release()
-            listState.scrollToItem(nowTarget, offset())
-            return@LaunchedEffect
-        }
-        if (seen.tune != tune) {
-            seen.tune = tune
-            seen.pending = true
-        }
-        // A key let go ends its write (the stage gate's review of 2026-12-13): while it was held only its head was followed,
-        // so its tail and the caret may stand past the edge, and the release need not change the tune.
-        if (seen.held != null && heldIndex == null) seen.pending = true
-        seen.held = heldIndex
-        // A key held on a chosen step changes the tune under it: the staff stays, and the choice let go moves nothing.
-        if (selectedIndex != null) {
-            seen.pending = false
-            return@LaunchedEffect
-        }
-        if (!seen.pending) return@LaunchedEffect
-        val row = rowWidth()
-        val at = (nowCaret ?: tune.size).coerceIn(0, tune.size)
-        val onRow = onRow(listState, starts, s, density.density)
-        if (row > 0f && onRow != null) {
-            val caretX = onRow(StaffGeometry.caretX(lineMarks, starts, StaffGeometry.caretCut(lineMarks, at)))
-            val before = StaffGeometry.markOf(lineMarks, at - 1).takeIf { it >= 0 }?.let { onRow(starts[it]) }
-            val held = heldIndex?.let { index ->
-                val mark = lineMarks.indexOfStep(index).takeIf { it >= 0 } ?: return@let null
-                val heads = StaffGeometry.layout(lineMarks[mark] as LineMark.Step).heads
-                StaffGeometry.HeldPlace(onRow(starts[mark]), onRow(starts[mark] + heads.last()), last = index == tune.lastIndex)
+            if (!(turned && place.keeps(tune))) {
+                if (!turned) letGo.release()
+                listState.scrollToItem(nowTarget, with(density) { nowScroll.dp.roundToPx() })
             }
-            move(listState, StaffGeometry.writingMove(row, caretX, before, held, s), nowTarget, offset(), density.density)
+        },
+        written = { onRow ->
+            val at = (nowCaret ?: tune.size).coerceIn(0, tune.size)
+            WrittenPlace(
+                caret = onRow(StaffGeometry.caretX(lineMarks, starts, StaffGeometry.caretCut(lineMarks, at))),
+                before = StaffGeometry.markOf(lineMarks, at - 1).takeIf { it >= 0 }?.let { onRow(starts[it]) },
+                held = heldIndex?.let { index ->
+                    val mark = lineMarks.indexOfStep(index).takeIf { it >= 0 } ?: return@let null
+                    val heads = StaffGeometry.layout(lineMarks[mark] as LineMark.Step).heads
+                    StaffGeometry.HeldPlace(onRow(starts[mark]), onRow(starts[mark] + heads.last()), last = index == tune.lastIndex)
+                },
+            )
+        },
+        caretX = { at -> StaffGeometry.caretX(lineMarks, starts, StaffGeometry.caretCut(lineMarks, at.coerceIn(0, tune.size))) },
+        target = { nowTarget to with(density) { nowScroll.dp.roundToPx() } },
+        // A tap is the child's place too, as a drag is: the first screen and a turn keep it until the tune changes.
+        onTapped = { letGo.placed(tune) },
+    )
+}
+
+/** Where a writing row's caret, the start of the step before it (none at the start) and a held step stand on screen, in dp from the row's left edge. */
+internal class WrittenPlace(val caret: Float, val before: Float?, val held: StaffGeometry.HeldPlace?)
+
+/**
+ * A writing row's place (since 2026-12-15, spec `2026-12-15-piano-caret-design.md`, "What is shared"): the flute's writing staff's
+ * ([WritingPlace]) and the piano's writing row's (`PianoWriting.kt`'s `PianoPlace`), one way. When the row comes ([come]), its own
+ * [opening]. Then, when [WritingSeen] says a key or 🧽 wrote ([content] changed, keyed on [changes], or the [held] step's key let
+ * go; never while a step is [chosen]), it moves by [StaffGeometry.writingMove] from where [written] says the caret, the step before
+ * it and the held step stand, animated; when it says a tap moved the [caret] or the choice, the row moves by
+ * [StaffGeometry.tapMove] from the caret's place at rest ([caretX]), at once, never animated: on the emulator a second tap 150 ms
+ * after the first was lost while the row still scrolled, as a scrolling row takes a finger's down for itself (the JVM's row gave
+ * it to the step); after [onTapped]. Not
+ * while the caret is hidden (none, or a step chosen). Both go to [target] for `ToAnchor`: the item and how far past its start,
+ * in px. Each row hands only its own places; [starts] are its items' places at rest, drawn at [scale].
+ */
+@Composable
+internal fun <T> WritingRowPlace(
+    listState: LazyListState,
+    starts: List<Float>,
+    scale: Float,
+    content: T,
+    changes: Any?,
+    caret: Int?,
+    chosen: Int?,
+    held: Int?,
+    rowWidth: () -> Float,
+    come: Come,
+    opening: suspend () -> Unit,
+    written: (onRow: (Float) -> Float) -> WrittenPlace,
+    caretX: (Int) -> Float,
+    target: () -> Pair<Int, Int>,
+    onTapped: () -> Unit = {},
+) {
+    val density = LocalDensity.current
+    val nowStarts by rememberUpdatedState(starts)
+    val nowWritten by rememberUpdatedState(written)
+    val nowCaretX by rememberUpdatedState(caretX)
+    val nowTarget by rememberUpdatedState(target)
+    val nowOpening by rememberUpdatedState(opening)
+    val nowOnTapped by rememberUpdatedState(onTapped)
+    val seen = remember { WritingSeen<T>() }
+    LaunchedEffect(changes, chosen, held) {
+        if (come.first) {
+            come.first = false
+            seen.came(content, held)
+            nowOpening()
+            return@LaunchedEffect
         }
-        // Not reached when a newer change cancels the move: that one looks again.
-        seen.pending = false
-    }
-    LaunchedEffect(caret, selectedIndex, tune, heldIndex) {
-        val was = seen.tap
-        seen.tap = WritingSeen.Tap(tune, caret, selectedIndex, heldIndex)
-        val tapped = was != null && was.tune == tune && was.held == null && heldIndex == null &&
-            (was.caret != caret || was.selected != selectedIndex)
-        if (!tapped) return@LaunchedEffect
-        letGo.placed(tune)
-        // The caret a tap placed is in view, as a text editor's (since 2026-12-15): not while a step is chosen, which hides it.
-        if (caret == null) return@LaunchedEffect
+        if (!seen.wrote(content, chosen, held)) return@LaunchedEffect
         val row = rowWidth()
-        val onRow = onRow(listState, starts, s, density.density) ?: return@LaunchedEffect
+        val onRow = onRow(listState, nowStarts, scale, density.density)
+        if (row > 0f && onRow != null) {
+            val at = nowWritten(onRow)
+            val (item, offset) = nowTarget()
+            move(listState, StaffGeometry.writingMove(row, at.caret, at.before, at.held, scale), item, offset, density.density)
+        }
+        seen.looked()
+    }
+    LaunchedEffect(caret, chosen, content, held) {
+        if (!seen.tapped(content, caret, chosen, held)) return@LaunchedEffect
+        nowOnTapped()
+        // The caret a tap placed is in view, as a text editor's (since 2026-12-15): not while it is hidden.
+        if (caret == null || chosen != null) return@LaunchedEffect
+        val row = rowWidth()
+        val onRow = onRow(listState, nowStarts, scale, density.density) ?: return@LaunchedEffect
         if (row <= 0f) return@LaunchedEffect
-        val caretX = onRow(StaffGeometry.caretX(lineMarks, starts, StaffGeometry.caretCut(lineMarks, caret.coerceIn(0, tune.size))))
-        // At once: a row still scrolling takes a finger's down for itself, and a quick second tap, to choose the step, was lost
-        // on a device (the advisor's check of 2026-12-15; the JVM's row gave it to the step).
-        val offset = with(density) { nowScroll.dp.roundToPx() }
-        move(listState, StaffGeometry.tapMove(row, caretX, s), nowTarget, offset, density.density, animated = false)
+        val (item, offset) = nowTarget()
+        move(listState, StaffGeometry.tapMove(row, onRow(nowCaretX(caret)), scale), item, offset, density.density, animated = false)
     }
 }
 
@@ -933,21 +936,6 @@ private suspend fun move(listState: LazyListState, move: StaffGeometry.WritingMo
         StaffGeometry.WritingMove.ToAnchor -> if (animated) listState.animateScrollToItem(target, offset) else listState.scrollToItem(target, offset)
         is StaffGeometry.WritingMove.On -> if (animated) listState.animateScrollBy(move.by * density) else listState.scrollBy(move.by * density)
     }
-}
-
-/**
- * What the writing staff's place has seen ([WritingPlace]): the [tune] and the [held] step it last looked at, whether a
- * change waits to be looked at ([pending]), and the state at the last [tap] check.
- */
-private class WritingSeen {
-    var tune: List<LineItem>? = null
-    var pending = false
-
-    /** The step a key held when it last looked: one let go since is a write to look at. */
-    var held: Int? = null
-    var tap: Tap? = null
-
-    data class Tap(val tune: List<LineItem>, val caret: Int?, val selected: Int?, val held: Int?)
 }
 
 /**
@@ -1044,8 +1032,11 @@ fun rememberRowPlace(): RowPlace {
     return remember(list) { RowPlace(list) }
 }
 
-/** Whether a staff's place is yet to be asked for the first time since it came ([TuneMarks]' scroll effect). */
-private class Come {
+/**
+ * Whether a staff's place is yet to be asked for the first time since it came ([TuneMarks]' scroll effect, and a writing row's,
+ * [WritingRowPlace]: the piano's writing row has its own since 2026-12-15).
+ */
+internal class Come {
     var first = true
 }
 
@@ -1322,8 +1313,8 @@ private fun StaffStep(
     val namesRow = LocalStaffNamesRow.current
     val marksRow = LocalStaffMarksRow.current
     val currentOnTap by rememberUpdatedState(onTap)
-    val currentOnTapBefore by rememberUpdatedState(onTapBefore)
-    val changeLabel = stringResource(if (writeAfter) R.string.flute_step_write_after else R.string.flute_step_change)
+    val tap = Modifier.stepTap(onTap, onTapBefore)
+    val changeLabel = stepActionLabel(writeAfter)
     val name = when (item) {
         is Sounding -> lengthWords(noteLabel(item.pitch), item.duration).let {
             if (item.slurred) stringResource(R.string.flute_note_joined, it) else it
@@ -1347,20 +1338,9 @@ private fun StaffStep(
             .size((layout.width * s).dp, tuneStaffHeight(s, room, under, namesRow, marksRow))
             .clearAndSetSemantics {
                 contentDescription = description
-                if (onTap != null) {
-                    if (chosen) selected = true // unchosen steps say nothing: no "not selected" on every one
-                    onClick(label = changeLabel) { currentOnTap?.invoke(); true }
-                }
+                if (onTap != null) stepAction(changeLabel, chosen) { currentOnTap?.invoke() }
             }
-            .then(
-                if (onTap != null) {
-                    Modifier.pointerInput(Unit) {
-                        detectTapGestures(onTap = { where -> (currentOnTapBefore?.takeIf { where.x < 0f } ?: currentOnTap)?.invoke() })
-                    }
-                } else {
-                    Modifier
-                },
-            )
+            .then(if (onTap != null) tap else Modifier)
             .drawBehind {
                 // Read where the step is drawn, and only by the lit one: a scroll draws that one step again, no other.
                 val slid = if (lit && rowSlide != null) rowSlide.slid(at, s * density) else 0f
@@ -1496,12 +1476,12 @@ private fun BarLineMark(ink: StaffInk, names: Boolean, onTap: (() -> Unit)? = nu
     val room = LocalStaffRoom.current
     val under = LocalStaffUnder.current
     val namesRow = LocalStaffNamesRow.current
-    val currentOnTap by rememberUpdatedState(onTap)
+    val barTap = Modifier.stepTap(onTap)
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = Modifier
             .size((BAR_SLOT * s).dp, tuneStaffHeight(s, room, under, namesRow, LocalStaffMarksRow.current))
-            .then(if (onTap != null) Modifier.pointerInput(Unit) { detectTapGestures(onTap = { currentOnTap?.invoke() }) } else Modifier)
+            .then(if (onTap != null) barTap else Modifier)
             .drawBehind {
                 atStaff(s, room) {
                     drawLine(ink.line, Offset(BAR_SLOT / 2, TOP_LINE_Y), Offset(BAR_SLOT / 2, BOTTOM_LINE_Y), BAR_LINE_WIDTH)
@@ -1531,8 +1511,9 @@ private fun BreathMark(
     val under = LocalStaffUnder.current
     val namesRow = LocalStaffNamesRow.current
     val description = stringResource(R.string.flute_breath_here)
-    val changeLabel = stringResource(if (writeAfter) R.string.flute_step_write_after else R.string.flute_step_change)
+    val changeLabel = stepActionLabel(writeAfter)
     val currentOnTap by rememberUpdatedState(onTap)
+    val tap = Modifier.stepTap(onTap)
     val face = staffText(measurer, BREATH_EMOJI, BREATH_FACE_SIZE)
     Spacer(
         modifier = Modifier
@@ -1541,14 +1522,9 @@ private fun BreathMark(
             .zIndex(if (chosen) -1f else 0f)
             .clearAndSetSemantics {
                 contentDescription = description
-                if (onTap != null) {
-                    if (chosen) selected = true
-                    onClick(label = changeLabel) { currentOnTap?.invoke(); true }
-                }
+                if (onTap != null) stepAction(changeLabel, chosen) { currentOnTap?.invoke() }
             }
-            .then(
-                if (onTap != null) Modifier.pointerInput(Unit) { detectTapGestures(onTap = { currentOnTap?.invoke() }) } else Modifier,
-            )
+            .then(if (onTap != null) tap else Modifier)
             .drawBehind {
                 atStaff(s, room) {
                     val x = BREATH_SLOT / 2

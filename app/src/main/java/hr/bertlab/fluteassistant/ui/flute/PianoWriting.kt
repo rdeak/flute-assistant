@@ -5,11 +5,11 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import android.content.res.Resources
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -47,8 +45,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -76,7 +72,6 @@ import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.Nunito
-import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlin.math.roundToInt
 
 /** The piano's writing stage, for the tests. */
@@ -84,9 +79,6 @@ internal const val PIANO_WRITING_TAG = "flute_piano_writing"
 
 /** Its row of steps, for the tests. */
 internal const val PIANO_ROW_TAG = "flute_piano_row"
-
-/** The yellow column's first piece in the row, for the tests. */
-internal const val PIANO_COLUMN_TAG = "flute_piano_column"
 
 /** The names on the pills, in dp: the piano's, a chord's two, the flute's small ones, the least a name shrinks to. */
 private const val PIANO_NAME = 15.5f
@@ -102,10 +94,8 @@ private const val FLUTE_SLEEP = 11f
 private const val PIANO_OUTLINE = 3f
 private const val FLUTE_OUTLINE = 2f
 
-/** A bar line through the piano's pills, and the ring round a chosen or held one, in dp. */
+/** A bar line through the piano's pills, in dp. */
 private const val PILL_BAR_WIDTH = 3f
-private const val RING_WIDTH = 4f
-private const val RING_AIR = 2f
 
 /** The air a bar line keeps from a name in a pill, and the name's glyphs over and under its baseline, in ems. */
 private const val NAME_AIR = 1.5f
@@ -113,34 +103,62 @@ private const val GLYPH_UP = 0.8f
 private const val GLYPH_DOWN = 0.2f
 
 /**
+ * Where the piano's writing row stands when its stage comes ([PianoWriting]), as the flute's writing staff's (since 2026-12-15,
+ * spec `2026-12-15-piano-caret-design.md`, "Where the row opens"): at the caret when writing opens, where the child left it
+ * after a turn or back from 🪈 with the flute's row unmoved, at the time the flute's writing staff shows after a switch from 🪈
+ * to 🎹 inside writing that the child placed (`from`, since 2026-12-10).
+ */
+internal sealed interface PianoOpening {
+    /** At the caret: writing opened (the first screen's place is not carried in). */
+    data object Caret : PianoOpening
+
+    /** Where the row stands: a turn of the phone, or back from 🪈 with the flute's row unmoved. */
+    data object Kept : PianoOpening
+
+    /** At [time]: where the child left the flute's writing staff. */
+    data class At(val time: PianoTime) : PianoOpening
+}
+
+/**
  * The stage while 🎹 is chosen (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "The stage while 🎹 is
  * chosen"; drawn in `piano-matching-icons.html`), in the flute's box, [box] dp tall, so no key moves: a block centred in
- * it ([PianoWritingGeometry.blockTop]) of the flute's names as small pills (said by nothing; a tap on one chooses
+ * it ([PianoWritingGeometry.blockTop]) of the flute's names as small pills (said by nothing; a tap on one is a tap on
  * the piano step under it, whose cell runs the block's height: the user's yes at the final review), the
  * piano's two lines as Play's card draws them (`drawPianoLines`, `drawPianoNotes`) and under them a pill a step, the note's
  * name in its letter's colour, a chord's cut in two (its highest letter over its lowest), a silence's 💤, the bar lines
- * through them stopping at a name they meet ([drawPillBar]). The yellow column
- * stands where the next note goes, the held note's room while it grows, and not while a step is chosen; the chosen or held
- * step is ringed and its heads are in their letters' colours.
+ * through them stopping at a name they meet ([drawPillBar]).
  *
- * One row, never one wide node: a `LazyRow` of the steps' pieces, the column and the flute's bars past the piano, each its
- * room wide ([PianoWritingGeometry.cells]), takes the taps ([onStepTap] with a step's index), the scroll and the screen
- * reader (the row "Your piano, 3 notes", `flute_piano_line`); the canvas under it draws what is in view from the row's
- * place (`rowPx`), as Play's card reads the flute's row.
- * The row follows the column as the flute's writing staff follows its line ([PianoWritingGeometry.follow]): what comes
- * just before the column at its start, and on as far as the column's end needs. While a step is chosen or a key changes it,
- * and once that is let go until a key writes at the end, it stays where the child has it ([PianoLetGo]). A stage that comes
- * with [from] (since 2026-12-10: the time at the flute row's left, where the child left it) opens there and stays, as a step
- * let go; with none it follows the column.
+ * Since 2026-12-15 (spec `2026-12-15-piano-caret-design.md`, "The stage"; the user's look A, height 1) the flute's caret
+ * stands where the next note goes ([CaretLayer] at [PianoWritingGeometry.caretX]), on an empty piano too, and not while a step
+ * is chosen or the tune runs; the chosen or held step stands on the lit rectangle (`drawLitRect`), its room wide and as tall
+ * as the caret ([PianoWritingGeometry.litSpan]), the staves drawn over it, its heads in their letters' colours. The yellow
+ * column where the next note went and the yellow rings round the lit step's pill and heads went with it.
+ *
+ * One row, never one wide node: a `LazyRow` of the steps' pieces and the flute's bars past the piano, each its room wide
+ * ([PianoWritingGeometry.cells]), takes the taps ([onStepTap] with a step's index; [onBarTap] with the step before a bar line's
+ * room between two steps; the card's, beside the steps and past the piano's end, is the writing screen's), the scroll and the
+ * screen reader (the row "Your piano, 3 notes", `flute_piano_line`); the canvas under it draws what is in view from the row's
+ * place (`rowPx`), as Play's card reads the flute's row. The row moves as the flute's writing staff, a text editor's: when a
+ * key or 🧽 writes, or a key is let go, and the caret or the step before it would leave the card
+ * ([StaffGeometry.writingMove], a held note followed by its head, never back), animated; when a tap leaves the caret off the
+ * card ([StaffGeometry.tapMove]), at once; a drag never brings it back. Where it stands when the stage comes is [opening]'s,
+ * asked once.
+ *
+ * The flute's taps and words are the piano's (since 2026-12-15, spec "Taps on the 🎹 stage", "Words and speech"): the clef and
+ * the time figures ([ClefTap]) and the few dp before the first step ([beforeFirstStep], and the first step's own hand-off when
+ * its touch target reaches there) are [onClefTap], the caret before the first step, none on an empty piano; a step says "Write
+ * after this note", or "Change this note" with the caret after it or the step chosen.
  */
 @Composable
 internal fun PianoWriting(
     state: FluteUiState,
     box: Float,
     onStepTap: (Int) -> Unit,
+    onClefTap: () -> Unit,
+    onBarTap: (Int) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
-    from: () -> PianoTime? = { null },
+    opening: () -> PianoOpening = { PianoOpening.Caret },
 ) {
     val score = state.score
     val colors = FluteTheme.colors
@@ -148,7 +166,7 @@ internal fun PianoWriting(
     val density = LocalDensity.current
     val resources = LocalResources.current
     val measurer = rememberTextMeasurer()
-    val geometry = remember(score, state.pianoHeld) { PianoWritingGeometry.of(score, state.pianoHeld) }
+    val geometry = remember(score) { PianoWritingGeometry.of(score) }
     val page = remember(score, geometry) { PianoPage.of(score, geometry::xOf, minApart = 0f) }
     val lines = remember(page) { PianoWritingGeometry.lines(page) }
     val drawing = remember(page, geometry, score) { PianoDrawing(page, score, geometry::xOf, geometry.bars) }
@@ -164,40 +182,28 @@ internal fun PianoWriting(
     val description = pluralStringResource(R.plurals.flute_piano_line, sounding, sounding)
     val held = state.pianoHeld
     val chosen = state.pianoSelected
-    val litIndex = chosen ?: held?.takeIf { !it.replaces }?.start?.let { at -> steps.indexOfFirst { it.start == at }.takeIf { it >= 0 } }
+    // The step a key holds, the one that holds the held note's start (the flute's `heldIndex`: on a chosen step too), and the
+    // step it grows (not one it writes over, which is the chosen one).
+    val keyStep = held?.start?.let { at -> steps.indexOfFirst { it.start <= at && at < it.end }.takeIf { it >= 0 } }
+    val growing = keyStep?.takeIf { held?.replaces == false }
+    val litIndex = chosen ?: growing
     val lit = litIndex?.let(steps::getOrNull)
+    val caret = state.pianoCaretAt
+    // Where the next note goes is drawn, and spoken, only while nothing is chosen and the tune does not run, as the flute's.
+    val caretOn = chosen == null && !state.isRunning
+    val currentOnClefTap by rememberUpdatedState(onClefTap)
     val names = remember(resources, measurer, density) { PillNames(resources, measurer, density) }
     val pills = remember(geometry, steps) { PillRooms(geometry, steps) }
     val top = PianoWritingGeometry.blockTop(box)
     val line = score.line.items
+    // The caret's and the lit rectangle's span, dp from the stage's top: over the lit step's highest head where that is higher.
+    val span = remember(page, lines, box, lit?.start) {
+        PianoWritingGeometry.litSpan(box, lines, lit?.let { PianoWritingGeometry.highestHead(page, lines, box, it.start) })
+    }
 
-    // The row follows the column, and stays where the child has it while a step is chosen or changed and after.
-    val replacing = held?.replaces == true
-    val letGo = remember { PianoLetGo() }
-    val firstPlace = remember { booleanArrayOf(true) }
     // The row's width, which a stage made anew (a turn of the phone) learns a frame late, as the flute's staff does.
     var rowWidth by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(geometry, chosen, replacing, rowWidth) {
-        if (rowWidth <= 0f) return@LaunchedEffect
-        val start = if (firstPlace[0]) from() else null
-        if (start != null) {
-            firstPlace[0] = false
-            letGo.keep(score.piano)
-            listState.scrollToItem(geometry.cellAt(geometry.xOf(start)))
-            return@LaunchedEffect
-        }
-        val growing = held != null && !replacing
-        if (letGo.holds(choosing = chosen != null || replacing, following = growing, part = score.piano)) return@LaunchedEffect
-        val (item, into) = geometry.follow(
-            rowWidth = rowWidth,
-            pad = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP,
-            holding = growing,
-            silent = { steps[it].notes.isEmpty() },
-        )
-        val offset = (into * density.density).roundToInt()
-        if (firstPlace[0]) listState.scrollToItem(item, offset) else listState.animateScrollToItem(item, offset)
-        firstPlace[0] = false
-    }
+    PianoPlace(listState, geometry, starts, score.piano, caret, chosen, keyStep, { rowWidth }, opening)
 
     Box(modifier.testTag(PIANO_WRITING_TAG)) {
         Canvas(Modifier.matchParentSize()) {
@@ -215,14 +221,13 @@ internal fun PianoWriting(
             val viewTo = (size.width - clip - (zero ?: 0f)) / dp
             if (zero != null) {
                 clipRect(left = clip) {
-                    // The column under everything, from over the flute's names to under the piano's.
-                    if (chosen == null) {
-                        val next = geometry.next
-                        drawRoundRect(
-                            colors.litBand,
-                            topLeft = Offset(px(next.x + 1f), (top - PianoWritingGeometry.COLUMN_AIR) * dp),
-                            size = Size((next.width - 2f) * dp, (PianoWritingGeometry.BLOCK + 2 * PianoWritingGeometry.COLUMN_AIR) * dp),
-                            cornerRadius = CornerRadius(StaffGeometry.BAND_RADIUS * dp),
+                    // The lit rectangle under everything, the lit step's whole room wide (over a bar line inside it too, as the
+                    // flute's band), from the caret's top to under the piano's names.
+                    val room = litIndex?.let(geometry.steps::getOrNull)
+                    if (room != null) {
+                        drawLitRect(
+                            px(room.x), span.start * dp, px(room.x + room.width), span.endInclusive * dp,
+                            colors.litBand, radius = StaffGeometry.BAND_RADIUS * dp,
                         )
                     }
                     for (i in pills.flute(viewFrom, viewTo)) {
@@ -237,7 +242,11 @@ internal fun PianoWriting(
                             outlineColor = colors.outline,
                             fills = listOf((item as? Sounding)?.let { noteColor(it.pitch) } ?: colors.track),
                             texts = listOf(
-                                if (item is Sounding) names.name(item.pitch, FLUTE_NAME, nameRoom(room.width) * dp) else names.sleep(FLUTE_SLEEP),
+                                if (item is Sounding) {
+                                    names.name(item.pitch, FLUTE_NAME, nameRoom(room.width) * dp)
+                                } else {
+                                    names.sleep(FLUTE_SLEEP)
+                                },
                             ),
                             nameX = px(room.x + minOf(room.width, StaffGeometry.BEAT_WIDTH) / 2),
                         )
@@ -246,7 +255,7 @@ internal fun PianoWriting(
             }
             drawPianoLines(paint, upper, lower, g, figures, StaffGeometry.SIGNATURE_X * dp, colors.text)
             if (zero == null) return@Canvas
-            drawPianoNotes(paint, drawing, upper, lower, g, clip, zero, dp, lit, colors.litNote, colors.text)
+            drawPianoNotes(paint, drawing, upper, lower, g, clip, zero, dp, lit, colors.litNote, colors.text, ring = false)
             clipRect(left = clip) {
                 val nameBoxes = ArrayList<Rect>()
                 for (i in pills.steps(viewFrom, viewTo)) {
@@ -269,12 +278,14 @@ internal fun PianoWriting(
                         },
                         texts = when {
                             notes.isEmpty() -> listOf(names.sleep(PIANO_SLEEP))
-                            chord -> listOf(names.name(notes.last().pitch, nameSize, nameWidth), names.name(notes.first().pitch, nameSize, nameWidth))
+                            chord -> listOf(
+                                names.name(notes.last().pitch, nameSize, nameWidth),
+                                names.name(notes.first().pitch, nameSize, nameWidth),
+                            )
                             else -> listOf(names.name(notes.single().pitch, nameSize, nameWidth))
                         },
                         nameX = px(room.x + minOf(room.width, StaffGeometry.BEAT_WIDTH) / 2),
                     )
-                    if (i == litIndex) drawRing(px(room.x + StaffGeometry.PILL_GAP / 2), px(room.x + room.width - StaffGeometry.PILL_GAP / 2), pianoTop)
                 }
                 // The bar lines through the piano's pills, as through the flute's names, the ones in view; one inside a step can
                 // fall where its name stands (its first piece can be narrower than a beat), and is left out of that pill.
@@ -286,76 +297,157 @@ internal fun PianoWriting(
                 }
             }
         }
-        LazyRow(
-            state = listState,
-            contentPadding = PaddingValues(
-                start = (StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP).dp,
-                end = StaffGeometry.endPadding(running = false).dp,
-            ),
-            modifier = Modifier
+        // The clef and the time figures: the caret before the first step, as the flute's staff has them (none on an empty piano).
+        if (steps.isNotEmpty()) ClefTap(StaffGeometry.NOTES_CLIP.dp, onClefTap)
+        // The row, and the caret's layer over it in a box of the row's own size and place (`CaretLayer` reads its place).
+        val rowTop = top - PianoWritingGeometry.COLUMN_AIR
+        Box(
+            Modifier
                 .padding(start = StaffGeometry.NOTES_CLIP.dp)
-                .offset(y = (top - PianoWritingGeometry.COLUMN_AIR).dp)
+                .offset(y = rowTop.dp)
                 .height((PianoWritingGeometry.BLOCK + 2 * PianoWritingGeometry.COLUMN_AIR).dp)
-                .fillMaxWidth()
-                .onSizeChanged { rowWidth = it.width / density.density }
-                .semantics { contentDescription = description }
-                .testTag(PIANO_ROW_TAG),
+                .fillMaxWidth(),
         ) {
-            itemsIndexed(geometry.cells) { i, cell ->
-                val width = with(density) { (cellPx[i + 1] - cellPx[i]).toDp() }
-                when {
-                    cell.step != null -> StepCell(steps[cell.step], cell.step, cell.first, cell.step == chosen, onStepTap, Modifier.width(width))
-                    cell.next && cell.first -> Spacer(Modifier.width(width).fillMaxHeight().testTag(PIANO_COLUMN_TAG))
-                    else -> Spacer(Modifier.width(width).fillMaxHeight())
+            LazyRow(
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = (StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP).dp,
+                    end = StaffGeometry.endPadding(running = false, writing = true).dp,
+                ),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { rowWidth = it.width / density.density }
+                    .semantics { contentDescription = description }
+                    // The few dp before the first step are the clef's, as the flute's row has them.
+                    .then(if (steps.isNotEmpty()) Modifier.beforeFirstStep(listState) { currentOnClefTap() } else Modifier)
+                    .testTag(PIANO_ROW_TAG),
+            ) {
+                itemsIndexed(geometry.cells) { i, cell ->
+                    val width = with(density) { (cellPx[i + 1] - cellPx[i]).toDp() }
+                    if (cell.step != null) {
+                        StepCell(
+                            step = steps[cell.step],
+                            index = cell.step,
+                            first = cell.first,
+                            chosen = cell.step == chosen,
+                            writeAfter = cell.step != chosen && !(caretOn && caret == cell.step + 1),
+                            onTap = onStepTap,
+                            onTapBefore = onClefTap.takeIf { i == 0 },
+                            modifier = Modifier.width(width),
+                        )
+                    } else {
+                        // A bar line's room between two steps is the bar's: the caret right after the step before it. Beside
+                        // the steps, past the piano's end too, a room has no tap of its own, so the stage's takes it.
+                        val before = geometry.stepBeforeBar(i)
+                        if (before != null) {
+                            BarSlot(before, onBarTap, Modifier.width(width))
+                        } else {
+                            Spacer(Modifier.width(width).fillMaxHeight())
+                        }
+                    }
                 }
+            }
+            // Where the next note goes: not while a step is chosen or the tune runs (the writing screen shows no run).
+            if (caretOn) {
+                CaretLayer(
+                    x = geometry.caretX(caret),
+                    at = caret,
+                    held = held != null,
+                    starts = starts,
+                    listState = listState,
+                    top = span.start - rowTop,
+                    foot = span.endInclusive - rowTop,
+                    scale = 1f,
+                )
             }
         }
     }
 }
 
 /**
- * Whether the piano's row stays where the child has it, as the flute's staff's `LetGoPlace`: while a step is chosen or a key
- * changes it, and once that is let go, until the part changes again or a key grows a note at the end. Read only by the
- * follow effect, which asks each time the geometry or the choice changes.
+ * The piano's writing row's place (since 2026-12-15, spec `2026-12-15-piano-caret-design.md`, "What is shared"): the flute's
+ * writing staff's rules on the piano's row, one composable for both (`TuneStaff.kt`'s [WritingRowPlace], with [WritingSeen]
+ * saying when the row looks). The piano hands only its places: the caret's ([PianoWritingGeometry.caretX]), the start of the
+ * step before it, the step a key holds ([held], as the flute's `heldIndex`, on a [chosen] step too: its head at
+ * [PianoWritingGeometry.headX]), and where the row goes for a move to its anchor ([PianoWritingGeometry.anchor] of the caret,
+ * or while a key is held [PianoWritingGeometry.heldTarget]); and its own opening, [opening]'s place when the stage comes.
  */
-private class PianoLetGo {
-    private var chosen = false
-    private var part: PianoPart? = null
-
-    /** The child's place, kept from the flute's row as the stage came: held until [part] changes or a note grows. */
-    fun keep(part: PianoPart) {
-        this.part = part
-    }
-
-    fun holds(choosing: Boolean, following: Boolean, part: PianoPart): Boolean {
-        if (choosing) {
-            chosen = true
-            return true
-        }
-        if (chosen) {
-            chosen = false
-            if (!following) {
-                this.part = part
-                return true
+@Composable
+private fun PianoPlace(
+    listState: LazyListState,
+    geometry: PianoWritingGeometry,
+    starts: List<Float>,
+    part: PianoPart,
+    caret: Int,
+    chosen: Int?,
+    held: Int?,
+    rowWidth: () -> Float,
+    opening: () -> PianoOpening,
+) {
+    val density = LocalDensity.current
+    val come = remember { Come() }
+    WritingRowPlace(
+        listState = listState,
+        starts = starts,
+        scale = 1f,
+        content = part,
+        changes = part,
+        caret = caret,
+        chosen = chosen,
+        held = held,
+        rowWidth = rowWidth,
+        come = come,
+        opening = {
+            when (val open = opening()) {
+                PianoOpening.Kept -> Unit
+                PianoOpening.Caret -> listState.scrollToItem(geometry.anchor(caret))
+                is PianoOpening.At -> listState.scrollToItem(geometry.cellAt(geometry.xOf(open.time)))
             }
-        }
-        if (this.part == part && !following) return true
-        this.part = null
-        return false
-    }
+        },
+        written = { onRow ->
+            val at = caret.coerceIn(0, geometry.steps.size)
+            WrittenPlace(
+                caret = onRow(geometry.caretX(at)),
+                before = if (at > 0) onRow(geometry.steps[at - 1].x) else null,
+                held = held?.let { h ->
+                    StaffGeometry.HeldPlace(onRow(geometry.steps[h].x), onRow(geometry.headX(h)), last = h == geometry.steps.lastIndex)
+                },
+            )
+        },
+        caretX = geometry::caretX,
+        target = {
+            val step = held
+            if (step == null) geometry.anchor(caret) to 0
+            else geometry.heldTarget(step, rowWidth()).let { (item, by) -> item to (by * density.density).roundToInt() }
+        },
+    )
 }
 
 /** How wide a name may be in a pill [width] wide: its first beat's room inside the outline. */
 private fun nameRoom(width: Float): Float = minOf(width, StaffGeometry.BEAT_WIDTH) - StaffGeometry.PILL_GAP - 2 * PIANO_OUTLINE - 1f
 
 /**
- * One piece of piano step [index] (or a bar line's room inside it), the block's height: a tap chooses the step; its [first]
- * piece is what a screen reader hears, a button ([stepWords]: its names or "Rest", then its length), selected while [chosen].
+ * One piece of piano step [index] (or a bar line's room inside it), the block's height: a tap is a tap on the step (the
+ * caret's table, `CaretTaps.tap` through `onPianoStepTapped`: the caret after it, a second tap chooses it, a third lets it go);
+ * its [first] piece is what a screen reader hears, a button ([stepWords]: its names or "Rest", then its length) that says
+ * "Write after this note", or, with the caret after it or the step [chosen], "Change this note" ([writeAfter] false; selected
+ * while chosen). With [onTapBefore] (the row's first piece) a tap before its left edge is the clef's. The flute's steps say and
+ * take all of this the same way (`StaffTaps.kt`: [stepTap], [stepActionLabel], [stepAction]).
  */
 @Composable
-private fun StepCell(step: PianoStep, index: Int, first: Boolean, chosen: Boolean, onTap: (Int) -> Unit, modifier: Modifier) {
+private fun StepCell(
+    step: PianoStep,
+    index: Int,
+    first: Boolean,
+    chosen: Boolean,
+    writeAfter: Boolean,
+    onTap: (Int) -> Unit,
+    onTapBefore: (() -> Unit)?,
+    modifier: Modifier,
+) {
     val currentOnTap by rememberUpdatedState(onTap)
-    val changeLabel = stringResource(R.string.flute_step_change)
+    val tap = Modifier.stepTap({ currentOnTap(index) }, onTapBefore)
+    val changeLabel = stepActionLabel(writeAfter)
     val description = if (first) stepWords(step) else ""
     Box(
         modifier
@@ -363,12 +455,21 @@ private fun StepCell(step: PianoStep, index: Int, first: Boolean, chosen: Boolea
             .clearAndSetSemantics {
                 if (first) {
                     contentDescription = description
-                    if (chosen) selected = true
-                    onClick(label = changeLabel) { currentOnTap(index); true }
+                    stepAction(changeLabel, chosen) { currentOnTap(index) }
                 }
             }
-            .pointerInput(index) { detectTapGestures(onTap = { currentOnTap(index) }) },
+            .then(tap),
     )
+}
+
+/**
+ * A bar line's room between two piano steps, the block's height (since 2026-12-15): a tap is the bar's, the caret right after
+ * [stepBefore], the step before it, as the flute's bar line (`onBarTapped`). A screen reader is not stopped at it, as that step
+ * offers the same ("Write after this note").
+ */
+@Composable
+private fun BarSlot(stepBefore: Int, onTap: (Int) -> Unit, modifier: Modifier) {
+    Box(modifier.fillMaxHeight().stepTap({ onTap(stepBefore) }))
 }
 
 /** What a screen reader hears of [step]: its notes' names low to high, or a silence's word, then its length, as a flute step's. */
@@ -502,18 +603,4 @@ private fun List<Float>.firstAtOrAbove(value: Float): Int {
         if (this[middle] < value) low = middle + 1 else high = middle
     }
     return low
-}
-
-/** The yellow ring round the chosen or held step's pill, from [left] to [right] px, the piano's pill at [top]. */
-private fun DrawScope.drawRing(left: Float, right: Float, top: Float) {
-    val stroke = RING_WIDTH.dp.toPx()
-    val outset = RING_AIR.dp.toPx() + stroke / 2
-    val height = PianoWritingGeometry.PIANO_PILL.dp.toPx()
-    drawRoundRect(
-        color = Sun,
-        topLeft = Offset(left - outset, top - outset),
-        size = Size(right - left + 2 * outset, height + 2 * outset),
-        cornerRadius = CornerRadius(NamePill.corner(PianoWritingGeometry.PIANO_PILL).dp.toPx() + outset),
-        style = Stroke(stroke),
-    )
 }

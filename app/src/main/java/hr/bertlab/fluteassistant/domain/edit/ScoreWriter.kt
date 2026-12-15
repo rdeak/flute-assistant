@@ -389,15 +389,16 @@ class ScoreWriter(score: Score = Score()) {
      * and another step while one is chosen chooses nothing, the caret after the tapped one either way. Refused (false,
      * nothing changes) while a key is held or for a step not in the tune. It closes the sticker face, drops a waiting join
      * (the note it would join from is another now) and ends the rejoin window; a waiting sign stays. A tied note is one
-     * step.
+     * step. The table is [CaretTaps.tap], which the piano's writer shares ([PianoWriter.tapStep]).
      */
     fun tapStep(index: Int): Boolean {
         if (held != null || index !in tune.indices) return false
         closeStickers()
         joinWaiting = false
         forget()
-        selected = if (selected == null && caret == index + 1) index else null
-        caret = index + 1
+        val tapped = CaretTaps.tap(index, selected, caret)
+        selected = tapped.selected
+        caret = tapped.caret
         return true
     }
 

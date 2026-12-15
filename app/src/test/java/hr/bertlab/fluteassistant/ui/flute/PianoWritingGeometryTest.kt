@@ -4,7 +4,6 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
-import hr.bertlab.fluteassistant.domain.edit.PianoHeld
 import hr.bertlab.fluteassistant.domain.engrave.PianoPage
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Breath
@@ -28,9 +27,10 @@ import org.junit.Test
 import kotlin.random.Random
 
 /**
- * Where the piano's writing stage stands its steps, its bar lines, the flute's names and the yellow column (spec
- * `2026-12-08-flute-piano-design.md`, "The stage while 🎹 is chosen": "Here the piano's steps set the spacing"), each in
- * 4/4, 3/4 and 6/8, with and without a pickup.
+ * Where the piano's writing stage stands its steps, its bar lines, the flute's names (spec `2026-12-08-flute-piano-design.md`,
+ * "The stage while 🎹 is chosen": "Here the piano's steps set the spacing"), the caret and the lit rectangle (since 2026-12-15,
+ * spec `2026-12-15-piano-caret-design.md`, "The stage"; the yellow column before), each in 4/4, 3/4 and 6/8, with and without
+ * a pickup.
  */
 class PianoWritingGeometryTest {
 
@@ -69,7 +69,7 @@ class PianoWritingGeometryTest {
             val lengths = listOf(12, 24, 48, 72, 96, 16, 16, 16, 192, 36)
             val starts = lengths.runningFold(0) { at, length -> at + length }
             val tune = tune(time, pickup, flute(pickup, 4), lengths.indices.map { pn(48, starts[it], lengths[it]) })
-            val geometry = PianoWritingGeometry.of(tune, held = null)
+            val geometry = PianoWritingGeometry.of(tune)
             assertEquals(where(time, pickup), tune.piano.steps.size, geometry.steps.size)
             val lines = bars(tune, starts.last())
             for ((i, step) in geometry.steps.withIndex()) {
@@ -84,7 +84,7 @@ class PianoWritingGeometryTest {
     fun `the row runs to the flute's end when the flute is longer, in items no wider than a bar`() {
         for ((time, pickup) in cases) {
             val tune = tune(time, pickup, flute(pickup, 13), listOf(pn(48, 0, 48)))
-            val geometry = PianoWritingGeometry.of(tune, held = null)
+            val geometry = PianoWritingGeometry.of(tune)
             val fluteEnd = geometry.flute.last().let { it.x + it.width }
             assertTrue("${where(time, pickup)}: the row holds the flute's names", geometry.width >= fluteEnd - 0.01f)
             assertTrue("${where(time, pickup)}: and ends there", geometry.width <= fluteEnd + StaffGeometry.BAR_SLOT + 0.01f)
@@ -102,21 +102,19 @@ class PianoWritingGeometryTest {
     @Test
     fun `a bar line takes its room where it falls, inside a held step too`() {
         for ((time, pickup) in cases) {
-            for (held in listOf(null, PianoHeld(48, PianoTime.ZERO, key = 0))) {
-                val bar = PianoTime.of(time.bar).ticks
-                val length = 2 * bar + PianoTime.PER_QUARTER
-                val tune = tune(time, pickup, flute(pickup, 4), listOf(pn(48, 0, length)))
-                val geometry = PianoWritingGeometry.of(tune, held)
-                val step = geometry.steps.single()
-                val lines = bars(tune, length - 1)
-                assertTrue(where(time, pickup), lines.size >= 2)
-                assertEquals(where(time, pickup), room(length) + lines.size * StaffGeometry.BAR_SLOT, step.width, 0.01f)
-                for ((j, line) in lines.withIndex()) {
-                    val before = step.x + StaffGeometry.BEAT_WIDTH * line / PianoTime.PER_QUARTER + j * StaffGeometry.BAR_SLOT
-                    assertEquals("${where(time, pickup)}: bar line $j", before + StaffGeometry.BAR_SLOT / 2, geometry.bars[j], 0.01f)
-                    assertEquals("${where(time, pickup)}: after bar line $j", before + StaffGeometry.BAR_SLOT, geometry.edge(line), 0.01f)
-                }
-                if (held != null) assertEquals(where(time, pickup), step, geometry.next)
+            // A held note's room is its step's (since 2026-12-15 the row has no column for it): one geometry for both.
+            val bar = PianoTime.of(time.bar).ticks
+            val length = 2 * bar + PianoTime.PER_QUARTER
+            val tune = tune(time, pickup, flute(pickup, 4), listOf(pn(48, 0, length)))
+            val geometry = PianoWritingGeometry.of(tune)
+            val step = geometry.steps.single()
+            val lines = bars(tune, length - 1)
+            assertTrue(where(time, pickup), lines.size >= 2)
+            assertEquals(where(time, pickup), room(length) + lines.size * StaffGeometry.BAR_SLOT, step.width, 0.01f)
+            for ((j, line) in lines.withIndex()) {
+                val before = step.x + StaffGeometry.BEAT_WIDTH * line / PianoTime.PER_QUARTER + j * StaffGeometry.BAR_SLOT
+                assertEquals("${where(time, pickup)}: bar line $j", before + StaffGeometry.BAR_SLOT / 2, geometry.bars[j], 0.01f)
+                assertEquals("${where(time, pickup)}: after bar line $j", before + StaffGeometry.BAR_SLOT, geometry.edge(line), 0.01f)
             }
         }
     }
@@ -143,7 +141,7 @@ class PianoWritingGeometryTest {
                     at += length
                 }
                 val tune = tune(time, pickup, items, notes, end = at)
-                val geometry = PianoWritingGeometry.of(tune, held = null)
+                val geometry = PianoWritingGeometry.of(tune)
                 val line = tune.line.items
                 val ends = line.runningFold(0) { sum, item -> sum + PianoTime.of(item.duration).ticks }
                 val lines = bars(tune, maxOf(ends.last(), tune.piano.end.ticks) + PianoTime.PER_QUARTER).toSet()
@@ -161,54 +159,268 @@ class PianoWritingGeometryTest {
         }
     }
 
+    /** Where the piano's [score] ends along its row: after its last step's room, 0 with none. */
+    private fun PianoWritingGeometry.pianoEnd() = steps.lastOrNull()?.let { it.x + it.width } ?: 0f
+
+    /**
+     * The caret (since 2026-12-15, spec `2026-12-15-piano-caret-design.md`, "The stage"): on the boundary between two steps,
+     * on a bar line between them that bar line's middle, before the first at its start, and at the end the flute's way, its
+     * [StaffGeometry.CARET_END_X] past the last step, or [StaffGeometry.CARET_END_X_AFTER_BAR] past a bar line at the piano's end.
+     */
     @Test
-    fun `the column stands at the piano's end, a beat wide, and is the held note's room while it grows`() {
+    fun `the caret stands on a step's start, on a bar line between two steps, and past the end`() {
         for ((time, pickup) in cases) {
-            fun assertColumnAtEnd(tune: Score, held: PianoHeld?) {
-                val geometry = PianoWritingGeometry.of(tune, held)
-                val end = tune.piano.end.ticks
-                val inside = bars(tune, end + PianoTime.PER_QUARTER).count { it > end && it < end + PianoTime.PER_QUARTER }
-                assertEquals("${where(time, pickup)}: at the end ($held)", geometry.edge(end), geometry.next.x, 0.01f)
+            // Where the first bar line falls: after the pickup, else a bar in.
+            val first = if (pickup > Duration.ZERO) PianoTime.of(pickup).ticks else PianoTime.of(time.bar).ticks
+            // Eighths up to the first bar line, then two more: one bar line between two steps, none at the end.
+            val eighth = PianoTime.of(Duration.EIGHTH).ticks
+            val count = first / eighth + 2
+            val notes = List(count) { pn(48 + it, it * eighth, eighth) }
+            val tune = tune(time, pickup, flute(pickup, 1), notes)
+            val geometry = PianoWritingGeometry.of(tune)
+            val at = first / eighth
+            assertEquals(where(time, pickup), geometry.steps[0].x, geometry.caretX(0), 0.01f)
+            assertEquals("${where(time, pickup)}: on the boundary", geometry.steps[at + 1].x, geometry.caretX(at + 1), 0.01f)
+            assertEquals("${where(time, pickup)}: on the bar line", geometry.bars[0], geometry.caretX(at), 0.01f)
+            assertEquals(where(time, pickup), geometry.steps[at - 1].let { it.x + it.width } + StaffGeometry.BAR_SLOT / 2, geometry.caretX(at), 0.01f)
+            assertEquals("${where(time, pickup)}: past the end", geometry.pianoEnd() + StaffGeometry.CARET_END_X, geometry.caretX(count), 0.01f)
+            // The piano ending on a bar line, the flute shorter and longer: after that bar line, as the flute's caret stands.
+            val full = List(first / eighth) { pn(48 + it, it * eighth, eighth) }
+            for (quarters in listOf(1, 12)) {
+                val ending = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, quarters), full))
                 assertEquals(
-                    "${where(time, pickup)}: a beat wide ($held)",
-                    StaffGeometry.BEAT_WIDTH + inside * StaffGeometry.BAR_SLOT,
-                    geometry.next.width,
+                    "${where(time, pickup)}: after the bar line at the end, the flute $quarters quarters",
+                    ending.pianoEnd() + StaffGeometry.BAR_SLOT + StaffGeometry.CARET_END_X_AFTER_BAR,
+                    ending.caretX(full.size),
                     0.01f,
                 )
             }
-            val empty = tune(time, pickup, flute(pickup, 6), emptyList())
-            assertColumnAtEnd(empty, held = null)
-            val three = tune(time, pickup, flute(pickup, 6), listOf(pn(48, 0, 48), pn(52, 48, 48), pn(55, 96, 48)))
-            assertColumnAtEnd(three, held = null)
-            // At the cap a key adds nothing, and a key on a chosen step writes in its place: the column stays at the end.
-            assertColumnAtEnd(three, held = PianoHeld(57, start = null, key = 5))
-            assertColumnAtEnd(three, held = PianoHeld(57, PianoTime(48), key = 5, replaces = true))
-            // A note or a silence growing at the end: the column is its room.
-            val growing = PianoWritingGeometry.of(three, PianoHeld(55, PianoTime(96), key = 4))
-            assertEquals(where(time, pickup), growing.steps.last(), growing.next)
-            val silence = tune(time, pickup, flute(pickup, 6), listOf(pn(48, 0, 48)), end = 120)
-            val resting = PianoWritingGeometry.of(silence, PianoHeld(null, PianoTime(48), key = null))
-            assertEquals(where(time, pickup), resting.steps.last(), resting.next)
         }
+    }
+
+    /**
+     * Whose a bar line's room is ([PianoWritingGeometry.stepBeforeBar], since 2026-12-15): between two steps the bar's, with the
+     * step before it; inside a step that step's, and at the piano's end or in the flute's time past it the stage's (no step on
+     * its far side).
+     */
+    @Test
+    fun `a bar line's room is the bar's between two steps, and no one's inside a step, at the piano's end or past it`() {
+        for ((time, pickup) in cases) {
+            val first = if (pickup > Duration.ZERO) PianoTime.of(pickup).ticks else PianoTime.of(time.bar).ticks
+            val eighth = PianoTime.of(Duration.EIGHTH).ticks
+            val count = first / eighth
+            // Eighths up to the first bar line and two more: that bar line is between the steps count - 1 and count.
+            val between = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, 1), List(count + 2) { pn(48 + it, it * eighth, eighth) }))
+            val bars = between.cells.indices.mapNotNull { cell -> between.stepBeforeBar(cell)?.let { step -> cell to step } }
+            assertEquals(where(time, pickup), listOf(between.cells.indexOfFirst { it.slot } to count - 1), bars)
+            assertTrue(where(time, pickup), between.cells[bars.single().first].let { it.slot && it.step == null })
+            // A step held over the bar line: its room is the step's.
+            val held = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, 4), listOf(pn(48, 0, first + PianoTime.PER_QUARTER))))
+            assertTrue("${where(time, pickup)}: a room inside the step", held.cells.any { it.slot && it.step == 0 })
+            assertEquals(where(time, pickup), emptyList<Int>(), held.cells.indices.mapNotNull(held::stepBeforeBar))
+            // The piano ending on the bar line, under a flute that goes on: the room after its last step is the stage's.
+            val ending = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, 12), List(count) { pn(48 + it, it * eighth, eighth) }))
+            assertTrue("${where(time, pickup)}: a room after the last step", ending.cells.any { it.slot && it.step == null })
+            assertEquals(where(time, pickup), emptyList<Int>(), ending.cells.indices.mapNotNull(ending::stepBeforeBar))
+        }
+    }
+
+    @Test
+    fun `the caret on an empty piano stands at the row's start, CARET_END_X in`() {
+        for ((time, pickup) in cases) {
+            val geometry = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, 6), emptyList()))
+            assertEquals(where(time, pickup), StaffGeometry.CARET_END_X, geometry.caretX(0), 0.01f)
+            // Nothing written at all: the row still has an item, so the caret has a row to stand on.
+            val nothing = PianoWritingGeometry.of(score(emptyList(), time = time, pickup = pickup))
+            assertEquals(where(time, pickup), StaffGeometry.CARET_END_X, nothing.caretX(0), 0.01f)
+            assertTrue("${where(time, pickup)}: a cell", nothing.cells.isNotEmpty())
+            assertEquals(where(time, pickup), StaffGeometry.BEAT_WIDTH, nothing.width, 0.01f)
+        }
+    }
+
+    /**
+     * Where the row stands its left edge when it goes to the caret ([PianoWritingGeometry.anchor]): the start before the first
+     * step, else the last piece of the step before the caret (never a long step whole), at the end too, also under a flute
+     * longer than the piano, whose last cells would leave the caret off the card.
+     */
+    @Test
+    fun `the anchor is the start, or the last piece of the step before the caret`() {
+        for ((time, pickup) in cases) {
+            val bar = PianoTime.of(time.bar).ticks
+            val notes = listOf(pn(48, 0, PianoTime.PER_QUARTER), pn(50, PianoTime.PER_QUARTER, 3 * bar), pn(52, PianoTime.PER_QUARTER + 3 * bar, PianoTime.PER_QUARTER))
+            val geometry = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, 40), notes))
+            assertEquals(where(time, pickup), 0, geometry.anchor(0))
+            fun lastPiece(step: Int) = geometry.cells.indexOfLast { it.step == step && !it.slot }
+            assertEquals(where(time, pickup), lastPiece(0), geometry.anchor(1))
+            assertTrue("${where(time, pickup)}: the long step in pieces", lastPiece(1) > geometry.cells.indexOfFirst { it.step == 1 })
+            assertEquals(where(time, pickup), lastPiece(1), geometry.anchor(2))
+            assertEquals("${where(time, pickup)}: at the end", lastPiece(2), geometry.anchor(3))
+            assertTrue("${where(time, pickup)}: the flute's cells go on", geometry.cells.lastIndex > lastPiece(2))
+        }
+    }
+
+    /**
+     * Where a held step's head stands ([PianoWritingGeometry.headX]): its last head, [StaffGeometry.HEAD_X] past the last bar
+     * line inside it, else past its start, as the drawing's heads ([PianoWritingGeometry.xOf]).
+     */
+    @Test
+    fun `a held step's head is its last, after the last bar line inside it`() {
+        for ((time, pickup) in cases) {
+            val bar = PianoTime.of(time.bar).ticks
+            val notes = listOf(pn(48, 0, PianoTime.PER_QUARTER), pn(50, PianoTime.PER_QUARTER, 3 * bar), pn(52, PianoTime.PER_QUARTER + 3 * bar, PianoTime.PER_QUARTER))
+            val tune = tune(time, pickup, flute(pickup, 40), notes)
+            val geometry = PianoWritingGeometry.of(tune)
+            var crossed = 0
+            for ((i, step) in tune.piano.steps.withIndex()) {
+                val inside = bars(tune, step.end.ticks - 1).lastOrNull { it > step.start.ticks }
+                if (inside != null) crossed++
+                val last = inside?.let(::PianoTime) ?: step.start
+                assertEquals("${where(time, pickup)}: step $i", geometry.xOf(last), geometry.headX(i), 0.01f)
+            }
+            assertTrue("${where(time, pickup)}: the long step crosses a bar line", crossed > 0)
+        }
+    }
+
+    /**
+     * Where the row goes while a key grows a step ([PianoWritingGeometry.heldTarget], `WritingMove.ToAnchor` with a key held):
+     * to its anchor, the caret just before it ([PianoWritingGeometry.anchor]: the start for the first step, else the last piece
+     * of the step before), and on past that item's start only as far as the growing head needs to stand
+     * [StaffGeometry.CORNER_BUTTON]'s half from the row's right edge ([StaffGeometry.followScroll]).
+     */
+    @Test
+    fun `a held step's target is the caret before it, and on as far as its head needs`() {
+        for ((time, pickup) in cases) {
+            val bar = PianoTime.of(time.bar).ticks
+            val notes = listOf(pn(48, 0, PianoTime.PER_QUARTER), pn(50, PianoTime.PER_QUARTER, 3 * bar), pn(52, PianoTime.PER_QUARTER + 3 * bar, PianoTime.PER_QUARTER))
+            val geometry = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, 40), notes))
+            val inset = StaffGeometry.NOTES_START - StaffGeometry.NOTES_CLIP
+            for (step in 0..2) {
+                val anchor = geometry.anchor(step)
+                assertEquals("${where(time, pickup)}: step $step", if (step == 0) 0 else geometry.cells.indexOfLast { it.step == step - 1 && !it.slot }, anchor)
+                // A wide row: the head is in view from the anchor, nothing more.
+                assertEquals("${where(time, pickup)}: step $step, wide", anchor to 0f, geometry.heldTarget(step, 10_000f))
+                // A narrow row: on until the head stands the corner's half in from the right edge.
+                val row = 100f
+                val (item, by) = geometry.heldTarget(step, row)
+                assertEquals("${where(time, pickup)}: step $step, narrow", anchor, item)
+                val head = inset + geometry.headX(step) - geometry.cells[item].x - by
+                if (by > 0f) assertEquals("${where(time, pickup)}: step $step", row - StaffGeometry.CORNER_BUTTON / 2, head, 0.01f)
+                else assertTrue("${where(time, pickup)}: step $step in view", head <= row - StaffGeometry.CORNER_BUTTON / 2 + 0.01f)
+            }
+            assertTrue("${where(time, pickup)}: the long step needs the row on", geometry.heldTarget(1, 100f).second > 0f)
+        }
+    }
+
+    /**
+     * The lit step's highest head ([PianoWritingGeometry.highestHead]): a chord's highest note, the higher of the two hands'
+     * (the upper hand's: the staves stand apart for the notes between them), of the chords that start at the step's time (struck
+     * there, or tied in at a bar line there), never one held on from before it.
+     */
+    @Test
+    fun `the highest head is a chord's highest note, of either hand, of what starts at that time`() {
+        val box = StaffGeometry.TOTAL_HEIGHT
+        val staves = PianoWritingGeometry.blockTop(box) + PianoWritingGeometry.FLUTE_PILL
+        fun headOf(lines: PianoGeometry.Lines, note: PianoNote) =
+            staves + (if (note.hand == Hand.UPPER) lines.upper else lines.lower) + PianoGeometry.down(PianoGeometry.place(note)) * lines.gap
+        fun at(notes: List<PianoNote>, ticks: Int): Pair<PianoGeometry.Lines, Float?> {
+            val page = PianoPage.of(tune(TimeSignature.FOUR_FOUR, Duration.ZERO, flute(Duration.ZERO, 8), notes), { it.ticks.toFloat() }, minApart = 0f)
+            val lines = PianoWritingGeometry.lines(page)
+            return lines to PianoWritingGeometry.highestHead(page, lines, box, PianoTime(ticks))
+        }
+        // A chord in one hand: its highest note, wherever it stands in the chord.
+        val chord = listOf(pn(72, 0, 48), pn(76, 0, 48), pn(67, 0, 48))
+        val (chordLines, chordHead) = at(chord, 0)
+        assertEquals(headOf(chordLines, chord[1]), chordHead!!, 0.01f)
+        assertTrue("the chord's other notes lower", chord.filter { it != chord[1] }.all { headOf(chordLines, it) > chordHead + 0.01f })
+        // Two hands: the higher head, the upper hand's on calm staves.
+        val hands = listOf(pn(64, 0, 48), pn(48, 0, 48))
+        val (handsLines, handsHead) = at(hands, 0)
+        assertEquals(headOf(handsLines, hands[0]), handsHead!!, 0.01f)
+        assertTrue("the lower hand's lower", headOf(handsLines, hands[1]) > handsHead + 0.01f)
+        // Two hands at their farthest toward each other (E3 under the upper staff, A4 over the lower, as drawn): the staves stand
+        // apart for them, so the upper hand's is still the higher.
+        val near = listOf(pn(52, 0, 48).copy(hand = Hand.UPPER), pn(69, 0, 48).copy(hand = Hand.LOWER))
+        val (nearLines, nearHead) = at(near, 0)
+        assertEquals(headOf(nearLines, near[0]), nearHead!!, 0.01f)
+        assertTrue("the lower hand's lower", headOf(nearLines, near[1]) > nearHead + 0.01f)
+        // A note held on from before the time is not its head (G5 held over C3 struck at the second beat)...
+        val heldOn = listOf(pn(79, 0, 96), pn(48, 48, 48))
+        val (heldLines, heldHead) = at(heldOn, 48)
+        assertEquals(headOf(heldLines, heldOn[1]), heldHead!!, 0.01f)
+        // ...but one tied in at a bar line there is (G5 from the third beat over the bar line, C3 struck on the bar line).
+        val tiedIn = listOf(pn(79, 96, 192), pn(48, 192, 48))
+        val (tiedLines, tiedHead) = at(tiedIn, 192)
+        assertEquals(headOf(tiedLines, tiedIn[0]), tiedHead!!, 0.01f)
+    }
+
+    /**
+     * The caret's and the lit rectangle's span (spec "The stage", the user's height 1): from 1.5 line gaps over the upper staff's
+     * top line, or [StaffGeometry.LIT_AIR] over a higher head, to [PianoWritingGeometry.COLUMN_AIR] under the piano's pills; never
+     * over the flute's names' pills, which are never lit.
+     */
+    @Test
+    fun `the lit span runs from over the upper staff to under the piano's pills, higher over a higher head`() {
+        val calm = PianoWritingGeometry.lines(
+            PianoPage.of(tune(TimeSignature.FOUR_FOUR, Duration.ZERO, flute(Duration.ZERO, 4), listOf(pn(64, 0, 48), pn(48, 0, 48))), { it.ticks.toFloat() }, minApart = 0f),
+        )
+        for (box in listOf(StaffGeometry.TOTAL_HEIGHT, PianoWritingGeometry.LEAST_BOX, 300f)) {
+            val top = PianoWritingGeometry.blockTop(box)
+            val staffTop = top + PianoWritingGeometry.FLUTE_PILL + calm.upper
+            val foot = top + PianoWritingGeometry.BLOCK + PianoWritingGeometry.COLUMN_AIR
+            assertEquals("box $box", staffTop - 1.5f * calm.gap .. foot, PianoWritingGeometry.litSpan(box, calm, highestHead = null))
+            // A head low enough changes nothing.
+            assertEquals("box $box", staffTop - 1.5f * calm.gap .. foot, PianoWritingGeometry.litSpan(box, calm, staffTop + calm.gap))
+            // Staves with room over the upper one (a file's high notes): a head 2 spaces over its top line raises the top to
+            // LIT_AIR over it; one 3.5 spaces over stops at the flute's names' pills' foot.
+            val roomy = PianoGeometry.Lines(gap = 10f, upper = 40f, lower = 106f)
+            val roomyTop = top + PianoWritingGeometry.FLUTE_PILL + roomy.upper
+            assertEquals("box $box", roomyTop - 15f .. foot, PianoWritingGeometry.litSpan(box, roomy, highestHead = null))
+            val high = roomyTop - 2 * roomy.gap
+            assertEquals("box $box", high - StaffGeometry.LIT_AIR .. foot, PianoWritingGeometry.litSpan(box, roomy, high))
+            val pillsFoot = top + PianoWritingGeometry.FLUTE_PILL
+            assertEquals("box $box", pillsFoot .. foot, PianoWritingGeometry.litSpan(box, roomy, roomyTop - 3.5f * roomy.gap))
+        }
+        // Every note the keys write on the upper line, each alone, lit: never over the flute's names' pills' foot. Unclamped,
+        // LIT_AIR over the head would reach over it from F5 up (1 dp for F5 and F♯5, 5 to 5.3 for G5 to B5), so the clamp is
+        // needed for the keys' own notes, not only a file's.
+        val box = StaffGeometry.TOTAL_HEIGHT
+        val pillsFoot = PianoWritingGeometry.blockTop(box) + PianoWritingGeometry.FLUTE_PILL
+        val over = mutableListOf<Int>()
+        for (midi in 60..83) {
+            val tune = tune(TimeSignature.FOUR_FOUR, Duration.ZERO, flute(Duration.ZERO, 4), listOf(pn(midi, 0, 48)))
+            val page = PianoPage.of(tune, { it.ticks.toFloat() }, minApart = 0f)
+            val lines = PianoWritingGeometry.lines(page)
+            val head = PianoWritingGeometry.highestHead(page, lines, box, PianoTime.ZERO)
+            val expected = pillsFoot + lines.upper + PianoGeometry.down(PianoGeometry.place(tune.piano.notes.single())) * lines.gap
+            assertEquals("$midi: its head", expected, head!!, 0.01f)
+            if (head - StaffGeometry.LIT_AIR < pillsFoot - 0.01f) over += midi
+            assertEquals("$midi: under the flute's names", maxOf(pillsFoot, minOf(pillsFoot + lines.upper - 1.5f * lines.gap, head - StaffGeometry.LIT_AIR)), PianoWritingGeometry.litSpan(box, lines, head).start, 0.01f)
+        }
+        assertEquals("the keys' notes whose LIT_AIR reaches over the flute's names", (77..83).toList(), over)
+        // A silence has no head.
+        val silent = tune(TimeSignature.FOUR_FOUR, Duration.ZERO, flute(Duration.ZERO, 4), listOf(pn(64, 48, 48)))
+        val page = PianoPage.of(silent, { it.ticks.toFloat() }, minApart = 0f)
+        assertEquals(null, PianoWritingGeometry.highestHead(page, PianoWritingGeometry.lines(page), box, PianoTime.ZERO))
     }
 
     /**
      * The block is centred in its whole box, upright (the writing screen's 257, since 2026-12-10) and on its side (the writing
      * card's inside, since stage 5 of the redesign): the instrument tabs stand over the box in both (the 🪈 | 🎹 toggle stood in
      * it on its side until then, and the block was centred under its shadow). The least box that holds the block with its
-     * column above and under it is [PianoWritingGeometry.LEAST_BOX], 218: the writing card on its side is never less.
+     * row's air above and under it (the caret's and the lit rectangle's foot under the piano's pills; the yellow column's
+     * reach until 2026-12-15) is [PianoWritingGeometry.LEAST_BOX], 218: the writing card on its side is never less.
      */
     @Test
-    fun `the block is centred in its box and its column inside it, upright and on its side`() {
+    fun `the block is centred in its box and its row inside it, upright and on its side`() {
         assertEquals(PianoWritingGeometry.BLOCK + 2 * PianoWritingGeometry.COLUMN_AIR, PianoWritingGeometry.LEAST_BOX, 0f)
         val boxes = listOf(StaffGeometry.TOTAL_HEIGHT) + (218..420).map { it.toFloat() }
         for (box in boxes) {
             val top = PianoWritingGeometry.blockTop(box)
             assertEquals("box $box: centred", top, box - top - PianoWritingGeometry.BLOCK, 0.01f)
-            assertTrue("box $box: the column's top inside it", top - PianoWritingGeometry.COLUMN_AIR >= -0.01f)
-            assertTrue("box $box: the column's bottom inside it", top + PianoWritingGeometry.BLOCK + PianoWritingGeometry.COLUMN_AIR <= box + 0.01f)
+            assertTrue("box $box: the row's top inside it", top - PianoWritingGeometry.COLUMN_AIR >= -0.01f)
+            assertTrue("box $box: the row's bottom inside it", top + PianoWritingGeometry.BLOCK + PianoWritingGeometry.COLUMN_AIR <= box + 0.01f)
         }
-        // Under the least the column would leave the box.
+        // Under the least the row would leave the box.
         val under = PianoWritingGeometry.LEAST_BOX - 1f
         assertTrue(PianoWritingGeometry.blockTop(under) - PianoWritingGeometry.COLUMN_AIR < 0f)
     }

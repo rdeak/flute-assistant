@@ -34,7 +34,10 @@ internal const val CARET_BLINK_MS = 530
 /**
  * The writing staff's caret (since 2026-12-12, the user's pick C; spec `2026-12-12-flute-writing-caret-and-length-round-design.md`,
  * "The staff"): a blue bar where the next note goes, at [x] along the row (dp at rest from its first mark, as [starts] are,
- * `StaffGeometry.caretX`), from just over the top line to just under the names (with no names row, just under the staff).
+ * `StaffGeometry.caretX`), from [top] to [foot], dp at rest from the layer's top, which the layer is handed by its staff: the
+ * flute's stands from just over the top line to just under the names (with no names row, just under the staff), lower by the
+ * room over the staff; the piano's stage (since 2026-12-15) from over its upper staff to under its pills. [scale] is how
+ * much bigger than dp at rest the staff is drawn (the flute's `LocalStaffScale`); the layer reads no staff local of its own.
  *
  * A layer over the row, as the beams are, placed from the row's own layout at every frame and clipped at the row's sides, so
  * nothing in the row changes size for it and a tap moves no step. It blinks, [CARET_BLINK_MS] shown and as long hidden,
@@ -44,15 +47,18 @@ internal const val CARET_BLINK_MS = 530
  * steps and the card are what a tap moves it with.
  */
 @Composable
-internal fun CaretLayer(x: Float, at: Int, held: Boolean, starts: List<Float>, listState: LazyListState) {
-    val s = LocalStaffScale.current
-    val room = LocalStaffRoom.current
-    val under = LocalStaffUnder.current
-    val namesRow = LocalStaffNamesRow.current
+internal fun CaretLayer(
+    x: Float,
+    at: Int,
+    held: Boolean,
+    starts: List<Float>,
+    listState: LazyListState,
+    top: Float,
+    foot: Float,
+    scale: Float,
+) {
     val color = FluteTheme.colors.caret
     val description = stringResource(R.string.flute_caret)
-    val top = StaffGeometry.BAND_TOP - 2f
-    val foot = if (namesRow) StaffGeometry.BAND_BOTTOM + under else StaffGeometry.BOTTOM_LINE_Y + StaffGeometry.BAND_AIR
     key(at) {
         val blink = rememberInfiniteTransition(label = "caret")
         // 1 shown, 0 hidden, with hard steps: the value stands still between them, so the bar is drawn again twice a blink.
@@ -80,13 +86,13 @@ internal fun CaretLayer(x: Float, at: Int, held: Boolean, starts: List<Float>, l
                         val first = info.visibleItemsInfo.firstOrNull()
                         val firstStart = first?.let { starts.getOrNull(it.index) }
                         alpha = if (firstStart == null) 0f else 1f
-                        if (first != null && firstStart != null) translationX = info.beforeContentPadding + first.offset - firstStart * s * density
+                        if (first != null && firstStart != null) translationX = info.beforeContentPadding + first.offset - firstStart * scale * density
                     },
             ) {
                 Spacer(
                     Modifier
-                        .offset(x = ((x - StaffGeometry.CARET_WIDTH / 2) * s).dp, y = ((top + room) * s).dp)
-                        .size((StaffGeometry.CARET_WIDTH * s).dp, ((foot - top) * s).dp)
+                        .offset(x = ((x - StaffGeometry.CARET_WIDTH / 2) * scale).dp, y = (top * scale).dp)
+                        .size((StaffGeometry.CARET_WIDTH * scale).dp, ((foot - top) * scale).dp)
                         .semantics { contentDescription = description }
                         .drawBehind {
                             if (held || shown > 0.5f) {

@@ -137,6 +137,11 @@ data class FluteUiState(
     /** The piano's step chosen for the keys to change, an index into its steps; null when none. Never saved. */
     val pianoSelected: Int? = null,
     /**
+     * Where the piano's keys write (since 2026-12-15, `PianoWriter.caret`, spec `2026-12-15-piano-caret-design.md`), a place
+     * between its steps; null at the end, so a state built with only a score has its caret there ([pianoCaretAt]). Never saved.
+     */
+    val pianoCaret: Int? = null,
+    /**
      * The sticker key's second face is open (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "The
      * keys"): the pills show the two groups and the letter keys the group's stickers. The writer's state; never saved.
      */
@@ -189,22 +194,34 @@ data class FluteUiState(
     /** Where the flute's keys write: [caret], or the end of the line. */
     val caretAt: Int get() = caret?.coerceIn(0, score.line.items.size) ?: score.line.items.size
 
+    /** Where the piano's keys write: [pianoCaret], or the end of its steps. */
+    val pianoCaretAt: Int get() = pianoCaret?.coerceIn(0, score.piano.steps.size) ?: score.piano.steps.size
+
+    /** How many steps the chosen part has: the sponge's reach. */
+    private val chosenSteps: Int get() = if (writing == Part.PIANO) score.piano.steps.size else score.line.items.size
+
+    /** Where the chosen part's keys write: its caret, a place between its steps. */
+    private val chosenCaret: Int get() = if (writing == Part.PIANO) pianoCaretAt else caretAt
+
+    /** The step chosen on the chosen part's staff for the keys to change; null when none. */
+    private val chosenStep: Int? get() = if (writing == Part.PIANO) pianoSelected else selected
+
     /**
-     * Whether the sponge has something to take: the piano's part with 🎹 chosen, else the flute's chosen step, the step
-     * before the caret (since 2026-12-12; off with the caret before the first step) or a ♯♭ waiting, which it drops (at the
-     * start too, the stage gate's review of 2026-12-13).
+     * Whether the sponge has something to take, one rule over both parts (since 2026-12-15, the piano's caret): the chosen
+     * part's chosen step, the step before its caret (since 2026-12-12; off with the caret before the first step) or a ♯♭
+     * waiting, which it drops (at the start too, the stage gate's review of 2026-12-13). Nothing in the part: off.
      */
     val eraseEnabled: Boolean
-        get() = if (writing == Part.PIANO) !score.piano.isEmpty else !isEmpty && (selected != null || caretAt > 0 || signWaiting)
+        get() = chosenSteps > 0 && (chosenStep != null || chosenCaret > 0 || signWaiting)
 
-    /** Whether a step is chosen for the sponge to make silent or erase: the piano's with 🎹 chosen, else the flute's. */
-    val eraseChosen: Boolean get() = if (writing == Part.PIANO) pianoSelected != null else selected != null
+    /** Whether a step is chosen for the sponge to erase: the chosen part's. */
+    val eraseChosen: Boolean get() = chosenStep != null
 
     /**
-     * Whether the sponge erases the flute's step before a caret that stands before the end (since the stage gate's review of
-     * 2026-12-13): it then says so, and not "the last note". Never on the piano's keys, which erase from the end.
+     * Whether the sponge erases the step before a caret that stands before the end of the chosen part (since the stage gate's
+     * review of 2026-12-13, and the piano's since 2026-12-15): it then says so, and not "the last note".
      */
-    val eraseBeforeCaret: Boolean get() = writing == Part.FLUTE && selected == null && caretAt < score.line.items.size
+    val eraseBeforeCaret: Boolean get() = chosenStep == null && chosenCaret < chosenSteps
 
     /** Whether the tune has a piano with a note in it (since 2026-12-08). */
     val hasPiano: Boolean get() = score.piano.notes.isNotEmpty()

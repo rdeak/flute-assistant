@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.edit.Held
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
@@ -273,6 +274,60 @@ class FluteUiStateTest {
         assertFalse(FluteUiState(score = score(emptyList())).eraseEnabled)
         assertFalse("nothing before the caret to stick on", FluteUiState(score = score(tune), caret = 0).stickerKeyOn)
         assertTrue(FluteUiState(score = score(tune), caret = 1).stickerKeyOn)
+    }
+
+    /**
+     * A state with [size] steps in each part ([chosen] writes: its [caret], its step [selected] and the ♯♭ [sign] are read), the
+     * part that is not chosen given the opposite caret and choice, so a sponge that read it would say something else.
+     */
+    private fun twoParts(chosen: Part, size: Int, caret: Int?, selected: Int?, sign: Boolean): FluteUiState {
+        val flute = List(size) { note(60 + it, HoldLength.QUARTER) }
+        val piano = PianoPart.of(List(size) { PianoNote(Pitch.of(48 + it), PianoTime(it * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.LOWER) })
+        val otherCaret = if (caret == 0) null else 0
+        val otherSelected = if (selected == null) 0 else null
+        val state = FluteUiState(score = score(flute).copy(piano = piano), writing = chosen, signWaiting = sign)
+        return when (chosen) {
+            Part.FLUTE -> state.copy(caret = caret, selected = selected, pianoCaret = otherCaret, pianoSelected = otherSelected)
+            Part.PIANO -> state.copy(pianoCaret = caret, pianoSelected = selected, caret = otherCaret, selected = otherSelected)
+        }
+    }
+
+    @Test
+    fun `the sponge reads the chosen part's caret, chosen step and waiting sign, whichever part it is`() {
+        // size, caret, chosen step, ♯♭ waiting -> on, "the chosen note", "the note before where the next note goes"
+        data class Case(val what: String, val size: Int, val caret: Int?, val selected: Int?, val sign: Boolean, val on: Boolean, val chosen: Boolean, val before: Boolean)
+        val cases = listOf(
+            Case("the caret at the end", 3, null, null, false, on = true, chosen = false, before = false),
+            Case("the caret after the last step, given", 3, 3, null, false, on = true, chosen = false, before = false),
+            Case("the caret in the middle", 3, 2, null, false, on = true, chosen = false, before = true),
+            Case("the caret at the start: nothing before it", 3, 0, null, false, on = false, chosen = false, before = true),
+            Case("the caret at the start, a ♯♭ waiting: it drops it", 3, 0, null, true, on = true, chosen = false, before = true),
+            Case("a chosen step, its caret after it", 3, 2, 1, false, on = true, chosen = true, before = false),
+            Case("the first step chosen", 3, 1, 0, false, on = true, chosen = true, before = false),
+            Case("nothing in the part", 0, null, null, false, on = false, chosen = false, before = false),
+            Case("nothing in the part, a ♯♭ waiting", 0, null, null, true, on = false, chosen = false, before = false),
+        )
+        for (part in Part.entries) {
+            for (case in cases) {
+                val state = twoParts(part, case.size, case.caret, case.selected, case.sign)
+                val what = "$part, ${case.what}"
+                assertEquals("$what: on", case.on, state.eraseEnabled)
+                assertEquals("$what: chosen", case.chosen, state.eraseChosen)
+                assertEquals("$what: before the caret", case.before, state.eraseBeforeCaret)
+            }
+        }
+    }
+
+    @Test
+    fun `the piano's caret is in range, and the end when it is not given`() {
+        val piano = PianoPart.of(List(3) { PianoNote(Pitch.of(48 + it), PianoTime(it * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.LOWER) })
+        val state = FluteUiState(score = Score(piano = piano))
+        assertEquals("no caret: the end", 3, state.pianoCaretAt)
+        assertEquals(0, state.copy(pianoCaret = 0).pianoCaretAt)
+        assertEquals(2, state.copy(pianoCaret = 2).pianoCaretAt)
+        assertEquals("kept in the part", 3, state.copy(pianoCaret = 9).pianoCaretAt)
+        assertEquals("an empty piano has only its end", 0, FluteUiState().pianoCaretAt)
+        assertEquals("the flute's own caret is not it", 3, state.copy(caret = 0).pianoCaretAt)
     }
 
     // ---- Your turn on the beat (since 2026-11-27) ----

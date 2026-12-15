@@ -94,17 +94,26 @@ internal fun DrawScope.drawStep(
  * it. Whatever else the step draws comes after, over it.
  */
 internal fun DrawScope.drawLitBand(width: Float, headY: Float?, ink: StaffInk, under: Float, namesRow: Boolean, marksFoot: Float? = null) {
-    val top = StaffGeometry.litTop(headY)
-    drawRoundRect(
-        ink.band,
-        topLeft = Offset(0f, top),
-        size = Size(width, StaffGeometry.litBottom(headY, under, namesRow, marksFoot) - top),
-        cornerRadius = CornerRadius(BAND_RADIUS),
-    )
+    drawLitRect(0f, StaffGeometry.litTop(headY), width, StaffGeometry.litBottom(headY, under, namesRow, marksFoot), ink.band)
     for (line in 0..4) {
         val y = TOP_LINE_Y + line * StaffGeometry.LINE_GAP
         drawLine(ink.line, Offset(0f, y), Offset(width, y), StaffGeometry.LINE_WIDTH)
     }
+}
+
+/**
+ * The lit rectangle itself (the flute staff's [drawLitBand], and since 2026-12-15 the piano's writing stage, `PianoWriting`),
+ * from ([left], [top]) to ([right], [bottom]) in [color] (`FluteColors.litBand`) with [radius] corners. Every number is in the
+ * draw scope's own units, the corners' too: the flute's staff draws in dp at rest, as [atStaff] scales its canvas, where the
+ * default [BAND_RADIUS] is dp; the piano's stage draws in pixels and hands its [BAND_RADIUS] in pixels.
+ */
+internal fun DrawScope.drawLitRect(left: Float, top: Float, right: Float, bottom: Float, color: Color, radius: Float = BAND_RADIUS) {
+    drawRoundRect(
+        color,
+        topLeft = Offset(left, top),
+        size = Size(right - left, bottom - top),
+        cornerRadius = CornerRadius(radius),
+    )
 }
 
 /**

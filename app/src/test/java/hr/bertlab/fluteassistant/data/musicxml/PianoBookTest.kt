@@ -124,7 +124,9 @@ class PianoBookTest {
             repeat(1 + random.nextInt(30)) {
                 when (random.nextInt(8)) {
                     0 -> piano.chooseOctave(PianoKeys.OCTAVES.random(random))
-                    1 -> piano.select(random.nextInt(piano.part.steps.size + 1))
+                    1 -> random.nextInt(piano.part.steps.size + 1).let { index ->
+                        repeat(2) { if (piano.selected != index) piano.tapStep(index) } // chosen, as a child's second tap does
+                    }
                     2 -> piano.erase()
                     else -> {
                         piano.press(if (random.nextInt(4) == 0) null else random.nextInt(7), now)
@@ -138,6 +140,70 @@ class PianoBookTest {
             assertEquals("run $run", writer.score.piano, back)
             assertTrue("run $run ends at ${back.end}", back.end <= PianoPart.LATEST_END)
         }
+    }
+
+    @Test
+    fun `a piano written in the middle by the keys reads back from the book as written`() {
+        val random = Random(20261215)
+        val limit = PianoPart.LIMIT.ticks
+        var inserted = 0
+        var replaced = 0
+        var refused = 0
+        repeat(300) { run ->
+            // A book's piano with a chord, a silence and a long C2 under four notes at its start, its last strike near the
+            // limit, and its end at its last note, a little after it or at the latest end (where a book's reader ends a part).
+            val time = TimeSignature.entries.random(random)
+            val flute = if (random.nextBoolean()) Score(time = time) else randomScore(random, time, randomKey(random), randomPickup(random, time))
+            val last = limit - 1 - random.nextInt(12 * 48)
+            val notes = listOf(
+                PianoNote(Pitch.of(48), PianoTime(0), PianoTime(96), Hand.LOWER),
+                PianoNote(Pitch.of(52), PianoTime(0), PianoTime(96), Hand.LOWER),
+                PianoNote(Pitch.of(55), PianoTime(0), PianoTime(48), Hand.LOWER),
+                PianoNote(Pitch.of(36), PianoTime(144), PianoTime(192), Hand.LOWER),
+                PianoNote(Pitch.of(64), PianoTime(144), PianoTime(48), Hand.UPPER),
+                PianoNote(Pitch.of(65), PianoTime(192), PianoTime(48), Hand.UPPER),
+                PianoNote(Pitch.of(67), PianoTime(240), PianoTime(48), Hand.UPPER),
+                PianoNote(Pitch.of(69), PianoTime(288), PianoTime(48), Hand.UPPER),
+                PianoNote(Pitch.of(72), PianoTime(last), PianoTime(1 + random.nextInt(4 * 48)), Hand.UPPER),
+            )
+            val end = when (random.nextInt(3)) {
+                0 -> PianoTime.ZERO
+                1 -> PianoTime(last + 4 * 48 + random.nextInt(4 * 48))
+                else -> PianoPart.LATEST_END
+            }
+            val writer = ScoreWriter(MusicXmlReader.read(MusicXmlWriter.write(flute.copy(piano = PianoPart.of(notes, end)))))
+            val piano = PianoWriter(writer)
+            var now = 0L
+            repeat(1 + random.nextInt(30)) {
+                val steps = piano.part.steps.size
+                when (random.nextInt(10)) {
+                    0 -> piano.chooseOctave(PianoKeys.OCTAVES.random(random))
+                    1 -> piano.placeCaret(0)
+                    2 -> piano.placeCaret(random.nextInt(steps + 1))
+                    3 -> if (steps > 0) {
+                        val index = random.nextInt(steps)
+                        piano.placeCaret(index + 1)
+                        piano.tapStep(index)
+                    }
+                    4 -> piano.erase()
+                    else -> {
+                        piano.press(if (random.nextInt(4) == 0) null else random.nextInt(7), now)
+                        now += 30 + random.nextInt(2_000)
+                        val ended = piano.release(now)
+                        if (ended != null) {
+                            if (ended.inserted) inserted++
+                            if (ended.replaced) replaced++
+                            if (!ended.added) refused++
+                        }
+                    }
+                }
+                now += 30 + random.nextInt(1_000)
+            }
+            val back = MusicXmlReader.read(MusicXmlWriter.write(writer.score)).piano
+            assertEquals("run $run", writer.score.piano, back)
+            assertTrue("run $run ends at ${back.end}", back.end <= PianoPart.LATEST_END)
+        }
+        assertTrue("written in the middle $inserted, on a chosen step $replaced, refused $refused", inserted >= 100 && replaced >= 50 && refused >= 100)
     }
 
     @Test

@@ -17,12 +17,14 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
@@ -297,8 +299,13 @@ class FluteWritingScreenTest {
         assertTrue("inside the row", at.isInside(bounds(compose.onNodeWithContentDescription("Your tune, 3 notes"))))
     }
 
+    /**
+     * No flute caret while a step is chosen or on the empty staff; with the piano's tab chosen the one caret is the piano's, on
+     * its stage's row (since 2026-12-15, spec `2026-12-15-piano-caret-design.md`; the piano's stage had none until then), at
+     * the start of an empty piano.
+     */
     @Test
-    fun no_caret_while_a_step_is_chosen_on_the_empty_staff_or_with_the_pianos_tab_chosen() {
+    fun no_caret_while_a_step_is_chosen_or_on_the_empty_staff_and_with_the_pianos_tab_only_the_pianos() {
         show(FluteUiState(score = twoNotes, caret = 1))
         caret().assertExists()
         show(FluteUiState(score = twoNotes, selected = 0, caret = 1))
@@ -306,7 +313,8 @@ class FluteWritingScreenTest {
         show(FluteUiState(score = score(emptyList())))
         caret().assertDoesNotExist()
         show(FluteUiState(score = twoNotes, writing = Part.PIANO))
-        caret().assertDoesNotExist()
+        compose.onAllNodesWithContentDescription("Next note goes here").assertCountEquals(1)
+        assertTrue("the piano's", bounds(caret()).isInside(bounds(compose.onNodeWithTag(PIANO_ROW_TAG, useUnmergedTree = true))))
     }
 
     @Test
@@ -510,6 +518,50 @@ class FluteWritingScreenTest {
         assertTrue("let go, the caret on the card", bounds(caret()).isInside(bounds(tuneRow())))
     }
 
+    /**
+     * A key held on a chosen step whose head stands within half the knob's box of the right edge (the review of 2026-12-15, the
+     * flute's twin of `PianoWritingTest`'s `a_key_let_go_on_a_chosen_step_…`): the chosen step holds the staff while the key
+     * is down, where a key on a step not chosen moves it on for its head (`writingMove`'s held rule); let go, key and choice
+     * together, the staff goes to the caret's anchor as after any write, the note before the step first, and the choice let go
+     * is no tap, whose move would stop the caret just inside the right edge.
+     */
+    @Test
+    fun a_key_held_on_a_chosen_step_at_the_right_edge_holds_the_staff_and_let_go_goes_to_the_anchor() {
+        show(FluteUiState(score = chromatic, caret = 0), least)
+        val names = (0 until 24).map { "${semitone(it)}, 1 beat" }
+        // Placed, not only composed: a phone's row composes the next step ahead of the scroll, with no place yet.
+        fun placed(name: String) = compose.onAllNodesWithContentDescription(name).fetchSemanticsNodes().singleOrNull()?.layoutInfo?.isPlaced == true
+        val row = bounds(tuneRow())
+        // The staff on a little, then back until a step's middle stands 13.5 dp inside the right edge: its head stands there or
+        // 5 dp further on (a signed step), on the card and inside half the knob's box (27 dp) of its edge.
+        val scroll = compose.onNode(hasScrollAction() and hasContentDescription("Your tune,", substring = true))
+        scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(with(compose.density) { 100.dp.toPx() }, 0f) }
+        compose.waitForIdle()
+        val near = row.right - (StaffGeometry.CORNER_BUTTON / 4).dp
+        val at = names.indices.last { placed(names[it]) && middleX(step(names[it])) <= near }
+        val back = middleX(step(names[at])) - near
+        scroll.performSemanticsAction(SemanticsActions.ScrollBy) { it(with(compose.density) { back.toPx() }, 0f) }
+        compose.waitForIdle()
+        assertNear("the step's middle 13.5 dp in", near, middleX(step(names[at])), tolerance = 0.5f)
+        // Chosen, the caret after it (hidden while it is chosen).
+        compose.runOnIdle { state.value = state.value.copy(caret = at + 1, selected = at) }
+        compose.waitForIdle()
+        val before = middleX(step(names[at - 1]))
+        assertNear("the choice moves nothing", near, middleX(step(names[at])), tolerance = 0.5f)
+        // A key held on it a half long: the steps after it a beat on, the caret after it past the edge; the staff stays.
+        val items = chromatic.line.items.toMutableList().apply { set(at, note(61, HoldLength.HALF)) }
+        compose.runOnIdle { state.value = state.value.copy(score = score(items), held = Held(61, index = at)) }
+        compose.waitForIdle()
+        assertNear("the chosen step holds the staff while its key is down", before, middleX(step(names[at - 1])), tolerance = 0.5f)
+        // Let go: the choice goes with it, and the staff goes to the anchor, the note before the half at the row's start.
+        compose.runOnIdle { state.value = state.value.copy(held = null, selected = null) }
+        compose.waitForIdle()
+        val now = bounds(tuneRow())
+        assertTrue("the caret on the card", bounds(caret()).isInside(now))
+        val first = names.indices.filter { placed(names[it]) && middleX(step(names[it])) >= now.left }.minBy { middleX(step(names[it])).value }
+        assertEquals("the note before the half first", names[at - 1], names[first])
+    }
+
     private fun tuneRow() = compose.onNode(hasContentDescription("Your tune,", substring = true))
 
     // ---- The clef's and the bar lines' taps, and what a screen reader hears (since 2026-12-12, spec "Speech and words") ----
@@ -634,8 +686,8 @@ class FluteWritingScreenTest {
 
     /**
      * A quarter cut at the right edge, tapped twice 3 dp inside the row's edge: the staff moves on only until the caret after
-     * it is on the card, so the spot is still on that quarter for the second tap (the advisor's check of 2026-12-15: a move
-     * that stood the caret 14 dp in put the spot on the next step).
+     * it is on the card, so the spot is still on that quarter for the second tap (seen on 2026-12-15: a move that stood the
+     * caret 14 dp in put the same spot on the next step).
      */
     @Test
     fun a_quarter_cut_at_the_right_edge_tapped_twice_at_the_edge_is_chosen() {

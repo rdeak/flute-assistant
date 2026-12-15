@@ -195,6 +195,24 @@ by a second tap (the first puts the caret after it) (spec
 - [ ] **The guide's writing picture** is the store's flute capture (`site/src/data/guide.ts`, `write: { store: 'flute' }`):
   retaken with section 4's store shots, it shows the caret at the end, blinking (a shot can catch it off: look at it).
 
+## 3c. The piano's caret (2026-12-15)
+
+The piano's writing stage has the flute's caret, taps and key rules (spec
+`docs/superpowers/specs/2026-12-15-piano-caret-design.md`; `ui/flute/DESIGN.md`, "Writing the piano"): the blue line shows where
+the next piano note goes, a tap on a piano note writes after it, a second tap changes it, and a note or 🧽 in the middle moves
+the piano's later notes. Checked on 2026-12-15: nothing outside the app says how the piano is written, so nothing needs a new
+text for this.
+
+- The guide (`site/src/i18n/guide/en.ts`, `hr.ts`) names the piano only in the credits line (`en.ts:196`, `hr.ts:197`: "the
+  flute's and the piano's sounds"); no card tells how the piano is written, and 3b's sentence about the blue line, written
+  for the flute, is as true of the piano's stage. The guide stays as it is.
+- The Play listing (`docs/release/play-listing/text/en` and `hr`, the full and the short description, the "What's new"
+  files) and the home page's texts (`site/src/i18n/en.ts`, `hr.ts`) do not mention the piano, and no store or guide picture
+  shows its stage (`tools/play-screenshots.sh` names no piano), so there is no text to propose and no picture to retake.
+- [ ] If the release's own texts begin to tell that the piano can be written (a "What's new", a guide card, the store
+  description), write it as the flute's sentence of 3b: the piano's caret is the same blue line, and a tap on a written
+  piano note writes after it.
+
 ## 4. Pictures
 
 - [ ] The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both

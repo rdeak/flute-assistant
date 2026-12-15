@@ -110,7 +110,7 @@ internal fun PianoStaff(
         val clip = (StaffGeometry.notesClip(score.key) * scale).dp.toPx()
         // The row's place: where its x = 0 stands now, and a dp at rest in px.
         val zero = rowPx(listState, starts, 0f, scale) ?: return@Canvas
-        drawPianoNotes(paint, drawing, upper, lower, g, clip, zero, (scale).dp.toPx(), lit, colors.litNote, ink)
+        drawPianoNotes(paint, drawing, upper, lower, g, clip, zero, (scale).dp.toPx(), lit, colors.litNote, ink, ring = true)
     }
 }
 
@@ -175,7 +175,8 @@ internal fun DrawScope.drawPianoLines(
 /**
  * [drawing]'s bar lines, rests, chords and ties right of [clip], the row's x = 0 at [zero] px and a dp at rest [perDp] px: only
  * what may be in view, found by a binary search, not every chord and rest of the tune each frame. The [lit] step's heads in
- * their letters' colours ([litColors]) with a thin yellow ring.
+ * their letters' colours ([litColors]), with a thin yellow [ring] round each: Play's card's; the writing stage's lit step
+ * stands on the lit rectangle instead, with none (since 2026-12-15).
  */
 internal fun DrawScope.drawPianoNotes(
     paint: Paint,
@@ -189,6 +190,7 @@ internal fun DrawScope.drawPianoNotes(
     lit: PianoStep?,
     litColors: List<Color>,
     ink: Color,
+    ring: Boolean,
 ) {
     val page = drawing.page
     fun topOf(hand: Hand) = if (hand == Hand.UPPER) upper else lower
@@ -219,7 +221,7 @@ internal fun DrawScope.drawPianoNotes(
             val top = topOf(chord.hand)
             if (x <= size.width + 3 * g) {
                 val sounding = lit != null && chord.start == lit.start
-                drawChord(paint, drawing.shapes[i], x, top, g, ink, if (sounding) litColors else null)
+                drawChord(paint, drawing.shapes[i], x, top, g, ink, if (sounding) litColors else null, ring)
             }
             // A tie shows from its first head: a note held from a wide bar's start has its arc before its next head
             // comes into view (the final review of 2026-12-09).
@@ -359,10 +361,10 @@ internal class ChordShape(chord: PianoChord) {
 /**
  * [shape]'s chord with its heads centred on [x], on the staff whose top line is [top], [g] between lines: ledger lines,
  * the heads (a second's upper head beside the stem on its right, a lower one on its left with the stem down), a black
- * note's sign, the stem and a flag. With [lit], the letters' colours, the heads in a thin yellow ring, but for a head
+ * note's sign, the stem and a flag. With [lit], the letters' colours, the heads in a thin yellow [ring], but for a head
  * tied in.
  */
-private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: Float, g: Float, ink: Color, lit: List<Color>?) {
+private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: Float, g: Float, ink: Color, lit: List<Color>?, ring: Boolean) {
     val em = 4 * g
     val head = MusicSymbols.NOTE_WIDTH * g * HEAD_SHARE
     val notes = shape.notes
@@ -391,7 +393,7 @@ private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: 
         val colour = lit?.takeIf { struck }?.get(note.pitch.letter.ordinal) ?: ink
         val cx = x + shape.side[i] * head
         val cy = y(shape.places[i])
-        if (lit != null && struck) drawCircle(Sun, radius = 0.95f * g, center = Offset(cx, cy), style = Stroke(RING_WIDTH.dp.toPx()))
+        if (ring && lit != null && struck) drawCircle(Sun, radius = 0.95f * g, center = Offset(cx, cy), style = Stroke(RING_WIDTH.dp.toPx()))
         drawMusicSymbol(paint, shape.symbols[i], cx, cy, em * HEAD_SHARE, colour, Paint.Align.CENTER)
         // No key signature on the piano's lines (the spec's "nothing to remember"): a black note carries its own sign.
         val alter = note.pitch.alter

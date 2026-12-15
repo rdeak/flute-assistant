@@ -69,7 +69,7 @@ class PianoKeysTest {
                 state = state.value.onWritingScreen().ticked(),
                 metronome = MetronomeUiState(config = MetronomeConfig(bpm = 100, timeSignature = state.value.score.time)),
                 actions = FluteActions(
-                    // As the view model: the sponge on a chosen step makes it silent and lets the choice go; a hold begun
+                    // As the view model: the sponge on a chosen step erases it and lets the choice go; a hold begun
                     // under the other part erases nothing.
                     onEraseLast = { part ->
                         if (part != state.value.writing) return@FluteActions true
@@ -182,7 +182,7 @@ class PianoKeysTest {
     }
 
     @Test
-    fun the_sponge_held_on_a_chosen_piano_step_makes_it_silent_once_and_does_not_repeat_into_the_end() {
+    fun the_sponge_held_on_a_chosen_piano_step_erases_it_once_and_does_not_repeat_into_the_end() {
         val piano = PianoPart.of(List(6) { PianoNote(Pitch.of(48 + it), PianoTime(it * 48), PianoTime(48), Hand.LOWER) })
         show(pianoChosen(tune.copy(piano = piano)).copy(pianoSelected = 2))
         compose.onNodeWithContentDescription("Erase the chosen note").assertExists()

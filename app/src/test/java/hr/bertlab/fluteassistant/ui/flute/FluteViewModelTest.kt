@@ -3196,7 +3196,7 @@ class FluteViewModelTest {
     }
 
     @Test
-    fun `with the piano chosen a tap on the flute's staff changes nothing, and the caret survives the switch`() {
+    fun `with the piano chosen the flute's names are not tapped, and the flute's caret survives the switch`() {
         val vm = viewModel()
         vm.tap(60, quarter)
         vm.tap(62, quarter)
@@ -3204,7 +3204,7 @@ class FluteViewModelTest {
         vm.onStepTapped(0)
         vm.onPart(Part.PIANO)
         vm.onStepTapped(2)
-        vm.onClefTapped()
+        vm.onClefTapped() // the clef and a bar line go to the piano's caret (an empty piano here), never the flute's
         vm.onBarTapped(1)
         assertEquals(1, vm.current.caret)
         vm.onPart(Part.FLUTE)

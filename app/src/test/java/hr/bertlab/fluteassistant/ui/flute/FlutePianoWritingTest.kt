@@ -24,7 +24,10 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.score
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
@@ -49,6 +52,9 @@ class FlutePianoWritingTest : FluteVmTestBase() {
 
     /** A chord (C4 a quarter over C3 a half), then E3 a quarter: two steps. */
     private val chord = PianoPart.of(listOf(key(60, UPPER, 0, 48), key(48, LOWER, 0, 96), key(52, LOWER, 96, 48)))
+
+    /** Four quarters, one step each: C3 D3 E3 F3 (the part is 192 ticks long). */
+    private val fourSteps = PianoPart.of(listOf(48, 50, 52, 53).mapIndexed { i, midi -> key(midi, LOWER, i * 48, 48) })
 
     private val FluteViewModel.now: FluteUiState get() = state.value
 
@@ -201,9 +207,9 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         val written = PianoPart.of(listOf(key(48, LOWER, 0, 48), key(64, UPPER, 48, 96)), PianoTime(192))
         assertEquals(written, vm.now.score.piano)
         assertEquals(written, store.scores[0].piano)
-        vm.onPianoStepTapped(1)
-        vm.eraseLast() // E4 made a silence
-        assertEquals(PianoPart.of(listOf(key(48, LOWER, 0, 48)), PianoTime(192)), store.scores[0].piano)
+        vm.onPianoStepTapped(1) // the caret after E4
+        vm.eraseLast() // the step before it, E4, erased, and the silence after it moves back
+        assertEquals(PianoPart.of(listOf(key(48, LOWER, 0, 48)), PianoTime(96)), store.scores[0].piano)
         // As the file stores it: read back, the same piano, and no flute.
         val back = MusicXmlReader.read(MusicXmlWriter.write(store.scores[0]))
         assertEquals(store.scores[0].piano, back.piano)
@@ -221,7 +227,8 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         vm.onPianoStepTapped(0)
         assertEquals(setOf(PlayAsk.PianoOn(48), PlayAsk.PianoOn(60)), tonePlayer.pianoAsked.last().toSet())
         assertEquals(setOf(48, 60), tonePlayer.pianoSounding)
-        assertEquals(0, vm.now.pianoSelected)
+        assertNull("the first tap puts the caret after the step", vm.now.pianoSelected)
+        assertEquals(1, vm.now.pianoCaret)
         after(499)
         assertEquals(setOf(48, 60), tonePlayer.pianoSounding)
         after(1)
@@ -332,19 +339,21 @@ class FlutePianoWritingTest : FluteVmTestBase() {
     }
 
     @Test
-    fun `the sponge on a chosen silence stores nothing and logs no erase, and the choice goes`() = runTest(dispatcher) {
+    fun `the sponge on a chosen silence erases it, stores and logs it, and the choice goes`() = runTest(dispatcher) {
+        // Since 2026-12-15 (spec `2026-12-15-piano-caret-design.md`) the sponge erases a chosen step and its time, a silence too.
         val part = PianoPart.of(listOf(key(60, UPPER, 0, 48), key(64, UPPER, 96, 48)))
         val vm = pianoChosen(tune.copy(piano = part))
         assertTrue(vm.now.score.piano.steps[1].notes.isEmpty())
         vm.onPianoStepTapped(1)
+        vm.onPianoStepTapped(1) // the second tap chooses it
         assertEquals(1, vm.now.pianoSelected)
-        val untouched = Score()
-        store.scores[0] = untouched
-        vm.eraseLast()
+        store.scores[0] = Score()
+        assertTrue(vm.eraseLast())
         assertNull(vm.now.pianoSelected)
-        assertEquals(part, vm.now.score.piano)
-        assertSame("nothing stored", untouched, store.scores[0])
-        assertTrue(logger.events("flute.piano_erase").isEmpty())
+        val erased = PianoPart.of(listOf(key(60, UPPER, 0, 48), key(64, UPPER, 48, 48)))
+        assertEquals(erased, vm.now.score.piano)
+        assertEquals("stored", erased, store.scores[0].piano)
+        assertEquals(mapOf("left" to 2, "selected" to true), logger.events("flute.piano_erase").single().fields)
         assertEquals(null to "erase", logger.events("flute.piano_select").last().let { it["index"] to it["reason"] })
     }
 
@@ -364,12 +373,13 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         val vm = pianoChosen(tune.copy(piano = part))
         val f4 = vm.now.score.piano.steps.indexOfFirst { it.start == PianoTime(96) }
         vm.onPianoStepTapped(f4)
+        vm.onPianoStepTapped(f4) // the second tap chooses it
         vm.onKeyPressed(1) // D3 in its place
         after(hold(HoldLength.QUARTER))
         vm.onKeyReleased(1)
         val stored = store.scores[0]
         assertEquals(key(50, LOWER, 96, 48), stored.piano.notes.single { it.start == PianoTime(96) })
-        assertEquals("no other note moved", part.notes.filter { it.start != PianoTime(96) }, stored.piano.notes.filter { it.start != PianoTime(96) })
+        assertEquals("a quarter in a quarter's place moves no other note", part.notes.filter { it.start != PianoTime(96) }, stored.piano.notes.filter { it.start != PianoTime(96) })
         assertEquals(PianoTime(384), stored.piano.end)
         val back = MusicXmlReader.read(MusicXmlWriter.write(stored))
         assertEquals(stored.piano, back.piano)
@@ -430,11 +440,15 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         val vm = pianoChosen(tune.copy(piano = chord))
         vm.onSign()
         assertTrue(vm.now.signWaiting)
-        vm.onPianoStepTapped(1)
+        vm.onPianoStepTapped(0)
+        vm.onPianoStepTapped(0)
+        assertEquals(0, vm.now.pianoSelected)
+        assertEquals(1, vm.now.pianoCaret)
         vm.openSlots()
         vm.openBook(1)
         assertFalse(vm.now.signWaiting)
         assertNull(vm.now.pianoSelected)
+        assertNull("another book: the end", vm.now.pianoCaret)
         assertEquals(Part.PIANO, vm.now.writing)
         vm.onKeyPressed(0)
         after(500)
@@ -447,9 +461,13 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         // A file placed in the open book (1, since 2026-12-10 a file goes into the open slot): its piano, the next key at its end.
         val file = score(n(67, 4)).copy(piano = PianoPart.of(listOf(key(43, LOWER, 0, 192))))
         vm.onPianoStepTapped(0)
+        vm.onPianoStepTapped(0)
+        assertEquals(0, vm.now.pianoSelected)
+        assertEquals(1, vm.now.pianoCaret)
         inbox.offer(Opened.Tune(file))
         runCurrent()
         assertNull(vm.now.pianoSelected)
+        assertNull("a file: the end", vm.now.pianoCaret)
         vm.onKeyActivated(1) // D3
         after(ScoreWriter.TAP_MS)
         assertEquals(PianoPart.of(listOf(key(43, LOWER, 0, 192), key(50, LOWER, 192, 48))), vm.now.score.piano)
@@ -515,31 +533,36 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         after(100)
         vm.onKeyReleased(0)
         val note = logger.events("flute.piano_note").first()
-        assertEquals(mapOf("midi" to 61, "heldMs" to 500L, "length" to HoldLength.QUARTER, "added" to true, "replaced" to false), note.fields)
+        assertEquals(
+            mapOf("midi" to 61, "heldMs" to 500L, "length" to HoldLength.QUARTER, "added" to true, "replaced" to false, "inserted" to false),
+            note.fields,
+        )
         vm.onRestPressed()
         after(500)
         vm.onRestReleased()
         assertEquals(
-            mapOf("heldMs" to 500L, "length" to HoldLength.QUARTER, "added" to true, "replaced" to false),
+            mapOf("heldMs" to 500L, "length" to HoldLength.QUARTER, "added" to true, "replaced" to false, "inserted" to false),
             logger.events("flute.piano_rest").single().fields,
         )
 
         vm.onPianoStepTapped(0)
+        vm.onPianoStepTapped(0) // the second tap chooses it
         vm.onKeyPressed(2) // E4 on the chosen step
         after(200)
         vm.onKeyReleased(2)
         assertEquals(true, logger.events("flute.piano_note").last()["replaced"])
-        vm.onPianoStepTapped(0)
-        vm.onRestPressed() // the chosen step made silent at once
+        vm.onPianoStepTapped(0) // the caret stands after the step it wrote: one tap chooses it
+        vm.onRestPressed() // a silence in the chosen step's place, as long as the hold
         after(200)
-        vm.onRestReleased()
+        vm.onRestReleased() // the choice goes when the key is let go
         assertEquals(
-            mapOf("added" to false, "replaced" to true),
+            mapOf("added" to true, "replaced" to true),
             logger.events("flute.piano_rest").last().fields.filterKeys { it == "added" || it == "replaced" },
         )
-        vm.onKeyActivated(4) // G4 at the end: the second step
+        vm.onStageTapped() // the caret at the end: G4 is the second step
+        vm.onKeyActivated(4) // G4
         after(ScoreWriter.TAP_MS)
-        vm.onPianoStepTapped(1)
+        vm.onPianoStepTapped(1) // the caret at the end stands after it: one tap chooses it
         vm.eraseLast()
         assertEquals(true, logger.events("flute.piano_erase").single()["selected"])
         vm.eraseLast()
@@ -557,10 +580,297 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         vm.onPart(Part.FLUTE)
         assertEquals("part", logger.events("flute.piano_sign_cancel").last()["reason"])
         assertEquals(
-            listOf(0 to "tap", null to "key", 0 to "tap", null to "rest", 1 to "tap", null to "erase", 0 to "tap", null to "tap", 0 to "tap", null to "part"),
+            listOf(0 to "tap", null to "key", 0 to "tap", null to "key", 1 to "tap", null to "erase", 0 to "tap", null to "tap", 0 to "tap", null to "part"),
             logger.events("flute.piano_select").map { it["index"] to it["reason"] },
         )
         assertEquals(listOf("piano", "flute"), logger.events("flute.part").map { it["part"] })
         assertTrue("the flute's own events stay the flute's", logger.events("flute.note").isEmpty() && logger.events("flute.select").isEmpty())
+    }
+
+    @Test
+    fun `with the piano chosen a tap puts its caret after the step, a second chooses it, and both are logged`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        val stored = store.scores[0]
+        assertNull("at the end", vm.now.pianoCaret)
+        assertEquals(4, vm.now.pianoCaretAt)
+        vm.onPianoStepTapped(1)
+        assertEquals(setOf(50), tonePlayer.pianoSounding) // the step sounds, whichever the tap
+        assertEquals(2, vm.now.pianoCaret)
+        assertNull("nothing chosen", vm.now.pianoSelected)
+        assertEquals(mapOf("at" to 2, "reason" to "tap"), logger.events("flute.piano_caret").single().fields)
+        assertTrue(logger.events("flute.piano_select").isEmpty())
+        vm.onPianoStepTapped(1)
+        assertEquals(1, vm.now.pianoSelected)
+        assertEquals(2, vm.now.pianoCaret)
+        assertEquals(mapOf("index" to 1, "reason" to "tap"), logger.events("flute.piano_select").single().fields)
+        vm.onPianoStepTapped(1) // the third lets it go, the caret stays after it
+        assertNull(vm.now.pianoSelected)
+        assertEquals(2, vm.now.pianoCaret)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.piano_select").last().fields)
+        assertEquals("the caret moved once", 1, logger.events("flute.piano_caret").size)
+        // Another step while one is chosen lets it go: the caret goes after the tapped one, nothing chosen.
+        vm.onPianoStepTapped(1)
+        vm.onPianoStepTapped(3)
+        assertNull(vm.now.pianoSelected)
+        assertNull("after the last step: the end", vm.now.pianoCaret)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.piano_select").last().fields)
+        assertEquals(mapOf("at" to "end", "reason" to "tap"), logger.events("flute.piano_caret").last().fields)
+        // The caret at the end stands after the last step: one tap on it chooses it, and the caret has not moved.
+        val lines = logger.events("flute.piano_caret").size
+        vm.onPianoStepTapped(3)
+        assertEquals(3, vm.now.pianoSelected)
+        assertEquals(lines, logger.events("flute.piano_caret").size)
+        assertEquals(mapOf("index" to 3, "reason" to "tap"), logger.events("flute.piano_select").last().fields)
+        // A tap off the part, or under a held key, changes nothing; a tap stores nothing.
+        vm.onPianoStepTapped(9)
+        assertEquals(3, vm.now.pianoSelected)
+        assertEquals(tune.line.items, vm.now.score.line.items)
+        assertEquals(fourSteps, vm.now.score.piano)
+        assertSame("no tap saved anything", stored, store.scores[0])
+        assertNull("the flute's own caret and choice", vm.now.caret)
+        assertNull(vm.now.selected)
+        assertTrue(logger.events("flute.caret").isEmpty() && logger.events("flute.select").isEmpty())
+    }
+
+    @Test
+    fun `a tap on a piano step under a held key changes nothing`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        vm.onKeyPressed(0)
+        vm.onPianoStepTapped(1)
+        vm.onClefTapped()
+        vm.onBarTapped(0)
+        vm.onStageTapped()
+        assertTrue(logger.events("flute.piano_caret").isEmpty())
+        assertTrue(logger.events("flute.piano_select").isEmpty())
+        assertEquals("the caret stays after the key's step", 5, vm.now.pianoCaretAt)
+        after(200)
+        vm.onKeyReleased(0)
+    }
+
+    @Test
+    fun `the clef, a bar line and the stage place the piano's caret with the piano chosen`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        val stored = store.scores[0]
+        vm.onClefTapped()
+        assertEquals(0, vm.now.pianoCaret)
+        assertEquals(mapOf("at" to 0, "reason" to "clef"), logger.events("flute.piano_caret").last().fields)
+        vm.onBarTapped(1) // the bar line after the second step: the caret right after it
+        assertEquals(2, vm.now.pianoCaret)
+        assertEquals(mapOf("at" to 2, "reason" to "bar"), logger.events("flute.piano_caret").last().fields)
+        vm.onPianoStepTapped(2)
+        vm.onPianoStepTapped(2)
+        assertEquals(2, vm.now.pianoSelected)
+        vm.onBarTapped(0) // a chosen step is let go by it
+        assertNull(vm.now.pianoSelected)
+        assertEquals(1, vm.now.pianoCaret)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.piano_select").last().fields)
+        assertEquals(mapOf("at" to 1, "reason" to "bar"), logger.events("flute.piano_caret").last().fields)
+        vm.onPianoStepTapped(1)
+        vm.onPianoStepTapped(1)
+        assertEquals(1, vm.now.pianoSelected)
+        vm.onStageTapped()
+        assertNull(vm.now.pianoCaret)
+        assertNull(vm.now.pianoSelected)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.piano_select").last().fields)
+        assertEquals(mapOf("at" to "end", "reason" to "stage"), logger.events("flute.piano_caret").last().fields)
+        val lines = logger.events("flute.piano_caret").size
+        vm.onStageTapped()
+        assertEquals("at the end already: nothing", lines, logger.events("flute.piano_caret").size)
+        vm.onBarTapped(3) // the bar line after the last step is the end
+        assertEquals(lines, logger.events("flute.piano_caret").size)
+        assertSame("no tap saved anything", stored, store.scores[0])
+        assertNull("the flute's caret and choice are its own", vm.now.caret)
+        assertNull(vm.now.selected)
+        assertTrue(logger.events("flute.caret").isEmpty() && logger.events("flute.select").isEmpty())
+    }
+
+    @Test
+    fun `a tap on the piano's stage while the tune plays changes nothing`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        vm.togglePlayback()
+        runCurrent()
+        assertTrue(vm.now.isPlaying)
+        vm.onPianoStepTapped(1)
+        vm.onClefTapped()
+        vm.onBarTapped(0)
+        vm.onStageTapped()
+        assertNull(vm.now.pianoCaret)
+        assertTrue(logger.events("flute.piano_caret").isEmpty() && logger.events("flute.piano_select").isEmpty())
+        vm.togglePlayback()
+    }
+
+    @Test
+    fun `a piano key in the middle is logged as inserted`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        vm.onPianoStepTapped(1) // the caret after D3
+        val lines = logger.events("flute.piano_caret").size
+        vm.onKeyActivated(4) // G3 a quarter, between D3 and E3
+        after(ScoreWriter.TAP_MS)
+        assertEquals(true, logger.events("flute.piano_note").single()["inserted"])
+        assertEquals(listOf(48, 50, 55, 52, 53), vm.now.score.piano.steps.map { it.notes.single().pitch.midi })
+        assertEquals(vm.now.score.piano, store.scores[0].piano)
+        assertEquals("the caret follows the note", 3, vm.now.pianoCaret)
+        assertEquals("a key's own move is told by its note", lines, logger.events("flute.piano_caret").size)
+        vm.onRestActivated() // a silence at the caret, in the middle
+        after(ScoreWriter.TAP_MS)
+        assertEquals(true, logger.events("flute.piano_rest").single()["inserted"])
+        // At the end it is not an insertion, and nor is a key that changes a chosen step.
+        vm.onStageTapped()
+        vm.onKeyActivated(0)
+        after(ScoreWriter.TAP_MS)
+        assertEquals(false, logger.events("flute.piano_note").last()["inserted"])
+        vm.onPianoStepTapped(0)
+        vm.onPianoStepTapped(0)
+        vm.onKeyActivated(2)
+        after(ScoreWriter.TAP_MS)
+        assertEquals(
+            mapOf("added" to true, "replaced" to true, "inserted" to false),
+            logger.events("flute.piano_note").last().fields.filterKeys { it in setOf("added", "replaced", "inserted") },
+        )
+    }
+
+    @Test
+    fun `switching between the flute and the piano moves neither caret, and opening writing puts both at the end`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        val stored = store.scores[0]
+        vm.onPianoStepTapped(1) // the piano's caret after D3
+        vm.onPart(Part.FLUTE)
+        assertEquals(2, vm.now.pianoCaret)
+        vm.onStepTapped(0) // the flute's caret after its first note
+        assertEquals(1, vm.now.caret)
+        assertEquals("a flute tap never moves the piano's", 2, vm.now.pianoCaret)
+        vm.onPart(Part.PIANO)
+        assertEquals(1, vm.now.caret)
+        assertEquals(2, vm.now.pianoCaret)
+        vm.onStepTapped(2) // the flute's names are not tapped with 🎹 chosen
+        assertEquals(1, vm.now.caret)
+        vm.onClefTapped() // goes to the piano
+        assertEquals(0, vm.now.pianoCaret)
+        assertEquals("a piano tap never moves the flute's", 1, vm.now.caret)
+        vm.onPart(Part.FLUTE)
+        assertEquals(1, vm.now.caret)
+        assertEquals(0, vm.now.pianoCaret)
+        vm.onBarTapped(1) // goes to the flute
+        assertEquals(2, vm.now.caret)
+        assertEquals(0, vm.now.pianoCaret)
+        assertEquals(listOf(0 to "clef"), logger.events("flute.piano_caret").drop(1).map { it["at"] to it["reason"] })
+        assertSame("a caret saves nothing", stored, store.scores[0])
+        // A write moves its own part's caret only: the flute's note leaves the piano's caret where it was, and the piano's the flute's.
+        vm.onKeyActivated(0) // the flute's caret is at 2, in the middle
+        after(ScoreWriter.TAP_MS)
+        assertEquals(4, vm.now.score.line.items.size)
+        assertEquals("the flute's caret follows its note", 3, vm.now.caret)
+        assertEquals("a flute write leaves the piano's caret", 0, vm.now.pianoCaret)
+        vm.onPart(Part.PIANO)
+        vm.onKeyActivated(2) // E3 before the piano's first step
+        after(ScoreWriter.TAP_MS)
+        assertEquals(5, vm.now.score.piano.steps.size)
+        assertEquals("the piano's caret follows its note", 1, vm.now.pianoCaret)
+        assertEquals("a piano write leaves the flute's caret", 3, vm.now.caret)
+        // Writing opened puts both at the end, whichever is chosen, and tells each that moved.
+        val written = store.scores[0]
+        vm.openWriting(Part.PIANO)
+        assertNull(vm.now.caret)
+        assertNull(vm.now.pianoCaret)
+        assertEquals(mapOf("at" to "end", "reason" to "open"), logger.events("flute.caret").last().fields)
+        assertEquals(mapOf("at" to "end", "reason" to "open"), logger.events("flute.piano_caret").last().fields)
+        val flute = logger.events("flute.caret").size
+        val piano = logger.events("flute.piano_caret").size
+        vm.closeWriting(WriteDone.OK)
+        vm.openWriting(Part.PIANO)
+        assertEquals("only when one moved", flute, logger.events("flute.caret").size)
+        assertEquals(piano, logger.events("flute.piano_caret").size)
+        assertSame("opening writing saves nothing", written, store.scores[0])
+    }
+
+    @Test
+    fun `the sponge with the piano chosen is off at its caret 0 and erases the step before the caret`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        assertTrue(vm.now.eraseEnabled)
+        assertFalse("the caret at the end: the last note", vm.now.eraseBeforeCaret)
+        vm.onPianoStepTapped(1) // the caret after D3
+        assertTrue(vm.now.eraseBeforeCaret)
+        assertFalse(vm.now.eraseChosen)
+        assertTrue(vm.eraseLast(Part.PIANO))
+        assertEquals("D3 erased, what came after moved back", listOf(48, 52, 53), vm.now.score.piano.steps.map { it.notes.single().pitch.midi })
+        assertEquals(vm.now.score.piano, store.scores[0].piano)
+        assertEquals(1, vm.now.pianoCaret)
+        assertEquals(mapOf("at" to 1, "reason" to "erase"), logger.events("flute.piano_caret").last().fields)
+        assertEquals(mapOf("left" to 3, "selected" to false), logger.events("flute.piano_erase").last().fields)
+        assertTrue(vm.eraseLast(Part.PIANO))
+        assertEquals(0, vm.now.pianoCaret)
+        assertEquals(listOf(52, 53), vm.now.score.piano.steps.map { it.notes.single().pitch.midi })
+        assertFalse("nothing before the caret", vm.now.eraseEnabled)
+        assertFalse("nothing erased: a hold goes no further", vm.eraseLast(Part.PIANO))
+        assertEquals(2, logger.events("flute.piano_erase").size)
+        assertEquals(2, vm.now.score.piano.steps.size)
+        // A waiting ♯♭ at the start: the sponge is on, drops it, and erases nothing.
+        vm.onSign()
+        assertTrue(vm.now.eraseEnabled)
+        assertFalse(vm.eraseLast(Part.PIANO))
+        assertFalse(vm.now.signWaiting)
+        assertFalse(vm.now.eraseEnabled)
+        assertEquals(2, vm.now.score.piano.steps.size)
+        // A chosen step is on at any caret: "Erase the chosen note".
+        vm.onPianoStepTapped(0)
+        vm.onPianoStepTapped(0)
+        assertTrue(vm.now.eraseChosen)
+        assertTrue(vm.now.eraseEnabled)
+        assertFalse(vm.now.eraseBeforeCaret)
+        assertEquals("the flute's line stays", tune.line.items, vm.now.score.line.items)
+        assertNull("the flute's caret", vm.now.caret)
+        assertTrue(logger.events("flute.erase").isEmpty())
+    }
+
+    /**
+     * What a finger held on the sponge does (`EraseKey`): an erase as it goes down, then, after 400 ms, one every 120 ms
+     * while the last said true. At most [limit] calls, so a sponge that never says false ends the test instead of hanging
+     * it; what each call said.
+     */
+    private fun TestScope.holdSponge(vm: FluteViewModel, limit: Int = 10): List<Boolean> {
+        val said = mutableListOf<Boolean>()
+        val hold = launch {
+            said += vm.eraseLast(Part.PIANO)
+            delay(400)
+            while (said.size < limit && said.last()) {
+                said += vm.eraseLast(Part.PIANO)
+                delay(120)
+            }
+        }
+        advanceTimeBy(400 + limit * 120L) // never advanceUntilIdle: a key held would never be idle
+        hold.cancel()
+        return said
+    }
+
+    @Test
+    fun `a held sponge with the piano chosen erases back to the start and stops there`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        assertEquals("four erased, the fifth erased nothing", listOf(true, true, true, true, false), holdSponge(vm))
+        assertTrue(vm.now.score.piano.isEmpty)
+        assertEquals(0, vm.now.pianoCaretAt)
+        assertFalse(vm.now.eraseEnabled)
+        assertEquals(listOf(3, 2, 1, 0), logger.events("flute.piano_erase").map { it["left"] })
+        assertEquals("the flute's line", tune.line.items, vm.now.score.line.items)
+        assertTrue(logger.events("flute.erase").isEmpty())
+        assertEquals(store.scores[0].piano, vm.now.score.piano)
+    }
+
+    @Test
+    fun `a held sponge takes a chord and a silence whole, step by step`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = PianoPart.of(chord.notes, PianoTime(240)))) // the chord, E3, a silence to the end
+        assertEquals(listOf(true, true, true, false), holdSponge(vm))
+        assertTrue(vm.now.score.piano.isEmpty)
+        assertEquals(listOf(2, 1, 0), logger.events("flute.piano_erase").map { it["left"] })
+    }
+
+    @Test
+    fun `a held sponge begun in the middle of the piano stops at its caret 0 and the steps after the caret stay`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        vm.onPianoStepTapped(1) // the caret after D3
+        assertEquals(listOf(true, true, false), holdSponge(vm))
+        assertEquals(0, vm.now.pianoCaret)
+        assertFalse(vm.now.eraseEnabled)
+        assertEquals("E3 and F3 moved back to the start", PianoPart.of(listOf(key(52, LOWER, 0, 48), key(53, LOWER, 48, 48))), vm.now.score.piano)
+        assertEquals(2, logger.events("flute.piano_erase").size)
     }
 }

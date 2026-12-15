@@ -852,10 +852,10 @@ class FluteSidewaysTest {
         compose.onNode(hasScrollAction() and hasTestTag(WRITING_SCREEN_TAG)).assertDoesNotExist()
         compose.runOnIdle { state.value = state.value.copy(writing = Part.PIANO) }
         compose.onNode(hasScrollAction() and hasTestTag(WRITING_SCREEN_TAG)).assertDoesNotExist()
-        // The piano's column inside its card.
+        // The piano's caret inside its card (the yellow column's place until 2026-12-15).
         val card = bounds(compose.onNodeWithTag(FLUTE_STAGE_TAG))
-        val column = bounds(compose.onNodeWithTag(PIANO_COLUMN_TAG, useUnmergedTree = true))
-        assertTrue("the column $column inside the card $card", column.top >= card.top && column.bottom <= card.bottom)
+        val caret = bounds(compose.onNodeWithContentDescription("Next note goes here"))
+        assertTrue("the caret $caret inside the card $card", caret.top >= card.top && caret.bottom <= card.bottom)
     }
 
     // ---- The staff keeps its place ----

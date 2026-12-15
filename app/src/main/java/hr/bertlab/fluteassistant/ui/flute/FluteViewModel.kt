@@ -144,9 +144,13 @@ import kotlin.time.TimeSource
  * holds: its fermatas, each a hold, only when it has any), `flute.play_done`,
  * `flute.nap` (part: flute or piano, asleep: whether its picture in Play was tapped asleep, since 2026-12-08),
  * `flute.part` (part: flute or piano, when an instrument tab on the writing card, the toggle over the writing staff until
- * 2026-12-11, chose whose notes the keys write, since stage 2 of the piano); with the piano chosen, its own: `flute.piano_note` (midi, heldMs, length, added, replaced) and
- * `flute.piano_rest` (heldMs, length, added, replaced) per key ended, `flute.piano_rejoin` (midi, gapMs), `flute.piano_select`
- * (index, none when let go; reason: tap, key, rest, erase, or part, play, listen, book, speed, leave, file, ok or back when
+ * 2026-12-11, chose whose notes the keys write, since stage 2 of the piano); with the piano chosen, its own: `flute.piano_note` (midi, heldMs, length, added, replaced,
+ * inserted: added before the end, at the caret, since 2026-12-15) and
+ * `flute.piano_rest` (heldMs, length, added, replaced, inserted) per key ended, `flute.piano_rejoin` (midi, gapMs), `flute.piano_caret`
+ * (at: the piano's caret place, end at the end; reason: tap, clef, bar, stage, open or erase; when a tap, writing opened or 🧽
+ * moved it, since 2026-12-15, as `flute.caret`), `flute.piano_select`
+ * (index, none when let go; reason: tap, the second tap on a step or the one letting it go since 2026-12-15; key, the key that
+ * changed it, a letter's or the rest key's, when it was let go; erase, or part, play, listen, book, speed, leave, file, ok or back when
  * that let it go), `flute.piano_erase` (left: the piano's steps; selected), `flute.piano_octave` (octave: 2 to 5), `flute.piano_sign`
  * (waiting) and `flute.piano_sign_cancel` (reason),
  * `flute.stop` (reason: pill, key, erase, leave, speed or book), `flute.erase` (left; selected: the chosen step erased),
@@ -325,7 +329,8 @@ class FluteViewModel @Inject constructor(
         _state.update { s ->
             s.withoutMarks().copy(
                 score = writer.score,
-                caret = null, // the writer's, at the end of the tune that came
+                caret = null, // the writers', at the end of the tune that came
+                pianoCaret = null,
                 books = s.books.toMutableList().also { it[index] = Book(tune) },
                 refused = null,
             )
@@ -422,12 +427,15 @@ class FluteViewModel @Inject constructor(
         if (!loaded || _state.value.isRunning) return
         refusalSeen()
         onPart(part)
-        val place = caretPlace()
+        val place = caretPlace(Part.FLUTE)
+        val pianoPlace = caretPlace(Part.PIANO)
         writer.caretToEnd() // the caret at the end, in view (since 2026-12-12)
+        piano.caretToEnd() // and the piano's (since 2026-12-15)
         written()
         _state.update { it.copy(view = FluteView.WRITING) }
         logger.d(LogTags.FLUTE, "flute.write_open", "part" to part.name.lowercase())
-        logCaret(place, reason = "open")
+        logCaret(Part.FLUTE, place, reason = "open")
+        logCaret(Part.PIANO, pianoPlace, reason = "open")
     }
 
     /**
@@ -986,7 +994,8 @@ class FluteViewModel @Inject constructor(
         _state.update { s ->
             s.withoutMarks().copy(
                 score = writer.score,
-                caret = null, // the writer's, at the end of the book opened
+                caret = null, // the writers', at the end of the book opened
+                pianoCaret = null,
                 openBook = index,
                 books = s.books.toMutableList().also { it[open] = Book(leaving) },
             )
@@ -1041,7 +1050,7 @@ class FluteViewModel @Inject constructor(
         hushTap(silence = true)
         stopRunning(reason = "erase")
         if (pianoChosen) return erasePiano()
-        val place = caretPlace()
+        val place = caretPlace(Part.FLUTE)
         val erase = writer.erase()
         if (erase.dropped.any) { // a waiting join or sign went first, and nothing was erased
             written()
@@ -1052,34 +1061,30 @@ class FluteViewModel @Inject constructor(
         written()
         save()
         logger.d(LogTags.FLUTE, "flute.erase", "left" to writer.tune.size, "selected" to erase.selected)
-        logCaret(place, reason = "erase")
+        logCaret(Part.FLUTE, place, reason = "erase")
         return true
     }
 
     /**
-     * The sponge with 🎹 chosen: a waiting sign goes first, else the chosen step is made silent, or the piano's last step
-     * goes (`flute.piano_erase`). Nothing while a key is held or with nothing in the piano. False, as [eraseLast], when
-     * it only dropped the sign.
+     * The sponge with 🎹 chosen: a waiting sign goes first, else the chosen step is erased, a silence too, or the piano's step
+     * before its caret, a backspace (`flute.piano_erase`, then `flute.piano_caret` when the caret moved; since 2026-12-15,
+     * `PianoWriter.erase`). Nothing while a key is held, with nothing in the piano or with its caret at the start. False, as
+     * [eraseLast], when it only dropped the sign or erased nothing, so a hold stops there.
      */
     private fun erasePiano(): Boolean {
+        val place = caretPlace(Part.PIANO)
         val erase = piano.erase()
         if (erase.dropped.any) { // a waiting sign went first, and nothing was erased
             written()
             logger.d(LogTags.FLUTE, "flute.piano_sign_cancel", "reason" to "erase")
             return false
         }
-        if (!erase.erased) {
-            // A chosen silence: nothing to erase, and the choice goes, as after an erase; nothing stored.
-            if (erase.selected) {
-                written()
-                logPianoSelect(index = null, reason = "erase")
-            }
-            return true
-        }
+        if (!erase.erased) return false
         written()
         save()
         logger.d(LogTags.FLUTE, "flute.piano_erase", "left" to piano.part.steps.size, "selected" to erase.selected)
         if (erase.selected) logPianoSelect(index = null, reason = "erase")
+        logCaret(Part.PIANO, place, reason = "erase")
         return true
     }
 
@@ -1251,8 +1256,8 @@ class FluteViewModel @Inject constructor(
 
     /**
      * The piano's letter key [key] (null: the rest key) went down, with 🎹 chosen (since stage 2 of the piano): the piano's
-     * writer adds its note or silence at the end, changes the chosen step or goes on with the key let go of, as the flute's
-     * keys do, and it grows while the key stays down. Its note sounds on the piano; a press over a held key lets that key go
+     * writer adds its note or silence at its caret (the end, or the middle since 2026-12-15), changes the chosen step or goes
+     * on with the key let go of, as the flute's keys do, and it grows while the key stays down. Its note sounds on the piano; a press over a held key lets that key go
      * in the same moment. A change is saved; a hold that only goes on is not.
      */
     private fun pianoPressed(key: Int?) {
@@ -1281,8 +1286,6 @@ class FluteViewModel @Inject constructor(
         press.ended?.let(::logPianoEnded)
         if (press.rejoinGapMs == null) {
             save()
-            // The rest key on the chosen step made it silent at once and let it go.
-            if (held != null && held.isRest && held.replaces) logPianoSelect(index = null, reason = "rest")
         } else {
             logger.d(LogTags.FLUTE, "flute.piano_rejoin", "midi" to held?.midi, "gapMs" to press.rejoinGapMs)
             if (held?.replaces == true && piano.selected != null) logPianoSelect(piano.selected, reason = "key")
@@ -1395,15 +1398,17 @@ class FluteViewModel @Inject constructor(
             logger.d(
                 LogTags.FLUTE, "flute.piano_note",
                 "midi" to ended.midi, "heldMs" to ended.heldMs, "length" to ended.length, "added" to ended.added, "replaced" to ended.replaced,
+                "inserted" to ended.inserted,
             )
-            // The letter that changed the chosen step let the choice go; the rest key let it go as it went down.
-            if (ended.replaced && piano.selected == null) logPianoSelect(index = null, reason = "key")
         } else {
             logger.d(
                 LogTags.FLUTE, "flute.piano_rest",
                 "heldMs" to ended.heldMs, "length" to ended.length, "added" to ended.added, "replaced" to ended.replaced,
+                "inserted" to ended.inserted,
             )
         }
+        // The key that changed the chosen step let the choice go when it was let go, a letter's and the rest key's alike.
+        if (ended.replaced && piano.selected == null) logPianoSelect(index = null, reason = "key")
     }
 
     private fun logPianoSelect(index: Int?, reason: String) = logger.d(LogTags.FLUTE, "flute.piano_select", "index" to index, "reason" to reason)
@@ -1416,6 +1421,7 @@ class FluteViewModel @Inject constructor(
                 signWaiting = if (it.writing == Part.PIANO) piano.signWaiting else writer.signWaiting,
                 octave = writer.octave, selected = writer.selected, caret = writer.caret.takeIf { c -> c < writer.tune.size },
                 pianoOctave = piano.octave, pianoHeld = piano.held, pianoSelected = piano.selected,
+                pianoCaret = piano.caret.takeIf { c -> c < piano.part.steps.size },
                 stickersOpen = writer.stickersOpen, stickerGroup = writer.group,
             )
         }
@@ -1432,50 +1438,79 @@ class FluteViewModel @Inject constructor(
         if (_state.value.isRunning) return
         soundStep(index)
         val before = writer.selected
-        val place = caretPlace()
+        val place = caretPlace(Part.FLUTE)
         val joinWaited = writer.joinWaiting
         val faceOpen = writer.stickersOpen
         if (!writer.tapStep(index)) return // a tap while a key is held, or off the tune
         written()
         if (faceOpen && !writer.stickersOpen) logDropped(ScoreWriter.Dropped(stickers = true), reason = "select")
         if (writer.selected != before) logger.d(LogTags.FLUTE, "flute.select", "index" to writer.selected, "reason" to "tap")
-        logCaret(place, reason = "tap")
+        logCaret(Part.FLUTE, place, reason = "tap")
         if (joinWaited && !writer.joinWaiting) logDropped(ScoreWriter.Dropped(join = true), reason = "select")
     }
 
-    /** A tap on the writing staff's clef or time figures (since 2026-12-12): the caret before the first step, nothing chosen. */
+    /**
+     * A tap on the writing staff's clef or time figures (since 2026-12-12): the caret before the first step, nothing chosen;
+     * the piano's caret with 🎹 chosen (since 2026-12-15).
+     */
     fun onClefTapped() = placeCaret(0, reason = "clef")
 
-    /** A tap on a bar line of the writing staff (since 2026-12-12): the caret right after [stepBefore], the step or breath before it. */
+    /**
+     * A tap on a bar line of the writing staff (since 2026-12-12): the caret right after [stepBefore], the step or breath
+     * before it; the piano's step before it with 🎹 chosen (since 2026-12-15).
+     */
     fun onBarTapped(stepBefore: Int) = placeCaret(stepBefore + 1, reason = "bar")
 
     /**
-     * The caret at [at] and nothing chosen ([ScoreWriter.placeCaret]), shown and logged with [reason]; a chosen step let
-     * go logs `flute.select`, and a waiting join or the sticker face dropped is logged as a tap's. Nothing while the tune
-     * runs, with 🎹 chosen or while a key is held.
+     * The chosen part's caret at [at] and nothing chosen ([ScoreWriter.placeCaret]; with 🎹 chosen [PianoWriter.placeCaret],
+     * [placePianoCaret]), shown and logged with [reason]; a chosen step let go logs `flute.select`, and a waiting join or the
+     * sticker face dropped is logged as a tap's. Nothing while the tune runs or while a key is held. The other part's caret is
+     * never touched.
      */
     private fun placeCaret(at: Int, reason: String) {
-        if (!loaded || pianoChosen || _state.value.isRunning) return
+        if (!loaded || _state.value.isRunning) return
+        if (pianoChosen) return placePianoCaret(at, reason)
         val before = writer.selected
-        val place = caretPlace()
+        val place = caretPlace(Part.FLUTE)
         val joinWaited = writer.joinWaiting
         val faceOpen = writer.stickersOpen
         if (!writer.placeCaret(at)) return
         val dropped = ScoreWriter.Dropped(join = joinWaited && !writer.joinWaiting, stickers = faceOpen && !writer.stickersOpen)
-        if (before == null && caretPlace() == place && !dropped.any) return
+        if (before == null && caretPlace(Part.FLUTE) == place && !dropped.any) return
         written()
         if (before != null) logger.d(LogTags.FLUTE, "flute.select", "index" to null, "reason" to "tap")
-        logCaret(place, reason)
+        logCaret(Part.FLUTE, place, reason)
         if (dropped.any) logDropped(dropped, reason = "select")
     }
 
-    /** The flute's caret as `flute.caret` names it: its place, or `end` at the end. */
-    private fun caretPlace(): Any = if (writer.caret < writer.tune.size) writer.caret else "end"
+    /**
+     * The piano's caret at [at] and nothing chosen ([PianoWriter.placeCaret]), shown and logged with [reason] as the flute's:
+     * `flute.piano_select` for a step let go, then `flute.piano_caret`.
+     */
+    private fun placePianoCaret(at: Int, reason: String) {
+        val before = piano.selected
+        val place = caretPlace(Part.PIANO)
+        if (!piano.placeCaret(at)) return
+        if (before == null && caretPlace(Part.PIANO) == place) return
+        written()
+        if (before != null) logPianoSelect(index = null, reason = "tap")
+        logCaret(Part.PIANO, place, reason)
+    }
 
-    /** `flute.caret` (since 2026-12-12), when the caret is no longer at [before]: moved by a tap, opening writing or 🧽. */
-    private fun logCaret(before: Any, reason: String) {
-        val at = caretPlace()
-        if (at != before) logger.d(LogTags.FLUTE, "flute.caret", "at" to at, "reason" to reason)
+    /** [part]'s caret as `flute.caret` and `flute.piano_caret` name it: its place, or `end` at the end. */
+    private fun caretPlace(part: Part): Any {
+        val (caret, steps) = if (part == Part.PIANO) piano.caret to piano.part.steps.size else writer.caret to writer.tune.size
+        return if (caret < steps) caret else "end"
+    }
+
+    /**
+     * `flute.caret` (the flute's, since 2026-12-12) or `flute.piano_caret` (the piano's, since 2026-12-15), when [part]'s
+     * caret is no longer at [before]: moved by a tap, opening writing or 🧽.
+     */
+    private fun logCaret(part: Part, before: Any, reason: String) {
+        val at = caretPlace(part)
+        val event = if (part == Part.PIANO) "flute.piano_caret" else "flute.caret"
+        if (at != before) logger.d(LogTags.FLUTE, event, "at" to at, "reason" to reason)
     }
 
     /**
@@ -1612,19 +1647,12 @@ class FluteViewModel @Inject constructor(
     /**
      * A tap on the stage beside the notes (since 2026-11-24, the user: "when user tap on white section with metronom and
      * notes, but does not select any note it should deselect currently selected note"): the chosen step is let go, and
-     * the caret goes to the end (since 2026-12-12). Nothing while the tune runs or while a key is held
-     * ([ScoreWriter.placeCaret]: a second finger must not end the choice under the held key). With 🎹 chosen the piano's
-     * chosen step is let go.
+     * the caret goes to the end (since 2026-12-12; the piano's too since 2026-12-15, with 🎹 chosen). Nothing while the tune
+     * runs or while a key is held ([ScoreWriter.placeCaret]: a second finger must not end the choice under the held key).
      */
     fun onStageTapped() {
         if (_state.value.isRunning) return
-        if (pianoChosen) {
-            if (!piano.unselect()) return
-            written()
-            logPianoSelect(index = null, reason = "tap")
-            return
-        }
-        placeCaret(writer.tune.size, reason = "stage")
+        placeCaret(if (pianoChosen) piano.part.steps.size else writer.tune.size, reason = "stage")
     }
 
     /**
@@ -1646,17 +1674,19 @@ class FluteViewModel @Inject constructor(
 
     /**
      * A tap on the step at [index] of the piano's part, with 🎹 chosen (since stage 2 of the piano): it sounds, a chord
-     * whole, and is chosen for the keys to change, or let go when it was the chosen one ([PianoWriter.select]). Nothing
-     * while the tune runs, or with the flute chosen.
+     * whole, and, as a tap on the flute's step does since 2026-12-15 ([PianoWriter.tapStep]), the caret goes right after it
+     * (`flute.piano_caret`), or, when it stands there already, the step is chosen for the keys to change; the chosen step is
+     * let go (`flute.piano_select`). Nothing while the tune runs, or with the flute chosen.
      */
     fun onPianoStepTapped(index: Int) {
         if (!loaded || !pianoChosen || _state.value.isRunning) return
         soundPianoStep(index)
         val before = piano.selected
-        val selected = piano.select(index)
-        if (selected == before) return // a tap while a key is held, or off the part
+        val place = caretPlace(Part.PIANO)
+        if (!piano.tapStep(index)) return // a tap while a key is held, or off the part
         written()
-        logPianoSelect(selected, reason = "tap")
+        if (piano.selected != before) logPianoSelect(piano.selected, reason = "tap")
+        logCaret(Part.PIANO, place, reason = "tap")
     }
 
     /**
