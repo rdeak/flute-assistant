@@ -1508,9 +1508,12 @@ replaced: whether a tune was written over, notes: its steps, key: the key signat
 `flute.file_dropped` (a waiting tune let go) was written until 2026-12-10, when nothing waits any more; and for
 the Load drawer's 🌍 (since 2026-12-11; the credits' Tune library button from 2026-11-27 until then, logged here as the
 frame has no tag of its own), `flute.library_open` (opened: whether a browser took the page, false on a phone with none);
-for Your turn, `flute.listen` (notes: how many there are to check; from 2026-11-16 to 17 also listenLevel, and a
-`flute.level` line; since 2026-11-27 countIn: the count-in's clicks, run: beat, and tick: whether the run's tick
-sounds), and since 2026-11-27, on the beat ("Your turn on the beat" below): `flute.listen_refused` (reason: tick, the
+for Your turn, `flute.listen` (notes: how many notes the child's whole line holds, with a part too, as `flute.play`'s;
+from 2026-11-16 to 17 also listenLevel, and a `flute.level` line; since 2026-11-27 countIn: the count-in's clicks, run:
+beat, and tick: whether the run's tick sounds; since 2026-12-16 from and to, the chosen part's first and last step, last
+and only with a part, which the run is then over alone, while countIn is still the bar's clicks, the clicks up to the
+part's first step being the lead-in), and since 2026-11-27, on the beat ("Your turn on the beat" below):
+`flute.listen_refused` (reason: tick, the
 player would not start the run's tick, so there is no run; at `w`; since the final review of 2026-11-27 the session is
 already open and closes empty with this line in it), `flute.timing` (source: sound, clock or none, where the clicks'
 time came from; anchorMs: where the count-in's first click is heard on the run's timeline, none when nothing measured
@@ -1846,6 +1849,9 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
 (At a fermata the tick waits through its hold since 2026-12-10: "Marks and loud and soft on the staff", "The tick waits
 at a fermata", and `domain/flute/CLAUDE.md`, "The tick waits". Everything below holds between the holds.)
 
+(Over a chosen part since 2026-12-16 the run's timetable, its marks and its end are the part's: "A part of the tune
+(2026-12-15)", "Listen to me with a part". Everything below holds for the whole tune and, over a part, for the part's steps.)
+
 Since 2026-11-27 (spec `docs/superpowers/specs/2026-11-27-flute-listen-on-the-beat-design.md`, plan
 `docs/superpowers/plans/2026-11-27-flute-listen-on-the-beat.md`, the build's ledger
 `.superpowers/sdd/2026-11-27-flute-listen-on-the-beat/progress.md`, all local). The child's flute teacher, through the
@@ -2019,8 +2025,9 @@ A part's count-in (since 2026-12-16; spec `2026-12-15-flute-play-a-part-design.m
 the user chose on 2026-12-15 over no stones for a part: "keep the stepping stones, go with your recommendation"; "A part of
 the tune (2026-12-15)"). Play of a chosen part counts in by the part's own place in its bar (`Timetable.ofPart`: a bar, then
 the clicks up to the part's first step, `leadIn`'s rule for a pickup, so up to nearly two bars for a part that starts late
-in its bar). Its stones stand before the part's first step, where the steps before it are. `StaffGeometry.leadMark` says
-which mark the stones lead to, the part's first step in Play and else 0, the row's first mark: it is the one place that
+in its bar), and since 2026-12-16 so does Listen to me over it, on the same timetable and the same stones. Its stones stand
+before the part's first step, where the steps before it are. `StaffGeometry.leadMark` says which mark the stones lead to,
+the part's first step in Play and in Listen to me and else 0, the row's first mark: it is the one place that
 works this out, for the flute's staff and the piano's lines alike. `stoneX`, `LeadStones` and `animalX` take that mark's
 start as their origin. The row's start padding is only what the steps before the part lack (`leadRoom`: none for a part
 well into the tune), and the staff never keeps less than the first stone's room before the part (`runKept`'s floor), so on
@@ -2035,7 +2042,8 @@ tune's stones come, wherever the page stood (`TuneMarks`' `land`, when the walk 
 0); built first with the row's spring, which slid the page right by the lead-in's width as every Play of a part began
 (ruled 2026-12-16, a motion to see on the phone, the spring the other way). The whole tune's Play from a dragged page keeps
 its spring. A Stop on a stone shows the page where Play began: on a stone the run keeps the mark the stones lead to
-(`RunPlace`), the tune's start with no part, as before, and the part's first step with one.
+(`RunPlace`), the tune's start with no part, as before, and the part's first step with one (in Listen to me too, since
+2026-12-16).
 
 The veil (`PartVeil`, `StaffLeadIn.kt`). While the animal is on a stone of a part that does not start the tune, the steps
 before the part fade under `FluteColors.card` at `PartGeometry.VEIL` (0.82): white by day, as the spec's page drew it, and
@@ -2049,8 +2057,9 @@ whole tune does, with no veil. "Get ready" names the part's first note (`FluteUi
 chosen (a hold on a rest chooses that step, as on a note) and Play plays it: its count-in has no words, as `promptPitch`
 names no note, and then its silence, to the part's end (ruled 2026-12-16, at stage 1's gate; the build's earlier ruling
 that such a part could not be reached was wrong on the facts: `FluteChosenPartTest` chooses one).
-Listen to me counts in to the tune's start and runs the whole tune until stage 2. The count-in with no part was compared
-before and after, picture by picture, to the byte.
+Listen to me counts in over a part as Play does, since 2026-12-16 ("A part of the tune (2026-12-15)", "Listen to me with a
+part"), and its page has the same veil, flute only as it has no piano. The count-in with no part was compared before and
+after, picture by picture, to the byte.
 
 Tests: `TimetableTest` (`leadIn` in each time signature and with a pickup on and off the beat, a stone a click);
 `StaffGeometryTest` (a stone's place, what the staff keeps, the end room, the stone over the top line at every scale);
@@ -2424,7 +2433,8 @@ only where an animal waits; since that follow-up nothing waits, and nothing stan
 **The ended run's line.** "🐢 Slower than the 🐇", the old run's line about the child's own speed, cannot be said on a
 beat that leads. When the run is over by itself after its last note (not by silence, not by Stop), `Listening.often` is
 the first of missed (`OTHER` and `NOTHING` together), late and early whose marks are at least `oftenMin` (3) and at
-least `oftenShare` (a third) of the tune's notes, missed first, since a child who lost the tune needs the slower speed
+least `oftenShare` (a third) of the tune's notes (a chosen part's, over a part), missed first, since a child who lost the
+tune needs the slower speed
 most: "🐢 Try a slower speed" / "🐢 Probaj sporije", "➡️ Often late. Try a slower speed" / "➡️ Često kasniš. Probaj
 sporije", "⬅️ Often early. Wait for the tick" / "⬅️ Često žuriš. Pričekaj otkucaj" (`flute_often_*`), in the place the
 speed line had. It is the spec's second safeguard: the line speaks when many notes were missed too, and points at the
@@ -2974,7 +2984,8 @@ it should play just selected section". A child stuck on a few notes wants to hea
 before them; with stage 2, to play just those and be heard. Spec `docs/superpowers/specs/2026-12-15-flute-play-a-part-design.md`
 (the user's yes the same day), plan `docs/superpowers/plans/2026-12-15-flute-play-a-part.md`, ledger
 `.superpowers/sdd/2026-12-15-flute-play-a-part/` (local). Two stages: stage 1, the part chosen on the first screen, its words
-and its ✕, and Play playing only it; stage 2, Listen to me listening to only it, built only once stage 1 is committed. What
+and its ✕, and Play playing only it; stage 2 (2026-12-16), Listen to me listening to only it, built once stage 1 was
+committed ("Listen to me with a part" below). What
 must not be broken is in `CLAUDE.md`, "A part of the tune"; how it is drawn, "The first screen" (its "A chosen part on the
 page"); the count-in, "The count-in's stones" (its "A part's count-in" and "The veil").
 
@@ -3039,16 +3050,51 @@ tap. The edge scroll is a job on the row's own `scroll` (`MutatePriority.UserInp
 a second, the end under the finger reached after it, until the finger leaves the zone or lifts. The view model only checks
 that a part can be chosen (the books read, nothing running, the first screen shown), puts it and logs.
 
+Listen to me with a part (since 2026-12-16, stage 2; spec, "Listen to me with a part (stage 2)"; built once stage 1 was
+committed). `FluteViewModel.beginBeatRun` reads the part once. With one, the run's timetable is `Timetable.ofPart(tune,
+part.steps, pulse, startAt, holds)`, the part's own as Play's count-in is, and the tick's `ClickHold`s are its holds. Of the
+whole line's holds (`Holds.of`) `ofPart` keeps those whose step is in the part, each moved to the part's time: the hold of
+the step just before the part ends where the part's first step begins, so it is not the part's, and the part's last
+step's is. `BeatRun.Setup.tune` stays the whole line, at its own indexes, and `Setup.part` names the steps. The part's
+timetable alone says which steps are judged, so the marks, the heard notes' bubbles, the ended line (`Listening.often`, over
+the timetable's notes, ruled 2026-12-16) and the end (`Listening.ended`, after the part's last note, or two silent bars) are
+the part's with no other change; `flute.listen_done` counts the part's marks. Two rules read `part` themselves (ruled
+2026-12-16): `marked()` stops a slot at the part's last step, as the part's slots stop there, so a staccato or a fermata on
+a note joined on after the part cannot forgive the part's last note; and `isTongued()` is false when no slot comes before
+the note, so the part's first note, which Play of the part strikes (`Performance.window`), is never ✂️. For a whole tune
+neither changes anything: its first slot is step 0 or comes after breaths alone. The page is Play's with a part while the
+run runs: the band, the stones before the part's first step, the veil over the steps before it until beat one, and the page
+at the part's first step ("The count-in's stones", "A part's count-in"); a run that ends by itself keeps the band and the
+page's place, the stones and the veil having gone. It has no ✕, no handles and no words, as in Play,
+and no piano (`showsPiano` is false in Listen to me), so a duet gets the flute-only foot and one veil. `FlutePage` no
+longer hides the band while Listen to me runs, and `leadStep` is the part's first step while any run runs (`isRunning`),
+so the ended screen keeps the part's lead room and nothing moves when a run ends by itself. The part stays when the run
+ends or is stopped. A part of rests alone (a hold on a rest chooses it) gives Listen to me nothing to check: its button
+is grey, as for a tune of rests alone (`FluteUiState.canListen`, ruled 2026-12-16 at the review of Task 9; no control is
+added; Play keeps its ruling, which plays such a part's silence). The domain still walks such a part and ends after it
+(`BeatRunTest`), which the screen never starts. The recorder writes `session.part from= to=` after `session.pulse`, with a
+part only. `start=` stays the tune's own pickup, as `tools/session-report.py` reads it: the part's timetable starts at the
+part's place in its bar, so the recorder works the tune's start back out with `Timetable.tuneStartOf`, `ofPart`'s
+inverse. `holds=` counts the part's own holds, and the replay builds the timetable with `ofPart` when the line is there;
+a session without it replays as before (the `sessions` skill). `flute.listen` gains `from` and `to` ("Log events"). The
+user had not seen these rulings when this was written.
+
 Tests: `ChosenPartTest` and `PartEditTest` (`domain/flute`), `PerformanceWindowTest` and `TimetablePartTest`
-(`domain/perform`); `FluteChosenPartTest` (what keeps and clears the part and its log lines; Play of a part: its asks, its
-end, its count-in, "Get ready"); `PartGeometryTest`, `StaffGeometryTest` (`stepAt`, `leadMark`, the lead-in at the tune's
-start as before, a part's end room) and `ThemeContrastTest`; `ChosenPartScreenTest`, on the JVM and the emulator (the
-band's bounds upright, on its side, with a piano and at night, the ✕ in view at the edges, the handles whole in the card, the
-words shown and gone, every hold, tap and swipe, the screen reader's actions, the row left where it stands, the stones and
-the veil); and `ChosenPartGestureTest`, on a device only (`needsDevice()`: the long press and drag, the edge scroll at both
-edges, a swipe and a tap, a handle's drag, the ✕'s tap). The first screen with no part, and Play's count-in with no part,
-were compared before and after, picture by picture (the ledger). In real motion, by ear and under a child's finger it was
-not judged when this was written: that is the phone.
+(`domain/perform`: also a part's own holds, at its places, a fermata at a part's edge in a tie or a slur, and
+`tuneStartOf` as `ofPart`'s inverse); `BeatRunTest` (a run over a part: its steps only, its end, its ended line, a
+fermata's wait, the first note struck, the last note's own marks, a part of rests alone); `FluteChosenPartTest` (what
+keeps and clears the part and its log lines; Play of a part: its asks, its end, its count-in, "Get ready"; Listen to me
+with a part: its setup and tick, `from` and `to`, the part kept, the button off for rests alone); `FileSessionRecorderTest`
+and `BeatReplayTest` (`src/testDebug`: a run over a part written and read back to the same timetable, in several shapes, and
+replayed to `diff: none`; a session with no part replays as before); `PartGeometryTest`, `StaffGeometryTest` (`stepAt`,
+`leadMark`, the lead-in at the tune's start as before, a part's end room) and `ThemeContrastTest`; `ChosenPartScreenTest`,
+on the JVM and the emulator (the band's bounds upright, on its side, with a piano and at night, the ✕ in view at the edges,
+the handles whole in the card, the words shown and gone, every hold, tap and swipe, the screen reader's actions, the row
+left where it stands, the stones and the veil, and Listen to me's page with a part: band, stones and veil as Play's, and
+where a run that ends by itself leaves them); and `ChosenPartGestureTest`, on a device only (`needsDevice()`: the long
+press and drag, the edge scroll at both edges, a swipe and a tap, a handle's drag, the ✕'s tap). The first screen with no
+part, and Play's count-in with no part, were compared before and after, picture by picture (the ledger). In real motion,
+by ear and under a child's finger it was not judged when this was written: that is the phone.
 
 ## Sideways
 
@@ -3188,8 +3234,8 @@ panel's `TempoWheelState` live above the branch, so an open panel or drawer surv
   file that comes in the frame the run ends shows its own tune from its start. A Stop on a stone of the count-in shows the
   page where Play began, the tune's start (the final review of stage 3: the run's place kept as the row's own index slid
   the steps left by the stones and hid the first notes after a Stop in the count-in); since 2026-12-16 a run on a stone keeps
-  the mark the stones lead to (`RunPlace(leadMark, …)`), so with a chosen part a Stop there shows the part's first step
-  ("The count-in's stones", "A part's count-in"). Otherwise each staff follows its own place: the
+  the mark the stones lead to (`RunPlace(leadMark, …)`), so with a chosen part a Stop there shows the part's first step,
+  in Listen to me too ("The count-in's stones", "A part's count-in"). Otherwise each staff follows its own place: the
   first screen the tune's start, or a chosen part's first step since 2026-12-15, writing its end (where the next key writes). A staff that comes is put at its place at
   once (`scrollToItem`; scrolled, it swept the tune across on every screen change). A new book's
   tune is another tune, so each staff goes to its own place for it. The piano's writing row opens (`PianoWriting`'s `opening`,

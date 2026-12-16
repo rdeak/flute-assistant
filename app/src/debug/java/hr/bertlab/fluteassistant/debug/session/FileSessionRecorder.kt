@@ -24,6 +24,7 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleRecorder
 import hr.bertlab.fluteassistant.domain.notes.ScaleRules
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.domain.notes.endedFrom
+import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.scales.Scale
 import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.score.Articulation
@@ -117,7 +118,10 @@ class FileSessionRecorder(
      * what the run was told of how late the phone hears its tick (`tickLag`, in ms, none for nothing), the rules are the
      * tracker's and [BeatRun.Rules], the pulse line gives the count-in's clicks (`countIn`), and since 2026-12-10 how
      * many fermatas the tick waited at (`holds`, only when it did: the replay waits through them then and only then),
-     * and the frame table is [BEAT_HEADER]'s.
+     * and the frame table is [BEAT_HEADER]'s. A run over a chosen part (since 2026-12-16, [BeatRun.Setup.part]) writes
+     * `session.part` after the pulse line, its first and last step (`from`, `to`), and none without one; its pulse line's
+     * `start` is still the tune's own pickup (`Timetable.tuneStartOf`), not the part's place in its bar, and `holds` the
+     * part's own, so a replay builds the part's timetable from the whole tune as the run did (`Timetable.ofPart`).
      */
     override fun start(setup: BeatRun.Setup) = guarded {
         val s = open(Kind.RUN)
@@ -126,13 +130,16 @@ class FileSessionRecorder(
         val pulse = setup.timetable.pulse
         // Where the tune starts in its bar (a pickup's place), in sixteenths, only when it is not the bar's start; how many
         // fermatas the tick waits at, only when it waits.
-        val startAt = setup.timetable.startAt / Duration.SIXTEENTH
+        // Over a part the run's timetable starts at the part's place in its bar: the tune's own start is worked back out.
+        val tuneStart = setup.part?.let { Timetable.tuneStartOf(setup.tune, it, setup.timetable) } ?: setup.timetable.startAt
+        val startAt = tuneStart / Duration.SIXTEENTH
         val holds = setup.timetable.holds.size
         val optional = listOfNotNull(("start" to startAt).takeIf { startAt > 0 }, ("holds" to holds).takeIf { holds > 0 })
         note(
             s, "session.pulse", "bpm" to pulse.bpm, "time" to pulse.timeSignature.label, "countIn" to setup.timetable.countIn,
             *optional.toTypedArray(),
         )
+        setup.part?.let { note(s, "session.part", "from" to it.first, "to" to it.last) }
         tune(s, setup.tune)
         s.csv.writeLine(BEAT_HEADER)
         logger.i(LogTags.FLUTE, "session.open", "path" to s.dir.path)

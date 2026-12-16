@@ -66,6 +66,9 @@ abstract class FluteVmTestBase {
     protected val inbox = TuneInbox()
     protected val clock = FakeClock(10_000L)
 
+    /** The session recorder of every model made here: what a run started with ([FakeListenRecorder.beatStarted]). */
+    protected val recorder = FakeListenRecorder()
+
     /** The metronome's player, which Play's count-in ticks through ([FakeMetronomePlayer.started] says what it was asked). */
     protected val player = FakeMetronomePlayer()
     protected val metronome by lazy { MetronomeSettings(settings) }
@@ -90,7 +93,7 @@ abstract class FluteVmTestBase {
     fun tearDownMain() = Dispatchers.resetMain()
 
     protected fun viewModel() = FluteViewModel(
-        settings, store, metronome, tonePlayer, engine, clock, logger, FakeListenRecorder(), inbox,
+        settings, store, metronome, tonePlayer, engine, clock, logger, recorder, inbox,
         player, FakeOutputRoute(), playClock,
     ).also { made += it }
 

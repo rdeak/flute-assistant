@@ -146,7 +146,7 @@ internal class PartPlace(
 /**
  * [part] on the flute's row of [marks] starting at [starts] ([PartPlace]: the page's, which its gesture reads too) at [scale] as
  * [listState] lays it out, the row's left at [rowLeft] in the page; null with no part. Remembered on those, so both layers are
- * handed the same value until one of them changes (a click of Play changes none).
+ * handed the same value until one of them changes (a click of Play or Listen to me changes none).
  */
 @Composable
 internal fun rememberPartPlace(
@@ -166,7 +166,7 @@ internal fun rememberPartPlace(
  * part's first step's box left to its last step's right on the flute's row as it is laid out now ([place]), so the piano's
  * lines, which follow the same row, share its x; cut at the row's sides, the clef's end and the page's. Down, from [top] to
  * [bottom] in the page. A fill of `FluteColors.partBand` with a [PartGeometry.EDGE] edge of the caret's blue at each of the
- * part's own ends, never where the row cuts it. Placed in layout from the row's own place, so it moves with a swipe and Play's
+ * part's own ends, never where the row cuts it. Placed in layout from the row's own place, so it moves with a swipe and a run's
  * slide and never recomposes for them.
  */
 @Composable

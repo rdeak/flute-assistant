@@ -4,24 +4,31 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
+import hr.bertlab.fluteassistant.audio.metronome.ClickHold
 import hr.bertlab.fluteassistant.audio.metronome.ClickEvent
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.Sticker
 import hr.bertlab.fluteassistant.domain.flute.ChosenPart
+import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.metronome.BeatStrength
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.framesFor
+import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
+import hr.bertlab.fluteassistant.domain.perform.Holds
 import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.perform.PlayAsk
 import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.perform.TimedHold
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
@@ -679,6 +686,109 @@ class FluteChosenPartTest : FluteVmTestBase() {
         assertEquals(4, line["leadIn"])
         after(begun + 2000 + 4000 - testScheduler.currentTime)
         assertEquals(1, logger.events("flute.play_done").size)
+    }
+
+    // ---- Listen to me with a part (stage 2, plan Task 9) ----
+
+    @Test
+    fun `Listen to me with a part runs over the part and logs from and to`() = runTest(dispatcher) {
+        // c d e f g a b c', a fermata over d (before the part) and over f (inside it); the part e f g, from beat three.
+        val tune = score(*eight.line.items.mapIndexed { i, item -> if (i == 1 || i == 3) (item as Sounding).copy(marks = Marks(fermata = true)) else item }.toTypedArray())
+        val items = tune.line.items
+        val pulse = Pulse(120, TimeSignature.FOUR_FOUR)
+        val vm = loaded(tune)
+        vm.onPartMove(2, 4)
+        vm.startListening()
+        runCurrent()
+        assertTrue(vm.state.value.isListening)
+        // The run's setup, the value the session is given too: the whole line, the part's own timetable, waiting at f's hold
+        // alone, and the part.
+        val setup = recorder.beatStarted.single()
+        assertEquals(items, setup.tune)
+        assertEquals(2..4, setup.part)
+        val timetable = Timetable.ofPart(items, 2..4, pulse, tune.startAt, Holds.of(items, pulse.timeSignature))
+        assertEquals(timetable, setup.timetable)
+        assertEquals("f's hold, two clicks into the part's bar and one more", listOf(TimedHold(4.0, 500.0)), timetable.holds)
+        assertEquals("the run's tick waits there, counted from its first click", listOf(ClickHold(8.0, 500.0)), player.started.single().holds)
+        // Its count-in leads to the part's first step: a bar and two clicks, the animal on the first stone, "Get ready" naming e.
+        val state = vm.state.value
+        assertEquals(6, state.stones)
+        assertEquals(0, state.animalStone)
+        assertEquals(2, state.animalIndex)
+        assertEquals(2, state.listening?.index)
+        assertEquals(64, state.promptPitch?.midi)
+        assertEquals(
+            mapOf("notes" to 8, "countIn" to 4, "run" to "beat", "tick" to false, "from" to 2, "to" to 4),
+            logger.events("flute.listen").single().fields,
+        )
+
+        // Silent frames: the run ends by itself after the part's time (its last slot's end and the frames that finish it, before
+        // two silent bars would), as a run over by itself after its last note: its screen stands, with its one line (the part's
+        // three notes all missed), and the part with it.
+        repeat(framesFor(8_000.0)) {
+            engine.frames.tryEmit(silent)
+            runCurrent()
+        }
+        assertEquals(true, vm.state.value.listening?.ended)
+        assertEquals(Often.MISSED, vm.state.value.listening?.often)
+        val done = logger.events("flute.listen_done").single()
+        assertEquals("the part's three notes, none heard", 3, done["nothing"])
+        assertEquals("missed", done["often"])
+        assertTrue("not ended by silence", logger.events("flute.listen_stop").isEmpty())
+        assertEquals(ChosenPart(2, 4), vm.part)
+        vm.stopRun()
+        runCurrent()
+        assertFalse(vm.state.value.isListening)
+        assertEquals("Stop keeps the part", ChosenPart(2, 4), vm.part)
+        // Started again and stopped on a stone: the part stays.
+        vm.startListening()
+        runCurrent()
+        vm.stopRun()
+        runCurrent()
+        assertEquals(ChosenPart(2, 4), vm.part)
+        assertTrue(logger.events("flute.part_clear").isEmpty())
+
+        // With the part cleared the run is the whole tune's, as before: its timetable, both holds, and no from or to.
+        vm.onPartClear()
+        vm.startListening()
+        runCurrent()
+        val whole = recorder.beatStarted.last()
+        assertNull(whole.part)
+        assertEquals(Timetable.of(items, pulse, tune.startAt, Holds.of(items, pulse.timeSignature)), whole.timetable)
+        assertEquals(listOf("notes", "countIn", "run", "tick"), logger.events("flute.listen").last().fields.keys.toList())
+        assertEquals(4, vm.state.value.stones)
+        assertEquals(0, vm.state.value.listening?.index)
+        vm.stopRun()
+        runCurrent()
+    }
+
+    // The review of Task 9 (M1, the controller's ruling): a part with no note gives Listen to me nothing to check, as a tune of
+    // rests alone does, so its button is off; Play still plays the part's silence.
+    @Test
+    fun `Listen to me is off for a part of rests alone and on again when the part is cleared`() = runTest(dispatcher) {
+        val vm = loaded(score(n(60, 4), s(8), n(62, 4)))
+        assertTrue(vm.state.value.canListen)
+        vm.onPartMove(1, 1)
+        assertEquals(ChosenPart(1, 1), vm.part)
+        assertFalse("a part of rests alone: nothing to check", vm.state.value.canListen)
+        assertTrue("Play still plays its silence", vm.state.value.canPlay)
+        vm.startListening()
+        runCurrent()
+        assertFalse(vm.state.value.isListening)
+        assertTrue("no run, no session", recorder.beatStarted.isEmpty())
+        // A part with a note in it, beside the rest: on again.
+        vm.onPartMove(1, 2)
+        assertTrue(vm.state.value.canListen)
+        vm.onPartMove(1, 1)
+        assertFalse(vm.state.value.canListen)
+        // The part cleared: the whole tune, which has notes.
+        vm.onPartClear()
+        assertTrue(vm.state.value.canListen)
+        vm.startListening()
+        runCurrent()
+        assertTrue(vm.state.value.isListening)
+        vm.stopRun()
+        runCurrent()
     }
 
     @Test

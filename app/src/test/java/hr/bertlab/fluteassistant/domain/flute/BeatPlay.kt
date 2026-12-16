@@ -34,6 +34,10 @@ import kotlin.math.pow
  * each, as the run's does: click k is due, told and heard at [Timetable.msAt] of its place, and a sound in clicks is
  * placed so ([sound]: a sound to a hold's place is held through it); [soundMs] places one by the timeline's ms. With
  * none every click is k clicks in, to the bit as before.
+ *
+ * With [part] (since 2026-12-16, stage 2 of the chosen part, plan Task 9) the run is Listen to me's over those steps of the
+ * tune: its timetable is the part's own ([Timetable.ofPart], its holds with [holds]) and its setup says the part, as the
+ * view model gives them; a sound in clicks is then counted from the start of the bar the part's first step is in.
  */
 class BeatPlay(
     vararg tune: LineItem,
@@ -48,9 +52,15 @@ class BeatPlay(
     time: TimeSignature = TimeSignature.FOUR_FOUR,
     private val finer: Boolean = false,
     holds: Boolean = false,
+    private val part: IntRange? = null,
 ) {
     private val items = tune.toList()
-    val timetable = Timetable.of(items, Pulse(bpm, time), startAt, if (holds) Holds.of(items, time) else emptyList())
+    private val held = if (holds) Holds.of(items, time) else emptyList()
+    val timetable = if (part == null) {
+        Timetable.of(items, Pulse(bpm, time), startAt, held)
+    } else {
+        Timetable.ofPart(items, part, Pulse(bpm, time), startAt, held)
+    }
     private val sounds = mutableListOf<Sound>()
     private val played = mutableListOf<BeatRun.Step>()
 
@@ -86,7 +96,9 @@ class BeatPlay(
     fun play(until: Double? = null, setup: (BeatRun.Setup) -> BeatRun.Setup = { it }): BeatRun {
         // The run is told the tick is heard where it shows: frames it blanks ([clickFrames]), or clicks found in them.
         // Its frames place a start within half a hop of the true one, with no lag of their own: the run is told so.
-        val run = BeatRun(setup(BeatRun.Setup(items, timetable, run = BeatRun.Rules(onsetLagMs = 0.0), tickHeard = clickFrames || found != null || finds != null)))
+        val run = BeatRun(
+            setup(BeatRun.Setup(items, timetable, run = BeatRun.Rules(onsetLagMs = 0.0), tickHeard = clickFrames || found != null || finds != null, part = part)),
+        )
         val end = timetable.msAt(until ?: ((timetable.slots.lastOrNull()?.end ?: 0.0) + timetable.countIn))
         val frames = ceil(end / HOP).toInt()
         var click = 0

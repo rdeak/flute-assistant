@@ -30,7 +30,8 @@ a `wholeNote` on a line of 2026-11-16 is read and ignored), `session.pulse` (wit
 2026-11-26 when the tune has a pickup: how far into a bar it starts, in sixteenths, so a replay counts its clicks from
 the bar as the run did; a session with no `start=` starts at the bar's one, as every one recorded before; since
 2026-12-10 `holds=`, how many fermatas the run's tick waited at, only when it did: `BeatSession` then waits through the
-tune's holds as the run did, and a session without it replays on written time, as the test build of 2026-12-09 ran), one
+tune's holds as the run did, and a session without it replays on written time, as the test build of 2026-12-09 ran; since
+2026-12-16 a run over a chosen part writes a `session.part from= to=` line right after it, "A beat session" below), one
 `session.tune` per item (a line item since 2026-11-26: `note=` with `sixteenths=` and `joined=true` for a slur, `rest=`
 in sixteenths, or `breath=true`, a tie one item; since 2026-12-09 `staccato=true` on a note and `fermata=true` on a note
 or a rest, each only when set, the two marks the run judges by, which `Session.tuneItem` reads back; one per press before, the length by its hold's name, `length=QUARTER`
@@ -100,7 +101,8 @@ the beat"), and its session is of its own kind, in the same folder and the same 
   `lengthSlack`, `maxNeedMs`, `longSlack`, `tuneCents`, `tuneFrames`, `highCents`, `slurStopDrop`, `fadeRatio`,
   `lineBeats`, `silentBars`, `oftenShare`, `oftenMin`, `finishFrames`, `neighbourBeats`, `repeatHeldBeats`,
   `onsetLagMs`, and since 2026-12-02 `tickLagClicks` and `fineLock`); `session.pulse` has `bpm`, `time`, `countIn` (the count-in's clicks) and `start=` (a pickup's place
-  in sixteenths) only when not zero; `session.tune` as for the old run; `session.audio`; then
+  in sixteenths) only when not zero; `session.part from=<step> to=<step>` after it, only with a chosen part (below);
+  `session.tune` as for the old run; `session.audio`; then
   `session.click click=<n> clock=<ms|none> frame=<rows written before it>` for every click told to the run, in order
   with the frames (`clock` is where the clocks put it on the run's timeline, `none` when they could not: the hop had no
   time, it came before the first frame, or the sound went to Bluetooth with the tick on); `session.timing
@@ -108,6 +110,16 @@ the beat"), and its session is of its own kind, in the same folder and the same 
   the tick) on the first frame after the count-in, and again whenever the source changes (since the
   final review: the clocks may first give a time later); the app's log lines as for the old run (`flute.given`,
   `flute.timing`, `flute.listen_done` and the rest); `session.end` with the marks.
+- A run over a chosen part (since 2026-12-16, Listen to me with a part; `ui/flute/CLAUDE.md`, "A part of the tune") writes
+  one more line, `session.part from=<step> to=<step>`, the part's first and last step as indexes into the `session.tune`
+  lines, right after `session.pulse`, and only with a part: a whole tune's session has none and is written as before.
+  `session.tune` still holds the child's whole line. In `session.pulse`, `start=` stays the tune's own pickup, as
+  `tools/session-report.py` reads it ("N sixteenths into the bar"), though the run's timetable starts at the part's place
+  in its bar: the recorder works the tune's start back out (`Timetable.tuneStartOf`). `holds=` counts the part's own holds,
+  so it is absent when the part has no fermata of its own, even if the line has some outside it. The replay,
+  `BeatSession.load`, builds the timetable with `Timetable.ofPart` over the whole line, its holds and the tune's start
+  when `session.part` is there, and sets `BeatRun.Setup.part`, so the marks are the part's alone; a session with no `session.part` line takes the old path and
+  replays as before, to the bit (`BeatReplayTest`). The report lists the new line under "Events".
 - `frames.csv`: `frame,ms,f,p,level,minLevel,click,decision,sounding,onset,slot,heardNow,advice,hearing,floor,given`
   (`FileSessionRecorder.BEAT_HEADER`): `click` where the metronome's click begins in the hop (ms, empty for none,
   `PitchFrame.clickAtMs`), `slot` the step whose time the frame ends in, `given` the marks given or changed on the

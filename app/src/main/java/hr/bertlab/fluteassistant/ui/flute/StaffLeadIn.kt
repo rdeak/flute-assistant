@@ -37,7 +37,7 @@ internal const val LEAD_STONE_TAG = "staff_lead_stone"
 /** The breath's face beside the animal on the lead-in's last stone, for the tests. */
 internal const val LEAD_BREATH_TAG = "staff_lead_breath"
 
-/** The veil over the steps before a chosen part through Play's count-in, for the tests. */
+/** The veil over the steps before a chosen part through the count-in of Play or Listen to me, for the tests. */
 internal const val PART_VEIL_TAG = "staff_part_veil"
 
 /**
@@ -126,16 +126,16 @@ internal fun LeadBreath(shown: Boolean, s: Float, modifier: Modifier = Modifier)
 
 /**
  * The veil over the steps before a chosen part through Play's count-in (since 2026-12-16, spec
- * `2026-12-15-flute-play-a-part-design.md`, call 5): the stones stand over those steps, and the veil, the card's colour at
- * [PartGeometry.VEIL], fades them so the stones and the part's first step are what the eye finds. From [rowLeft], the row's
- * left in this layer (its clip), to the part's first step's left, [origin] dp at rest from the row's first mark, as the row
- * is laid out now ([rowPx]): placed in layout, so it moves with the row's slide and recomposes nothing. Its edges are rounded
- * on the page, as the band's are (`PartBandLayer`, from the row's left there), so it ends on the pixel where the band begins
- * and never over it: [insets] are the start paddings, outermost first, that stand this layer in from the page's inside (each
- * padding rounds its own to a pixel, so a sum rounded once can be a pixel off; on its side the gutter and the clip). The
- * layer's whole height: the flute's staff, or the piano's lines over the same x. The caller composes it only while the animal
- * is on a stone of a part that does not start the tune, over the steps and under the stones and the animal, and it is gone
- * at once on beat one. Silent to a screen reader.
+ * `2026-12-15-flute-play-a-part-design.md`, call 5) and, since the same day (the spec's stage 2), Listen to me's: the stones
+ * stand over those steps, and the veil, the card's colour at [PartGeometry.VEIL], fades them so the stones and the part's
+ * first step are what the eye finds. From [rowLeft], the row's left in this layer (its clip), to the part's first step's
+ * left, [origin] dp at rest from the row's first mark, as the row is laid out now ([rowPx]): placed in layout, so it moves
+ * with the row's slide and recomposes nothing. Its edges are rounded on the page, as the band's are (`PartBandLayer`, from
+ * the row's left there), so it ends on the pixel where the band begins and never over it: [insets] are the start paddings,
+ * outermost first, that stand this layer in from the page's inside (each padding rounds its own to a pixel, so a sum rounded
+ * once can be a pixel off; on its side the gutter and the clip). The layer's whole height: the flute's staff, or the piano's
+ * lines over the same x. The caller composes it only while the animal is on a stone of a part that does not start the tune,
+ * over the steps and under the stones and the animal, and it is gone at once on beat one. Silent to a screen reader.
  */
 @Composable
 internal fun PartVeil(

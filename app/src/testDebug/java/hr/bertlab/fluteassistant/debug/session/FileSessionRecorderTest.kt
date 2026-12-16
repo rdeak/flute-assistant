@@ -235,6 +235,84 @@ class FileSessionRecorderTest {
         assertTrue(BeatSession.load(dir).setup.timetable.holds.isEmpty())
     }
 
+    // Listen to me over a part (stage 2 of the chosen part, 2026-12-16, plan Task 9): the session names the part's first and
+    // last step after its pulse line, only with a part. The pulse line keeps the tune's own facts, its pickup's place (not the
+    // part's place in its bar, which the run's timetable starts from) and the holds the run's tick waited at, so a replay builds
+    // the part's timetable as the run did.
+    @Test
+    fun `a run over a part writes its part, a run without one writes none`() {
+        // Twelve quarters, a fermata over steps 1 and 5; the part steps 3 to 6.
+        val line = List(12) { note(60 + it, QUARTER) }.mapIndexed { i, item -> if (i == 1 || i == 5) item.copy(marks = Marks(fermata = true)) else item }
+        val holds = Holds.of(line, pulse.timeSignature)
+        fun kept(setup: BeatRun.Setup): File {
+            folder.root.resolve("sessions").deleteRecursively()
+            val r = recorder()
+            r.start(setup)
+            r.opened(48_000, "UNPROCESSED")
+            r.end(emptyMap())
+            return sessions().single()
+        }
+
+        // After a quarter's pickup step 3 starts on beat three of its bar: the run counts from that bar, eight sixteenths in.
+        val pickup = Duration(12)
+        val part = Timetable.ofPart(line, 3..6, pulse, pickup, holds)
+        assertEquals(Duration(8), part.startAt)
+        val dir = kept(BeatRun.Setup(line, part, part = 3..6))
+        val log = lines(dir)
+        assertEquals("session.pulse bpm=90 time=4/4 countIn=4 start=12 holds=1", log[2])
+        assertEquals("session.part from=3 to=6", log[3])
+        assertTrue(log[4].startsWith("session.tune index=0 "))
+        assertEquals(12, log.count { it.startsWith("session.tune") })
+        val read = BeatSession.load(dir).setup
+        assertEquals(3..6, read.part)
+        assertEquals(line, read.tune)
+        assertEquals(part, read.timetable)
+
+        // With no pickup step 3 starts on beat four: the pulse line names no start, as the tune has none.
+        val onBeatFour = Timetable.ofPart(line, 3..6, pulse, Duration.ZERO, holds)
+        assertEquals(Duration(12), onBeatFour.startAt)
+        val noPickup = kept(BeatRun.Setup(line, onBeatFour, part = 3..6))
+        assertEquals("session.pulse bpm=90 time=4/4 countIn=4 holds=1", lines(noPickup)[2])
+        assertEquals("session.part from=3 to=6", lines(noPickup)[3])
+        assertEquals(onBeatFour, BeatSession.load(noPickup).setup.timetable)
+
+        // A part with no fermata of its own: its tick waited nowhere, and the pulse line says so.
+        val unheld = Timetable.ofPart(line, 2..4, pulse, pickup, holds)
+        val noHold = kept(BeatRun.Setup(line, unheld, part = 2..4))
+        assertEquals("session.pulse bpm=90 time=4/4 countIn=4 start=12", lines(noHold)[2])
+        assertEquals(unheld, BeatSession.load(noHold).setup.timetable)
+
+        // The review of Task 9 (M3): more shapes, each written with the tune's own start and read back to the run's timetable.
+        /** The tune's start, the part, the part's place in its bar and the pulse line's ending, in sixteenths. */
+        data class Shape(val start: Int, val steps: IntRange, val inBar: Int, val ending: String)
+        val shapes = listOf(
+            Shape(12, 1..3, 0, " start=12 holds=1"), // a quarter's pickup, the part on the first bar line: its place 0
+            Shape(12, 0..2, 12, " start=12 holds=1"), // the part from the pickup itself, step 0
+            Shape(12, 6..8, 4, " start=12"), // a bar and more in
+            Shape(4, 7..9, 0, " start=4"), // three quarters' pickup, the part on a bar line two bars in
+        )
+        for ((at, steps, inBar, ending) in shapes) {
+            val case = "start $at, part $steps"
+            val shaped = Timetable.ofPart(line, steps, pulse, Duration(at), holds)
+            assertEquals("$case: the run's place in its bar", Duration(inBar), shaped.startAt)
+            val shapedDir = kept(BeatRun.Setup(line, shaped, part = steps))
+            assertEquals(case, "session.pulse bpm=90 time=4/4 countIn=4$ending", lines(shapedDir)[2])
+            assertEquals(case, "session.part from=${steps.first} to=${steps.last}", lines(shapedDir)[3])
+            val back = BeatSession.load(shapedDir).setup
+            assertEquals(case, steps, back.part)
+            assertEquals(case, shaped, back.timetable)
+        }
+
+        // The whole tune: no part line, and the lines are as before.
+        val whole = Timetable.of(line, pulse, pickup, holds)
+        val plain = kept(BeatRun.Setup(line, whole))
+        assertTrue(lines(plain).none { it.startsWith("session.part") })
+        assertEquals("session.pulse bpm=90 time=4/4 countIn=4 start=12 holds=2", lines(plain)[2])
+        assertTrue(lines(plain)[3].startsWith("session.tune index=0 "))
+        assertNull(BeatSession.load(plain).setup.part)
+        assertEquals(whole, BeatSession.load(plain).setup.timetable)
+    }
+
     @Test
     fun `the pulse line names the start only when there is a pickup`() {
         val r = recorder()

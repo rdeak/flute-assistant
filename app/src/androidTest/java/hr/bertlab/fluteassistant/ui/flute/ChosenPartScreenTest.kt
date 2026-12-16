@@ -1947,25 +1947,90 @@ class ChosenPartScreenTest {
         }
     }
 
-    /** Listen to me with a part is the spec's stage 2: its count-in leads to the tune's start, as with no part, and veils nothing. */
-    @Test
-    fun listen_to_mes_count_in_with_a_part_chosen_is_the_whole_tunes() {
-        fun listening(part: ChosenPart?, stone: Int?) = FluteUiState(
-            score = long, chosenPart = part, listening = Listening(index = 0, countIn = stone != null),
-            beatPlace = Place(0, Duration.ZERO, stone = stone), beatLead = 4,
+    /**
+     * Listen to me over [counted] of [tune] on its [stone] (null: beat one, the part begun), as the view model runs it (stage 2,
+     * plan Task 9): the run's timetable is the part's own, so its lead-in is Play's, and the animal stands on the first stone
+     * from the start, then at the part's first step.
+     */
+    private fun listeningTo(tune: Score, counted: ChosenPart, stone: Int?): FluteUiState {
+        val timetable = Timetable.ofPart(tune.line.items, counted.steps, Pulse(100, tune.time), tune.startAt)
+        return FluteUiState(
+            score = tune,
+            chosenPart = counted,
+            listening = Listening(index = counted.first, countIn = stone != null),
+            beatPlace = Place(counted.first, Duration.ZERO, stone = stone),
+            beatLead = timetable.leadIn,
         )
-        show(listening(null, 0))
-        for (stone in listOf(0, 1, 2, 3, null)) {
-            set { listening(null, stone) }
-            val wholeStones = stones()
-            val wholeAnimal = animal()
-            set { listening(lateInBar, stone) }
+    }
+
+    /**
+     * Listen to me with a part (the spec's stage 2) shows what Play of the part shows while it runs: the band, the part's own
+     * stones before its first step, the steps before it veiled until beat one, and the page at the part's first step. Its
+     * page has no piano, so a duet's band is the flute's alone and one veil stands. Nothing chooses while it runs: no ✕, no
+     * handles, no words.
+     */
+    @Test
+    fun listen_to_mes_page_draws_the_band_and_counts_in_before_the_part() {
+        show(listeningTo(long, lateInBar, stone = 0))
+        assertEquals("a bar and a click, as Play's", countingIn(long, lateInBar, 0).beatLead, state.value.beatLead)
+        for (stone in listOf(0, 1, 2, 3, 4, null)) {
+            set { countingIn(long, lateInBar, stone) }
+            val playStones = stones()
+            val playAnimal = animal()
+            val playVeils = veils()
+            val playBand = band()
+            val playFirst = step("E5")
+            set { listeningTo(long, lateInBar, stone) }
             val case = "stone $stone"
-            assertEquals("$case: nothing veiled", 0, veils().size)
-            assertEquals("$case: as many stones", wholeStones.size, stones().size)
-            wholeStones.zip(stones()).forEach { (whole, part) -> assertSameBounds("$case: a stone", whole, part) }
-            assertSameBounds("$case: the animal", wholeAnimal, animal())
+            assertEquals("$case: as many stones as Play's", playStones.size, stones().size)
+            playStones.zip(stones()).forEach { (play, listen) -> assertSameBounds("$case: a stone", play, listen) }
+            assertSameBounds("$case: the animal", playAnimal, animal())
+            assertEquals("$case: the veil until beat one", if (stone == null) 0 else 1, veils().size)
+            assertEquals("$case: as Play's", playVeils.size, veils().size)
+            playVeils.zip(veils()).forEach { (play, listen) -> assertSameBounds("$case: the veil", play, listen) }
+            assertSameBounds("$case: the band", playBand, band())
+            assertSameBounds("$case: the page at the part's first step", playFirst, step("E5"))
+            node(PART_CLEAR_TAG).assertDoesNotExist()
+            node(PART_FIRST_HANDLE_TAG).assertDoesNotExist()
+            node(PART_LAST_HANDLE_TAG).assertDoesNotExist()
+            node(PART_WORDS_TAG).assertDoesNotExist()
         }
+        // The steps say they are in the part, as at rest and in Play.
+        compose.onNodeWithContentDescription("E5, 1 beat, in the chosen part", substring = true).assertExists()
+        // A run that ends by itself keeps its screen as it ran: the band and the part's place stand still, still no ✕ or handles.
+        set { listeningTo(long, lateInBar, stone = null) }
+        val runningBand = band()
+        val runningFirst = step("E5")
+        set { copy(listening = listening?.copy(index = null, ended = true)) }
+        assertSameBounds("ended: the band", runningBand, band())
+        assertSameBounds("ended: the part's place", runningFirst, step("E5"))
+        node(PART_CLEAR_TAG).assertDoesNotExist()
+        node(PART_FIRST_HANDLE_TAG).assertDoesNotExist()
+        node(PART_LAST_HANDLE_TAG).assertDoesNotExist()
+
+        // A duet: Listen to me's page is the flute's alone, so its band, stones and veil are those of the same flute line with no
+        // piano, and its band's foot the flute alone's (no piano lines to reach through).
+        val duetPart = ChosenPart(4, 6)
+        for (stone in listOf(0, 3, null)) {
+            set { listeningTo(eight, duetPart, stone) }
+            val soloBand = band()
+            val soloVeils = veils()
+            val soloStones = stones()
+            set { listeningTo(duet, duetPart, stone) }
+            val case = "a duet, stone $stone"
+            node(PIANO_STAFF_TAG).assertDoesNotExist()
+            assertSameBounds("$case: the flute's band alone", soloBand, band())
+            assertEquals("$case: one veil, the flute's", soloVeils.size, veils().size)
+            assertTrue("$case: never a piano's veil", veils().size <= 1)
+            soloVeils.zip(veils()).forEach { (solo, listen) -> assertSameBounds("$case: the veil", solo, listen) }
+            soloStones.zip(stones()).forEach { (solo, listen) -> assertSameBounds("$case: a stone", solo, listen) }
+        }
+
+        // With no part chosen it counts in to the tune's start as before, with no band or veil.
+        set { listeningTo(long, ChosenPart(0, long.line.items.lastIndex), stone = 0).copy(chosenPart = null) }
+        node(PART_BAND_TAG).assertDoesNotExist()
+        assertEquals(0, veils().size)
+        assertEquals("the whole tune's bar of stones", 4, stones().size)
     }
 
     @Test
@@ -2031,6 +2096,46 @@ class ChosenPartScreenTest {
             set { countingIn(tune, lateInBar, stone = 2) }
             assertTrue("$case: the count-in moved the row (${band().left}, at rest $bandAtRest)", (band().left - bandAtRest).value > 4f)
             set { FluteUiState(score = tune, chosenPart = lateInBar) }
+            assertNear("$case: after Stop the band stands where it stood at rest", bandAtRest, band().left, 1f)
+        }
+    }
+
+    /**
+     * Listen to me's twin of [a_stop_on_a_stone_shows_the_page_at_the_parts_first_step] (the stage 2 gate, M1; ruled
+     * 2026-12-16): a Stop on a stone of its count-in shows the page at the part's first step, as Play's does, from rest and
+     * back. With a piano Listen to me's page is the flute's alone at its own size, and the Stop brings the duet's page back:
+     * the part's first step stands at the clip there all the same.
+     */
+    @Test
+    fun a_stop_on_a_stone_in_listen_to_me_shows_the_page_at_the_parts_first_step() {
+        show(FluteUiState(score = long, chosenPart = lateInBar))
+        val atRest = step("E5").left
+        set { listeningTo(long, lateInBar, stone = 2) }
+        assertTrue("the count-in moved the row (${step("E5").left}, at rest $atRest)", (step("E5").left - atRest).value > 4f)
+        set { FluteUiState(score = long, chosenPart = lateInBar) }
+        assertNear("after Stop E5 stands where it stood at rest", atRest, step("E5").left, 1f)
+        // With no part a Stop on a stone still shows the tune's start: another tune, as the Stop above holds [long] at E5.
+        set { FluteUiState(score = longer) }
+        val start = step("C4").left
+        set { listeningTo(longer, ChosenPart(0, longer.line.items.lastIndex), stone = 2).copy(chosenPart = null) }
+        assertTrue("the count-in moved the row", (step("C4").left - start).value > 4f)
+        set { FluteUiState(score = longer) }
+        assertNear("no part: the tune's start", start, step("C4").left, 1f)
+        // With a piano, and on its side, flute alone and with a piano, as Play's test does: the band's left, which starts at
+        // the part's first step, at rest, in the count-in (the flute's own page with a piano) and after Stop.
+        for ((each, tune) in listOf(Layout.UPRIGHT to longerDuet, Layout.SIDEWAYS to longer, Layout.SIDEWAYS to longerDuet)) {
+            val case = "$each, ${if (tune === longerDuet) "with a piano" else "flute alone"}"
+            on(each)
+            // Another tune first: the place a Stop left stays until the tune changes, and [longerDuet]'s flute is [longer]'s.
+            set { FluteUiState(score = eight) }
+            set { FluteUiState(score = tune, chosenPart = lateInBar) }
+            val bandAtRest = band().left
+            assertNear("$case: at rest the part's first step at the clip", rowClip(namesRow = !(each.sideways && tune === longerDuet), marksRow = tune === longer), bandAtRest, 1f)
+            set { listeningTo(tune, lateInBar, stone = 2) }
+            node(PIANO_STAFF_TAG).assertDoesNotExist()
+            assertTrue("$case: the count-in moved the row (${band().left}, at rest $bandAtRest)", (band().left - bandAtRest).value > 4f)
+            set { FluteUiState(score = tune, chosenPart = lateInBar) }
+            if (tune === longerDuet) node(PIANO_STAFF_TAG).assertExists()
             assertNear("$case: after Stop the band stands where it stood at rest", bandAtRest, band().left, 1f)
         }
     }

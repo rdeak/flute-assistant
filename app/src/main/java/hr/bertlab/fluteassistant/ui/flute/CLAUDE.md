@@ -165,10 +165,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   screen stands (`FluteUiState.stones`), and a running row has the end room to scroll it out whole
   (`StaffGeometry.runEndRoom`), so after the count-in a tune stands where it does in Play. Play counts in over the
   same stones (since 2026-11-28, the rule above; a stone when its click is queued, `Playing.stone`), and their room
-  stays while the tune plays; the writing staff draws none. With a part chosen (since 2026-12-16) Play's stones are the
-  part's own lead-in and stand before its first step, over the steps before it, veiled until beat one ("A part of the
-  tune"). It is display only: `BeatRun`, its rules, the tick and the
-  recorder know nothing of it. Do not bring back
+  stays while the tune plays; the writing staff draws none. With a part chosen (since 2026-12-16) Play's stones, and
+  Listen to me's since the same day, are the part's own lead-in and stand before its first step, over the steps before it,
+  veiled until beat one ("A part of the tune"). The stones are display only: `BeatRun`, its rules, the tick and the
+  recorder know nothing of them. Do not bring back
   the lit step or "Play" before beat one, show a number, add a switch for it, or wait for the child's first note (her own
   first ask, "she wants be first and the app should follow", was left out: the beat leads).
 - The run's time is its frames' hops added up, never a clock, so the app, the tests and a replay hear a run alike; the
@@ -292,9 +292,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   and how far into it): the ended
   run's screen shows the marks just earned where they were, and after Stop the page keeps the steps where they were and
   never scrolls back to bar 1; only for the tune the run went
-  over (a file that came shows its own start), and a Stop on a stone of the count-in shows the page where Play began: the
-  tune's start, or a chosen part's first step (since 2026-12-16, ruled that day: on a stone the run keeps the step the
-  stones lead to, `TuneMarks`' `runPlace`).
+  over (a file that came shows its own start), and a Stop on a stone of the count-in shows the page where the run began:
+  the tune's start, or a chosen part's first step (since 2026-12-16, ruled that day: on a stone the run keeps the step the
+  stones lead to, `TuneMarks`' `runPlace`; Listen to me's too, since the same day).
 - Text and emoji on the staff are sized in dp, so they stay in the staff at any text size.
 - **While the tune runs the animal keeps the row's second place** (since 2026-11-28; the child: "hard to follow
   animal, it moves erratic notes in mid tune", and the user's rule: "smooth scroll keeping on screen previous tone and
@@ -621,8 +621,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   to log a close (and closes it, through `dropWaiting`, at Play, the book, the speed panel, 🎹, ✓ OK and Back on the
   writing screen and leaving the tab), which writes nothing (the rest key neither saves nor grows then; a held 🧽 goes no further, as after ⌒). The face is never stored; the group used
   last is kept until the app ends. A sticker goes through `save()`. Pictures are in dp: twice the text grows nothing.
-- **A part of the tune** (since 2026-12-15, stage 1 of two; the user: "on first flute view player needs to be able to select
-  portion of notes and when user click on play it should play just selected section"; spec
+- **A part of the tune** (since 2026-12-15, Play plays it, and since 2026-12-16 Listen to me listens to it; the user: "on
+  first flute view player needs to be able to select portion of notes and when user click on play it should play just
+  selected section"; spec
   `docs/superpowers/specs/2026-12-15-flute-play-a-part-design.md`, its picks made on the app's own first screen; `DESIGN.md`,
   "A part of the tune (2026-12-15)", and "The first screen"). The part is a run of the flute line's steps (`ChosenPart`,
   `domain/flute/CLAUDE.md`: a rest counts, a breath is never an end), held by the view model (`FluteUiState.chosenPart`),
@@ -632,17 +633,17 @@ change that part). The songbook is in `SONGBOOK.md`.
   clears it, the refusal does not; ruled 2026-12-16), another tab and writing that takes all its notes or empties the line. Another tab
   (`leftTab`) stops what runs first and then clears it, so the part never goes while its Play runs; before 2026-12-15 leaving
   the tab stopped a run too, a frame later, through `leaveTab` on dispose, which now finds nothing running. What is marked
-  "ruled 2026-12-16" below is the build's ruling, for the user to see at stage 1's hand-over (`DESIGN.md`).
+  "ruled 2026-12-16" below is the build's ruling, for the user to see at the hand-over of stage 1 and of stage 2 (`DESIGN.md`).
   Nothing chooses while a tune runs: no long press, no handles, no ✕, no screen reader's action.
   **The band** (`PartBandLayer`): the page's first child, so the lines, the notes, their names and the lit rectangles draw over
-  it (yellow stays Play's "now"), at rest and in Play. Across, from the part's first step's box left to its last step's right
-  on the flute's row, placed in layout from the row's own place and cut at the row's clip and the page's right. Down, from
-  the flute part's top: with the flute alone to just under its names, never lower than a handle over the 🎹 ＋ strip's top
-  (`PartGeometry.soloFoot`); with a piano one band through the divider to a handle and 1 dp over the card's visible bottom
-  (`duetFoot`, `SLACK`), the same at rest and in Play, so the handles hang whole in the card (both feet ruled 2026-12-16). Its fill is
-  `FluteColors.partBand` (`#C1D8FF` by day, the `chosen` sky; `#344E86` at night), with a 3 dp `caret` edge at each of the
-  part's own ends and none where the row cuts it. No note or line fades for it. Never on the writing staff (its blue would
-  read as the caret).
+  it (yellow stays Play's "now"), at rest, in Play and in Listen to me. Across, from the part's first step's box left to its
+  last step's right on the flute's row, placed in layout from the row's own place and cut at the row's clip and the page's
+  right. Down, from the flute part's top: with the flute alone to just under its names, never lower than a handle over
+  the 🎹 ＋ strip's top (`PartGeometry.soloFoot`); with a piano one band through the divider to a handle and 1 dp over the
+  card's visible bottom (`duetFoot`, `SLACK`), the same at rest and in Play, so the handles hang whole in the card (both
+  feet ruled 2026-12-16). Its fill is `FluteColors.partBand` (`#C1D8FF` by day, the `chosen` sky; `#344E86` at night),
+  with a 3 dp `caret` edge at each of the part's own ends and none where the row cuts it. No note or line fades for it.
+  Never on the writing staff (its blue would read as the caret).
   **The ✕** (`PartClose`, the user's pick K3): 28 dp drawn, the card's fill (white by day; at night the navy card, as the
   night caret on white is 2.05 to 1: ruled 2026-12-16), a 2.5 dp `caret` ring and a `caret` ✕, 48 dp to the touch; its middle
   on the band's top edge at the band's right end, or on its middle when the band is narrower than the ✕, never nearer the
@@ -699,10 +700,25 @@ change that part). The songbook is in `SONGBOOK.md`.
   chooses it) counts in with no words and plays its silence (ruled 2026-12-16). The running row keeps the tune's own end room
   (`runEndRoom`), so it scrolls past a part's end only as far as at a tune's end, and the animal walks where the row cannot
   scroll. `flute.play` gains `from` and `to`.
+  **Listen to me with a part** (since 2026-12-16, the spec's stage 2): the run is over the part alone, on the child's whole
+  line at its own indexes (`BeatRun.Setup.part`, `domain/flute/CLAUDE.md`). Its timetable is the part's own, Play's count-in
+  (`Timetable.ofPart`: a bar, then the clicks up to the part's first step in its bar), now with the holds of the part's own
+  fermatas, so the tick waits at them as the whole tune's does (`domain/perform/CLAUDE.md`). Its marks, the heard notes'
+  bubbles and its one ended line are the part's steps' only: the line counts the part's notes (a third of them missed, late
+  or early; ruled 2026-12-16), and the run ends after the part's last note (`Listening.ended`), or after two silent bars, as
+  with a whole tune. A slot's marks stop at the part's last step, so a staccato or a fermata on a note joined on after the
+  part never forgives the part's last note, and the part's first note is struck as Play of the part strikes it, so it is
+  never ✂️ (both ruled 2026-12-16). Its page is Play's with a part: the band (the flute's alone, as Listen to me has no
+  piano), the stones before the part's first step with the veil over the steps before it until beat one, and the page at the
+  part's first step, kept when the run ends by itself, so nothing moves; "Get ready" names the part's first note. While it
+  runs there is no ✕, no handle and no words, as in Play. The part stays when the run ends or is stopped. **Listen to me is
+  off, the button grey as for a tune of rests alone, while the chosen part holds no note** (`FluteUiState.canListen`, ruled
+  2026-12-16): it would have nothing to check; Play still counts in to such a part and plays its silence. `flute.listen`
+  gains `from` and `to`.
   What must hold: no key, button, number or mode for choosing (the user: "I don't want new buttons for selection"); nothing
-  in the music moves or resizes for the choice; no note fades at rest or in Play but under the count-in's veil. A first
-  screen with no part is the same to the pixel but for the words, and a tune with no part plays to the ms as before. Stage 1
-  leaves Listen to me out: it ignores the part, runs the whole tune and draws no band until stage 2.
+  in the music moves or resizes for the choice; no note fades at rest, in Play or in Listen to me but under the count-in's
+  veil. A first screen with no part is the same to the pixel but for the words, and a tune with no part plays, and is
+  listened to, to the ms as before: its session is written as before, and one recorded before replays alike.
 - Log event names under `FA.Flute` are stable. They are listed in `FluteViewModel`'s comment (the book files' three,
   `flute.books_converted`, `flute.book_unreadable` and `flute.book_save_failed`, in `FileBookStore`; a file's
   `flute.file_open` and `flute.file_refused` in `data/musicxml/FileOpener`), and with what each means in `DESIGN.md`
@@ -735,7 +751,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | The marks and loud and soft on the staff: where each stands, the hairpins, the ink, slurs round them, the room under the staff | "Marks and loud and soft on the staff" |
 | The sticker key, its second face, what closes it | the same section, "The sticker key", "The second face" and "A sticker" |
 | Writing the piano: the instrument tabs (upright and on its side) and the staff under them, the piano's keys and writer, its caret and changing a step, its writing stage and row | "Writing the piano"; the spec's "Writing it (stage 2)"; `docs/superpowers/specs/2026-12-15-piano-caret-design.md` |
-| A part of the tune: the band, its ✕ and handles, the words that say how to choose, the long press, the drag and the edge scroll, Play of a part, its count-in and veil, `flute.part_choose` and `flute.part_clear` | "A part of the tune (2026-12-15)", then "The first screen" and "The count-in's stones"; the spec `docs/superpowers/specs/2026-12-15-flute-play-a-part-design.md` |
+| A part of the tune: the band, its ✕ and handles, the words that say how to choose, the long press, the drag and the edge scroll, Play of a part, Listen to me over a part, its count-in and veil, `flute.part_choose` and `flute.part_clear` | "A part of the tune (2026-12-15)", then "The first screen", "The count-in's stones" and, for Listen to me, "Your turn on the beat"; the spec `docs/superpowers/specs/2026-12-15-flute-play-a-part-design.md` |
 
 ## Sessions (debug builds only)
 

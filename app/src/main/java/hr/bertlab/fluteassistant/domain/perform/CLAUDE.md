@@ -38,7 +38,8 @@ What must not be broken:
   place in a slot is exactly Play's `Moment.at`.
 - **The tick waits at a fermata** (since 2026-12-10, plan Task 11; spec `2026-12-09-flute-marks-and-dynamics-design.md`,
   "Your turn", approach 1). `Timetable.of(items, pulse, startAt, holds)` takes the fermatas' holds (`Holds.of`), **none
-  unless given**: Your turn's run gives them; Play's count-in and the replay of a session whose tick did not wait do not.
+  unless given**: Your turn's run gives them (`ofPart` takes them too, for a run over a part: below); Play's count-in and the
+  replay of a session whose tick did not wait do not.
   Each is a `TimedHold`, its place in clicks (where its item ends) and its ms (`Pulse.ms` of its length), time with no click:
   `msAt` counts it from its place on (a hold's place is after it, the next slot's start), `clicksAt` (the inverse) stands at
   its place through it, `holdAt` says which hold a time is in, and `clickBefore` is the run's click heard last by a time (in
@@ -90,7 +91,17 @@ What must not be broken:
   part would then stop at `scoreToPlay`'s rest, the step after it). Play then goes on to the piano's end (call 12) and the window ends at
   `lengthMs`, so a part of the whole tune is the whole performance (`PerformanceWindowTest`). `steps` come from
   `ChosenPart`; a range past the line is cut to it, one wholly outside it or empty gives no moment and no slot.
-  `Timetable.ofPart(items, steps, pulse, startAt)` is the same part's count-in and staff: slots for its steps only,
+  `Timetable.ofPart(items, steps, pulse, startAt, holds)` is the same part's count-in and staff: slots for its steps only,
   at the line's indexes, a run heard as one stopped at the part's last step, timed from the start of the bar the first step
   is in (`startAt` plus the lengths before it, less whole bars), so `leadIn` and `leadGapMs` are `of`'s rule for a pickup, up
-  to nearly two bars of count-in (`TimetablePartTest`). No holds yet: a fermata in the part waits for Your turn's run.
+  to nearly two bars of count-in (`TimetablePartTest`).
+  **Its holds** (since 2026-12-16, Listen to me over a part: `ui/flute/CLAUDE.md`, "A part of the tune"): of the whole line's
+  `holds` (`Holds.of`; none unless given, so Play's count-in has none and is unchanged) it keeps those of the part's own
+  steps, each moved to the part's own time (`index` less the part's first, `at` less the lengths before it). The hold of the
+  step just before the part ends where the part's first step begins, so it is not the part's, and the part's last step's is;
+  a fermata in a tie or an octave slur is the part's by the step it stands on. The whole line as a part is `of` itself, holds
+  and all (`TimetablePartTest`).
+  **`Timetable.tuneStartOf(items, steps, part)` is `ofPart`'s inverse for the start**: the part's timetable starts at the
+  part's place in its bar, so this works the tune's own start back out (it is less than a bar, `Score.startAt`), which a
+  run over a part's session records as `session.pulse start=`, so its replay builds the same part with `ofPart` (`sessions`
+  skill). `domain/flute/CLAUDE.md`, "A run over the chosen part", says what a run over a part judges.

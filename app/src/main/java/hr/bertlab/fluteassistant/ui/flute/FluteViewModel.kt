@@ -169,7 +169,8 @@ import kotlin.time.TimeSource
  * `flute.load_pick` (which: web or file, a tile picked, the drawer closed) and `flute.load_close` (book, the Load drawer
  * closed with nothing picked: Back, a swipe down, the scrim); while
  * listening on the beat (since 2026-11-27), `flute.listen` (notes; countIn: the count-in's clicks; run: beat; tick: whether
- * the run's tick sounds), `flute.listen_refused` (reason: tick, the player would not start the run's tick; at `w`),
+ * the run's tick sounds; from and to, since 2026-12-16: the chosen part's first and last step, only with a part, the run
+ * then over the part alone), `flute.listen_refused` (reason: tick, the player would not start the run's tick; at `w`),
  * `flute.timing` (source: sound, clock or none, where the clicks' time came from; anchorMs: where the count-in's first
  * click is heard on the run's timeline, none when nothing measured it; lagMs, since 2026-12-02: how long after the
  * clocks' time the count-in heard the tick, which anchorMs then holds, none when it measured nothing; after the
@@ -759,8 +760,8 @@ class FluteViewModel @Inject constructor(
     /**
      * "Your turn" on the beat (since 2026-11-27): the run's own tick starts, a bar's count-in and then the tune at the
      * knob's speed, never waiting, and the microphone opens; each note is asked what sounded in its time ([BeatRun]).
-     * Nothing happens while the tune plays back, while it is listening already, or when the tune holds no note. With no
-     * tick there is no run.
+     * Nothing happens while the tune plays back, while it is listening already, or when the tune, or the chosen part,
+     * holds no note ([FluteUiState.canListen]). With no tick there is no run.
      */
     fun startListening() {
         if (!loaded) return
@@ -789,17 +790,30 @@ class FluteViewModel @Inject constructor(
      * ([MetronomePlayer.Owner.RUN]: a metronome ticking is ended, and the run's starts from its count-in's first click),
      * at the knob's speed and beat, silent with the switch off; when the player will not start it there is no run, and
      * the session closes empty (`flute.listen_refused`). False when there is no tick.
+     *
+     * With a part chosen (since 2026-12-16, stage 2 of the part, plan Task 9) the run is over the part alone: its timetable
+     * is the part's own, as Play's count-in is (`Timetable.ofPart`: a bar, then the clicks up to the part's first step, and
+     * the holds of the part's own fermatas), and the setup says the part ([BeatRun.Setup.part]). The part stays when the
+     * run ends; a run with none is the whole tune's, as before.
      */
     private fun beginBeatRun(): Boolean {
         val pulse = pulse()
         val tick = _state.value.tick
+        val part = _state.value.chosenPart
         // The tick waits through each fermata's hold (since 2026-12-10, plan Task 11): the timetable and the tick take the
         // same holds, the tick's counted from the session's first click.
-        val timetable = Timetable.of(writer.tune, pulse, writer.score.startAt, Holds.of(writer.tune, pulse.timeSignature))
+        val fermatas = Holds.of(writer.tune, pulse.timeSignature)
+        val timetable = if (part == null) {
+            Timetable.of(writer.tune, pulse, writer.score.startAt, fermatas)
+        } else {
+            Timetable.ofPart(writer.tune, part.steps, pulse, writer.score.startAt, fermatas)
+        }
         val holds = timetable.holds.map { ClickHold(timetable.countIn + it.at, it.ms) }
         // What an earlier run measured of how late this phone hears its tick: where this run's beat is until its own
         // count-in measures it (it often cannot: its first click is never in the sound).
-        val setup = BeatRun.Setup(writer.tune, timetable, floor = roomFloor, tickHeard = tick, tickLagMs = settings.loadTickLag())
+        val setup = BeatRun.Setup(
+            writer.tune, timetable, floor = roomFloor, tickHeard = tick, tickLagMs = settings.loadTickLag(), part = part?.steps,
+        )
         // The session first, so the tick's metronome.start line is in it (the final review); a refused tick closes it empty.
         recorder.start(setup) // the same value the run has: the session writes down what ran
         val session = player.start(MetronomeConfig(pulse.bpm, pulse.timeSignature), MetronomePlayer.Owner.RUN, audible = tick, holds = holds)
@@ -817,6 +831,7 @@ class FluteViewModel @Inject constructor(
         logger.d(
             LogTags.FLUTE, "flute.listen",
             "notes" to writer.tune.count { it is Sounding }, "countIn" to timetable.countIn, "run" to "beat", "tick" to tick,
+            *(if (part != null) arrayOf("from" to part.first, "to" to part.last) else emptyArray()),
         )
         return true
     }

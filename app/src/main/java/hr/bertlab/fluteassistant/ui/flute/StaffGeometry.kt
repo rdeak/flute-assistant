@@ -422,8 +422,8 @@ internal object StaffGeometry {
     }
 
     /**
-     * The mark the count-in's stones lead to (since 2026-12-16): with a lead-in of [leadIn] stones and Play of a chosen part
-     * from line step [leadStep], that step's mark in [marks], before which the stones stand over the steps before it; else 0,
+     * The mark the count-in's stones lead to (since 2026-12-16): with a lead-in of [leadIn] stones and Play or Listen to me of
+     * a chosen part from line step [leadStep], that step's mark in [marks], before which the stones stand over the steps before it; else 0,
      * the row's first mark, where the whole tune's stand. Above 0 the steps before it are veiled while the animal is on a stone
      * (`PartVeil`, the flute's row and the piano's lines alike).
      */

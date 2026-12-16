@@ -46,6 +46,13 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
      * run's tick sounds (the bell on), so a click found in the run's sound may be the tick's; off, none is. [tickLagMs]:
      * how long after the clocks' time this phone's microphone hears the tick, as an earlier run measured it
      * ([BeatRun.heardLagMs]); null when none has. It is the run's only once its own count-in hears the tick there.
+     *
+     * [part]: the steps of [tune] the run is over (since 2026-12-16, stage 2 of the chosen part, plan Task 9: Listen to me
+     * with a part chosen), null for the whole tune. [timetable] is then the part's own (`Timetable.ofPart`, its own holds),
+     * which alone says which steps are judged, so the run marks the part's steps only, counts its ended line from them and
+     * ends after the part's last note (or two silent bars). [tune] stays the whole line, at its own indexes: the part says
+     * only where it is cut, so a note joined on after the part lends the part's last note no mark of its own, and the part's
+     * first note, which Play strikes, is never ✂️.
      */
     data class Setup(
         val tune: List<LineItem>,
@@ -55,6 +62,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         val run: Rules = Rules(),
         val tickHeard: Boolean = true,
         val tickLagMs: Double? = null,
+        val part: IntRange? = null,
     )
 
     /**
@@ -834,7 +842,9 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         // A staccato note is let go and the next struck, slurred or not, as Play plays it (`Playback.steps`; since 2026-12-09).
         if (tune.getOrNull(note.index - 1)?.let { Articulation.STACCATO in it.marks.articulations } == true) return false
         if (heard.stopDrop != null && heard.stopDrop < run.slurStopDrop) return false
-        val before = beside(note, -1)?.let { given[it.index] }
+        // A part's first note is struck, as Play of the part strikes it (`Performance.window`): nothing before it to join to.
+        val slotBefore = beside(note, -1) ?: return false
+        val before = given[slotBefore.index]
         return before != StepMark.OTHER && before != StepMark.NOTHING
     }
 
@@ -908,10 +918,13 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     /**
      * Rule 7, mark by mark (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "Your turn"; the test
      * build's approach 3): whether any item of [slot] has marks that [has] says yes to. Notes heard as one are one slot,
-     * so a mark on any of them counts for it. Written time stays; only staccato and a fermata change the judging.
+     * so a mark on any of them counts for it, up to a part's last step (the slot stops there, `Timetable.ofPart`). Written
+     * time stays; only staccato and a fermata change the judging.
      */
-    private fun marked(slot: Timed, has: (Marks) -> Boolean): Boolean =
-        (slot.index..HeardAsOne.last(tune, slot.index)).any { has(tune[it].marks) }
+    private fun marked(slot: Timed, has: (Marks) -> Boolean): Boolean {
+        val last = HeardAsOne.last(tune, slot.index).let { end -> setup.part?.let { minOf(end, it.last) } ?: end }
+        return (slot.index..last).any { has(tune[it].marks) }
+    }
 
     /**
      * Whether [note] comes after a fermata's hold, a note's or a rest's, with only rests (and breaths, which have no slot)

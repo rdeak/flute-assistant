@@ -154,18 +154,43 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse,
          * note). Timed from the start of the bar the part's first step starts in, so [Timetable.startAt] is the part's place
          * in that bar (the tune's [startAt] and the lengths before the part, less whole bars) and [Timetable.leadIn] and
          * [Timetable.leadGapMs] follow the rule for a pickup: a bar's count-in, then the clicks up to the part's first
-         * step. No holds yet: a part's fermatas wait for Your turn's run of a part. [steps] come from `ChosenPart`
-         * (`first in 0..last`); a range that reaches past the line is cut to it, and one wholly past it or before it, or an
-         * empty one, gives no slot (as `Performance.window` gives no moment).
+         * step. Of [holds] (the whole line's, [Holds.of]; none for Play's count-in) it waits through those of the part's
+         * own steps alone, at their places in the part's time (since 2026-12-16, plan Task 9: Listen to me's run of a part,
+         * whose tick waits at them as the whole tune's does): the hold of the step just before the part, where the part's
+         * first step begins, is not the part's, and the part's last step's is. The whole line as a part is [of] itself,
+         * holds and all. [steps] come from `ChosenPart` (`first in 0..last`); a range that reaches past the line is cut to
+         * it, and one wholly past it or before it, or an empty one, gives no slot (as `Performance.window` gives no moment).
+         * The tune's [startAt] is not in what it gives: [tuneStartOf] works it back out (a run's session records it).
          */
-        fun ofPart(items: List<LineItem>, steps: IntRange, pulse: Pulse, startAt: Duration): Timetable {
+        fun ofPart(items: List<LineItem>, steps: IntRange, pulse: Pulse, startAt: Duration, holds: List<FermataHold> = emptyList()): Timetable {
             val first = steps.first.coerceAtLeast(0)
             val last = steps.last.coerceAtMost(items.lastIndex)
             if (first > last) return of(emptyList(), pulse)
-            val before = items.subList(0, first).fold(startAt) { sum, item -> sum + item.duration }
-            val part = of(items.subList(first, last + 1), pulse, before % pulse.timeSignature.bar)
+            val before = lengthBefore(items, first)
+            // A hold's place is from the line's start: the part's own are from the part's first step.
+            val own = holds.filter { it.index in first..last }.map { it.copy(index = it.index - first, at = it.at - before) }
+            val part = of(items.subList(first, last + 1), pulse, (startAt + before) % pulse.timeSignature.bar, own)
             return part.copy(slots = part.slots.map { it.copy(index = it.index + first) })
         }
+
+        /**
+         * [ofPart]'s inverse for the start (since 2026-12-16, the review of Task 9): the tune's own start in its first bar,
+         * given [part], the timetable [ofPart] made of [items] for [steps]. [part] starts at the part's place in its bar, the
+         * tune's start and the lengths before the part less whole bars, so those lengths are taken off again, less whole
+         * bars; that is the tune's start itself, as a tune starts less than a bar into its first bar (`Score.startAt`). A
+         * run over a part's session writes it (`session.pulse start=`), so its replay builds the same part with [ofPart].
+         * Only for a part with a slot: [ofPart]'s timetable of a part wholly past the line or empty starts at zero and
+         * says nothing of the tune's start (no run starts over such a part).
+         */
+        fun tuneStartOf(items: List<LineItem>, steps: IntRange, part: Timetable): Duration {
+            val bar = part.pulse.timeSignature.bar
+            val before = lengthBefore(items, steps.first.coerceIn(0, items.size))
+            return (part.startAt + bar - before % bar) % bar
+        }
+
+        /** How long [items] before step [first] last, in written time. */
+        private fun lengthBefore(items: List<LineItem>, first: Int): Duration =
+            items.subList(0, first).fold(Duration.ZERO) { sum, item -> sum + item.duration }
 
         /** This written time in clicks of [click] (a quarter in x/4). */
         private fun Duration.inClicks(click: Duration): Double = (this / Duration.SIXTEENTH).toDouble() / (click / Duration.SIXTEENTH)

@@ -125,12 +125,13 @@ private const val PIANO_KEY_LIFT = 5f
  * the first step), the pictures and keys in that gutter; upright none, and the pictures stand over the clefs.
  *
  * A chosen part (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`) stands on its band ([PartBandLayer]), the page's
- * first child, under both parts, at rest and in Play (not in Listen to me yet), its ✕ ([PartClose]) and its two handles
- * ([PartHandle]) over the page at rest; the page stands at its first step. With notes and no part the flute's names room holds
- * the words that say how to choose one ([FluteUiState.showsPartWords]; with no names row the speed row does). At rest a long
- * press on a step, or on the piano's lines, chooses one and a drag after it or on a handle moves its far end: the page's own
- * watcher of fingers, first in its chain, before the swipe and the taps ([choosingParts]); a screen reader chooses on the
- * steps. Each choosing, and the ✕, keeps the row where the child has it.
+ * first child, under both parts, at rest, in Play and, since 2026-12-16 (the spec's stage 2), in Listen to me, whose page is
+ * the flute's alone, so its band is too; its ✕ ([PartClose]) and its two handles ([PartHandle]) over the page at rest; the
+ * page stands at its first step. With notes and no part the flute's names room holds the words that say how to choose one
+ * ([FluteUiState.showsPartWords]; with no names row the speed row does). At rest a long press on a step, or on the piano's
+ * lines, chooses one and a drag after it or on a handle moves its far end: the page's own watcher of fingers, first in its
+ * chain, before the swipe and the taps ([choosingParts]); a screen reader chooses on the steps. Each choosing, and the ✕,
+ * keeps the row where the child has it.
  *
  * [namesRow] false ([PageGeometry.namesRow]: on its side with a piano, since 2026-12-11, the user's pick A) the
  * flute's part has no names row, at rest or in Play: its room goes to the music, both parts in view, and the page is the
@@ -158,15 +159,15 @@ internal fun FlutePage(
     // Play's parts: the piano's half and the nap keys. Listen to me has no piano: its page is a flute-only tune's
     // ([FluteUiState.showsPiano]).
     val playing = state.isPlaying
-    // The chosen part's band, at rest and in Play; Listen to me draws none yet (the spec's stage 2). It stands on the flute's
-    // row, which starts after its clip, where the piano's notes start too.
+    // The chosen part's band, at rest, in Play and in Listen to me (since 2026-12-16, the spec's stage 2). It stands on the
+    // flute's row, which starts after its clip, where the piano's notes start too.
     // The row as the staff lays it out, worked out once a page: the staff draws it, and the band and the page's gesture stand
     // on the same marks and pixels.
     val row = rememberStaffRow(state.shownScore, scale)
     // Where the row's notes start in the flute's staff, after the clef and the time figures, in dp.
     val clip = StaffGeometry.notesClip(state.shownScore.key) * scale
     val partPlace = rememberPartPlace(
-        part = state.chosenPart?.takeUnless { state.isListening },
+        part = state.chosenPart,
         marks = row.marks,
         starts = row.starts,
         scale = scale,
@@ -174,9 +175,10 @@ internal fun FlutePage(
         rowLeft = partStart + clip.dp,
     )
     val fluteHeight = tuneStaffHeight(scale, needed, under, namesRow, marksRow).value
-    // Play with a part counts in before the part's first step, over the steps before it (since 2026-12-16, the spec's call 5):
-    // the step the stones lead to; 0 at rest, in Listen to me (the spec's stage 2) and with no part, the tune's start.
-    val leadStep = state.chosenPart?.first?.takeIf { playing } ?: 0
+    // Play and Listen to me with a part count in before the part's first step, over the steps before it (since 2026-12-16, the
+    // spec's call 5 and its stage 2): the step the stones lead to; 0 at rest and with no part, the tune's start. Listen to me's
+    // ended screen keeps it, so nothing moves when its run ends.
+    val leadStep = state.chosenPart?.first?.takeIf { running } ?: 0
     val onWrite by rememberUpdatedState(actions.onWriteOpen)
     // Choosing a part (since 2026-12-15), at rest: the page's long press and the handles ([choosingParts]), and a step's words
     // to a screen reader. Each choosing, and the ✕, first marks the row the child's place, so the page does not scroll to
@@ -231,7 +233,8 @@ internal fun FlutePage(
                 room = needed,
                 onStepTap = if (running) null else { _ -> writeFlute() },
                 leadIn = state.stones,
-                // Play with a part counts in before its first step (since 2026-12-16), the steps before it veiled.
+                // Play and Listen to me with a part count in before its first step (since 2026-12-16), the steps before it
+                // veiled.
                 leadStep = leadStep,
                 pageInset = partStart,
                 // The row starts where a running staff's does, at rest too (since stage 3): the piano's notes start after
@@ -246,7 +249,7 @@ internal fun FlutePage(
                 // The page stands where Play begins: the part's first step, with a part (since 2026-12-15).
                 startStep = state.chosenPart?.first ?: 0,
                 restWords = R.string.flute_part_hint.takeIf { state.showsPartWords && namesRow },
-                part = state.chosenPart?.takeUnless { state.isListening },
+                part = state.chosenPart,
                 onPartFrom = partFrom,
                 onPartTo = partTo,
                 modifier = Modifier.padding(start = partStart).testTag(FIRST_FLUTE_TAG).onPlaced { touch.flute = it },

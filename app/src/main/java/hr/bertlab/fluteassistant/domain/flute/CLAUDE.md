@@ -35,6 +35,25 @@ stored. What must not be broken:
   fail on it. `after` keeps `near` between the end of the steps the two lines share at their start and where the shared end
   begins, so a wrong `near` cannot move a step the edit did not touch. `PartEditTest` pins both.
 
+**A run over the chosen part** (since 2026-12-16, Listen to me with a part; spec `2026-12-15-flute-play-a-part-design.md`,
+"Listen to me with a part (stage 2)"; `../../ui/flute/CLAUDE.md`, "A part of the tune"). `BeatRun.Setup.part` is an `IntRange`
+of the steps of `Setup.tune`, null for the whole tune. `Setup.tune` stays the child's whole line at its own indexes and
+`Setup.timetable` is the part's own (`Timetable.ofPart`, with the holds of the part's own fermatas: `../perform/CLAUDE.md`),
+and that timetable alone says which steps are judged: the run marks the part's steps only, counts its ended line (`often`, a
+third missed, late or early) over the part's notes (ruled 2026-12-16), and ends after the part's last note
+(`Listening.ended`) or two silent bars. Two rules read `part` themselves:
+- **A slot's marks stop at the part's last step** (`BeatRun.marked`, rule 7 below; ruled 2026-12-16): notes heard as one
+  are one slot, and a mark on any of them counts for it, up to the part's last step, so a staccato or a fermata on a note
+  joined on after the part never forgives the part's last note.
+- **The part's first note is struck and never ✂️** (`isTongued`; ruled 2026-12-16): with no slot before it there is nothing
+  it was joined to, and Play of the part strikes that note (`Performance.window`), so a child who tongues it plays it as
+  Play does. For a whole tune this changes nothing: no first slot of a tune is written joined to a note before it
+  (`HeardAsOne.fromOtherLetter` is false there).
+
+With `part` null every rule, mark and time is the whole tune's as before, to the bit, and a session recorded before replays
+alike (`BeatReplayTest`). A run over a part writes `session.part from= to=` in its session, and its replay builds the
+timetable with `ofPart` (the `sessions` skill).
+
 **Rule 7, mark by mark** (since 2026-12-09; spec `2026-12-09-flute-marks-and-dynamics-design.md`, "Your turn"; the test
 build's approach 3, plan Task 9). Your turn forgives, on the time the tick keeps (written time in the test build, and since
 Task 11 the tick waits at a fermata, below): a staccato note is never ⏳, a fermata's
@@ -52,7 +71,8 @@ and `fermata=true` on its `session.tune` lines, each only when set, and the repl
 marked run replays alike.
 
 **The tick waits** (since 2026-12-10, plan Task 11, the spec's approach 1, at the user's "go with task 11"). Your turn's
-timetable has the tune's holds (`Timetable.of(…, Holds.of(…))`), and the run's tick waits through each
+timetable has the tune's holds (`Timetable.of(…, Holds.of(…))`; over a chosen part
+`Timetable.ofPart` keeps those of the part's own steps), and the run's tick waits through each
 (`MetronomePlayer.start(…, holds)`): written time stops for the hold, no click falls in it, the next note's time is its end,
 and the clicks keep their numbers and the animal its places (`placeAt`). The run goes through the timetable's holds and
 never reads `fermata` for them, so a timetable with no hold is the run of before to the bit (`BeatRunHoldsTest`'s digests

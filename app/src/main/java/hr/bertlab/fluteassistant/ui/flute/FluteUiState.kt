@@ -185,8 +185,9 @@ data class FluteUiState(
     val drawer: FluteDrawer? = null,
     /**
      * The part of the tune the child chose on the first screen (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`),
-     * a run of the flute line's steps; null for none. Play plays only it. Never stored: the view model moves it with the
-     * notes as writing changes the line, and clears it with another slot, a file or another tab.
+     * a run of the flute line's steps; null for none. Play plays only it, and Listen to me listens to it alone (since
+     * 2026-12-16, the spec's stage 2). Never stored: the view model moves it with the notes as writing changes the line,
+     * and clears it with another slot, a file or another tab.
      */
     val chosenPart: ChosenPart? = null,
 ) {
@@ -284,10 +285,11 @@ data class FluteUiState(
 
     /**
      * The note the run's words name, "Get ready: B4" (since 2026-11-28; "Play B4" before, which said play while
-     * a note played then counted for nothing): in "Your turn" on the beat (since 2026-11-27) the first note, through the
-     * count-in, while nothing else has the line; in Play the first note of the part chosen (since 2026-12-15), else of the
-     * tune. (The run that waited for each note asked for it until its first note was judged; that branch went with it,
-     * Task 12 of 2026-11-27.) The note as written (since 2026-12-02: "Get ready: D♯5" for a file's D♯, never E♭).
+     * a note played then counted for nothing): in "Your turn" on the beat (since 2026-11-27) the first note the run listens
+     * for (the part's first, with a part, since 2026-12-16: its timetable is the part's), through the count-in, while nothing
+     * else has the line; in Play the first note of the part chosen (since 2026-12-15), else of the tune. (The run that
+     * waited for each note asked for it until its first note was judged; that branch went with it, Task 12 of
+     * 2026-11-27.) The note as written (since 2026-12-02: "Get ready: D♯5" for a file's D♯, never E♭).
      */
     val promptPitch: WrittenPitch?
         get() = if (playing != null) {
@@ -315,8 +317,13 @@ data class FluteUiState(
      */
     val isRunning: Boolean get() = isPlaying || isListening
 
-    /** Whether there is a note to check: rests and breaths alone give "Your turn" nothing to do ([hasNote]). */
-    val canListen: Boolean get() = hasNote
+    /**
+     * Whether there is a note to check: rests and breaths alone give "Your turn" nothing to do ([hasNote]), and so does a
+     * [chosenPart] of rests alone (since 2026-12-16, the review of Task 9), as Listen to me listens to the part alone: its
+     * button is then off, while Play still counts in to such a part and plays its silence.
+     */
+    val canListen: Boolean
+        get() = chosenPart?.let { part -> part.steps.any { tune.getOrNull(it) is Sounding } } ?: hasNote
 
     /**
      * The letter key drawn pressed: the playing note's letter while the keys show its octave (E's for an E♭; none while

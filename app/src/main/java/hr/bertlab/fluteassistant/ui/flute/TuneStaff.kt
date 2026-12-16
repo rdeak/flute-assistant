@@ -324,10 +324,11 @@ internal data class StaffInk(
  * [leadIn] (since 2026-11-28): the stones of the lead-in a run and Play count in over, a beat's room each before the
  * tune's first mark, which the [animal] steps over through the count-in while the staff keeps the stone before it at
  * its left (the running staff's one rule, [StaffGeometry.runKept]); none while the child writes. [leadStep] (Play with a
- * chosen part, since 2026-12-16, spec `2026-12-15-flute-play-a-part-design.md`, call 5): the part's first step, before which
- * the stones stand instead, over the steps before it, which are veiled while the animal is on a stone ([PartVeil]); 0 counts
- * in to the tune's start. [pageInset]: the start padding the page stands this staff in by (its corner pictures' gutter), so
- * the veil's edges are rounded on the page as the part's band's are.
+ * chosen part, since 2026-12-16, spec `2026-12-15-flute-play-a-part-design.md`, call 5, and Listen to me with one, the spec's
+ * stage 2, the same day): the part's first step, before which the stones stand instead, over the steps before it, which
+ * are veiled while the animal is on a stone ([PartVeil]); 0 counts in to the tune's start. [pageInset]: the start padding
+ * the page stands this staff in by (its corner pictures' gutter), so the veil's edges are rounded on the page as the
+ * part's band's are.
  * [writing] (since stage 2 of the piano): the child writes, and a staff drawn smaller keeps its row clear of the book
  * ([StaffGeometry.writingClip]).
  * [names] false (the first screen at rest, since 2026-12-10): the name pills and the bar lines' ticks through them are not
@@ -652,8 +653,9 @@ private fun TuneMarks(
         else -> StaffLine.anchor(lineMarks, tune, litIndex)
     }
     var rowWidth by remember { mutableFloatStateOf(0f) }
-    // Where the stones lead (since 2026-12-16): a chosen part's first step in Play ([leadStep]), else the tune's first mark.
-    // The stones stand before it, over the steps before the part, and the lead-in's room is only what those steps lack.
+    // Where the stones lead (since 2026-12-16): a chosen part's first step in Play or Listen to me ([leadStep]), else the
+    // tune's first mark. The stones stand before it, over the steps before the part, and the lead-in's room is only what
+    // those steps lack.
     val leadMark = StaffGeometry.leadMark(lineMarks, leadIn, leadStep)
     val origin = itemStarts[leadMark]
     // Where the walking animal stands along the row, on the pixels the row lays its marks on ([itemStarts]).

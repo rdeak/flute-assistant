@@ -42,7 +42,7 @@ internal object PartGeometry {
     /** How fast the row scrolls on then, in dp a second on screen. */
     const val EDGE_SPEED = 320f
 
-    /** The veil over the steps before the part through Play's count-in: the card's colour at this. */
+    /** The veil over the steps before the part through the count-in of Play or Listen to me: the card's colour at this. */
     const val VEIL = 0.82f
 
     /**
