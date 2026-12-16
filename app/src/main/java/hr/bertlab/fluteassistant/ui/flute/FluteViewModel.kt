@@ -27,9 +27,11 @@ import hr.bertlab.fluteassistant.domain.edit.StickerGroup
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
+import hr.bertlab.fluteassistant.domain.flute.ChosenPart
 import hr.bertlab.fluteassistant.domain.flute.ListenRecorder
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
+import hr.bertlab.fluteassistant.domain.flute.PartEdit
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.TuneInbox
@@ -93,7 +95,8 @@ import kotlin.time.TimeSource
  *   [Playing.at] says how far into the playing step the last one fell. Since 2026-12-08 one loop plays a [Performance]:
  *   the flute's steps and a piano's notes as moments, each waited for by [playClock] from the tune's first step, a
  *   moment's sounds sent together ([FluteTonePlayer.play]); a part whose picture was tapped asleep is left out, until
- *   that Play ends (since 2026-12-12).
+ *   that Play ends (since 2026-12-12). Since 2026-12-15, with a part of the tune chosen ([FluteUiState.chosenPart]) Play
+ *   plays only it: the whole tune's [Performance] cut to the part ([Performance.window]), counted in by [Timetable.ofPart].
  * - **Your turn**, on the beat since 2026-11-27 ([BeatRun]). [startListening] lays the tune on the beat ([Timetable]),
  *   opens the session, starts the run's own tick ([MetronomePlayer], owner RUN, at the metronome's pulse as it is then,
  *   silent with the bell off, [setTick]; no tick, no run) and opens the tuner's microphone ([TunerEngine]). After a bar's
@@ -142,7 +145,8 @@ import kotlin.time.TimeSource
  * diminuendo, on: put on or taken off; a sticker placed, since 2026-12-09), `flute.octave` (octave: 1 to 4, when an octave pill changed the octave the keys write in, since
  * 2026-11-18), `flute.play` (notes, rests, bpm, time; since 2026-11-28 leadIn: the clicks of its count-in, a stone each,
  * and tick: whether a tick sounds for them; since 2026-12-08 piano: its notes, only when it has any; since 2026-12-09
- * holds: its fermatas, each a hold, only when it has any), `flute.play_done`,
+ * holds: its fermatas, each a hold, only when it has any; since 2026-12-15 from and to: the chosen part's first and last
+ * step, only when one is chosen), `flute.play_done`,
  * `flute.nap` (part: flute or piano, asleep: whether its picture in Play was tapped asleep, since 2026-12-08),
  * `flute.part` (part: flute or piano, when an instrument tab on the writing card, the toggle over the writing staff until
  * 2026-12-11, chose whose notes the keys write, since stage 2 of the piano); with the piano chosen, its own: `flute.piano_note` (midi, heldMs, length, added, replaced,
@@ -184,6 +188,11 @@ import kotlin.time.TimeSource
  * (message) and `flute.mic` (granted). Since stage 2 (a file opened with the app): `flute.file_placed` (book: the open slot it went into, since 2026-12-10, replaced:
  * the book held a tune, notes: its steps, key: its fifths, pickup: in sixteenths) and `flute.library_open` (the Load drawer's 🌍, the credits' button until 2026-12-11; opened: whether a browser took the page), and from the file opener `flute.file_open` (type, bytes)
  * and `flute.file_refused` (reason); never a word of the file. `flute.stop` and `flute.listen_stop` take reason file too.
+ * Since 2026-12-15 (the part of the tune Play plays): `flute.part_choose` (from, to: the chosen part's first and last step;
+ * how: hold, a long press and its drag, handle, one of the band's two handles, or reader, a screen reader's choice; once the
+ * choice settles, the finger lifted, a reader's at once) and `flute.part_clear` (reason: x, the band's ✕; slot, another slot
+ * opened; file, a file came into the open slot; tab, another tab chosen; erased, writing took all its notes; empty, writing
+ * left the line with no step at all; one line for each part that ends, none when no part stood).
  */
 @HiltViewModel
 class FluteViewModel @Inject constructor(
@@ -323,6 +332,7 @@ class FluteViewModel @Inject constructor(
      * whatever it is inside"): the staff shows it, the metronome takes its speed and beat, and a refusal's line goes. `flute.file_placed`: `replaced` is the open book as the child sees it now, not as it was last stored (M7).
      */
     private fun placeInOpenSlot(tune: Score) {
+        clearPart(reason = "file")
         val index = _state.value.openBook
         val replaced = !_state.value.shelf[index].isEmpty
         writer.open(tune)
@@ -414,10 +424,14 @@ class FluteViewModel @Inject constructor(
 
     /**
      * Another tab was chosen on the bar or the rail (since 2026-12-10, plan call 2; `MainScreen`'s `onLeaveTab`): the first
-     * screen shows on the way back, with no drawer and no refusal's line. The app going to the background or a language
-     * switch keep the screen ([leaveTab] alone).
+     * screen shows on the way back, with no drawer and no refusal's line, and the chosen part is cleared (since 2026-12-15;
+     * `flute.part_clear`, reason `tab`, when there was one) after what runs has been stopped: the tab's own stop
+     * ([leaveTab], from `FluteScreen`) comes a frame later, and the part must not be gone while its Play still runs. The
+     * app going to the background or a language switch keep the screen and the part ([leaveTab] alone).
      */
     fun leftTab() {
+        stopRunning(reason = "leave")
+        clearPart(reason = "tab")
         _state.update { it.copy(view = FluteView.FIRST, drawer = null, refused = null) }
     }
 
@@ -533,6 +547,11 @@ class FluteViewModel @Inject constructor(
      * Plays the tune from the first step, or stops a playback in progress. Nothing to play, or the flute listening:
      * nothing happens. Since 2026-11-28 Play counts in first, as a run does ([countIn]): the stones of the lead-in, a
      * tick for each with the bell on, and then the tune as it always played.
+     *
+     * With a part chosen ([FluteUiState.chosenPart], since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "Play
+     * with a part") Play plays only the part: the whole tune's [Performance] cut to it ([Performance.window]), counted in
+     * by the part's own place in its bar ([Timetable.ofPart]: a bar, then the clicks up to the part's first step). The part
+     * is read once, as Play begins: nothing changes it while the tune runs. A tune with no part plays as before, to the ms.
      */
     fun togglePlayback() {
         if (!loaded) return
@@ -551,8 +570,9 @@ class FluteViewModel @Inject constructor(
         val played = Performance.scoreToPlay(score)
         val items = played.line.items
         val pulse = pulse()
-        val timetable = Timetable.of(items, pulse, played.startAt)
-        // The step the count-in leads to: the first note or rest. A tune with neither has nothing to count in.
+        val part = _state.value.chosenPart
+        val timetable = if (part == null) Timetable.of(items, pulse, played.startAt) else Timetable.ofPart(items, part.steps, pulse, played.startAt)
+        // The step the count-in leads to: the first note or rest (the part's first step with a part). A tune with neither has nothing to count in.
         val first = timetable.slots.firstOrNull()?.index
         val tick = if (first != null && _state.value.tick) startPlayTick(pulse, timetable.leadIn) else null
         val pianoNotes = score.piano.notes.size
@@ -567,13 +587,18 @@ class FluteViewModel @Inject constructor(
             "tick" to (tick != null),
             *(if (pianoNotes > 0) arrayOf("piano" to pianoNotes) else emptyArray()),
             *(if (holds > 0) arrayOf("holds" to holds) else emptyArray()),
+            *(if (part != null) arrayOf("from" to part.first, "to" to part.last) else emptyArray()),
         )
-        val performance = Performance.of(items, played.piano, pulse, played.startAt)
+        val whole = Performance.of(items, played.piano, pulse, played.startAt)
+        // A part is the whole's own moments from its first step to its last, so a mark, a slur or a piano key set before it
+        // sounds as in the whole. The child's line says whether it goes on to the piano's end, never Play's, which has a rest there.
+        val performance = part?.let { whole.window(it.steps, throughEnd = it.throughEnd(score.line.items)) } ?: whole
         // A tune with a piano plays its flute softer, the piano under it, the whole Play through (`DUET_VOLUME`).
         val volume = if (_state.value.hasPiano) DUET_VOLUME else TONE_VOLUME
         _state.update { it.copy(playScore = played.takeIf { p -> p !== score }) }
         // Undispatched, so the animal stands on the count-in's first stone before this call returns.
         playbackJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            // A part's count-in is its own lead-in (`Timetable.ofPart`): its stones stand before the part's first step (since 2026-12-16).
             if (first != null) countIn(tick, first, timetable)
             // Each moment at its own time from here: a main thread that was late catches up, never drifts.
             val start = playClock.markNow()
@@ -977,7 +1002,7 @@ class FluteViewModel @Inject constructor(
      * book's speed and beat (its bpm brought onto the ring's range). The metronome stays as it is
      * for an empty book: the child writes it at the speed and beat the metronome has, and the book
      * records them when it is left. Nothing changes when the open book is picked again or [index]
-     * is off the shelf.
+     * is off the shelf. Another slot clears the chosen part (since 2026-12-15; `flute.part_clear`, reason `slot`).
      */
     fun openBook(index: Int) {
         if (!loaded || index !in 0 until Songbook.SIZE) return
@@ -986,6 +1011,7 @@ class FluteViewModel @Inject constructor(
             logger.d(LogTags.FLUTE, "flute.shelf_close", "book" to open)
             return
         }
+        clearPart(reason = "slot") // first, so nothing written while the book is left can move it or log a second end
         clearStage(reason = "book") // before the tune is read: a held note is part of the book left
         val leaving = leaveOpenBook(next = index)
         val target = _state.value.books[index].score
@@ -1415,10 +1441,19 @@ class FluteViewModel @Inject constructor(
 
     private fun logPianoSelect(index: Int?, reason: String) = logger.d(LogTags.FLUTE, "flute.piano_select", "index" to index, "reason" to reason)
 
-    /** Shows what the writer holds: the tune, the key under a finger, whether a join or a sign waits, the octave and the chosen step. */
+    /**
+     * Shows what the writer holds: the tune, the key under a finger, whether a join or a sign waits, the octave and the chosen
+     * step. The one place the chosen part moves (since 2026-12-15): the flute's line the writer holds is read against the
+     * state's own, which still stands as it was before the write, and the part follows its notes ([partAfterWrite]); every
+     * write the keys make comes through here (what replaces the whole tune, [load], [openBook] and [placeInOpenSlot], copies
+     * `writer.score` itself and clears the part instead).
+     */
     private fun written() {
+        val before = _state.value
+        val part = partAfterWrite(before)
         _state.update {
             it.copy(
+                chosenPart = part,
                 score = writer.score, held = writer.held, joinWaiting = writer.joinWaiting,
                 signWaiting = if (it.writing == Part.PIANO) piano.signWaiting else writer.signWaiting,
                 octave = writer.octave, selected = writer.selected, caret = writer.caret.takeIf { c -> c < writer.tune.size },
@@ -1427,7 +1462,90 @@ class FluteViewModel @Inject constructor(
                 stickersOpen = writer.stickersOpen, stickerGroup = writer.group,
             )
         }
+        if (before.chosenPart != null && part == null) {
+            logPartClear(reason = if (writer.tune.isEmpty()) "empty" else "erased")
+        }
     }
+
+    /**
+     * [state]'s chosen part once the writer's line has changed from the state's (since 2026-12-15, [PartEdit.after]), null
+     * when it is gone. Where the edit was is the state's own chosen step and caret, which still stand as they were before the
+     * write ([PartEdit.near]): a run of equal steps leaves the place open and the keys' own place says which one was meant.
+     */
+    private fun partAfterWrite(state: FluteUiState): ChosenPart? {
+        val part = state.chosenPart ?: return null
+        val before = state.score.line.items
+        val after = writer.tune
+        if (before == after) return part
+        return PartEdit.after(part, before, after, near = PartEdit.near(state.selected, state.caret, before.size, after.size))
+    }
+
+    /**
+     * The chosen part ends ([reason]: `x`, `slot`, `file` or `tab`; since 2026-12-15): `flute.part_clear`, once, and nothing
+     * when no part stood. Writing's own ends, `erased` and `empty`, are logged by [written].
+     */
+    private fun clearPart(reason: String) {
+        if (_state.value.chosenPart == null) return
+        _state.update { it.copy(chosenPart = null) }
+        logPartClear(reason)
+    }
+
+    /** Whether a part can be chosen, moved or cleared now: the books are read, no tune runs and the first screen shows. */
+    private val canChoosePart: Boolean get() = loaded && _state.value.let { !it.isRunning && it.view == FluteView.FIRST }
+
+    /**
+     * The long press on a step, or the drag after it or a handle's (since 2026-12-15): the part runs from the step [from] to
+     * the step [to] under the finger, in either order ([ChosenPart.of]: a step past the line's end is its last, a breath at
+     * an end moves one step in). The band follows the finger, so nothing is logged until [onPartSettled]. Nothing for a line
+     * with no note, while a tune runs or off the first screen.
+     */
+    fun onPartMove(from: Int, to: Int) {
+        if (canChoosePart) putPart(from, to)
+    }
+
+    /**
+     * The finger lifted: the part stands as the gesture left it, and `flute.part_choose` says so once (from, to, how: [how]
+     * lowercase). Nothing logged when no part is chosen.
+     */
+    fun onPartSettled(how: PartHow) {
+        if (!canChoosePart) return
+        _state.value.chosenPart?.let { logPartChosen(it, how) }
+    }
+
+    /** The ✕ on the band: the part is cleared (`flute.part_clear`, reason `x`). */
+    fun onPartClear() {
+        if (canChoosePart) clearPart(reason = "x")
+    }
+
+    /**
+     * A screen reader's "Choose a part from here" on the step at [index]: the part runs from it to the part's last step, else
+     * is that step alone. Logged at once, as `flute.part_choose` with how `reader`.
+     */
+    fun onPartFrom(index: Int) {
+        if (!canChoosePart) return
+        putPart(index, _state.value.chosenPart?.last ?: index)?.let { logPartChosen(it, PartHow.READER) }
+    }
+
+    /**
+     * A screen reader's "End the part here" on the step at [index]: the part runs from its first step to it, else is that step
+     * alone. Logged at once, as [onPartFrom].
+     */
+    fun onPartTo(index: Int) {
+        if (!canChoosePart) return
+        putPart(_state.value.chosenPart?.first ?: index, index)?.let { logPartChosen(it, PartHow.READER) }
+    }
+
+    /** The part the steps [from] and [to] choose in the flute's line, put in the state and given; null, and nothing put, for a line with no note. */
+    private fun putPart(from: Int, to: Int): ChosenPart? {
+        val part = ChosenPart.of(_state.value.score.line.items, from, to) ?: return null
+        _state.update { it.copy(chosenPart = part) }
+        return part
+    }
+
+    private fun logPartChosen(part: ChosenPart, how: PartHow) =
+        logger.d(LogTags.FLUTE, "flute.part_choose", "from" to part.first, "to" to part.last, "how" to how.name.lowercase())
+
+    private fun logPartClear(reason: String) = logger.d(LogTags.FLUTE, "flute.part_clear", "reason" to reason)
 
     /**
      * A tap on the step at [index] of the staff (since 2026-11-24; the user's pick C since 2026-12-12,

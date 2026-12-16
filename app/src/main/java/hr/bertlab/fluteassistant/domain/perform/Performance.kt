@@ -163,11 +163,10 @@ class Performance(val moments: List<PlayMoment>, val lengthMs: Long) {
      * still sounding and a [PlayAsk.FluteOff] when the flute still sounds (a note slurred on past the part).
      *
      * [throughEnd] is the caller's: true when no note or rest follows `steps.last` in the child's line, a trailing
-     * `Breath` not counting (`childLine.drop(steps.last + 1).all { it is Breath }`; the line's last index is a breath's
-     * when it ends in one, so `steps.last == lastIndex` would miss that tune). Play then goes on to this performance's end,
-     * the piano's tail included (call 12; [scoreToPlay]'s rest is a step after the part, which `false` stops at). The window
-     * ends at [lengthMs] and has a last moment only where this performance has one or something still sounds, so a part of
-     * the whole tune is the whole performance.
+     * `Breath` not counting (`ChosenPart.throughEnd`, in `domain/flute`, which says why it is not `steps.last == lastIndex`).
+     * Play then goes on to this performance's end, the piano's tail included (call 12; [scoreToPlay]'s rest is a step after
+     * the part, which `false` stops at). The window ends at [lengthMs] and has a last moment only where this performance has
+     * one or something still sounds, so a part of the whole tune is the whole performance.
      *
      * [steps] come from `ChosenPart` (`first in 0..last`). A range that reaches past the line is cut to it, one wholly past
      * the line or before it, or an empty one, gives no moment (as [Timetable.ofPart] gives no slot).

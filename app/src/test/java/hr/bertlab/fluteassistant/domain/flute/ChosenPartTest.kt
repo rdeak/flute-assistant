@@ -97,4 +97,31 @@ class ChosenPartTest {
         assertEquals(ChosenPart(6, 7), ChosenPart.of(eight, 6, 20))
         assertEquals(ChosenPart(0, 2), ChosenPart.of(eight, -3, 2))
     }
+
+    @Test
+    fun `a part through the line's last note goes through the end`() {
+        assertTrue(ChosenPart(5, 7).throughEnd(eight))
+        assertTrue("the whole line", ChosenPart(0, 7).throughEnd(eight))
+        assertTrue("one step, the last", ChosenPart(7, 7).throughEnd(eight))
+    }
+
+    @Test
+    fun `only breaths after the part leave it going through the end`() {
+        val oneBreath = listOf(n(60, 4), n(62, 4), n(64, 4), Breath)
+        assertTrue(ChosenPart(1, 2).throughEnd(oneBreath))
+        val two = listOf(n(60, 4), n(62, 4), Breath, Breath)
+        assertTrue("a line can end on more than one breath", ChosenPart(0, 1).throughEnd(two))
+    }
+
+    @Test
+    fun `a note or a rest after the part leaves it short of the end`() {
+        assertFalse(ChosenPart(2, 4).throughEnd(eight))
+        assertFalse("one note after", ChosenPart(0, 6).throughEnd(eight))
+        val rest = listOf(n(60, 4), n(62, 4), s(4))
+        assertFalse("a rest is time, never a breath", ChosenPart(0, 1).throughEnd(rest))
+        val restThenBreath = listOf(n(60, 4), n(62, 4), s(4), Breath)
+        assertFalse(ChosenPart(0, 1).throughEnd(restThenBreath))
+        val breathThenNote = listOf(n(60, 4), n(62, 4), Breath, n(64, 4))
+        assertFalse("a breath between the part and a note", ChosenPart(0, 1).throughEnd(breathThenNote))
+    }
 }

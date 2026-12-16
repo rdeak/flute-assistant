@@ -421,6 +421,15 @@ internal object StaffGeometry {
         return if (cut < marks.size && marks[cut] == LineMark.BarLine) cut + 1 else cut
     }
 
+    /**
+     * The mark the count-in's stones lead to (since 2026-12-16): with a lead-in of [leadIn] stones and Play of a chosen part
+     * from line step [leadStep], that step's mark in [marks], before which the stones stand over the steps before it; else 0,
+     * the row's first mark, where the whole tune's stand. Above 0 the steps before it are veiled while the animal is on a stone
+     * (`PartVeil`, the flute's row and the piano's lines alike).
+     */
+    fun leadMark(marks: List<LineMark>, leadIn: Int, leadStep: Int): Int =
+        if (leadIn > 0 && leadStep > 0) markOf(marks, leadStep).coerceAtLeast(0) else 0
+
     /** Where in [marks] step or breath [index] of the line stands; -1 for none. */
     fun markOf(marks: List<LineMark>, index: Int): Int =
         marks.indexOfFirst { it is LineMark.Step && it.index == index || it is LineMark.Breath && it.index == index }
@@ -672,9 +681,13 @@ internal object StaffGeometry {
      * long, it should show end"). Until then the staff kept the note before the lit one (`StaffLine.anchor`, still the
      * writing staff's): it stood still along a long note while the animal walked on, then slid a whole note at once
      * while the animal leapt back. The count-in's stones had this rule from the start (`leadKept`, now this).
+     *
+     * [origin] (since 2026-12-16, a chosen part's count-in, [stoneX]): where the stones lead, in the same measure; the staff
+     * never keeps less than the first stone's room before it, [leadIn] beats', so on the first stone the animal is at the
+     * first place, as at the tune's start. 0 with no part: today's floor, the row's start.
      */
-    fun runKept(animalX: Float, leadIn: Int, between: Float = 0f): Float =
-        maxOf(-leadRoom(leadIn), animalX - RUN_PLACE - maxOf(0f, between - (NOTES_START - NOTES_CLIP)))
+    fun runKept(animalX: Float, leadIn: Int, between: Float = 0f, origin: Float = 0f): Float =
+        maxOf(origin - leadIn * BEAT_WIDTH, animalX - RUN_PLACE - maxOf(0f, between - (NOTES_START - NOTES_CLIP)))
 
     /**
      * How much of a lit head is left on a running staff, 0 to 1, with its middle at [headX] in a step whose start has
@@ -692,6 +705,23 @@ internal object StaffGeometry {
      * more than the marks): the first mark's for a place in the lead-in before it, the last's past the row's end.
      */
     fun markAt(starts: List<Float>, x: Float): Int = starts.indexOfLast { it <= x }.coerceIn(0, maxOf(0, starts.size - 2))
+
+    /**
+     * The step or breath a finger holds, for choosing a part (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`,
+     * "Choosing it"): the line index of the step or breath of [lineMarks] whose room holds [x], in dp at rest from the row's
+     * first mark ([starts]: the row's own, one more than the marks, as [itemStarts] gives them); on a bar line the step before
+     * it; past the row's end its last step; before the first mark (the clef, the row's start padding) none.
+     */
+    fun stepAt(lineMarks: List<LineMark>, starts: List<Float>, x: Float): Int? {
+        if (lineMarks.isEmpty() || x < starts[0]) return null
+        return (markAt(starts, x) downTo 0).firstNotNullOfOrNull {
+            when (val mark = lineMarks[it]) {
+                is LineMark.Step -> mark.index
+                is LineMark.Breath -> mark.index
+                LineMark.BarLine -> null
+            }
+        }
+    }
 
     /**
      * How far right of their own place a step's name and its mark stand, in dp at rest, when the step's start has
@@ -729,15 +759,23 @@ internal object StaffGeometry {
     const val BREATH_DX = 20.5f
     const val BREATH_DY = -12f
 
-    /** The lead-in's room before the row's first mark: a beat's ([BEAT_WIDTH]) a stone, in every time signature. */
-    fun leadRoom(leadIn: Int): Float = leadIn * BEAT_WIDTH
+    /**
+     * The lead-in's room before the row's first mark, the row's start padding: a beat's ([BEAT_WIDTH]) a stone, in every time
+     * signature. With a chosen part (since 2026-12-16) the stones stand before its first step, [origin] dp at rest from the
+     * row's first mark, over the steps before it ([stoneX]), so the room is only what those steps lack: none for a part well
+     * into the tune. At [origin] 0, the tune's start, the whole lead-in's.
+     */
+    fun leadRoom(leadIn: Int, origin: Float = 0f): Float = maxOf(0f, leadIn * BEAT_WIDTH - origin)
 
     /**
      * The middle of stone [stone] of [leadIn] (the first is 0) along the row, in dp at rest from the row's first mark:
-     * negative, where a quarter note's head would stand in the stone's room, so the last stone is a beat's room before
-     * the first step and every hop of the lead-in is as long as one between two quarter notes.
+     * before the step the stones lead to, which starts at [origin] (0, the tune's first step; a chosen part's first step
+     * since 2026-12-16, spec `2026-12-15-flute-play-a-part-design.md`, call 5), where a quarter note's head would stand in
+     * the stone's room, so the last stone is a beat's room before that step and every hop of the lead-in is as long as one
+     * between two quarter notes. Negative where the stones stand in the row's start padding ([leadRoom]); a part's stand
+     * over the steps before it as far as those reach.
      */
-    fun stoneX(stone: Int, leadIn: Int): Float = (stone - leadIn) * BEAT_WIDTH + HEAD_X
+    fun stoneX(stone: Int, leadIn: Int, origin: Float = 0f): Float = origin + (stone - leadIn) * BEAT_WIDTH + HEAD_X
 
     /** A stone's top from the box's top, in dp on screen, with the staff drawn at [scale]: at the animal's feet ([animalY]). */
     fun stoneTop(scale: Float): Float = animalY(scale) + (ANIMAL_SIZE / 2 + STONE_GAP) * scale
@@ -746,7 +784,10 @@ internal object StaffGeometry {
      * A running row's end room, in dp on screen: [endPadding]'s, and with a lead-in of [leadIn] stones as much as lets
      * the row scroll the lead-in out whole (a `LazyRow` stops at its end): what a tune [tuneWidth] wide at rest leaves
      * of a row [rowWidth] wide on screen, so a tune that fitted the row ends with its first step at its usual place and
-     * no further, and a longer tune scrolls as before. Before the row is measured ([rowWidth] 0), [endPadding]'s.
+     * no further, and a longer tune scrolls as before. Before the row is measured ([rowWidth] 0), [endPadding]'s. A chosen
+     * part's Play (since 2026-12-16) has the same: the tune counted from its start, wherever the stones lead, so the row scrolls
+     * past the part's end only as far as at a tune's end (the spec), and where it cannot bring a part near the end to the first
+     * place the animal walks, as over a tune's last notes; then a Play that ends, or a Stop, leaves the steps where they stood.
      */
     fun runEndRoom(leadIn: Int, rowWidth: Float, tuneWidth: Float, scale: Float): Float {
         val today = endPadding(running = true) * scale

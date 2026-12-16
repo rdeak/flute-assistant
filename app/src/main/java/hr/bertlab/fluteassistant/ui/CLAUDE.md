@@ -38,7 +38,9 @@ root CLAUDE.md, "Kid-friendly UI constraint".
 - Text on a bright fill is `InkOnFill`; a note's colour is `noteColor(midi)` for a sound and `noteColor(pitch)` for a written note (its letter's: D♯ is D's,
   since 2026-12-02). Everything pressable
   is a `ChunkyButton` / `Modifier.chunky` (but places on a page, which keep no raised look: the staff's lines and steps,
-  the empty staff's dashed hint and, since 2026-12-10, the flute's first screen's dashed 🎹 ＋ strip); a key that is off (`ChunkyKey`, the flute's and Fingers' keys) is a crisp
+  the empty staff's dashed hint and, since 2026-12-10, the flute's first screen's dashed 🎹 ＋ strip; since 2026-12-15 a
+  chosen part's ✕ and handles on that page, drawn in the caret's blue as a phone's text handles, each 48 dp to the touch,
+  `flute/CLAUDE.md`, "A part of the tune"); a key that is off (`ChunkyKey`, the flute's and Fingers' keys) is a crisp
   grey key, `track` with its whole outline and shadow, its name in the theme's muted text, whole, and an emoji or a
   picture at 0.45 (since 2026-12-01, the user's "keys B"; do not fade a whole key again); any other faded one goes through `fadedUnless` (`Modifier.alpha`
   cuts the shadow off flat). Emoji that are pictures are sized in dp, so large text does not grow

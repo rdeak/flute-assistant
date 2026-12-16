@@ -25,6 +25,15 @@ data class ChosenPart(val first: Int, val last: Int) {
     /** Whether step [index] is in the part. */
     operator fun contains(index: Int): Boolean = index in first..last
 
+    /**
+     * Whether Play of this part goes on to the tune's end: no note or rest of [items], the child's own line, follows it, a
+     * trailing [Breath] not counting. A part never ends on a breath and the breath key can write one last, so this reads
+     * what follows [last] and never whether [last] is the line's last index (a breath's, when the line ends on one). Play's
+     * own line is the wrong one to ask: it carries the rest `Performance.scoreToPlay` adds up to the piano's end, which
+     * would always follow.
+     */
+    fun throughEnd(items: List<LineItem>): Boolean = items.drop(last + 1).all { it is Breath }
+
     companion object {
         /**
          * The part two touches choose in [items]: the step held, [from], and the step under the finger, [to], in either
@@ -56,6 +65,16 @@ data class ChosenPart(val first: Int, val last: Int) {
  * erased one leaves it. Plain Kotlin on the line's items, as the keys left them (`ScoreWriter`'s line).
  */
 object PartEdit {
+    /**
+     * Where an edit was made, as [after]'s `near` wants it, from what the caller knew before it: the chosen step ([selected]),
+     * else the caret ([caret], null for the end of the line, [beforeSize]), less one when the line got shorter ([afterSize]
+     * under [beforeSize]). This mirrors the step `ScoreWriter.erase` takes out, the chosen one else the one before the caret
+     * (a key writes at the caret and a step chosen in its place, so those need no less one): a change to erase's target
+     * changes it here (`PartEditTest` drives a real writer to pin that). All the line's own sizes and places: plain ints.
+     */
+    fun near(selected: Int?, caret: Int?, beforeSize: Int, afterSize: Int): Int =
+        selected ?: ((caret ?: beforeSize) - if (afterSize < beforeSize) 1 else 0)
+
     /**
      * [part] after the line went from [before] to [after], or null when the part is gone: all its steps were erased, or
      * it held a note and holds none now, or only a breath is left of it, or [after] has no note at all (a line of rests has no

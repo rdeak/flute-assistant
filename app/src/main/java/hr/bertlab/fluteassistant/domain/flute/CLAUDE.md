@@ -14,6 +14,10 @@ stored. What must not be broken:
 - **An end is never a `Breath`.** `of` moves an end on a breath to the next step inward; a single breath chooses the step after
   it, else the one before; null for a line with no `Sounding`. `PartEdit` does the same after an edit, and the part is gone when
   nothing but a breath is left. A part with no note in it (a rest) is a part.
+- **`throughEnd(items)` says whether Play of the part goes on to the tune's end**: no note or rest of the child's own line
+  follows `last`, a trailing `Breath` not counting (a part never ends on a breath and the breath key can write one last, so
+  `last == lastIndex` would miss that tune). Play reads the child's line, never Play's own, which has `scoreToPlay`'s rest to
+  the piano's end after it; `Performance.window` takes the answer (`../perform/CLAUDE.md`).
 - **Writing moves the part with its notes** (the spec's call 4): a step put before the part moves it on, one put after its first step,
   up to its last, joins it, one put right after its last stays out, a changed step (a sticker, a new length) stays in it, an
   erased one leaves it; the part is gone when all its steps go, or when it held a note and holds none now (a note erased between
@@ -23,11 +27,13 @@ stored. What must not be broken:
   `Line.order` a note that follows a rest. `PartEdit` finds the edit by comparing the two lines' steps with `slurred` cleared
   (the `held` and breath checks read the real steps), so that neighbour is no part of the edit and a part on it is not moved
   or lost by it; a slur put on a step or taken off one changes nothing. A line with no `Sounding` left has no part.
-- **`near` says where the edit was, never the diff.** `PartEdit.after` takes the edit's place from the caller (the chosen step;
-  else the caret, less one when the line got shorter: the flute's view model) because a run of equal steps
-  (`c c c` and one more `c`) is the same line wherever the new one went. It keeps `near` between the end of the steps the two
-  lines share at their start and where the shared end begins, so a wrong `near` cannot move a step the edit did not touch.
-  `PartEditTest` pins both.
+- **`near` says where the edit was, never the diff.** `PartEdit.after` takes the edit's place from the caller, which asks
+  `PartEdit.near` (the chosen step; else the caret, null for the end, less one when the line got shorter: the flute's view
+  model passes what its state held before the write) because a run of equal steps (`c c c` and one more `c`) is the same line
+  wherever the new one went. `near` mirrors the step `ScoreWriter.erase` takes out (the chosen one, else the one before the
+  caret): a change to erase's target is a change to `near`, and `PartEditTest` drives a real writer through 🧽 three ways to
+  fail on it. `after` keeps `near` between the end of the steps the two lines share at their start and where the shared end
+  begins, so a wrong `near` cannot move a step the edit did not touch. `PartEditTest` pins both.
 
 **Rule 7, mark by mark** (since 2026-12-09; spec `2026-12-09-flute-marks-and-dynamics-design.md`, "Your turn"; the test
 build's approach 3, plan Task 9). Your turn forgives, on the time the tick keeps (written time in the test build, and since

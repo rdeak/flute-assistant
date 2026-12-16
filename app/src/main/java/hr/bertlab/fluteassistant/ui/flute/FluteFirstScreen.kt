@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -133,6 +134,8 @@ internal fun FirstScreen(
                 slot = state.openBook,
                 onSlots = actions.onSlotsOpen,
                 onLoad = actions.onLoadOpen,
+                // On its side with a piano the flute has no names row: the words that say how to choose a part stand here.
+                words = R.string.flute_part_hint.takeIf { state.showsPartWords && !namesRow },
                 modifier = Modifier.zIndex(1f),
             )
         }
@@ -253,6 +256,9 @@ private val SideButtonShape = RoundedCornerShape(34.dp)
  * the open [slot]'s number, its foot on the page's top edge, [StageCorner] in from the card's end, clear of its round corner,
  * a tap on the number's half opening the slot drawer ([onSlots]) and on its 📂 half the Load drawer ([onLoad], since
  * 2026-12-11). The caller draws the row after the page, so the tab's foot covers the card's outline. While the tune runs, or a refused file's words stand, [WordsRow] takes the row's place (since 2026-12-11).
+ * [words] (since 2026-12-15, on a phone on its side with a piano, where the flute has no names row): the words that say how to
+ * choose a part ([PartWords]), centred between the knob, its badge included, and the tab, with no padding of their own (their
+ * neighbours stand clear already), and none where they do not fit whole; nothing else in the row moves.
  */
 @Composable
 internal fun SpeedRow(
@@ -262,8 +268,18 @@ internal fun SpeedRow(
     onSlots: () -> Unit,
     onLoad: () -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes words: Int? = null,
 ) {
     Box(modifier.fillMaxWidth().height(PageGeometry.ROW.dp)) {
+        if (words != null) {
+            PartWords(
+                words,
+                Modifier
+                    .fillMaxSize()
+                    .padding(start = (StaffGeometry.CORNER_BUTTON + StaffGeometry.KNOB_BADGE_OVERHANG).dp, end = StageCorner + TuneTabWidth * 2),
+                padding = 0.dp,
+            )
+        }
         SpeedKnob(bpm = bpm, onClick = onSpeed, modifier = Modifier.align(Alignment.TopStart))
         TuneTab(
             slot = slot,

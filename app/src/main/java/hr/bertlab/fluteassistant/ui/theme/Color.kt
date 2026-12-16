@@ -131,6 +131,13 @@ data class FluteColors(
      */
     val caret: Color,
     /**
+     * The chosen part's band on the flute's first screen (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "The
+     * part and its band"), under the staff's ink: the [chosen] sky by day (10.5 to 1 for the ink) and at night a deep blue the
+     * white ink reads over (7.5 to 1), the page's #3A5A9A at 0.75 over the navy card made solid, as the lit rectangle is
+     * (`ThemeContrastTest`). Its end edges and its ✕ are the [caret].
+     */
+    val partBand: Color,
+    /**
      * A green drawn straight on the card, the tuning guide's push-in arrow: [InTuneGreen] by day (5.42 to 1) and the
      * Sound switch's light green, [Go], at night (8.6), where the deep green read 2.63 (the final review of 2026-12-01).
      */
@@ -175,6 +182,7 @@ val LightFluteColors = FluteColors(
     ),
     chosen = Color(0xFFC1D8FF),
     caret = ActionListen,
+    partBand = Color(0xFFC1D8FF),
     goArrow = InTuneGreen,
     blackEmoji = Color.Unspecified,
 )
@@ -209,6 +217,7 @@ val DarkFluteColors = FluteColors(
     ),
     chosen = Color(0xFFF4F6FF),
     caret = Color(0xFF8DB6FF),
+    partBand = Color(0xFF344E86),
     goArrow = Go,
     blackEmoji = Color(0xFFF4F6FF),
 )

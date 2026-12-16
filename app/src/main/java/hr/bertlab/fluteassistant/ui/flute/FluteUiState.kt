@@ -11,6 +11,7 @@ import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.edit.Sticker
 import hr.bertlab.fluteassistant.domain.edit.StickerGroup
 import hr.bertlab.fluteassistant.domain.flute.Book
+import hr.bertlab.fluteassistant.domain.flute.ChosenPart
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
@@ -93,7 +94,8 @@ data class FluteUiState(
     val beatPlace: Place? = null,
     /**
      * The clicks before the tune's first note or rest (`Timetable.leadIn`) in the run on the beat or the Play last begun,
-     * set as it begins and never cleared: the screens read [stones], which is this only while the tune runs.
+     * a chosen part's first step's with a part (since 2026-12-16), set as it begins and never cleared: the screens read
+     * [stones], which is this only while the tune runs.
      */
     val beatLead: Int = 0,
     /**
@@ -181,6 +183,12 @@ data class FluteUiState(
     val view: FluteView = FluteView.FIRST,
     /** The drawer open over the screen (since 2026-12-10): the slot drawer, or none. Never stored. */
     val drawer: FluteDrawer? = null,
+    /**
+     * The part of the tune the child chose on the first screen (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`),
+     * a run of the flute line's steps; null for none. Play plays only it. Never stored: the view model moves it with the
+     * notes as writing changes the line, and clears it with another slot, a file or another tab.
+     */
+    val chosenPart: ChosenPart? = null,
 ) {
     /** The score the staff shows: Play's while it plays one ([playScore]), else the child's [score]. */
     val shownScore: Score get() = playScore ?: score
@@ -233,6 +241,20 @@ data class FluteUiState(
     val isDuet: Boolean get() = isPlaying && hasPiano
 
     /**
+     * Whether the words that say how to choose a part ("Hold a note to choose a part") stand on the first screen (since
+     * 2026-12-15): the flute's line has a note, no part is chosen and nothing runs. A tune of only a piano, or of rests
+     * alone, has no part to choose.
+     */
+    val showsPartWords: Boolean get() = chosenPart == null && !isRunning && hasNote
+
+    /**
+     * Whether the flute's line has a note (since 2026-12-16, the one owner of it): the empty slot, and rests and breaths
+     * alone, have none, so no part to choose, no words that say how, and nothing for "Your turn" to check. Read on the shown
+     * line, which while Play plays past the flute's end is the child's line with a rest after it ([playScore]): the same notes.
+     */
+    val hasNote: Boolean get() = tune.any { it is Sounding }
+
+    /**
      * Whether the first screen's page shows the tune's piano: at rest and in Play, never in Listen to me, which plays the
      * flute alone (since 2026-12-11; the user: "listen to me does not have piano, only flute is on that view", "piano would
      * make listen checks very hard"), so its screen is a flute-only tune's.
@@ -263,14 +285,20 @@ data class FluteUiState(
     /**
      * The note the run's words name, "Get ready: B4" (since 2026-11-28; "Play B4" before, which said play while
      * a note played then counted for nothing): in "Your turn" on the beat (since 2026-11-27) the first note, through the
-     * count-in, while nothing else has the line. (The run that waited for each note asked for it until its first note
-     * was judged; that branch went with it, Task 12 of 2026-11-27.) The note as written (since 2026-12-02: "Get ready: D♯5"
-     * for a file's D♯, never E♭).
+     * count-in, while nothing else has the line; in Play the first note of the part chosen (since 2026-12-15), else of the
+     * tune. (The run that waited for each note asked for it until its first note was judged; that branch went with it,
+     * Task 12 of 2026-11-27.) The note as written (since 2026-12-02: "Get ready: D♯5" for a file's D♯, never E♭).
      */
     val promptPitch: WrittenPitch?
         get() = if (playing != null) {
-            // Play's count-in names the tune's first note too (since 2026-11-28), whatever the tune opens with.
-            playing.stone?.let { tune.firstNotNullOfOrNull { item -> (item as? Sounding)?.pitch } }
+            // Play's count-in names the tune's first note too (since 2026-11-28), whatever the tune opens with; with a part
+            // chosen (since 2026-12-15) its first note, never one before it, so none for a part of rests. The part is read
+            // live and is the one Play began with: choosing is blocked while a tune runs, and whatever clears or moves it
+            // (another slot, a file, another tab, writing) ends the run first.
+            playing.stone?.let {
+                val named = chosenPart?.let { part -> tune.slice(part.first..part.last.coerceAtMost(tune.lastIndex)) } ?: tune
+                named.firstNotNullOfOrNull { item -> (item as? Sounding)?.pitch }
+            }
         } else {
             listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::pitchAt) }
         }
@@ -287,8 +315,8 @@ data class FluteUiState(
      */
     val isRunning: Boolean get() = isPlaying || isListening
 
-    /** Whether there is a note to check: rests and breaths alone give "Your turn" nothing to do. */
-    val canListen: Boolean get() = tune.any { it is Sounding }
+    /** Whether there is a note to check: rests and breaths alone give "Your turn" nothing to do ([hasNote]). */
+    val canListen: Boolean get() = hasNote
 
     /**
      * The letter key drawn pressed: the playing note's letter while the keys show its octave (E's for an E♭; none while

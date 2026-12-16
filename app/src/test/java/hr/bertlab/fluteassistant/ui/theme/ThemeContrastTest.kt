@@ -170,6 +170,24 @@ class ThemeContrastTest {
         }
     }
 
+    /**
+     * The chosen part's band (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "The part and its band"): the
+     * chosen sky by day and a deep blue at night (the page's #3A5A9A at 0.75 over the card), under the staff's ink, which
+     * must read on it as text does; its ✕ is the caret on the card's colour, white by day.
+     */
+    @Test
+    fun `the band's night fill keeps the ink readable`() {
+        assertEquals(Color(0xFFC1D8FF), LightFluteColors.partBand)
+        assertEquals(Color(0xFF344E86), DarkFluteColors.partBand)
+        assertTrue(Color(0xFF3A5A9A).copy(alpha = 0.75f).compositeOver(DarkFluteColors.card).isNearly(DarkFluteColors.partBand))
+        assertEquals(Color.White, LightFluteColors.card)
+        for (theme in themes) {
+            assertContrast("${theme.name}: the ink on the band", contrast(theme.colors.text, theme.colors.partBand), 4.5f)
+            assertContrast("${theme.name}: the band's edge on the band", contrast(theme.colors.caret, theme.colors.partBand), 3f)
+            assertContrast("${theme.name}: the ✕ on its fill", contrast(theme.colors.caret, theme.colors.card), 3f)
+        }
+    }
+
     @Test
     fun `the error line can be read on the card and on the page in both themes`() {
         for (theme in themes) {

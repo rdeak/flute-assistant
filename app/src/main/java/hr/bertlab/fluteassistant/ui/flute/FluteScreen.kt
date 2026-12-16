@@ -112,6 +112,11 @@ fun FluteScreen(
             onWriteOpen = viewModel::openWriting,
             onWriteDone = viewModel::closeWriting,
             onPianoStepTapped = viewModel::onPianoStepTapped,
+            onPartMove = viewModel::onPartMove,
+            onPartSettled = viewModel::onPartSettled,
+            onPartClear = viewModel::onPartClear,
+            onPartFrom = viewModel::onPartFrom,
+            onPartTo = viewModel::onPartTo,
             onYourTurn = {
                 if (mic.isGranted()) {
                     viewModel.startListening()
@@ -143,6 +148,12 @@ fun FluteScreen(
     }
     FluteContent(state = state, metronome = metronome, actions = actions, modifier = modifier)
 }
+
+/**
+ * How a part was chosen, as `flute.part_choose` logs it (lowercase; since 2026-12-15): a long press and its drag, one of the two
+ * handles, or a screen reader's "Choose a part from here" and "End the part here".
+ */
+enum class PartHow { HOLD, HANDLE, READER }
 
 /**
  * Everything the flute tab can ask for, as one object, so [FluteContent] takes its state and this
@@ -201,6 +212,20 @@ class FluteActions(
      * chosen step is let go.
      */
     val onPianoStepTapped: (Int) -> Unit = {},
+    /**
+     * The first screen's long press and the drag that follows it, or a handle's drag (since 2026-12-15, spec
+     * `2026-12-15-flute-play-a-part-design.md`, "Choosing it"): the part chosen runs from the step held to the step under the
+     * finger, in either order (their indexes). The band follows the finger, so nothing is logged yet.
+     */
+    val onPartMove: (Int, Int) -> Unit = { _, _ -> },
+    /** The finger lifted: the part stands as the gesture left it, [PartHow] says which gesture, and `flute.part_choose` logs it. */
+    val onPartSettled: (PartHow) -> Unit = {},
+    /** The ✕ on the band: the part is cleared. */
+    val onPartClear: () -> Unit = {},
+    /** A screen reader's "Choose a part from here" on a step, its index: the part runs from it to the part's last step, else is that step. */
+    val onPartFrom: (Int) -> Unit = {},
+    /** A screen reader's "End the part here" on a step, its index: the part runs from its first step to it. */
+    val onPartTo: (Int) -> Unit = {},
     /** Play. */
     val onTogglePlayback: () -> Unit = {},
     /** Play's flute picture tapped: it falls asleep or wakes (since 2026-12-08). */

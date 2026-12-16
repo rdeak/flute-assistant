@@ -7,6 +7,7 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.engrave.StepPart
+import hr.bertlab.fluteassistant.domain.engrave.indexOfStep
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.perform.Pulse
@@ -229,6 +230,153 @@ class StaffGeometryTest {
         assertEquals(43.5f, StaffGeometry.RUN_PLACE, 0.001f)
     }
 
+    // ---- A part's lead-in (since 2026-12-16, spec `2026-12-15-flute-play-a-part-design.md`, call 5): stones before its first step ----
+
+    @Test
+    fun `the stones lead to a part's first step, else to the row's first mark`() {
+        val q = HoldLength.QUARTER
+        val written = score(listOf(60, 62, 64, 65).map { note(it, q) } + Breath + listOf(67, 69).map { note(it, q) }, time = TimeSignature.FOUR_FOUR)
+        val lineMarks = StaffLine.of(written).marks
+        // C4 D4 E4 F4 | , G4 A4: the bar line is mark 4, the breath (line index 4) mark 5, G4 (line index 5) mark 6.
+        assertEquals("G4, after the bar line and the breath", 6, StaffGeometry.leadMark(lineMarks, leadIn = 4, leadStep = 5))
+        assertEquals("the breath", 5, StaffGeometry.leadMark(lineMarks, leadIn = 4, leadStep = 4))
+        assertEquals("D4", 1, StaffGeometry.leadMark(lineMarks, leadIn = 5, leadStep = 1))
+        assertEquals("no part, or a part from the tune's start", 0, StaffGeometry.leadMark(lineMarks, leadIn = 4, leadStep = 0))
+        assertEquals("no stones: the row's start", 0, StaffGeometry.leadMark(lineMarks, leadIn = 0, leadStep = 5))
+        assertEquals("a step not on the row", 0, StaffGeometry.leadMark(lineMarks, leadIn = 4, leadStep = 99))
+    }
+
+    @Test
+    fun `with an origin the last stone stands a beat before the part's first step`() {
+        // c d e f | g a b c: the second bar's last quarter starts 213 dp in (seven quarters and a bar line), seven stones.
+        val origin = 213f
+        val leadIn = 7
+        assertEquals(
+            "the last stone a beat's room before the step, where a quarter's head would stand",
+            origin - StaffGeometry.BEAT_WIDTH + StaffGeometry.HEAD_X,
+            StaffGeometry.stoneX(leadIn - 1, leadIn, origin),
+            0.001f,
+        )
+        assertEquals("the first stone", origin - leadIn * StaffGeometry.BEAT_WIDTH + StaffGeometry.HEAD_X, StaffGeometry.stoneX(0, leadIn, origin), 0.001f)
+        for (k in 0 until leadIn - 1) {
+            assertEquals("a beat's room apart", StaffGeometry.BEAT_WIDTH, StaffGeometry.stoneX(k + 1, leadIn, origin) - StaffGeometry.stoneX(k, leadIn, origin), 0.001f)
+        }
+    }
+
+    @Test
+    fun `the lead room is only what the tune before the part lacks`() {
+        assertEquals("well into the tune the steps before the part hold every stone", 0f, StaffGeometry.leadRoom(4, 400f), 0f)
+        assertEquals("early in the tune they hold some", 4 * StaffGeometry.BEAT_WIDTH - 50f, StaffGeometry.leadRoom(4, 50f), 0.001f)
+        assertEquals("a lead-in's room exactly", 0f, StaffGeometry.leadRoom(4, 116f), 0f)
+        assertEquals("the tune's start", 116f, StaffGeometry.leadRoom(4, 0f), 0f)
+        assertEquals("no lead-in", 0f, StaffGeometry.leadRoom(0, 50f), 0f)
+    }
+
+    @Test
+    fun `the running row keeps the first stone's room before the origin`() {
+        val origin = 400f
+        val leadIn = 6
+        fun kept(stone: Int) = StaffGeometry.runKept(StaffGeometry.stoneX(stone, leadIn, origin), leadIn, origin = origin)
+        val floor = origin - leadIn * StaffGeometry.BEAT_WIDTH
+        assertEquals("the first stone at the row's first place", floor, kept(0), 0.001f)
+        assertEquals("the animal steps to the second place, the staff still", floor, kept(1), 0.001f)
+        for (k in 1 until leadIn) {
+            assertEquals("stone $k: the animal at the second place", StaffGeometry.RUN_PLACE, StaffGeometry.stoneX(k, leadIn, origin) - kept(k), 0.001f)
+        }
+        assertEquals(
+            "on the part's first step the last stone's place stays",
+            origin - StaffGeometry.BEAT_WIDTH,
+            StaffGeometry.runKept(origin + StaffGeometry.HEAD_X, leadIn, origin = origin),
+            0.001f,
+        )
+        // Early in the tune the first stone's place is in the row's start padding, as the whole tune's is.
+        assertEquals(-StaffGeometry.leadRoom(4, 50f), StaffGeometry.runKept(StaffGeometry.stoneX(0, 4, 50f), 4, origin = 50f), 0.001f)
+    }
+
+    @Test
+    fun `at origin 0 every lead-in value is today's`() {
+        val s = RunningStaffScale
+        val today = StaffGeometry.endPadding(running = true) * s
+        for (leadIn in 0..8) {
+            assertEquals(leadIn * 29f, StaffGeometry.leadRoom(leadIn, 0f), 0f)
+            for (stone in 0 until leadIn) {
+                val x = StaffGeometry.stoneX(stone, leadIn, 0f)
+                assertEquals((stone - leadIn) * 29f + 14.5f, x, 0f)
+                for (between in listOf(0f, 10f, 18f, 28f)) {
+                    assertEquals(maxOf(-leadIn * 29f, x - 43.5f - maxOf(0f, between - 5f)), StaffGeometry.runKept(x, leadIn, between, 0f), 0f)
+                }
+            }
+            for (tune in listOf(155f, 600f)) for (row in listOf(0f, 265f)) {
+                val expected = if (leadIn == 0 || row <= 0f) today else maxOf(today, row - (5f + tune) * s)
+                assertEquals(expected, StaffGeometry.runEndRoom(leadIn, row, tune, s), 0f)
+            }
+        }
+    }
+
+    /**
+     * A part's running row ends as the tune's does (the spec: the row scrolls past the part's end only as far as it does at a
+     * tune's end): its end room is the tune's, counted from the tune's start whatever step the stones lead to, so where the row
+     * cannot bring a part near the tune's end to the first place the animal walks, and at the end and after a Stop the steps stand
+     * as they do after the whole tune's Play.
+     */
+    @Test
+    fun `a part's running row has the tune's own end room`() {
+        val s = RunningStaffScale
+        val today = StaffGeometry.endPadding(running = true) * s
+        // A tune longer than the row: the running pad, with a part's lead-in as with the whole tune's.
+        for (leadIn in listOf(4, 5, 6, 7)) assertEquals("lead-in $leadIn", today, StaffGeometry.runEndRoom(leadIn, 265f, 600f, s), 0f)
+        // A tune that fits the row: room to scroll its lead-in out whole, the tune counted from its start.
+        for (leadIn in listOf(4, 7)) assertEquals("lead-in $leadIn", maxOf(today, 265f - (5f + 155f) * s), StaffGeometry.runEndRoom(leadIn, 265f, 155f, s), 0f)
+    }
+
+    /**
+     * At beat one a part's row never slides back: it slides on by the one rule, as on any bar's first beat mid-tune, so the animal
+     * stands on the step's head at the second place, past what stands before the step ([roomBefore]: a bar line, a breath or the
+     * step's own sign, 5 dp of it in view at the first place).
+     */
+    @Test
+    fun `at beat one a part's row never slides back, after a bar line, a breath or on a signed step`() {
+        val q = HoldLength.QUARTER
+        fun quarters(vararg midis: Int): List<LineItem> = midis.map { note(it, q) }
+        val cases = listOf(
+            Triple("after a bar line", quarters(60, 62, 64, 65, 67, 69, 71, 72), 4),
+            Triple("after a breath", quarters(60, 62) + Breath + quarters(64, 65, 67, 69), 3),
+            Triple("on a signed step", quarters(60, 62, 61, 65, 67, 69), 2),
+            Triple("on a signed step after a bar line", quarters(60, 62, 64, 65, 66, 69, 71, 72), 4),
+        )
+        for ((case, items, first) in cases) {
+            val written = score(items, time = TimeSignature.FOUR_FOUR)
+            val tune = written.line.items
+            val lineMarks = StaffLine.of(written).marks
+            val starts = lineMarks.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) }
+            val timetable = Timetable.ofPart(tune, first..tune.lastIndex, Pulse(80, TimeSignature.FOUR_FOUR), Duration.ZERO)
+            val leadIn = timetable.leadIn
+            val mark = StaffGeometry.markOf(lineMarks, first)
+            val origin = starts[mark]
+            val sign = StaffGeometry.signRoom(lineMarks[mark] as LineMark.Step)
+            var last = Float.NEGATIVE_INFINITY
+            var lastStone = Float.NaN
+            for (click in 0 until 200) {
+                val place = timetable.placeAt(click) ?: break
+                val animal = StaffAnimal(place.index, "🐇", { 0f }, at = place.at, stone = place.stone)
+                val x = animalX(animal, tune, lineMarks, starts, leadIn, origin)!!
+                val between = roomBefore(animal, tune, lineMarks)
+                val kept = StaffGeometry.runKept(x, leadIn, between, origin)
+                assertTrue("$case, click $click: the staff never slides back ($last to $kept)", kept >= last)
+                if (click == leadIn - 1) lastStone = kept
+                if (click == leadIn) {
+                    assertEquals("$case: beat one on the part's first step", first, place.index)
+                    assertEquals("$case: the animal on its head", origin + sign + StaffGeometry.HEAD_X, x, 0.001f)
+                    assertTrue("$case: something stands before the step ($between)", between > 0f)
+                    assertEquals("$case: at the second place, past what stands before it", StaffGeometry.RUN_PLACE + maxOf(0f, between - 5f), x - kept, 0.001f)
+                    assertTrue("$case: beat one slides the row on (${kept - lastStone})", kept - lastStone > 0f)
+                }
+                last = kept
+            }
+            assertTrue("$case: the part was walked ($last)", last > origin)
+        }
+    }
+
     /**
      * The child's report of 2026-11-28: mid-tune the animal was hard to follow. The staff kept the note before the lit
      * one at its left, so it stood still along a long note while the animal walked on and then slid a whole note at
@@ -303,6 +451,51 @@ class StaffGeometryTest {
         assertEquals(2, StaffGeometry.markAt(starts, 100f))
         assertEquals("a place in the lead-in is the first mark's", 0, StaffGeometry.markAt(starts, -58f))
         assertEquals("past the end, the last mark's", 2, StaffGeometry.markAt(starts, 400f))
+    }
+
+    // ---- The step a finger holds, for choosing a part (2026-12-15) ----
+
+    /** Four quarters, a bar line, a breath and a half note: steps 0 to 3, the bar line, the breath (4) and step 5. */
+    private val choosing: List<LineItem> = listOf(
+        note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), note(64, HoldLength.QUARTER), note(65, HoldLength.QUARTER),
+        Breath, note(67, HoldLength.HALF),
+    )
+
+    @Test
+    fun `stepAt finds the step whose room holds the place`() {
+        val marks = StaffLine.of(score(choosing)).marks
+        val starts = StaffGeometry.itemStarts(marks, scale = 0.8f, density = 2.625f)
+        assertEquals(listOf(0, 1, 2, 3), (0..3).map { StaffGeometry.markOf(marks, it) })
+        // Each step from its room's start up to the next's, the breath's slot its own.
+        for (step in 0..3) {
+            val at = StaffGeometry.markOf(marks, step)
+            assertEquals("step $step's start", step, StaffGeometry.stepAt(marks, starts, starts[at]))
+            assertEquals("step $step's middle", step, StaffGeometry.stepAt(marks, starts, (starts[at] + starts[at + 1]) / 2))
+            assertEquals("step $step's end", step, StaffGeometry.stepAt(marks, starts, starts[at + 1] - 0.01f))
+        }
+        val breath = StaffGeometry.markOf(marks, 4)
+        assertEquals("the breath's slot", 4, StaffGeometry.stepAt(marks, starts, (starts[breath] + starts[breath + 1]) / 2))
+        val half = StaffGeometry.markOf(marks, 5)
+        assertEquals("the half note", 5, StaffGeometry.stepAt(marks, starts, starts[half] + 1f))
+    }
+
+    @Test
+    fun `stepAt on a bar line gives the step before it, past the end the last step, before the first nothing`() {
+        val marks = StaffLine.of(score(choosing)).marks
+        val starts = StaffGeometry.itemStarts(marks, scale = 1f, density = 2.625f)
+        val bar = marks.indexOf(LineMark.BarLine)
+        assertEquals("the bar line after the first bar", 4, bar)
+        assertEquals("on the bar line: the step before it", 3, StaffGeometry.stepAt(marks, starts, (starts[bar] + starts[bar + 1]) / 2))
+        assertEquals("past the row's end: the last step", 5, StaffGeometry.stepAt(marks, starts, starts.last() + 300f))
+        assertEquals("at the row's very end: the last step", 5, StaffGeometry.stepAt(marks, starts, starts.last()))
+        assertEquals("before the first mark: nothing", null, StaffGeometry.stepAt(marks, starts, -0.01f))
+        assertEquals("far before it, over the clef: nothing", null, StaffGeometry.stepAt(marks, starts, -60f))
+        // A row that ends on a bar line (a full last bar): past it, the step before that bar line.
+        val full = StaffLine.of(score(choosing.take(4))).marks
+        assertEquals("a full last bar ends on its bar line", LineMark.BarLine, full.last())
+        val fullStarts = StaffGeometry.itemStarts(full, scale = 1f, density = 2.625f)
+        assertEquals("past a closing bar line: its step", 3, StaffGeometry.stepAt(full, fullStarts, fullStarts.last() + 10f))
+        assertEquals("an empty row: nothing", null, StaffGeometry.stepAt(emptyList(), listOf(0f), 10f))
     }
 
     // ---- A long step sliding out at the row's left keeps its name and its mark in view (2026-11-28) ----
@@ -456,6 +649,25 @@ class StaffGeometryTest {
         // Play and Your turn both name the one tied note now (2026-11-26) and walk it by the beat.
         val walk = listOf(at(0, 0), at(0, 4), at(0, 8))
         assertEquals(listOf(14.5f, 43.5f, 72.5f), walk)
+    }
+
+    /**
+     * A Play of a part counts in over its own stones (since 2026-12-16): on a stone the animal stands on the stone's place
+     * before the part's first step ([StaffGeometry.stoneX] with the origin), and on the step's head once the part begins.
+     */
+    @Test
+    fun `on a part's stone the animal stands on the stone before the part's first step`() {
+        val written = score(n(60, 4), n(62, 4), n(64, 4), n(65, 4), n(67, 4), n(69, 4))
+        val tune = written.line.items
+        val lineMarks = StaffLine.of(written).marks
+        val starts = lineMarks.runningFold(0f) { x, mark -> x + StaffGeometry.markWidth(mark) }
+        val origin = starts[lineMarks.indexOfStep(4)] // g, right after the bar line
+        val onStone = StaffAnimal(index = 4, emoji = "🐇", flash = { 0f }, stone = 3)
+        val onStep = onStone.copy(stone = null)
+
+        assertEquals("the step's head", origin + StaffGeometry.HEAD_X, animalX(onStep, tune, lineMarks, starts, leadIn = 4, origin = origin)!!, 0.001f)
+        assertEquals("the last stone, a beat before it", StaffGeometry.stoneX(3, 4, origin), animalX(onStone, tune, lineMarks, starts, leadIn = 4, origin = origin)!!, 0.001f)
+        assertEquals("with no part the whole tune's stone", StaffGeometry.stoneX(3, 4), animalX(onStone, tune, lineMarks, starts, leadIn = 4)!!, 0.001f)
     }
 
     // ---- The slur (2026-11-16): under the heads, tilting with them, clear of the heads and ties between, above the pills ----

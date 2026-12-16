@@ -29,7 +29,6 @@ import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.PianoChord
 import hr.bertlab.fluteassistant.domain.engrave.PianoPage
 import hr.bertlab.fluteassistant.domain.engrave.PianoRest
-import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
@@ -72,11 +71,12 @@ private const val STEM_WIDTH = 1.3f
  * book's way: a hollow head for a half or longer, a flag under a quarter, a stem down from the middle line up, no beams;
  * the [lit] step, while the piano is [awake], on the lit rectangle ([PianoLit], as the flute's playing note, since 2026-12-15)
  * with its heads in their letters' colours. Asleep ([awake] false) it all fades and nothing is lit. A screen reader hears
- * nothing of it.
+ * nothing of it. Laid along the flute's [row] as the page lays it out, the page's own, [score]'s at [scale].
  */
 @Composable
 internal fun PianoStaff(
     score: Score,
+    row: StaffRow,
     lit: PianoStep?,
     awake: Boolean,
     scale: Float,
@@ -86,9 +86,10 @@ internal fun PianoStaff(
 ) {
     val colors = FluteTheme.colors
     val paint = rememberMusicPaint()
-    val density = LocalDensity.current
-    val marks = remember(score) { StaffLine.of(score).marks }
-    val starts = remember(marks, scale, density.density) { StaffGeometry.itemStarts(marks, scale, density.density) }
+    // The flute's row at [scale], the page's own (the review's second round): [score]'s, remembered under the score, the
+    // scale and the screen's density ([rememberStaffRow]).
+    val marks = row.marks
+    val starts = row.starts
     val times = remember(score, starts) { PianoGeometry.RowTimes(score.line.items, marks, starts) }
     val page = remember(score, times, scale) { PianoPage.of(score, { times.x(it) * scale }) }
     val lines = remember(page, height) { PianoGeometry.fit(page, height) }

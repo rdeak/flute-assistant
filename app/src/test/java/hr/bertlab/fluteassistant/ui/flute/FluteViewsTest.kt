@@ -187,6 +187,33 @@ class FluteViewsTest : FluteVmTestBase() {
         assertEquals(FluteView.FIRST, vm.state.value.view)
     }
 
+    @Test
+    fun `another tab chosen while Play runs stops it at once, with no part to clear, and the tab's own stop finds nothing`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.togglePlayback()
+        runCurrent()
+        assertTrue(vm.state.value.isPlaying)
+        vm.leftTab() // chosen on the bar or the rail: the tab's own stop (`leaveTab`) comes a frame later
+        assertFalse("Play stopped with the tab chosen", vm.state.value.isPlaying)
+        assertEquals(listOf("leave"), logger.events("flute.stop").map { it["reason"] })
+        assertTrue("no part, nothing to clear", logger.events("flute.part_clear").isEmpty())
+        vm.leaveTab()
+        assertEquals("the tab's own stop adds no second one", 1, logger.events("flute.stop").size)
+    }
+
+    @Test
+    fun `another tab chosen while Listen to me runs stops it at once, and the tab's own stop finds nothing`() = runTest(dispatcher) {
+        val vm = loaded(tune)
+        vm.startListening()
+        runCurrent()
+        assertTrue(vm.state.value.isListening)
+        vm.leftTab()
+        assertFalse("Listen to me stopped with the tab chosen", vm.state.value.isListening)
+        assertEquals(listOf("leave"), logger.events("flute.listen_stop").map { it["reason"] })
+        vm.leaveTab()
+        assertEquals("the tab's own stop adds no second one", 1, logger.events("flute.listen_stop").size)
+    }
+
     // ---- A file goes into the open slot (stage 2 of 2026-12-10, plan Task 6; the old shelf's tests moved here) ----
 
     /** A file's tune: 3/4 at 88, one sharp, a quarter's pickup. */

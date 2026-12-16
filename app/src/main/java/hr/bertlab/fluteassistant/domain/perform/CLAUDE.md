@@ -85,9 +85,9 @@ What must not be broken:
   start (once, call 11), asks nothing the whole lets go there and shows the piano step begun before it; the last, at
   `lengthMs`, has the end moment's ends only and lets go every key and the flute still sounding, and takes the part's last
   moment's `index` and `at` so the animal never hops past the part. `throughEnd` is the caller's: **true when no
-  note or rest follows `steps.last` in the child's line, a trailing `Breath` not counting** (`items.drop(last + 1).all { it
-  is Breath }`; never `last == lastIndex`, which is a breath's index when the line ends in one, and the part would then stop at
-  `scoreToPlay`'s rest, the step after it). Play then goes on to the piano's end (call 12) and the window ends at
+  note or rest follows `steps.last` in the child's line, a trailing `Breath` not counting** (`ChosenPart.throughEnd` in
+  `domain/flute`, which holds the rule and why; never `last == lastIndex`, a breath's index when the line ends in one, and the
+  part would then stop at `scoreToPlay`'s rest, the step after it). Play then goes on to the piano's end (call 12) and the window ends at
   `lengthMs`, so a part of the whole tune is the whole performance (`PerformanceWindowTest`). `steps` come from
   `ChosenPart`; a range past the line is cut to it, one wholly outside it or empty gives no moment and no slot.
   `Timetable.ofPart(items, steps, pulse, startAt)` is the same part's count-in and staff: slots for its steps only,

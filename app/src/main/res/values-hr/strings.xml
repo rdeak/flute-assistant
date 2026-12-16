@@ -202,6 +202,11 @@
     <string name="flute_hint">👆 Dodirni ili drži notu</string>
     <!-- The first screen's empty slot (since 2026-12-10): a tap on the lines opens writing. -->
     <string name="flute_first_hint">✏️ Dodirni crte i napiši pjesmu</string>
+    <string name="flute_part_hint">👆 Drži notu i odaberi dio</string>
+    <string name="flute_part_clear">Makni odabrani dio</string>
+    <string name="flute_part_from">Odaberi dio odavde</string>
+    <string name="flute_part_to">Završi dio ovdje</string>
+    <string name="flute_part_in">u odabranom dijelu</string>
     <!-- The writing screen's way back to the first screen (since 2026-12-10), and what a screen reader hears of it. -->
     <string name="flute_write_ok">U redu</string>
     <string name="flute_write_ok_spoken">Gotovo s pisanjem</string>

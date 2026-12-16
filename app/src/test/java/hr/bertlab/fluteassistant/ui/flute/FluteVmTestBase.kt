@@ -65,6 +65,9 @@ abstract class FluteVmTestBase {
     protected val engine = FakeTunerEngine()
     protected val inbox = TuneInbox()
     protected val clock = FakeClock(10_000L)
+
+    /** The metronome's player, which Play's count-in ticks through ([FakeMetronomePlayer.started] says what it was asked). */
+    protected val player = FakeMetronomePlayer()
     protected val metronome by lazy { MetronomeSettings(settings) }
 
     private inner class PlayClock : AbstractLongTimeSource(DurationUnit.MILLISECONDS) {
@@ -88,7 +91,7 @@ abstract class FluteVmTestBase {
 
     protected fun viewModel() = FluteViewModel(
         settings, store, metronome, tonePlayer, engine, clock, logger, FakeListenRecorder(), inbox,
-        FakeMetronomePlayer(), FakeOutputRoute(), playClock,
+        player, FakeOutputRoute(), playClock,
     ).also { made += it }
 
     /** A model whose open book holds [tune], loaded. */

@@ -90,6 +90,15 @@ class FluteUiStateTest {
     }
 
     @Test
+    fun `the flute's line has a note only with a sounding step, a piano's notes not counted`() {
+        assertFalse("the empty slot", FluteUiState().hasNote)
+        assertFalse("rests and a breath", FluteUiState(score = score(listOf(rest(HoldLength.QUARTER), Breath))).hasNote)
+        assertTrue(FluteUiState(score = score(listOf(rest(HoldLength.QUARTER), note(60, HoldLength.QUARTER)))).hasNote)
+        val piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime(0), PianoTime(PianoTime.PER_QUARTER), Hand.LOWER)))
+        assertFalse("a piano alone", FluteUiState(score = Score(piano = piano)).hasNote)
+    }
+
+    @Test
     fun `only a tune with a note can be listened to`() {
         assertFalse(FluteUiState().canListen)
         assertFalse(FluteUiState(score = score(listOf(rest(HoldLength.QUARTER), Breath))).canListen)

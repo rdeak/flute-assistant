@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.domain.flute
 
+import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Loudness
@@ -10,8 +11,10 @@ import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.s
+import hr.bertlab.fluteassistant.domain.score.score
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -245,5 +248,68 @@ class PartEditTest {
         // The part is a rest alone (it held no note), and the rest becomes a breath.
         val rested = listOf(n(60, 4), s(4), n(62, 4))
         assertNull(edit(ChosenPart(1, 1), rested, listOf(n(60, 4), Breath, n(62, 4)), near = 1))
+    }
+
+    // Where the edit was ([PartEdit.near]): the chosen step, else the caret, less one when the line got shorter.
+
+    @Test
+    fun `near is the chosen step, whatever the caret and the length`() {
+        assertEquals(3, PartEdit.near(selected = 3, caret = 4, beforeSize = 8, afterSize = 7))
+        assertEquals(3, PartEdit.near(selected = 3, caret = null, beforeSize = 8, afterSize = 7))
+        assertEquals(3, PartEdit.near(selected = 3, caret = 4, beforeSize = 8, afterSize = 8))
+    }
+
+    @Test
+    fun `near is the step before the caret when the line got shorter`() {
+        assertEquals(4, PartEdit.near(selected = null, caret = 5, beforeSize = 8, afterSize = 7))
+        assertEquals(0, PartEdit.near(selected = null, caret = 1, beforeSize = 8, afterSize = 7))
+    }
+
+    @Test
+    fun `a caret at the end is the line's size`() {
+        assertEquals(7, PartEdit.near(selected = null, caret = null, beforeSize = 8, afterSize = 7))
+        assertEquals(8, PartEdit.near(selected = null, caret = null, beforeSize = 8, afterSize = 9))
+    }
+
+    @Test
+    fun `near is the caret itself when the line stayed or grew`() {
+        assertEquals(5, PartEdit.near(selected = null, caret = 5, beforeSize = 8, afterSize = 8))
+        assertEquals(5, PartEdit.near(selected = null, caret = 5, beforeSize = 8, afterSize = 9))
+    }
+
+    /**
+     * The coupling: `near` mirrors the target of `ScoreWriter.erase` (the chosen step, else the step before the caret). Here a
+     * real writer erases in each of the three ways, and the step `near` names in the line before is the one it took out; a
+     * change to erase's target fails these, where `near` alone would not notice.
+     */
+    private fun assertNearNamesTheErasedStep(writer: ScoreWriter) {
+        val before = writer.tune
+        val selected = writer.selected
+        val caret = writer.caret.takeIf { it < before.size }
+        assertTrue(writer.erase().erased)
+        val after = writer.tune
+        val taken = before.single { it !in after } // the notes are all different: the one gone
+        assertEquals(taken, before[PartEdit.near(selected, caret, before.size, after.size)])
+    }
+
+    @Test
+    fun `near names the step the sponge takes with the caret in the middle`() {
+        val writer = ScoreWriter(score(eight))
+        assertTrue(writer.placeCaret(3))
+        assertNearNamesTheErasedStep(writer)
+    }
+
+    @Test
+    fun `near names the step the sponge takes with the caret at the end`() {
+        assertNearNamesTheErasedStep(ScoreWriter(score(eight)))
+    }
+
+    @Test
+    fun `near names the step the sponge takes with a step chosen`() {
+        val writer = ScoreWriter(score(eight))
+        assertTrue(writer.tapStep(5)) // the caret after step 5
+        assertTrue(writer.tapStep(5)) // chosen
+        assertEquals(5, writer.selected)
+        assertNearNamesTheErasedStep(writer)
     }
 }
