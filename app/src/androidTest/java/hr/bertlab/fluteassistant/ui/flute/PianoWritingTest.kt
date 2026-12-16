@@ -84,6 +84,7 @@ import java.util.Locale
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -106,6 +107,9 @@ class PianoWritingTest {
     private var stageTaps = 0
     private var clefTaps = 0
     private val barTaps = mutableListOf<Int>()
+
+    /** What a tap on a bar line does beside being counted: nothing by default, the writer's table where a test says ([tapTable]). */
+    private var onBar: (Int) -> Unit = {}
 
     /** The screen shown, writing by default; a test of writing opened starts on the first screen. */
     private var shown = ShownView(FluteView.WRITING)
@@ -138,7 +142,10 @@ class PianoWritingTest {
                     },
                     onStageTapped = { stageTaps++ },
                     onClefTapped = { clefTaps++ },
-                    onBarTapped = { barTaps += it },
+                    onBarTapped = {
+                        barTaps += it
+                        onBar(it)
+                    },
                 ),
             )
         }
@@ -493,15 +500,22 @@ class PianoWritingTest {
     /** A step heard as [name] with a quarter's length. */
     private fun quarter(name: String) = "$name, 1 beat"
 
-    /** Taps on steps through the writer's table (`CaretTaps`): the caret after the step, a second tap there chooses it. */
+    /**
+     * Taps on steps through the writer's table (`CaretTaps`): the caret after the step, a second tap there chooses it. A bar
+     * line's tap is the tap on the step before it, by the same table.
+     */
     private fun tapTable(): MutableList<Int> {
         val taps = mutableListOf<Int>()
-        onStep = { index ->
-            taps += index
+        val table = { index: Int ->
             val now = state.value
             val after = CaretTaps.tap(index, now.pianoSelected, now.pianoCaretAt)
             state.value = now.copy(pianoSelected = after.selected, pianoCaret = after.caret)
         }
+        onStep = { index ->
+            taps += index
+            table(index)
+        }
+        onBar = table
         return taps
     }
 
@@ -516,7 +530,8 @@ class PianoWritingTest {
             show(pianoChosen(tune.copy(piano = PianoPart.of(leading + whiteQuarters(from = lead * 60)))).copy(pianoCaret = 0))
             val row = row()
             // Not the last quarter of a bar: the caret after it stands on the bar line, 5 dp past it, and the move for it would
-            // bring that bar line under the spot (the flute's staff has the same few dp at its edge, `StaffGeometry.TAP_EDGE_AIR`).
+            // bring that bar line under the spot (the flute's staff has the same few dp at its edge, `StaffGeometry.TAP_EDGE_AIR`);
+            // a bar line's tap is the step's since 2026-12-15, and `barEndingQuarterCutAtTheEdge` is where that quarter is tapped.
             val cut = whites.indices.firstOrNull { i ->
                 val name = quarter(whites[i].second)
                 (lead * 60 + (i + 1) * q) % (4 * q) != 0 && steps(name).fetchSemanticsNodes().size == 1 &&
@@ -525,6 +540,78 @@ class PianoWritingTest {
             if (cut != null) return (lead + cut) to (row.right - row.left - 3.dp)
         }
         error("no quarter stands across the right edge")
+    }
+
+    /** The pitches of the steps before the quarters of [barEndingQuarterCutAtTheEdge], white keys under C3, so every name stands apart. */
+    private val leadPitches = listOf(24, 26, 28, 29, 31, 33, 35, 36, 38, 40, 41, 43, 45, 47)
+
+    /**
+     * [whites] after a few quarters and pairs of eighths (a quarter is 29 dp wide, a pair 58, so they move the steps along by
+     * 29 dp at a time while the bars stay where the ticks put them), shown from the start until a quarter that ends a bar stands
+     * across the row's right edge with 5 to 25 dp of it on the card: its index in the part, and a spot on it 3 dp inside the row's
+     * edge, from the row's left.
+     */
+    private fun barEndingQuarterCutAtTheEdge(show: (FluteUiState) -> Unit): Pair<Int, Dp> {
+        for (quarters in 0..4) {
+            for (pairs in 0..4) {
+                val lead = List(quarters) { pn(leadPitches[it], it * q) } +
+                    List(pairs * 2) { pn(leadPitches[quarters + it], quarters * q + it * q / 2, q / 2) }
+                val before = quarters + pairs
+                show(pianoChosen(tune.copy(piano = PianoPart.of(lead + whiteQuarters(from = before * q)))).copy(pianoCaret = 0))
+                val row = row()
+                val cut = whites.indices.firstOrNull { i ->
+                    val name = quarter(whites[i].second)
+                    (before + i + 1) % 4 == 0 && steps(name).fetchSemanticsNodes().size == 1 &&
+                        bounds(step(name)).let { it.right > row.right + 2.dp && it.left in (row.right - 25.dp)..(row.right - 5.dp) }
+                }
+                if (cut != null) return (quarters + 2 * pairs + cut) to (row.right - row.left - 3.dp)
+            }
+        }
+        error("no quarter that ends a bar stands across the right edge")
+    }
+
+    /**
+     * A quarter that ends a bar, cut at the row's right edge, tapped twice a child's quick 150 ms apart 3 dp inside the edge: the
+     * caret after it stands on the bar line, and the quarter's own edge is then 7.5 dp in (the bar line's slot is the piano's
+     * step before it, `stepBeforeBar`), so a second tap that finds the row moved lands on that slot and not on the quarter. A bar
+     * line's tap is the tap on the step before it (since 2026-12-15), so the quarter is chosen whichever the second tap lands on.
+     */
+    @Test
+    fun a_quarter_that_ends_a_bar_cut_at_the_right_edge_is_chosen_by_a_quick_second_tap_at_the_same_spot() {
+        val taps = tapTable()
+        val (at, x) = barEndingQuarterCutAtTheEdge { show(it, width = 360, height = 602) }
+        compose.mainClock.autoAdvance = false
+        rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.mainClock.advanceTimeBy(150)
+        rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals("both taps on the quarter or on the bar line after it", listOf(at, at), taps + barTaps)
+        assertEquals("the second tap chose it", at, state.value.pianoSelected)
+    }
+
+    /**
+     * The same two taps with the row's move for the first over before the second comes: the second tap lands on the bar line's
+     * slot after the quarter (`onBarTapped` with the quarter's index), and that chooses it, a third lets it go.
+     */
+    @Test
+    fun a_quarter_that_ends_a_bar_cut_at_the_right_edge_is_chosen_by_a_second_tap_on_the_bar_line_after_it() {
+        val taps = tapTable()
+        val (at, x) = barEndingQuarterCutAtTheEdge { show(it, width = 360, height = 602) }
+        rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.waitForIdle()
+        assertEquals("the first tap is the quarter's", listOf(at), taps)
+        assertTrue("the caret, on the bar line after it, on the card", bounds(caret()).isInside(row()))
+        assertNull("nothing chosen yet", state.value.pianoSelected)
+        rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.waitForIdle()
+        assertEquals("the second tap landed on the bar line after the quarter", listOf(at), barTaps)
+        assertEquals("not on the quarter", listOf(at), taps)
+        assertEquals("a bar line's tap chose the step before it", at, state.value.pianoSelected)
+        rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.waitForIdle()
+        assertNull("a third lets it go", state.value.pianoSelected)
+        assertEquals(listOf(at, at), barTaps)
     }
 
     @Test
@@ -974,12 +1061,33 @@ class PianoWritingTest {
         val middle = (g3.top + g3.bottom) / 2 - box.top
         tapStage(g3.right - box.left + 40.dp, middle)
         assertEquals("the stage's", 1, stageTaps)
-        // A bar line right at the piano's end has no step on its far side: the stage's too, never the bar's.
-        show(pianoChosen(tune.copy(piano = PianoPart.of(listOf(pn(48, 0, 4 * q))))))
-        val c3 = bounds(step("C3"))
-        tapStage(c3.right - box.left + (StaffGeometry.BAR_SLOT / 2).dp, (c3.top + c3.bottom) / 2 - box.top)
-        assertEquals("the stage's", 2, stageTaps)
         assertTrue("never a step's, the bar's or the clef's", tapped.isEmpty() && barTaps.isEmpty() && clefTaps == 0)
+    }
+
+    /**
+     * The bar line a full last bar ends the piano with is a bar line as the flute's last one is (since 2026-12-15): a tap on it is
+     * the tap on the piano's last step. The flute's own bar lines past the piano have no piano step before them: the stage's.
+     */
+    @Test
+    fun a_tap_on_the_bar_line_at_the_pianos_end_is_the_bars_with_the_last_step_and_one_past_it_the_stages() {
+        // C3 a whole bar under the flute's eight quarters: its bar line, then the flute's second bar and its last bar line.
+        val score = tune.copy(piano = PianoPart.of(listOf(pn(48, 0, 4 * q))))
+        show(pianoChosen(score))
+        val box = bounds(PIANO_WRITING_TAG)
+        val c3 = bounds(step("C3"))
+        val middle = (c3.top + c3.bottom) / 2 - box.top
+        tapStage(c3.right - box.left + (StaffGeometry.BAR_SLOT / 2).dp, middle)
+        assertEquals("the bar's, with the last step", listOf(0), barTaps)
+        assertEquals("not the card's", 0, stageTaps)
+        assertTrue("not a step's or the clef's", tapped.isEmpty() && clefTaps == 0)
+        // The flute's last bar line, the row's last room: no piano step before it, so the stage's, never the bar's.
+        val cells = PianoWritingGeometry.of(score).cells
+        val past = cells.last()
+        assertTrue("a bar line's room past the piano: $past", past.slot && past.step == null && cells[cells.size - 2].step == null)
+        tapStage(c3.right - box.left + (past.x + past.width / 2 - (cells.first().x + cells.first().width)).dp, middle)
+        assertEquals("the stage's", 1, stageTaps)
+        assertEquals("the bar's only the first", listOf(0), barTaps)
+        assertTrue("not a step's or the clef's", tapped.isEmpty() && clefTaps == 0)
     }
 
     @Test

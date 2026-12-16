@@ -182,7 +182,10 @@ class FluteActions(
     val onStepTapped: (Int) -> Unit = {},
     /** A tap on the writing staff's clef or time figures (since 2026-12-12): the caret before the first step. */
     val onClefTapped: () -> Unit = {},
-    /** A tap on a bar line of the writing staff, with the index of the step or breath before it (since 2026-12-12): the caret after that step. */
+    /**
+     * A tap on a bar line of the writing staff, with the index of the step or breath before it (since 2026-12-12): the tap on that
+     * step (the caret after it; since 2026-12-15 a second tap there chooses it).
+     */
     val onBarTapped: (Int) -> Unit = {},
     /** A tap on the stage beside the notes: the chosen step is let go (since 2026-11-24) and the caret goes to the end (since 2026-12-12). */
     val onStageTapped: () -> Unit = {},

@@ -397,10 +397,16 @@ change that part). The songbook is in `SONGBOOK.md`.
   saved, at the end when writing opens, another book or a file comes and the line empties. What follows holds for the piano's
   stage with 🎹 too, on its own caret (`PianoWriter.caret`, since 2026-12-15, "The 🎹 stage" below). A tap on a step puts it
   right after that step; a tap on the step it already stands after chooses the step (it reads the caret, not a count of taps),
-  lit as Play lights a step (the rectangle), the caret hidden; a tap on the chosen step lets it go. The clef and the time figures
+  lit as Play lights a step (the rectangle), the caret hidden; a tap on the chosen step lets it go. A bar line's tap is the tap
+  on the step before it (since 2026-12-15, the user's yes: `onBarTapped` gives the writer's `tapStep` the step before it, one
+  table): the caret right after that step, and, where it stands there already, the step chosen, so a quick second tap at the
+  same spot chooses a step that ends a bar and is cut at the row's right edge, however the row has moved under the finger
+  (the edge paragraph below); silent, as the bar line is not the step. The last bar line, drawn after a full last bar, is a bar
+  line too, on the flute and on 🎹 alike: with the caret at the end a tap on it chooses the last step
+  (`FluteViewModelTest`, `FlutePianoWritingTest`). The clef and the time figures
   put it before the first step (the row's few dp before its first step too, `beforeFirstStep`, and since 2026-12-15 before a
-  first step under 48 dp wide, whose touch target reaches there: `StaffStep`'s `onTapBefore`), a bar line after the step
-  before it, the card beside the notes at the end (`onClefTapped`, `onBarTapped`, `onStageTapped`). With nothing chosen every key adds a step of its own at the caret, 💤 and 😮‍💨 too (💤
+  first step under 48 dp wide, whose touch target reaches there: `StaffStep`'s `onTapBefore`), the card beside the notes at the
+  end (`onClefTapped`, `onStageTapped`; a bar line's is `onBarTapped`). With nothing chosen every key adds a step of its own at the caret, 💤 and 😮‍💨 too (💤
   beside a silence makes it longer, and pressed again past the rejoin window is a hold of its own, since 2026-12-13), and the
   caret follows it; with a step chosen the key writes in its place, the length from the hold as always, and lets the choice
   go when it is let go, 😮‍💨 at once. 🧽 erases the chosen step once ("Erase the chosen note", never repeating on), else the
@@ -419,8 +425,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   row on only until the caret's right edge is 1 dp in, so a second tap at the same spot finds the same step (not for a step that
   ends a bar: its caret stands on the bar line, so the caret's right edge is 1 dp in and the bar line's middle 2.5, and the
   step's own edge half a bar slot further, 7.5 dp in at full size (6 at the 0.8 a c⁴ tune is drawn at: all of it scales), and a
-  second tap within that distance of the edge lands on the bar line's slot, which puts the caret after the step again and
-  chooses nothing, on both staves); never further, as standing it 14 dp in put a second tap at a cut quarter's edge on the next step; else the
+  second tap within that distance of the edge lands on the bar line's slot, whose tap is the step's, so it chooses the step all
+  the same, on both staves; no move can keep the spot on the step itself, as the bar slot's middle, where the caret stands, would
+  have to leave the card); never further, as standing it 14 dp in put a second tap at a cut quarter's edge on the next step; else the
   clef's to the start, the card's to the end; at
   once, never animated, as a row still scrolling took a quick second tap's down on a device); a drag never brings it back. Writing opens with the caret at the end in view: the first screen's
   place is not carried in (a turn and back from 🎹 keep the child's place). Not drawn while a step is chosen, on the empty staff or on
@@ -451,9 +458,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   puts both at the end. The taps' table is one rule for both (`CaretTaps.tap`): a piano step's cell (the stage's full height,
   so a tap on a flute name pill is a tap on the piano step under it) puts the caret after the step, a second tap chooses it, a
   tap on the chosen one lets it go; the clef, the time figures and the few dp before the first step put it before the first
-  step (not on an empty piano, as on an empty staff); a bar line's room between two steps puts it after the step before it,
-  drawn on the bar line (inside a step it is that step's); the stage beside the steps, past the piano's end too, puts it at the
-  end (the view model routes the clef's, the bar line's and the stage's taps to the chosen part's writer). A tapped step still
+  step (not on an empty piano, as on an empty staff); a bar line's room after a step, between two steps or at the piano's end
+  after a full last bar, is the tap on the step before it (`onBarTapped`: the caret after it, drawn on the bar line, a second
+  tap there chooses it; inside a step it is that step's); the stage beside the steps, and in the flute's time past the piano,
+  puts it at the end (the view model routes the clef's, the bar line's and the stage's taps to the chosen part's writer). A tapped step still
   sounds, a chord whole. The keys are the flute's on timed notes, and **one rule says what moves**
   (`PianoWriter`'s `changed`, `domain/edit/CLAUDE.md`): every note struck at or after the place a change ends moves by the time
   it added or took, and the part's end with it; a note struck before keeps its start and its length, even one ringing across

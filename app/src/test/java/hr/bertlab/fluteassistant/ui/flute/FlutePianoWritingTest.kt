@@ -676,12 +676,90 @@ class FlutePianoWritingTest : FluteVmTestBase() {
         val lines = logger.events("flute.piano_caret").size
         vm.onStageTapped()
         assertEquals("at the end already: nothing", lines, logger.events("flute.piano_caret").size)
-        vm.onBarTapped(3) // the bar line after the last step is the end
-        assertEquals(lines, logger.events("flute.piano_caret").size)
         assertSame("no tap saved anything", stored, store.scores[0])
         assertNull("the flute's caret and choice are its own", vm.now.caret)
         assertNull(vm.now.selected)
         assertTrue(logger.events("flute.caret").isEmpty() && logger.events("flute.select").isEmpty())
+    }
+
+    @Test
+    fun `a second tap on a bar line chooses the piano's step before it, a third lets it go, the flute's caret untouched`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        val stored = store.scores[0]
+        vm.onBarTapped(1)
+        assertEquals(2, vm.now.pianoCaret)
+        assertNull("the first puts the caret there and chooses nothing", vm.now.pianoSelected)
+        assertEquals(mapOf("at" to 2, "reason" to "bar"), logger.events("flute.piano_caret").single().fields)
+        assertTrue(logger.events("flute.piano_select").isEmpty())
+        vm.onBarTapped(1)
+        assertEquals("the step before the bar line", 1, vm.now.pianoSelected)
+        assertEquals(mapOf("index" to 1, "reason" to "tap"), logger.events("flute.piano_select").single().fields)
+        assertEquals("the caret stayed: no line", 1, logger.events("flute.piano_caret").size)
+        assertEquals(2, vm.now.pianoCaret)
+        vm.onBarTapped(1)
+        assertNull("a third lets it go", vm.now.pianoSelected)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.piano_select").last().fields)
+        assertEquals(2, vm.now.pianoCaret)
+        assertEquals("the caret has not moved since the first", 1, logger.events("flute.piano_caret").size)
+        assertSame("no tap saved anything", stored, store.scores[0])
+        assertNull("the flute's caret and choice are its own", vm.now.caret)
+        assertNull(vm.now.selected)
+        assertTrue(logger.events("flute.caret").isEmpty() && logger.events("flute.select").isEmpty())
+    }
+
+    @Test
+    fun `with the caret at the end a tap on the piano's last bar line chooses its last step, the flute's caret untouched`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        val stored = store.scores[0]
+        assertEquals("the caret stands at the end", 4, vm.now.pianoCaretAt)
+        vm.onBarTapped(3) // the bar line a full last bar ends the piano with: the tap on the last step
+        assertEquals(3, vm.now.pianoSelected)
+        assertEquals(mapOf("index" to 3, "reason" to "tap"), logger.events("flute.piano_select").single().fields)
+        assertTrue("the caret was there already: no line", logger.events("flute.piano_caret").isEmpty())
+        vm.onBarTapped(3)
+        assertNull("a second lets it go", vm.now.pianoSelected)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.piano_select").last().fields)
+        assertEquals(4, vm.now.pianoCaretAt)
+        assertSame("no tap saved anything", stored, store.scores[0])
+        assertNull("the flute's caret and choice are its own", vm.now.caret)
+        assertNull(vm.now.selected)
+        assertTrue(logger.events("flute.caret").isEmpty() && logger.events("flute.select").isEmpty())
+    }
+
+    @Test
+    fun `a bar tap on the piano with a step chosen lets it go and puts the caret after the step before the bar line`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        vm.onPianoStepTapped(3) // the caret is at the end, after it: chosen at once
+        assertEquals(3, vm.now.pianoSelected)
+        vm.onBarTapped(1)
+        assertNull(vm.now.pianoSelected)
+        assertEquals(2, vm.now.pianoCaret)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.piano_select").last().fields)
+        assertEquals(mapOf("at" to 2, "reason" to "bar"), logger.events("flute.piano_caret").last().fields)
+        // Another step chosen, the bar line after the one the caret stands after: nothing is chosen, as a step's tap does.
+        vm.onPianoStepTapped(0)
+        vm.onPianoStepTapped(0)
+        assertEquals(0, vm.now.pianoSelected)
+        vm.onBarTapped(0)
+        assertNull("a chosen step is let go by the bar line after it", vm.now.pianoSelected)
+        assertEquals(1, vm.now.pianoCaret)
+        vm.onPianoStepTapped(2)
+        vm.onPianoStepTapped(2)
+        assertEquals(2, vm.now.pianoSelected)
+        vm.onBarTapped(1)
+        assertNull("another step chosen: it is let go and nothing is chosen", vm.now.pianoSelected)
+        assertEquals(2, vm.now.pianoCaret)
+    }
+
+    @Test
+    fun `a bar tap on the piano is silent and stores nothing`() = runTest(dispatcher) {
+        val vm = pianoChosen(tune.copy(piano = fourSteps))
+        val stored = store.scores[0]
+        vm.onBarTapped(1)
+        vm.onBarTapped(1)
+        assertEquals(1, vm.now.pianoSelected)
+        assertTrue("a bar line sounds nothing", tonePlayer.pianoAsked.isEmpty() && tonePlayer.pianoSounding.isEmpty())
+        assertSame(stored, store.scores[0])
     }
 
     @Test

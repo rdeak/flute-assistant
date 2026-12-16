@@ -3144,6 +3144,124 @@ class FluteViewModelTest {
         assertEquals("at the end already: nothing", lines, logger.events("flute.caret").size)
     }
 
+    // A tap on a bar line is the tap on the step before it, as far as the caret and the choice go (since 2026-12-15): the first
+    // puts the caret after that step, a second chooses it, as a step's own taps do.
+
+    @Test
+    fun `a second tap on a bar line chooses the step before it, a third lets it go`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onBarTapped(1)
+        assertEquals(2, vm.current.caret)
+        assertNull("the first puts the caret there and chooses nothing", vm.current.selected)
+        assertEquals(mapOf("at" to 2, "reason" to "bar"), logger.events("flute.caret").single().fields)
+        assertTrue(logger.events("flute.select").isEmpty())
+        vm.onBarTapped(1)
+        assertEquals("the step before the bar line", 1, vm.current.selected)
+        assertEquals(mapOf("index" to 1, "reason" to "tap"), logger.events("flute.select").single().fields)
+        assertEquals("the caret stayed: no line", 1, logger.events("flute.caret").size)
+        assertEquals(2, vm.current.caret)
+        vm.onBarTapped(1)
+        assertNull("a third lets it go", vm.current.selected)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.select").last().fields)
+        assertEquals(2, vm.current.caret)
+        assertEquals("the caret has not moved since the first", 1, logger.events("flute.caret").size)
+    }
+
+    @Test
+    fun `a bar tap with a step chosen lets it go and puts the caret after the step before the bar line`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onStepTapped(2) // the caret is at the end, after it: chosen at once
+        assertEquals(2, vm.current.selected)
+        vm.onBarTapped(0)
+        assertNull(vm.current.selected)
+        assertEquals(1, vm.current.caret)
+        assertEquals(mapOf("index" to null, "reason" to "tap"), logger.events("flute.select").last().fields)
+        assertEquals(mapOf("at" to 1, "reason" to "bar"), logger.events("flute.caret").last().fields)
+        vm.onBarTapped(0)
+        assertEquals("the caret stands there now: it chooses", 0, vm.current.selected)
+    }
+
+    @Test
+    fun `a bar tap with another step chosen lets it go and chooses nothing`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onStepTapped(2) // the caret is at the end, after it: chosen at once
+        assertEquals(2, vm.current.selected)
+        vm.onBarTapped(1)
+        assertNull(vm.current.selected)
+        assertEquals(2, vm.current.caret)
+    }
+
+    @Test
+    fun `a bar line at the end of the tune chooses the last step when the caret already stands after it`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        assertNull("at the end", vm.current.caret)
+        vm.onBarTapped(1)
+        assertEquals(1, vm.current.selected)
+        assertEquals(mapOf("index" to 1, "reason" to "tap"), logger.events("flute.select").single().fields)
+        assertTrue("the caret was there: no line", logger.events("flute.caret").isEmpty())
+    }
+
+    @Test
+    fun `a bar tap is silent, drops a waiting join and closes the sticker face as a step's tap does, and stores nothing`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        val stored = storedTune()
+        val notes = tonePlayer.notesOn.size
+        vm.onJoin()
+        vm.onBarTapped(1)
+        assertFalse(vm.current.joinWaiting)
+        assertEquals("select", logger.events("flute.join_cancel").single()["reason"])
+        vm.onStickers()
+        assertTrue(vm.current.stickersOpen)
+        vm.onBarTapped(1) // the caret stands after it: chosen, and the face closes
+        assertEquals(1, vm.current.selected)
+        assertFalse(vm.current.stickersOpen)
+        assertEquals(notes, tonePlayer.notesOn.size)
+        assertEquals(stored, storedTune())
+    }
+
+    @Test
+    fun `a bar tap logs as a step's tap does, the closed sticker face first, then the choice`() {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.tap(64, quarter)
+        vm.onStepTapped(1) // the caret after it
+        vm.onStickers()
+        val seen = logger.events.size
+        vm.onBarTapped(1) // the caret stands there: the step is chosen, and the face closes
+        assertEquals(listOf("flute.stickers", "flute.select"), logger.events.drop(seen).map { it.event })
+        assertEquals(mapOf("open" to false, "group" to "note", "reason" to "select"), logger.events.drop(seen).first().fields)
+        assertEquals(mapOf("index" to 1, "reason" to "tap"), logger.events.last().fields)
+    }
+
+    @Test
+    fun `a bar tap with a key held changes nothing`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.tap(60, quarter)
+        vm.tap(62, quarter)
+        vm.onBarTapped(0)
+        val letter = vm.key(64)
+        vm.onKeyPressed(letter)
+        vm.onBarTapped(0)
+        assertNull(vm.current.selected)
+        assertEquals(1, logger.events("flute.caret").count { it["reason"] == "bar" })
+        vm.onKeyReleased(letter)
+    }
+
     @Test
     fun `the sponge backspaces from the caret and is off at the start`() {
         val vm = viewModel()

@@ -81,15 +81,15 @@ data class Held(
  * `2026-12-12-flute-writing-caret-and-length-round-design.md`), a place between steps: 0 before the first, the line's
  * length at the end, where a new writer, another book ([open]), writing opened ([caretToEnd]) and a line that becomes
  * empty put it. Never saved. A tap on a step ([tapStep]) puts it right after that step; a tap on the step it already
- * stands after chooses that step, and a tap on the chosen step lets it go, the caret after it. The clef, a bar line and
- * the card beside the notes place it ([placeCaret]). A key with nothing chosen adds its note or silence at the caret,
- * which then stands right after it as it grows ([Line.order] puts it in order: the rest key beside a silence makes that
- * silence longer). It always adds a step of its own: a note added inside a slur is joined into it on both sides, but on
- * a side whose note has its pitch the slur breaks, so it never merges into a neighbour. The one merge is a waiting ⌒ and
- * the step before's pitch: a tie, one longer note. The breath key adds a breath at the caret (never at 0, nor beside a
- * breath), ⌒ joins from the step before it, a sticker goes on the last step before it that is not a breath, and [erase]
- * is a backspace: the step before the caret goes and the caret moves back. "No adding a step in the middle"
- * (2026-11-24) ended with it.
+ * stands after chooses that step, and a tap on the chosen step lets it go, the caret after it; a tap on a bar line is
+ * the tap on the step before it ([tapStep] with its index, since 2026-12-15). The clef and the card beside the notes place it
+ * ([placeCaret]). A key with nothing chosen adds its note or silence at the caret, which then stands right after it as
+ * it grows ([Line.order] puts it in order: the rest key beside a silence makes that silence longer). It always adds a
+ * step of its own: a note added inside a slur is joined into it on both sides, but on a side whose note has its pitch
+ * the slur breaks, so it never merges into a neighbour. The one merge is a waiting ⌒ and the step before's pitch: a tie,
+ * one longer note. The breath key adds a breath at the caret (never at 0, nor beside a breath), ⌒ joins from the step
+ * before it, a sticker goes on the last step before it that is not a breath, and [erase] is a backspace: the step before
+ * the caret goes and the caret moves back. "No adding a step in the middle" (2026-11-24) ended with it.
  *
  * A step can be chosen (since 2026-11-24, spec `2026-11-24-flute-edit-a-note-design.md`; by a second tap since
  * 2026-12-12): while one is [selected], the caret stands right after it and is not drawn, and a key writes in its place,
@@ -98,8 +98,8 @@ data class Held(
  * breath (which ends the choice at once), and a waiting sign, octave and join apply to it (the join to the step before
  * it, [canJoin]). [erase] removes the chosen step and ends the choice, the caret where it was. A note joined to a step
  * that is removed, or that becomes a silence or a breath, is no longer joined. A tap while a key is held changes
- * nothing, on a step ([tapStep]), the clef, a bar line or the card beside them ([placeCaret]), and the ⌒ key does nothing
- * while that key is changing the chosen step: the key's own note is the one being written, and the step before it is not
+ * nothing, on a step or a bar line ([tapStep]), the clef or the card beside them ([placeCaret]), and the ⌒ key does
+ * nothing while that key is changing the chosen step: the key's own note is the one being written, and the step before it is not
  * the one the next note follows.
  *
  * What the score changed on 2026-11-26 (the spec's "The keys"):
@@ -389,7 +389,10 @@ class ScoreWriter(score: Score = Score()) {
      * and another step while one is chosen chooses nothing, the caret after the tapped one either way. Refused (false,
      * nothing changes) while a key is held or for a step not in the tune. It closes the sticker face, drops a waiting join
      * (the note it would join from is another now) and ends the rejoin window; a waiting sign stays. A tied note is one
-     * step. The table is [CaretTaps.tap], which the piano's writer shares ([PianoWriter.tapStep]).
+     * step. The table is [CaretTaps.tap], which the piano's writer shares ([PianoWriter.tapStep]). A tap on a bar line is
+     * the tap on the step or breath before it (since 2026-12-15): its index comes here, so a second tap on the bar line the
+     * caret stands on chooses that step (a step that ends a bar and is cut at the row's right edge lies a few dp from its bar
+     * line, and a quick second tap at the same spot may land on either).
      */
     fun tapStep(index: Int): Boolean {
         if (held != null || index !in tune.indices) return false
@@ -403,9 +406,9 @@ class ScoreWriter(score: Score = Score()) {
     }
 
     /**
-     * The caret at [at], kept in the tune, and nothing chosen: the clef's tap (0), a bar line's (after the step or breath
-     * before it) and the card's beside the notes (the end). Refused (false) while a key is held. It drops a waiting join,
-     * closes the sticker face and ends the rejoin window every time, so no key goes on with a hold at the old place.
+     * The caret at [at], kept in the tune, and nothing chosen: the clef's tap (0) and the card's beside the notes (the end).
+     * Refused (false) while a key is held. It drops a waiting join, closes the sticker face and ends the rejoin window every
+     * time, so no key goes on with a hold at the old place.
      */
     fun placeCaret(at: Int): Boolean {
         if (held != null) return false

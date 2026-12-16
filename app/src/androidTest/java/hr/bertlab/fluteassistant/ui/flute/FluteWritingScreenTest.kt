@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.domain.edit.CaretTaps
 import hr.bertlab.fluteassistant.domain.edit.Held
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
@@ -52,6 +53,7 @@ import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -78,6 +80,9 @@ class FluteWritingScreenTest {
     private var onStep: (Int) -> Unit = {}
     private val clefTaps = mutableListOf<Unit>()
     private val barTaps = mutableListOf<Int>()
+
+    /** What a tap on a bar line does beside being counted: nothing by default, the writer's table where a test says ([tapTable]). */
+    private var onBar: (Int) -> Unit = {}
     private var stageTaps = 0
 
     /** What the sponge does: answers true by default, a test's own fake where it says (the view model's `eraseLast`). */
@@ -129,7 +134,10 @@ class FluteWritingScreenTest {
                                 onPart = { parts += it },
                                 onStepTapped = { onStep(it) },
                                 onClefTapped = { clefTaps += Unit },
-                                onBarTapped = { barTaps += it },
+                                onBarTapped = {
+                                    barTaps += it
+                                    onBar(it)
+                                },
                                 onStageTapped = { stageTaps++ },
                                 onEraseLast = { onErase(it) },
                             ),
@@ -357,12 +365,7 @@ class FluteWritingScreenTest {
         // chooses it.
         compose.runOnIdle { state.value = state.value.copy(caret = 8, selected = null) }
         compose.waitForIdle()
-        val taps = mutableListOf<Int>()
-        onStep = { index ->
-            taps += index
-            val now = state.value
-            state.value = now.copy(selected = if (now.selected == null && now.caretAt == index + 1) index else null, caret = index + 1)
-        }
+        val taps = tapTable()
         val spot = before.getValue("F5, 1 beat")
         val row = bounds(compose.onNodeWithContentDescription("Your tune, 24 notes"))
         repeat(2) {
@@ -651,12 +654,7 @@ class FluteWritingScreenTest {
      */
     @Test
     fun a_tap_on_a_step_cut_at_the_right_edge_brings_the_caret_into_view_and_a_second_tap_there_chooses_it() {
-        val taps = mutableListOf<Int>()
-        onStep = { index ->
-            taps += index
-            val now = state.value
-            state.value = now.copy(selected = if (now.selected == null && now.caretAt == index + 1) index else null, caret = index + 1)
-        }
+        val taps = tapTable()
         var cut: Int? = null
         for (quarters in 0..3) {
             // A few quarters, then whole notes, every step named apart.
@@ -719,14 +717,22 @@ class FluteWritingScreenTest {
         assertEquals("the second tap chose it", at, state.value.selected)
     }
 
-    /** Taps on steps go through the writer's table (`tapStep`): the caret after the step, a second tap there chooses it. Says the taps. */
+    /**
+     * Taps on steps go through the writer's table (`CaretTaps`, which `tapStep` applies): the caret after the step, a second tap
+     * there chooses it. Says the taps. A bar line's tap is the tap on the step before it, by the same table.
+     */
     private fun tapTable(): MutableList<Int> {
         val taps = mutableListOf<Int>()
+        val table = { index: Int ->
+            val now = state.value
+            val after = CaretTaps.tap(index, now.selected, now.caretAt)
+            state.value = now.copy(selected = after.selected, caret = after.caret)
+        }
         onStep = { index ->
             taps += index
-            val now = state.value
-            state.value = now.copy(selected = if (now.selected == null && now.caretAt == index + 1) index else null, caret = index + 1)
+            table(index)
         }
+        onBar = table
         return taps
     }
 
@@ -747,6 +753,72 @@ class FluteWritingScreenTest {
             if (cut != null) return (lead.size + cut) to (row.right - row.left - 3.dp)
         }
         error("no quarter stands across the right edge")
+    }
+
+    /**
+     * A quarter that ends a bar, cut at the row's right edge, tapped twice a child's quick 150 ms apart 3 dp inside the edge: the
+     * first brings the caret, which stands on the bar line after the quarter, into view, and the quarter's own edge is then
+     * 7.5 dp in, so a second tap that finds the row moved lands on the bar line's slot and not on the quarter. A bar line's tap is
+     * the tap on the step before it (since 2026-12-15), so the quarter is chosen whichever the second tap lands on.
+     */
+    @Test
+    fun a_quarter_that_ends_a_bar_cut_at_the_right_edge_is_chosen_by_a_quick_second_tap_at_the_same_spot() {
+        val taps = tapTable()
+        val (at, x) = barEndingQuarterCutAtTheEdge()
+        compose.mainClock.autoAdvance = false
+        tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.mainClock.advanceTimeBy(150)
+        tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals("both taps on the quarter or on the bar line after it", listOf(at, at), taps + barTaps)
+        assertEquals("the second tap chose it", at, state.value.selected)
+    }
+
+    /**
+     * The same two taps with the staff's move for the first over before the second comes: the quarter's own edge is 7.5 dp in,
+     * so the second tap lands on the bar line's slot after it (`onBarTapped` with the quarter's index), and that chooses it.
+     */
+    @Test
+    fun a_quarter_that_ends_a_bar_cut_at_the_right_edge_is_chosen_by_a_second_tap_on_the_bar_line_after_it() {
+        val taps = tapTable()
+        val (at, x) = barEndingQuarterCutAtTheEdge()
+        tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.waitForIdle()
+        assertEquals("the first tap is the quarter's", listOf(at), taps)
+        assertTrue("the caret, on the bar line after it, on the card", bounds(caret()).isInside(bounds(tuneRow())))
+        assertNull("nothing chosen yet", state.value.selected)
+        tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.waitForIdle()
+        assertEquals("the second tap landed on the bar line after the quarter", listOf(at), barTaps)
+        assertEquals("not on the quarter", listOf(at), taps)
+        assertEquals("a bar line's tap chose the step before it", at, state.value.selected)
+        tuneRow().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
+        compose.waitForIdle()
+        assertNull("a third lets it go", state.value.selected)
+        assertEquals(listOf(at, at), barTaps)
+    }
+
+    /**
+     * Some tune shown from its start at 360 dp until a quarter that ends a bar stands across the row's right edge with 5 to 25 dp
+     * of it on the card (the tune: C4 and C♯4 quarters, then [chromatic] from D4, so a sign's room moves the rest): its index in
+     * the tune shown and a spot on it 3 dp inside the row's edge, from the row's left.
+     */
+    private fun barEndingQuarterCutAtTheEdge(): Pair<Int, androidx.compose.ui.unit.Dp> {
+        for (lead in 0..7) {
+            for (signed in 0..lead) {
+                val before = List(lead - signed) { note(60, HoldLength.QUARTER) } + List(signed) { note(61, HoldLength.QUARTER) }
+                show(FluteUiState(score = score(before + chromatic.line.items.drop(2)), caret = 0), least)
+                val row = bounds(tuneRow())
+                val cut = (2 until 24).firstOrNull { i ->
+                    val name = "${semitone(i)}, 1 beat"
+                    (lead + i - 2 + 1) % 4 == 0 && compose.onAllNodesWithContentDescription(name).fetchSemanticsNodes().size == 1 &&
+                        step(name).let { it.right > row.right + 2.dp && it.left in (row.right - 25.dp)..(row.right - 5.dp) }
+                }
+                if (cut != null) return (lead + cut - 2) to (row.right - row.left - 3.dp)
+            }
+        }
+        error("no quarter that ends a bar stands across the right edge")
     }
 
     @Test

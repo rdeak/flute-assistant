@@ -7,6 +7,28 @@ time the frames' and its numbers one `BeatRun.Rules` (`../../ui/flute/CLAUDE.md`
 the tune on the beat is `../perform/Timetable`). `ListenRun`, the run that waited for each note, was never started after
 that day and was removed in Task 12 (2026-11-27); `TuneCheck` keeps of it only `isNote`, the pitch band.
 
+**The chosen part** (since 2026-12-15; spec `2026-12-15-flute-play-a-part-design.md`, "The part and its band" and "What keeps
+and what clears the part"): `ChosenPart(first, last)`, a run of the flute line's steps (indexes into `Line.items`; a rest is a
+step), made only by `ChosenPart.of` (two touches, either order) and `PartEdit.after` (writing), and held by the view model, never
+stored. What must not be broken:
+- **An end is never a `Breath`.** `of` moves an end on a breath to the next step inward; a single breath chooses the step after
+  it, else the one before; null for a line with no `Sounding`. `PartEdit` does the same after an edit, and the part is gone when
+  nothing but a breath is left. A part with no note in it (a rest) is a part.
+- **Writing moves the part with its notes** (the spec's call 4): a step put before the part moves it on, one put after its first step,
+  up to its last, joins it, one put right after its last stays out, a changed step (a sticker, a new length) stays in it, an
+  erased one leaves it; the part is gone when all its steps go, or when it held a note and holds none now (a note erased between
+  two rests, which the line joins into one rest).
+- **A step's slur is not part of what differs.** The writer changes a neighbour's slur as well as the step it edits:
+  `ScoreWriter.erase` unslurs the note after the erased step, `withAdded` the next note when the new one has its pitch, and
+  `Line.order` a note that follows a rest. `PartEdit` finds the edit by comparing the two lines' steps with `slurred` cleared
+  (the `held` and breath checks read the real steps), so that neighbour is no part of the edit and a part on it is not moved
+  or lost by it; a slur put on a step or taken off one changes nothing. A line with no `Sounding` left has no part.
+- **`near` says where the edit was, never the diff.** `PartEdit.after` takes the edit's place from the caller (the chosen step;
+  else the caret, less one when the line got shorter: the flute's view model) because a run of equal steps
+  (`c c c` and one more `c`) is the same line wherever the new one went. It keeps `near` between the end of the steps the two
+  lines share at their start and where the shared end begins, so a wrong `near` cannot move a step the edit did not touch.
+  `PartEditTest` pins both.
+
 **Rule 7, mark by mark** (since 2026-12-09; spec `2026-12-09-flute-marks-and-dynamics-design.md`, "Your turn"; the test
 build's approach 3, plan Task 9). Your turn forgives, on the time the tick keeps (written time in the test build, and since
 Task 11 the tick waits at a fermata, below): a staccato note is never ⏳, a fermata's

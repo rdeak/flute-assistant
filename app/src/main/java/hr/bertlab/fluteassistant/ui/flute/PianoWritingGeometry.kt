@@ -13,12 +13,12 @@ internal data class StepRoom(val x: Float, val width: Float)
 
 /**
  * One item of the piano's writing row, [width] wide at [x]: a piece of piano step [step] (a step held over a bar line is a
- * piece in each bar, so no item is wider than a bar), or of none (a bar line's room between steps, a piece of the flute's
+ * piece in each bar, so no item is wider than a bar), or of none (a bar line's room after a step, a piece of the flute's
  * line past the piano, the empty row's one beat). [first] is a step's first piece. A bar line's room is a [slot]: inside a
- * step it is the step's, as the pill runs on over it unbroken (the review of stage 2: a tap there is a tap on that step), between
- * two steps it is the bar's since 2026-12-15 (a tap there puts the caret after the step before it,
- * [PianoWritingGeometry.stepBeforeBar]); one at the piano's end or in the flute's time past it is no one's, and a tap there is
- * the stage's. The yellow column's piece (`next`) went on 2026-12-15 with the column.
+ * step it is the step's, as the pill runs on over it unbroken (the review of stage 2: a tap there is a tap on that step), after
+ * a step, between two steps or at the piano's end, it is the bar's since 2026-12-15 (a tap there is the tap on the step before
+ * it, [PianoWritingGeometry.stepBeforeBar]); one in the flute's time past the piano is no one's, and a tap there is the
+ * stage's. The yellow column's piece (`next`) went on 2026-12-15 with the column.
  */
 internal data class RowCell(
     val x: Float,
@@ -77,13 +77,14 @@ internal class PianoWritingGeometry private constructor(
     }
 
     /**
-     * The piano step before cell [cell] when it is a bar line's room between two steps, else null: a room inside a step is that
-     * step's, and one at the piano's end, or in the flute's time past it, has no step on its far side (the stage's).
+     * The piano step before cell [cell] when it is a bar line's room after a step, else null: a room inside a step is that
+     * step's, and one in the flute's time past the piano has no piano step before it (the stage's). The steps run from the
+     * piano's start to its end, so a room with a step before it falls between two steps or at the piano's end, after a full
+     * last bar, which is that last step's as the flute's last bar line is its last step's.
      */
     fun stepBeforeBar(cell: Int): Int? {
         if (!cells[cell].slot || cells[cell].step != null) return null
-        val before = cells.getOrNull(cell - 1)?.step ?: return null
-        return before.takeIf { cells.getOrNull(cell + 1)?.step != null }
+        return cells.getOrNull(cell - 1)?.step
     }
 
     /** Where [time]'s head stands: [StaffGeometry.HEAD_X] into its room, after a bar line that falls on it. */

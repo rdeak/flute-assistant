@@ -146,6 +146,85 @@ class Performance(val moments: List<PlayMoment>, val lengthMs: Long) {
         }
     }
 
+    /**
+     * This performance cut to a part of the tune (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "Play
+     * with a part", calls 2, 11 and 12): the moments from the start of flute step [steps]`.first` (the first moment whose
+     * index is that step's or later) to the end of step `steps.last` (the first moment whose index is later than it, which
+     * is the next step's start), every time shifted to begin at 0, [lengthMs] the window's length. The window is the
+     * whole's moments, not a performance of a cut score, so a loudness, a hairpin, a slur, a fermata's hold and a piano key
+     * set before the part sound as in the whole tune. The line's indexes and the piano's step indexes stay the whole's.
+     *
+     * At its start (the first moment): what the whole starts there, but a note slurred on is struck, not glided into
+     * ([PlayAsk.FluteGlide] becomes [PlayAsk.FluteOn] with the same note, level and swell); and every piano key struck
+     * before it and still sounding is struck again, once (a pianist who starts there plays it, call 11). What the whole
+     * lets go there is not asked: nothing sounds before the window. Its `pianoStep` is the whole's own, or the latest piano
+     * step begun before it. At its end (the last moment, at [lengthMs], with the index and place of the moment before it,
+     * so nothing hops past the part): what the whole lets go there, nothing struck, and a [PlayAsk.PianoOff] for every key
+     * still sounding and a [PlayAsk.FluteOff] when the flute still sounds (a note slurred on past the part).
+     *
+     * [throughEnd] is the caller's: true when no note or rest follows `steps.last` in the child's line, a trailing
+     * `Breath` not counting (`childLine.drop(steps.last + 1).all { it is Breath }`; the line's last index is a breath's
+     * when it ends in one, so `steps.last == lastIndex` would miss that tune). Play then goes on to this performance's end,
+     * the piano's tail included (call 12; [scoreToPlay]'s rest is a step after the part, which `false` stops at). The window
+     * ends at [lengthMs] and has a last moment only where this performance has one or something still sounds, so a part of
+     * the whole tune is the whole performance.
+     *
+     * [steps] come from `ChosenPart` (`first in 0..last`). A range that reaches past the line is cut to it, one wholly past
+     * the line or before it, or an empty one, gives no moment (as [Timetable.ofPart] gives no slot).
+     */
+    fun window(steps: IntRange, throughEnd: Boolean): Performance {
+        val first = if (steps.isEmpty() || steps.last < 0) -1 else moments.indexOfFirst { it.index >= steps.first }
+        if (first < 0) return Performance(emptyList(), 0L)
+        val after = if (throughEnd) -1 else moments.indexOfFirst { it.index > steps.last }
+        val startMs = moments[first].atMs
+        val endMs = maxOf(startMs, if (after >= 0) moments[after].atMs else lengthMs)
+
+        // What sounds, tracked by every ask in the order it was asked: the piano's keys and whether the flute does.
+        val keys = sortedSetOf<Int>()
+        var flute = false
+        fun apply(ask: PlayAsk) {
+            when (ask) {
+                is PlayAsk.PianoOn -> keys += ask.midi
+                is PlayAsk.PianoOff -> keys -= ask.midi
+                is PlayAsk.FluteOn, is PlayAsk.FluteGlide -> flute = true
+                PlayAsk.FluteOff -> flute = false
+            }
+        }
+        fun isEnd(ask: PlayAsk) = ask == PlayAsk.FluteOff || ask is PlayAsk.PianoOff
+
+        var shownStep: Int? = null
+        for (moment in moments.subList(0, first)) {
+            moment.asks.forEach(::apply)
+            moment.pianoStep?.let { shownStep = it }
+        }
+        val opening = moments[first]
+        opening.asks.filter(::isEnd).forEach(::apply)
+        val starts = opening.asks.filterNot(::isEnd).map {
+            if (it is PlayAsk.FluteGlide) PlayAsk.FluteOn(it.midi, it.level, it.swell) else it
+        }
+        val carried = keys.map { PlayAsk.PianoOn(it) }.filter { it !in starts }
+        flute = false // nothing of the flute sounds before the window
+        starts.forEach(::apply)
+
+        val window = ArrayList<PlayMoment>()
+        window += opening.copy(atMs = 0, pianoStep = opening.pianoStep ?: shownStep, asks = starts + carried)
+        var next = first + 1
+        while (next < moments.size && moments[next].atMs < endMs) {
+            moments[next].asks.forEach(::apply)
+            window += moments[next].copy(atMs = moments[next].atMs - startMs)
+            next++
+        }
+        val closing = moments.getOrNull(next)?.takeIf { it.atMs == endMs }
+        val ends = closing?.asks.orEmpty().filter(::isEnd)
+        ends.forEach(::apply)
+        val still = keys.map { PlayAsk.PianoOff(it) } + if (flute) listOf(PlayAsk.FluteOff) else emptyList()
+        if (closing != null || still.isNotEmpty()) {
+            val last = window.last()
+            window += PlayMoment(endMs - startMs, last.index, last.at, click = false, pianoStep = null, asks = ends + still)
+        }
+        return Performance(window, endMs - startMs)
+    }
+
     /** A moment as it is built: what ends and what starts are kept apart, so the ends come first. */
     private class Moment(var index: Int, var at: Duration) {
         var click = false

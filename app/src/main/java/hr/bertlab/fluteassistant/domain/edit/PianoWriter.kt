@@ -225,7 +225,8 @@ class PianoWriter(private val writer: ScoreWriter) {
      * caret goes right after it; a step the caret already stands after, with nothing chosen, is chosen; the chosen step is
      * let go, and another step while one is chosen chooses nothing, the caret after the tapped one either way. Refused
      * (false, nothing changes) while a key is held or for a step not in the part. A waiting sign stays; the rejoin window
-     * ends.
+     * ends. A tap on a bar line after a step, the last one at the piano's end too, is the tap on that step (since 2026-12-15):
+     * its index comes here.
      */
     fun tapStep(index: Int): Boolean {
         val steps = synced().piano.steps
@@ -238,9 +239,9 @@ class PianoWriter(private val writer: ScoreWriter) {
     }
 
     /**
-     * The caret at [at], kept in the part, and nothing chosen: the clef's tap (0), a bar line's, the stage beside the
-     * steps (the end). Refused (false) while a key is held. The rejoin window ends, so no key goes on with a hold at the old
-     * place. As [ScoreWriter.placeCaret].
+     * The caret at [at], kept in the part, and nothing chosen: the clef's tap (0) and the stage beside the steps (the end).
+     * Refused (false) while a key is held. The rejoin window ends, so no key goes on with a hold at the old place. As
+     * [ScoreWriter.placeCaret].
      */
     fun placeCaret(at: Int): Boolean {
         val steps = synced().piano.steps

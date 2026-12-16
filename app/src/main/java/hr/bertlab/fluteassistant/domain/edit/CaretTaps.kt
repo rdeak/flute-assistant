@@ -9,8 +9,9 @@ internal data class Tapped(val selected: Int?, val caret: Int)
 /**
  * The taps' table of the two writing staves (the flute's: spec `2026-12-12-flute-writing-caret-and-length-round-design.md`,
  * "Taps on the writing staff"; the piano's is the same, `2026-12-15-piano-caret-design.md`), so [ScoreWriter] and
- * [PianoWriter] cannot disagree on it. Plain numbers: what each writer does besides (the refusals, the sticker face, a
- * waiting join, the rejoin window) is its own.
+ * [PianoWriter] cannot disagree on it. A tap on a bar line is the tap on the step before it (each writer's `tapStep` is
+ * given its index), so the table is the bar line's too. Plain numbers: what each writer does besides (the refusals, the
+ * sticker face, a waiting join, the rejoin window) is its own.
  */
 internal object CaretTaps {
 

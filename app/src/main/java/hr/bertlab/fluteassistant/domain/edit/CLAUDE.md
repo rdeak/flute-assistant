@@ -23,7 +23,8 @@ What must not be broken:
   `0..tune.size` and right after the chosen step while one is chosen; never saved. A new writer, another book (`open`),
   writing opened (`caretToEnd`) and a line that becomes empty put it at the end. The taps' table is `tapStep` (a tap puts
   it after a step, a tap on the step it stands after chooses it; its rule is `CaretTaps.tap`, which the piano's writer calls
-  too) and `placeCaret` (the clef, a bar line, the card). A key
+  too; a tap on a bar line is the tap on the step or breath before it, since 2026-12-15: the view model gives `tapStep` its
+  index, so a second tap on the bar line the caret stands on chooses that step) and `placeCaret` (the clef, the card). A key
   with nothing chosen always adds a step of its own at the caret: a note added inside a slur is joined into it on both
   sides but never merges into a neighbour of its pitch (the slur breaks there); the one merge is a waiting ⌒ and the step
   before's pitch, a tie, and `Line.order` still makes the rest key beside a silence lengthen it. 🧽 with nothing chosen
@@ -42,7 +43,7 @@ What must not be broken:
   time) and is refused while a key is held or with no step to stick on; what drops a waiting ♯♭ closes it (`dropWaiting`,
   another book: `Dropped.stickers`); ⌒, ♯♭, the rest key, the breath and 🧽 only close it, writing nothing (`join` and
   `sign` keep their `Boolean` and say false: the view model reads `stickersOpen` before the call to log the close); a step
-  tapped closes it (and is chosen by a second tap since 2026-12-12), and so do `placeCaret` (the clef, a bar line and the card
+  tapped closes it (and is chosen by a second tap since 2026-12-12), as does a bar line's (the tap on the step before it), and so do `placeCaret` (the clef and the card
   beside the notes, since 2026-12-12) and `unselect` (what lets a choice go: Play, the book, the part; a tap beside the notes
   until 2026-12-12), each with the choice it lets go, as the face never outlives the step it writes on (the final review of
   2026-12-09); no letter key is taken while it is open. A sticker goes on the chosen step, else the last
@@ -62,7 +63,7 @@ What must not be broken:
   **The flute's caret and keys** (since 2026-12-15, spec `2026-12-15-piano-caret-design.md`; the user: "piano or flute notes
   lines should behave exactly same"): `PianoWriter.caret`, a place between the part's steps, kept by the start of the step
   before it (a caret at the end is always the end), never saved; the taps' table is `CaretTaps.tap`, which both writers
-  call. A key writes at the caret's time (the start of the step after it, the part's end at the end) or in the chosen step's
+  call (`tapStep`, which a bar line's tap is given the index of the step before it). A key writes at the caret's time (the start of the step after it, the part's end at the end) or in the chosen step's
   place, and the caret stands right after what it wrote from the press on (the choice ends when the key is let go, the
   caret staying after the step); the rest key beside a silence makes that silence longer (`PianoHeld.base`); 🧽 erases the
   chosen step, and the choice with it, or the step before the caret, and **one rule says what moves** (`PianoWriter`'s private

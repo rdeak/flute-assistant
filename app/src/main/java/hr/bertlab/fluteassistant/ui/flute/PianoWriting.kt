@@ -136,13 +136,13 @@ internal sealed interface PianoOpening {
  *
  * One row, never one wide node: a `LazyRow` of the steps' pieces and the flute's bars past the piano, each its room wide
  * ([PianoWritingGeometry.cells]), takes the taps ([onStepTap] with a step's index; [onBarTap] with the step before a bar line's
- * room between two steps; the card's, beside the steps and past the piano's end, is the writing screen's), the scroll and the
- * screen reader (the row "Your piano, 3 notes", `flute_piano_line`); the canvas under it draws what is in view from the row's
- * place (`rowPx`), as Play's card reads the flute's row. The row moves as the flute's writing staff, a text editor's: when a
- * key or 🧽 writes, or a key is let go, and the caret or the step before it would leave the card
- * ([StaffGeometry.writingMove], a held note followed by its head, never back), animated; when a tap leaves the caret off the
- * card ([StaffGeometry.tapMove]), at once; a drag never brings it back. Where it stands when the stage comes is [opening]'s,
- * asked once.
+ * room after a step, the piano's last bar line too; the card's, beside the steps and past the piano's end, is the writing
+ * screen's), the scroll and the screen reader (the row "Your piano, 3 notes", `flute_piano_line`); the canvas under it draws
+ * what is in view from the row's place (`rowPx`), as Play's card reads the flute's row. The row moves as the flute's writing
+ * staff, a text editor's: when a key or 🧽 writes, or a key is let go, and the caret or the step before it would leave the
+ * card ([StaffGeometry.writingMove], a held note followed by its head, never back), animated; when a tap leaves the caret off
+ * the card ([StaffGeometry.tapMove]), at once; a drag never brings it back. Where it stands when the stage comes is
+ * [opening]'s, asked once.
  *
  * The flute's taps and words are the piano's (since 2026-12-15, spec "Taps on the 🎹 stage", "Words and speech"): the clef and
  * the time figures ([ClefTap]) and the few dp before the first step ([beforeFirstStep], and the first step's own hand-off when
@@ -336,8 +336,9 @@ internal fun PianoWriting(
                             modifier = Modifier.width(width),
                         )
                     } else {
-                        // A bar line's room between two steps is the bar's: the caret right after the step before it. Beside
-                        // the steps, past the piano's end too, a room has no tap of its own, so the stage's takes it.
+                        // A bar line's room after a step, between two steps or at the piano's end, is the bar's: the tap
+                        // on the step before it. Beside the steps, in the flute's time past the piano, a room has no tap of
+                        // its own, so the stage's takes it.
                         val before = geometry.stepBeforeBar(i)
                         if (before != null) {
                             BarSlot(before, onBarTap, Modifier.width(width))
@@ -463,9 +464,10 @@ private fun StepCell(
 }
 
 /**
- * A bar line's room between two piano steps, the block's height (since 2026-12-15): a tap is the bar's, the caret right after
- * [stepBefore], the step before it, as the flute's bar line (`onBarTapped`). A screen reader is not stopped at it, as that step
- * offers the same ("Write after this note").
+ * A bar line's room after a piano step, between two steps or at the piano's end, the block's height (since 2026-12-15): a tap
+ * is the bar's, the tap on [stepBefore], the step before it (the caret right after it, a second tap there chooses it), as the
+ * flute's bar line (`onBarTapped`). A screen reader is not stopped at it, as that step offers the same ("Write after this
+ * note").
  */
 @Composable
 private fun BarSlot(stepBefore: Int, onTap: (Int) -> Unit, modifier: Modifier) {

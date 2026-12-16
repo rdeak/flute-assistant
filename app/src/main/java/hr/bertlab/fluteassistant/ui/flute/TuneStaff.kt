@@ -333,8 +333,9 @@ internal data class StaffInk(
  * tune's length, drawn as a blinking blue bar over the row ([CaretLayer]); null draws none (a step chosen, the first screen).
  * The writing staff then keeps its own place ([TuneMarks]): it moves when a key or 🧽 writes and the caret would leave the
  * row, and when a tap puts the caret off the row (since 2026-12-15), never for a drag. With [onClefTap] the clef, the key
- * signature and the time figures take a tap of their own (the caret before the first step), and with [onBarTap] a bar line does, with the index of the step or breath before
- * it (the caret after that step); a step then says "Write after this note", or "Change this note" when the caret stands
+ * signature and the time figures take a tap of their own (the caret before the first step), and with [onBarTap] a bar line
+ * does, with the index of the step or breath before it (the tap on that step: the caret after it, a second tap there
+ * chooses it, since 2026-12-15); a step then says "Write after this note", or "Change this note" when the caret stands
  * after it or it is chosen (spec "Speech and words").
  */
 @Composable
@@ -1467,8 +1468,9 @@ private fun nameMost(s: Float): TextUnit {
 
 /**
  * A bar line across the staff, and through the names under it while they are drawn ([names]; the room stays blank). With
- * [onTap] (the writing staff, since 2026-12-12) its whole slot takes a tap, the caret after the step before it; a screen
- * reader is not stopped at it, as that step offers the same ("Write after this note").
+ * [onTap] (the writing staff, since 2026-12-12) its whole slot takes a tap, the tap on the step before it (the caret right
+ * after it; a second tap there chooses it, since 2026-12-15); a screen reader is not stopped at it, as that step offers the
+ * same ("Write after this note").
  */
 @Composable
 private fun BarLineMark(ink: StaffInk, names: Boolean, onTap: (() -> Unit)? = null) {

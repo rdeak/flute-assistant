@@ -425,7 +425,7 @@ class PianoWriterTest {
     }
 
     @Test
-    fun `the clef, a bar line and the stage place the piano's caret and let the choice go`() {
+    fun `the clef and the stage place the piano's caret and let the choice go`() {
         val piano = writerOf(fourSteps)
         piano.choose(2)
         assertEquals(2, piano.selected)
@@ -433,7 +433,7 @@ class PianoWriterTest {
         assertEquals(0, piano.caret)
         assertNull(piano.selected)
         piano.choose(1)
-        assertTrue(piano.placeCaret(2)) // a bar line after the second step
+        assertTrue(piano.placeCaret(2)) // the place after the second step
         assertEquals(2, piano.caret)
         assertNull(piano.selected)
         piano.placeCaret(piano.part.steps.size)

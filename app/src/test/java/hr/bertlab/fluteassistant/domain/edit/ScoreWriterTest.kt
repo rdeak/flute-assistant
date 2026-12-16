@@ -1319,7 +1319,7 @@ class ScoreWriterTest {
     }
 
     @Test
-    fun `the clef, a bar line and the card place the caret`() {
+    fun `the clef and the card place the caret`() {
         cde()
         writer.tapStep(2) // chosen
         assertTrue(writer.placeCaret(0))
@@ -1335,6 +1335,21 @@ class ScoreWriterTest {
         assertEquals("never before the start", 0, writer.caret)
         writer.press(writer.key(65), 3_000)
         assertFalse("refused while a key is held", writer.placeCaret(3))
+    }
+
+    @Test
+    fun `a breath takes the caret and the choice like a note, and a tap on the bar line after it is its tap`() {
+        cde()
+        writer.breath()
+        assertEquals(Breath, writer.tune[3])
+        writer.tapStep(2)
+        assertEquals(3, writer.caret)
+        assertTrue(writer.tapStep(3)) // the breath is the step before a bar line: a bar line's tap is this one
+        assertEquals("the caret right after the breath", 4, writer.caret)
+        assertNull(writer.selected)
+        writer.tapStep(3)
+        assertEquals("a second tap chooses the breath", 3, writer.selected)
+        assertEquals(4, writer.caret)
     }
 
     @Test

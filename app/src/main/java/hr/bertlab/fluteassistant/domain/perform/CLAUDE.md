@@ -75,3 +75,22 @@ What must not be broken:
   than without a mark), silent through a hold; tenuto at its end, no gap (that end is the next step's moment, which is the
   next step's: `Performance` sets its index); both at three quarters; a staccato note slurred on is let go and the next
   struck.
+- **Play of a part is the whole tune's performance, windowed** (since 2026-12-15, spec
+  `2026-12-15-flute-play-a-part-design.md`, "Play with a part"; plan Task 2). A tune with no part never calls it and plays
+  as before, to the ms. `Performance.window(steps, throughEnd)` is the one way Play plays a part: the whole's own moments
+  (`Performance.of` over the whole score, so a loudness, a hairpin, a slur, a fermata's hold and a piano key set before the
+  part sound as in the whole) from the first moment of step `steps.first` to the first of a step after `steps.last`, shifted
+  to begin at 0, the line's and the piano's indexes the whole's. Never a performance of a cut score. The first moment strikes
+  a slurred note (`FluteGlide` becomes `FluteOn`, level and swell kept), strikes again every piano key sounding across the
+  start (once, call 11), asks nothing the whole lets go there and shows the piano step begun before it; the last, at
+  `lengthMs`, has the end moment's ends only and lets go every key and the flute still sounding, and takes the part's last
+  moment's `index` and `at` so the animal never hops past the part. `throughEnd` is the caller's: **true when no
+  note or rest follows `steps.last` in the child's line, a trailing `Breath` not counting** (`items.drop(last + 1).all { it
+  is Breath }`; never `last == lastIndex`, which is a breath's index when the line ends in one, and the part would then stop at
+  `scoreToPlay`'s rest, the step after it). Play then goes on to the piano's end (call 12) and the window ends at
+  `lengthMs`, so a part of the whole tune is the whole performance (`PerformanceWindowTest`). `steps` come from
+  `ChosenPart`; a range past the line is cut to it, one wholly outside it or empty gives no moment and no slot.
+  `Timetable.ofPart(items, steps, pulse, startAt)` is the same part's count-in and staff: slots for its steps only,
+  at the line's indexes, a run heard as one stopped at the part's last step, timed from the start of the bar the first step
+  is in (`startAt` plus the lengths before it, less whole bars), so `leadIn` and `leadGapMs` are `of`'s rule for a pickup, up
+  to nearly two bars of count-in (`TimetablePartTest`). No holds yet: a fermata in the part waits for Your turn's run.

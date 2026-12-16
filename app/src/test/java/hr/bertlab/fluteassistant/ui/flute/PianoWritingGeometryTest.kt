@@ -200,11 +200,11 @@ class PianoWritingGeometryTest {
 
     /**
      * Whose a bar line's room is ([PianoWritingGeometry.stepBeforeBar], since 2026-12-15): between two steps the bar's, with the
-     * step before it; inside a step that step's, and at the piano's end or in the flute's time past it the stage's (no step on
-     * its far side).
+     * step before it, and at the piano's end, after a full last bar, the bar's with its last step (as the flute's last bar line
+     * is its last step's); inside a step that step's, and in the flute's time past the piano the stage's (no step before it).
      */
     @Test
-    fun `a bar line's room is the bar's between two steps, and no one's inside a step, at the piano's end or past it`() {
+    fun `a bar line's room is the bar's between two steps and at the piano's end, and no one's inside a step or in the flute's time past it`() {
         for ((time, pickup) in cases) {
             val first = if (pickup > Duration.ZERO) PianoTime.of(pickup).ticks else PianoTime.of(time.bar).ticks
             val eighth = PianoTime.of(Duration.EIGHTH).ticks
@@ -218,10 +218,20 @@ class PianoWritingGeometryTest {
             val held = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, 4), listOf(pn(48, 0, first + PianoTime.PER_QUARTER))))
             assertTrue("${where(time, pickup)}: a room inside the step", held.cells.any { it.slot && it.step == 0 })
             assertEquals(where(time, pickup), emptyList<Int>(), held.cells.indices.mapNotNull(held::stepBeforeBar))
-            // The piano ending on the bar line, under a flute that goes on: the room after its last step is the stage's.
-            val ending = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, 12), List(count) { pn(48 + it, it * eighth, eighth) }))
-            assertTrue("${where(time, pickup)}: a room after the last step", ending.cells.any { it.slot && it.step == null })
-            assertEquals(where(time, pickup), emptyList<Int>(), ending.cells.indices.mapNotNull(ending::stepBeforeBar))
+            // The piano ending on the bar line, the flute shorter and longer: the room after its last step is the bar's, with that
+            // step; the flute's bar lines past the piano (the longer flute has two) are no one's, the stage's.
+            for (quarters in listOf(1, 12)) {
+                val ending = PianoWritingGeometry.of(tune(time, pickup, flute(pickup, quarters), List(count) { pn(48 + it, it * eighth, eighth) }))
+                val rooms = ending.cells.indices.filter { ending.cells[it].slot && ending.cells[it].step == null }
+                assertTrue("${where(time, pickup)}, $quarters: a room after the last step", rooms.isNotEmpty())
+                if (quarters == 12) assertTrue("${where(time, pickup)}: and bar lines past the piano", rooms.size > 1)
+                assertEquals("${where(time, pickup)}, $quarters: the last step's piece stands before the first", count - 1, ending.cells[rooms.first() - 1].step)
+                assertEquals(
+                    "${where(time, pickup)}, $quarters: only that room is the bar's",
+                    listOf(rooms.first() to count - 1),
+                    ending.cells.indices.mapNotNull { cell -> ending.stepBeforeBar(cell)?.let { step -> cell to step } },
+                )
+            }
         }
     }
 

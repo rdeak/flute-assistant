@@ -1379,7 +1379,9 @@ ended), `flute.caret` (at: the caret's place, `end` at the end; reason: tap, cle
 moved by a tap on a step, the clef, a bar line or the card, writing opened, or 🧽; logged only when its place changed, and
 not for a key's own move, which its `flute.note`, `flute.rest` or `flute.breath` tells; since 2026-12-12),
 `flute.select` (index: the step chosen on the staff, `none` when it is let go; reason: tap (since 2026-12-12 the second
-tap on a step, the one the caret stands after, or the tap that lets it go); key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the
+tap on a step, the one the caret stands after, or the tap that lets it go; since 2026-12-15 a bar line's tap is the tap on the step
+before it, so the second tap on a bar line chooses that step: `flute.select` has reason `tap`, and the caret's own line, when
+the caret moved, is `flute.caret` with reason `bar`); key or breath, the key that changed it (key with an index, after a `flute.rejoin`: the
 touch screen split that key's hold, which goes on with its step chosen again); or play, listen, book, speed or leave
 when that let it go; since 2026-11-24; and part, since stage 2 of the piano; and ok or back, writing left, since 2026-12-10;
 and sticker, a sticker put on the chosen step, since 2026-12-09), `flute.join`
@@ -1406,7 +1408,7 @@ fields where it has one: `flute.piano_note` (midi, heldMs, length, added, replac
 caret, since 2026-12-15) and `flute.piano_rest` (the same without midi) per key ended, `flute.piano_rejoin` (midi, gapMs),
 `flute.piano_caret` (at: the caret's place, `end` at the end; reason: tap, clef, bar, stage, open or erase; since 2026-12-15,
 as `flute.caret`, logged only when the place changed), `flute.piano_select` (index, `none` when let go; reason: tap, for the
-second tap that chooses a step and the one that lets it go, and since 2026-12-15 a clef, bar or stage tap that let a choice go;
+second tap that chooses a step (a bar line's too, since 2026-12-15) and the one that lets it go, and since 2026-12-15 a clef, bar or stage tap that let a choice go;
 key, the key that changed the chosen step, logged when the key is let go, a letter's and the rest key's alike, and with the
 step's index again when a bounce goes on with it; erase; or part, play, listen, book, speed, leave, file, ok or back when that
 let it go; `rest` is gone), `flute.piano_erase` (left: the piano's steps; selected: the chosen step was the one erased, a
@@ -1565,8 +1567,13 @@ pushed the notes after it right); and for the round **b** and **i** (above).
   at the row's start (`beforeFirstStep`, the stage gate's review of 2026-12-13: they reached the card and sent the caret to
   the end), before a first step under 48 dp wide too, whose touch target, never less, reaches over that room and sees the tap
   first: it hands one before its left edge to the clef (`StaffStep`'s `onTapBefore`; since 2026-12-15, the user's "yes put
-  caret in front of first note in that case", asked at stage 2's hand-over), a bar line after the step
-  or breath before it, the card beside the notes at the end. A tap still sounds its step. Why after the tapped step and not on its nearer side, as
+  caret in front of first note in that case", asked at stage 2's hand-over), the card beside the notes at the end. A bar line's
+  tap is the tap on the step or breath before it (`onBarTapped` gives `tapStep` its index, since 2026-12-15, the user's yes): the
+  caret right after it, and where the caret stands there already, the step chosen; it is silent, as the bar line is not the
+  step. The last bar line, drawn after a full last bar, is a bar line too, on the flute and on 🎹 alike, so with the caret at
+  the end a tap on it chooses the last step (`FluteViewModelTest`, `FlutePianoWritingTest`; the piano's
+  slot at its end gives its last step in `PianoWritingGeometry.stepBeforeBar` as one between two steps gives the step before
+  it, `PianoWritingTest`). A tap on a step still sounds its step. Why after the tapped step and not on its nearer side, as
   a text editor does: half a step is under 15 dp wide upright, about 9 on its side, so a child's tap would often land a
   place off.
 - **The spec's six calls.** (1) The second tap reads the caret, not a count of taps, so the note just written (the caret
@@ -1616,7 +1623,10 @@ pushed the notes after it right); and for the round **b** and **i** (above).
   past the step's end (half the bar slot's 10), and the staff moves until the caret's right edge is 1 dp in, so the bar line's
   middle is 2.5 dp in and the step's edge 5 + 1.5 + 1 = 7.5 dp in at full size (6 at the 0.8 a c⁴ tune is drawn at: the slot,
   the caret and the air all scale; 7.5 on the piano stage); a second tap within that distance of the edge lands on the bar
-  line's slot, which puts the caret after the step again and chooses nothing; further, or past the left edge, it goes to the anchor: the clef's tap
+  line's slot, whose tap is the step's too (since 2026-12-15, the user's yes: a bar line's tap is the tap on the step before it, so
+  the second tap there chooses the step; until then it put the caret after the step again, and a child who tapped the same spot
+  twice never chose the step; no move could stand the step itself under the spot, as the bar slot's middle, where the caret
+  stands, would have to leave the card); further, or past the left edge, it goes to the anchor: the clef's tap
   to the tune's start, the card's to its end, a chosen step let go by the card's tap included (where the user kept the staff
   still on 2026-11-24: their rule of 2026-12-15 is the later). A chosen step hides the caret, so the tap that chooses one
   moves nothing. A tap's move is made at once, never animated as a write's is: a row still scrolling takes a finger's down
@@ -1735,8 +1745,8 @@ the staff's dp at scale 1; the drawing is `StaffStickers.kt`. Every number is a 
   the face closes and the choice is let go (`flute.select` reason `sticker`). Closing the face writes nothing: ⌒, ♯♭, 💤,
   😮‍💨 and 🧽 only close it (a held 🧽 goes no further, as after a waiting ⌒: the next press erases; since 2026-12-10, the
   review's finding that a hold erased from its first repeat, each erase saved with no undo), a step tapped closes it and
-  takes the caret or the choice as every tap does (it was chosen at once until 2026-12-12), and the clef, a bar line and
-  the card beside the notes close it as they move the caret and let a chosen step go (`flute.stickers` reason `select`;
+  takes the caret or the choice as every tap does (it was chosen at once until 2026-12-12), as does a bar line's, the tap
+  on the step before it, and the clef and the card beside the notes close it as they move the caret and let a chosen step go (`flute.stickers` reason `select`;
   the final review of 2026-12-09: the face never outlives the step it writes on), and Play, Listen to me, a file, the book,
   the speed panel, 🎹, ✓ OK and Back on the writing screen (since 2026-12-10, reasons `ok` and `back`) and leaving the tab
   close it through `dropWaiting`.
@@ -2723,9 +2733,10 @@ after it; with the caret already there and nothing chosen, a tap chooses the ste
 on the chosen step lets it go, the caret after it. A tapped step sounds, a chord whole, each note its own length at the knob's
 speed as Play times it. The clef and the time figures (`ClefTap`) and the few dp before the first step (`beforeFirstStep`, and
 the first step's own hand-off when its touch target reaches there) put the caret before the first step, none of them on an
-empty piano; a bar line's room between two steps puts it after the step before it, drawn on the bar line
-(`PianoWritingGeometry.stepBeforeBar`; inside a step that room is the step's); the stage beside the steps, past the piano's end
-too, puts it at the end (`onStageTapped`); the view model routes the clef's, the bar line's and the stage's taps
+empty piano; a bar line's room after a step, between two steps or at the piano's end after a full last bar, is the tap on the
+step before it (`onBarTapped`: the caret after it, drawn on the bar line, and a second tap there chooses it, as the flute's
+bar line, the last one too; `PianoWritingGeometry.stepBeforeBar`; inside a step that room is the step's); the stage beside the
+steps, and in the flute's time past the piano, puts it at the end (`onStageTapped`); the view model routes the clef's, the bar line's and the stage's taps
 (`onClefTapped`, `onBarTapped`, `onStageTapped`) to the chosen part's writer, a piano step's is `onPianoStepTapped`
 (`PianoWriter.tapStep`; the old `PianoWriter.select` is gone), and the state carries the piano's caret beside the flute's
 (`FluteUiState.pianoCaret`, `pianoCaretAt`). A step's cell runs the block's height, so a tap on a flute name pill is a tap on the
@@ -2813,9 +2824,10 @@ long as the longer part. The flute's pills stretch from their start's place to t
 px). A `LazyRow` of cells (`RowCell`): each step's pieces cut at its bar lines (its first piece is its screen reader's
 button: its names low to high, or "Rest", then its length as a flute step says it, "C3, E3, G3, 2 beats", "Rest, 1
 beat", the names alone for a length no `Duration` writes; selected while chosen), the bar lines' slots (a slot inside a
-step is that step's, as its pill runs on over it, and a tap there is a tap on the step; one between steps is the bar's since
-2026-12-15, the caret right after the step before it; one at the piano's end or among the flute's bars past it is no one's, and
-a tap there goes to the stage, as on the flute's staff: the final review) and the flute's bars past the piano. A step says
+step is that step's, as its pill runs on over it, and a tap there is a tap on the step; one after a step, between two steps or
+at the piano's end after a full last bar, is the bar's since 2026-12-15, the tap on the step before it, and a second tap there
+chooses it; one among the flute's bars past the piano has no piano step before it and is no one's, and a tap there goes to the
+stage, as on the flute's staff: the final review) and the flute's bars past the piano. A step says
 "Write after this note", or "Change this note" when the caret stands after it or it is chosen, as the flute's steps do, and the
 clef area "Write before the first note" (`StaffTaps.kt`, shared). To a screen reader
 the row is "Your piano, 3 notes" / "Tvoj klavir, 3 note" (`flute_piano_line`: its sounding steps, a chord one), as the

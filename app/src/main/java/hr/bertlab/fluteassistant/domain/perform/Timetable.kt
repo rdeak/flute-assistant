@@ -7,6 +7,7 @@ import hr.bertlab.fluteassistant.domain.flute.HeardAsOne
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.bar
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -144,6 +145,26 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse,
             }
             val timed = holds.map { TimedHold((startAt + it.at).inClicks(click), pulse.ms(it.length)) }
             return Timetable(slots, countIn = pulse.timeSignature.beatsPerBar, pulse = pulse, holds = timed)
+        }
+
+        /**
+         * [items] (a line in order) cut to the part [steps] (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`,
+         * "Play with a part", the count-in): a slot for each note and rest of the part only, at the whole line's own
+         * indexes, and notes heard as one stop at the part's last step (one that starts before the part is its own first
+         * note). Timed from the start of the bar the part's first step starts in, so [Timetable.startAt] is the part's place
+         * in that bar (the tune's [startAt] and the lengths before the part, less whole bars) and [Timetable.leadIn] and
+         * [Timetable.leadGapMs] follow the rule for a pickup: a bar's count-in, then the clicks up to the part's first
+         * step. No holds yet: a part's fermatas wait for Your turn's run of a part. [steps] come from `ChosenPart`
+         * (`first in 0..last`); a range that reaches past the line is cut to it, and one wholly past it or before it, or an
+         * empty one, gives no slot (as `Performance.window` gives no moment).
+         */
+        fun ofPart(items: List<LineItem>, steps: IntRange, pulse: Pulse, startAt: Duration): Timetable {
+            val first = steps.first.coerceAtLeast(0)
+            val last = steps.last.coerceAtMost(items.lastIndex)
+            if (first > last) return of(emptyList(), pulse)
+            val before = items.subList(0, first).fold(startAt) { sum, item -> sum + item.duration }
+            val part = of(items.subList(first, last + 1), pulse, before % pulse.timeSignature.bar)
+            return part.copy(slots = part.slots.map { it.copy(index = it.index + first) })
         }
 
         /** This written time in clicks of [click] (a quarter in x/4). */
