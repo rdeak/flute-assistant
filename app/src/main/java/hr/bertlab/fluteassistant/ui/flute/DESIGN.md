@@ -2594,12 +2594,18 @@ The page lays the piano's lines along the flute's row (`PianoGeometry.RowTimes`)
 at rest a tune of only a piano drew its piano's lines empty, and an outro's notes stood at the flute's end, one in view
 and the others left out. The page at rest is now Play's, so nothing moves when Play starts, and a tune of only a piano
 shows the flute's rest over its piano, not the empty slot's "Tap the lines to write a tune" (a book with only a piano is
-not empty, `SONGBOOK.md`; Claude's ruling at the build, for the user to see). The rest is the page's alone: writing, the
-keys and the state's flags read the child's line, the child's place is kept on the child's line (`TuneStaff`'s
-`placeLine`), so a place left on the writing staff is still the first screen's and a rest written at the end still lets
-it go, and a hold or a screen reader's action on the rest chooses the line's last step, as a hold on the piano's lines
-past the flute's end does, and a handle dragged onto it stays there (`PartChoosing`'s `lastOf`). The count-in is as
-before.
+not empty, `SONGBOOK.md`; Claude's ruling at the build, kept at the user's yes of 2026-12-17). The rest is the page's
+alone: writing, the keys and the state's flags read the child's line, the child's place is kept on the child's line
+(`TuneStaff`'s `placeLine`), so a place left on the writing staff is still the first screen's and a rest written at the end
+still lets it go, and a handle or a hold's far end dragged onto the rest stays on the line's last step (`PartChoosing`'s
+`lastOf`). The rest takes no hold, on the flute's row or the piano's lines over it, and offers a screen reader no part
+(since 2026-12-17, the user's yes; `PartChoosing`'s `heldStep`, `TuneStaff`'s `placeLine`): built first as a hold on the
+line's last step, the spec's call 12, it was found at the review to choose a step out of view on a long outro scrolled to
+its end, the rest filling the row, so the child felt the buzz, the words went, and no band or ✕ showed. A child chooses the
+ending by holding the last note; a part on it plays on to the piano's end. A hold in the empty room past the row's last
+step, where the piano ends with the flute and nothing is drawn, still chooses that step, in view beside it. A child's own
+rest at the line's end is drawn to the piano's end (`scoreToPlay` lengthens it) and stays a step of the line, chosen as any
+rest. The count-in is as before.
 
 **The sound** (`audio/flute`). The Grand Piano of MuseScore General, the soundfont of the app's flute, as FluidSynth
 2.6.3 plays it (velocity 80, no reverb or chorus), in eighteen files made once on the laptop by `tools/PianoSamples.java`:
@@ -3028,7 +3034,7 @@ Claude's calls in the spec, approved with it: the part is step indexes, held by 
 Play windows the whole tune's performance rather than cutting the score, so marks, slurs, ties and ringing piano keys stay
 right (2); writing moves the part with its notes (4); held at the row's edge, the row scrolls on at a steady speed (6); a
 short haptic tick (7); a long press on the piano's lines chooses the flute step sounding there (8), and past the flute's end
-its last step (12); a tune with no flute note has no part and no words (9); a piano key sounding across the part's start is
+its last step (12; since 2026-12-17 the page's rest to the piano's end takes no hold, the user's yes, "The piano in Play"); a tune with no flute note has no part and no words (9); a piano key sounding across the part's start is
 struck again there (11); a part ending on the flute's last step plays on to the piano's end (12).
 
 Ruled while building, on 2026-12-16, for the user to see at stage 1's hand-over (the user had not seen them when this was

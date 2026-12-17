@@ -1038,7 +1038,8 @@ class ChosenPartScreenTest {
         val piano = bounds(node(PIANO_STAFF_TAG))
         hold(Offset(step("G4").middle().x, piano.middle().y))
         assertEquals("G4 sounds there", listOf(4 to 4), moves)
-        // Past the flute's last step (a bar's tune, whose row ends before the page does): its last step.
+        // Past the flute's last step (a bar's tune, whose row ends before the page does, and a piano that ends with it, so no
+        // rest is drawn there): its last step, in view beside it.
         set { copy(score = barDuet) }
         val lines = bounds(node(PIANO_STAFF_TAG))
         assertTrue("the row ends before the piano's lines do", step("F4").right < lines.right - 30.dp)
@@ -1255,11 +1256,13 @@ class ChosenPartScreenTest {
     }
 
     @Test
-    fun the_rest_after_the_flutes_end_is_the_lines_last_step_to_a_handle_and_a_hold() {
+    fun the_rest_after_the_flutes_end_takes_no_hold_and_keeps_a_dragged_end_on_the_lines_last_step() {
         // A piano that goes on a bar past the flute: the page's row ends with that bar's rest at rest too (since 2026-12-16,
         // `FluteUiState.pageScore`), no step of the child's line. The last handle dragged onto it stays on the line's last
-        // step, so nothing moves and nothing settles or is logged (the review of 2026-12-16, its finding 2); a hold on it chooses
-        // that last step, as a hold on the piano's lines past the flute's end does (the spec's call 12).
+        // step, so nothing moves and nothing settles or is logged (the review of 2026-12-16, its finding 2). A hold on it, on
+        // the flute's row or the piano's lines under it, does nothing, as off a step (the user's yes of 2026-12-17: it chose
+        // the line's last step, which on a long outro stands out of view, the band and the ✕ with it). A hold on a note
+        // dragged onto it keeps its far end on the line's last step.
         show(FluteUiState(score = barOutro, chosenPart = ChosenPart(1, 3)))
         val step = step("D4").let { it.right - it.left }
         compose.onRoot().performTouchInput {
@@ -1272,11 +1275,51 @@ class ChosenPartScreenTest {
         assertEquals("no end moved", emptyList<Pair<Int, Int>>(), moves)
         assertEquals("nothing settled", emptyList<PartHow>(), settles)
         assertEquals(ChosenPart(1, 3), state.value.chosenPart)
-        hold(bounds(compose.onNodeWithContentDescription("Rest, 4 beats", substring = true)).middle())
-        assertEquals("the line's last step", listOf(3 to 3), moves)
+        val rest = bounds(compose.onNodeWithContentDescription("Rest, 4 beats", substring = true))
+        hold(rest.middle())
+        assertNothingChosen("a hold on the page's rest")
+        val piano = bounds(node(PIANO_STAFF_TAG))
+        hold(Offset(rest.middle().x, piano.middle().y))
+        assertNothingChosen("a hold on the piano's lines under the page's rest")
+        assertEquals("the part stays", ChosenPart(1, 3), state.value.chosenPart)
+        assertEquals("no writing opened", 0, writes)
+        hold(step("E4").middle()) { moveTo(rest.middle()) }
+        assertEquals("the far end stays on the line's last step", listOf(2 to 2, 2 to 3), moves)
+        assertEquals(listOf(PartHow.HOLD), settles)
+        assertEquals(ChosenPart(2, 3), state.value.chosenPart)
+        assertEquals("no writing opened", 0, writes)
+    }
+
+    @Test
+    fun the_childs_own_rest_at_the_lines_end_drawn_to_the_pianos_end_is_chosen_as_any_rest() {
+        // A line that ends in the child's own rest gets no rest of the page's after it: that rest is drawn to the piano's end
+        // (`Performance.scoreToPlay` lengthens it) and stays the line's last step, so a hold on it chooses it, and a screen
+        // reader is offered a part there.
+        val resting = score(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), note(64, HoldLength.QUARTER), rest(HoldLength.QUARTER))
+        show(FluteUiState(score = resting.copy(piano = barOutro.piano)))
+        val rest = compose.onNodeWithContentDescription("Rest", substring = true)
+        assertEquals("the child's rest offers a part", listOf(FROM), rest.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label })
+        hold(bounds(rest).middle())
+        assertEquals(listOf(3 to 3), moves)
         assertEquals(listOf(PartHow.HOLD), settles)
         assertEquals(ChosenPart(3, 3), state.value.chosenPart)
-        assertEquals("no writing opened", 0, writes)
+    }
+
+    @Test
+    fun the_rest_after_the_flutes_end_offers_the_screen_reader_no_part() {
+        // The page's rest is no step of the child's line: it offers neither words nor a long click (the user's yes of
+        // 2026-12-17), with or without a part, while the child's notes on the same page offer them.
+        show(FluteUiState(score = barOutro))
+        fun assertNoPartOnTheRest(case: String) {
+            val rest = compose.onNodeWithContentDescription("Rest, 4 beats", substring = true).fetchSemanticsNode().config
+            assertFalse("$case: no long click on the page's rest", SemanticsActions.OnLongClick in rest)
+            assertFalse("$case: no actions on the page's rest", SemanticsActions.CustomActions in rest)
+        }
+        assertNoPartOnTheRest("no part")
+        assertEquals("a note offers from here", listOf(FROM), actionsOn("D4"))
+        set { copy(chosenPart = ChosenPart(1, 3)) }
+        assertNoPartOnTheRest("a part")
+        assertEquals("a note offers both", listOf(FROM, TO), actionsOn("D4"))
     }
 
     @Test

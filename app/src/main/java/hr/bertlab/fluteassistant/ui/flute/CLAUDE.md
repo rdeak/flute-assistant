@@ -547,9 +547,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   `playClock` from the tune's start and sends a moment's asks together (`FluteTonePlayer.play`). The first screen's page
   draws that line at rest too (`FluteUiState.pageScore`, since 2026-12-16; `DESIGN.md`, "The piano in Play"): the piano's
   lines are laid along the flute's row, and at rest a tune of only a piano drew them empty and an outro's notes stood at the
-  flute's end. So a tune of only a piano shows the flute's rest at rest, not the empty slot's words; the rest is the page's
-  alone (writing, the keys and the flags read the child's line, and the child's place is kept on it: `TuneStaff`'s
-  `placeLine`). Listen to me has no
+  flute's end. So a tune of only a piano shows the flute's rest at rest, not the empty slot's words (the user's yes,
+  2026-12-17); the rest is the page's alone (writing, the keys and the flags read the child's line, and the child's place is
+  kept on it: `TuneStaff`'s `placeLine`), and it chooses no part ("A part of the tune", **Choosing**). Listen to me has no
   piano: it never asks for a piano note, `hush()` silences the piano before the microphone opens, and a tune of only a
   piano cannot start it. Its screen is a flute-only tune's (`FluteUiState.showsPiano`, since 2026-12-11, on its side since stage 5; the user:
   "listen to me does not have piano, only flute is on that view", "piano would make listen checks very hard"): no piano
@@ -662,24 +662,30 @@ change that part). The songbook is in `SONGBOOK.md`.
   strip's top or the card's outline (`PartGeometry.touchFoot`), so the strip keeps its taps. Shown while its end is in the
   row's view, not composed otherwise. A drag on one moves its end step by step, the other end staying, and is logged
   (`handle`) at the lift only if it moved an end (dragged onto the page's rest past the flute's end, an end stays on the
-  line's last step and moves nothing: `PartChoosing`'s `lastOf`, since 2026-12-16); a tap on one does nothing; where both
+  line's last step and moves nothing: `PartChoosing`'s `lastOf`, since 2026-12-16; a hold's far end dragged onto it stays on
+  that step too); a tap on one does nothing; where both
   touch boxes hold the finger, the nearer handle takes it. A handle says nothing to a screen reader: the steps offer the same.
   **Choosing** (`PartChoosing.kt`'s `choosingParts`): the page's own watcher of fingers, first in its chain, reading the
   Initial pass before the row, its steps, the piano's half, the swipe and the page's tap. Until the long press's time, the
   finger within the touch slop, nothing is taken: a swipe scrolls and a tap opens writing, as before. Held that long on a
-  step of the flute's row right of its clip, or on the piano's lines (the flute step sounding there; past the flute's end its
-  last step, on the page's rest to the piano's end too: `StaffGeometry.stepAt`, held to the child's line by `lastOf` since
-  2026-12-16, the spec's calls 8 and 12), it is felt (`HapticFeedbackType.LongPress`) and that step
+  step of the flute's row right of its clip, or on the piano's lines (the flute step sounding there, the spec's call 8; in the
+  empty room past the row's last step, where the piano ends with the flute, that step, its call 12; past an outro's rest,
+  nothing), it is felt (`HapticFeedbackType.LongPress`) and that step
   alone is chosen (on a breath, the step after it); from then on the finger is the gesture's alone, the far end follows it
   step by step either way, and its lift is logged (`hold`) and opens nothing. Held within 24 dp of the row's left or right
   edge, the row scrolls on at 320 dp a second and the end under the finger follows; an edge counts only for a finger moving
   towards it, the spec's "until the finger moves back" (ruled 2026-12-16). On a tune with a note a hold anywhere else on the
-  page (the clef, the time figures, a corner picture, the divider, the air round the staff, the padding) does nothing, its
-  drag and its lift too (no scroll after the press's time); of what is under such a hold only the 🎹 ＋ strip keeps its own tap (`PartTouch.ownTap`, ruled 2026-12-16). On a tune of only rests
+  page (the clef, the time figures, the page's rest to the piano's end on the flute's row or the piano's lines, a corner
+  picture, the divider, the air round the staff, the padding) does nothing, its
+  drag and its lift too (no scroll after the press's time); of what is under such a hold only the 🎹 ＋ strip keeps its own tap (`PartTouch.ownTap`, ruled 2026-12-16).
+  The page's rest is no step of the child's line (since 2026-12-17, the user's yes; `PartChoosing`'s `heldStep`): until then
+  a hold there chose the line's last step, which on a long outro stood out of view, so the child felt the buzz and saw no
+  band and no ✕. A child chooses the ending by holding the last note, and a part on it plays on to the piano's end. On a tune of only rests
   and on the empty slot the page has no part gesture, and a hold's lift opens writing as before (ruled 2026-12-16). An open
   drawer's scrim takes the finger before the page, and the microphone card stands in the page's place. Every choosing first
   marks the row the child's place (`LetGoPlace.placed`), and so does the ✕: choosing never scrolls the row. To a screen
-  reader, on a tune with a note, every step and breath at rest offers "Choose a part from here" (`flute_part_from`, also its
+  reader, on a tune with a note, every step and breath of the child's line at rest (not the page's rest past it, since
+  2026-12-17: `TuneStaff`'s `placeLine`) offers "Choose a part from here" (`flute_part_from`, also its
   long click: TalkBack's double tap and hold) and, with a part, "End the part here" (`flute_part_to`), each logged at once
   (`reader`); a step in the part says "in the chosen part" (`flute_part_in`) after its name and length.
   **The words** (the user's pick H1): "👆 Hold a note to choose a part" / "👆 Drži notu i odaberi dio" (`flute_part_hint`), at

@@ -348,7 +348,8 @@ internal data class StaffInk(
  * with its line index. [placeLine] (the first screen's page, since 2026-12-16): the line the child's place is kept on
  * ([LetGoPlace]), the child's own, where the staff draws more of it (Play's rest to the piano's end, `FluteUiState.pageScore`,
  * at rest too), so a place left on the writing staff, which draws the child's line, is the page's and the rest never counts
- * as a change of the tune; null keeps it on the line drawn.
+ * as a change of the tune; only its steps offer a screen reader a part, the rest past it none (since 2026-12-17, the user's
+ * yes); null keeps both on the line drawn.
  * [caret] (the writing staff, since 2026-12-12, the user's pick C): the place between steps where the next note goes, 0 to the
  * tune's length, drawn as a blinking blue bar over the row ([CaretLayer]); null draws none (a step chosen, the first screen).
  * The writing staff then keeps its own place ([TuneMarks]): it moves when a key or 🧽 writes and the caret would leave the
@@ -707,7 +708,8 @@ private fun TuneMarks(
     val letGo = place.letGo
     // A drag is the child's place too, kept as a step let go is: on the row, or on the page around it, which scrolls the
     // row through a scrollable of its own ([RowPlace.drags]). Until 2026-12-10 a drag lasted only while this staff stood.
-    // The child's place is kept on the child's own line ([placeLine]), never on a rest the page draws after it.
+    // The child's place is kept on the child's own line ([placeLine]), never on a rest the page draws after it, and only that
+    // line's steps offer a screen reader a part (since 2026-12-17).
     val owned = placeLine ?: tune
     val nowTune by rememberUpdatedState(owned)
     LaunchedEffect(place) {
@@ -813,8 +815,8 @@ private fun TuneMarks(
                             writeAfter = writing && mark.index != selectedIndex && caret != mark.index + 1,
                             onTapBefore = onClefTap.takeIf { at == 0 },
                             inPart = part?.contains(mark.index) == true,
-                            onPartFrom = onPartFrom?.let { from -> { from(mark.index) } },
-                            onPartTo = onPartTo?.let { to -> { to(mark.index) } },
+                            onPartFrom = onPartFrom?.takeIf { mark.index <= owned.lastIndex }?.let { from -> { from(mark.index) } },
+                            onPartTo = onPartTo?.takeIf { mark.index <= owned.lastIndex }?.let { to -> { to(mark.index) } },
                             partSpeech = partSpeech,
                         )
                     }
@@ -825,8 +827,8 @@ private fun TuneMarks(
                         onTap = onStepTap?.let { tap -> { tap(mark.index) } },
                         writeAfter = writing && mark.index != selectedIndex && caret != mark.index + 1,
                         inPart = part?.contains(mark.index) == true,
-                        onPartFrom = onPartFrom?.let { from -> { from(mark.index) } },
-                        onPartTo = onPartTo?.let { to -> { to(mark.index) } },
+                        onPartFrom = onPartFrom?.takeIf { mark.index <= owned.lastIndex }?.let { from -> { from(mark.index) } },
+                        onPartTo = onPartTo?.takeIf { mark.index <= owned.lastIndex }?.let { to -> { to(mark.index) } },
                         partSpeech = partSpeech,
                     )
                     LineMark.BarLine -> BarLineMark(

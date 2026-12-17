@@ -83,7 +83,8 @@ internal class PartTouch {
 /**
  * What the page's gesture chooses a part on, as the page stands now: the child's [line] (which the staff keeps the child's
  * place on, and a part is chosen within: the page's row goes on past it with Play's rest to the piano's end, at rest too
- * since 2026-12-16, `FluteUiState.pageScore`, and a step there is the line's last) and whether it [hasNote]
+ * since 2026-12-16, `FluteUiState.pageScore`: a hold there holds nothing, and a drag onto it stays on the line's last step)
+ * and whether it [hasNote]
  * ([FluteUiState.hasNote], which the page also offers a screen reader a part by), its [marks] starting at [starts] (dp at rest, the row's own `itemStarts` at [scale]), the row's left
  * [clip] dp into the flute's staff, the chosen [part] and the row's [place]; the [actions] it calls and the [haptics] a long
  * press is felt by. Null, handed to [choosingParts], while the tune runs.
@@ -113,7 +114,8 @@ internal class Choosing(
  * long press's time, on a step of the row (right of its clip: [StaffGeometry.stepAt]; on the piano's lines, the flute's step
  * sounding there), is a long press: felt, the step chosen alone, and from then on every change of that finger taken, so no
  * child sees the drag or the lift; the part runs from the held step to the step under the finger, and the lift settles it as
- * [PartHow.HOLD]. Held anywhere else on the page, off a step (the clef, the time figures), on a corner picture or the
+ * [PartHow.HOLD]. Held anywhere else on the page, off a step (the clef, the time figures, the page's rest past the child's
+ * line, since 2026-12-17), on a corner picture or the
  * divider, in the air round the staff or in the page's padding, it does nothing at all, and its every change is taken all
  * the same, so its lift opens no writing (the review of 2026-12-16 and its rounds: "a long press anywhere else on the page
  * does nothing", the spec). The 🎹 ＋ strip keeps its own tap, a hold's lift too, as before ([PartTouch.ownTap]); the ✕ takes
@@ -198,19 +200,22 @@ private suspend fun AwaitPointerEventScope.longPress(
 
 /**
  * The step or breath a long press at [finger] holds: on the flute's row right of its clip ([StaffGeometry.stepAt]; on the
- * piano's lines, the flute's step sounding there). None over the clef or the time figures, left of the clip, whatever the row
- * has under it, and none while the row lays nothing out. Past the child's line (the page's rest to the piano's end, since
- * 2026-12-16) the line's last step ([lastOf]).
+ * piano's lines, the flute's step sounding there; in the empty room past the row's last step, that step). None over the clef
+ * or the time figures, left of the clip, whatever the row has under it, and none while the row lays nothing out. None on the
+ * page's rest to the piano's end either, the flute's row or the piano's lines over it (since 2026-12-17, the user's yes): it
+ * is no step of the child's line, and the line's last step it chose until then stood out of view on a long outro, the band
+ * and the ✕ with it.
  */
 private fun AwaitPointerEventScope.heldStep(touch: PartTouch, finger: Offset, at: Choosing): Int? {
     if ((touch.onFlute(finger)?.x ?: return null) < at.clip.dp.toPx()) return null
     val x = rowX(touch, finger, at) ?: return null
-    return StaffGeometry.stepAt(at.marks, at.starts, x)?.let { lastOf(it, at) }
+    return StaffGeometry.stepAt(at.marks, at.starts, x)?.takeIf { it <= at.line.lastIndex }
 }
 
 /**
  * [step] on the page's row, as a step of the child's line: past its end, on the page's rest to the piano's end (since
- * 2026-12-16), the line's last, so a handle dragged onto that rest moves no end and logs nothing.
+ * 2026-12-16), the line's last, so a handle or a hold's far end dragged onto that rest stays there, and a handle moves no end
+ * and logs nothing.
  */
 private fun lastOf(step: Int, at: Choosing): Int = step.coerceAtMost(at.line.lastIndex)
 

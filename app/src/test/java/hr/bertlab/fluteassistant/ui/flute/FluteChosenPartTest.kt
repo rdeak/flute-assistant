@@ -508,12 +508,13 @@ class FluteChosenPartTest : FluteVmTestBase() {
 
     /**
      * The first screen's page draws the flute's line with a rest to the piano's end where the piano goes on past it, at rest too
-     * since 2026-12-16 ([FluteUiState.pageScore]): that rest is a step of the page past the child's line. A hold on it, a drag
-     * to it and a screen reader's action on it choose within the child's line, its last step, as a hold on the piano's lines
-     * past the flute's end does.
+     * since 2026-12-16 ([FluteUiState.pageScore]): that rest is a step of the page past the child's line. The page takes no hold
+     * and offers a screen reader no part there (since 2026-12-17, `ChosenPartScreenTest`), and a drag onto it stays on the
+     * line's last step (`PartChoosing`'s `lastOf`); the view model too reads a step past the line as its last
+     * ([ChosenPart.of]), whatever hands it one.
      */
     @Test
-    fun `the page's rest to the piano's end chooses the line's last step`() = runTest(dispatcher) {
+    fun `a step past the child's line is its last step to the view model`() = runTest(dispatcher) {
         val piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime(0), PianoTime(PianoTime.PER_QUARTER * 12), Hand.LOWER)))
         val vm = loaded(score(n(60, 4), n(62, 4), n(64, 4)).copy(piano = piano))
         val rest = vm.state.value.pageScore().line.items.lastIndex
