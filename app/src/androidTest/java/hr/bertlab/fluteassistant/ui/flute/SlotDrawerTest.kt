@@ -447,12 +447,12 @@ class SlotDrawerTest {
 
     /** A screen reader hears the drawer's name as it opens (its pane title, never drawn; the user's yes, 2026-12-10). */
     @Test
-    fun a_screen_reader_hears_books_as_it_opens() {
+    fun a_screen_reader_hears_saved_tunes_as_it_opens() {
         show()
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Books")).assertExists()
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Saved tunes")).assertExists()
     }
 
-    /** In Croatian "Spremljene pjesmice" since 2026-12-17, the user's words, as the tab itself became "Pjesmice". */
+    /** "Saved tunes" / "Spremljene pjesmice" since 2026-12-17, the user's words, as the tab itself became "Tunes" / "Pjesmice". */
     @Test
     fun a_screen_reader_hears_spremljene_pjesmice_as_it_opens_in_croatian() {
         show(locale = Locale.forLanguageTag("hr"))

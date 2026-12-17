@@ -308,8 +308,8 @@
     <string name="flute_load_web">Tunes on the website</string>
     <!-- The Load drawer's 📂 tile: a tap opens Android's file picker -->
     <string name="flute_load_file">A file on the phone</string>
-    <!-- The slot drawer's name, said by a screen reader as the drawer opens (its pane title); never drawn on the screen (since 2026-12-10) -->
-    <string name="flute_slots_title">Books</string>
+    <!-- The slot drawer's name, said by a screen reader as the drawer opens (its pane title); never drawn on the screen (since 2026-12-10; "Books" until 2026-12-17, the user's words) -->
+    <string name="flute_slots_title">Saved tunes</string>
     <!-- The screen reader's name for one of the six books (slots) of the flute's tunes, by the number that marks it, 1 to 6 (the tab shows the open one's; a sweet each until 2026-12-12) -->
     <string name="flute_slot_name">Book %1$d</string>
     <!-- The drawer's books (each one's content description; the argument is its name, flute_slot_name, e.g. "Book 2"): the open one, an empty one, one holding only a piano (no flute note), and one holding notes -->
