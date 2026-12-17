@@ -65,6 +65,7 @@ import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
@@ -130,8 +131,17 @@ class PianoWritingTest {
 
     private fun pianoChosen(score: Score = tune.copy(piano = piano)) = FluteUiState(score = score, writing = Part.PIANO)
 
-    private fun content(locale: Locale): @Composable () -> Unit = {
-        LocaleProvider(locale) {
+    /** The language the content is shown in: a second [show] may change it, as a language chosen in the app re-creates the screen. */
+    private var language by mutableStateOf(Locale.ENGLISH)
+
+    private fun content(locale: Locale): @Composable () -> Unit {
+        language = locale
+        return { Content() }
+    }
+
+    @Composable
+    private fun Content() {
+        LocaleProvider(language) {
             FluteContent(
                 state = shown.of(state.value).ticked().pianoOpened(),
                 metronome = MetronomeUiState(config = MetronomeConfig(bpm = 100, timeSignature = state.value.score.time)),
@@ -151,19 +161,22 @@ class PianoWritingTest {
         }
     }
 
-    /** The size, text scale and language the first [show] of a test hosted the content at. */
+    /** The size and text scale the first [show] of a test hosted the content at. */
     private var shownAt: List<Any>? = null
 
     /**
      * Hosts the content at [width] by [height] dp, the text at [fontScale], in [locale], showing [initial]. A second call in a test
-     * changes only what the one content shows (a test may set its content once), so it must ask for the first call's size, text
-     * and language, which it cannot change.
+     * changes only what the one content shows and its language (a test may set its content once), so it must ask for the first
+     * call's size and text, which it cannot change.
      */
     private fun show(initial: FluteUiState, width: Int = 412, height: Int = 653, fontScale: Float = 1f, locale: Locale = Locale.ENGLISH) {
-        val at = listOf(width, height, fontScale, locale)
+        val at = listOf(width, height, fontScale)
         if (::state.isInitialized) {
-            assertEquals("a second show() keeps the first one's size, text and language", shownAt, at)
-            compose.runOnIdle { state.value = initial }
+            assertEquals("a second show() keeps the first one's size and text", shownAt, at)
+            compose.runOnIdle {
+                state.value = initial
+                language = locale
+            }
             compose.waitForIdle()
             return
         }
@@ -1115,5 +1128,66 @@ class PianoWritingTest {
         show(pianoChosen().copy(pianoSelected = 1, pianoCaret = 2))
         compose.onNodeWithContentDescription("Erase the chosen note").assertExists()
         compose.onNodeWithContentDescription("Erase the note before where the next note goes").assertDoesNotExist()
+    }
+
+    // ---- Names that do not fit (2026-12-17, four more languages: B on the stage, a pill widens for its names) ----
+
+    /** What the stage's pills draw ([PianoPillsKey]). */
+    private fun pills(): PianoPills = compose.onNodeWithTag(PIANO_WRITING_TAG, useUnmergedTree = true).fetchSemanticsNode().config[PianoPillsKey]
+
+    /** Every piano step's names drawn whole in [what], none left out. */
+    private fun assertAllDrawn(what: String, drawn: List<PillDrawn>) {
+        val left = drawn.withIndex().filter { (_, pill) -> null in pill.names }.map { it.index }
+        assertTrue("$what: names left out at $left of ${drawn.size}", left.isEmpty())
+    }
+
+    /** G♯4, C♯5 and a chord of G4 and D5, a quarter each, under three C♯5 quarters. */
+    private val sharps = score(List(3) { note(73, HoldLength.QUARTER) })
+        .copy(piano = PianoPart.of(listOf(pn(68, 0), pn(73, q), pn(67, 2 * q), pn(74, 2 * q))))
+
+    @Test
+    fun spanish_piano_names_are_all_drawn() {
+        show(pianoChosen(sharps))
+        val english = pills()
+        assertEquals(listOf(listOf("G♯4"), listOf("C♯5"), listOf("D5", "G4")), english.piano.map { it.names })
+        assertEquals(List(3) { listOf("C♯5") }, english.flute.map { it.names })
+        show(pianoChosen(sharps), locale = Locale.forLanguageTag("es"))
+        val spanish = pills()
+        assertEquals(listOf(listOf("Sol♯3"), listOf("Do♯4"), listOf("Re4", "Sol3")), spanish.piano.map { it.names })
+        assertEquals(List(3) { listOf("Do♯4") }, spanish.flute.map { it.names })
+        // Sol♯'s step is wider than G♯'s, and the flute's pill over it as wide.
+        assertTrue("Sol♯3's step (${spanish.piano[0].width}) wider than G♯4's (${english.piano[0].width})", spanish.piano[0].width > english.piano[0].width + 1f)
+        assertEquals(spanish.piano.map { it.width }, spanish.flute.map { it.width })
+        // Back in English, the rooms are English again.
+        show(pianoChosen(sharps))
+        assertEquals(english, pills())
+    }
+
+    /** The 88 keys, A0 to C8, a quarter each, under the flute's quarters, eighths and sixteenths. */
+    private val keys = score(List(4) { note(72, HoldLength.QUARTER) } + List(8) { n(74, 2) } + List(8) { n(76, 1) })
+        .copy(piano = PianoPart.of((21..108).mapIndexed { i, midi -> pn(midi, i * q) }))
+
+    @Test
+    fun every_one_of_the_88_keys_has_its_name_drawn_in_fixed_do_and_in_german() {
+        // At the JVM's 420 dpi (2.625), where a room made for a name in dp is a pixel count that is not whole.
+        show(pianoChosen(keys), locale = Locale.forLanguageTag("es"))
+        for (language in listOf("es", "fr", "it", "de")) {
+            show(pianoChosen(keys), locale = Locale.forLanguageTag(language))
+            assertAllDrawn(language, pills().piano)
+        }
+    }
+
+    @Test
+    fun english_and_croatian_keep_their_rooms_and_their_names() {
+        // The flute's quarters a beat each, its eighths half, its sixteenths a quarter of one: as before B (2026-12-17).
+        val flute = List(4) { 29f } + List(8) { 14.5f } + List(8) { 7.25f }
+        show(pianoChosen(keys))
+        for (language in listOf("en", "hr")) {
+            show(pianoChosen(keys), locale = Locale.forLanguageTag(language))
+            val drawn = pills()
+            assertAllDrawn(language, drawn.piano)
+            drawn.piano.forEachIndexed { i, pill -> assertEquals("$language: key ${21 + i}'s step", 29f, pill.width, 0.01f) }
+            assertEquals(language, flute, drawn.flute.map { it.width })
+        }
     }
 }

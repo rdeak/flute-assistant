@@ -52,6 +52,29 @@ class ScalePickTrayGeometryTest {
         assertEquals(kinds, marked)
     }
 
+    /** A 12 dp bead widened into a pill (fixed do's "Sol" at its label's floor, 2026-12-17) counts its own width in its row. */
+    @Test
+    fun `a bead widened into a pill takes its own width`() {
+        val row = listOf(KindMark(ScaleKind.SCALE), Thing(scales[0]), Thing(scales[1]))
+        val squares = Tray(12f, 2f, 3f, indent = true, rows = listOf(row))
+        val widened = squares.copy(wide = mapOf(scales[1] to 14.6f))
+        assertEquals(squares.widthOf(row) + 2.6f, widened.widthOf(row), 0.001f)
+    }
+
+    /** Every row the corner and the tray lay out with beads widened into pills keeps to its room, and every thing is in them. */
+    @Test
+    fun `rows of widened beads keep to their room`() {
+        val chosen = scales + arpeggios + chromatic + sevenths
+        val pills: (ScaleItem, Float) -> Float = { item, bead -> if (scales.indexOf(item) % 3 == 0) bead * 1.4f else bead }
+        val corner = ScalePickTrayGeometry.corner(chosen, 82f, 1000f, pills)
+        corner.rows.forEach { assertTrue("a corner row ${corner.widthOf(it)} in 82", corner.widthOf(it) <= 82f + 0.001f) }
+        assertEquals(chosen, things(corner))
+        assertKindsLedByTheirMark(corner, ScaleKind.entries)
+        val tray = ScalePickTrayGeometry.tray(chosen, 176f, pills)
+        tray.rows.forEach { assertTrue("a tray row ${tray.widthOf(it)} in 176", tray.widthOf(it) <= 176f + 0.001f) }
+        assertEquals(chosen, things(tray))
+    }
+
     @Test
     fun `one thing is its kind's mark and its bead`() {
         val tray = ScalePickTrayGeometry.tray(scales.take(1), 259f)

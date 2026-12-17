@@ -73,9 +73,9 @@ android {
         compose = true
     }
     androidResources {
-        // Shipped languages: English (default resources) and Croatian. Other library locales are
-        // stripped, and Play lists exactly these two.
-        localeFilters += listOf("en", "hr")
+        // Shipped languages: English (default resources), Croatian, German, Spanish, Italian and French
+        // (the four since 2026-12-17). Other library locales are stripped, and Play lists exactly these.
+        localeFilters += listOf("en", "hr", "de", "es", "it", "fr")
     }
     sourceSets {
         // The screen tests (src/androidTest) are compiled a second time as JVM tests and run under

@@ -4,12 +4,23 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.engrave.PianoPage
+import hr.bertlab.fluteassistant.domain.score.PianoStep
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.bar
 
-/** A room along the piano's writing row, in dp at rest from its first item: its left and its width. */
-internal data class StepRoom(val x: Float, val width: Float)
+/**
+ * A room along the piano's writing row, in dp at rest from its first item: its left, its width and the room its names stand
+ * in from its left ([nameWidth]): its first beat's, or more where its names need it at their floor (since 2026-12-17, four
+ * more languages: B, a step widens for its name).
+ */
+internal data class StepRoom(val x: Float, val width: Float, val nameWidth: Float = minOf(width, StaffGeometry.BEAT_WIDTH))
+
+/** Whose names a room holds, for [PianoWritingGeometry.of]: piano step [Piano.step]'s, or the flute line's item [Flute.item]'s. */
+internal sealed class NameAt {
+    data class Piano(val step: Int) : NameAt()
+    data class Flute(val item: Int) : NameAt()
+}
 
 /**
  * One item of the piano's writing row, [width] wide at [x]: a piece of piano step [step] (a step held over a bar line is a
@@ -46,6 +57,7 @@ internal class PianoWritingGeometry private constructor(
     val width: Float,
     /** The row's items, end to end from 0 to [width]. */
     val cells: List<RowCell>,
+    /** Where each flute line item starts, in ticks, and the last one ends. */
     private val fluteEnds: IntArray,
     private val froms: IntArray,
     private val tos: IntArray,
@@ -56,12 +68,17 @@ internal class PianoWritingGeometry private constructor(
     private val lastPieces: IntArray,
     /** Where the caret at the piano's end stands ([caretX]). */
     private val endCaret: Float,
+    /** What each flute line item's names need ([of]), none past its end. */
+    private val fluteNeeds: FloatArray,
 ) {
-    /** Each flute line item's pill room, from its start's place to its end's (before a bar line there); none for a breath. */
+    /**
+     * Each flute line item's pill room, from its start's place to its end's (before a bar line there), and its names' room;
+     * none for a breath.
+     */
     val flute: List<StepRoom> by lazy {
         List(fluteEnds.size - 1) { i ->
             val left = after(fluteEnds[i])
-            StepRoom(left, if (fluteEnds[i + 1] == fluteEnds[i]) 0f else before(fluteEnds[i + 1]) - left)
+            StepRoom(left, if (fluteEnds[i + 1] == fluteEnds[i]) 0f else before(fluteEnds[i + 1]) - left).named(fluteNeeds.getOrElse(i) { 0f })
         }
     }
 
@@ -215,11 +232,69 @@ internal class PianoWritingGeometry private constructor(
             return PianoGeometry.headsAt(page.chords.filter { it.start == at }, staves + lines.upper, staves + lines.lower, lines.gap)?.start
         }
 
-        /** [score]'s row. */
-        fun of(score: Score): PianoWritingGeometry = Builder(score).build()
+        /** What two rooms may differ by and be one, in dp. */
+        private const val SAME = 0.01f
+
+        /**
+         * [score]'s row, each room as wide as its names need ([nameNeed], in dp, at their floor, the stage's measure; since
+         * 2026-12-17, four more languages: B, a step widens for its name). A piano step is as wide as its names need, never
+         * narrower than it is ([StaffGeometry.BEAT_WIDTH] a quarter, never under a beat); a flute item short of its need widens
+         * the piece it starts in, a piano step (by as much as its share of the step lacks, so the flute and the piano at one time
+         * stay together) or, past the piano's end, its own. Only a flute item a beat wide or more as it stands asks: a narrower
+         * one keeps its room and its name is left out, in every language, as in English before. With no needs, the row as it
+         * stands.
+         */
+        fun of(score: Score, nameNeed: (NameAt) -> Float = { 0f }): PianoWritingGeometry {
+            val plain = Builder(score).build()
+            val steps = score.piano.steps
+            val pianoNeeds = FloatArray(steps.size) { nameNeed(NameAt.Piano(it)) }
+            val fluteNeeds = FloatArray(plain.flute.size) { i ->
+                if (plain.flute[i].width >= StaffGeometry.BEAT_WIDTH - SAME) nameNeed(NameAt.Flute(i)) else 0f
+            }
+            if (pianoNeeds.none { it > 0f } && fluteNeeds.none { it > 0f }) return plain
+            val rooms = FloatArray(steps.size) { maxOf(stepRoom(steps[it]), pianoNeeds[it]) }
+            val named = Builder(score, rooms, emptyMap(), pianoNeeds, fluteNeeds).build()
+            // An item's room grows by its share of what the piece it starts in gains, and no room ever shrinks, so one round
+            // gives every item its need.
+            val widened = rooms.copyOf()
+            val tail = HashMap<Int, Float>()
+            val pianoEnd = score.piano.end.ticks
+            for (i in fluteNeeds.indices) {
+                val lack = fluteNeeds[i] - named.flute[i].width
+                if (lack <= SAME) continue
+                val start = named.fluteEnds[i]
+                if (start >= pianoEnd) {
+                    tail[start] = lack
+                    continue
+                }
+                val s = steps.indexOfFirst { it.start.ticks <= start && start < it.end.ticks }
+                if (s < 0) continue
+                val step = steps[s]
+                val share = (minOf(named.fluteEnds[i + 1], step.end.ticks) - start).toFloat() / (step.end - step.start).ticks
+                widened[s] = maxOf(widened[s], rooms[s] + lack / share)
+            }
+            if (tail.isEmpty() && widened.contentEquals(rooms)) return named
+            return Builder(score, widened, tail, pianoNeeds, fluteNeeds).build()
+        }
+
+        /** The room a piano step has as it stands: a flute step's of its length, never under a beat's. */
+        private fun stepRoom(step: PianoStep): Float = maxOf(StaffGeometry.BEAT_WIDTH, (step.end - step.start).ticks * PER_TICK)
+
+        /** This room with its names' room at least [need]. */
+        private fun StepRoom.named(need: Float): StepRoom = if (need > nameWidth) copy(nameWidth = need) else this
     }
 
-    private class Builder(private val score: Score) {
+    /**
+     * Lays [score]'s row out: each piano step in its [widths] (or as it stands), the flute's time past the piano at a beat a
+     * quarter, but an item in [tail] (by its start) that much wider, and each piano step's names' room at least its [pianoNeeds].
+     */
+    private class Builder(
+        private val score: Score,
+        private val widths: FloatArray? = null,
+        private val tail: Map<Int, Float> = emptyMap(),
+        private val pianoNeeds: FloatArray? = null,
+        private val fluteNeeds: FloatArray = FloatArray(0),
+    ) {
         private val bar = PianoTime.of(score.time.bar).ticks
         private val firstBar = bar - PianoTime.of(score.startAt).ticks
         private val steps = score.piano.steps
@@ -247,6 +322,29 @@ internal class PianoWritingGeometry private constructor(
             slotAt = t
         }
 
+        /**
+         * The flute's time [from] to [to] past the piano, inside a bar: one piece, a beat a quarter, but an item in [tail] that
+         * much wider at its start (cut at the flute's items there, so the others keep their room).
+         */
+        private fun placeTail(from: Int, to: Int, ends: List<Int>) {
+            if (tail.keys.none { it in from until to }) {
+                place(from, to, (to - from) * PER_TICK)
+                return
+            }
+            slot(from)
+            val start = x
+            val cuts = listOf(from) + ends.filter { it > from && it < to } + to
+            for ((a, b) in cuts.zipWithNext()) {
+                val room = (b - a) * PER_TICK + (tail[a] ?: 0f)
+                froms += a
+                tos += b
+                lefts += x
+                rooms += room
+                x += room
+            }
+            cells += RowCell(start, x - start)
+        }
+
         /** [from] to [to] laid out in [room] (and the bar lines that fall in it), in a piece a bar. */
         private fun place(from: Int, to: Int, room: Float, step: Int? = null): StepRoom {
             slot(from)
@@ -270,10 +368,9 @@ internal class PianoWritingGeometry private constructor(
         fun build(): PianoWritingGeometry {
             val lastPieces = IntArray(steps.size)
             val stepRooms = steps.mapIndexed { i, step ->
-                val ticks = (step.end - step.start).ticks
-                place(step.start.ticks, step.end.ticks, maxOf(StaffGeometry.BEAT_WIDTH, ticks * PER_TICK), step = i).also {
+                place(step.start.ticks, step.end.ticks, widths?.get(i) ?: stepRoom(step), step = i).also {
                     lastPieces[i] = cells.indexOfLast { cell -> !cell.slot }
-                }
+                }.named(pianoNeeds?.get(i) ?: 0f)
             }
             val end = score.piano.end.ticks
             val pianoEnd = x
@@ -288,7 +385,7 @@ internal class PianoWritingGeometry private constructor(
             var at = end
             while (at < ends.last()) {
                 val cut = minOf(ends.last(), nextBar(at))
-                place(at, cut, (cut - at) * PER_TICK)
+                placeTail(at, cut, ends)
                 at = cut
             }
             slot(maxOf(at, ends.last()))
@@ -301,7 +398,7 @@ internal class PianoWritingGeometry private constructor(
             return PianoWritingGeometry(
                 stepRooms, bars, x, cells, ends.toIntArray(),
                 froms.toIntArray(), tos.toIntArray(), lefts.toFloatArray(), rooms.toFloatArray(), placed,
-                lastPieces, endCaret,
+                lastPieces, endCaret, fluteNeeds,
             )
         }
     }

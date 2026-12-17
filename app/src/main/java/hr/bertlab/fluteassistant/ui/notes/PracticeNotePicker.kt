@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,9 +119,10 @@ fun PracticeNotePicker(
 /**
  * The notes in [OCTAVE_ROWS]: one pill each, the chosen ones a [NoteKey] of the sticker book (how far
  * each is learned, from [progress]), the rest dashed. The upright picker draws them 44 x 50 dp, 4 dp
- * apart; sideways the keys are bigger and fit the card. A row is its keys' height and the shadow under
- * them; the rows are one group for a screen reader. The rows do not clip, so a known key's star can
- * hang over the corner.
+ * apart, narrower where a row of them is wider than the room (since 2026-12-17: on a 360 dp phone the card
+ * is 286 dp inside, and each row's B had none left, 0 dp wide); sideways the keys are bigger and fit the card.
+ * A row is its keys' height and the shadow under them; the rows are one group for a screen reader. The rows
+ * do not clip, so a known key's star can hang over the corner.
  */
 @Composable
 internal fun NoteRows(
@@ -135,9 +137,29 @@ internal fun NoteRows(
 ) {
     val groupLabel = stringResource(R.string.practice_notes)
     val shape = keyShape(keyHeight)
+    BoxWithConstraints(modifier) {
+        val perRow = OCTAVE_ROWS.maxOf { it.size }
+        val keyWidth = minOf(keyWidth, (maxWidth - gap * (perRow - 1)) / perRow)
+        NoteRowKeys(selected, onToggle, progress, keyWidth, keyHeight, gap, flown, shape, Modifier.semantics { contentDescription = groupLabel })
+    }
+}
+
+/** [NoteRows]' keys, each [keyWidth] by [keyHeight]. */
+@Composable
+private fun NoteRowKeys(
+    selected: Set<Int>,
+    onToggle: (Int) -> Unit,
+    progress: NoteProgress,
+    keyWidth: Dp,
+    keyHeight: Dp,
+    gap: Dp,
+    flown: Set<Int>,
+    shape: Shape,
+    modifier: Modifier,
+) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.semantics { contentDescription = groupLabel },
+        modifier = modifier,
     ) {
         OCTAVE_ROWS.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(keyHeight + NoteKeyDepth)) {
@@ -396,13 +418,17 @@ internal val NoteKeyOverhang = 10.dp
 /** A ground lighter than this takes ink; a darker one the theme's own text colour. */
 private const val LIGHT_GROUND = 0.2f
 
+/** The smallest a key's name shrinks to (since 2026-12-17: "Sol³" ran under the outline, and was cut at twice the text). */
+private val KEY_NAME_FLOOR = 10.dp
+
 /** The size of a learned key's star and a grown key's sparkle, over its corners. */
 private val CornerEmoji = 14.dp
 
 /**
- * The note's name. [muted] for a key that is not chosen. A key that is [known] is described as
- * learned: the one description a key has, so a screen reader hears it once. A [hidden] copy (the
- * second colour of a half-filled key's name) has no semantics at all, in either tree.
+ * The note's name, at [fontSize] or smaller where the key is too narrow for it inside its outline (down to [KEY_NAME_FLOOR]).
+ * [muted] for a key that is not chosen. A key that is [known] is described as learned: the one description a key has, so a
+ * screen reader hears it once. A [hidden] copy (the second colour of a half-filled key's name) has no semantics at all, in
+ * either tree, and the same room, so it shrinks as the name does.
  */
 @Composable
 private fun PillLabel(
@@ -422,7 +448,11 @@ private fun PillLabel(
         style = MaterialTheme.typography.titleLarge.copy(fontSize = fontSize),
         color = if (muted) FluteTheme.colors.mutedText else color,
         maxLines = 1,
-        modifier = if (hidden) Modifier.clearAndSetSemantics { } else Modifier.semantics { contentDescription = description },
+        autoSize = shrinkTo(KEY_NAME_FLOOR, fontSize),
+        // Inside the outline; the name's own bounds are the text's, inside its padding.
+        modifier = Modifier
+            .padding(horizontal = OutlineWidth)
+            .then(if (hidden) Modifier.clearAndSetSemantics { } else Modifier.semantics { contentDescription = description }),
     )
 }
 

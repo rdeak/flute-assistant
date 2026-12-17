@@ -380,6 +380,14 @@ class FluteScreenTest {
         compose.onNodeWithText("Play").assertDoesNotExist()
     }
 
+    /** Upright, in Play with the flute alone, every Spanish name keeps its figure: a step widens for its name (2026-12-17). */
+    @Test
+    fun in_play_spanish_names_are_whole() {
+        val dMajor = score(listOf(62, 64, 66, 67, 69, 71, 73, 74, 86, 96).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2))
+        show(FluteUiState(score = dMajor, playing = Playing(0)), Locale.forLanguageTag("es"), view = FluteView.FIRST)
+        compose.assertStaffNamesWhole("upright, Play")
+    }
+
     @Test
     fun the_line_scrolls_to_the_newest_note() {
         val tune = List(29) { note(if (it % 2 == 0) 60 else 62, HoldLength.QUARTER) } + note(84, HoldLength.QUARTER)

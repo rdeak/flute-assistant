@@ -240,8 +240,8 @@ private fun SidewaysPickButton(
     onChoose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SidewaysPickShell(R.string.choose_notes, letterDotColors(practiceNotes, progress).size, onChoose, modifier) { dot ->
-        LetterDots(practiceNotes, progress, size = dot, gap = SidewaysGeometry.PICK_DOT_GAP.dp)
+    SidewaysPickShell(R.string.choose_notes, letterDotColors(practiceNotes, progress).size, onChoose, modifier) { dot, labelFloor ->
+        LetterDots(practiceNotes, progress, size = dot, gap = SidewaysGeometry.PICK_DOT_GAP.dp, labelFloor = labelFloor)
     }
 }
 
@@ -260,7 +260,7 @@ internal fun SidewaysPickShell(
     beads: Int,
     onChoose: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (dot: Dp) -> Unit,
+    content: @Composable (dot: Dp, labelFloor: Dp) -> Unit,
 ) {
     val description = stringResource(name)
     // The word's floor is in dp, as a floor in sp doubles with the text and the 100 dp column then has no room for "Odaberi" at the largest size.
@@ -275,13 +275,14 @@ internal fun SidewaysPickShell(
     ) {
         BoxWithConstraints {
             val dot = SidewaysGeometry.pickDotSize(maxWidth.value, beads).dp
+            val labelFloor = SidewaysGeometry.pickLabelFloor(maxWidth.value).dp
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(SidewaysGeometry.PICK_WORD_GAP.dp),
                 modifier = Modifier.padding(horizontal = SidewaysGeometry.PICK_WORD_SIDE.dp),
             ) {
                 SidewaysPickWord()
-                content(dot)
+                content(dot, labelFloor)
             }
         }
     }

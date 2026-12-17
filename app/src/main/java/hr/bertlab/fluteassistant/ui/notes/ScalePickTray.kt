@@ -88,8 +88,24 @@ internal data class TrayLayout(val layout: Tray, val wordRoom: Dp)
 @Composable
 internal fun rememberScaleTray(choice: ScaleChoice, width: Dp): TrayLayout {
     val word = trayWordRoom(stringResource(R.string.pick_notes))
-    return remember(choice, width, word) {
-        TrayLayout(ScalePickTrayGeometry.tray(choice.inOrder, ScalePickTrayGeometry.beadsRoom(width.value, word.value)), word)
+    val widths = rememberBeadWidths()
+    return remember(choice, width, word, widths) {
+        TrayLayout(ScalePickTrayGeometry.tray(choice.inOrder, ScalePickTrayGeometry.beadsRoom(width.value, word.value), widths), word)
+    }
+}
+
+/**
+ * How wide a thing's bead is at a bead size, both in dp: its label measured as [PickBead] fits it ([beadWidth]), so the rows count a bead
+ * that widened into a pill (2026-12-17, four more languages). New with the language.
+ */
+@Composable
+internal fun rememberBeadWidths(): (ScaleItem, Float) -> Float {
+    val resources = LocalResources.current
+    val locales = resources.configuration.locales
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    return remember(resources, locales, density, measurer) {
+        { item, bead -> beadWidth(scaleItemLabel(resources, item), bead.dp, measurer, density).value }
     }
 }
 

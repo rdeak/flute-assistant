@@ -141,16 +141,27 @@ fun noteName(pitchClass: Int): String = noteName(LocalResources.current, pitchCl
 fun noteLabelParts(resources: Resources, midi: Int): Pair<String, String> =
     octaveParts(resources, noteName(resources, midi), midi.floorDiv(12) - 1) // scientific: C4 = 60
 
-/** [name] in its [octave] (scientific: middle C's is 4), the figure apart: "B♭" and "4", or Croatian "b" and "1". */
-private fun octaveParts(resources: Resources, name: String, octave: Int): Pair<String, String> {
-    if (!resources.getBoolean(R.bool.note_octaves_helmholtz)) return name to octave.toString()
-    return when {
-        octave >= 4 -> name.lowercase() to (octave - 3).toString()
-        octave == 3 -> name.lowercase() to ""
-        octave == 2 -> name to ""
-        else -> name to (2 - octave).toString()
+/** How a language numbers octaves (`R.integer.note_octave_system`, since 2026-12-17; a bool for Helmholtz before). */
+private enum class OctaveSystem { SCIENTIFIC, HELMHOLTZ, FRANCO_BELGIAN }
+
+/**
+ * [name] in its [octave] (scientific: middle C's is 4), the figure apart: "B♭" and "4", Croatian or German "b" and "1",
+ * Spanish, Italian or French "Si♭" and "3". Franco-Belgian has no octave 0: below Do1 comes Do−1, so A0 is La−2.
+ */
+private fun octaveParts(resources: Resources, name: String, octave: Int): Pair<String, String> =
+    when (OctaveSystem.entries[resources.getInteger(R.integer.note_octave_system)]) {
+        OctaveSystem.SCIENTIFIC -> name to octave.toString()
+        OctaveSystem.HELMHOLTZ -> when {
+            octave >= 4 -> name.lowercase() to (octave - 3).toString()
+            octave == 3 -> name.lowercase() to ""
+            octave == 2 -> name to ""
+            else -> name to (2 - octave).toString()
+        }
+        OctaveSystem.FRANCO_BELGIAN -> {
+            val figure = if (octave >= 2) octave - 1 else octave - 2
+            name to (if (figure < 0) "\u2212${-figure}" else figure.toString())
+        }
     }
-}
 
 /**
  * A written note's name with no octave, as written (since 2026-12-02, spec `2026-12-02-file-spelling-reading-design.md`):

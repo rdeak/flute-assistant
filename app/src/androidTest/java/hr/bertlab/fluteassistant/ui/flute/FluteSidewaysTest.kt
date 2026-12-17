@@ -64,6 +64,7 @@ import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.KEY_HEIGHT
@@ -1223,6 +1224,84 @@ class FluteSidewaysTest {
             val names = compose.onAllNodes(hasParent(hasTestTag(NAME_TAG)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
             names.assertCountEquals(2)
             for (i in 0 until 2) assertWhole("$each: the name of step $i", names[i])
+        }
+    }
+
+    /**
+     * In Spanish a step widens for its name (2026-12-17, the user's pick B): on its side, in Play, every name of a D major tune
+     * keeps its figure, "Fa♯³" and "Do♯⁴" from the key signature, and the high one drawn small, on every phone.
+     */
+    @Test
+    fun on_its_side_spanish_names_are_whole_in_play() {
+        val dMajor = score(listOf(62, 64, 66, 67, 69, 71, 73, 74, 86, 96).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2))
+        show(FluteUiState(score = dMajor, playing = Playing(0)), locale = Locale.forLanguageTag("es"), view = FluteView.FIRST)
+        PHONES.forEach { each ->
+            on(each)
+            compose.assertStaffNamesWhole("$each")
+        }
+    }
+
+    /**
+     * A page with no names row (a duet on its side) draws no name, so no step widens for one (2026-12-17): a quarter stays
+     * half a half note's room, drawn as small as it is, in Spanish too.
+     */
+    /**
+     * Listen to me's heard bubble widens into a pill where its name is not whole in the circle (2026-12-17, four more
+     * languages): "Sol♯³" heard on a page drawn small on its side is whole, the arrow stands at the pill's edge as at the
+     * circle's, and the pill keeps clear of the marks either side. An English "G♯⁴" stays round where the circle holds it
+     * whole (411 dp tall), and is a pill too where the circle cut it (360 dp tall): one rule.
+     */
+    @Test
+    fun a_heard_sol_sharp_is_whole_in_spanish() = assertHeardBubble(Locale.forLanguageTag("es"), roundFrom = Int.MAX_VALUE)
+
+    @Test
+    fun a_heard_g_sharp_is_whole_in_english_and_round_where_it_fits() = assertHeardBubble(Locale.ENGLISH, roundFrom = 411)
+
+    private fun assertHeardBubble(locale: Locale, roundFrom: Int) {
+        val tune = score(listOf(67, 68, 69, 71).map { note(it, HoldLength.QUARTER) })
+        val heard = Listening(index = 1, heardNow = 68, pitch = Pitch.HIGH)
+        show(FluteUiState(score = tune, marks = mapOf(0 to StepMark.FIRST_TRY), listening = heard), locale = locale, view = FluteView.FIRST)
+        PHONES.forEach { each ->
+            on(each)
+            val bubble = bounds(compose.onNodeWithTag(MARK_BUBBLE_TAG, useUnmergedTree = true))
+            val name = compose.onNode(hasParent(hasTestTag(MARK_BUBBLE_TAG)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            assertWhole("$locale $each: the heard name", name)
+            val across = bubble.right - bubble.left
+            val down = bubble.bottom - bubble.top
+            if (each.height >= roundFrom) {
+                assertEquals("$locale $each: a circle", down.value, across.value, SLACK.value)
+            } else {
+                assertTrue("$locale $each: a pill ($across x $down)", across > down + SLACK)
+            }
+            val arrow = bounds(compose.onNodeWithTag(PITCH_ARROW_TAG, useUnmergedTree = true))
+            // Its middle half an arrow less a dp past the bubble's edge, as beside the circle (PITCH_ARROW_X).
+            val past = (StaffGeometry.PITCH_ARROW_SIZE / 2 - 1) * down.value / StaffGeometry.MARKS_HEIGHT
+            assertEquals("$locale $each: the arrow at the bubble's edge", bubble.right.value + past, (arrow.left + arrow.right).value / 2, SLACK.value)
+            // The marks either side: each row's mark stands in its middle, as wide as a bubble at most.
+            val all = compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true)
+            val rows = all.fetchSemanticsNodes().indices.map { bounds(all[it]).let { r -> (r.left + r.right) / 2 } }.sorted()
+            val mine = rows.indexOfFirst { abs((it - (bubble.left + bubble.right) / 2).value) < 1f }
+            assertTrue("$locale $each: the bubble under its step", mine > 0)
+            assertTrue("$locale $each: clear of the star before", bubble.left >= rows[mine - 1] + down / 2 - SLACK)
+            assertTrue("$locale $each: clear of the next mark's room", bubble.right <= rows[mine + 1] - down / 2 + SLACK)
+        }
+    }
+
+    @Test
+    fun with_no_names_row_no_step_widens() = assertNoStepWidens(Locale.ENGLISH, "G4, ", "A4, ")
+
+    @Test
+    fun with_no_names_row_no_spanish_step_widens() = assertNoStepWidens(Locale.forLanguageTag("es"), "Sol3, ", "La3, ")
+
+    private fun assertNoStepWidens(locale: Locale, g: String, a: String) {
+        val duet = score(listOf(note(67, HoldLength.QUARTER), note(69, HoldLength.HALF))).copy(piano = duetTune.piano)
+        show(FluteUiState(score = duet, pianoOpen = true), locale = locale, view = FluteView.FIRST)
+        PHONES.forEach { each ->
+            on(each)
+            compose.onAllNodesWithTag(NAME_TAG, useUnmergedTree = true).assertCountEquals(0)
+            val quarter = width(compose.onNode(hasContentDescription(g, substring = true)))
+            val half = width(compose.onNode(hasContentDescription(a, substring = true)))
+            assertEquals("$locale $each: the half note twice the quarter", (half / 2).value, quarter.value, SLACK.value)
         }
     }
 

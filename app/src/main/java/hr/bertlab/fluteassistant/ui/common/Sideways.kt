@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.ui.common
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.math.floor
+import kotlin.math.round
 
 /**
  * Whether the screen is drawn for a phone on its side (spec `2026-11-05-landscape-design.md`).
@@ -148,6 +149,12 @@ internal object SidewaysGeometry {
         val room = columnWidth - 2 * PICK_DOT_INSET - PICK_DOT_GAP * (count - 1)
         return minOf(PICK_DOT_MAX, floor(room / count))
     }
+
+    /**
+     * The least a Pick bead's label shrinks to in a column [columnWidth] wide: 5 dp in the 100 dp column, where seven beads of 10 dp in
+     * fixed do ("Sol") would widen into pills past [PICK_DOT_INSET] at 6 (2026-12-17, four more languages); 6 dp, the beads' own, elsewhere.
+     */
+    fun pickLabelFloor(columnWidth: Float): Float = if (round(columnWidth) <= COLUMN_SHORT) 5f else 6f
 
     /** The card: the content less the right column and the margins left of it, between and right of it. */
     fun cardWidth(contentWidth: Float, height: Float): Float = contentWidth - columnWidth(height) - 3 * MARGIN

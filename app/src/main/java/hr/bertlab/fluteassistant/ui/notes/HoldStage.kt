@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -40,10 +41,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -79,6 +82,33 @@ internal data class BalloonDrawn(val beats: Float, val pop: Float, val turn: Flo
 
 internal val BalloonDrawnKey = SemanticsPropertyKey<BalloonDrawn>("BalloonDrawn")
 private var SemanticsPropertyReceiver.balloonDrawn by BalloonDrawnKey
+
+/**
+ * The balloon's name as drawn, for a test ([BalloonNameKey]): the size it is drawn at ([font]) and the one the balloon's growth gives it
+ * ([full]), its [width] at [font], and the body's half width [rx] and half height [ry] before the pop's swell, all in dp.
+ */
+internal data class BalloonName(val font: Float, val full: Float, val width: Float, val rx: Float, val ry: Float)
+
+internal val BalloonNameKey = SemanticsPropertyKey<BalloonName>("BalloonName")
+private var SemanticsPropertyReceiver.balloonName by BalloonNameKey
+
+/** The balloon's name laid out at its size, and what a test reads of it. */
+private class FittedName(val text: TextLayoutResult, val drawn: BalloonName)
+
+/**
+ * The balloon's [name] [beats] into its breath at [scale]: 28 dp before a breath, 22 % more a beat, at [scale] but never under 0.9 of it,
+ * and lowered where it is wider than the body's inside ([HoldGeometry.nameFont]; English and Croatian keep their size).
+ */
+private fun fitBalloonName(name: AnnotatedString, beats: Float, scale: Float, measurer: TextMeasurer, density: Density): FittedName =
+    with(density) {
+        val full = 28f * (1f + 0.22f * beats) * max(0.9f, scale)
+        val (rx, ry) = HoldGeometry.radii(beats.toDouble()).let { (x, y) -> x * scale to y * scale }
+        fun measure(font: Float) = measurer.measure(name, TextStyle(color = InkOnFill, fontSize = font.dp.toSp(), fontWeight = FontWeight.Bold))
+        val atFull = measure(full)
+        val font = HoldGeometry.nameFont(full, atFull.size.width.toDp().value, rx, ry, HoldGeometry.OUTLINE)
+        val text = if (font == full) atFull else measure(font)
+        FittedName(text, BalloonName(font, full, text.size.width.toDp().value, rx, ry))
+    }
 
 /**
  * Hold's card (spec "The screen, upright"), from its foot up: the peg; a dashed ring for each beat the balloon asks, the
@@ -129,17 +159,20 @@ private fun BalloonPicture(round: HoldState, scale: Float, motion: BalloonMotion
     val description = stringResource(R.string.hold_balloon, noteLabel(round.midi))
     val name = noteText(round.midi)
     val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val fitted = remember(name, drawn.beats, scale, density) { fitBalloonName(name, drawn.beats, scale, measurer, density) }
     val colors = FluteTheme.colors
     Canvas(
         modifier.clearAndSetSemantics {
             contentDescription = description
             balloonDrawn = drawn
+            balloonName = fitted.drawn
         },
     ) {
         val look = BalloonLook(noteColor(round.midi), colors.outline, colors.text, colors.border)
         drawPeg(look)
         drawRings(round.beats, drawn.lit, scale, look)
-        if (drawn.whole) drawBalloon(drawn, scale, name, measurer, look)
+        if (drawn.whole) drawBalloon(drawn, scale, fitted.text, look)
         if (drawn.confetti) drawConfetti(round.beats, drawn.pop, scale, look)
     }
 }
@@ -156,10 +189,12 @@ internal fun BalloonStill(midi: Int, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val colors = FluteTheme.colors
     val name = AnnotatedString(noteName(midi))
+    val density = LocalDensity.current
+    val fitted = remember(name, density) { fitBalloonName(name, 0f, STILL_SCALE, measurer, density) }
     Canvas(modifier) {
         val look = BalloonLook(noteColor(midi), colors.outline, colors.text, colors.border)
         translate(top = STILL_DROP.dp.toPx()) {
-            drawBalloon(BalloonDrawn(beats = 0f, pop = 0f, turn = 0f, shake = 0f, confetti = false, lit = 0), STILL_SCALE, name, measurer, look)
+            drawBalloon(BalloonDrawn(beats = 0f, pop = 0f, turn = 0f, shake = 0f, confetti = false, lit = 0), STILL_SCALE, fitted.text, look)
         }
     }
 }
@@ -311,8 +346,8 @@ private fun DrawScope.drawRings(beats: Int, lit: Int, scale: Float, look: Balloo
 private fun DrawScope.dashed(width: Float, on: Float, off: Float) =
     Stroke(width.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(on.dp.toPx(), off.dp.toPx())))
 
-/** The balloon at its size now, swelling, turned and trembling as [drawn] says, with its name growing with it. */
-private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: androidx.compose.ui.text.AnnotatedString, measurer: TextMeasurer, look: BalloonLook) {
+/** The balloon at its size now, swelling, turned and trembling as [drawn] says, with its [name] ([fitBalloonName]) growing with it. */
+private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: TextLayoutResult, look: BalloonLook) {
     val k = knot()
     val swell = 1f + SWELL * (drawn.pop / POP_AT).coerceIn(0f, 1f)
     val (rxDp, ryDp) = HoldGeometry.radii(drawn.beats.toDouble()).let { (x, y) -> x * scale * swell to y * scale * swell }
@@ -342,9 +377,7 @@ private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: andro
             rotate(24f, pivot = shine) {
                 drawOval(Color.White.copy(alpha = 0.55f), Offset(shine.x - rx * 0.17f, shine.y - ry * 0.24f), Size(rx * 0.34f, ry * 0.48f))
             }
-            val font = 28f * (1f + 0.22f * drawn.beats) * max(0.9f, scale)
-            val text = measurer.measure(name, TextStyle(color = InkOnFill, fontSize = font.dp.toSp(), fontWeight = FontWeight.Bold))
-            drawTextCentred(text, Offset(k.x, k.y - ry))
+            drawTextCentred(name, Offset(k.x, k.y - ry))
         }
     }
 }

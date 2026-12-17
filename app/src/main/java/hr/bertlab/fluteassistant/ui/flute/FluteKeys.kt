@@ -62,7 +62,6 @@ import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.KeyDepth
 import hr.bertlab.fluteassistant.ui.common.KeyGap
 import hr.bertlab.fluteassistant.ui.common.KeyName
-import hr.bertlab.fluteassistant.ui.common.LocalKeyNameColor
 import hr.bertlab.fluteassistant.ui.common.SharpFlatKey
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.TapKey
@@ -541,11 +540,8 @@ private fun FluteKey(
         offFadesContent = false, // only its name, which an off key shows in the muted text, whole
         modifier = modifier.heldGesture(letter, onDown = { onPress(letter) }, onUp = { onRelease(letter) }),
     ) {
-        if (note != null && note != white) {
-            // A signed name is longer ("gis¹", "C♯⁴"): it shrinks to fit on one line.
-            KeyName(noteText(note), maxSize = 22.sp)
-        } else {
-            Text(noteText(note ?: white), style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp), color = LocalKeyNameColor.current, maxLines = 1)
-        }
+        // A long name shrinks to fit on one line inside the outline: a signed one ("gis¹", "C♯⁴"), and since 2026-12-17 a letter's
+        // in fixed do ("Sol³") and any at twice the text.
+        KeyName(noteText(note ?: white), maxSize = 22.sp)
     }
 }

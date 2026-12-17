@@ -20,6 +20,7 @@ import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.note
+import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import hr.bertlab.fluteassistant.domain.score.Marks
@@ -768,6 +769,48 @@ class StaffGeometryTest {
         assertEquals(StaffGeometry.markWidth(plain) + 10f, StaffGeometry.markWidth(plain.copy(sign = Accidental.SHARP)), 0.001f)
         assertEquals(StaffGeometry.markWidth(plain) + 10f, StaffGeometry.markWidth(plain.copy(sign = Accidental.NATURAL)), 0.001f)
         assertEquals(0f, StaffGeometry.signRoom(plain), 0.001f)
+    }
+
+    // ---- A step widens for its name (2026-12-17, four more languages, the user's pick B) ----
+
+    @Test
+    fun `a step's name room stands before its first head and widens it`() {
+        val plain = LineMark.Step(0, listOf(StepPart.Length(NoteValue.QUARTER), LineMark.BarLine, StepPart.Length(NoteValue.HALF)))
+        val roomy = plain.copy(nameRoom = 4f)
+        val before = StaffGeometry.layout(plain)
+        val after = StaffGeometry.layout(roomy)
+        assertEquals(before.heads[0] + 4f, after.heads[0], 0.001f)
+        assertEquals(before.heads[1] + 4f, after.heads[1], 0.001f)
+        assertEquals(before.bars[0] + 4f, after.bars[0], 0.001f)
+        assertEquals(StaffGeometry.markWidth(plain) + 4f, StaffGeometry.markWidth(roomy), 0.001f)
+        assertEquals(before.headRoom + 4f, after.headRoom, 0.001f)
+        assertEquals(4f, StaffGeometry.headRoom(roomy), 0.001f)
+        val signed = roomy.copy(sign = Accidental.SHARP)
+        assertEquals(StaffGeometry.ACCIDENTAL_ROOM + 4f, StaffGeometry.headRoom(signed), 0.001f)
+        assertEquals(StaffGeometry.ACCIDENTAL_ROOM, StaffGeometry.signRoom(signed), 0.001f)
+        assertEquals(StaffGeometry.markWidth(plain) + StaffGeometry.ACCIDENTAL_ROOM + 4f, StaffGeometry.markWidth(signed), 0.001f)
+        assertEquals(before.heads[0] + StaffGeometry.ACCIDENTAL_ROOM + 4f, StaffGeometry.layout(signed).heads[0], 0.001f)
+    }
+
+    @Test
+    fun `name rooms are only what a name lacks`() {
+        val tune = listOf(note(67, HoldLength.QUARTER), note(66, HoldLength.QUARTER), rest(HoldLength.QUARTER), note(69, HoldLength.QUARTER))
+        val line = StaffLine.of(score(tune, time = TimeSignature.FOUR_FOUR))
+        fun rooms(width: Float, scale: Float) =
+            nameRooms(line, tune, scale) { width }.marks.filterIsInstance<LineMark.Step>().map { it.nameRoom }
+        // A letter (14 dp) fits the beat's room: nothing changes.
+        assertEquals(listOf(0f, 0f, 0f, 0f), rooms(14f, 1f))
+        // Sol⁴ (22 dp) wants 22 + 6 (the outline) + 1 (air) = 29 of the 26 a plain step gives; the signed F♯ has 36, the
+        // rest has no name.
+        assertEquals(listOf(3f, 0f, 0f, 3f), rooms(22f, 1f))
+        // On a staff drawn at 0.8 the 29 dp are 36.25 staff units: the plain step lacks 10.25, the signed one 0.25.
+        val small = rooms(22f, 0.8f)
+        assertEquals(29f / 0.8f - 26f, small[0], 0.001f)
+        assertEquals(29f / 0.8f - 36f, small[1], 0.001f)
+        assertEquals(0f, small[2], 0.001f)
+        // The beams and the slurs stay the line's own.
+        val widened = nameRooms(line, tune, 1f) { 22f }
+        assertTrue(widened.beams === line.beams && widened.slurs === line.slurs)
     }
 
     @Test

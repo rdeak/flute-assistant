@@ -7,7 +7,6 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
-import kotlin.math.floor
 import kotlin.math.round
 
 /**
@@ -172,11 +171,26 @@ internal object ScalePickTrayGeometry {
     /** The plain "…" bead that ends a corner's last row where the beads do not all fit. */
     data object More : Cell
 
+    /** A thing's bead [bead] dp tall is as wide: its label fits it (the geometry's own, where no label is measured). */
+    val SQUARE: (ScaleItem, Float) -> Float = { _, bead -> bead }
+
     /**
      * [rows] of cells at beads [bead] dp across and [gap] apart, [rowGap] between rows; [indent] whether a row that begins with a bead
-     * stands under its kind's first bead (the corner's), which is one bead and one gap in from where a row begins.
+     * stands under its kind's first bead (the corner's), which is one bead and one gap in from where a row begins. A thing in [wide] is
+     * that many dp across, a bead widened into a pill for its label (`PickBead`; since 2026-12-17, four more languages: a 12 dp bead
+     * holds no "Sol" at its label's floor).
      */
-    data class Tray(val bead: Float, val gap: Float, val rowGap: Float, val indent: Boolean, val rows: List<List<Cell>>) {
+    data class Tray(
+        val bead: Float,
+        val gap: Float,
+        val rowGap: Float,
+        val indent: Boolean,
+        val rows: List<List<Cell>>,
+        val wide: Map<ScaleItem, Float> = emptyMap(),
+    ) {
+        /** What [cell] takes across: a bead, or its pill's width. */
+        fun cellWidth(cell: Cell): Float = (cell as? Thing)?.let { wide[it.item] } ?: bead
+
         /** The rows and the gaps between: none for no rows. */
         val height: Float get() = stackHeight(rows.size, bead, rowGap)
 
@@ -186,7 +200,7 @@ internal object ScalePickTrayGeometry {
          */
         fun widthOf(row: List<Cell>): Float {
             if (row.isEmpty()) return 0f
-            var width = row.size * bead
+            var width = row.sumOf { cellWidth(it).toDouble() }.toFloat()
             if (indent && row.first() !is KindMark) width += bead + gap
             for (i in 1 until row.size) width += if (row[i] is KindMark) KIND_GAP else gap
             return width
@@ -195,9 +209,6 @@ internal object ScalePickTrayGeometry {
 
     /** What [rows] rows of [bead] dp take down, [rowGap] between them. */
     private fun stackHeight(rows: Int, bead: Float, rowGap: Float): Float = if (rows == 0) 0f else rows * bead + (rows - 1) * rowGap
-
-    /** What [cells] cells of [bead] dp take across, [gap] between them. */
-    private fun cellsWidth(cells: Int, bead: Float, gap: Float): Float = cells * bead + (cells - 1) * gap
 
     /** The chosen things by kind, in [ScaleKind]'s order and each kind's in the order given; a kind with none is left out. */
     private fun byKind(chosen: List<ScaleItem>): List<Pair<ScaleKind, List<Thing>>> =
@@ -213,12 +224,18 @@ internal object ScalePickTrayGeometry {
      * (the seventeen scales and the four chromatic scales in 259 dp: three rows at 20, two at 16). A caller must not take 16 dp to
      * mean three rows or more: [growth] is the height's own, and it is 0 for two rows.
      */
-    fun tray(chosen: List<ScaleItem>, width: Float): Tray {
-        val home = trayAt(chosen, width, BEAD, BEAD_GAP)
-        return if (home.rows.size <= HOME_ROWS) home else trayAt(chosen, width, BEAD_SMALL, BEAD_SMALL_GAP)
+    fun tray(chosen: List<ScaleItem>, width: Float, beadWidth: (ScaleItem, Float) -> Float = SQUARE): Tray {
+        val home = trayAt(chosen, width, BEAD, BEAD_GAP, beadWidth)
+        return if (home.rows.size <= HOME_ROWS) home else trayAt(chosen, width, BEAD_SMALL, BEAD_SMALL_GAP, beadWidth)
     }
 
-    private fun trayAt(chosen: List<ScaleItem>, width: Float, bead: Float, gap: Float): Tray {
+    /** The things of [chosen] whose bead of [bead] dp is wider than tall, by [beadWidth]: a [Tray]'s [Tray.wide]. */
+    private fun wideAt(chosen: List<ScaleItem>, bead: Float, beadWidth: (ScaleItem, Float) -> Float): Map<ScaleItem, Float> =
+        chosen.associateWith { beadWidth(it, bead) }.filterValues { it > bead }
+
+    private fun trayAt(chosen: List<ScaleItem>, width: Float, bead: Float, gap: Float, beadWidth: (ScaleItem, Float) -> Float): Tray {
+        val wide = wideAt(chosen, bead, beadWidth)
+        fun across(thing: Thing) = wide[thing.item] ?: bead
         val rows = mutableListOf<MutableList<Cell>>()
         var used = 0f // what the last row takes across
         fun newRow(first: Cell) {
@@ -226,11 +243,11 @@ internal object ScalePickTrayGeometry {
             used = bead
         }
         for ((kind, beads) in byKind(chosen)) {
-            val whole = cellsWidth(1 + beads.size, bead, gap)
+            val whole = bead + beads.sumOf { (gap + across(it)).toDouble() }.toFloat()
             if (rows.isEmpty()) {
                 newRow(KindMark(kind))
             } else {
-                val markAndFirst = KIND_GAP + cellsWidth(2, bead, gap)
+                val markAndFirst = KIND_GAP + bead + gap + across(beads.first())
                 // Whole into what is left of the row; else a kind that fits a row of its own starts the next; else it goes on in the next
                 // row, from here where its mark and its first bead fit.
                 val stays = if (whole <= width) used + KIND_GAP + whole <= width else used + markAndFirst <= width
@@ -242,15 +259,16 @@ internal object ScalePickTrayGeometry {
                 }
             }
             for (thing in beads) {
-                if (used + gap + bead <= width) {
+                if (used + gap + across(thing) <= width) {
                     rows.last() += thing
-                    used += gap + bead
+                    used += gap + across(thing)
                 } else {
                     newRow(thing)
+                    used = across(thing)
                 }
             }
         }
-        return Tray(bead, gap, ROW_GAP, indent = false, rows)
+        return Tray(bead, gap, ROW_GAP, indent = false, rows, wide)
     }
 
     /**
@@ -266,11 +284,11 @@ internal object ScalePickTrayGeometry {
      * last cell where it has not. Where the cut keeps every row there is (one row taller than its room), nothing is dropped and no
      * [More] stands: it is there only where a thing is hidden. An empty [chosen] is the empty layout, whatever the room.
      */
-    fun corner(chosen: List<ScaleItem>, width: Float, height: Float): Tray {
-        if (chosen.isEmpty()) return cornerAt(chosen, width, BEAD, BEAD_GAP)
-        val larger = sequenceOf(BEAD to BEAD_GAP, BEAD_SMALL to BEAD_SMALL_GAP).map { (bead, gap) -> cornerAt(chosen, width, bead, gap) }
+    fun corner(chosen: List<ScaleItem>, width: Float, height: Float, beadWidth: (ScaleItem, Float) -> Float = SQUARE): Tray {
+        if (chosen.isEmpty()) return cornerAt(chosen, width, BEAD, BEAD_GAP, beadWidth)
+        val larger = sequenceOf(BEAD to BEAD_GAP, BEAD_SMALL to BEAD_SMALL_GAP).map { (bead, gap) -> cornerAt(chosen, width, bead, gap, beadWidth) }
         larger.firstOrNull { it.height <= height }?.let { return it }
-        val least = cornerAt(chosen, width, BEAD_LEAST, BEAD_LEAST_GAP)
+        val least = cornerAt(chosen, width, BEAD_LEAST, BEAD_LEAST_GAP, beadWidth)
         if (least.height <= height) return least
         val kept = (1..least.rows.size).lastOrNull { stackHeight(it, least.bead, least.rowGap) <= height } ?: 1
         if (kept >= least.rows.size) return least
@@ -312,12 +330,27 @@ internal object ScalePickTrayGeometry {
     fun cornerAirUnder(centred: Boolean): Float = if (centred) CORNER_AIR + SidewaysGeometry.PICK_DEPTH else 0f
 
     /** One size of the corner: a kind's mark and as many beads after it as a row has room for (one at least), the rest under them. */
-    private fun cornerAt(chosen: List<ScaleItem>, width: Float, bead: Float, gap: Float): Tray {
-        val cellsInRow = floor((width + gap) / (bead + gap)).toInt()
-        val beadsInRow = (cellsInRow - 1).coerceAtLeast(1)
+    /**
+     * A kind a row at beads [bead] dp across and [gap] apart, its mark first and its beads after it while they fit [width], the rest of
+     * the kind in rows under its first bead; each bead as wide as [beadWidth] says, and at least one a row.
+     */
+    private fun cornerAt(chosen: List<ScaleItem>, width: Float, bead: Float, gap: Float, beadWidth: (ScaleItem, Float) -> Float): Tray {
+        val wide = wideAt(chosen, bead, beadWidth)
         val rows = byKind(chosen).flatMap { (kind, beads) ->
-            beads.chunked(beadsInRow).mapIndexed { i, row -> if (i == 0) listOf<Cell>(KindMark(kind)) + row else row }
+            val rows = mutableListOf<MutableList<Cell>>(mutableListOf(KindMark(kind)))
+            // The mark, or the indent under it, then each bead after a gap.
+            var used = bead
+            for (thing in beads) {
+                val across = wide[thing.item] ?: bead
+                if (used + gap + across > width && rows.last().any { it is Thing }) {
+                    rows += mutableListOf<Cell>()
+                    used = bead
+                }
+                rows.last() += thing
+                used += gap + across
+            }
+            rows
         }
-        return Tray(bead, gap, CORNER_ROW_GAP, indent = true, rows)
+        return Tray(bead, gap, CORNER_ROW_GAP, indent = true, rows, wide)
     }
 }

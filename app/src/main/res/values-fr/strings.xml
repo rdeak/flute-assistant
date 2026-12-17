@@ -1,0 +1,33 @@
+<resources>
+    <!-- France names notes by fixed do (Ré with its accent), numbered Franco-Belgian: Do3 is middle C (the user's pick, 2026-12-17). A name keeps its capital in a title. -->
+    <integer name="note_octave_system">2</integer>
+    <bool name="scale_minor_small_in_title">false</bool>
+    <bool name="scale_note_small_in_title">false</bool>
+    <string-array name="note_names_natural">
+        <item>Do</item>
+        <item>Ré</item>
+        <item>Mi</item>
+        <item>Fa</item>
+        <item>Sol</item>
+        <item>La</item>
+        <item>Si</item>
+    </string-array>
+    <string-array name="note_names_sharp">
+        <item>Do♯</item>
+        <item>Ré♯</item>
+        <item>Mi♯</item>
+        <item>Fa♯</item>
+        <item>Sol♯</item>
+        <item>La♯</item>
+        <item>Si♯</item>
+    </string-array>
+    <string-array name="note_names_flat">
+        <item>Do♭</item>
+        <item>Ré♭</item>
+        <item>Mi♭</item>
+        <item>Fa♭</item>
+        <item>Sol♭</item>
+        <item>La♭</item>
+        <item>Si♭</item>
+    </string-array>
+</resources>

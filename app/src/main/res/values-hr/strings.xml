@@ -361,7 +361,7 @@
     <string name="flute_clear_piano_note_spoken">Flauta ostaje</string>
     <!-- Croatian music schools name octaves c1, c2, c3 (jednocrtna, dvocrtna, trocrtna), with
          the one-lined octave starting at middle C -->
-    <bool name="note_octaves_helmholtz">true</bool>
+    <integer name="note_octave_system">1</integer>
     <!-- A note's name by its letter, C to B (since 2026-12-02), the German names as taught in Croatia: H is B natural, B is B flat;
          Es and As are one syllable -->
     <string-array name="note_names_natural">

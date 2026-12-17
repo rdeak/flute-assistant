@@ -176,7 +176,7 @@ internal fun FlutePage(
     // flute's row, which starts after its clip, where the piano's notes start too.
     // The row as the staff lays it out, worked out once a page: the staff draws it, and the band and the page's gesture stand
     // on the same marks and pixels.
-    val row = rememberStaffRow(page, scale)
+    val row = rememberStaffRow(page, scale, namesRow)
     // Where the row's notes start in the flute's staff, after the clef and the time figures, in dp.
     val clip = StaffGeometry.notesClip(page.key) * scale
     val partPlace = rememberPartPlace(

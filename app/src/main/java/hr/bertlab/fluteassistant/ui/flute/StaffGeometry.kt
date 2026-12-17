@@ -570,9 +570,19 @@ internal object StaffGeometry {
     /** The room before [mark]'s first head: [ACCIDENTAL_ROOM] when it carries a sign, else none. */
     fun signRoom(mark: LineMark.Step): Float = if (mark.sign != null) ACCIDENTAL_ROOM else 0f
 
-    /** The room one mark of the line takes: a step its pieces' and its sign's, a bar line [BAR_SLOT], a breath [BREATH_SLOT]. */
+    /**
+     * The room before [mark]'s first head: its sign's ([signRoom]) and the room its name asks for where it is wider than the
+     * step's own ([LineMark.Step.nameRoom], since 2026-12-17, four more languages, the user's pick B: "Sol⁴" and "cis³" keep
+     * their figure). The sign stays beside its head, the name's room stands before both.
+     */
+    fun headRoom(mark: LineMark.Step): Float = signRoom(mark) + mark.nameRoom
+
+    /**
+     * The room one mark of the line takes: a step its pieces' and the room before its first head ([headRoom]), a bar line
+     * [BAR_SLOT], a breath [BREATH_SLOT].
+     */
     fun markWidth(mark: LineMark): Float = when (mark) {
-        is LineMark.Step -> signRoom(mark) + mark.parts.fold(0f) { sum, part -> sum + partWidth(part) }
+        is LineMark.Step -> headRoom(mark) + mark.parts.fold(0f) { sum, part -> sum + partWidth(part) }
         is LineMark.Breath -> BREATH_SLOT
         LineMark.BarLine -> BAR_SLOT
     }
@@ -590,15 +600,15 @@ internal object StaffGeometry {
     }
 
     /**
-     * Where the pieces of one step stand, in dp from the step's left: the room its sign takes before the first head
-     * ([signRoom], none without a sign), the step's whole [width], each piece's head centre ([heads]), the middle of each
+     * Where the pieces of one step stand, in dp from the step's left: the room before the first head ([headRoom]: its
+     * sign's and its name's, none without either), the step's whole [width], each piece's head centre ([heads]), the middle of each
      * piece's share of the step's one name pill ([pills], which only the muted arcs under the pills read) and the middle
      * of each bar line inside the step ([bars]).
      */
-    class StepLayout(val signRoom: Float, val width: Float, val heads: List<Float>, val pills: List<Float>, val bars: List<Float>)
+    class StepLayout(val headRoom: Float, val width: Float, val heads: List<Float>, val pills: List<Float>, val bars: List<Float>)
 
     /**
-     * The layout of [mark]: the one place that knows a sign's room stands before the first head, makes the first
+     * The layout of [mark]: the one place that knows a sign's and a name's room stand before the first head, makes the first
      * piece's share of the pill as much wider and moves everything after it right. The staff's drawing, the slurs and
      * beams over it and the arcs under its pill all read it, so they cannot part.
      */
@@ -607,7 +617,7 @@ internal object StaffGeometry {
         val pills = mutableListOf<Float>()
         val bars = mutableListOf<Float>()
         var x = 0f
-        var extra = signRoom(mark) // waits for the first piece: its head stands after it, its pill is as much wider
+        var extra = headRoom(mark) // waits for the first piece: its head stands after it, its pill is as much wider
         for (part in mark.parts) {
             when (part) {
                 is StepPart.Length -> {
@@ -620,7 +630,7 @@ internal object StaffGeometry {
             }
             x += partWidth(part)
         }
-        return StepLayout(signRoom(mark), markWidth(mark), heads, pills, bars)
+        return StepLayout(headRoom(mark), markWidth(mark), heads, pills, bars)
     }
 
     /**
@@ -737,7 +747,7 @@ internal object StaffGeometry {
      * after it.
      */
     fun stuck(layout: StepLayout, slid: Float): Float {
-        val room = BEAT_WIDTH + layout.signRoom
+        val room = BEAT_WIDTH + layout.headRoom
         val most = layout.width - room
         if (slid <= 0f || most <= 0f) return 0f
         var x = minOf(slid, most)

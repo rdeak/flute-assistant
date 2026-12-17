@@ -127,6 +127,7 @@ import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
 import hr.bertlab.fluteassistant.ui.common.TabSide
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
+import hr.bertlab.fluteassistant.ui.common.assertKeyNamesInside
 import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertTapAreasApart
 import hr.bertlab.fluteassistant.ui.common.assertWhole
@@ -2080,6 +2081,49 @@ class NotesScreenTest {
         compose.onNodeWithContentDescription("Streak of 0").assertDoesNotExist()
     }
 
+    /** The tab's size, its text's scale and its language, which [showFramed] changes in one composition. */
+    private data class Frame(val size: DpSize, val fontScale: Float, val locale: Locale)
+
+    private lateinit var frame: MutableState<Frame>
+
+    /** The tab with [initial] in [now]'s frame; a second call changes what the one content shows and its frame. */
+    private fun showFramed(initial: NotesRound, now: Frame) {
+        if (::frame.isInitialized) {
+            compose.runOnIdle {
+                state.value = initial
+                frame.value = now
+            }
+            compose.waitForIdle()
+            return
+        }
+        state = mutableStateOf(initial)
+        frame = mutableStateOf(now)
+        compose.setContent {
+            val (size, fontScale, locale) = frame.value
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(size) then DeviceConfigurationOverride.FontScale(fontScale)) {
+                LocaleProvider(locale) { NotesContent(state = state.value, actions = NotesActions()) }
+            }
+        }
+    }
+
+    /**
+     * The picker's keys' names shrink to stand whole inside their outline (2026-12-17, four more languages: the outline covered
+     * Sol's ends at 1×, and it was cut at 2×), on the A55 and a 360 dp phone, at 1× and 2×. The round summary's keys are the
+     * picker's, larger ([NoteKey] at a scale), and the summary says them as one block, so a test reads their names here.
+     */
+    @Test
+    fun the_pickers_names_stand_whole_inside_their_keys() {
+        val frames = listOf("en", "es", "fr").flatMap { tag ->
+            listOf(DpSize(412.dp, 651.dp), DpSize(360.dp, 618.dp)).flatMap { size -> listOf(1f, 2f).map { Frame(size, it, Locale.forLanguageTag(tag)) } }
+        }
+        showFramed(asking(60), frames.first())
+        compose.onNodeWithContentDescription("Choose notes").performClick()
+        for (now in frames) {
+            showFramed(asking(60), now)
+            compose.assertKeyNamesInside("the picker ${now.locale} ${now.size} ×${now.fontScale}", atLeast = 13)
+        }
+    }
+
     /** The picker with [progress], over the default notes: C4 D4 E4 F4 G4. */
     private fun pickingWith(progress: NoteProgress) {
         show(asking(60).copy(progress = progress))
@@ -2301,6 +2345,107 @@ class NotesScreenTest {
     }
 
     private fun english(res: Int): String = InstrumentationRegistry.getInstrumentation().targetContext.getString(res)
+
+    /**
+     * The languages whose natural notes' names fit their balloons and pills before fixed do came, and keep their sizes (the plan's
+     * "Untouched"); their sharps' names that ran over a balloon's outline ("G♯" and "C♯" in a flown one, "G♯⁵" on its side, "gis²") shrink
+     * inside it, as every other language's (2026-12-17).
+     */
+    private val KEPT = setOf("en", "hr")
+
+    /** A white key's note: its name is a letter, with no sign. */
+    private fun natural(midi: Int) = midi % 12 in setOf(0, 2, 4, 5, 7, 9, 11)
+
+    private fun balloonName(): BalloonName = compose.onNode(SemanticsMatcher.keyIsDefined(BalloonNameKey)).fetchSemanticsNode().config[BalloonNameKey]
+
+    /**
+     * Hold's balloon before a breath, its smallest, holds its name inside its outline in [tag] on a 411 and a 360 dp phone (2026-12-17,
+     * four more languages: "Sol⁴" ran over it, and English "G♯⁵" and Croatian "gis²" touched it), and an English or Croatian letter's
+     * name keeps the size the balloon's growth gives it.
+     */
+    private fun assertBalloonNamesInside(tag: String, fontScale: Float = 1f) {
+        showHold(holding(balloon(67)), locale = Locale.forLanguageTag(tag), fontScale = fontScale)
+        for (size in listOf(DpSize(411.dp, 800.dp), DpSize(360.dp, 640.dp))) for (midi in listOf(67, 79, 72, 80)) {
+            compose.runOnIdle {
+                window.value = size
+                hold.value = holding(balloon(midi))
+            }
+            compose.waitForIdle()
+            val case = "$size $tag ${fontScale}x $midi"
+            assertBalloonNameInside(case, balloonName())
+            if (tag in KEPT && natural(midi)) assertEquals("$case: an English or Croatian letter's name keeps its size", balloonName().full, balloonName().font, 0.001f)
+        }
+    }
+
+    @Test
+    fun a_balloons_name_stands_inside_it_in_spanish() = assertBalloonNamesInside("es")
+
+    @Test
+    fun a_balloons_name_stands_inside_it_in_spanish_at_twice_the_text() = assertBalloonNamesInside("es", fontScale = 2f)
+
+    @Test
+    fun a_balloons_name_stands_inside_it_in_french() = assertBalloonNamesInside("fr")
+
+    @Test
+    fun a_balloons_name_keeps_its_size_in_english() = assertBalloonNamesInside("en")
+
+    @Test
+    fun a_balloons_name_keeps_its_size_in_croatian() = assertBalloonNamesInside("hr")
+
+    /** A flown balloon's letter stands inside its small body in [tag] ("Sol", and "G♯" and "Cis", which ran over it), and a letter keeps 12 units in English and Croatian. */
+    private fun assertFlownLettersInside(tag: String, fontScale: Float = 1f) {
+        val flights = listOf(67, 80, 72, 61, 65).mapIndexed { i, midi -> Flight(midi, beats = 1 + i, firstTry = i % 2 == 0) }
+        showHold(holding(balloon().copy(flights = flights)), locale = Locale.forLanguageTag(tag), fontScale = fontScale)
+        val letters = compose.onNode(SemanticsMatcher.keyIsDefined(MiniLettersKey)).fetchSemanticsNode().config[MiniLettersKey]
+        assertEquals(flights.size, letters.size)
+        letters.forEachIndexed { i, letter ->
+            // The body is 8.6 by 10 units each way, its outline 2.2: the chord at the capitals' height inside the outline.
+            val tall = 10f - 1.1f
+            val up = letter.size * 0.7f / 2
+            val room = 2 * (8.6f - 1.1f) * sqrt(1 - (up / tall) * (up / tall))
+            assertTrue("$tag ${flights[i].midi}: the letter ${letter.width} units in $room", letter.width <= room + 0.05f)
+            if (tag in KEPT && natural(flights[i].midi)) assertEquals("$tag ${flights[i].midi}: an English or Croatian letter keeps 12 units", 12f, letter.size, 0.001f)
+        }
+    }
+
+    @Test
+    fun a_flown_balloons_letter_stands_inside_it_in_spanish() = assertFlownLettersInside("es")
+
+    @Test
+    fun a_flown_balloons_letter_stands_inside_it_in_spanish_at_twice_the_text() = assertFlownLettersInside("es", fontScale = 2f)
+
+    @Test
+    fun a_flown_balloons_letter_keeps_its_size_in_english() = assertFlownLettersInside("en")
+
+    @Test
+    fun a_flown_balloons_letter_keeps_its_size_in_croatian() = assertFlownLettersInside("hr")
+
+    /** A scales staff's name pill holds its name inside its outline in [tag] ("Sol♯⁴"), and an English name keeps its 15 dp. */
+    private fun assertPillNamesInside(tag: String, fontScale: Float = 1f) {
+        showScaleStaff(
+            scaleRound(scaleA4, Mode.MAJOR, Span.OCTAVE, played = 8), KeySignature(3), locale = Locale.forLanguageTag(tag), fontScale = fontScale,
+        )
+        val names = compose.onNode(SemanticsMatcher.keyIsDefined(ScalePillNamesKey)).fetchSemanticsNode().config[ScalePillNamesKey]
+        assertTrue("$tag: names drawn", names.isNotEmpty())
+        names.forEach { name ->
+            // The pill is 38 dp, its dashed outline 2.5 either side: 31 dp inside it with a dp of air either side.
+            assertTrue("$tag: a name ${name.width} dp in 31", name.width <= 31f + 0.5f)
+            assertTrue("$tag: a name at ${name.font} dp, 11 or more", name.font >= 11f - 0.001f)
+            if (tag in KEPT) assertEquals("$tag: an English or Croatian name keeps 15 dp", 15f, name.font, 0.001f)
+        }
+    }
+
+    @Test
+    fun a_scale_pills_name_stands_inside_it_in_spanish() = assertPillNamesInside("es")
+
+    @Test
+    fun a_scale_pills_name_stands_inside_it_in_spanish_at_twice_the_text() = assertPillNamesInside("es", fontScale = 2f)
+
+    @Test
+    fun a_scale_pills_name_keeps_its_size_in_english() = assertPillNamesInside("en")
+
+    @Test
+    fun a_scale_pills_name_keeps_its_size_in_croatian() = assertPillNamesInside("hr")
 
     @Test
     fun hold_shows_its_line_the_fingering_and_pick() {
@@ -2822,14 +2967,17 @@ class NotesScreenTest {
         dark: Boolean = false,
         reduce: Boolean? = null,
         locale: Locale = Locale.ENGLISH,
+        fontScale: Float = 1f,
     ) {
         scale = mutableStateOf(round)
         compose.setContent {
             LocaleProvider(locale) {
                 CompositionLocalProvider(LocalReduceMotion provides reduce) {
                     val card = @Composable {
-                        Box(Modifier.size(width, height).background(FluteTheme.colors.card).testTag("scale_card")) {
-                            ScaleStaff(scale.value, key, Modifier.fillMaxSize())
+                        DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
+                            Box(Modifier.size(width, height).background(FluteTheme.colors.card).testTag("scale_card")) {
+                                ScaleStaff(scale.value, key, Modifier.fillMaxSize())
+                            }
                         }
                     }
                     if (dark) FluteAssistantTheme(darkTheme = true, content = card) else card()
@@ -5786,6 +5934,27 @@ class NotesScreenTest {
     @Test
     fun scales_the_trays_beads_fit_and_clear_its_corners_in_croatian() =
         assertTheTraysBeadsFit(Locale.forLanguageTag("hr"), listOf("B", "Es", "As", "fis", "d", "g", "c"))
+
+    /**
+     * In fixed do a label can be too long for a small bead at its floor and widens it into a pill ("Sol", "Si♭"): the tray counts the pill's
+     * width in its rows (2026-12-17, four more languages), so every row still ends inside the tray and clear of its corners, at 20 and 16 dp
+     * on a 411 and a 360 dp phone, at the normal text and at twice it.
+     */
+    @Test
+    fun scales_the_trays_rows_of_spanish_beads_stay_inside_it() {
+        showScales(scalesUiState(choice = widestBeads), Locale.forLanguageTag("es"))
+        for (choice in listOf(widestBeads, everyThing)) for (width in listOf(411.dp, 360.dp)) for (scale in listOf(1f, 2f)) {
+            compose.runOnIdle {
+                window.value = DpSize(width, 800.dp)
+                scalesFontScale.floatValue = scale
+                scalesUi.value = scalesUiState(choice = choice)
+            }
+            compose.waitForIdle()
+            val case = "es, ${choice.items.size} things at $scale x, $width"
+            compose.assertRowsEndInsideTheTray(case)
+            assertCellsClearOfTheEnds(case, compose.trayFace(), compose.trayCells())
+        }
+    }
 
     @Test
     fun scales_the_trays_beads_fit_and_clear_its_corners_in_english() =

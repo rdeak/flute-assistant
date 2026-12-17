@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,7 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.score.Breath
+import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
@@ -44,10 +46,12 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.UprightHost
+import hr.bertlab.fluteassistant.ui.common.assertKeyNamesInside
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.drawnFontSize
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
@@ -828,6 +832,81 @@ class FluteWritingScreenTest {
         val row = bounds(tuneRow())
         tuneRow().performTouchInput { click(Offset((bar - row.left).toPx(), height / 2f)) }
         assertEquals(listOf(3), barTaps)
+    }
+
+    // ---- Names that fit (2026-12-17, four more languages: a step widens for its name, the user's pick B) ----
+
+    private val dMajor: Score = score(listOf(62, 64, 66, 67, 69, 71, 73, 74).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2))
+    private val aMajor: Score = score(listOf(69, 68, 73, 76, 73, 68, 69, 81).map { note(it, HoldLength.QUARTER) }, key = KeySignature(3))
+
+    /** D major with D6 and C7 added: the staff is drawn smaller. */
+    private val dHigh: Score = score(listOf(62, 64, 66, 67, 69, 71, 73, 74, 86, 96).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2))
+
+    @Test
+    fun spanish_names_are_whole_at_every_staff_scale() {
+        for (tag in listOf("es", "fr")) {
+            for (size in listOf(a55, least)) {
+                for (fontScale in listOf(1f, 2f)) {
+                    for ((what, tune) in listOf("D major" to dMajor, "A major" to aMajor, "to c⁴" to dHigh)) {
+                        show(FluteUiState(score = tune), size, Locale.forLanguageTag(tag), fontScale)
+                        compose.assertStaffNamesWhole("$tag $size ×$fontScale $what")
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * A letter key's name shrinks to stand whole inside its outline, as a signed key's does (2026-12-17, four more languages:
+     * "Sol³" was cut on a 360 dp phone, and every letter key at twice the text), the flute's keys and the 🎹's; an English key
+     * where its name fits keeps its 22 sp.
+     */
+    @Test
+    fun a_letter_keys_name_stands_whole_inside_its_key() {
+        val empty = FluteUiState(score = score(emptyList()))
+        for (tag in listOf("es", "fr", "en")) {
+            for (size in listOf(a55, least)) {
+                for (fontScale in listOf(1f, 2f)) {
+                    for (part in listOf(Part.FLUTE, Part.PIANO)) {
+                        show(empty.copy(writing = part), size, Locale.forLanguageTag(tag), fontScale)
+                        compose.assertKeyNamesInside("$tag $size ×$fontScale $part", atLeast = 7)
+                    }
+                }
+            }
+        }
+        show(empty)
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("G4", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertEquals("G4 at 22 sp", 22f, layouts.single().drawnFontSize().value, 0.05f)
+    }
+
+    @Test
+    fun a_tap_on_a_widened_step_chooses_it() {
+        val es = Locale.forLanguageTag("es")
+        show(FluteUiState(score = cdefg, caret = 2), locale = es)
+        val taps = tapTable()
+        val g = step("Sol3, 1 beat")
+        val row = bounds(tuneRow())
+        // At the widened step's left, in the room its name took: the step's, not F's before it.
+        repeat(2) {
+            tuneRow().performTouchInput { click(Offset((g.left + 3.dp - row.left).toPx(), height / 2f)) }
+            compose.waitForIdle()
+        }
+        assertEquals("both taps on Sol", listOf(4, 4), taps)
+        assertEquals("the first put the caret after it", 5, state.value.caret)
+        assertEquals("the second chose it", 4, state.value.selected)
+    }
+
+    @Test
+    fun rooms_follow_the_language() {
+        show(FluteUiState(score = cdefg))
+        val english = step("G4, 1 beat")
+        show(FluteUiState(score = cdefg), locale = Locale.forLanguageTag("es"))
+        val spanish = step("Sol3, 1 beat")
+        assertTrue("Sol's step (${spanish.right - spanish.left}) is wider than G's (${english.right - english.left})",
+            spanish.right - spanish.left > english.right - english.left + 1.dp)
+        show(FluteUiState(score = cdefg))
+        assertSameBounds("back in English, G's step as it was", english, step("G4, 1 beat"), tolerance = 0.5f)
     }
 
     @Test

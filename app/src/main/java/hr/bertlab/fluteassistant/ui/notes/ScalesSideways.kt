@@ -188,11 +188,13 @@ internal fun SidewaysScaleCorner(
             .fillMaxWidth()
             .padding(top = ScalePickTrayGeometry.cornerAirOver(centred).dp, bottom = ScalePickTrayGeometry.cornerAirUnder(centred).dp),
     ) {
-        val tray = remember(choice, maxWidth, maxHeight) {
+        val widths = rememberBeadWidths()
+        val tray = remember(choice, maxWidth, maxHeight, widths) {
             ScalePickTrayGeometry.corner(
                 choice.inOrder,
                 ScalePickTrayGeometry.cornerRowsRoom(maxWidth.value),
                 ScalePickTrayGeometry.cornerBeadsRoom(maxHeight.value),
+                widths,
             )
         }
         ChunkyButton(

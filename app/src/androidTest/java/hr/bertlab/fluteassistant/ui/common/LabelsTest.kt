@@ -86,6 +86,40 @@ class LabelsTest {
         assertEquals("c" to "1", noteLabelParts(resources(Locale.forLanguageTag("hr")), 60))
         assertEquals("h" to "", noteLabelParts(resources(Locale.forLanguageTag("hr")), 59))
         assertEquals("C" to "1", noteLabelParts(resources(Locale.forLanguageTag("hr")), 24))
+        assertEquals("c" to "1", noteLabelParts(resources(Locale.GERMAN), 60))
+        for (tag in listOf("es", "it", "fr")) {
+            assertEquals("Do" to "3", noteLabelParts(resources(Locale.forLanguageTag(tag)), 60))
+            assertEquals("Do" to "−1", noteLabelParts(resources(Locale.forLanguageTag(tag)), 24))
+        }
+    }
+
+    @Test
+    fun german_names_are_the_croatian_ones() {
+        val de = resources(Locale.GERMAN)
+        assertEquals("c1", noteLabel(de, 60))
+        assertEquals("h", noteLabel(de, 59))
+        assertEquals("fis2", noteLabel(de, 78))
+        assertEquals("b1", noteLabel(de, 70))
+    }
+
+    @Test
+    fun fixed_do_names_and_franco_belgian_octaves() {
+        // Spain, Italy and France name notes by fixed do and number octaves Franco-Belgian: middle C is Do3, with no
+        // octave 0 (the user's pick, 2026-12-17).
+        for (tag in listOf("es", "it", "fr")) {
+            val r = resources(Locale.forLanguageTag(tag))
+            val ré = if (tag == "fr") "Ré" else "Re"
+            assertEquals(tag, "Do3", noteLabel(r, 60))
+            assertEquals(tag, "La3", noteLabel(r, 69))
+            assertEquals(tag, "Fa♯4", noteLabel(r, 78))
+            assertEquals(tag, "Si♭3", noteLabel(r, 70))
+            assertEquals(tag, "Do6", noteLabel(r, 96))
+            assertEquals(tag, "Do1", noteLabel(r, 36))
+            assertEquals(tag, "Do−1", noteLabel(r, 24))
+            assertEquals(tag, "La−2", noteLabel(r, 21))
+            assertEquals(tag, "${ré}4", noteLabel(r, 74))
+            assertEquals(tag, "$ré♯4", noteLabel(r, Pitch(Letter.D, 1, 5)))
+        }
     }
 
     @Test

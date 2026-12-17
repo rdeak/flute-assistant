@@ -63,6 +63,78 @@ class PianoWritingGeometryTest {
 
     private fun where(time: TimeSignature, pickup: Duration) = "$time after $pickup"
 
+    /**
+     * B on the stage (2026-12-17, four more languages): a room a beat wide or more grows to what its names need at their floor,
+     * a piano step's and a flute item's; a flute item narrower than a beat keeps its room, its name left out in every language
+     * as it was in English.
+     */
+    @Test
+    fun `a room grows to its names`() {
+        val q = PianoTime.PER_QUARTER
+        val line = List(4) { note(67 + it, HoldLength.QUARTER) } + listOf(n(74, 2), n(76, 2))
+        val tune = tune(TimeSignature.FOUR_FOUR, Duration.ZERO, line, listOf(pn(55, 0, q), pn(57, q, 2 * q)))
+        val needs = mapOf(NameAt.Piano(0) to 33f, NameAt.Piano(1) to 33f, NameAt.Flute(3) to 31f, NameAt.Flute(4) to 31f)
+        val plain = PianoWritingGeometry.of(tune)
+        val grown = PianoWritingGeometry.of(tune) { needs[it] ?: 0f }
+        // With no needs, today's rooms.
+        assertEquals(listOf(29f, 58f), plain.steps.map { it.width })
+        assertEquals(listOf(29f, 29f), plain.steps.map { it.nameWidth })
+        assertEquals(listOf(29f, 29f, 29f, 29f, 14.5f, 14.5f), plain.flute.map { it.width })
+        assertEquals(plain.flute.map { it.width.coerceAtMost(29f) }, plain.flute.map { it.nameWidth })
+        // A quarter grows to its need; a half keeps its room, its names theirs.
+        assertEquals(33f, grown.steps[0].width, 0.01f)
+        assertEquals(33f, grown.steps[0].nameWidth, 0.01f)
+        assertEquals(58f, grown.steps[1].width, 0.01f)
+        assertEquals(33f, grown.steps[1].nameWidth, 0.01f)
+        // The flute over a step starts with it, its share of it wide.
+        assertEquals(grown.steps[0].x, grown.flute[0].x, 0.01f)
+        assertEquals(33f, grown.flute[0].width, 0.01f)
+        assertEquals(grown.steps[1].x, grown.flute[1].x, 0.01f)
+        // Past the piano the quarter grows to 31, and the eighth keeps its 14.5: narrower than a beat.
+        assertEquals(31f, grown.flute[3].width, 0.01f)
+        assertEquals(31f, grown.flute[3].nameWidth, 0.01f)
+        assertEquals(14.5f, grown.flute[4].width, 0.01f)
+        assertEquals(14.5f, grown.flute[4].nameWidth, 0.01f)
+    }
+
+    /**
+     * A flute item that needs more room widens the piece it starts in, a piano step (times inside it keep their share, so the
+     * flute and the piano at one time stay together) or past the piano's end its own: after a pickup the quarters start inside
+     * the piano's halves, and one runs on past its end. Nothing grows smaller, nothing runs back, and the row keeps its items.
+     */
+    @Test
+    fun `a flute item widens the piece it starts in, and nothing shrinks or runs back`() {
+        val q = PianoTime.PER_QUARTER
+        for ((time, pickup) in cases) {
+            val case = where(time, pickup)
+            val items = flute(pickup, 8)
+            val tune = tune(time, pickup, items, listOf(pn(48, 0, 2 * q), pn(50, 2 * q, 2 * q)))
+            val plain = PianoWritingGeometry.of(tune)
+            val grown = PianoWritingGeometry.of(tune) { if (it is NameAt.Flute) 40f else 0f }
+            for (i in items.indices) {
+                val was = plain.flute[i]
+                val now = grown.flute[i]
+                assertTrue("$case: item $i grows no narrower (${was.width} to ${now.width})", now.width >= was.width - 0.01f)
+                if (was.width >= StaffGeometry.BEAT_WIDTH - 0.01f) {
+                    assertTrue("$case: item $i has its 40 (${now.width})", now.width >= 40f - 0.01f)
+                    assertEquals("$case: item $i's names", 40f, now.nameWidth, 0.01f)
+                }
+                if (i > 0) assertTrue("$case: item $i after item ${i - 1}", now.x >= grown.flute[i - 1].let { it.x + it.width } - 0.01f)
+            }
+            for (s in grown.steps.indices) {
+                val step = tune.piano.steps[s]
+                assertTrue("$case: step $s grows no narrower", grown.steps[s].width >= plain.steps[s].width - 0.01f)
+                // The flute's time inside a step keeps its share: a time halfway through it stands halfway (no bar line inside).
+                val middle = (step.start.ticks + step.end.ticks) / 2
+                if (bars(tune, step.end.ticks).none { it > step.start.ticks && it < step.end.ticks }) {
+                    assertEquals("$case: step $s's middle", grown.steps[s].x + grown.steps[s].width / 2, grown.edge(middle), 0.01f)
+                }
+            }
+            assertEquals("$case: the row keeps its items", plain.cells.size, grown.cells.size)
+            grown.cells.zipWithNext().forEach { (a, b) -> assertEquals("$case: the items end to end", a.x + a.width, b.x, 0.01f) }
+        }
+    }
+
     @Test
     fun `each step has a flute step's room of its length, never under 29 dp`() {
         for ((time, pickup) in cases) {

@@ -224,4 +224,30 @@ class PianoLitTest {
             }
         }
     }
+
+    /**
+     * A flute step widened for its name (2026-12-17, four more languages, the user's pick B) keeps the piano under it: a
+     * chord struck with G4 stands on G's head, and one struck with the note after it on that note's.
+     */
+    @Test
+    fun `the piano stays under a widened flute step`() {
+        val tune = score(listOf(note(65, HoldLength.QUARTER), note(67, HoldLength.QUARTER), note(69, HoldLength.QUARTER)))
+            .copy(piano = PianoPart.of(listOf(pn(55, q, q), pn(62, q, q), pn(57, 2 * q, q))))
+        // Sol's name wants more than its beat's room; the others fit.
+        val line = nameRooms(StaffLine.of(tune), tune.line.items, 1f) { if (it.midi == 67) 22f else 14f }
+        val marks = line.marks
+        val starts = StaffGeometry.itemStarts(marks, 1f, 1f)
+        val times = PianoGeometry.RowTimes(tune.line.items, marks, starts)
+        val drawing = PianoDrawing(PianoPage.of(tune, times::x), tune, times::x, emptyList())
+        fun headOf(index: Int): Float {
+            val at = marks.indexOfFirst { it is LineMark.Step && it.index == index }
+            return starts[at] + StaffGeometry.layout(marks[at] as LineMark.Step).heads[0]
+        }
+        // Each hand's chord is its own: every chord struck at a time stands on that time's flute head.
+        fun chordsAt(ticks: Int) = drawing.page.chords.indices.filter { drawing.page.chords[it].start == PianoTime(ticks) }.map { drawing.chordsX[it] }
+        assertTrue("G's step is widened", (marks[1] as LineMark.Step).nameRoom > 0f)
+        assertEquals("both hands struck with G", 2, chordsAt(q).size)
+        for (x in chordsAt(q)) assertEquals("a chord with G on G's head", headOf(1), x, 0.01f)
+        assertEquals("the chord with A on A's head", listOf(headOf(2)), chordsAt(2 * q))
+    }
 }

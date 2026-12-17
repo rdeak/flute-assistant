@@ -25,16 +25,20 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
@@ -88,6 +92,37 @@ internal data class ScaleStaffDrawn(val heads: List<DrawnHead>, val slotAsks: Bo
  */
 internal data class ScaleStaffMotion(val shake: Float, val slide: Float, val count: Float, val slotX: Float)
 
+/** A name pill's name as drawn, for a test ([ScalePillNamesKey]): its size and its width at that size, in dp. */
+internal data class ScalePillName(val font: Float, val width: Float)
+
+internal val ScalePillNamesKey = SemanticsPropertyKey<List<ScalePillName>>("ScalePillNames")
+private var SemanticsPropertyReceiver.scalePillNames by ScalePillNamesKey
+
+/** What a pill's name has across: the pill less its outline either side and 1 dp of air either side (31 dp). */
+private const val PILL_NAME_ROOM = PILL_WIDTH - 2 * ScaleStaffGeometry.PILL_OUTLINE - 2
+
+/** The least a pill's name shrinks to, in dp. */
+private const val PILL_NAME_FLOOR = 11f
+
+/** The pill's name's style at [font] dp, its colour given where it is drawn. */
+private fun Density.pillStyle(font: Float) = TextStyle(fontSize = font.dp.toSp(), fontWeight = FontWeight.ExtraBold)
+
+/**
+ * The size a pill's [name] is drawn at: [ScaleStaffGeometry.PILL_FONT] where it has the room ([PILL_NAME_ROOM]), else lowered by room ÷ width,
+ * to [PILL_NAME_FLOOR] at the least (2026-12-17, four more languages: "Sol♯⁴" ran over the pill's dashed outline).
+ */
+private fun fitPillName(name: AnnotatedString, measurer: TextMeasurer, density: Density): ScalePillName = with(density) {
+    fun widthAt(font: Float) = measurer.measure(name, pillStyle(font), maxLines = 1, softWrap = false).size.width.toDp().value
+    val full = ScaleStaffGeometry.PILL_FONT
+    val whole = widthAt(full)
+    if (whole <= PILL_NAME_ROOM) return ScalePillName(full, whole)
+    val font = maxOf(PILL_NAME_FLOOR, full * PILL_NAME_ROOM / whole * PILL_FIT_MARGIN)
+    ScalePillName(font, widthAt(font))
+}
+
+/** A shrunk name a little under the measure, so rounding in the text never costs it its last pixel. */
+private const val PILL_FIT_MARGIN = 0.97f
+
 internal val ScaleStaffDrawnKey = SemanticsPropertyKey<ScaleStaffDrawn>("ScaleStaffDrawn")
 internal val ScaleStaffMotionKey = SemanticsPropertyKey<ScaleStaffMotion>("ScaleStaffMotion")
 private var SemanticsPropertyReceiver.scaleStaffDrawn by ScaleStaffDrawnKey
@@ -139,10 +174,14 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
         val older = (olderFrom until window.first).map { DrawnHead(round.played[it].pitch, signs.getOrNull(it), shown = false) }
         val sprites = older + drawn.heads
         val names = sprites.map { noteText(it.pitch) }
+        // Not named density: the canvas below reads its own.
+        val screen = LocalDensity.current
+        val pillNames = remember(names, screen) { names.map { fitPillName(it, measurer, screen) } }
         Canvas(
             Modifier.fillMaxSize().clearAndSetSemantics {
                 contentDescription = description
                 scaleStaffDrawn = drawn
+                scalePillNames = pillNames
                 val count = motion.count()
                 scaleStaffMotion = ScaleStaffMotion(motion.shake(), played - count, count, slotDp)
             },
@@ -177,7 +216,7 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
             val slotX = px(slotDp + motion.shake())
 
             // A head with its ledger lines and its sign, and the name pill under its column, which is clipped at [namesFrom] on the left.
-            fun note(sprite: DrawnHead, name: AnnotatedString, centreX: Float, namesFrom: Float) {
+            fun note(sprite: DrawnHead, name: AnnotatedString, font: Float, centreX: Float, namesFrom: Float) {
                 val y = yOf(sprite.pitch.place)
                 drawLedgerLines(colors.text, sprite.pitch.place, centreX, ledgerHalf, width = line, yOf = ::yOf)
                 sprite.sign?.let { sign ->
@@ -210,7 +249,7 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
                     }
                     val text = measurer.measure(
                         name,
-                        TextStyle(fontSize = px(ScaleStaffGeometry.PILL_FONT).toSp(), fontWeight = FontWeight.ExtraBold, color = if (sprite.shown) colors.text else InkOnFill),
+                        pillStyle(font).copy(color = if (sprite.shown) colors.text else InkOnFill),
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -243,12 +282,12 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
             clipRect(left = px(ScaleStaffGeometry.clipLeft(firstDp, gap))) {
                 sprites.forEachIndexed { index, sprite ->
                     if (!sprite.shown) {
-                        note(sprite, names[index], px(ScaleStaffGeometry.headX(olderFrom + index, count, columns, firstDp)), namesFrom)
+                        note(sprite, names[index], pillNames[index].font, px(ScaleStaffGeometry.headX(olderFrom + index, count, columns, firstDp)), namesFrom)
                     }
                 }
             }
             // The note the slot gives stands whole, shaken or not: its name is not clipped.
-            sprites.lastOrNull()?.takeIf { it.shown }?.let { note(it, names.last(), slotX, namesFrom = 0f) }
+            sprites.lastOrNull()?.takeIf { it.shown }?.let { note(it, names.last(), pillNames.last().font, slotX, namesFrom = 0f) }
         }
     }
 }

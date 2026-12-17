@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -650,7 +651,7 @@ private fun TuneMarks(
     // really lays each mark, in whole pixels: the layers over it stand on these, so a beam meets its stems at any scale (the
     // final review of 2026-11-25). The first screen hands its own ([row]: its band and its gesture stand on the same); the
     // writing staff works it out here.
-    val laid = if (row != null) row else rememberStaffRow(score, s)
+    val laid = if (row != null) row else rememberStaffRow(score, s, LocalStaffNamesRow.current)
     val staffLine = laid.line
     val lineMarks = staffLine.marks
     // The notes as the staff draws them: a tie is one (since 2026-11-25; one line item since 2026-11-26).
@@ -1301,7 +1302,7 @@ internal fun animalX(animal: StaffAnimal, tune: List<LineItem>, lineMarks: List<
     val step = lineMarks.indexOfStep(index)
     if (step < 0) return null
     val mark = lineMarks[step] as LineMark.Step
-    return starts[step] + StaffGeometry.signRoom(mark) + StaffGeometry.beatX(mark.parts, at)
+    return starts[step] + StaffGeometry.headRoom(mark) + StaffGeometry.beatX(mark.parts, at)
 }
 
 /**
@@ -1321,7 +1322,7 @@ internal fun roomBefore(animal: StaffAnimal, tune: List<LineItem>, lineMarks: Li
         if (left == Duration.ZERO) {
             if (piece > 0) return if (mark.parts[piece - 1] == LineMark.BarLine) BAR_SLOT else 0f
             val marksBefore = lineMarks.subList(0, step).takeLastWhile { it !is LineMark.Step }
-            return StaffGeometry.signRoom(mark) + marksBefore.fold(0f) { room, before -> room + StaffGeometry.markWidth(before) }
+            return StaffGeometry.headRoom(mark) + marksBefore.fold(0f) { room, before -> room + StaffGeometry.markWidth(before) }
         }
         if (left < part.length.duration) return 0f
         left -= part.length.duration
@@ -1387,12 +1388,31 @@ class StaffRow(val line: StaffLine, val starts: List<Float>) {
     val marks: List<LineMark> get() = line.marks
 }
 
-/** [score]'s [StaffRow] at [scale], remembered while the score, the scale and the screen's density stand. */
+/**
+ * [score]'s [StaffRow] at [scale], remembered while the score, the scale, the screen's density and text size and the app's
+ * language stand. With a names row ([names]) a step whose name is wider than its room at the names' floor widens for it
+ * (since 2026-12-17, four more languages, the user's pick B: [nameRooms]), so the staff, its layers, its taps and the
+ * piano's lines all stand on the widened row; each name is measured once, as [StepPill] draws it. A page with no names row
+ * (a duet on its side) draws no name, and no step widens there.
+ */
 @Composable
-internal fun rememberStaffRow(score: Score, scale: Float): StaffRow {
-    val density = LocalDensity.current.density
-    val line = remember(score) { StaffLine.of(score) }
-    return remember(line, scale, density) { StaffRow(line, StaffGeometry.itemStarts(line.marks, scale, density)) }
+internal fun rememberStaffRow(score: Score, scale: Float, names: Boolean): StaffRow {
+    val density = LocalDensity.current
+    val resources = LocalResources.current
+    val locales = resources.configuration.locales
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.titleMedium.copy(fontSize = StaffGeometry.NAME_FLOOR.dp.asTextSize())
+    val engraved = remember(score) { StaffLine.of(score) }
+    val line = remember(engraved, scale, density, locales, style, names) {
+        if (!names) return@remember engraved
+        val widths = HashMap<WrittenPitch, Float>()
+        nameRooms(engraved, score.line.items, scale) { pitch ->
+            widths.getOrPut(pitch) {
+                with(density) { measurer.measure(noteText(resources, pitch), style, softWrap = false, maxLines = 1).size.width.toDp().value }
+            }
+        }
+    }
+    return remember(line, scale, density.density) { StaffRow(line, StaffGeometry.itemStarts(line.marks, scale, density.density)) }
 }
 
 /**
@@ -1529,7 +1549,7 @@ private fun StaffStep(
     ) {
         // On a running staff the name and the mark go along with the part of a long step still in view; a step a beat
         // long has nowhere to go, and gets no layer.
-        val along: Modifier = rowSlide?.takeIf { layout.width > StaffGeometry.BEAT_WIDTH + layout.signRoom }?.let { row ->
+        val along: Modifier = rowSlide?.takeIf { layout.width > StaffGeometry.BEAT_WIDTH + layout.headRoom }?.let { row ->
             Modifier.graphicsLayer { translationX = StaffGeometry.stuck(layout, row.slid(at, s * density)) * s * density }
         } ?: Modifier
         // The first screen draws no names at rest (since 2026-12-10): their room stays, so nothing moves when they come.
@@ -1539,7 +1559,7 @@ private fun StaffStep(
         if (marksRow) {
             MarkRow(
                 mark, heard, heardNow, pitch, instead = instead, written = (item as? Sounding)?.pitch,
-                modifier = Modifier.offset(x = (layout.signRoom * s).dp, y = ((StaffGeometry.marksTop(namesRow) + room + under) * s).dp).then(along),
+                modifier = Modifier.offset(x = (layout.headRoom * s).dp, y = ((StaffGeometry.marksTop(namesRow) + room + under) * s).dp).then(along),
             )
         }
     }
@@ -1591,7 +1611,7 @@ private fun StepPill(item: LineItem, layout: StaffGeometry.StepLayout, modifier:
             contentAlignment = Alignment.Center,
             modifier = along
                 .testTag(NAME_TAG)
-                .width(((StaffGeometry.BEAT_WIDTH + layout.signRoom - StaffGeometry.PILL_GAP) * s).dp)
+                .width(((StaffGeometry.BEAT_WIDTH + layout.headRoom - StaffGeometry.PILL_GAP) * s).dp)
                 .fillMaxHeight()
                 .padding(horizontal = OutlineWidth), // inside the outline, so the octave figure never meets it
         ) {

@@ -1,0 +1,33 @@
+<resources>
+    <!-- German names notes as Croatian does (H is B natural, B is B flat; cis, es) and numbers octaves Helmholtz-style (c1 is middle C). A minor key is small in a title ("fis-Moll"), a note in one is not. -->
+    <integer name="note_octave_system">1</integer>
+    <bool name="scale_minor_small_in_title">true</bool>
+    <bool name="scale_note_small_in_title">false</bool>
+    <string-array name="note_names_natural">
+        <item>C</item>
+        <item>D</item>
+        <item>E</item>
+        <item>F</item>
+        <item>G</item>
+        <item>A</item>
+        <item>H</item>
+    </string-array>
+    <string-array name="note_names_sharp">
+        <item>Cis</item>
+        <item>Dis</item>
+        <item>Eis</item>
+        <item>Fis</item>
+        <item>Gis</item>
+        <item>Ais</item>
+        <item>His</item>
+    </string-array>
+    <string-array name="note_names_flat">
+        <item>Ces</item>
+        <item>Des</item>
+        <item>Es</item>
+        <item>Fes</item>
+        <item>Ges</item>
+        <item>As</item>
+        <item>B</item>
+    </string-array>
+</resources>

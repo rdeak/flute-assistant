@@ -15,3 +15,15 @@ internal fun asking(midi: Int = 60) = NotesRound(practiceNotes = StaffNotes.DEFA
 
 /** The tab as a visit opens it: the grid of games, no game open. */
 internal fun grid() = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60)
+
+/**
+ * Hold's balloon's [name] ([BalloonName]) inside the body: its width within the oval's chord at its capitals' height inside the outline
+ * (3 dp, half of it inside), with half a dp for whole pixels.
+ */
+internal fun assertBalloonNameInside(case: String, name: BalloonName) {
+    val wide = name.rx - 1.5f
+    val tall = name.ry - 1.5f
+    val up = minOf(name.font * 0.7f / 2, tall)
+    val room = 2 * wide * kotlin.math.sqrt(1 - (up / tall) * (up / tall))
+    org.junit.Assert.assertTrue("$case: the name ${name.width} dp at ${name.font} in $room", name.width <= room + 0.5f)
+}

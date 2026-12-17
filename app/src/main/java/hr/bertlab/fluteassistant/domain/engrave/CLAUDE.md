@@ -10,6 +10,8 @@ What must not be broken:
 - **Every rule is in `Engraver`, and `StaffLine.of` applies none**: it walks the score's measures and gives each line
   item its pieces, signs, beams, slurs and bar lines exactly as written. A score read from a file is drawn as it was
   written; only `Engraver.regular` writes one again, when it is not one the app could have written.
+  `LineMark.Step.nameRoom` (since 2026-12-17) is the screen's, not a rule: the room the flute's staff gives a name wider than
+  its step (`ui/flute/NameRooms.kt`); `StaffLine.of` writes 0, and nothing here reads it.
 - **A change rewrites only from its bar** (`Engraver.replace`): from the bar where the item before the first change
   begins, walked back over any tie or silence that runs across a bar line; every measure before it stays the same
   object. `EngraverReplaceTest` checks it against writing the whole line again, over random tunes.

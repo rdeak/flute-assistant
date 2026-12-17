@@ -35,6 +35,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -42,6 +43,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -933,6 +935,46 @@ class NotesSidewaysTest {
 
     @Test
     fun seven_dots_are_10_dp_and_not_squeezed_at_640_wide() = assertSevenDotsOnTheQuestion(Phone(640, 360), 10f)
+
+    /**
+     * All fifteen notes in fixed do on the 100 dp column: seven beads of 10 dp, "Sol" among them, stand 9 dp inside Pick either side
+     * (2026-12-17, four more languages: at a 6 dp label floor "Sol" widened its bead and the row ran about a dp over).
+     */
+    private fun assertSevenSpanishDotsInsidePick(fontScale: Float) {
+        show(allFifteen(asking(60)), at = Phone(640, 360), locale = Locale.forLanguageTag("es"), fontScale = fontScale)
+        for (each in listOf(Phone(640, 360), Phone(800, 360))) {
+            on(each)
+            val dots = bounds(dotsOfPick())
+            val pick = bounds(pick())
+            val least = 9f - 4f / density
+            assertNear("$each: a dot's height", 10.dp, height(dotsOfPick()), tolerance = 1f)
+            assertTrue("$each: the dots start ${(dots.left - pick.left).value} dp inside Pick", (dots.left - pick.left).value >= least)
+            assertTrue("$each: the dots end ${(pick.right - dots.right).value} dp inside Pick", (pick.right - dots.right).value >= least)
+        }
+    }
+
+    @Test
+    fun seven_spanish_dots_stay_inside_pick_on_the_100_dp_column() = assertSevenSpanishDotsInsidePick(1f)
+
+    @Test
+    fun seven_spanish_dots_stay_inside_pick_on_the_100_dp_column_at_twice_the_text() = assertSevenSpanishDotsInsidePick(2f)
+
+    /** Hold's balloon on its side holds its name inside it in fixed do, on the least phone too. */
+    @Test
+    fun on_its_side_a_balloons_name_stands_inside_it() {
+        language = Locale.forLanguageTag("es")
+        showHold(balloon(), at = Phone(640, 360))
+        for (scale in listOf(1f, 2f)) for (each in listOf(Phone(640, 360), Phone(915, 411))) for (midi in listOf(67, 79)) {
+            on(each)
+            compose.runOnIdle {
+                textScale = scale
+                hold.value = HoldUiState(balloon().copy(midi = midi))
+            }
+            compose.waitForIdle()
+            val name = compose.onNode(SemanticsMatcher.keyIsDefined(BalloonNameKey)).fetchSemanticsNode().config[BalloonNameKey]
+            assertBalloonNameInside("$each ${scale}x $midi", name)
+        }
+    }
 
     @Test
     fun five_dots_stay_12_dp_on_every_phone() {
@@ -2113,6 +2155,64 @@ class NotesSidewaysTest {
         }
     }
 
+    /**
+     * In fixed do a 12 or 16 dp bead's label can widen it into a pill ("Sol", "Si♭"): the corner counts the pill's width in its rows
+     * (2026-12-17, four more languages), so they keep 9 dp inside the button on every phone, everything chosen.
+     */
+    @Test
+    fun scales_the_corners_rows_of_spanish_beads_keep_inside_it() {
+        scales.show(scalesWith(sevenThings))
+        compose.runOnIdle { scales.language = Locale.forLanguageTag("es") }
+        scales.phones.forEach { each ->
+            listOf(sevenThings, everyThing).forEach { choice ->
+                chooseOnTheScalesScreen(choice)
+                scales.on(each)
+                assertTheCornerHoldsItsCells("es, $each, ${choice.items.size} things", each)
+            }
+        }
+    }
+
+    /** The corner's beads' boxes, each with its label. */
+    private fun cornerBeads(): List<Pair<String, DpRect>> {
+        val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("scale_pick_bead")) and hasText("", substring = true), useUnmergedTree = true)
+        val beads = compose.onAllNodesWithTag("scale_pick_bead", useUnmergedTree = true)
+        val boxes = beads.fetchSemanticsNodes().indices.map { beads[it].getBoundsInRoot() }
+        return texts.fetchSemanticsNodes().indices.map { index ->
+            val label = texts[index]
+            val box = label.getBoundsInRoot()
+            val bead = boxes.first {
+                box.left >= it.left - 0.5.dp && box.right <= it.right + 0.5.dp && box.top >= it.top - 0.5.dp && box.bottom <= it.bottom + 0.5.dp
+            }
+            label.fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") to bead
+        }
+    }
+
+    /**
+     * In English no bead widens into a pill in the corner, at 12 dp either (everything chosen on the 360 dp tall phones), so its rows are as
+     * they were before a bead's width counted (2026-12-17, four more languages); Croatian's rows break where English's do, though its "Cis"
+     * at 12 dp is a pill 0.7 dp wider than its bead: the corner as it was in both.
+     */
+    @Test
+    fun scales_the_corners_rows_are_as_before_in_english_and_croatian() {
+        scales.show(scalesWith(everyThing))
+        val english = mutableMapOf<Phone, List<Int>>()
+        for (language in listOf(Locale.ENGLISH, croatian)) {
+            compose.runOnIdle { scales.language = language }
+            scales.phones.forEach { each ->
+                chooseOnTheScalesScreen(everyThing)
+                scales.on(each)
+                val rows = compose.scalePickDrawn().rows.map { it.size }
+                val wide = cornerBeads().filter { (_, it) -> (it.right - it.left) - (it.bottom - it.top) > 0.5.dp }
+                if (language == Locale.ENGLISH) {
+                    assertTrue("en, $each: beads widened: $wide", wide.isEmpty())
+                    english[each] = rows
+                } else {
+                    assertEquals("hr, $each: the rows break where English's do", english[each], rows)
+                }
+            }
+        }
+    }
+
     /** With little chosen the button is Pick's 84 dp, as wide as the column, standing where it stood: on the question and on the summary. */
     @Test
     fun scales_the_corner_is_as_small_as_today_with_little_chosen() {
@@ -2427,8 +2527,8 @@ class NotesSidewaysTest {
                     Row {
                         val column = each.column.dp
                         Box(Modifier.width(column).fillMaxHeight()) {
-                            SidewaysPickShell(R.string.choose_notes, letterDotColors(letters, NoteProgress()).size, {}) { dot ->
-                                LetterDots(letters, NoteProgress(), size = dot, gap = SidewaysGeometry.PICK_DOT_GAP.dp)
+                            SidewaysPickShell(R.string.choose_notes, letterDotColors(letters, NoteProgress()).size, {}) { dot, labelFloor ->
+                                LetterDots(letters, NoteProgress(), size = dot, gap = SidewaysGeometry.PICK_DOT_GAP.dp, labelFloor = labelFloor)
                             }
                         }
                         Box(Modifier.width(column).fillMaxHeight()) {

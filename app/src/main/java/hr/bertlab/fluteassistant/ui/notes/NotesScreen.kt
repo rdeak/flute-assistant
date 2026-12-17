@@ -76,6 +76,7 @@ import hr.bertlab.fluteassistant.ui.common.MicrophonePage
 import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SPEAKER_EMOJI
+import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
@@ -848,10 +849,14 @@ internal fun LetterDots(
     modifier: Modifier = Modifier,
     size: Dp = 12.dp,
     gap: Dp = 2.dp,
+    labelFloor: Dp = BeadLabelFloor,
 ) {
     val dots = letterDotColors(practiceNotes, progress)
     val names = practiceNotes.sorted().groupBy { noteColor(it) }.map { (_, notes) -> noteName(notes.first()) }
-    BeadRow(dots.mapIndexed { index, (color, known) -> Bead(color, names[index], known) }, more = false, size = size, gap = gap, modifier = modifier)
+    BeadRow(
+        dots.mapIndexed { index, (color, known) -> Bead(color, names[index], known) }, more = false, size = size, gap = gap, modifier = modifier,
+        labelFloor = labelFloor,
+    )
 }
 
 /** One bead of Pick's row: the [color] of its letter, solid once [solid] (what it stands for is known) and its pale tint before, and its [label], one letter. */
@@ -869,7 +874,7 @@ internal data class Bead(val color: Color, val label: String, val solid: Boolean
  * [PlainBead]; 2026-12-08).
  */
 @Composable
-internal fun BeadRow(beads: List<Bead>, more: Boolean, size: Dp, gap: Dp, modifier: Modifier = Modifier) {
+internal fun BeadRow(beads: List<Bead>, more: Boolean, size: Dp, gap: Dp, modifier: Modifier = Modifier, labelFloor: Dp = BeadLabelFloor) {
     val letterStyle = beadLetterStyle(size)
     // One measurer for the row's labels.
     val measurer = rememberTextMeasurer()
@@ -877,15 +882,18 @@ internal fun BeadRow(beads: List<Bead>, more: Boolean, size: Dp, gap: Dp, modifi
         horizontalArrangement = Arrangement.spacedBy(gap),
         modifier = modifier.testTag("pick_dots"),
     ) {
-        beads.forEach { bead -> PickBead(bead, size, letterStyle, measurer) }
+        beads.forEach { bead -> PickBead(bead, size, letterStyle, measurer, labelFloor = labelFloor) }
         if (more) PlainBead(size, letterStyle = letterStyle)
     }
 }
 
 /** The label's style on a bead of [size]: 2/3 of the bead in dp, so large text cannot push it out, its line trimmed to the letters. */
 @Composable
-internal fun beadLetterStyle(size: Dp): TextStyle {
-    val letterSize = (size * 2 / 3).asTextSize()
+internal fun beadLetterStyle(size: Dp): TextStyle = beadLetterStyle(size, LocalDensity.current)
+
+/** [beadLetterStyle] in [density], where no composition is. */
+internal fun beadLetterStyle(size: Dp, density: Density): TextStyle {
+    val letterSize = with(density) { (size * 2 / 3).toSp() }
     return TextStyle(
         fontSize = letterSize,
         lineHeight = letterSize,
@@ -900,11 +908,18 @@ internal fun beadLetterStyle(size: Dp): TextStyle {
  * goes on the bead's own box, before its size and clip, so what it draws may reach past the bead (the scales tray's ring, 2026-12-08).
  */
 @Composable
-internal fun PickBead(bead: Bead, size: Dp, letterStyle: TextStyle, measurer: TextMeasurer, modifier: Modifier = Modifier) {
+internal fun PickBead(
+    bead: Bead,
+    size: Dp,
+    letterStyle: TextStyle,
+    measurer: TextMeasurer,
+    modifier: Modifier = Modifier,
+    labelFloor: Dp = BeadLabelFloor,
+) {
     val colors = FluteTheme.colors
     val density = LocalDensity.current
     val ground = if (bead.solid) bead.color else tintOf(bead.color)
-    val fit = remember(bead.label, size, letterStyle, density) { fitBeadLabel(bead.label, size, letterStyle, measurer, density) }
+    val fit = remember(bead.label, size, letterStyle, density, labelFloor) { fitBeadLabel(bead.label, size, letterStyle, measurer, density, labelFloor) }
     BeadFace(ground, bead.label, if (bead.solid) InkOnFill else labelOn(ground, colors.text), size, fit.style, modifier = modifier, width = fit.width)
 }
 
@@ -923,13 +938,20 @@ private class BeadLabelFit(val style: TextStyle, val width: Dp)
  * either side); shrunk to fit, to [BeadLabelFloor] at the least, when it does not; and at the floor on a bead widened into a pill, as wide
  * as the label and the same room either side, when even the floor does not fit.
  */
-private fun fitBeadLabel(label: String, size: Dp, style: TextStyle, measurer: TextMeasurer, density: Density): BeadLabelFit = with(density) {
+private fun fitBeadLabel(
+    label: String,
+    size: Dp,
+    style: TextStyle,
+    measurer: TextMeasurer,
+    density: Density,
+    labelFloor: Dp = BeadLabelFloor,
+): BeadLabelFit = with(density) {
     val room = (size - (BeadBorder + BeadLabelPad) * 2).toPx()
     fun widthAt(sized: TextStyle): Float = measurer.measure(label, sized, maxLines = 1, softWrap = false).size.width.toFloat()
     val full = widthAt(style)
     if (full <= room) return BeadLabelFit(style, size)
     val fontPx = style.fontSize.toPx()
-    val floorPx = BeadLabelFloor.toPx()
+    val floorPx = labelFloor.toPx()
     val fitted = fontPx * room / full * BEAD_FIT_MARGIN
     if (fitted >= floorPx) {
         val font = fitted.toSp()
@@ -940,7 +962,14 @@ private fun fitBeadLabel(label: String, size: Dp, style: TextStyle, measurer: Te
     BeadLabelFit(atFloor, maxOf(size, widthAt(atFloor).toDp() + (BeadBorder + BeadLabelPad) * 2))
 }
 
-/** A bead's outline, the room between it and the label, and the least a label shrinks to (in dp, so large text cannot shrink it further). */
+/** How wide a bead of [size] is for [label] in [density] ([fitBeadLabel]): [size], or a pill's width where the label is too long. */
+internal fun beadWidth(label: String, size: Dp, measurer: TextMeasurer, density: Density): Dp =
+    fitBeadLabel(label, size, beadLetterStyle(size, density), measurer, density).width
+
+/**
+ * A bead's outline, the room between it and the label, and the least a label shrinks to (in dp, so large text cannot shrink it further;
+ * 5 dp where seven beads stand in the 100 dp column on its side, [SidewaysGeometry.pickLabelFloor]).
+ */
 private val BeadBorder = 1.5.dp
 private val BeadLabelPad = 0.5.dp
 private val BeadLabelFloor = 6.dp

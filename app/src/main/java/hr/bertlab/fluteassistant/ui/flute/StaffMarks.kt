@@ -9,18 +9,22 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,6 +36,7 @@ import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.RETRY_STAR_ALPHA
 import hr.bertlab.fluteassistant.ui.common.STAR_EMOJI
+import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteText
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
@@ -43,6 +48,12 @@ import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
 /** A step's room in the marks' row, a beat's, for the tests to see where what it earned stands. */
 internal const val MARK_ROW_TAG = "staff_mark_row"
+
+/** A bubble in the marks' row (the heard note's, the listening dots'), for the tests to measure. */
+internal const val MARK_BUBBLE_TAG = "staff_mark_bubble"
+
+/** The arrow beside the live bubble, for the tests to see where it stands. */
+internal const val PITCH_ARROW_TAG = "staff_pitch_arrow"
 
 /**
  * The picture a mark is drawn with; a retry's star is the first try's, drawn faint ([RETRY_STAR_ALPHA]). Another note and
@@ -105,10 +116,7 @@ internal fun MarkRow(
         modifier = modifier.size((StaffGeometry.BEAT_WIDTH * s).dp, (StaffGeometry.MARKS_HEIGHT * s).dp).testTag(MARK_ROW_TAG),
     ) {
         when {
-            heardNow != null -> {
-                HeardBubble(heardNow, written)
-                if (pitch != null) PitchArrow(pitch)
-            }
+            heardNow != null -> HeardBubble(heardNow, written, arrow = pitch)
             heard != null -> HeardBubble(heard, written)
             mark == StepMark.OTHER && instead != null -> HeardBubble(instead, written)
             mark == StepMark.NOTHING -> ListeningBubble()
@@ -123,6 +131,26 @@ internal fun MarkRow(
     }
 }
 
+/** The smallest a bubble's name is drawn, in dp: under it a bubble widens into a pill ([bubbleWidth]). */
+private val BUBBLE_FLOOR = 9.dp
+
+/**
+ * How wide a bubble in the marks row is: its circle, as tall as the row, where [text] is whole in it at [BUBBLE_FLOOR];
+ * else a pill as wide as the text needs there, [inset] either side (since 2026-12-17, four more languages: "Sol♯³" and,
+ * on a page drawn small, "G♯⁴"; one rule, as the staff's steps widen for their names).
+ */
+@Composable
+private fun bubbleWidth(text: AnnotatedString, inset: Dp): Dp {
+    val s = LocalStaffScale.current
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.titleMedium.copy(fontSize = BUBBLE_FLOOR.asTextSize())
+    val name = remember(text, style, density) {
+        with(density) { measurer.measure(text, style, softWrap = false, maxLines = 1).size.width.toDp() }
+    }
+    return maxOf((StaffGeometry.MARKS_HEIGHT * s).dp, name + inset * 2 + MEASURED_NAME_AIR.dp)
+}
+
 /**
  * A note heard for a step, under it in the marks row: the note the phone hears right now under
  * the note whose time it is (the child sees the phone listening, and what it makes of their
@@ -135,21 +163,29 @@ internal fun MarkRow(
  * child whose repeat went unheard saw nothing happen at all.
  */
 @Composable
-private fun HeardBubble(midi: Int, written: WrittenPitch?) {
+private fun HeardBubble(midi: Int, written: WrittenPitch?, arrow: Pitch? = null) {
     // The written note's spelling when it is that note (D♯ under a written D♯, since 2026-12-02), else the app's.
     val heard = WrittenPitch.spelledLike(midi, written)
+    val text = noteText(heard)
     // The name stands inside the outline, so the octave figure never meets it.
-    MarkBubble(noteText(heard), fill = noteColor(heard), edge = FluteTheme.colors.outline, ink = InkOnFill, inset = OutlineWidth)
+    val width = bubbleWidth(text, OutlineWidth)
+    MarkBubble(text, fill = noteColor(heard), edge = FluteTheme.colors.outline, ink = InkOnFill, inset = OutlineWidth, width = width)
+    if (arrow != null) PitchArrow(arrow, width)
 }
 
-/** A round bubble in the marks' row under a step: [text] in [ink] on [fill] inside an [edge], the text [inset] from the edge. */
+/**
+ * A round bubble in the marks' row under a step: [text] in [ink] on [fill] inside an [edge], the text [inset] from the edge;
+ * [width] wider than the row is tall makes it a pill, centred where the circle stands.
+ */
 @Composable
-private fun MarkBubble(text: AnnotatedString, fill: Color, edge: Color, ink: Color, inset: Dp = 0.dp) {
+private fun MarkBubble(text: AnnotatedString, fill: Color, edge: Color, ink: Color, inset: Dp = 0.dp, width: Dp? = null) {
     val s = LocalStaffScale.current
+    val height = (StaffGeometry.MARKS_HEIGHT * s).dp
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size((StaffGeometry.MARKS_HEIGHT * s).dp)
+            .requiredSize(width ?: height, height)
+            .testTag(MARK_BUBBLE_TAG)
             .clip(CircleShape)
             .background(fill)
             .border(OutlineWidth, edge, CircleShape)
@@ -160,19 +196,20 @@ private fun MarkBubble(text: AnnotatedString, fill: Color, edge: Color, ink: Col
             style = MaterialTheme.typography.titleMedium,
             color = ink,
             maxLines = 1,
-            autoSize = shrinkTo(9.dp, (14 * s).sp),
+            autoSize = shrinkTo(BUBBLE_FLOOR, (14 * s).sp),
         )
     }
 }
 
 /**
  * The arrow beside the live bubble of the right note sounding off its pitch ([Pitch.HIGH]: down, a little lower), its
- * middle just right of the bubble's edge, overlapping it by a dp as in the mockup the user picked from on 2026-11-14.
+ * middle just right of the bubble's edge, overlapping it by a dp as in the mockup the user picked from on 2026-11-14:
+ * [StaffGeometry.PITCH_ARROW_X] beside the circle, and as far past a pill's edge ([bubble], the bubble's width).
  */
 @Composable
-private fun PitchArrow(pitch: Pitch) {
+private fun PitchArrow(pitch: Pitch, bubble: Dp) {
     val s = LocalStaffScale.current
-    val x = StaffGeometry.PITCH_ARROW_X
+    val x = bubble.value / 2 / s + StaffGeometry.PITCH_ARROW_X - StaffGeometry.MARKS_HEIGHT / 2
     Emoji(
         // The arrow the note will earn if it stays there.
         when (pitch) {
@@ -180,7 +217,7 @@ private fun PitchArrow(pitch: Pitch) {
             Pitch.LOW -> LOW_EMOJI
         },
         size = (StaffGeometry.PITCH_ARROW_SIZE * s).dp,
-        modifier = Modifier.offset(x = (x * s).dp),
+        modifier = Modifier.offset(x = (x * s).dp).testTag(PITCH_ARROW_TAG),
     )
 }
 
