@@ -31,7 +31,8 @@ import kotlinx.coroutines.launch
  * Where the first screen's page finds what a finger is on, for choosing a part (since 2026-12-15): the page itself (its
  * gesture's own place), the flute's staff, the piano's half, the ✕'s touch target and each handle's, the strip at a
  * flute-alone page's foot, which has a tap of its own (the 🎹 ＋, the review's second and third rounds, or since 2026-12-17
- * the folded piano), and since 2026-12-17 ▴'s touch target ([FoldKey]), as each was last laid out, set from `onPlaced`. Read
+ * the folded piano), and since 2026-12-17 ▴'s touch target ([FoldKey]) and the two 🗑️ keys' ([ClearKey]: the flute's,
+ * [bin], and the open piano's, [pianoBin]), as each was last laid out, set from `onPlaced`. Read
  * by the page's gesture alone ([choosingParts]), never drawn.
  */
 internal class PartTouch {
@@ -43,6 +44,8 @@ internal class PartTouch {
     var last: LayoutCoordinates? = null
     var strip: LayoutCoordinates? = null
     var fold: LayoutCoordinates? = null
+    var bin: LayoutCoordinates? = null
+    var pianoBin: LayoutCoordinates? = null
 
     /**
      * Whether [at] is on the strip, which keeps a tap of its own under a hold, as the ✕, ▴ and the handles do: the dashed 🎹 ＋
@@ -141,7 +144,8 @@ internal fun Modifier.choosingParts(touch: PartTouch, now: () -> Choosing?): Mod
             val onFirst = at.part != null && touch.on(touch.first, down.position)
             val onLast = at.part != null && touch.on(touch.last, down.position)
             when {
-                touch.on(touch.close, down.position) || touch.on(touch.fold, down.position) -> Unit
+                touch.on(touch.close, down.position) || touch.on(touch.fold, down.position) ||
+                    touch.on(touch.bin, down.position) || touch.on(touch.pianoBin, down.position) -> Unit
                 onFirst || onLast -> {
                     down.consume()
                     val first = if (onFirst && onLast) touch.nearerIsFirst(down.position) else onFirst

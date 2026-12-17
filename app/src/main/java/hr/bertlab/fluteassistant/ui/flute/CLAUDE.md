@@ -132,7 +132,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   one beat and the top two, for as long as the key is held. A written length is a `Duration` (since 2026-11-26;
   MusicXML's duration at four divisions to the quarter, a sixteenth one; sixteenths since 2026-11-25), never a bare
   number (`domain/score/CLAUDE.md`). The time between
-  presses is never recorded. No record button, clear-all or length control (root CLAUDE.md, "Turned down").
+  presses is never recorded. No record button or length control (root CLAUDE.md, "Turned down"); the clear-all turned
+  down there gave way on 2026-12-17 to the first screen's two 🗑️ keys ("Clearing", below).
 - "Your turn" runs on the beat (since 2026-11-27; the child's teacher through the user: "tempo shouold be driver on
   listen to me feature on flute tab"; spec `2026-11-27-flute-listen-on-the-beat-design.md`, `DESIGN.md`, "Your turn on
   the beat"). Opt-in and score-free, no number, marks not saved. A bar's count-in (`Timetable.countIn`; with a pickup,
@@ -620,6 +621,36 @@ change that part). The songbook is in `SONGBOOK.md`.
   over the strip. The dashed 🎹 ＋ stays for a tune with no piano note and still opens writing on the piano. Overturned that
   day: the words' place in the names room (2026-12-15), the piano's lines on the first screen at rest (2026-12-10), the
   strip's tap opening writing for a piano with notes, and the piano's corner picture as its nap key while folded.
+- **Clearing** (since 2026-12-17, stage 2 of the same spec; the user: "I want to clear everything - clear on flute lines",
+  "I want to remove piano - clear on piano", picks F1, P2 and G1; `DESIGN.md`, "Clearing (2026-12-17)"). Two 🗑️ keys on the
+  first screen at rest, each on the lines it clears, each the app's round key with no word (`ClearDrawer.kt`'s `ClearKey`:
+  `Modifier.chunky`, the raised face, the ink outline and its shadow, 🗑️ in dp) in a 48 dp touch box that takes the whole
+  tap and that the page's watcher of fingers leaves alone (`PartTouch.bin`, `pianoBin`), so a hold on one is its tap at the
+  lift, never a part chosen. **The flute's** (40 dp, "Erase the whole tune"): under the clef in the names row, empty at rest,
+  its middle on the row's (`StaffGeometry.namesMiddle`, which places the pills too) and across in the room before the first
+  step, its touch box never past the row's clip, where a hold chooses a part (`PageGeometry.binMiddle`: nearer the page's
+  edge on a page drawn small; none where it would cross the card's outline, a window under about 0.58 on its side: every
+  upright page and the least phone on its side, 640 x 360, keep it); down the part (`PageGeometry.binDown`, the final
+  review's), never so low that its touch box passes the part's foot (beside an open piano at 0.8 it stands 0.8 dp higher),
+  and none where its face would come within 2 dp of the clef's foot (`StaffGeometry.CLEF_FOOT_Y`), under about 0.55. Shown while the slot holds a flute step or a piano
+  note, at rest, with no part chosen (`FluteUiState.showsClearAll`; the part's ✕ is the clear key then) and where the flute
+  has a names row (not on its side with the piano open: fold it and it is there). It erases everything
+  (`ScoreWriter.clearAll`: the line, the piano, the key signature, the pickup, the marks; the beat and the speed are the
+  metronome's and stay; refused while a key is held). **The piano's** (36 dp, "Erase the piano"): on the divider before ▴,
+  their touch boxes side by side, only while the piano is open at rest with no part chosen (`showsClearPiano`); it erases
+  the piano alone (`ScoreWriter.removePiano`), the flute as it was, and `save()` folds the page, as no piano note is left.
+  **Each asks first** (G1): `askClear` opens its drawer over the screen (`FluteDrawer.CLEAR_ALL`, `CLEAR_PIANO`;
+  `ClearDrawer`): the Load drawer's shape, one line ("🗑️ Erase the whole tune?" / "🗑️ Erase the piano?"), 🗑️ Erase in the
+  Stop button's red with white words and ↩️ Keep, white (`DrawerTile`, the Load drawer's tile), and under them what goes
+  ("🪈 and 🎹" / "🪈 stays"); its pane title is the key's words, and its lines say words to a screen reader, the ask
+  without its 🗑️ and the note its own ("The flute and the piano" / "The flute stays", as an older phone has no name for 🪈).
+  Erase (`clear`) closes it, ends a key held, erases, stores through `save()`, the carets at the end (the writers' too),
+  nothing chosen, the piano folded; Keep (`keepTune`), Back, a swipe down and the scrim
+  close it with nothing changed. A file that comes while it asks closes it, so a late Erase does nothing, and a second
+  Erase in the same frame finds it closed. No undo. Never in a run, in writing, on the empty slot or under another drawer.
+  No key clears the flute alone (not one of the user's stories), and writing keeps its 🧽. Logged: `flute.clear_ask`
+  (what: all or piano), `flute.clear` (what; flute and piano: the steps and notes there were) and `flute.clear_keep`
+  (what; how: keep or dismiss, the plan's call P1: the drawer cannot tell Back, a swipe and the scrim apart).
 - **Writing the piano** (since stage 2, 2026-12-09; the user: "user don't see toggle in top right corner"; the spec's "Writing
   it (stage 2)", `DESIGN.md`, "Writing the piano"). The one new control is two pictures, no word: upright, since stage 5 of the
   redesign (2026-12-11; the user: "display instruments as tabs"), the instrument tabs (`InstrumentTabs`), each the tune's tab's
@@ -720,7 +751,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   band and ✕ out of view. On a tune with a note a hold anywhere else on the
   page (the clef, the time figures, the page's rest to the piano's end on the flute's row or the piano's lines, a corner
   picture, the divider, the air round the staff, the padding) does nothing, its
-  drag and its lift too (no scroll after the press's time); of what is under such a hold only the strip at a flute-alone page's foot keeps its own tap, the 🎹 ＋ (ruled 2026-12-16) or, since 2026-12-17, the folded piano (`PartTouch.ownTap`), and ▴'s whole touch box is its own (`PartTouch.fold`).
+  drag and its lift too (no scroll after the press's time); of what is under such a hold only the strip at a flute-alone page's foot keeps its own tap, the 🎹 ＋ (ruled 2026-12-16) or, since 2026-12-17, the folded piano (`PartTouch.ownTap`), and ▴'s whole touch box is its own (`PartTouch.fold`), as the two 🗑️ keys' are
+  (`PartTouch.bin`, `pianoBin`, since 2026-12-17: "Clearing").
   The page's rest is no step of the child's line (since 2026-12-17, the user's yes; `PartChoosing`'s `heldStep`): until then
   a hold there chose the line's last step, which on a long outro stood out of view, so the child felt the buzz and saw no
   band and no ✕. A child chooses the ending by holding the last note, and a part on it plays on to the piano's end. On a tune of only rests
@@ -796,6 +828,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | The score, the line, lengths, bars and ties | the spec `2026-11-26-musicxml-score-model-design.md`, then the first paragraph (read its names as the note at its top says) |
 | The first screen: its page, the tune's size there, the corner pictures, the 🎹 ＋ strip, the empty slot's hint | "The first screen", the paragraph before "The stage" |
 | The piano folded: its strip, the glimpse, ▾ and ▴; the words row at the page's top | "The flute the focus (2026-12-17)", after "The first screen"; the spec `docs/superpowers/specs/2026-12-17-flute-first-screen-focus-design.md` |
+| The two 🗑️ keys, their places and their drawer; `ScoreWriter.clearAll` and `removePiano` | "Clearing (2026-12-17)", after "The flute the focus"; the same spec, "The two clear keys" |
 | Play and Listen to me upright: the page in motion, the nap keys, the line, the ended line, Stop | "The first screen in motion", the paragraph after "The first screen" |
 | The writing screen: its top row, ✓ OK, the box, what OK and Back drop | "The writing screen, upright", the paragraph after "The first screen" |
 | The staff's drawing, the names row, its sizes | the second paragraph ("The stage") |

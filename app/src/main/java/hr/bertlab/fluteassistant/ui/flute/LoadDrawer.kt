@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -37,14 +38,14 @@ import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
 /** The line's words (the mockup's `.line`: 19 px, semibold) and the slot's number after them ([SlotNumber]'s size: the sweet's, which it replaced), in dp: large text grows neither. */
-private val LoadLineSize = 19.dp
+internal val LoadLineSize = 19.dp
 private val LoadLineNumber = 24.dp
 
 /** Between the line and the tiles, and between two tiles upright (the mockup's 12). */
-private val LoadGap = 12.dp
+internal val LoadGap = 12.dp
 
 /** A tile's height, upright and on its side where the room holds it (the mockup's 132). */
-private val LoadTileHeight = 132.dp
+internal val LoadTileHeight = 132.dp
 
 /** A tile's emoji over its words (the mockup's 44), and the air round what it holds. */
 private val LoadTileEmoji = 44.dp
@@ -112,8 +113,8 @@ internal fun LoadDrawer(slot: Int, onWeb: () -> Unit, onFile: () -> Unit, onDism
                         .fillMaxWidth()
                         .heightIn(max = LoadTileHeight),
                 ) {
-                    LoadTile(LOAD_WEB_EMOJI, stringResource(R.string.flute_load_web), onWeb, Modifier.weight(1f))
-                    LoadTile(LOAD_EMOJI, stringResource(R.string.flute_load_file), onFile, Modifier.weight(1f))
+                    DrawerTile(LOAD_WEB_EMOJI, stringResource(R.string.flute_load_web), onWeb, Modifier.weight(1f))
+                    DrawerTile(LOAD_EMOJI, stringResource(R.string.flute_load_file), onFile, Modifier.weight(1f))
                 }
             }
         }
@@ -121,16 +122,23 @@ internal fun LoadDrawer(slot: Int, onWeb: () -> Unit, onFile: () -> Unit, onDism
 }
 
 /**
- * One tile of the Load drawer: [emoji] over its [words], a raised button ([ChunkyButton]: the plain raised fill, the ink
- * outline and its shadow, as the slot drawer's covers and the mockup's `.tile2`; the final review of 2026-12-11, after a
- * build in the card's colours with its pale border and no shadow, which is what a place that cannot be pressed looks like),
- * named by its words.
+ * One tile of a flute drawer, the Load drawer's and since 2026-12-17 the clear drawer's ([ClearDrawer]): [emoji] over its
+ * [words], a raised button ([ChunkyButton]: the plain raised fill, the ink outline and its shadow, as the slot drawer's covers
+ * and the mockup's `.tile2`; the final review of 2026-12-11, after a build in the card's colours with its pale border and no
+ * shadow, which is what a place that cannot be pressed looks like), named by its words. [color] is its fill (the raised
+ * white unless told), [textColor] its words' (the theme's text unless told: white on the clear drawer's red Erase).
  */
 @Composable
-private fun LoadTile(emoji: String, words: String, onClick: () -> Unit, modifier: Modifier) {
-    val colors = FluteTheme.colors
+internal fun DrawerTile(
+    emoji: String,
+    words: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    color: Color = FluteTheme.colors.raised,
+    textColor: Color = FluteTheme.colors.text,
+) {
     val most = MaterialTheme.typography.titleMedium.fontSize.value.dp.asTextSize()
-    ChunkyButton(onClick = onClick, shape = LoadTileShape, modifier = modifier.fillMaxHeight()) {
+    ChunkyButton(onClick = onClick, shape = LoadTileShape, color = color, modifier = modifier.fillMaxHeight()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -141,7 +149,7 @@ private fun LoadTile(emoji: String, words: String, onClick: () -> Unit, modifier
                 text = words,
                 style = MaterialTheme.typography.titleMedium.copy(lineHeight = most * 1.2f),
                 fontSize = most,
-                color = colors.text,
+                color = textColor,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 autoSize = shrinkTo(WordFloor, most),

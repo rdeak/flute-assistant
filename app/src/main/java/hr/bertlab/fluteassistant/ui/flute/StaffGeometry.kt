@@ -266,6 +266,9 @@ internal object StaffGeometry {
     /** The clef's tip, its highest point (its foot, `CLEF_BOTTOM`, and the tip's `CLEF_TIP_X` went with the book and the knob). */
     const val CLEF_TIP_Y = G_LINE_Y - MusicSymbols.CLEF_RISE * LINE_GAP * CLEF_SHARE
 
+    /** The clef's foot, its lowest point, what stands over the first screen's flute 🗑️ (since 2026-12-17, `PageGeometry.binDown`). */
+    const val CLEF_FOOT_Y = G_LINE_Y + MusicSymbols.CLEF_DROP * LINE_GAP * CLEF_SHARE
+
     /** The clef's right edge: the time signature keeps clear of it. */
     const val CLEF_RIGHT = CLEF_X + MusicSymbols.CLEF_WIDTH * LINE_GAP * CLEF_SHARE
 
@@ -921,6 +924,13 @@ internal object StaffGeometry {
      * (a note over the staff; a chosen breath's face). A rest, with no head, [headY] null.
      */
     fun litTop(headY: Float?): Float = if (headY == null) BAND_TOP else minOf(BAND_TOP, headY - LIT_AIR)
+
+    /**
+     * The names row's middle, unscaled, from the top of a flute part [needed] high over the staff, its names [under] lower
+     * (since 2026-12-17): [TuneStaff] puts its pills half a [PILL_HEIGHT] over it, and the first screen's 🗑️ stands on it
+     * under the clef, where the names row is empty at rest, so the key and the pills never differ.
+     */
+    fun namesMiddle(needed: Float, under: Float): Float = needed + NAMES_TOP + under + PILL_HEIGHT / 2
 
     /**
      * The rectangle's foot. With the names row: under the name pills ([BAND_BOTTOM]), [under] lower as the names are, down to

@@ -1507,6 +1507,12 @@ class StaffGeometryTest {
         // With no mark, the card's inside over the staff alone.
         assertEquals(245f / StaffGeometry.TOTAL_HEIGHT, StaffGeometry.fit(true, 1f, 245f, 0f).scale, 0.0001f)
     }
+
+    @Test
+    fun `the names row's middle is past the room over and under, the names' gap and half a pill`() {
+        assertEquals(63f + StaffGeometry.NAMES_TOP + 24f + StaffGeometry.PILL_HEIGHT / 2, StaffGeometry.namesMiddle(63f, 24f), 0.01f)
+        assertEquals(StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT / 2, StaffGeometry.namesMiddle(0f, 0f), 0.01f)
+    }
 }
 
 /**

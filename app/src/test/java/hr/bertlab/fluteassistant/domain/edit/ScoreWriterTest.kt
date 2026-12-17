@@ -11,12 +11,19 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength.SIXTEENTH
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.WHOLE
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Playback
+import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Loudness
+import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Measure
 import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Pitched
 import hr.bertlab.fluteassistant.domain.score.Rest
@@ -1734,5 +1741,73 @@ class ScoreWriterTest {
             val chosen = writer.selected
             assertTrue("step $step: chosen $chosen, caret ${writer.caret}", chosen == null || writer.caret == chosen + 1)
         }
+    }
+
+    /**
+     * A 3/4 tune at 90 in two sharps after a quarter's pickup, with a staccato and a p, and a piano: everything the first
+     * screen's 🗑️ clears (spec `2026-12-17-flute-first-screen-focus-design.md`, "Clearing").
+     */
+    private val full: Score = score(
+        n(72, 4),
+        n(74, 4).copy(marks = Marks(setOf(Articulation.STACCATO))),
+        n(76, 4).copy(marks = Marks(loudness = Loudness.P)),
+        time = TimeSignature.THREE_FOUR,
+        tempo = 90,
+        key = KeySignature(2),
+        pickup = Duration.QUARTER,
+    ).copy(piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER), Hand.LOWER))))
+
+    @Test
+    fun `clearAll leaves an empty score in the same time and tempo`() {
+        val w = ScoreWriter(full)
+        assertTrue(w.clearAll())
+        assertEquals(Score(time = TimeSignature.THREE_FOUR, tempo = 90), w.score)
+    }
+
+    @Test
+    fun `clearAll puts the caret at the start and drops what is chosen and what waits`() {
+        val w = ScoreWriter(full).apply { tapStep(1); tapStep(1); sign() }
+        assertEquals("chosen first", 1, w.selected)
+        assertTrue("a sign waits first", w.signWaiting)
+        val opened = w.opened
+        w.clearAll()
+        assertEquals(0, w.caret)
+        assertNull(w.selected)
+        assertFalse(w.signWaiting)
+        assertFalse(w.joinWaiting)
+        assertEquals("as if another book opened, so the piano's writer resyncs", opened + 1, w.opened)
+    }
+
+    @Test
+    fun `clearAll drops a waiting join`() {
+        val w = ScoreWriter(full).apply { join() }
+        assertTrue("a join waits first", w.joinWaiting)
+        w.clearAll()
+        assertFalse(w.joinWaiting)
+    }
+
+    @Test
+    fun `clearAll is refused while a key is held`() {
+        val w = ScoreWriter(full).apply { press(null, 0L) }
+        val pressed = w.score // a press writes its sixteenth at once
+        assertFalse(w.clearAll())
+        assertEquals(pressed, w.score)
+        assertTrue("still held", w.held != null)
+    }
+
+    @Test
+    fun `removePiano empties the piano and keeps the flute's line, key, caret and choice`() {
+        val w = ScoreWriter(full).apply { tapStep(1); tapStep(1) }
+        val before = w.score
+        val caret = w.caret
+        assertTrue(w.removePiano())
+        assertEquals(before.copy(piano = PianoPart.EMPTY), w.score)
+        assertEquals(1, w.selected)
+        assertEquals(caret, w.caret)
+    }
+
+    @Test
+    fun `removePiano with no piano writes nothing`() {
+        assertFalse(ScoreWriter(full.copy(piano = PianoPart.EMPTY)).removePiano())
     }
 }

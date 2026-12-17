@@ -226,6 +226,14 @@ listing says where the words stand or that the first screen shows the piano's li
 - [ ] Any guide or store picture of the first screen at rest (section 4) now shows the words at the page's top, and a tune
   with a piano folded: retake it with the rest, and check its alt still says what it shows.
 
+Stage 2 the same day: two 🗑️ keys on the first screen, the flute's under the clef (the whole tune) and the open piano's
+before ▴ (the piano), each asking first in a drawer (`ui/flute/CLAUDE.md`, "Clearing").
+
+- [ ] The guide's books paragraph (`site/src/i18n/guide/en.ts`, the `how` with "A new tune replaces what its book held, so
+  pick an empty one", and its Croatian in `hr.ts`): a book can now be emptied with the 🗑️ under the clef, so it may say
+  that too (checked 2026-12-17: no other guide or Play text says how to empty a slot). A picture of the first screen at
+  rest shows the 🗑️ (retaken with the rest, section 4).
+
 ## 4. Pictures
 
 - [ ] The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both

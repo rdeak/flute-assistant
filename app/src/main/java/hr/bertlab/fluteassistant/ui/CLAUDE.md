@@ -81,7 +81,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   notes picker and the flute's speed panel, ✓ OK on the flute's writing screen (since 2026-12-10, to its first screen), the ⬅️ on a notes game (the picker's closes the picker, a game's goes to the
   grid, since 2026-12-03; on a page of the scales game's Pick, since 2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`,
   the ⬅️, OK and the phone's Back go back to its four pictures first, and from the four pictures they close Pick: one rule,
-  `pickerBack` in `notes/NotesScreen.kt`'s `OpenGame`), closing the flute's slot drawer (since 2026-12-11 its Load drawer too) before the screen under it (since 2026-12-10,
+  `pickerBack` in `notes/NotesScreen.kt`'s `OpenGame`), closing the flute's slot drawer (since 2026-12-11 its Load drawer too, since 2026-12-17 its clear drawer) before the screen under it (since 2026-12-10,
   `BottomDrawer`: composed last, its Back is added last and asked first, and writing's is off while it is open, as a turn
   composes writing after it), Not now on the
   flute's microphone card and on the notes tab's Hold card (since 2026-11-28) and scales card (since 2026-12-03), Stop while a tune runs, ✕ or OK on the tuner's guide, and it closes an open

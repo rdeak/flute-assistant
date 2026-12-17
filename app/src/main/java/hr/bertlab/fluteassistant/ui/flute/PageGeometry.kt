@@ -75,6 +75,43 @@ internal object PageGeometry {
     /** The least scale before the screen scrolls, upright. */
     const val LEAST_SCALE = 0.8f
 
+    /** A first screen's 🗑️'s touch box (since 2026-12-17), as ▴'s: the drawn key, 40 or 36 dp, in its middle. */
+    const val BIN_TOUCH = 48f
+
+    /** The flute's 🗑️'s drawn face (the spec's 40 dp): its shadow, 4 dp under it, ends where its [BIN_TOUCH] box does. */
+    const val BIN_FACE = 40f
+
+    /** The least air between the flute's 🗑️ and what stands beside it: the card's outline, the clef's foot. */
+    const val BIN_AIR = 2f
+
+    /**
+     * Where the flute's 🗑️'s middle stands across the page (since 2026-12-17, the spec's F1), from the page's inside left:
+     * under the clef, in the middle of the room before the first step ([clip], from the flute part's start, which stands
+     * [partStart] in), but never so far right that its [BIN_TOUCH] box reaches the first step's, where a hold chooses the
+     * part and the page's watcher of fingers would leave it to the key; so on a page drawn small (on its side, a high tune) it
+     * stands nearer the page's edge. Null where that is left of [least] (the drawn key would cross the card's outline): there
+     * is no key, never one over a note or the outline, as the words where they do not fit. Upright the page is never drawn
+     * under [LEAST_SCALE], where it always stands; on the least phone on its side (640 x 360) a tune up to c⁴ is drawn at 0.62,
+     * where it stands too; under 0.58 (a shorter window, two apps side by side) a tune with no key signature has none. Down the part: [binDown].
+     */
+    fun binMiddle(partStart: Float, clip: Float, least: Float): Float? =
+        (partStart + minOf(maxOf(BIN_TOUCH / 2, clip / 2), clip - BIN_TOUCH / 2)).takeIf { it >= least }
+
+    /**
+     * Where the flute's 🗑️'s middle stands down the flute's part, from its top, at [scale] (the part [height] dp tall, [needed]
+     * over the staff and [under] it, as [StaffGeometry.namesMiddle] has them): on the names row's middle, where the pills stand,
+     * but never so low that its [BIN_TOUCH] box, which its face and its shadow fill down to, passes the part's foot (beside an
+     * open piano at [LEAST_SCALE], where the names row has 29 dp under its middle, it stands 0.8 dp higher). Null where its face
+     * would then come within [BIN_AIR] of the clef's foot over it ([StaffGeometry.CLEF_FOOT_Y]): a page drawn under about 0.55,
+     * on its side in a short window, has no key, never one over the clef or the strip under the part (the final review of
+     * stage 2). Upright, never under [LEAST_SCALE], and on the least phone on its side (a tune up to c⁴ at 0.62) it stands.
+     */
+    fun binDown(scale: Float, needed: Float, under: Float, height: Float): Float? {
+        val middle = minOf(StaffGeometry.namesMiddle(needed, under) * scale, height - BIN_TOUCH / 2)
+        val clef = (needed + StaffGeometry.CLEF_FOOT_Y) * scale
+        return middle.takeIf { it - BIN_FACE / 2 >= clef + BIN_AIR }
+    }
+
     /**
      * The least on a phone on its side (stage 5, ruling R3). With no names row and no marks row in a duet (since 2026-12-11)
      * a duet up to c⁴ with marks on a phone 360 dp tall is drawn at 0.38, and a plain tune over a piano crowding its lines

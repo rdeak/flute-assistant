@@ -162,7 +162,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   (`ui/tuner/CLAUDE.md`), the Fingers tab (`ui/fingers/CLAUDE.md`); on the flute (`ui/flute/CLAUDE.md`) the ⌒ and ♯♭
   keys, the caret and choosing a step to change, the octave pills (never hide the octave figure, work the octave out for the child or
   move the notes over rows), the speed panel's bell (no word, no other setting, no volume), the count-in's stepping
-  stones (no number, nothing that says "play" before beat one) the instrument tabs 🪈 🎹 on the writing card (two
+  stones (no number, nothing that says "play" before beat one), the first screen's two 🗑️ keys (since 2026-12-17: the
+  whole tune and the piano, each asking first; no word, no undo), the instrument tabs 🪈 🎹 on the writing card (two
   pictures, no word; the 🪈 | 🎹 toggle until 2026-12-11; the piano's writing stage under them) and the sticker key (since 2026-12-09: pictures only, its second face on the pills and the letter keys,
   no key moving); on the notes tab (`ui/notes/CLAUDE.md`) the grid of games
   (no pills in a game, no game remembered), Hold (a dropped balloon never pops, loudness is never judged) and the scales
@@ -171,9 +172,12 @@ tab's CLAUDE.md; these rules hold on all of them:
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
   press on the logo; they hold the address as a link, since 2026-11-28; the website's tunes page and the file picker are the
-  flute's Load drawer since 2026-12-11, `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
+  flute's Load drawer since 2026-12-11, `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a tempo control other than
   the speed knob and the metronome stage it opens in place, and note lengths as a control (lengths
-  come only from how long a key is held; the user drew this on 2026-10-24). On 2026-11-17, after a parent
+  come only from how long a key is held; the user drew this on 2026-10-24). A clear-all stood in this list until
+  2026-12-17, when the user asked for the first screen's two 🗑️ keys ("I want to clear everything - clear on flute lines",
+  "I want to remove piano - clear on piano"; each asks first in a drawer, and no key clears the flute alone:
+  `ui/flute/CLAUDE.md`, "Clearing"). On 2026-11-17, after a parent
   found the tab packed and could not tell the two levels apart, the user took out Listen to me's levels
   (Practice and Exam: one set of rules, Practice's) and the black keys' scrolling piano rows, and turned down
   any view, badge or switch that only explains a control: when a screen is too much, take things out.

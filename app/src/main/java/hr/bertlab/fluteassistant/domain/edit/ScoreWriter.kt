@@ -639,6 +639,29 @@ class ScoreWriter(score: Score = Score()) {
     }
 
     /**
+     * The first screen's flute 🗑️ (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`, "Clearing"; the
+     * user: "I want to clear everything"): the whole tune goes, the flute's line, the piano, the key signature, the pickup and
+     * the marks, as if an empty book opened ([open]: [opened] grows, so the piano's writer reads it anew, the caret stands at
+     * the start, nothing stays chosen or waiting). The beat and the speed stay (the spec's call 8). Refused while a key is
+     * held; says whether it cleared.
+     */
+    fun clearAll(): Boolean {
+        if (held != null) return false
+        open(Score(time = score.time, tempo = score.tempo))
+        return true
+    }
+
+    /**
+     * The first screen's piano 🗑️ (since 2026-12-17, the same spec; the user: "I want to remove piano"): the piano's part goes,
+     * and nothing else changes, as with [piano]. Says whether there was a piano to remove.
+     */
+    fun removePiano(): Boolean {
+        if (score.piano.isEmpty) return false
+        piano(PianoPart.EMPTY)
+        return true
+    }
+
+    /**
      * The score written again in [time] (the metronome's beat changed while the book is open): the line, the chosen
      * step and what waits stay, and the key signature and the pickup (since stage 2; [Engraver.write] drops a pickup
      * that is not shorter than the new bar). Refused while a key is held, and for the time it already has; says whether

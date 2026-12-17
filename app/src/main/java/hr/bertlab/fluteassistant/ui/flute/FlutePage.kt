@@ -283,6 +283,23 @@ internal fun FlutePage(
             } else if (state.showsPiano) {
                 PartCorner(Part.FLUTE, Modifier.align(Alignment.TopStart))
             }
+            // The flute's 🗑️ (since 2026-12-17, the spec's F1): under the clef, its middle on the names row's, empty at rest,
+            // its touch box clear of the first step's ([PageGeometry.binMiddle]); down, on the names row's middle, inside the
+            // part and clear of the clef's foot ([PageGeometry.binDown]). Not where the flute has no names row, nor where the
+            // room before the first step or under the clef cannot hold it.
+            val least = (ClearAllFace / 2 - (StagePadding - OutlineWidth)).value + PageGeometry.BIN_AIR
+            val middle = PageGeometry.binMiddle(partStart.value, clip, least).takeIf { state.showsClearAll && namesRow }
+            val down = PageGeometry.binDown(scale, needed, under, tuneStaffHeight(scale, needed, under, namesRow, marksRow).value)
+            if (middle != null && down != null) {
+                val half = PageGeometry.BIN_TOUCH / 2
+                ClearKey(
+                    ClearWhat.ALL,
+                    actions.onClearAsk,
+                    Modifier
+                        .offset(x = (middle - half).dp, y = (down - half).dp)
+                        .onPlaced { touch.bin = it },
+                )
+            }
         }
     }
     val direction = LocalLayoutDirection.current
@@ -357,6 +374,21 @@ internal fun FlutePage(
                         .offset(x = FoldKeyOut, y = (split.flute + PageGeometry.BAND / 2).dp - FoldKeyTouch / 2)
                         .onPlaced { touch.fold = it },
                 )
+                // The piano's 🗑️ (since 2026-12-17, the spec's P2): on the divider before ▴, their touch boxes side by side,
+                // drawn after the piano's half as ▴ is, and left alone by the watcher of fingers as ▴ is ([PartTouch.pianoBin]).
+                if (state.showsClearPiano) {
+                    ClearKey(
+                        ClearWhat.PIANO,
+                        actions.onClearAsk,
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(
+                                x = FoldKeyOut - FoldKeyTouch,
+                                y = (split.flute + PageGeometry.BAND / 2 - PageGeometry.BIN_TOUCH / 2).dp,
+                            )
+                            .onPlaced { touch.pianoBin = it },
+                    )
+                }
                 partPlace?.let {
                     PartKeys(it, touch, top = fluteTop.dp, foot = bandBottom.dp, floor = card.bottom, viewRight = maxWidth, card = card, onClear = clearPart)
                 }

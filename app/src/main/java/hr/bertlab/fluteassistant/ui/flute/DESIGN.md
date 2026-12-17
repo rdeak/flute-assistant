@@ -275,6 +275,28 @@ is solid in the card's border colour, as dashed means "add" (the 🎹 ＋ strip 
 its tap to writing). The page keeps the 40 dp gutter on its side whenever the tune has a piano, folded, open or in Listen
 to me, so nothing moves (the spec's call 12).
 
+Clearing (2026-12-17; the same spec's stage 2, "The two clear keys"). The user first asked for "clear instrument notes eg.
+just piano or just flute", then, shown three places (writing, with ▾ on the chosen instrument tab; the slot drawer; the
+first screen), turned the offered ways down and told two stories: "I want to clear everything - clear on flute lines" and
+"I want to remove piano - clear on piano". So there are two keys, each on the lines it clears, and none that clears the
+flute alone, as neither story asks for it. The flute's 🗑️ is F1, picked of two: in the names row under the clef, empty at
+rest since the words went to the page's top; F2 (beside the knob) was not picked. The piano's is P2: on the open piano's
+band at its right end, before ▴ (P1, on the strip while folded, was not picked: a key on a strip whose tap opens the piano
+would be two taps in one place). Both ask first (G1, a drawer, the Load drawer's shape; G2, a second tap on the key, was not
+picked). The drawer's red tile is the Stop button's red with white words, and its note under the tiles says what goes. The
+flute's key stands where the room before the first step holds its 48 dp touch box (`PageGeometry.binMiddle`): in the room's
+middle when it is 48 dp or more, else with its box ending at the row's clip, as a hold right of the clip chooses a part
+and the page's watcher of fingers leaves the key's box alone (the build's ruling; the plan had the middle at max(24, half
+the room), which reached 2.4 dp past the clip at 0.8). Where it would cross the card's outline there is none (a window under
+about 0.58 on its side; the least phone on its side, 640 x 360, draws a tune up to c⁴ at 0.62 and keeps it), as the words
+where they do not fit. The piano's touch box ends where ▴'s begins, so the drawn keys stand 16 dp apart (8 in the drawing)
+and a finger is never in both. "Everything" leaves an empty slot: the beat and the speed are the metronome's
+(`MetronomeSettings`) and stay, as a new slot has them (the spec's call 8). No undo, at the spec's word: the drawer is the
+guard. The final review of stage 2 added three things. Down the part, the key keeps its box in the part and clear of the
+clef's foot (`PageGeometry.binDown`): a window on its side under about 0.55, where it touched the clef and the strip, has
+none. The drawer's lines speak words, as TalkBack on a phone before Android 14 may have no name for 🪈. And Erase ends a key
+held and puts the writers' carets at the end, so no path closes the drawer with the tune as it was.
+
 The first screen in motion (since stage 3 of 2026-12-10; spec "Play (upright)", "Listen to me (upright)", "After a run";
 plan, Task 9). Upright a run is the first screen: `FluteContent` shows it whatever screen was open (a run begun on its side
 over writing comes upright on the page), and `FirstScreen` and `FlutePage` draw the same page at the same size, each part
@@ -1513,6 +1535,9 @@ placed; so every `flute.play` has a closing line), `flute.erase`
 `flute.speed_done` (bpm, time, when OK closes it; leaving the tab with the panel open logs none);
 `flute.piano_open` and `flute.piano_fold` (by: tap, or reader for a screen reader's double tap; when the folded strip
 opened the piano or ▴ folded it, since 2026-12-17; the silent fold at another slot, a file or another tab logs none);
+`flute.clear_ask` (what: all or piano, when a 🗑️ opened its drawer), `flute.clear` (what; flute and piano: the flute's steps
+and the piano's notes there were, when Erase erased) and `flute.clear_keep` (what; how: keep, ↩️ Keep tapped, or dismiss,
+Back, a swipe down or the scrim; the plan's call P1), since 2026-12-17;
 `flute.write_open` (part: flute or piano, when a tap on the first screen's lines opened writing with that part chosen) and
 `flute.write_ok` (how: ok or back, when ✓ OK or the phone's Back left writing; since 2026-12-10, spec
 `2026-12-10-flute-tab-redesign-design.md`);

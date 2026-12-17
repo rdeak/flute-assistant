@@ -1534,7 +1534,7 @@ private fun StaffStep(
         } ?: Modifier
         // The first screen draws no names at rest (since 2026-12-10): their room stays, so nothing moves when they come.
         // With no names row (since 2026-12-11) none, and a marks row, where there is one, stands where the names stood.
-        if (names && namesRow) NameRow(item, layout, Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp), along)
+        if (names && namesRow) NameRow(item, layout, Modifier.offset(y = ((StaffGeometry.namesMiddle(room, under) - StaffGeometry.PILL_HEIGHT / 2) * s).dp), along)
         // With no marks row (a page with the piano, since 2026-12-11) none: its room is the music's.
         if (marksRow) {
             MarkRow(
@@ -1667,7 +1667,7 @@ private fun BarLineMark(ink: StaffInk, names: Boolean, onTap: (() -> Unit)? = nu
                 }
             },
     ) {
-        if (names && namesRow) Box(Modifier.offset(y = ((StaffGeometry.NAMES_TOP + room + under) * s).dp)) { PillBarLine() }
+        if (names && namesRow) Box(Modifier.offset(y = ((StaffGeometry.namesMiddle(room, under) - StaffGeometry.PILL_HEIGHT / 2) * s).dp)) { PillBarLine() }
     }
 }
 

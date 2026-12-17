@@ -51,6 +51,9 @@ What must not be broken:
   the choice go and ends the rejoin window. `Stickers.applied` is what a sticker does to a step's marks: on or off, a second
   loudness replaces the first, the hairpin crescendo, diminuendo, off; staccato, accent and tenuto write nothing on a
   silence.
+- **`clearAll`** (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`, "Clearing"): the whole tune empties through
+  `open` (the line, the piano, the key signature, the pickup, the marks; the beat and the speed stay), refused while a key is held.
+- **`removePiano`** (the same day): the piano alone empties through `piano(part)`, all else kept; false when there was none.
 - **The piano's keys** (since stage 2 of the piano, 2026-12-09; `../../ui/flute/CLAUDE.md`, "Writing the piano"): `PianoWriter`
   stands beside `ScoreWriter` with the flute's rules for a hold (its constants, `HoldLength` and its result types, never a
   second copy of the numbers; `PianoWriterTest` feeds both writers the same presses and finds the same lengths), and

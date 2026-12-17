@@ -46,9 +46,17 @@ enum class FluteView { FIRST, WRITING, SPEED }
 
 /**
  * A drawer over the flute tab's screen (since 2026-12-10, plan call 1): the slot drawer, the six books' tiles, opened by the
- * tune's tab's number, and since 2026-12-11 (stage 6) the Load drawer, opened by its 📂.
+ * tune's tab's number, since 2026-12-11 (stage 6) the Load drawer, opened by its 📂, and since 2026-12-17 the two that ask
+ * before a 🗑️ erases ([ClearWhat]): the whole tune, or the piano.
  */
-enum class FluteDrawer { SLOTS, LOAD }
+enum class FluteDrawer { SLOTS, LOAD, CLEAR_ALL, CLEAR_PIANO }
+
+/**
+ * What a 🗑️ of the first screen erases (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`, "Clearing"):
+ * the whole tune, the flute's 🗑️ ("I want to clear everything"), or the piano, the open piano's ("I want to remove piano");
+ * each asks first in its [drawer].
+ */
+enum class ClearWhat(val drawer: FluteDrawer) { ALL(FluteDrawer.CLEAR_ALL), PIANO(FluteDrawer.CLEAR_PIANO) }
 
 /** What the Load drawer's tile picked (since 2026-12-11): the website's tunes page, or a file on the phone. */
 enum class LoadPick { WEB, FILE }
@@ -260,6 +268,15 @@ data class FluteUiState(
 
     /** Whether Play has something to play: a step of the flute's, or a piano note. */
     val canPlay: Boolean get() = !isEmpty || hasPiano
+
+    /**
+     * Whether the flute's 🗑️ stands on the first screen (since 2026-12-17): the slot holds something to erase, nothing runs
+     * and no part is chosen (the part's ✕ is the clear key then, the spec's calls 6 and 13).
+     */
+    val showsClearAll: Boolean get() = canPlay && !isRunning && chosenPart == null
+
+    /** Whether the piano's 🗑️ stands on the open piano's band (since 2026-12-17): as [showsClearAll], the piano open. */
+    val showsClearPiano: Boolean get() = showsPiano && !isRunning && chosenPart == null
 
     /** Play plays the flute and the piano together. */
     val isDuet: Boolean get() = isPlaying && hasPiano

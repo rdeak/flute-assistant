@@ -433,6 +433,18 @@
     <!-- The first screen's folded piano strip, to a screen reader, and the ▴ that folds the open piano (since 2026-12-17). -->
     <string name="flute_piano_show">Show the piano</string>
     <string name="flute_piano_fold">Fold the piano</string>
+    <!-- The first screen's two 🗑️ keys (since 2026-12-17): the flute's erases the whole tune, the open piano's the piano; each asks first in a drawer, whose line, tiles and note under them these are. -->
+    <string name="flute_clear_all">Erase the whole tune</string>
+    <string name="flute_clear_piano">Erase the piano</string>
+    <string name="flute_clear_all_ask">🗑️ Erase the whole tune?</string>
+    <string name="flute_clear_piano_ask">🗑️ Erase the piano?</string>
+    <string name="flute_clear_erase">Erase</string>
+    <string name="flute_clear_keep">Keep</string>
+    <string name="flute_clear_all_note">🪈 and 🎹</string>
+    <string name="flute_clear_piano_note">🪈 stays</string>
+    <!-- The two notes under the tiles as a screen reader says them, never drawn (an older phone has no name for 🪈) -->
+    <string name="flute_clear_all_note_spoken">The flute and the piano</string>
+    <string name="flute_clear_piano_note_spoken">The flute stays</string>
     <!-- Octave naming for noteLabel(): false = scientific pitch notation (C4 is middle C), true = the
          Helmholtz-style names Croatian music schools use (c1 is middle C, c2 above it). -->
     <bool name="note_octaves_helmholtz">false</bool>

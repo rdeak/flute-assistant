@@ -110,6 +110,9 @@ fun FluteScreen(
             onPianoNap = viewModel::onPianoNap,
             onPianoOpen = viewModel::openPiano,
             onPianoFold = viewModel::foldPiano,
+            onClearAsk = viewModel::askClear,
+            onClear = viewModel::clear,
+            onClearKeep = viewModel::keepTune,
             onPart = viewModel::onPart,
             onWriteOpen = viewModel::openWriting,
             onWriteDone = viewModel::closeWriting,
@@ -238,6 +241,12 @@ class FluteActions(
     val onPianoOpen: (reader: Boolean) -> Unit = {},
     /** The open piano's ▴ was tapped (since 2026-12-17): [reader] is a screen reader's click. */
     val onPianoFold: (reader: Boolean) -> Unit = {},
+    /** A 🗑️ of the first screen was tapped (since 2026-12-17): its drawer asks before [ClearWhat] is erased. */
+    val onClearAsk: (ClearWhat) -> Unit = {},
+    /** The clear drawer's 🗑️ Erase. */
+    val onClear: () -> Unit = {},
+    /** The clear drawer's ↩️ Keep. */
+    val onClearKeep: () -> Unit = {},
     /** "Your turn"; the stateful entry asks for the microphone first if need be. */
     val onYourTurn: () -> Unit = {},
     /** The one wide Stop while the tune runs. */
@@ -398,6 +407,12 @@ fun FluteContent(
                 slot = state.openBook,
                 onWeb = actions.onLoadWeb,
                 onFile = actions.onLoadFile,
+                onDismiss = actions.onDrawerDismiss,
+            )
+            FluteDrawer.CLEAR_ALL, FluteDrawer.CLEAR_PIANO -> ClearDrawer(
+                what = ClearWhat.entries.first { it.drawer == state.drawer },
+                onErase = actions.onClear,
+                onKeep = actions.onClearKeep,
                 onDismiss = actions.onDrawerDismiss,
             )
             null -> Unit

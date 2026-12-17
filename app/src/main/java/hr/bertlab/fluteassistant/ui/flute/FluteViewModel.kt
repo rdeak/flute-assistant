@@ -196,7 +196,10 @@ import kotlin.time.TimeSource
  * left the line with no step at all; one line for each part that ends, none when no part stood).
  * Since 2026-12-17 (the piano folded on the first screen): `flute.piano_open` and `flute.piano_fold` (by: tap, a finger on the
  * strip or on ▴; reader, a screen reader's click), once each time the child opens or folds it; the fold that comes back with
- * another slot, a file or another tab is not logged.
+ * another slot, a file or another tab is not logged. Since 2026-12-17 (the first screen's 🗑️): `flute.clear_ask` (what: all
+ * or piano, a 🗑️ tapped and its drawer asking), `flute.clear` (what; flute: the flute's steps and piano: the piano's notes
+ * there were, Erase tapped and the tune or the piano erased) and `flute.clear_keep` (what; how: keep, ↩️ Keep tapped, or
+ * dismiss, Back, a swipe down or the scrim).
  */
 @HiltViewModel
 class FluteViewModel @Inject constructor(
@@ -1040,13 +1043,84 @@ class FluteViewModel @Inject constructor(
 
     /**
      * The drawer closed with nothing chosen (Back, a swipe down, the scrim): `flute.shelf_close` for the slot drawer, as the
-     * open slot tapped, and `flute.load_close` for the Load drawer (since 2026-12-11), each with the open slot (book).
+     * open slot tapped, and `flute.load_close` for the Load drawer (since 2026-12-11), each with the open slot (book); for a
+     * clear drawer (since 2026-12-17) `flute.clear_keep` (what, how dismiss), as its Keep ([keepTune]).
      */
     fun dismissDrawer() {
         val drawer = _state.value.drawer ?: return
         _state.update { it.copy(drawer = null) }
-        val event = if (drawer == FluteDrawer.LOAD) "flute.load_close" else "flute.shelf_close"
-        logger.d(LogTags.FLUTE, event, "book" to _state.value.openBook)
+        when (drawer) {
+            FluteDrawer.CLEAR_ALL, FluteDrawer.CLEAR_PIANO -> logClearKeep(drawer, "dismiss")
+            FluteDrawer.LOAD -> logger.d(LogTags.FLUTE, "flute.load_close", "book" to _state.value.openBook)
+            FluteDrawer.SLOTS -> logger.d(LogTags.FLUTE, "flute.shelf_close", "book" to _state.value.openBook)
+        }
+    }
+
+    /**
+     * A 🗑️ of the first screen was tapped (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`,
+     * "Clearing"; the user's pick G1, a drawer that asks): its drawer opens over the screen and nothing is erased yet,
+     * `flute.clear_ask` (what). Only where that 🗑️ stands ([FluteUiState.showsClearAll], [FluteUiState.showsClearPiano]): on
+     * the first screen, the books read, no drawer open, nothing running and no part chosen.
+     */
+    fun askClear(what: ClearWhat) {
+        val s = _state.value
+        val shown = when (what) {
+            ClearWhat.ALL -> s.showsClearAll
+            ClearWhat.PIANO -> s.showsClearPiano
+        }
+        if (!loaded || s.view != FluteView.FIRST || s.drawer != null || !shown) return
+        refusalSeen()
+        _state.update { it.copy(drawer = what.drawer) }
+        logger.d(LogTags.FLUTE, "flute.clear_ask", "what" to what.name.lowercase())
+    }
+
+    /**
+     * The clear drawer's 🗑️ Erase (since 2026-12-17): the drawer closes and the writer erases what it asked about, the whole
+     * tune ([ScoreWriter.clearAll]: the beat and the speed stay) or the piano ([ScoreWriter.removePiano]); the slot is
+     * stored, the carets go to the end, the writers' as the state's, nothing stays chosen and the piano is folded.
+     * `flute.clear` (what; flute and piano: the steps and notes there were). A key held is ended first, as a new beat ends
+     * it, so Erase never closes the drawer with the tune as it was. With no clear drawer open it does nothing: a file that
+     * came while it asked closed it, and a second tap in the same frame finds it closed.
+     */
+    fun clear() {
+        val what = ClearWhat.entries.firstOrNull { it.drawer == _state.value.drawer } ?: return
+        _state.update { it.copy(drawer = null) }
+        endHeld()
+        val flute = writer.tune.size
+        val pianoNotes = writer.score.piano.notes.size
+        val cleared = when (what) {
+            ClearWhat.ALL -> writer.clearAll()
+            ClearWhat.PIANO -> writer.removePiano()
+        }
+        if (!cleared) return
+        writer.caretToEnd()
+        piano.caretToEnd()
+        _state.update {
+            it.withoutMarks().copy(
+                score = writer.score,
+                caret = null,
+                pianoCaret = null,
+                selected = null,
+                pianoSelected = null,
+                pianoOpen = false,
+            )
+        }
+        save()
+        logger.d(LogTags.FLUTE, "flute.clear", "what" to what.name.lowercase(), "flute" to flute, "piano" to pianoNotes)
+    }
+
+    /** The clear drawer's ↩️ Keep (since 2026-12-17): the drawer closes and nothing changes, `flute.clear_keep` (how keep). */
+    fun keepTune() {
+        val drawer = _state.value.drawer
+        if (drawer != FluteDrawer.CLEAR_ALL && drawer != FluteDrawer.CLEAR_PIANO) return
+        _state.update { it.copy(drawer = null) }
+        logClearKeep(drawer, "keep")
+    }
+
+    /** `flute.clear_keep`: what the closed [drawer] asked about (all or piano) and [how] it closed (keep or dismiss). */
+    private fun logClearKeep(drawer: FluteDrawer, how: String) {
+        val what = ClearWhat.entries.first { it.drawer == drawer }
+        logger.d(LogTags.FLUTE, "flute.clear_keep", "what" to what.name.lowercase(), "how" to how)
     }
 
     /**

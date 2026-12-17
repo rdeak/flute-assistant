@@ -349,6 +349,16 @@
     <string name="flute_write_piano">Piši za klavir</string>
     <string name="flute_piano_show">Prikaži klavir</string>
     <string name="flute_piano_fold">Sakrij klavir</string>
+    <string name="flute_clear_all">Obriši cijelu pjesmicu</string>
+    <string name="flute_clear_piano">Obriši klavir</string>
+    <string name="flute_clear_all_ask">🗑️ Obrisati cijelu pjesmicu?</string>
+    <string name="flute_clear_piano_ask">🗑️ Obrisati klavir?</string>
+    <string name="flute_clear_erase">Obriši</string>
+    <string name="flute_clear_keep">Ostavi</string>
+    <string name="flute_clear_all_note">🪈 i 🎹</string>
+    <string name="flute_clear_piano_note">🪈 ostaje</string>
+    <string name="flute_clear_all_note_spoken">Flauta i klavir</string>
+    <string name="flute_clear_piano_note_spoken">Flauta ostaje</string>
     <!-- Croatian music schools name octaves c1, c2, c3 (jednocrtna, dvocrtna, trocrtna), with
          the one-lined octave starting at middle C -->
     <bool name="note_octaves_helmholtz">true</bool>

@@ -3,6 +3,8 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import hr.bertlab.fluteassistant.domain.score.n
+import hr.bertlab.fluteassistant.domain.score.score
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -344,5 +346,64 @@ class PageGeometryTest {
         val top = PageGeometry.fluteTop(laidOut, scale, 0f, 0f)
         assertTrue("$top", top + flute(scale, 0f, 0f) + PageGeometry.PIANO_STRIP <= laidOut + 0.01f)
         assertTrue("$top: under a dp into the words row's air", top >= PageGeometry.WORDS_ROW - 1f)
+    }
+
+    /**
+     * The flute's 🗑️ (since 2026-12-17): its middle in the room before the first step, never so far right that its 48 dp touch
+     * box reaches the first step's (a hold there chooses the part), and never further left than [least].
+     */
+    @Test
+    fun `the flute's bin stands in the room before the first step and its touch box never reaches it`() {
+        // Room enough: the middle of the room before the first step (four sharps at 1: 97 dp).
+        assertEquals(48.5f, PageGeometry.binMiddle(partStart = 0f, clip = 97f, least = 9f)!!, 0.01f)
+        // At the room's half under 24 dp (the plain clip at 0.8, 45.6 dp): the touch box's right on the first step's left.
+        assertEquals(45.6f - 24f, PageGeometry.binMiddle(partStart = 0f, clip = 45.6f, least = 9f)!!, 0.01f)
+        // A gutter before the part: the same, that far in.
+        assertEquals(40f + 45.6f - 24f, PageGeometry.binMiddle(partStart = 40f, clip = 45.6f, least = 9f)!!, 0.01f)
+        // Drawn so small on its side that the key would have to stand left of least (over the card's outline): none, as the
+        // words where they do not fit.
+        assertEquals(null, PageGeometry.binMiddle(partStart = 0f, clip = 20f, least = 9f))
+        assertEquals(9f, PageGeometry.binMiddle(partStart = 0f, clip = 33f, least = 9f)!!, 0.01f)
+        // Upright the page is never drawn under 0.8, so the key always stands there.
+        val upright = StaffGeometry.NOTES_CLIP * PageGeometry.LEAST_SCALE
+        assertTrue(PageGeometry.binMiddle(partStart = 0f, clip = upright, least = 9f) != null)
+        for (clip in listOf(30f, 40f, 45.6f, 48f, 57f, 97f, 127f)) {
+            val middle = PageGeometry.binMiddle(partStart = 0f, clip = clip, least = -100f)!!
+            assertTrue("$clip: the touch box clear of the first step", middle + PageGeometry.BIN_TOUCH / 2 <= clip + 0.001f)
+        }
+    }
+
+    /**
+     * The final review of stage 2: down the part, the flute's bin stands on the names row's middle, but never so low that its
+     * touch box (its face and its shadow) passes the part's foot, and none where its face would come within [BIN_AIR] of the
+     * clef's foot over it.
+     */
+    @Test
+    fun `the flute's bin stands on the names row, inside its part and clear of the clef`() {
+        fun height(scale: Float, needed: Float = 0f, under: Float = 0f, marksRow: Boolean = true) =
+            tuneStaffHeight(scale, needed, under, namesRow = true, marksRow = marksRow).value
+        // At 1, the flute alone: on the names row's middle.
+        assertEquals(207f, PageGeometry.binDown(1f, 0f, 0f, height(1f))!!, 0.01f)
+        // Beside an open piano at 0.8 (no marks row: 29 dp under the middle): lifted to keep its box in the part.
+        assertEquals(height(0.8f, marksRow = false) - 24f, PageGeometry.binDown(0.8f, 0f, 0f, height(0.8f, marksRow = false))!!, 0.01f)
+        // The least phone on its side, a tune up to c⁴ (MIDI 96) at 0.62: it stands.
+        val c4 = StaffGeometry.roomOver(score(n(96, 4)).line.items)
+        assertTrue(PageGeometry.binDown(0.62f, c4, 0f, height(0.62f, c4)) != null)
+        // At 0.49 its face would touch the clef's foot: none.
+        assertEquals(null, PageGeometry.binDown(0.49f, 0f, 0f, height(0.49f)))
+        for (scale in (30..200 step 5).map { it / 100f }) {
+            for (needed in listOf(0f, c4)) for (under in listOf(0f, 24f)) for (marksRow in listOf(true, false)) {
+                val foot = height(scale, needed, under, marksRow)
+                val middle = PageGeometry.binDown(scale, needed, under, foot)
+                val case = "$scale, $needed over, $under under, marks row $marksRow"
+                if (scale >= PageGeometry.LEAST_SCALE) assertTrue("$case: upright it always stands", middle != null)
+                if (middle == null) continue
+                assertTrue("$case: inside the part", middle + PageGeometry.BIN_TOUCH / 2 <= foot + 0.001f)
+                assertTrue(
+                    "$case: clear of the clef's foot",
+                    middle - PageGeometry.BIN_FACE / 2 >= (needed + StaffGeometry.CLEF_FOOT_Y) * scale + PageGeometry.BIN_AIR - 0.001f,
+                )
+            }
+        }
     }
 }
