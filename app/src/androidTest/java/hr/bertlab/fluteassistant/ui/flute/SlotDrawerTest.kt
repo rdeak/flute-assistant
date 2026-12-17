@@ -452,10 +452,11 @@ class SlotDrawerTest {
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Books")).assertExists()
     }
 
+    /** In Croatian "Spremljene pjesmice" since 2026-12-17, the user's words, as the tab itself became "Pjesmice". */
     @Test
-    fun a_screen_reader_hears_pjesmice_as_it_opens_in_croatian() {
+    fun a_screen_reader_hears_spremljene_pjesmice_as_it_opens_in_croatian() {
         show(locale = Locale.forLanguageTag("hr"))
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Pjesmice")).assertExists()
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Spremljene pjesmice")).assertExists()
     }
 
     private companion object {

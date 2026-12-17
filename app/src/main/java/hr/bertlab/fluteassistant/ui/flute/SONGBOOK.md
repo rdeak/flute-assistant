@@ -153,8 +153,8 @@ the mockup's 160 dp, each half a button to the touch and to a screen reader: ðŸ“
 The slot drawer (`SlotDrawer`, `SlotDrawer.kt`, since 2026-12-10; the shelf screen, `TuneShelf`, before, which took the
 place of the stage, the keys and the Play row): a `BottomDrawer` (`ui/common`) that rises over whatever screen is shown,
 the view model's (`FluteUiState.drawer`), so a turn keeps it open, and leaving the tab closes it with no closing line
-(`leftTab`). As it opens a screen reader hears "Books" / "Pjesmice" (`flute_slots_title`, its pane title, never drawn; the
-user's yes of 2026-12-10, after the final review of stage 2 found it said nothing: the tab that opened it leaves the tree),
+(`leftTab`). As it opens a screen reader hears "Books" / "Spremljene pjesmice" (`flute_slots_title`, its pane title, never
+drawn; "Pjesmice" until 2026-12-17, when the tab took that word and the user gave the drawer these; the user's yes of 2026-12-10, after the final review of stage 2 found it said nothing: the tab that opened it leaves the tree),
 and it closes on a screen reader's dismiss action too. While it is open the screen under it says nothing to a screen reader
 and the scrim takes its taps. Six
 `BookCover`s stand in three columns and two rows (sideways in one row, see below), always in their numbers' order (1 2 3 /

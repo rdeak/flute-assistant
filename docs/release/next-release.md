@@ -59,7 +59,7 @@ Work through it before a release (`README.md`), then empty it.
 - [ ] **The comments** `site/src/data/store.ts:43` ("The shelf with a library tune waiting for its book") and
   `site/src/data/og.ts:31` ("The shelf where a downloaded tune waits for its book"): say what the retaken pictures show.
 - [ ] **The Croatian word for a book.** The site calls a slot "knjiga"; the app's Croatian has said "Pjesmica" since
-  2026-12-10 (the tab: "Pjesmica 3, dodirni za drugu"; the drawer: "Pjesmice"), and `site/CLAUDE.md` asks the site to
+  2026-12-10 (the tab: "Pjesmica 3, dodirni za drugu"; the drawer: "Pjesmice", "Spremljene pjesmice" since 2026-12-17), and `site/CLAUDE.md` asks the site to
   use the app's words. Recommendation: leave "knjiga" in this release's other sentences as written above, and ask the user
   whether the site follows the app's "pjesmica" before rewriting every Croatian paragraph that names a book.
 
@@ -233,6 +233,25 @@ before ▴ (the piano), each asking first in a drawer (`ui/flute/CLAUDE.md`, "Cl
   pick an empty one", and its Croatian in `hr.ts`): a book can now be emptied with the 🗑️ under the clef, so it may say
   that too (checked 2026-12-17: no other guide or Play text says how to empty a slot). A picture of the first screen at
   rest shows the 🗑️ (retaken with the rest, section 4).
+
+## 3e. The tab's word: Tunes / Pjesmice (2026-12-17)
+
+The flute's tab says "Tunes" / "Pjesmice" ("Flute" / "Flauta" before), and the slot drawer's spoken name in Croatian is
+"Spremljene pjesmice" (no text outside the app says it). Every text that names the tab or its screen changes with the
+release; the digital flute as a thing ("a digital flute", "digitalna flauta") stays. Line numbers are those of 2026-12-17.
+
+- [ ] The tab names, `site/src/i18n/en.ts:58` and `hr.ts:58` (`tabs: { flute: 'Flute' … }` / `'Flauta'`): "Tunes" /
+  "Pjesmice". The guide's chapter list and headings read them (`guide/index.astro`, `tabName`).
+- [ ] "The Flute screen" / "Ekran Flauta" and "the Flute, Tuner and Notes screens" / "ekranima Flauta, Štimer i Note":
+  `en.ts` and `hr.ts` lines 43, 143, 197, 309, 314; the guide's `en.ts` 50, 76, 196 and `hr.ts` 51, 77, 101, 197. Say "the
+  Tunes screen" / "ekran Pjesmice" ("na ekranu Pjesmice", "na ekranima Pjesmice, Štimer i Note").
+- [ ] This file's own proposed texts in section 3 ("on the Flute screen", "na ekranu Flauta"): the same words.
+- [ ] The Play listing, `docs/release/play-listing/text/en/full-description.txt` and `hr/`: line 8's heading ("🎼 FLUTE:
+  WRITE YOUR OWN TUNES" / "🎼 FLAUTA: SMISLI SVOJU PJESMICU") and line 33's screens. For the heading: "🎼 TUNES: WRITE
+  YOUR OWN" / "🎼 PJESMICE: SMISLI SVOJU".
+- [ ] Every picture with the tab bar or the rail shows the word: they are retaken in section 4 anyway.
+- [ ] `docs/release/play-console.md` (lines 6 and 135) says "flute tab" / "The Flute tab" in the permission notes given
+  to Play: change them only when that form is sent again, as a change there goes to review.
 
 ## 4. Pictures
 

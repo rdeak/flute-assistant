@@ -3,7 +3,7 @@
     <string name="tab_metronome">Metronom</string>
     <string name="tab_tuner">Štimer</string>
     <string name="tab_notes">Note</string>
-    <string name="tab_flute">Flauta</string>
+    <string name="tab_flute">Pjesmice</string>
     <string name="tab_fingers">Grifovi</string>
     <!-- The metronome tab's state for a screen reader while the drum beats -->
     <string name="tab_metronome_playing">Svira</string>
@@ -236,7 +236,7 @@
     <string name="flute_load_line_spoken">Nova pjesmica ide u pjesmicu %1$d</string>
     <string name="flute_load_web">Pjesmice na webu</string>
     <string name="flute_load_file">Datoteka s mobitela</string>
-    <string name="flute_slots_title">Pjesmice</string>
+    <string name="flute_slots_title">Spremljene pjesmice</string>
     <string name="flute_slot_name">Pjesmica %1$d</string>
     <string name="flute_book_open">%1$s, otvorena</string>
     <string name="flute_book_empty">%1$s, prazna</string>

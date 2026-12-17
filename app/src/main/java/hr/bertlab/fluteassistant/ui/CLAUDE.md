@@ -124,6 +124,10 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   in dp (one `TabLook` each: `TabBar`'s `BarLook`, `SideRail`'s `RailLook` and `RailLookShort`; `TabItem` turns it
   into text sizes): with five, a floor in sp cut "Metronome". `TabBarTest` and
   `SideRailTest` hold every word whole at 360 and 412 dp wide, on the 360 and 411 dp rails, at twice the text.
+  The flute's tab says "Tunes" / "Pjesmice" since 2026-12-17 (the user's yes to a name for what the tab holds, as the tuner
+  and Fingers are about the flute too; "Flute" / "Flauta" before; the code keeps `FLUTE` and `flute` names). The j of
+  "Pjesmice" hangs under the baseline the drum's hop is held to; a device test counts the gap in pixels on both rails
+  (`SideRailTest`'s `assertTheDrumAtTheTopOfItsHopClearsTheWordsInk`).
   A tab measures its own cell (`TabItem`): the word first, at its size, and the emoji in what is left, drawn smaller
   where that is too little, so the rail's emoji sizes are the most and not what a 360 dp rail shows (about 19 of the
   20). Do not work a cell's height out from the bar's paddings again, or guess a line's height: a line is as tall as

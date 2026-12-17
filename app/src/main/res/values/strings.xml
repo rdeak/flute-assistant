@@ -3,7 +3,8 @@
     <string name="tab_metronome">Metronome</string>
     <string name="tab_tuner">Tuner</string>
     <string name="tab_notes">Notes</string>
-    <string name="tab_flute">Flute</string>
+    <!-- The flute's tab (2026-12-17, the user's yes: it holds the tunes, written, loaded, played and played along with; "Flute" until then) -->
+    <string name="tab_flute">Tunes</string>
     <!-- The fifth tab (2026-11-17): a fingering chart, the chosen note in every octave -->
     <string name="tab_fingers">Fingers</string>
     <!-- The metronome tab's state for a screen reader while the drum beats -->

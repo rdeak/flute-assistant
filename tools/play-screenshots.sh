@@ -201,16 +201,16 @@ run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, list
   fi
 }
 guide_languages() {
-  run_guide_language en Flute Tuner Notes Play Stop "Listen to me" OK "Which?" Pick "Back to the games" C4 C4 G4 G4 A4 A4 G4
-  run_guide_language hr Flauta Štimer Note Odsviraj Stani "Poslušaj me" "U redu" "Koji?" Odaberi "Natrag na igre" c1 c1 g1 g1 a1 a1 g1
+  run_guide_language en Tunes Tuner Notes Play Stop "Listen to me" OK "Which?" Pick "Back to the games" C4 C4 G4 G4 A4 A4 G4
+  run_guide_language hr Pjesmice Štimer Note Odsviraj Stani "Poslušaj me" "U redu" "Koji?" Odaberi "Natrag na igre" c1 c1 g1 g1 a1 a1 g1
 }
 
 $ADB install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
 $ADB shell cmd uimode night no >/dev/null
 both_languages() {
   rm -f "$OUT"/*/[0-9]-*.jpg # a renamed tab must not leave its old shot behind
-  run_language en Flute Metronome Tuner Notes Fingers Play Stop Tune C4 C4 G4 G4 A4 A4 G4
-  run_language hr Flauta Metronom Štimer Note Grifovi Sviraj Stani Ugodi c1 c1 g1 g1 a1 a1 g1
+  run_language en Tunes Metronome Tuner Notes Fingers Play Stop Tune C4 C4 G4 G4 A4 A4 G4
+  run_language hr Pjesmice Metronom Štimer Note Grifovi Sviraj Stani Ugodi c1 c1 g1 g1 a1 a1 g1
 }
 demo() { $ADB shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; } # the status bar's demo mode
 demo_status() { # the same tidy status bar on every shot: 10:00, full battery, wifi, no notifications

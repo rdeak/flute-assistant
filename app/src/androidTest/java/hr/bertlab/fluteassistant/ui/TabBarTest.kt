@@ -189,8 +189,8 @@ class TabBarTest {
             compose.onNodeWithText(word, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             layouts.single().let { it.getLineBottom(0) - it.getLineTop(0) }
         }
-        val flauta = heights.getValue("Flauta")
-        heights.forEach { (word, height) -> assertEquals("$word's line is $height px, Flauta's $flauta", flauta, height, 0.05f) }
+        val pjesmice = heights.getValue("Pjesmice")
+        heights.forEach { (word, height) -> assertEquals("$word's line is $height px, Pjesmice's $pjesmice", pjesmice, height, 0.05f) }
     }
 
     /**

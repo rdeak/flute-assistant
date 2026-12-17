@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -32,6 +35,7 @@ import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onSiblings
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -54,6 +58,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @RunWith(AndroidJUnit4::class)
 class SideRailTest {
@@ -126,17 +132,17 @@ class SideRailTest {
     @Test
     fun tapping_a_tab_selects_it() {
         show()
-        compose.onNodeWithText("Flute").assertIsSelected()
+        compose.onNodeWithText("Tunes").assertIsSelected()
         compose.onNodeWithText("Tuner").assertIsNotSelected().performClick()
         compose.onNodeWithText("Tuner").assertIsSelected()
-        compose.onNodeWithText("Flute").assertIsNotSelected()
+        compose.onNodeWithText("Tunes").assertIsNotSelected()
         assertEquals(AppTab.TUNER, selected)
     }
 
     @Test
     fun a_screen_reader_hears_the_tabs_as_tabs_now_that_the_title_is_gone() {
         show()
-        compose.onNodeWithText("Flute").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        compose.onNodeWithText("Tunes").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
     }
 
     @Test
@@ -274,9 +280,9 @@ class SideRailTest {
     @Test
     fun the_emoji_is_smaller_on_a_window_320_tall() {
         show(height = 399, width = 640)
-        val withRoom = emojiHeight("Flute")
+        val withRoom = emojiHeight("Tunes")
         railIs(320)
-        val short = emojiHeight("Flute")
+        val short = emojiHeight("Tunes")
         assertTrue("the emoji is $short tall at 320 and $withRoom with room to spare", short < withRoom - 2f)
         assertTrue("the emoji is $short tall, no less than its floor", short >= withRoom * 0.6f - 1f)
     }
@@ -290,14 +296,14 @@ class SideRailTest {
     @Test
     fun the_emoji_is_its_size_where_there_is_room_and_a_hair_less_on_the_phones_the_rail_was_drawn_for() {
         show(height = 399, width = 640) // the short rail, with room to spare
-        val short = emojiHeight("Flute")
+        val short = emojiHeight("Tunes")
         railIs(360)
         TAB_WORDS.forEach {
             val at360 = emojiHeight(it)
             assertTrue("$it's emoji at 360 is $at360 of $short", at360 >= short * 0.9f && at360 <= short + 0.5f)
         }
         railIs(560) // the taller rail, with room to spare
-        val tall = emojiHeight("Flute")
+        val tall = emojiHeight("Tunes")
         assertEquals("the taller rail's emoji is 24 to the short rail's 20", short * 24 / 20, tall, 1f)
         railIs(411)
         TAB_WORDS.forEach {
@@ -308,9 +314,10 @@ class SideRailTest {
 
     /**
      * At the top of its hop the metronome's drum stands its look's `hop` higher than at rest, unclipped (since
-     * 2026-11-25): its line must stay under the letters of the word above, which stand on their baseline ("Flute" and
-     * "Flauta" have nothing under it). With the bar's 8 dp the short rail's drum reached the bottom of "Flauta" in the
-     * emulator's render, so the rail's hop is smaller.
+     * 2026-11-25): its line must stay under the letters of the word above, which stand on their baseline. With the bar's
+     * 8 dp the short rail's drum reached the bottom of "Flauta", the tab's word then, in the emulator's render, so the
+     * rail's hop is smaller. A letter's tail under the baseline, the j of "Pjesmice" (the tab's word since 2026-12-17),
+     * is counted in pixels on a device below (`assertTheDrumAtTheTopOfItsHopClearsTheWordsInk`).
      */
     private fun assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height: Int, look: TabLook, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
         show(height = height, width = 640, locale = locale, fontScale = fontScale)
@@ -338,6 +345,44 @@ class SideRailTest {
     @Test
     fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_taller_rail_in_croatian_at_the_largest_text() =
         assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 411, look = RailLook, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
+
+    /**
+     * The check above holds the drum to the word's baseline, and a letter with a tail hangs under it: the j of "Pjesmice",
+     * the tab's word since 2026-12-17. Counted in the phone's pixels at the largest text: between the word's lowest ink
+     * and the drum's highest there is more room than the hop, so the drum at the top of its hop does not touch the tail.
+     */
+    private fun assertTheDrumAtTheTopOfItsHopClearsTheWordsInk(height: Int, look: TabLook, locale: Locale) {
+        needsDevice()
+        show(height = height, width = 640, locale = locale, fontScale = LARGEST_TEXT)
+        val words = tabWords(locale)
+        val word = compose.onNodeWithText(words[0], useUnmergedTree = true).fetchSemanticsNode()
+        val drum = compose.onNodeWithText(words[1], useUnmergedTree = true).onSiblings()[0].onChildren()[0].fetchSemanticsNode()
+        val hop = with(word.layoutInfo.density) { look.hop.toPx() }
+        // From the whole window: a capture of one node draws it on white, without the rail under it.
+        val pixels = compose.onRoot().captureToImage().toPixelMap()
+        val (w, d) = word.boundsInRoot to drum.boundsInRoot
+        val xs = minOf(w.left, d.left).roundToInt() until maxOf(w.right, d.right).roundToInt()
+        val ys = w.top.roundToInt() until d.bottom.roundToInt()
+        val rail = xs.flatMap { x -> ys.map { y -> pixels[x, y] } }.groupingBy { it }.eachCount().maxBy { it.value }.key
+        fun Color.isInk() = abs(red - rail.red) + abs(green - rail.green) + abs(blue - rail.blue) > 0.15f
+        val inked = ys.filter { y -> xs.any { x -> pixels[x, y].isInk() } }
+        val wordEnd = inked.zipWithNext().firstOrNull { (a, b) -> b != a + 1 }?.first
+        val drumStart = wordEnd?.let { end -> inked.first { it > end } }
+        val case = "$height tall, ${locale.language} at $LARGEST_TEXT"
+        assertTrue("$case: ${words[0]}'s ink runs into the drum's, no blank row between them", wordEnd != null && drumStart != null)
+        assertTrue(
+            "$case: ${words[0]}'s ink ends at $wordEnd px, the drum's starts at $drumStart, and it hops ${hop.roundToInt()} px",
+            drumStart!! - hop > wordEnd!!,
+        )
+    }
+
+    @Test
+    fun the_drum_at_the_top_of_its_hop_clears_the_tail_of_the_word_above_on_the_short_rail_in_croatian() =
+        assertTheDrumAtTheTopOfItsHopClearsTheWordsInk(height = 360, look = RailLookShort, locale = Locale.forLanguageTag("hr"))
+
+    @Test
+    fun the_drum_at_the_top_of_its_hop_clears_the_tail_of_the_word_above_on_the_taller_rail_in_croatian() =
+        assertTheDrumAtTheTopOfItsHopClearsTheWordsInk(height = 411, look = RailLook, locale = Locale.forLanguageTag("hr"))
 
     /**
      * On a window too short for its cells the pill is laid out smaller, not drawn smaller: its outline stays the
