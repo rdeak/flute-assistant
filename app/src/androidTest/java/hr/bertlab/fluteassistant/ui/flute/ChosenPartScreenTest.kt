@@ -1255,6 +1255,31 @@ class ChosenPartScreenTest {
     }
 
     @Test
+    fun the_rest_after_the_flutes_end_is_the_lines_last_step_to_a_handle_and_a_hold() {
+        // A piano that goes on a bar past the flute: the page's row ends with that bar's rest at rest too (since 2026-12-16,
+        // `FluteUiState.pageScore`), no step of the child's line. The last handle dragged onto it stays on the line's last
+        // step, so nothing moves and nothing settles or is logged (the review of 2026-12-16, its finding 2); a hold on it chooses
+        // that last step, as a hold on the piano's lines past the flute's end does (the spec's call 12).
+        show(FluteUiState(score = barOutro, chosenPart = ChosenPart(1, 3)))
+        val step = step("D4").let { it.right - it.left }
+        compose.onRoot().performTouchInput {
+            down(handle(PART_LAST_HANDLE_TAG).middle())
+            moveBy(Offset(px(step), 0f))
+            moveBy(Offset(px(step), 0f))
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals("no end moved", emptyList<Pair<Int, Int>>(), moves)
+        assertEquals("nothing settled", emptyList<PartHow>(), settles)
+        assertEquals(ChosenPart(1, 3), state.value.chosenPart)
+        hold(bounds(compose.onNodeWithContentDescription("Rest, 4 beats", substring = true)).middle())
+        assertEquals("the line's last step", listOf(3 to 3), moves)
+        assertEquals(listOf(PartHow.HOLD), settles)
+        assertEquals(ChosenPart(3, 3), state.value.chosenPart)
+        assertEquals("no writing opened", 0, writes)
+    }
+
+    @Test
     fun a_small_wiggle_on_a_handle_over_the_clef_moves_nothing() {
         // The page stands at the part's first step, its first handle over the clef: a finger down on the handle's outer part
         // that wiggles by less than the slop moves no end, wherever on the handle it went down.
@@ -2298,6 +2323,15 @@ class ChosenPartScreenTest {
         /** A bar of four quarter notes from c¹ over a whole note in the piano's lower hand: a row shorter than any page. */
         val barDuet: Score = score(listOf(60, 62, 64, 65).map { note(it, HoldLength.QUARTER) }).copy(
             piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime(0), PianoTime(4 * PianoTime.PER_QUARTER), Hand.LOWER))),
+        )
+
+        /** [barDuet]'s bar over a whole note a bar in the piano's lower hand for two bars: the piano goes on a bar past the flute. */
+        val barOutro: Score = barDuet.copy(
+            piano = PianoPart.of(
+                (0 until 2).map { bar ->
+                    PianoNote(Pitch.of(48), PianoTime(bar * 4 * PianoTime.PER_QUARTER), PianoTime(4 * PianoTime.PER_QUARTER), Hand.LOWER)
+                },
+            ),
         )
 
         /** A whole note a bar in the piano's lower hand under [eight]. */

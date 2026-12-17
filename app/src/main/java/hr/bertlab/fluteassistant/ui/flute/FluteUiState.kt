@@ -19,6 +19,7 @@ import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
@@ -164,7 +165,8 @@ data class FluteUiState(
     val fileCame: Boolean = false,
     /**
      * The tune as Play plays it, while it plays one whose piano goes on past the flute's line: the flute's line with a
-     * rest to the piano's end (`Performance.scoreToPlay`, since 2026-12-08); null otherwise. Never saved.
+     * rest to the piano's end (`Performance.scoreToPlay`, since 2026-12-08); null otherwise. Never saved. The first screen's
+     * page draws the same line at rest too, since 2026-12-16 ([pageScore]).
      */
     val playScore: Score? = null,
     /** The piano's step sounding in Play now (an index into its `steps`); null when Play is not in one. */
@@ -191,8 +193,22 @@ data class FluteUiState(
      */
     val chosenPart: ChosenPart? = null,
 ) {
-    /** The score the staff shows: Play's while it plays one ([playScore]), else the child's [score]. */
+    /**
+     * The score the flags here read and writing draws: Play's while it plays one ([playScore]), else the child's [score]. The
+     * first screen's page draws [pageScore], which at rest goes on with Play's rest to the piano's end.
+     */
     val shownScore: Score get() = playScore ?: score
+
+    /**
+     * The score the first screen's page draws (since 2026-12-16): Play's line while it plays one ([playScore]), and at rest,
+     * with the piano shown ([showsPiano]), the line Play will play, the flute's with a rest to the piano's end where the piano
+     * goes on past it (`Performance.scoreToPlay`), as the page lays the piano's lines along the flute's row: until then a tune
+     * of only a piano drew them empty at rest, and an outro's notes stood at the flute's end. Else the child's [score], the
+     * very instance, Listen to me's page too. The rest is never saved and the page's alone: writing, the keys and every flag
+     * here read the child's line ([shownScore], [tune]). Worked out at each call: the page remembers it a score
+     * ([rememberPageScore]).
+     */
+    fun pageScore(): Score = playScore ?: if (showsPiano) Performance.scoreToPlay(score) else score
 
     /** What sounds, in order: the shown score's line, read once per score. A step is an index into it. */
     val tune: List<LineItem> get() = shownScore.line.items

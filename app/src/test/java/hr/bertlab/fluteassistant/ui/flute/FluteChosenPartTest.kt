@@ -506,6 +506,30 @@ class FluteChosenPartTest : FluteVmTestBase() {
         assertTrue(logger.events("flute.part_choose").isEmpty())
     }
 
+    /**
+     * The first screen's page draws the flute's line with a rest to the piano's end where the piano goes on past it, at rest too
+     * since 2026-12-16 ([FluteUiState.pageScore]): that rest is a step of the page past the child's line. A hold on it, a drag
+     * to it and a screen reader's action on it choose within the child's line, its last step, as a hold on the piano's lines
+     * past the flute's end does.
+     */
+    @Test
+    fun `the page's rest to the piano's end chooses the line's last step`() = runTest(dispatcher) {
+        val piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime(0), PianoTime(PianoTime.PER_QUARTER * 12), Hand.LOWER)))
+        val vm = loaded(score(n(60, 4), n(62, 4), n(64, 4)).copy(piano = piano))
+        val rest = vm.state.value.pageScore().line.items.lastIndex
+        assertEquals("the page's rest is the step past the child's line", vm.line.size, rest)
+        vm.onPartMove(rest, rest)
+        assertEquals(ChosenPart(2, 2), vm.part)
+        vm.onPartMove(0, rest)
+        assertEquals(ChosenPart(0, 2), vm.part)
+        vm.onPartClear()
+        vm.onPartFrom(rest)
+        assertEquals(ChosenPart(2, 2), vm.part)
+        vm.onPartFrom(1)
+        vm.onPartTo(rest)
+        assertEquals(ChosenPart(1, 2), vm.part)
+    }
+
     // ---- Play plays the part: the window, the count-in, "Get ready"'s note, and where the animal stands ----
 
     /** A tune's whole performance at the default 120 in 4/4 (a quarter is 500 ms), as Play makes it, cut to [part] as Play cuts it. */

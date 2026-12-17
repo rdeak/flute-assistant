@@ -2587,8 +2587,19 @@ plan's call). A moment's asks (`PlayAsk`: what ends first, then what starts) go 
 for each moment by `playClock` from the tune's start (`TimeSource.Monotonic` in the app, the test scheduler's in the
 tests), not by adding waits up, so a late main thread catches up. Play ends when both parts have: when the piano goes on
 alone, `Performance.scoreToPlay` gives the flute's line a rest to the piano's end, and the animal walks it. That rest is
-Play's alone (`FluteUiState.playScore`, never saved): the staff, the count-in and `Playing`'s indices read `shownScore`,
-and the writer, the saving and `flute.play`'s notes read the child's score. The count-in is as before.
+never saved (`FluteUiState.playScore` in Play): the staff, the count-in and `Playing`'s indices read it, and the writer,
+the saving and `flute.play`'s notes read the child's score. Since 2026-12-16 the first screen's page draws it at rest
+too (`FluteUiState.pageScore`; the fix offered at play-a-part's stage 1 hand-over, the user's "go with recommendation").
+The page lays the piano's lines along the flute's row (`PianoGeometry.RowTimes`), which ended at the flute's last step:
+at rest a tune of only a piano drew its piano's lines empty, and an outro's notes stood at the flute's end, one in view
+and the others left out. The page at rest is now Play's, so nothing moves when Play starts, and a tune of only a piano
+shows the flute's rest over its piano, not the empty slot's "Tap the lines to write a tune" (a book with only a piano is
+not empty, `SONGBOOK.md`; Claude's ruling at the build, for the user to see). The rest is the page's alone: writing, the
+keys and the state's flags read the child's line, the child's place is kept on the child's line (`TuneStaff`'s
+`placeLine`), so a place left on the writing staff is still the first screen's and a rest written at the end still lets
+it go, and a hold or a screen reader's action on the rest chooses the line's last step, as a hold on the piano's lines
+past the flute's end does, and a handle dragged onto it stays there (`PartChoosing`'s `lastOf`). The count-in is as
+before.
 
 **The sound** (`audio/flute`). The Grand Piano of MuseScore General, the soundfont of the app's flute, as FluidSynth
 2.6.3 plays it (velocity 80, no reverb or chorus), in eighteen files made once on the laptop by `tools/PianoSamples.java`:

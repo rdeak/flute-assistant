@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.flute.ChosenPart
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Refusal
@@ -1432,6 +1433,76 @@ class FluteFirstScreenTest {
         assertTrue("Play's line is the child's and a rest", play.playScore != null && play.tune.size == longer.line.items.size + 1)
         assertTheStaffNeverGoesBackToItsStart("Play starts") { state.value = play }
         assertTheStaffNeverGoesBackToItsStart("Play ends") { state.value = FluteUiState(score = longer) }
+    }
+
+    /** Three bars of a chord a beat, C4 over C3: a piano that goes on past [twoNotes] and is the whole of [pianoOnly]. */
+    private val threeBars: PianoPart = PianoPart.of(
+        (0 until 12).flatMap { beat ->
+            val at = PianoTime(beat * PianoTime.PER_QUARTER)
+            val quarter = PianoTime(PianoTime.PER_QUARTER)
+            listOf(PianoNote(Pitch.of(60), at, quarter, Hand.UPPER), PianoNote(Pitch.of(48), at, quarter, Hand.LOWER))
+        },
+    )
+
+    /** A tune of only a piano. */
+    private val pianoOnly: Score = Score(piano = threeBars)
+
+    /**
+     * The page lays the piano's lines along the flute's row, and since 2026-12-16 draws at rest the line Play draws: the
+     * child's line with a rest to the piano's end where the piano goes on past the flute (`FluteUiState.pageScore`). Until then
+     * the rest was Play's alone, and at rest an outro's notes stood at the flute's end, one in view and the rest left out.
+     */
+    @Test
+    fun a_tune_whose_piano_goes_on_past_the_flute_shows_at_rest_the_line_play_shows() {
+        val outro = twoNotes.copy(piano = threeBars)
+        show(FluteUiState(score = outro))
+        val atRest = steps(2)
+        assertEquals("the child's notes and the page's rest to the piano's end", listOf("G4, 1 beat", "A4, 2 beats", "Rest, 9 beats"), atRest.map { it.second })
+        show(playing(FluteUiState(score = outro)))
+        val inPlay = steps(2)
+        assertEquals("Play's line", atRest.map { it.second }, inPlay.map { it.second })
+        // The same row: every step as far from the first as at rest (Play's count-in moves the row, not its steps' spacing).
+        atRest.zip(inPlay).forEach { (rest, play) ->
+            assertNear("${rest.second} from the first step", rest.first - atRest[0].first, play.first - inPlay[0].first, 0.5f)
+        }
+    }
+
+    /**
+     * A tune of only a piano draws its piano's notes at rest (since 2026-12-16): the flute's lines hold the rest to the
+     * piano's end, as in Play, and not the empty slot's "Tap the lines to write a tune" (a book with only a piano is not empty,
+     * `SONGBOOK.md`). A tap on the flute's lines still opens the flute's writing.
+     */
+    @Test
+    fun a_tune_of_only_a_piano_shows_its_notes_at_rest_on_the_flutes_rest() {
+        show(FluteUiState(score = pianoOnly))
+        compose.onNodeWithText("✏️ Tap the lines to write a tune").assertDoesNotExist()
+        assertEquals(listOf("Rest, 12 beats"), steps(0).map { it.second })
+        show(playing(FluteUiState(score = pianoOnly)))
+        assertEquals("Play's line", listOf("Rest, 12 beats"), steps(0).map { it.second })
+        show(FluteUiState(score = pianoOnly))
+        compose.onNodeWithContentDescription("Rest, 12 beats").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(Part.FLUTE), writeOpens)
+    }
+
+    /**
+     * Writing draws the child's line and the page that line with a rest to the piano's end (since 2026-12-16): a place the
+     * child put the writing staff at is still the first screen's. A chosen part's first step is where the first screen
+     * stands by itself, so the child's place at bar 1 is told apart from it.
+     */
+    @Test
+    fun the_first_screen_keeps_a_place_the_child_scrolled_to_in_writing_where_the_piano_goes_on_past_the_flute() {
+        val outro = long.copy(piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER * 24), Hand.LOWER))))
+        show(FluteUiState(score = outro, chosenPart = ChosenPart(10, 12)), least)
+        settle()
+        assertNotEquals("the page stands at the part, not at bar 1", "C4, 1 beat", firstStep(14))
+        compose.runOnIdle { shown.view = FluteView.WRITING }
+        compose.waitForIdle()
+        scrollToTheStart(14) { fluteRow(14) }
+        compose.onNodeWithContentDescription("Done writing").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
+        assertEquals("the first screen keeps the child's place", "C4, 1 beat", firstStep(14))
     }
 
     /** The node's pixels, row by row. */

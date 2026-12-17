@@ -57,7 +57,8 @@ What must not be broken:
   is asked once; a key the other hand holds is struck again and let go at the later end. Play lasts until both parts
   have ended.
 - **`scoreToPlay` adds only Play's rest**: when the piano goes on past the flute's line, the line gets a rest up to the
-  piano's end (rounded up to a sixteenth), for Play alone and never saved. Otherwise it returns the very score it was
+  piano's end (rounded up to a sixteenth), for Play and, since 2026-12-16, the first screen's page at rest
+  (`FluteUiState.pageScore`), never saved. Otherwise it returns the very score it was
   given: the view model tells the two apart by `!==` and keeps `playScore` null for a tune without a piano.
 - **Play sounds the marks** (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "Play"). **A tune with
   no mark is Play of before**, to the ms and the ask (`PerformanceTest` untouched: `FluteOn(midi)` at level 1, no hold).

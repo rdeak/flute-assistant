@@ -542,9 +542,14 @@ change that part). The songbook is in `SONGBOOK.md`.
   as before: Play's times to the ms and its book file to the byte (`playScore` stays null; `PerformanceTest`,
   `PianoBookTest`, `FlutePianoTest`); its Play and Listen to me screens changed with every tune's at stage 3 of the
   redesign of 2026-12-10, on purpose (that spec's "What changes in the docs"). Play has one line: the count-in, `Performance`, `Playing`'s
-  indices and the staff read `state.shownScore` (with a piano that goes on past the flute, a rest to its end, never
+  indices and the staff read Play's score (`playScore`: with a piano that goes on past the flute, a rest to its end, never
   saved), and the writer, the saving and `flute.play`'s notes read the child's score; it waits for each moment by
-  `playClock` from the tune's start and sends a moment's asks together (`FluteTonePlayer.play`). Listen to me has no
+  `playClock` from the tune's start and sends a moment's asks together (`FluteTonePlayer.play`). The first screen's page
+  draws that line at rest too (`FluteUiState.pageScore`, since 2026-12-16; `DESIGN.md`, "The piano in Play"): the piano's
+  lines are laid along the flute's row, and at rest a tune of only a piano drew them empty and an outro's notes stood at the
+  flute's end. So a tune of only a piano shows the flute's rest at rest, not the empty slot's words; the rest is the page's
+  alone (writing, the keys and the flags read the child's line, and the child's place is kept on it: `TuneStaff`'s
+  `placeLine`). Listen to me has no
   piano: it never asks for a piano note, `hush()` silences the piano before the microphone opens, and a tune of only a
   piano cannot start it. Its screen is a flute-only tune's (`FluteUiState.showsPiano`, since 2026-12-11, on its side since stage 5; the user:
   "listen to me does not have piano, only flute is on that view", "piano would make listen checks very hard"): no piano
@@ -656,13 +661,15 @@ change that part). The songbook is in `SONGBOOK.md`.
   round bottom corner (`PartGeometry.lastHangsLeft`, ruled 2026-12-16). A handle's touch box ends at the floor under it, the
   strip's top or the card's outline (`PartGeometry.touchFoot`), so the strip keeps its taps. Shown while its end is in the
   row's view, not composed otherwise. A drag on one moves its end step by step, the other end staying, and is logged
-  (`handle`) at the lift only if it moved an end; a tap on one does nothing; where both touch boxes hold the finger, the
-  nearer handle takes it. A handle says nothing to a screen reader: the steps offer the same.
+  (`handle`) at the lift only if it moved an end (dragged onto the page's rest past the flute's end, an end stays on the
+  line's last step and moves nothing: `PartChoosing`'s `lastOf`, since 2026-12-16); a tap on one does nothing; where both
+  touch boxes hold the finger, the nearer handle takes it. A handle says nothing to a screen reader: the steps offer the same.
   **Choosing** (`PartChoosing.kt`'s `choosingParts`): the page's own watcher of fingers, first in its chain, reading the
   Initial pass before the row, its steps, the piano's half, the swipe and the page's tap. Until the long press's time, the
   finger within the touch slop, nothing is taken: a swipe scrolls and a tap opens writing, as before. Held that long on a
   step of the flute's row right of its clip, or on the piano's lines (the flute step sounding there; past the flute's end its
-  last step: `StaffGeometry.stepAt`, the spec's calls 8 and 12), it is felt (`HapticFeedbackType.LongPress`) and that step
+  last step, on the page's rest to the piano's end too: `StaffGeometry.stepAt`, held to the child's line by `lastOf` since
+  2026-12-16, the spec's calls 8 and 12), it is felt (`HapticFeedbackType.LongPress`) and that step
   alone is chosen (on a breath, the step after it); from then on the finger is the gesture's alone, the far end follows it
   step by step either way, and its lift is logged (`hold`) and opens nothing. Held within 24 dp of the row's left or right
   edge, the row scrolls on at 320 dp a second and the end under the finger follows; an edge counts only for a finger moving

@@ -81,14 +81,15 @@ internal class PartTouch {
 }
 
 /**
- * What the page's gesture chooses a part on, as the page stands now: the page's [tune] (the shown score's line, which the
- * staff keeps the child's place on) and whether it [hasNote] ([FluteUiState.hasNote], which the page also offers a screen
- * reader a part by), its [marks] starting at [starts] (dp at rest, the row's own `itemStarts` at [scale]), the row's left
+ * What the page's gesture chooses a part on, as the page stands now: the child's [line] (which the staff keeps the child's
+ * place on, and a part is chosen within: the page's row goes on past it with Play's rest to the piano's end, at rest too
+ * since 2026-12-16, `FluteUiState.pageScore`, and a step there is the line's last) and whether it [hasNote]
+ * ([FluteUiState.hasNote], which the page also offers a screen reader a part by), its [marks] starting at [starts] (dp at rest, the row's own `itemStarts` at [scale]), the row's left
  * [clip] dp into the flute's staff, the chosen [part] and the row's [place]; the [actions] it calls and the [haptics] a long
  * press is felt by. Null, handed to [choosingParts], while the tune runs.
  */
 internal class Choosing(
-    val tune: List<LineItem>,
+    val line: List<LineItem>,
     val hasNote: Boolean,
     val marks: List<LineMark>,
     val starts: List<Float>,
@@ -183,7 +184,7 @@ private suspend fun AwaitPointerEventScope.longPress(
         return
     }
     at.haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-    at.place.letGo.placed(at.tune)
+    at.place.letGo.placed(at.line)
     at.actions.onPartMove(step, step)
     var far = step
     follow(pointer, finger, touch, at, scope, offset = 0f) { to ->
@@ -198,13 +199,20 @@ private suspend fun AwaitPointerEventScope.longPress(
 /**
  * The step or breath a long press at [finger] holds: on the flute's row right of its clip ([StaffGeometry.stepAt]; on the
  * piano's lines, the flute's step sounding there). None over the clef or the time figures, left of the clip, whatever the row
- * has under it, and none while the row lays nothing out.
+ * has under it, and none while the row lays nothing out. Past the child's line (the page's rest to the piano's end, since
+ * 2026-12-16) the line's last step ([lastOf]).
  */
 private fun AwaitPointerEventScope.heldStep(touch: PartTouch, finger: Offset, at: Choosing): Int? {
     if ((touch.onFlute(finger)?.x ?: return null) < at.clip.dp.toPx()) return null
     val x = rowX(touch, finger, at) ?: return null
-    return StaffGeometry.stepAt(at.marks, at.starts, x)
+    return StaffGeometry.stepAt(at.marks, at.starts, x)?.let { lastOf(it, at) }
 }
+
+/**
+ * [step] on the page's row, as a step of the child's line: past its end, on the page's rest to the piano's end (since
+ * 2026-12-16), the line's last, so a handle dragged onto that rest moves no end and logs nothing.
+ */
+private fun lastOf(step: Int, at: Choosing): Int = step.coerceAtMost(at.line.lastIndex)
 
 /** Takes every change of the finger [pointer] until it lifts, the lift too, so no child of the page and not its swipe sees them. */
 private suspend fun AwaitPointerEventScope.swallow(pointer: PointerId) {
@@ -238,7 +246,7 @@ private suspend fun AwaitPointerEventScope.dragHandle(
     var moved = false
     follow(pointer, start, touch, at, scope, offset) { to ->
         if (to != end) {
-            if (!moved) at.place.letGo.placed(at.tune)
+            if (!moved) at.place.letGo.placed(at.line)
             end = to
             moved = true
             at.actions.onPartMove(other, to)
@@ -272,7 +280,7 @@ private suspend fun AwaitPointerEventScope.follow(
     val slop = viewConfiguration.touchSlop
     fun reach() {
         val x = rowX(touch, finger, at) ?: return
-        to(StaffGeometry.stepAt(at.marks, at.starts, x + offset) ?: 0)
+        to(lastOf(StaffGeometry.stepAt(at.marks, at.starts, x + offset) ?: 0, at))
     }
     try {
         while (true) {

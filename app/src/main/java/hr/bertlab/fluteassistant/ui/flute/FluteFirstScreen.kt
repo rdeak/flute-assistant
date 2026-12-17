@@ -93,11 +93,13 @@ internal fun FirstScreen(
     tabHeight: Dp,
     staffPlace: RowPlace,
 ) {
-    val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
-    val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
+    // The page's score: Play's line, at rest too ([FluteUiState.pageScore], since 2026-12-16), its sizes and the page's own.
+    val page = rememberPageScore(state)
+    val needed = remember(page) { StaffGeometry.roomOver(page.line.items) }
+    val under = remember(page) { MarkGeometry.under(page.line.items) }
     val sideways = LocalSideways.current
     // The piano's lines: Play's card upright; on its side what they need, worked out once a tune (ruling R1).
-    val pianoHeight = if (sideways) remember(state.shownScore) { PianoGeometry.sidewaysHeight(state.shownScore) } else PianoGeometry.CARD
+    val pianoHeight = if (sideways) remember(page) { PianoGeometry.sidewaysHeight(page) } else PianoGeometry.CARD
     val piano = pianoHeight.takeIf { state.showsPiano }
     val running = state.isRunning
     // Back is Stop while the tune runs; at rest it is the phone's, and leaves the app.
@@ -153,6 +155,7 @@ internal fun FirstScreen(
                 gutter = if (sideways) PageGeometry.GUTTER.dp else 0.dp,
                 namesRow = namesRow,
                 marksRow = marksRow,
+                page = page,
             )
         }
     }

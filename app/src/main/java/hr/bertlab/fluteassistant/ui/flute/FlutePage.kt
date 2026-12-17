@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.Often
+import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.StagePadding
@@ -98,7 +99,9 @@ private const val PIANO_KEY_LIFT = 5f
  *
  * With a piano each part takes its half ([PageGeometry.split]), centred in it: the flute's staff with its corner picture
  * over the clef, the band with the piano's corner picture at its left end and a thin divider, then the piano's lines, which
- * follow the flute's row ([staffPlace]). With the flute alone the flute stands as near the page's middle as the 🎹 ＋ strip
+ * follow the flute's row ([staffPlace]). The page draws [page] ([FluteUiState.pageScore]): at rest too, since 2026-12-16,
+ * the line Play plays, the flute's with a rest to the piano's end where the piano goes on past it, so a tune of only a
+ * piano shows its notes over the flute's rest, as in Play. With the flute alone the flute stands as near the page's middle as the 🎹 ＋ strip
  * at its foot allows ([PageGeometry.fluteTop], since 2026-12-11, the user's "distribute empty space"; at the top before),
  * where it stands in a run. No names are drawn at rest; their room stays, so the page does not change when Play brings
  * them. An empty slot shows the empty staff with "✏️ Tap the lines to write a tune". The page holds none of the run's words
@@ -150,11 +153,12 @@ internal fun FlutePage(
     gutter: Dp = 0.dp,
     namesRow: Boolean = true,
     marksRow: Boolean = true,
+    page: Score = rememberPageScore(state),
 ) {
-    val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
+    val needed = remember(page) { StaffGeometry.roomOver(page.line.items) }
     // The parts' start: the gutter is the corner pictures' with a piano alone.
     val partStart = if (state.showsPiano) gutter else 0.dp
-    val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
+    val under = remember(page) { MarkGeometry.under(page.line.items) }
     val running = state.isRunning
     // Play's parts: the piano's half and the nap keys. Listen to me has no piano: its page is a flute-only tune's
     // ([FluteUiState.showsPiano]).
@@ -163,9 +167,9 @@ internal fun FlutePage(
     // flute's row, which starts after its clip, where the piano's notes start too.
     // The row as the staff lays it out, worked out once a page: the staff draws it, and the band and the page's gesture stand
     // on the same marks and pixels.
-    val row = rememberStaffRow(state.shownScore, scale)
+    val row = rememberStaffRow(page, scale)
     // Where the row's notes start in the flute's staff, after the clef and the time figures, in dp.
-    val clip = StaffGeometry.notesClip(state.shownScore.key) * scale
+    val clip = StaffGeometry.notesClip(page.key) * scale
     val partPlace = rememberPartPlace(
         part = state.chosenPart,
         marks = row.marks,
@@ -183,7 +187,9 @@ internal fun FlutePage(
     // Choosing a part (since 2026-12-15), at rest: the page's long press and the handles ([choosingParts]), and a step's words
     // to a screen reader. Each choosing, and the ✕, first marks the row the child's place, so the page does not scroll to
     // the part's new first step.
-    val tune = state.shownScore.line.items
+    // The child's own line: the child's place is kept on it, and a part chosen within it, never on the page's rest to the
+    // piano's end (since 2026-12-16, [FluteUiState.pageScore]).
+    val line = state.score.line.items
     // A tune with no note has no part to choose ([FluteUiState.hasNote]): its steps offer none, and the page has no part
     // gesture there.
     val hasNote = state.hasNote
@@ -192,7 +198,7 @@ internal fun FlutePage(
         null
     } else {
         Choosing(
-            tune = tune,
+            line = line,
             hasNote = hasNote,
             marks = row.marks,
             starts = row.starts,
@@ -207,7 +213,7 @@ internal fun FlutePage(
     val nowChoosing by rememberUpdatedState(choosing)
     // One pair of functions for the page's life: every step's screen reader actions hold them, and a new one at each
     // recomposition would hand every step changed actions.
-    val nowTune by rememberUpdatedState(tune)
+    val nowTune by rememberUpdatedState(line)
     val nowActions by rememberUpdatedState(actions)
     val chooseFrom = remember(staffPlace) { { index: Int -> staffPlace.letGo.placed(nowTune); nowActions.onPartFrom(index) } }
     val chooseTo = remember(staffPlace) { { index: Int -> staffPlace.letGo.placed(nowTune); nowActions.onPartTo(index) } }
@@ -219,7 +225,7 @@ internal fun FlutePage(
     val flute: @Composable (Modifier) -> Unit = { fluteModifier ->
         Box(fluteModifier.fillMaxWidth()) {
             TuneStaff(
-                score = state.shownScore,
+                score = page,
                 row = row,
                 litIndex = if (running) state.litIndex else null,
                 heldIndex = null,
@@ -252,6 +258,7 @@ internal fun FlutePage(
                 part = state.chosenPart,
                 onPartFrom = partFrom,
                 onPartTo = partTo,
+                placeLine = line,
                 modifier = Modifier.padding(start = partStart).testTag(FIRST_FLUTE_TAG).onPlaced { touch.flute = it },
             )
             if (state.showsPiano) {
@@ -312,7 +319,7 @@ internal fun FlutePage(
                 }
                 DividerBand()
                 PianoHalf(
-                    state, row, scale, staffPlace, running, writePiano, pianoHeight, partStart, leadStep,
+                    state, page, row, scale, staffPlace, running, writePiano, pianoHeight, partStart, leadStep,
                     Modifier.height(split.piano.dp).onPlaced { touch.piano = it },
                 )
             }
@@ -425,9 +432,13 @@ internal fun runningLine(state: FluteUiState): AnnotatedString =
         ?: state.often?.let { AnnotatedString(oftenWords(it)) }
         ?: AnnotatedString(state.advice.labelRes()?.let { stringResource(it) }.orEmpty())
 
+/** [FluteUiState.pageScore], worked out once a score: the page's, and its sizes' on the first screen. */
+@Composable
+internal fun rememberPageScore(state: FluteUiState): Score = remember(state.score, state.playScore, state.showsPiano) { state.pageScore() }
+
 /**
  * The piano's half of a page with a piano: its two lines, [height] tall in its middle and [start] in, following the flute's
- * row ([staffPlace]) and laid along the page's own [row] (the review's second round). At rest a tap on it opens writing with
+ * row ([staffPlace]) and laid along the page's own [row] (the review's second round), [page]'s piano ([FluteUiState.pageScore]). At rest a tap on it opens writing with
  * the piano ([writePiano]), "Write the piano" to a screen reader as the strip says (the review of stage 1); while the tune
  * [running] it opens nothing, says nothing, and Play lights its step. Through the count-in of Play with a part whose first step
  * is [leadStep] (since 2026-12-16), its lines before that step are veiled as the flute's are ([PartVeil]), over the same x.
@@ -435,6 +446,7 @@ internal fun runningLine(state: FluteUiState): AnnotatedString =
 @Composable
 private fun PianoHalf(
     state: FluteUiState,
+    page: Score,
     row: StaffRow,
     scale: Float,
     staffPlace: RowPlace,
@@ -466,7 +478,7 @@ private fun PianoHalf(
             ),
     ) {
         PianoStaff(
-            score = state.shownScore,
+            score = page,
             row = row,
             lit = state.pianoStep?.takeIf { running }?.takeUnless { state.pianoAsleep }?.let { state.score.piano.steps.getOrNull(it) },
             awake = !(running && state.pianoAsleep),
@@ -488,7 +500,7 @@ private fun PianoHalf(
                 scale = scale,
                 modifier = Modifier.fillMaxWidth().padding(start = start).height(height.dp),
                 insets = listOf(start),
-                rowLeft = (StaffGeometry.notesClip(state.shownScore.key) * scale).dp,
+                rowLeft = (StaffGeometry.notesClip(page.key) * scale).dp,
             )
         }
     }

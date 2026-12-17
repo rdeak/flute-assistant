@@ -345,7 +345,10 @@ internal data class StaffInk(
  * holds these words, the staff's whole width ([PartWords]). The steps of [part] (the band's) say "in the chosen part" after
  * their name and length; with [onPartFrom] (the first screen at rest) each step and breath offers a screen reader "Choose a
  * part from here", also as its long click (TalkBack's double tap and hold), and with [onPartTo] "End the part here", each
- * with its line index.
+ * with its line index. [placeLine] (the first screen's page, since 2026-12-16): the line the child's place is kept on
+ * ([LetGoPlace]), the child's own, where the staff draws more of it (Play's rest to the piano's end, `FluteUiState.pageScore`,
+ * at rest too), so a place left on the writing staff, which draws the child's line, is the page's and the rest never counts
+ * as a change of the tune; null keeps it on the line drawn.
  * [caret] (the writing staff, since 2026-12-12, the user's pick C): the place between steps where the next note goes, 0 to the
  * tune's length, drawn as a blinking blue bar over the row ([CaretLayer]); null draws none (a step chosen, the first screen).
  * The writing staff then keeps its own place ([TuneMarks]): it moves when a key or 🧽 writes and the caret would leave the
@@ -391,6 +394,7 @@ fun TuneStaff(
     onPartFrom: ((Int) -> Unit)? = null,
     onPartTo: ((Int) -> Unit)? = null,
     row: StaffRow? = null,
+    placeLine: List<LineItem>? = null,
 ) {
     val colors = FluteTheme.colors
     // Remembered: a Paint is not a stable type, so the steps skip only while they are handed this same ink (the final
@@ -438,7 +442,7 @@ fun TuneStaff(
                     listening = listening, ink = ink, measurer = measurer, place = place, joinWaiting = joinWaiting,
                     selectedIndex = selectedIndex, onStepTap = onStepTap, leadIn = leadIn, leadStep = leadStep, pageInset = pageInset, writing = writing, names = names,
                     fromStart = fromStart, startStep = startStep, caret = caret, onBarTap = onBarTap, onClefTap = onClefTap,
-                    part = part, onPartFrom = onPartFrom, onPartTo = onPartTo, row = row,
+                    part = part, onPartFrom = onPartFrom, onPartTo = onPartTo, row = row, placeLine = placeLine,
                 )
                 // The names row's room, empty at rest, holds the words that say how to choose a part (since 2026-12-15).
                 if (restWords != null && !names && namesRow) {
@@ -615,6 +619,7 @@ private fun TuneMarks(
     onPartFrom: ((Int) -> Unit)?,
     onPartTo: ((Int) -> Unit)?,
     row: StaffRow?,
+    placeLine: List<LineItem>?,
 ) {
     val listState = place.list
     val currentOnClefTap by rememberUpdatedState(onClefTap)
@@ -702,7 +707,9 @@ private fun TuneMarks(
     val letGo = place.letGo
     // A drag is the child's place too, kept as a step let go is: on the row, or on the page around it, which scrolls the
     // row through a scrollable of its own ([RowPlace.drags]). Until 2026-12-10 a drag lasted only while this staff stood.
-    val nowTune by rememberUpdatedState(tune)
+    // The child's place is kept on the child's own line ([placeLine]), never on a rest the page draws after it.
+    val owned = placeLine ?: tune
+    val nowTune by rememberUpdatedState(owned)
     LaunchedEffect(place) {
         merge(listState.interactionSource.interactions, place.drags.interactions).collect {
             if (it is DragInteraction.Start) letGo.dragged(nowTune)
@@ -724,7 +731,7 @@ private fun TuneMarks(
     }
     if (!writing) LaunchedEffect(target, lineMarks, scroll, selectedIndex, leadEnd, animalX) {
         letGo.writing = false
-        val holds = letGo.holds(selectedIndex, following, tune, runPlace)
+        val holds = letGo.holds(selectedIndex, following, owned, runPlace)
         val offset = with(density) { scroll.dp.roundToPx() }
         when {
             animalX != null -> {
@@ -1191,7 +1198,8 @@ internal class LetGoPlace {
     /**
      * Whether the staff stays where the child has it, asked each time its place is: while a step is chosen
      * ([selectedIndex]), and once it is let go until [tune] changes or the staff is [following] something (a lit step,
-     * the running animal). A staff the animal leads ([run], where it keeps the row) and then no longer does stays where
+     * the running animal). [tune] is the child's line on the first screen too, never the rest its page draws after it
+     * (`TuneStaff`'s `placeLine`, since 2026-12-16). A staff the animal leads ([run], where it keeps the row) and then no longer does stays where
      * the run left it ([ended]) while it shows the tune the run ran over, Play's line of it with a rest to the piano's end
      * as much as the child's line, until [tune] changes; that is no move of the child's. A new tune in the same frame (a
      * file that ends the run) is not held.

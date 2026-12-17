@@ -14,6 +14,8 @@ import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.perform.Performance
+import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
@@ -23,6 +25,7 @@ import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.score
@@ -30,6 +33,7 @@ import hr.bertlab.fluteassistant.domain.score.sixteenths
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,6 +50,54 @@ class FluteUiStateTest {
         assertEquals(1, held.litIndex)
         assertNull(FluteUiState().litLetter)
         assertNull(FluteUiState().litIndex)
+    }
+
+    /**
+     * The first screen's page lays the piano's lines along the flute's row, so at rest, as in Play, it draws the flute's line
+     * with a rest to the piano's end where the piano goes on past it (since 2026-12-16: a tune of only a piano drew its piano's
+     * lines empty at rest, and an outro's notes stood at the flute's end). The rest is the page's alone: the shown score, the
+     * tune and the flags writing and the keys read stay the child's line.
+     */
+    @Test
+    fun `the first screen's page draws Play's line, at rest too, and nothing else does`() {
+        val piano = PianoPart.of((0 until 12).map { PianoNote(Pitch.of(60), PianoTime(it * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.UPPER) })
+        val pianoOnly = Score(piano = piano)
+        val outro = score(List(4) { note(72, HoldLength.QUARTER) }).copy(piano = piano)
+        for (tune in listOf(pianoOnly, outro)) {
+            val rest = FluteUiState(score = tune)
+            val page = rest.pageScore()
+            assertEquals("Play's line", Performance.scoreToPlay(tune), page)
+            assertEquals("the child's line and a rest", tune.line.items, page.line.items.dropLast(1))
+            assertEquals(Silence(Duration.WHOLE * 3 - tune.line.items.fold(Duration.ZERO) { sum, item -> sum + item.duration }), page.line.items.last())
+            assertSame("the shown score is the child's", tune, rest.shownScore)
+            assertEquals(tune.line.items, rest.tune)
+        }
+        // The page lays the piano along its row (`PianoGeometry.RowTimes`): on the page's line each of the outro's notes stands at
+        // a place of its own, on and on past the flute's last note, where on the child's line the eight past it all stood at its
+        // end (the bug of 2026-12-16).
+        fun xs(tune: Score): List<Float> {
+            val marks = StaffLine.of(tune).marks
+            val times = PianoGeometry.RowTimes(tune.line.items, marks, StaffGeometry.itemStarts(marks, 1f, 1f))
+            return piano.notes.map { times.x(it.start) }
+        }
+        assertTrue("each note its own place, in order", xs(FluteUiState(score = outro).pageScore()).zipWithNext().all { (a, b) -> b > a })
+        assertEquals("the child's line piles them at its end", 1, xs(outro).drop(4).distinct().size)
+        // A child's line that ends with a rest: Play's rest joins it, so the page has the same steps, its last one longer.
+        val resting = score(List(4) { note(72, HoldLength.QUARTER) } + rest(HoldLength.QUARTER)).copy(piano = piano)
+        val restingPage = FluteUiState(score = resting).pageScore()
+        assertEquals(Performance.scoreToPlay(resting), restingPage)
+        assertEquals("no step more", resting.line.items.size, restingPage.line.items.size)
+        assertEquals(resting.line.items.dropLast(1), restingPage.line.items.dropLast(1))
+        assertEquals("the child's rest, to the piano's end", Silence(Duration.WHOLE * 2), restingPage.line.items.last())
+        assertTrue("a tune of only a piano is empty to writing", FluteUiState(score = pianoOnly).isEmpty)
+        assertFalse(FluteUiState(score = pianoOnly).hasNote)
+        // Any other tune at rest is the child's score itself: the flute alone, a piano that ends with the flute, the empty slot.
+        val flute = score(List(12) { note(72, HoldLength.QUARTER) })
+        for (tune in listOf(flute, flute.copy(piano = piano), Score())) assertSame(tune, FluteUiState(score = tune).pageScore())
+        // Listen to me's page is the flute alone, the child's line; Play's is the line it plays.
+        assertSame(outro, FluteUiState(score = outro, listening = Listening(index = 0)).pageScore())
+        val played = Performance.scoreToPlay(outro)
+        assertSame(played, FluteUiState(score = outro, playing = Playing(0), playScore = played).pageScore())
     }
 
     @Test

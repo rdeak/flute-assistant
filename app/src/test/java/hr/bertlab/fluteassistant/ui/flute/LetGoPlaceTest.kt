@@ -85,6 +85,21 @@ class LetGoPlaceTest {
     }
 
     @Test
+    fun `the child's place goes with any change of the child's line, a rest at its end too`() {
+        // The first screen keeps the place on the child's own line (`TuneStaff`'s `placeLine`, since 2026-12-16), never on the
+        // rest its page draws to the piano's end, so the match is exact: a rest written, sponged or made longer at the end is a
+        // change of the tune (the review of 2026-12-16, its finding 1).
+        val withRest = score(listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), rest(HoldLength.QUARTER))).line.items
+        val longerRest = score(listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER), rest(HoldLength.HALF))).line.items
+        for ((placed, shown) in listOf(tune to withRest, withRest to tune, withRest to longerRest)) {
+            val place = LetGoPlace()
+            place.placed(placed)
+            assertTrue("the same line keeps it", place.holds(null, following = false, placed))
+            assertFalse("a rest written, sponged or made longer lets it go", place.holds(null, following = false, shown))
+        }
+    }
+
+    @Test
     fun `a lit step that goes is not a run that ends`() {
         val place = LetGoPlace()
         assertFalse(place.holds(null, following = true, tune))
