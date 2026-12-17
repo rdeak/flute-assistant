@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -49,6 +50,7 @@ import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
+import hr.bertlab.fluteassistant.ui.common.rememberNoteMarkWidths
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
@@ -298,6 +300,34 @@ internal fun BookCover(
     }
 }
 
+/** A cover note's mark, for a test: its bubble, its pill or its colour alone ([coverMarks]). */
+internal const val COVER_MARK_TAG = "cover_mark"
+
+/** How a cover's note stands on its label: [width] dp across (a bubble's size, or a pill's), [named] or its colour alone. */
+internal data class CoverMark(val width: Float, val named: Boolean)
+
+/**
+ * The marks a label [room] dp across shows of its first notes, which need [needs] dp each (a [bubble]'s size where the name stands
+ * inside the circle, more for a pill: `rememberNoteMarkWidths`): the first that fit, in order, [gap] apart; where not even the first
+ * fits, that note's bubble with its colour alone (since 2026-12-17, four more languages, the user's yes: a 22 dp bubble holds no
+ * "Sol³", and the 18 dp label of a 640 dp phone on its side no pill).
+ */
+internal fun coverMarks(needs: List<Float>, bubble: Float, room: Float, gap: Float): List<CoverMark> {
+    val marks = mutableListOf<CoverMark>()
+    var used = 0f
+    for (need in needs) {
+        val across = if (marks.isEmpty()) need else used + gap + need
+        if (across > room + ROOM_SLACK) break
+        marks += CoverMark(need, named = true)
+        used = across
+    }
+    if (marks.isEmpty() && needs.isNotEmpty()) marks += CoverMark(bubble, named = false)
+    return marks
+}
+
+/** What a sum of dp may be over its room by, from whole pixels. */
+private const val ROOM_SLACK = 0.01f
+
 /**
  * The cover's white label: the [notes] as small bubbles in a solid ink outline, and for an [empty] book
  * blank in a dashed, pale one ([dashedBorder], as the staff's hint and every other empty place). For a book with only a
@@ -332,7 +362,20 @@ private fun CoverLabel(notes: List<WrittenPitch>, empty: Boolean, piano: Boolean
                 // Fitted into the label's room: a bubble tall at its own shape, or the room's width where that is less.
                 Image(painterResource(R.drawable.ic_part_piano), contentDescription = null, modifier = Modifier.fillMaxSize())
             } else {
-                notes.take(slots).forEach { pitch -> NoteBubble(pitch = pitch, size = bubble, fontSize = fontSize, depth = 0.dp) }
+                // A name too long for its bubble widens it into a pill, so fewer may fit ([coverMarks]).
+                val widths = rememberNoteMarkWidths(notes.take(slots), bubble, fontSize)
+                val marks = coverMarks(widths.map { it.value }, bubble.value, (bubble * slots + gaps).value, CoverNoteGap.value)
+                marks.forEachIndexed { index, mark ->
+                    NoteBubble(
+                        pitch = notes[index],
+                        size = bubble,
+                        fontSize = fontSize,
+                        modifier = Modifier.testTag(COVER_MARK_TAG),
+                        depth = 0.dp,
+                        width = mark.width.dp,
+                        named = mark.named,
+                    )
+                }
             }
         }
     }

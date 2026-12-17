@@ -186,6 +186,29 @@ class SideRailTest {
     }
 
     /**
+     * Every language's words stand whole under their pills on the rail (since 2026-12-17, four more languages): at every
+     * height and text size, on the narrowest phone, and the flag ends inside the rail. It reports every miss at once.
+     */
+    @Test
+    fun every_word_stays_inside_the_rail_in_every_language() {
+        show(width = 640)
+        val misses = mutableListOf<String>()
+        for (height in listOf(300, 320, 360, 411)) for (fontScale in listOf(1f, 1.5f, 2f)) for (locale in APP_LOCALES) {
+            compose.runOnIdle {
+                railHeight = height
+                railFontScale = fontScale
+                railLocale = locale
+            }
+            compose.waitForIdle()
+            AppTab.entries.zip(tabWords(locale)).forEach { (tab, word) ->
+                runCatching { compose.assertTabFits(tab, word, case = "$height tall, text $fontScale, ${locale.language}: ") }
+                    .onFailure { misses += it.message ?: it.toString() }
+            }
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
+    }
+
+    /**
      * A phone on its side with the display size set larger leaves a window only about 320 dp tall: five tabs' cells
      * are then about 40 dp, and the words must still stand whole under their pills (the final review, 2026-11-17; the
      * open tab's outline, which they had to clear until 2026-11-25, stands round the emoji now).
@@ -263,7 +286,7 @@ class SideRailTest {
     fun every_tab_stands_alike_in_its_cell() {
         show(width = 640)
         val misses = mutableListOf<String>()
-        for (height in listOf(300, 320, 360, 411)) for (fontScale in listOf(1f, 2f)) for (locale in listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))) {
+        for (height in listOf(300, 320, 360, 411)) for (fontScale in listOf(1f, 2f)) for (locale in APP_LOCALES) {
             compose.runOnIdle {
                 railHeight = height
                 railFontScale = fontScale

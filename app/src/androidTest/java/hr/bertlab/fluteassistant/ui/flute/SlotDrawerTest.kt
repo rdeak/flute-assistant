@@ -13,19 +13,27 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -45,11 +53,14 @@ import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
+import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
+import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.drawnFontSize
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
@@ -321,6 +332,135 @@ class SlotDrawerTest {
     fun in_croatian_a_book_with_only_a_piano_is_a_klavir() {
         show(books = pianoInTwo, locale = Locale.forLanguageTag("hr"))
         tile("Pjesmica 2, klavir").assertExists()
+    }
+
+    /** Six books, all empty but book 2's, which opens with [pitches] as quarters. */
+    private fun bookTwo(vararg pitches: WrittenPitch): List<Book> =
+        List(6) { if (it == 1) Book(score(*pitches.map { pitch -> Sounding(pitch, Duration.QUARTER) }.toTypedArray())) else Book() }
+
+    private val g4 = WrittenPitch(Letter.G, 0, 4)
+    private val cSharp5 = WrittenPitch(Letter.C, 1, 5)
+    private val gSharp5 = WrittenPitch(Letter.G, 1, 5)
+    private val c5 = WrittenPitch(Letter.C, 0, 5)
+
+    /** Book 2's marks on its label, each with its name's text node where it has one (all books but book 2 are empty here). */
+    private fun coverMarks(): List<Pair<DpRect, SemanticsNodeInteraction?>> {
+        val marks = compose.onAllNodesWithTag(COVER_MARK_TAG, useUnmergedTree = true)
+        return marks.fetchSemanticsNodes().indices.map { index ->
+            val box = marks[index].getUnclippedBoundsInRoot()
+            val names = compose.onAllNodes(hasParent(hasTestTag(COVER_MARK_TAG)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            val name = names.fetchSemanticsNodes().indices.map { names[it] }.firstOrNull { node ->
+                val text = node.getUnclippedBoundsInRoot()
+                text.left >= box.left - 0.5.dp && text.right <= box.right + 0.5.dp && text.top >= box.top - 0.5.dp && text.bottom <= box.bottom + 0.5.dp
+            }
+            box to name
+        }
+    }
+
+    private fun SemanticsNodeInteraction.words() = fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("")
+
+    private fun SemanticsNodeInteraction.layout(): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        return layouts.single()
+    }
+
+    /**
+     * In fixed do a name too long for its 22 dp bubble at the 8 dp floor ("Sol³", "Do♯⁴") widens it into a pill at the cover's full
+     * 11 dp, and the label shows the first notes that fit, two of the three (2026-12-17, four more languages, the user's yes): each
+     * name whole and inside its mark's outline, the marks in order and inside the label; the same at twice the text.
+     */
+    private fun assertFixedDoPills(fontScale: Float) {
+        show(books = bookTwo(g4, cSharp5, gSharp5, c5), locale = Locale.forLanguageTag("es"), fontScale = fontScale)
+        val marks = coverMarks()
+        assertEquals("${fontScale}x: two marks of four notes", 2, marks.size)
+        assertEquals("${fontScale}x: the first notes, in order", listOf("Sol3", "Do♯4"), marks.map { (_, name) -> checkNotNull(name).words() })
+        marks.forEach { (box, name) ->
+            val case = "${fontScale}x ${name!!.words()}"
+            assertEquals("$case: a mark 22 dp tall", 22f, (box.bottom - box.top).value, 0.5f)
+            assertTrue("$case: a pill, wider than tall: $box", (box.right - box.left).value > 22.5f)
+            assertWhole(case, name)
+            val font = name.layout().let { with(it.layoutInput.density) { it.drawnFontSize().toDp().value } }
+            assertEquals("$case: at the cover's full 11 dp", 11f, font, 0.1f)
+            val text = bounds(name)
+            assertTrue("$case: $text inside $box's outline", text.left >= box.left + OutlineWidth - 0.5.dp && text.right <= box.right - OutlineWidth + 0.5.dp)
+        }
+        assertTrue("${fontScale}x: the marks apart, in order", marks[0].first.right <= marks[1].first.left)
+        // The label's room is three bubbles' and two gaps': 70 dp.
+        val across = marks.last().first.right - marks.first().first.left
+        assertTrue("${fontScale}x: the marks take $across, inside the label's 70 dp", across.value <= 70.5f)
+    }
+
+    @Test
+    fun in_fixed_do_a_long_name_widens_its_bubble_into_a_pill() = assertFixedDoPills(1f)
+
+    @Test
+    fun in_fixed_do_a_long_name_widens_its_bubble_into_a_pill_at_twice_the_text() = assertFixedDoPills(2f)
+
+    /** English names stand in their 22 dp bubbles, sharps too: its covers are as they were. */
+    @Test
+    fun english_names_keep_their_bubbles() {
+        show(books = bookTwo(g4, cSharp5, gSharp5, c5))
+        val marks = coverMarks()
+        assertEquals(listOf("G4", "C♯5", "G♯5"), marks.map { (_, name) -> checkNotNull(name).words() })
+        marks.forEach { (box, _) ->
+            assertEquals("a bubble 22 dp across", 22f, (box.right - box.left).value, 0.5f)
+            assertEquals("a bubble 22 dp tall", 22f, (box.bottom - box.top).value, 0.5f)
+        }
+    }
+
+    /**
+     * On a phone on its side 640 or 595 dp wide the label holds one bubble, 21 to 22 dp across, no room for a pill: a first note
+     * whose name cannot stand inside the circle ("Sol³") shows its colour alone, and one whose name can keeps it, whole and inside
+     * the outline (English "C♯⁵" and "G⁴", Croatian and German "cis²" and "gis²").
+     */
+    @Test
+    fun on_a_one_bubble_cover_a_name_that_fits_no_pill_leaves_its_colour_alone() {
+        val hr = Locale.forLanguageTag("hr")
+        val de = Locale.GERMAN
+        val cases = listOf(
+            Triple(Locale.forLanguageTag("es"), g4, null),
+            Triple(Locale.ENGLISH, cSharp5, "C♯5"),
+            Triple(Locale.ENGLISH, g4, "G4"),
+            Triple(hr, cSharp5, "cis2"),
+            Triple(hr, gSharp5, "gis2"),
+            Triple(de, cSharp5, "cis2"),
+            Triple(de, gSharp5, "gis2"),
+        )
+        val shown = mutableStateOf(cases.first())
+        val phone = mutableStateOf(Phone(640, 360))
+        compose.setContent {
+            LocaleProvider(shown.value.first) {
+                SidewaysHost(phone.value.width, phone.value.height) {
+                    Box(Modifier.fillMaxSize().testTag(ROOM)) {
+                        SlotDrawer(books = bookTwo(shown.value.second, c5), openBook = 0, onSlot = {}, onDismiss = {})
+                    }
+                }
+            }
+        }
+        val misses = mutableListOf<String>()
+        for (each in listOf(Phone(640, 360), Phone(595, 360))) for (case in cases) {
+            compose.runOnIdle {
+                phone.value = each
+                shown.value = case
+            }
+            compose.waitForIdle()
+            val where = "$each ${case.first.language} ${case.second}"
+            val marks = coverMarks()
+            if (marks.size != 1) {
+                misses += "$where: ${marks.size} marks"
+                continue
+            }
+            val (box, name) = marks.single()
+            if (kotlin.math.abs((box.bottom - box.top).value - (box.right - box.left).value) > 1f) misses += "$where: not round, $box"
+            if (name?.words() != case.third) misses += "$where: named ${name?.words()}, not ${case.third}"
+            if (name != null) {
+                runCatching { assertWhole(where, name) }.onFailure { misses += it.message ?: it.toString() }
+                val text = bounds(name)
+                if (text.left < box.left + OutlineWidth - 0.5.dp || text.right > box.right - OutlineWidth + 0.5.dp) misses += "$where: $text over $box's outline"
+            }
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     /** E minor's D♯5 and E5 as a file brings them: the tile names D♯ as written, never E♭ (since 2026-12-02). */

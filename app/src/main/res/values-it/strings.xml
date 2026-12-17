@@ -1,4 +1,9 @@
 <resources>
+    <string name="tab_metronome">Metronomo</string>
+    <string name="tab_tuner">Accordatore</string>
+    <string name="tab_notes">Note</string>
+    <string name="tab_flute">Canzoni</string>
+    <string name="tab_fingers">Posizioni</string>
     <!-- Italy names notes by fixed do, numbered Franco-Belgian: Do3 is middle C (the user's pick, 2026-12-17). A name keeps its capital in a title. -->
     <integer name="note_octave_system">2</integer>
     <bool name="scale_minor_small_in_title">false</bool>

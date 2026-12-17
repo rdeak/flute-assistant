@@ -195,7 +195,7 @@ fun noteLabel(pitch: Pitch): String = noteLabel(LocalResources.current, pitch)
 fun noteText(pitch: Pitch): AnnotatedString = noteText(LocalResources.current, pitch)
 
 /** [noteText] for a written note named from [resources]: what a canvas measures to draw it (the piano's writing stage). */
-fun noteText(resources: Resources, pitch: Pitch): AnnotatedString = labelText(noteLabelParts(resources, pitch))
+fun noteText(resources: Resources, pitch: Pitch): AnnotatedString = labelText(noteLabelParts(resources, pitch), resources)
 
 /** A written note's colour: its letter's, the letter it is written on (D♯ is D's, A♭ is A's). */
 fun noteColor(pitch: Pitch): Color = NoteLetterColors[pitch.letter.ordinal]
@@ -228,10 +228,10 @@ private const val NOTE_PLACE = "%1\$s"
  */
 @Composable
 @ReadOnlyComposable
-fun noteText(midi: Int): AnnotatedString = labelText(noteLabelParts(LocalResources.current, midi))
+fun noteText(midi: Int): AnnotatedString = LocalResources.current.let { labelText(noteLabelParts(it, midi), it) }
 
-/** A name and its octave figure as display text, the figure small and raised ([noteText]). */
-private fun labelText(parts: Pair<String, String>): AnnotatedString {
+/** A name and its octave figure as display text, the figure small and raised ([noteText]), the gap before it [octaveGap] of [resources]. */
+private fun labelText(parts: Pair<String, String>, resources: Resources): AnnotatedString {
     val (name, octave) = parts
     return buildAnnotatedString {
         if (octave.isEmpty()) {
@@ -239,14 +239,21 @@ private fun labelText(parts: Pair<String, String>): AnnotatedString {
             return@buildAnnotatedString
         }
         append(name.dropLast(1))
-        // Letter spacing is shared either side of a glyph, so this leaves 1 sp after the letter at any size: the sup's 1 px.
-        withStyle(SpanStyle(letterSpacing = OCTAVE_GAP)) { append(name.last()) }
+        // Letter spacing is shared either side of a glyph, so this leaves 1 dp after the letter at any size: the sup's 1 px.
+        withStyle(SpanStyle(letterSpacing = octaveGap(resources))) { append(name.last()) }
         withStyle(SpanStyle(fontSize = OCTAVE_SIZE, baselineShift = BaselineShift(OCTAVE_RISE))) { append(octave) }
     }
 }
 
 private val OCTAVE_SIZE = 0.48.em
-private val OCTAVE_GAP = 2.sp
+
+/**
+ * The letter spacing before the octave figure: 2 dp whatever the phone's text size, which is 2 sp at the normal size (since 2026-12-17,
+ * four more languages: at 2 sp it doubled at twice the text, also in a name sized in dp, and "Sol³" read "So l³").
+ */
+private fun octaveGap(resources: Resources) = (OCTAVE_GAP_DP / resources.configuration.fontScale).sp
+
+private const val OCTAVE_GAP_DP = 2f
 
 /** How far the octave figure's baseline rises, as a share of the letter's size: a browser's `sup`. */
 private const val OCTAVE_RISE = 0.36f

@@ -166,7 +166,12 @@ paper) showing past its right edge, the number large in the middle and under it 
 the tune's first notes (`Book.coverNotes`, up to five, rests and breaths skipped) as `NoteBubble`s in their letters'
 colours, at their full 22 dp and as many as the tile has room for (`coverNotesThatFit`), so every label is the same size:
 three on a 412 dp phone, two at 360 (since 2026-12-10, the final review of stage 2: the shelf's wide books held five, and
-five squeezed onto a drawer tile were 9 to 13 dp across, their letters too small to read). The open book's cover is `FluteColors.chosen` (`Sun` until 2026-12-01),
+five squeezed onto a drawer tile were 9 to 13 dp across, their letters too small to read). A name that cannot stand
+inside its 22 dp circle even at the bubble's 8 dp floor (fixed do's "Sol³", "Do♯⁴") widens its bubble into a pill at the
+label's full 11 dp, and the label shows the first notes that fit (two of three in Spanish on a 412 dp phone); where not
+even the first fits (a one-bubble label, 640 and 595 on its side), that bubble shows its colour alone (`coverMarks`,
+since 2026-12-17, the user's yes). English, Croatian and German names, sharps too ("C♯⁵", "cis²"), stand inside their
+circles on every tested phone, as before. The open book's cover is `FluteColors.chosen` (`Sun` until 2026-12-01),
 the others `colors.raised`, and dark mode follows `FluteColors` as every other card. An empty book
 has its number whole, as every book, and a blank label in a dashed, pale outline (`dashedBorder` in `colors.border`,
 the app's sign for an empty place: the staff's hint, an unchosen note; since 2026-11-10, from the review of that day:

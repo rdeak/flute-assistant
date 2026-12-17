@@ -95,19 +95,15 @@ class TabBarTest {
     @Test
     fun every_word_is_whole_at_every_width_and_text_size() {
         show()
-        val words = mapOf(
-            Locale.ENGLISH to TAB_WORDS,
-            Locale.forLanguageTag("hr") to TAB_WORDS_HR,
-        )
         val misses = mutableListOf<String>()
-        for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for ((language, list) in words) {
+        for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for (language in APP_LOCALES) {
             compose.runOnIdle {
                 width = w
                 scale = s
                 locale = language
             }
             compose.waitForIdle()
-            AppTab.entries.zip(list).forEach { (tab, word) ->
+            AppTab.entries.zip(tabWords(language)).forEach { (tab, word) ->
                 runCatching { compose.assertTabFits(tab, word, case = "$w dp, text $s, ${language.language}: ") }
                     .onFailure { misses += it.message ?: it.toString() }
             }
@@ -125,7 +121,7 @@ class TabBarTest {
     fun every_tab_stands_on_the_same_lines_at_every_width_and_text_size() {
         show()
         val misses = mutableListOf<String>()
-        for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for (language in listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))) {
+        for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for (language in APP_LOCALES) {
             compose.runOnIdle {
                 width = w
                 scale = s

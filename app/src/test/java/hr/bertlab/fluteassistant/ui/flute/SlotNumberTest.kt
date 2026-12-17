@@ -8,8 +8,43 @@ import hr.bertlab.fluteassistant.domain.flute.Songbook
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A slot drawer cover's face: the slots' numbers (since 2026-12-12), the size of the number and how many first notes its label shows. */
+/** A slot drawer cover's face: the slots' numbers (since 2026-12-12), the size of the number, how many first notes its label shows and how. */
 class SlotNumberTest {
+
+    /** Three notes whose names stand in their 22 dp bubbles take the label's 70 dp of room, as every cover's did before fixed do. */
+    @Test
+    fun `bubbles whose names fit fill the label`() {
+        assertEquals(List(3) { CoverMark(22f, named = true) }, coverMarks(listOf(22f, 22f, 22f, 22f, 22f), bubble = 22f, room = 70f, gap = 2f))
+    }
+
+    /**
+     * A name too long for its bubble widens it into a pill, and the label shows the marks that fit in order (2026-12-17, four more
+     * languages, the user's yes: "Sol³" 30 dp and "Do♯⁴" 34 take the room of three bubbles, a third note does not fit after them).
+     */
+    @Test
+    fun `pills take their width and the label shows the marks that fit`() {
+        assertEquals(
+            listOf(CoverMark(30f, named = true), CoverMark(34f, named = true)),
+            coverMarks(listOf(30f, 34f, 22f), bubble = 22f, room = 70f, gap = 2f),
+        )
+        // A bubble after a pill where it still fits; nothing is skipped to fit a later one.
+        assertEquals(
+            listOf(CoverMark(30f, named = true), CoverMark(22f, named = true)),
+            coverMarks(listOf(30f, 22f, 40f, 22f), bubble = 22f, room = 70f, gap = 2f),
+        )
+    }
+
+    /** Where even the first note's pill is wider than the label (the 18 dp cover of a 640 dp phone on its side), it shows its colour alone. */
+    @Test
+    fun `a first pill wider than the label shows its colour alone`() {
+        assertEquals(listOf(CoverMark(18f, named = false)), coverMarks(listOf(25f, 18f), bubble = 18f, room = 18f, gap = 2f))
+        assertEquals(listOf(CoverMark(18f, named = true)), coverMarks(listOf(18f, 25f), bubble = 18f, room = 18f, gap = 2f))
+    }
+
+    @Test
+    fun `no notes are no marks`() {
+        assertEquals(emptyList<CoverMark>(), coverMarks(emptyList(), bubble = 22f, room = 70f, gap = 2f))
+    }
 
     @Test
     fun `the six slots are numbered 1 to 6 in their order`() {

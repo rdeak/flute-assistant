@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.ui.common
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
+import androidx.compose.ui.unit.isSpecified
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
@@ -42,9 +43,26 @@ class LabelsTest {
 
     private val base = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun resources(locale: Locale): Resources {
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }
+    private fun resources(locale: Locale, fontScale: Float = 1f): Resources {
+        val configuration = Configuration(base.resources.configuration).apply {
+            setLocales(LocaleList(locale))
+            this.fontScale = fontScale
+        }
         return base.createConfigurationContext(configuration).resources
+    }
+
+    /**
+     * The gap before the octave figure is 2 dp at any text size: 2 sp at the normal one, as it always was, and less at a larger one,
+     * so a name sized in dp is as wide at twice the text (2026-12-17, four more languages: "Sol³" read "So l³" at 2×).
+     */
+    @Test
+    fun the_gap_before_the_octave_figure_is_2_dp_at_any_text_size() {
+        for ((scale, gap) in listOf(1f to 2f, 1.3f to 2f / 1.3f, 2f to 1f)) for (tag in listOf("es", "en", "hr")) {
+            val text = noteText(resources(Locale.forLanguageTag(tag), scale), Pitch(Letter.G, 0, 4))
+            val spacing = text.spanStyles.map { it.item.letterSpacing }.single { it.isSpecified }
+            assertTrue("$tag $scale x: in sp", spacing.isSp)
+            assertEquals("$tag $scale x: the gap", gap, spacing.value, 0.0001f)
+        }
     }
 
     @Test

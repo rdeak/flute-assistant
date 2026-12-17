@@ -39,11 +39,12 @@ import org.junit.runner.RunWith
  * A note's bubble ([NoteBubble]) at each place's size and text size (Find upright and on its side, Hold's heard note, a slot's
  * cover and a narrow phone's smaller cover): its name shrinks to stand whole inside the outline, its corners at its capitals'
  * height inside the circle (2026-12-17, four more languages: Find's Sol ran under the outline at 1× and showed "So" at 2×, a
- * cover's C♯⁴ ran under it). The sizes are each screen's own (`NotesScreen`, `NotesSideways`, `HoldStage`, `Shelf`). A slot's
- * cover is the user's to settle (2026-12-17): its 22 dp circle (18 on a narrow phone) holds no fixed-do "Sol³" or "Do♯⁴", and
- * at twice the text no signed name, at any size down to the 8 dp floor, so those are drawn at the floor across the whole
- * bubble, under the outline at their ends or cut. Here a cover holds the letter languages' names inside at the normal text
- * size, all of them on the 22 dp cover and the white notes' on the narrow one, and every other name at no less than the floor.
+ * cover's C♯⁴ ran under it). The sizes are each screen's own (`NotesScreen`, `NotesSideways`, `HoldStage`, `Shelf`; 18 dp is a
+ * cover's bubble where its label has under 32 dp of room, on no phone tested). A cover's 22 dp circle holds no fixed-do "Sol³" or
+ * "Do♯⁴" at any size down to the 8 dp floor: the bubble alone draws such a name at the floor across it, and a cover widens it into
+ * a pill or shows its colour alone (`coverMarks`, the user's yes of 2026-12-17; `SlotDrawerTest`). Here a cover holds the letter
+ * languages' names inside at the normal text size and at twice it (the octave gap is 2 dp at any size), all of them at 22 dp and
+ * the white notes' at 18, and every other name at no less than the floor.
  */
 @RunWith(AndroidJUnit4::class)
 class NoteBubbleTest {
@@ -73,8 +74,8 @@ class NoteBubbleTest {
         Place("Find", 68.dp, worst) { 36.sp },
         Place("Find on its side", 108.dp, worst) { 56.sp },
         Place("Hold", 56.dp, worst) { 22.dp.asTextSize() },
-        Place("a cover", 22.dp, worst + letters, { tag, scale, _ -> tag in letterLanguages && scale == 1f }) { 11.dp.asTextSize() },
-        Place("a narrow cover", 18.dp, worst + letters, { tag, scale, midi -> tag in letterLanguages && scale == 1f && midi in letters }) {
+        Place("a cover", 22.dp, worst + letters, { tag, _, _ -> tag in letterLanguages }) { 11.dp.asTextSize() },
+        Place("a narrow cover", 18.dp, worst + letters, { tag, _, midi -> tag in letterLanguages && midi in letters }) {
             9.dp.asTextSize()
         },
     )

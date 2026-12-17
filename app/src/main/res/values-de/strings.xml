@@ -1,4 +1,9 @@
 <resources>
+    <string name="tab_metronome">Metronom</string>
+    <string name="tab_tuner">Stimmgerät</string>
+    <string name="tab_notes">Noten</string>
+    <string name="tab_flute">Lieder</string>
+    <string name="tab_fingers">Griffe</string>
     <!-- German names notes as Croatian does (H is B natural, B is B flat; cis, es) and numbers octaves Helmholtz-style (c1 is middle C). A minor key is small in a title ("fis-Moll"), a note in one is not. -->
     <integer name="note_octave_system">1</integer>
     <bool name="scale_minor_small_in_title">true</bool>
