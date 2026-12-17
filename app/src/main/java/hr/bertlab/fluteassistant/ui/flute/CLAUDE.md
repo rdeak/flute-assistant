@@ -26,22 +26,31 @@ change that part). The songbook is in `SONGBOOK.md`.
   (since 2026-12-17, the user: "edit should be trigger just when user taps notes lines notihing else"; `DESIGN.md`, "The
   first screen"): the flute's band from just over the top line, or a higher head, to just under the bottom line, or a lower
   head, the staff's whole width (`StaffGeometry.tapBand`, `TuneStaff`'s `onLinesTap`), and the piano's lines' box; the air
-  round them, the names' room and its words, the padding, the divider and the corner pictures open nothing. Do not give the
+  round them, the words row, the names' room, the padding, the divider and the corner pictures open nothing. Do not give the
   page a tap of its own again, or a step's finger tap there (its screen reader's action stays). Since 2026-12-15 a hold on a
   note of the page chooses a part of the tune instead, the app's second long press after the logo's ("A part of the tune"
   below). Which one shows is the view model's (`FluteUiState.view`: `FIRST`, `WRITING` or `SPEED`,
   the speed panel), so it outlives a turn and a re-creation; another tab chosen brings `FIRST` back (`leftTab`; since
   2026-12-15 it stops what runs, then clears a chosen part), the background keeps it. The page draws the tune at the size
-  every running screen fits (`PageGeometry`, call 4), no names at rest (`TuneStaff`'s `names`; since 2026-12-15 their room
-  holds the words that say how to choose a part) and the tune from its start, where Play begins (`fromStart`), or from a
+  every running screen fits (`PageGeometry`, call 4), no names at rest (`TuneStaff`'s `names`; their room held the words that
+  say how to choose a part from 2026-12-15 until 2026-12-17, and is empty at rest again) and the tune from its start, where Play begins (`fromStart`), or from a
   chosen part's first step, where Play of the part begins (`startStep`, since 2026-12-15; that step whole at the row's clip,
   nothing of the one before it in view, ruled 2026-12-16); writing stands at its end.
+  **The flute is the page's** (since 2026-12-17; spec `docs/superpowers/specs/2026-12-17-flute-first-screen-focus-design.md`,
+  the user: "user is always actually interested on flute notes"; Rules, "The piano folded"): a tune with a piano opens with
+  the piano folded into a strip at the page's foot (`PianoFold.kt`), the flute alone at the flute-alone size; a tap on the
+  strip opens today's two staves and ▴ on their band folds them again. Upright with the flute alone (the piano folded, or
+  none) the page keeps a row at its top for the words that say what a tap and a hold do (`PageGeometry.WORDS_ROW`, 28 dp,
+  blank when there are none); beside an open piano upright there are none (the user's pick B), and on its side they stand in
+  the knob's row whatever the fold (the plan's Q1, the user's "go with your recommendation").
   A run is the first screen in motion, upright since stage 3 and on its side since stage 5 (the run's words in the
   knob's and the tab's row since 2026-12-11, the page running the tune, Stop where Play was; `DESIGN.md`, "The first screen
   in motion"). On its side (since stage 5, 2026-12-11; `DESIGN.md`, "Sideways", "The first screen on its side") the first
   screen is the same `FirstScreen`: the row and the page at the left, Play over Listen to me in a column at the right, their
   words one size (`rememberSharedWordSize`), one Stop filling it in a run; the piano's lines what they need
-  (`PianoGeometry.sidewaysHeight`) and the parts 40 dp in (`PageGeometry.GUTTER`), the corner pictures in that gutter.
+  (`PianoGeometry.sidewaysHeight`) and the parts 40 dp in (`PageGeometry.GUTTER`), the corner pictures in that gutter
+  (since 2026-12-17 whenever the tune has a piano: folded, open and in Listen to me, so nothing moves when it opens or a run
+  starts).
   With a piano the flute has no names row on its side, at rest or in Play, on every page, a tablet's too (since 2026-12-11,
   the user's pick A after the stage 5 review found them cut; `PageGeometry.namesRow`; `DESIGN.md`, "No names row in a duet
   on its side"): its room is the music's, and no marks row either (since 2026-12-11, the user: "give it to music"): a page
@@ -257,13 +266,15 @@ change that part). The songbook is in `SONGBOOK.md`.
   bring it back to its top. Never words in
   the page again: under the names they pushed and were pushed by the fingering, on a duet's band they read as the piano's
   ("get ready is oddly positioned"), over the staff they cut its top. On its side the right column's top held the line until stage 5 (`AdviceLine`, gone with it).
-  That rule is the run's words': at rest, the words that say how to choose a part stand in the empty names room (since
-  2026-12-15, the user's pick H1; "A part of the tune"), and go as a run starts.
+  That rule is the run's words': at rest, the words that say what a tap and a hold do stand at the page's top upright and
+  in the knob's row on its side (since 2026-12-17; in the empty names room from 2026-12-15, the user's pick H1; "A part of
+  the tune"), and go as a run starts.
   **No fingering on a running screen** (since 2026-12-11; the user: "fingering on these screen does not help player ...
   player during the play don't have enough time to process that image"): the run follows the beat and never waits for
   the right note, so the picture showed a note already past. "👀 Check your fingers" and the heard note's bubble stay;
   the fingering is the Fingers tab's and the tuner's. The page keeps no room for it: with the flute alone the music
-  stands as near the middle as the 🎹 ＋ strip allows (`PageGeometry.fluteTop`, the user's "distribute empty space").
+  stands as near the middle as the strip at its foot allows, the dashed 🎹 ＋ or the folded piano, and upright never over
+  the words row's foot (`PageGeometry.fluteTop`, the user's "distribute empty space").
   From 2026-11-18 until then the fingering stood under the names with the line under it ("reset to previous position").
 - The ended run's one line (`Listening.often`): the first of missed (another note and nothing), late and early that
   reaches `oftenShare` of the notes and `oftenMin`: "🐢 Try a slower speed", "➡️ Often late. Try a slower speed", "⬅️
@@ -556,9 +567,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   2026-12-17); the rest is the page's alone (writing, the keys and the flags read the child's line, and the child's place is
   kept on it: `TuneStaff`'s `placeLine`), and it chooses no part ("A part of the tune", **Choosing**). Listen to me has no
   piano: it never asks for a piano note, `hush()` silences the piano before the microphone opens, and a tune of only a
-  piano cannot start it. Its screen is a flute-only tune's (`FluteUiState.showsPiano`, since 2026-12-11, on its side since stage 5; the user:
+  piano cannot start it. Its screen is a flute-only tune's (`FluteUiState.pageHasPiano`, since 2026-12-11, on its side since stage 5; the user:
   "listen to me does not have piano, only flute is on that view", "piano would make listen checks very hard"): no piano
-  lines, divider or corner picture, the flute's part at the flute-alone size and place. Upright, while `isDuet` (since stage 3 of 2026-12-10; two cards, `PianoCard`, before): the first
+  lines, divider or corner picture, the flute's part at the flute-alone size and place. Upright, while `isDuet` with the piano open (`showsPiano`; folded, the next rule's strip) (since stage 3 of 2026-12-10; two cards, `PianoCard`, before): the first
   screen's page, the flute's half over the piano's at the page's size, the corner pictures the nap keys (`PartCorner`'s
   key, 40 dp), the divider on the band between, the run's words over the page in the knob's and the tab's place, Stop where
   Play was. On its side the same page since stage 5 (the piano's lines what they need, `PianoGeometry.sidewaysHeight`, and
@@ -585,6 +596,30 @@ change that part). The songbook is in `SONGBOOK.md`.
   reader ("Flute", "Piano"), and the piano's lines say nothing. Turned down, do not bring back: picture chords, a piano
   the app makes up, a ring or a hop on the picture keys, and the robot and bear friends (the user: "on play I don't like how is communicated what is flute
   and piano").
+- **The piano folded** (since 2026-12-17; spec `docs/superpowers/specs/2026-12-17-flute-first-screen-focus-design.md`, picks
+  A, B and Q1; plan `docs/superpowers/plans/2026-12-17-flute-first-screen-focus.md`; `DESIGN.md`, "The flute the focus (2026-12-17)"). The
+  first screen opens with a tune's piano folded (`FluteUiState.pianoOpen` false), every time: another slot, a file put into
+  the open slot, another tab and a write that leaves no piano note (`save()`, so a first piano written again comes back
+  folded) fold it again, silently, and it is never stored; Play, Stop, writing and back, the speed
+  panel, a new beat, a turn and a refused file keep it (`FluteViewModel.foldQuietly`, plan call P4). Three names, never one
+  for another: `pageHasPiano` (the tune has a piano and Listen to me is not running: the page draws Play's line,
+  `pageScore`), `showsPiano` (that and open: the piano's lines, the divider, the duet's branch and sizes) and `pianoFolded`
+  (that and folded: the strip). **The strip** (`PianoFoldStrip`): where the dashed 🎹 ＋ stands on a flute-only tune's page,
+  `PIANO_STRIP` tall, a solid outline in the card's border colour (dashed means "add"); the piano's picture, a glimpse of its
+  lines (`PianoGlimpse`: `PianoStaff` on the page's own row and list, shrunk to 36 dp at 0.7, so the piano under the flute's
+  own place: plan call P2; it must not look asleep) and ▾. At rest one button, "Show the piano" / "Prikaži klavir": a tap
+  opens the piano (`openPiano`, `flute.piano_open`) and never writing; a hold's lift opens it too (`PartTouch.ownTap`, as
+  the 🎹 ＋ strip's). In Play its picture is the piano's nap key (spec's overturned rule 5) and ▾'s room stays blank; the
+  flute's nap key stands at its part's top left, as in a duet; at rest a folded page shows no 🪈 picture. **▴** (`FoldKey`):
+  a 28 dp chip at the open band's right end on the divider, 48 to the touch, "Fold the piano" / "Sakrij klavir"
+  (`foldPiano`, `flute.piano_fold`); drawn after the piano's half, so its taps are its own, and the page's watcher of
+  fingers leaves its whole touch box alone (`PartTouch.fold`, as the ✕'s): a hold on it, 10 dp into either part too, is its
+  tap at the lift, never a part chosen (the final review of stage 1; the plan's call P3, a hold there doing nothing, gave
+  way: it chose a part in the touch box's overhang, and ▾ in the strip already took a hold's lift). ▾ and ▴ hide while a tune
+  runs: a run keeps the fold it started with. Listen to me shows neither. A tune of only a piano folds too, the flute's rest
+  over the strip. The dashed 🎹 ＋ stays for a tune with no piano note and still opens writing on the piano. Overturned that
+  day: the words' place in the names room (2026-12-15), the piano's lines on the first screen at rest (2026-12-10), the
+  strip's tap opening writing for a piano with notes, and the piano's corner picture as its nap key while folded.
 - **Writing the piano** (since stage 2, 2026-12-09; the user: "user don't see toggle in top right corner"; the spec's "Writing
   it (stage 2)", `DESIGN.md`, "Writing the piano"). The one new control is two pictures, no word: upright, since stage 5 of the
   redesign (2026-12-11; the user: "display instruments as tabs"), the instrument tabs (`InstrumentTabs`), each the tune's tab's
@@ -649,7 +684,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   it (yellow stays Play's "now"), at rest, in Play and in Listen to me. Across, from the part's first step's box left to its
   last step's right on the flute's row, placed in layout from the row's own place and cut at the row's clip and the page's
   right. Down, from the flute part's top: with the flute alone to just under its names, never lower than a handle over
-  the 🎹 ＋ strip's top (`PartGeometry.soloFoot`); with a piano one band through the divider to a handle and 1 dp over the
+  the strip's top, the 🎹 ＋ or the folded piano (`PartGeometry.soloFoot`); with a piano one band through the divider to a handle and 1 dp over the
   card's visible bottom (`duetFoot`, `SLACK`), the same at rest and in Play, so the handles hang whole in the card (both
   feet ruled 2026-12-16). Its fill is `FluteColors.partBand` (`#C1D8FF` by day, the `chosen` sky; `#344E86` at night),
   with a 3 dp `caret` edge at each of the part's own ends and none where the row cuts it. No note or line fades for it.
@@ -685,7 +720,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   band and ✕ out of view. On a tune with a note a hold anywhere else on the
   page (the clef, the time figures, the page's rest to the piano's end on the flute's row or the piano's lines, a corner
   picture, the divider, the air round the staff, the padding) does nothing, its
-  drag and its lift too (no scroll after the press's time); of what is under such a hold only the 🎹 ＋ strip keeps its own tap (`PartTouch.ownTap`, ruled 2026-12-16).
+  drag and its lift too (no scroll after the press's time); of what is under such a hold only the strip at a flute-alone page's foot keeps its own tap, the 🎹 ＋ (ruled 2026-12-16) or, since 2026-12-17, the folded piano (`PartTouch.ownTap`), and ▴'s whole touch box is its own (`PartTouch.fold`).
   The page's rest is no step of the child's line (since 2026-12-17, the user's yes; `PartChoosing`'s `heldStep`): until then
   a hold there chose the line's last step, which on a long outro stood out of view, so the child felt the buzz and saw no
   band and no ✕. A child chooses the ending by holding the last note, and a part on it plays on to the piano's end. On a tune of only rests
@@ -701,12 +736,17 @@ change that part). The songbook is in `SONGBOOK.md`.
   tap opens writing, and the Croatian "should be more as an option than a command": it says what a tap and a hold do, and does not
   order; "👆 Hold a note to choose a part" / "👆 Drži notu i odaberi dio" until then), at
   rest while the flute's line has a note and no part is chosen (`FluteUiState.showsPartWords`, `hasNote`; not on the empty
-  slot, which keeps "✏️ Tap the lines to write a tune"), one line in the names room, the staff's whole width, bold, in
-  `mutedText`, up to 20 sp and shrinking to `HintFloor`; on its side with a piano, where the flute has no names row, in the
-  knob's row between the knob and the tab (`SpeedRow`'s `words`). They show only where they fit whole at `HintFloor`,
-  across and down (`PartGeometry.wordsFit`), else not at all (ruled 2026-12-16; never cut): on a 640 x 360 phone on its side with a piano the
-  words do not fit in either language and are not shown (the Croatian did until 2026-12-17's longer words; the line is
-  about 246 dp at the floor, a 360 dp phone upright has 264). Plain text, not a `TabLine`: they are not the tab's
+  slot, which keeps "✏️ Tap the lines to write a tune"), one line, bold, in `mutedText`, up to 20 sp and shrinking to
+  `HintFloor`. Since 2026-12-17 (spec `2026-12-17-flute-first-screen-focus-design.md`; the user: "put 'Dodirneš i mijenjaš,
+  držiš i biraš dio' at top") upright at the page's top over the flute, the page's whole width less 12 dp a side, in the
+  words row `PageGeometry.wordsRow` keeps there with the flute alone (the piano folded, or none); beside an open piano
+  upright none (pick B: a words row there put a 360 x 618 phone's duet under the least scale); on its side, folded or open,
+  in the knob's row between the knob and the tab (`SpeedRow`'s `words`; the plan's Q1: a row in the page would cost the
+  flute a tenth of its size there). From 2026-12-15 until then they stood in the empty names room. They show only where
+  they fit whole at `HintFloor`, across and down (`PartGeometry.wordsFit`), else not at all (ruled 2026-12-16; never cut):
+  on a 640 x 360 phone on its side the words do not fit in either language and are not shown, the flute alone too since
+  2026-12-17 (the Croatian did until 2026-12-17's longer words; the line is about 246 dp at the floor, a 360 dp phone
+  upright has 264). Plain text, not a `TabLine`: they are not the tab's
   line, and nothing in them changes to be told. They are the one view on a main screen that only explains gestures, at the
   user's ask, over the 2026-11-17 rule (root CLAUDE.md).
   **Play of the part** (`togglePlayback`): once, the whole tune's `Performance` windowed to the part (`Performance.window`,
@@ -755,6 +795,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 |---|---|
 | The score, the line, lengths, bars and ties | the spec `2026-11-26-musicxml-score-model-design.md`, then the first paragraph (read its names as the note at its top says) |
 | The first screen: its page, the tune's size there, the corner pictures, the 🎹 ＋ strip, the empty slot's hint | "The first screen", the paragraph before "The stage" |
+| The piano folded: its strip, the glimpse, ▾ and ▴; the words row at the page's top | "The flute the focus (2026-12-17)", after "The first screen"; the spec `docs/superpowers/specs/2026-12-17-flute-first-screen-focus-design.md` |
 | Play and Listen to me upright: the page in motion, the nap keys, the line, the ended line, Stop | "The first screen in motion", the paragraph after "The first screen" |
 | The writing screen: its top row, ✓ OK, the box, what OK and Back drop | "The writing screen, upright", the paragraph after "The first screen" |
 | The staff's drawing, the names row, its sizes | the second paragraph ("The stage") |

@@ -265,16 +265,17 @@ internal data class CardShape(val right: Dp, val bottom: Dp, val corner: Dp)
 
 /**
  * One of the chosen part's two handles (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "Choosing it"): a
- * phone's text handle, [PartGeometry.HANDLE] dp drawn in the caret's blue, round but for the corner at its point, which stands
- * on the band's [foot] at its [first] end (the first step's box left) or its last (the last step's right), the handle hanging
- * outward under it ([PartGeometry.handleX], [PartGeometry.handleY]); the last one hangs left of its end, in the first one's
- * shape, where hanging right the [card] would cut it, at its side or its round corner (since 2026-12-16,
- * [PartPlace.hangsLeft]), as a phone's text handle turns at the screen's edge. [PartGeometry.TOUCH] dp to the touch, with the same middle across, but
- * ending at [floor], what stands under the band ([PartGeometry.touchFoot]): the 🎹 ＋ strip keeps its taps. Placed in layout
- * from the row's own place, as the band is, so it moves with a swipe and never recomposes for it, and drawn from it, so it
- * turns as it moves. Shown at rest only, and only while its end is in the row's view ([PartPlace.tipInView], to [viewRight]):
- * out of view it is not composed. Its touches are the page's, which finds it by where [modifier] (on its touch target) is
- * placed; it says nothing to a screen reader, whose steps offer the same choosing.
+ * phone's text handle, [PartGeometry.HANDLE] dp drawn in the caret's blue, round but for the corner at its point, which
+ * stands on the band's [foot] at its [first] end (the first step's box left) or its last (the last step's right), the handle
+ * hanging outward under it ([PartGeometry.handleX], [PartGeometry.handleY]); the last one hangs left of its end, in the
+ * first one's shape, where hanging right the [card] would cut it, at its side or its round corner (since 2026-12-16,
+ * [PartPlace.hangsLeft]), as a phone's text handle turns at the screen's edge. [PartGeometry.TOUCH] dp to the touch, with
+ * the same middle across, but ending at [floor], what stands under the band ([PartGeometry.touchFoot]): the strip, the 🎹 ＋
+ * or the folded piano, keeps its taps. Placed in layout from the row's own place, as the band is, so it moves with a swipe
+ * and never recomposes for it, and drawn from it, so it turns as it moves. Shown at rest only, and only while its end is in
+ * the row's view ([PartPlace.tipInView], to [viewRight]): out of view it is not composed. Its touches are the page's, which
+ * finds it by where [modifier] (on its touch target) is placed; it says nothing to a screen reader, whose steps offer the
+ * same choosing.
  */
 @Composable
 internal fun PartHandle(
@@ -329,8 +330,9 @@ private val LastHandle = AbsoluteRoundedCornerShape(topLeftPercent = 0, topRight
  * The words that say how to choose a part (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "The words"): one
  * line centred in [modifier]'s box, [padding] in from each side, bold in the muted text's colour as the empty staff's hint is,
  * up to 20 sp and shrinking to [HintFloor]. Plain text a screen reader reads in its place, not a `TabLine`: they are not the
- * tab's line, and nothing in them changes to be told. The first screen's names room holds them ([TuneStaff]'s `restWords`), and
- * on a phone on its side with a piano, where the flute has no names row, the knob's row (`SpeedRow`, with no padding). They
+ * tab's line, and nothing in them changes to be told. Upright with the flute alone the page's top row holds them ([FlutePage],
+ * [PageGeometry.WORDS_ROW], since 2026-12-17; the names room from 2026-12-15), and on a phone on its side the knob's row
+ * (`SpeedRow`, with no padding), the piano folded or open; beside an open piano upright there are none. They
  * show only where they fit whole at [HintFloor], across and down ([PartGeometry.wordsFit]), and otherwise not at all, leaving
  * no node: never cut (since 2026-12-16; a 640 x 360 phone on its side has 182 dp between the knob and the tab, room for
  * neither language since 2026-12-17's words, which say what a tap does too; down since the stage 1 gate, the same day). Measured here, at the floor, as their size is the

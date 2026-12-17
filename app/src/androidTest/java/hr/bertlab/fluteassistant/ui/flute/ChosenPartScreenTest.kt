@@ -161,7 +161,7 @@ class ChosenPartScreenTest {
                         // Inside LocaleProvider, whose own theme is the day's.
                         FluteAssistantTheme(darkTheme = night) {
                             FluteContent(
-                                state = state.value.ticked(),
+                                state = state.value.ticked().pianoOpened(),
                                 metronome = MetronomeUiState(config = MetronomeConfig(bpm = 100)),
                                 actions = FluteActions(
                                     onWriteOpen = {
@@ -286,12 +286,22 @@ class ChosenPartScreenTest {
         assertNear("$case: the ✕ is a finger wide", PartGeometry.TOUCH.dp, close.right - close.left, 1f)
     }
 
-    /** The words stand whole, centred, where [layoutNow] puts them for [tune]: the knob's row on its side with a piano, else the names room. */
+    /** The page's top row upright with the flute alone (since 2026-12-17, [PageGeometry.WORDS_ROW]): the page's inside, the row tall. */
+    private fun topRow(): DpRect = pageInside().let { DpRect(it.left, it.top, it.right, it.top + PageGeometry.WORDS_ROW.dp) }
+
+    /** Where the words stand in [layoutNow]: the knob's row on its side, else the page's top row. */
+    private fun wordsBox(layoutNow: Layout): DpRect = if (layoutNow.sideways) knobRow() else topRow()
+
+    /**
+     * The words stand whole, centred, where [layoutNow] puts them for [tune] (since 2026-12-17): the knob's row on its side, the
+     * page's top row upright with the flute alone, and none beside this class's open piano upright (the user's pick B).
+     */
     private fun assertWordsWhere(case: String, tune: Score, layoutNow: Layout) {
+        if (!layoutNow.sideways && tune.piano.notes.isNotEmpty()) return assertNoWords("$case: beside the open piano upright")
         val words = node(PART_WORDS_TAG)
         words.assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(AnnotatedString(if (locale == CROATIAN) HINT_HR else HINT))))
         assertWhole(case, words)
-        val box = if (layoutNow.sideways && tune.piano.notes.isNotEmpty()) knobRow() else namesBox(marksRow = tune.piano.notes.isEmpty())
+        val box = wordsBox(layoutNow)
         val seen = bounds(words)
         assertTrue("$case: the words $seen stand in $box", seen.isInside(box))
         assertNear("$case: the words are centred across", middle(box.left, box.right), middle(seen.left, seen.right), 1f)
@@ -498,8 +508,12 @@ class ChosenPartScreenTest {
         assertNear("the part's first step at the row's clip", clip, step("E4").left, 1f)
     }
 
+    /**
+     * The words stand whole at the page's top upright with the flute alone, in the knob's row on its side, and not beside an open
+     * piano upright (since 2026-12-17; in the names room from 2026-12-15).
+     */
     @Test
-    fun the_words_stand_whole_in_the_names_room_when_the_tune_has_notes_and_no_part() {
+    fun the_words_stand_whole_at_the_pages_top_or_in_the_knobs_row_when_the_tune_has_notes_and_no_part() {
         show(FluteUiState(score = eight))
         assertWordsWhere("upright, flute alone", eight, Layout.UPRIGHT)
         set { copy(score = duet) }
@@ -514,38 +528,40 @@ class ChosenPartScreenTest {
             inLanguage(language)
             for (each in listOf(Layout.UPRIGHT, Layout.UPRIGHT_360, Layout.SIDEWAYS, Layout.SIDEWAYS_800, Layout.SIDEWAYS_640)) {
                 on(each)
-                for (tune in listOf(eight, duet).filter { !each.sideways || it === eight }) {
+                for (tune in listOf(eight, duet)) {
                     set { copy(score = tune) }
-                    assertWordsWhere("$each, ${language.language}, ${if (tune === duet) "with a piano" else "flute alone"}", tune, each)
+                    val case = "$each, ${language.language}, ${if (tune === duet) "with a piano" else "flute alone"}"
+                    // A 640 x 360 phone's knob's row is too narrow for the words in either language: they are not shown.
+                    if (each == Layout.SIDEWAYS_640) assertNoWords(case) else assertWordsWhere(case, tune, each)
                 }
             }
         }
     }
 
     @Test
-    fun the_words_are_whole_or_absent_where_their_box_is_shortest() {
-        // The gate's review (M3): the words' box is a name pill tall at the staff's scale, about 22 dp on the narrow phones on
-        // their side with a flute tune reaching c⁴ (the staff at about 0.62), and the text may be twice as large. Wherever
-        // they stand they are whole, across and down, inside their box, or not there at all, with no node: never cut. Each box
-        // here holds the line at the floor, the shortest (19.2 dp) its 19.1 dp too, so each shows them: the height rule
-        // ([PartGeometry.wordsFit]) must not leave out words that fit.
+    fun the_words_are_whole_where_their_row_is_tightest() {
+        // The gate's review (M3), when the words stood in the names room, a name pill tall at the staff's scale (about 22 dp on
+        // the narrow phones on their side with a tune reaching c⁴). Since 2026-12-17 they stand in a row whatever the tune: the
+        // page's top row upright (28 dp), the knob's row on its side (67 dp). Wherever they stand they are whole, across and
+        // down, inside their row, at twice the text too; the height rule ([PartGeometry.wordsFit]) must not leave out words that
+        // fit. A 640 x 360 phone's knob's row is too narrow for them: `on_its_side_the_words_stand_between_the_knob_...`.
         val wrong = mutableListOf<String>()
         val seen = mutableListOf<String>()
         show(FluteUiState(score = toC4))
         val cases = listOf(
             Triple(Layout.SIDEWAYS_800, toC4, 1f),
-            Triple(Layout.SIDEWAYS_640, toC4, 1f),
-            Triple(Layout.SIDEWAYS_640, toC4Marked, 1f),
-            Triple(Layout.SIDEWAYS_640, toC4Marked, 2f),
+            Triple(Layout.SIDEWAYS_800, toC4Marked, 2f),
             Triple(Layout.SIDEWAYS_800, toC4, 2f),
             Triple(Layout.UPRIGHT, eight, 2f),
+            Triple(Layout.UPRIGHT_360, toC4Marked, 1f),
+            Triple(Layout.UPRIGHT_360, toC4Marked, 2f),
         )
         for ((each, tune, text) in cases) {
             textScale = text
             on(each)
             set { copy(score = tune) }
             val case = "$each, ${when (tune) { toC4 -> "to c⁴"; toC4Marked -> "to c⁴ with marks under"; else -> "eight" }}, text x$text"
-            val box = namesBox(marksRow = true)
+            val box = wordsBox(each)
             val boxTall = box.bottom - box.top
             val rooms = "room over ${StaffGeometry.roomOver(state.value.tune)}, under ${MarkGeometry.under(state.value.tune)}"
             if (compose.onAllNodesWithTag(PART_WORDS_TAG, useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
@@ -608,31 +624,37 @@ class ChosenPartScreenTest {
         assertNoWords("only a piano, on its side")
     }
 
+    /** On its side the words stand in the knob's row, the flute alone and with a piano alike (since 2026-12-17, the plan's Q1). */
     @Test
-    fun on_its_side_with_a_piano_the_words_stand_between_the_knob_and_the_tab_and_not_under_a_refused_files_words() {
-        show(FluteUiState(score = duet, chosenPart = part))
-        on(Layout.SIDEWAYS)
-        val knob = bounds(compose.onNodeWithContentDescription("Speed:", substring = true))
-        val tab = bounds(compose.onNodeWithContentDescription(", tap to choose another", substring = true))
-        set { copy(chosenPart = null) }
-        assertWordsWhere("on its side, with a piano", duet, Layout.SIDEWAYS)
-        // Nothing else in the row moves for them.
-        assertSameBounds("the knob", knob, bounds(compose.onNodeWithContentDescription("Speed:", substring = true)))
-        assertSameBounds("the tab", tab, bounds(compose.onNodeWithContentDescription(", tap to choose another", substring = true)))
-        // A refused file's words cover the row: the part's words are not under them.
-        set { copy(refused = Refusal.NOT_A_TUNE) }
-        assertNoWords("a refused file")
-        set { copy(refused = null) }
-        assertWordsWhere("the refusal seen", duet, Layout.SIDEWAYS)
-        // The narrow phones on their side, and Croatian. Words show only where they fit whole: a 640 x 360 phone's row leaves
-        // 182 dp between the knob and the tab, room for neither language at the floor (about 236 dp English, 246 Croatian, since
-        // 2026-12-17's words; the Croatian fitted there until then).
-        for (language in listOf(Locale.ENGLISH, CROATIAN)) {
-            inLanguage(language)
-            for (each in listOf(Layout.SIDEWAYS, Layout.SIDEWAYS_800, Layout.SIDEWAYS_640)) {
-                on(each)
-                val case = "$each, ${language.language}, with a piano"
-                if (each == Layout.SIDEWAYS_640) assertNoWords(case) else assertWordsWhere(case, duet, each)
+    fun on_its_side_the_words_stand_between_the_knob_and_the_tab_and_not_under_a_refused_files_words() {
+        show(FluteUiState(score = eight, chosenPart = part))
+        for (tune in listOf(eight, duet)) {
+            val name = if (tune === duet) "with a piano" else "flute alone"
+            on(Layout.SIDEWAYS)
+            inLanguage(Locale.ENGLISH)
+            set { FluteUiState(score = tune, chosenPart = part) }
+            val knob = bounds(compose.onNodeWithContentDescription("Speed:", substring = true))
+            val tab = bounds(compose.onNodeWithContentDescription(", tap to choose another", substring = true))
+            set { copy(chosenPart = null) }
+            assertWordsWhere("on its side, $name", tune, Layout.SIDEWAYS)
+            // Nothing else in the row moves for them.
+            assertSameBounds("$name: the knob", knob, bounds(compose.onNodeWithContentDescription("Speed:", substring = true)))
+            assertSameBounds("$name: the tab", tab, bounds(compose.onNodeWithContentDescription(", tap to choose another", substring = true)))
+            // A refused file's words cover the row: the part's words are not under them.
+            set { copy(refused = Refusal.NOT_A_TUNE) }
+            assertNoWords("$name: a refused file")
+            set { copy(refused = null) }
+            assertWordsWhere("$name: the refusal seen", tune, Layout.SIDEWAYS)
+            // The narrow phones on their side, and Croatian. Words show only where they fit whole: a 640 x 360 phone's row leaves
+            // 182 dp between the knob and the tab, room for neither language at the floor (about 236 dp English, 246 Croatian, since
+            // 2026-12-17's words; the Croatian fitted there until then).
+            for (language in listOf(Locale.ENGLISH, CROATIAN)) {
+                inLanguage(language)
+                for (each in listOf(Layout.SIDEWAYS, Layout.SIDEWAYS_800, Layout.SIDEWAYS_640)) {
+                    on(each)
+                    val case = "$each, ${language.language}, $name"
+                    if (each == Layout.SIDEWAYS_640) assertNoWords(case) else assertWordsWhere(case, tune, each)
+                }
             }
         }
     }
@@ -2390,7 +2412,8 @@ class ChosenPartScreenTest {
 
     private fun DpRect.inset(by: Dp) = DpRect(left + by, top + by, right - by, bottom - by)
 
-    private companion object {
+    /** Internal, so the first screen's other tests read the words from here ([FirstScreenFocusTest]). */
+    internal companion object {
         const val HINT = "👆 Tap to change, hold to pick a part"
         const val HINT_HR = "👆 Dodirneš i mijenjaš, držiš i biraš dio"
         const val FROM = "Choose a part from here"

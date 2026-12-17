@@ -192,6 +192,13 @@ data class FluteUiState(
      * and clears it with another slot, a file or another tab.
      */
     val chosenPart: ChosenPart? = null,
+    /**
+     * Whether the first screen shows the tune's piano open, its lines under the flute's (since 2026-12-17, spec
+     * `2026-12-17-flute-first-screen-focus-design.md`, "The piano folded"): false, folded into the strip at the page's foot,
+     * every time the screen opens (the app's start, another slot, a file, another tab); opened by the strip, folded by ▴, kept
+     * through Play, Listen to me, writing and the speed panel. Never stored. It matters only while the tune has a piano.
+     */
+    val pianoOpen: Boolean = false,
 ) {
     /**
      * The score the flags here read and writing draws: Play's while it plays one ([playScore]), else the child's [score]. The
@@ -201,14 +208,14 @@ data class FluteUiState(
 
     /**
      * The score the first screen's page draws (since 2026-12-16): Play's line while it plays one ([playScore]), and at rest,
-     * with the piano shown ([showsPiano]), the line Play will play, the flute's with a rest to the piano's end where the piano
-     * goes on past it (`Performance.scoreToPlay`), as the page lays the piano's lines along the flute's row: until then a tune
-     * of only a piano drew them empty at rest, and an outro's notes stood at the flute's end. Else the child's [score], the
-     * very instance, Listen to me's page too. The rest is never saved and the page's alone: writing, the keys and every flag
-     * here read the child's line ([shownScore], [tune]). Worked out at each call: the page remembers it a score
-     * ([rememberPageScore]).
+     * with a piano ([pageHasPiano], open or folded since 2026-12-17), the line Play will play, the flute's with a rest to
+     * the piano's end where the piano goes on past it (`Performance.scoreToPlay`), as the page lays the piano's lines along
+     * the flute's row: until then a tune of only a piano drew them empty at rest, and an outro's notes stood at the flute's
+     * end. Else the child's [score], the very instance, Listen to me's page too. The rest is never saved and the page's
+     * alone: writing, the keys and every flag here read the child's line ([shownScore], [tune]). Worked out at each call:
+     * the page remembers it a score ([rememberPageScore]).
      */
-    fun pageScore(): Score = playScore ?: if (showsPiano) Performance.scoreToPlay(score) else score
+    fun pageScore(): Score = playScore ?: if (pageHasPiano) Performance.scoreToPlay(score) else score
 
     /** What sounds, in order: the shown score's line, read once per score. A step is an index into it. */
     val tune: List<LineItem> get() = shownScore.line.items
@@ -272,11 +279,24 @@ data class FluteUiState(
     val hasNote: Boolean get() = tune.any { it is Sounding }
 
     /**
-     * Whether the first screen's page shows the tune's piano: at rest and in Play, never in Listen to me, which plays the
-     * flute alone (since 2026-12-11; the user: "listen to me does not have piano, only flute is on that view", "piano would
-     * make listen checks very hard"), so its screen is a flute-only tune's.
+     * Whether the first screen's page belongs to a tune with a piano: at rest and in Play, never in Listen to me, which plays
+     * the flute alone (since 2026-12-11; the user: "listen to me does not have piano, only flute is on that view", "piano would
+     * make listen checks very hard"), so its screen is a flute-only tune's. The page then draws Play's line ([pageScore]),
+     * the piano open ([showsPiano]) or folded ([pianoFolded]).
      */
-    val showsPiano: Boolean get() = hasPiano && !isListening
+    val pageHasPiano: Boolean get() = hasPiano && !isListening
+
+    /**
+     * Whether the page shows the piano's lines under the flute's: a tune with a piano ([pageHasPiano]) whose piano is open
+     * ([pianoOpen], since 2026-12-17; before, whenever the tune had one).
+     */
+    val showsPiano: Boolean get() = pageHasPiano && pianoOpen
+
+    /**
+     * Whether the piano stands folded into the strip at the page's foot (since 2026-12-17): its picture, a glimpse of its
+     * lines and ▾, at rest; in Play its picture is its nap key.
+     */
+    val pianoFolded: Boolean get() = pageHasPiano && !pianoOpen
 
     /**
      * Whether the ⌒ key has a note to join the next one to: the step before the caret is a note and the tune is not full,

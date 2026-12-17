@@ -145,7 +145,7 @@ class FluteSidewaysTest {
             LocaleProvider(locale) {
                 SidewaysHost(width = phone.width, height = phone.height, fontScale = fontScale, sideways = sideways) {
                     FluteContent(
-                        state = shown.of(state.value.ticked()),
+                        state = shown.of(state.value.ticked()).pianoOpened(),
                         metronome = metronome.value,
                         actions = FluteActions(
                             onKeyPressed = { pressed += it },

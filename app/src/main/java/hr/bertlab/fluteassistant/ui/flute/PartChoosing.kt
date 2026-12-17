@@ -29,9 +29,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Where the first screen's page finds what a finger is on, for choosing a part (since 2026-12-15): the page itself (its
- * gesture's own place), the flute's staff, the piano's half, the ✕'s touch target and each handle's, and the 🎹 ＋ strip,
- * which has a tap of its own (the review's second and third rounds), as each was last laid out, set from `onPlaced`. Read by
- * the page's gesture alone ([choosingParts]), never drawn.
+ * gesture's own place), the flute's staff, the piano's half, the ✕'s touch target and each handle's, the strip at a
+ * flute-alone page's foot, which has a tap of its own (the 🎹 ＋, the review's second and third rounds, or since 2026-12-17
+ * the folded piano), and since 2026-12-17 ▴'s touch target ([FoldKey]), as each was last laid out, set from `onPlaced`. Read
+ * by the page's gesture alone ([choosingParts]), never drawn.
  */
 internal class PartTouch {
     var page: LayoutCoordinates? = null
@@ -41,11 +42,13 @@ internal class PartTouch {
     var first: LayoutCoordinates? = null
     var last: LayoutCoordinates? = null
     var strip: LayoutCoordinates? = null
+    var fold: LayoutCoordinates? = null
 
     /**
-     * Whether [at] is on what keeps a tap of its own besides the ✕ and the handles: the strip, the one such thing on the page
-     * at rest (the corner pictures and the divider take no finger: a tap there is whatever lies under it, the flute's lines or
-     * the piano's, or nothing since 2026-12-17); never once it has gone.
+     * Whether [at] is on the strip, which keeps a tap of its own under a hold, as the ✕, ▴ and the handles do: the dashed 🎹 ＋
+     * or, since 2026-12-17, the folded piano's ([PianoFoldStrip], which opens it). The corner pictures and the divider take no
+     * finger: a tap there is whatever lies under it, the flute's lines or the piano's, or since 2026-12-17 nothing. Never once
+     * the strip has gone.
      */
     fun ownTap(at: Offset): Boolean = on(strip, at)
 
@@ -109,24 +112,25 @@ internal class Choosing(
  * while the tune runs: then, and on the ✕, it does nothing.
  *
  * A down on a handle ([PartHandle]) is the handle's: every change of that finger is taken, so no child and no swipe sees it,
- * and a drag moves the part's end under it step by step (the other end stays), settled as [PartHow.HANDLE] at the lift if
- * it moved; a tap does nothing. A down on the flute's staff or the piano's half that stays within the touch slop for the
- * long press's time, on a step of the row (right of its clip: [StaffGeometry.stepAt]; on the piano's lines, the flute's step
+ * and a drag moves the part's end under it step by step (the other end stays), settled as [PartHow.HANDLE] at the lift if it
+ * moved; a tap does nothing. A down on the flute's staff or the piano's half that stays within the touch slop for the long
+ * press's time, on a step of the row (right of its clip: [StaffGeometry.stepAt]; on the piano's lines, the flute's step
  * sounding there), is a long press: felt, the step chosen alone, and from then on every change of that finger taken, so no
  * child sees the drag or the lift; the part runs from the held step to the step under the finger, and the lift settles it as
  * [PartHow.HOLD]. Held anywhere else on the page, off a step (the clef, the time figures, the page's rest past the child's
- * line, since 2026-12-17), on a corner picture or the
- * divider, in the air round the staff or in the page's padding, it does nothing at all, and its every change is taken all
- * the same, so its lift opens no writing (the review of 2026-12-16 and its rounds: "a long press anywhere else on the page
- * does nothing", the spec). The 🎹 ＋ strip keeps its own tap, a hold's lift too, as before ([PartTouch.ownTap]); the ✕ takes
- * its own taps, and a handle the finger that goes down on it. Choosing is only where a part can be chosen: a tune with no
- * note (only rests, or the empty slot) has no part gesture, and a hold there is a tap, its lift opening writing on the lines
- * as a tap does (since 2026-12-17 the lines alone open writing: [TuneStaff]'s `onLinesTap`). Until the press's time nothing is
- * taken: a swipe scrolls and a tap on the lines opens writing as before. Each choosing first
- * marks the row the child's place ([LetGoPlace.placed]), so the page does not scroll to the part's new first step.
- * Held within [PartGeometry.EDGE_ZONE] of the row's left or right edge, once the finger has moved past the slop towards that
- * edge, the row scrolls that way at [PartGeometry.EDGE_SPEED] and the end under the finger follows; to the right no further
- * than the child's line's end standing at the row's right edge (since 2026-12-17, [lineEndRoom]).
+ * line, since 2026-12-17), on a corner picture or the divider, in the air round the staff or in the page's padding, it does
+ * nothing at all, and its every change is taken all the same, so its lift opens no writing (the review of 2026-12-16 and its
+ * rounds: "a long press anywhere else on the page does nothing", the spec). The strip keeps its own tap, a hold's lift too
+ * ([PartTouch.ownTap]: the 🎹 ＋, or since 2026-12-17 the folded piano); the ✕ and, since 2026-12-17, ▴ ([PartTouch.fold], its
+ * whole touch box, which reaches into both parts) take their own taps, and a handle the finger that goes down on it.
+ * Choosing is only where a part can be chosen: a tune with no note (only rests, or the empty slot) has no part gesture, and
+ * a hold there is a tap, its lift opening writing on the lines as a tap does (since 2026-12-17 the lines alone open writing:
+ * [TuneStaff]'s `onLinesTap`). Until the press's time nothing is taken: a swipe scrolls and a tap on the lines opens writing
+ * as before. Each choosing first marks the row the child's place ([LetGoPlace.placed]), so the page does not scroll to the
+ * part's new first step. Held within [PartGeometry.EDGE_ZONE] of the row's left or right edge, once the finger has moved
+ * past the slop towards that edge, the row scrolls that way at [PartGeometry.EDGE_SPEED] and the end under the finger
+ * follows; to the right no further than the child's line's end standing at the row's right edge (since 2026-12-17,
+ * [lineEndRoom]).
  */
 internal fun Modifier.choosingParts(touch: PartTouch, now: () -> Choosing?): Modifier = pointerInput(touch) {
     coroutineScope {
@@ -137,7 +141,7 @@ internal fun Modifier.choosingParts(touch: PartTouch, now: () -> Choosing?): Mod
             val onFirst = at.part != null && touch.on(touch.first, down.position)
             val onLast = at.part != null && touch.on(touch.last, down.position)
             when {
-                touch.on(touch.close, down.position) -> Unit
+                touch.on(touch.close, down.position) || touch.on(touch.fold, down.position) -> Unit
                 onFirst || onLast -> {
                     down.consume()
                     val first = if (onFirst && onLast) touch.nearerIsFirst(down.position) else onFirst

@@ -22,12 +22,13 @@ import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
  * piano's lines at what they need at their least gap ([PianoGeometry.sidewaysHeight]) and the flute as large as both then
  * allow, never under [SIDEWAYS_LEAST]. There is no running parameter: at rest and in a run the page is the same, so nothing
  * resizes when a run starts (but Listen to me of a tune with a piano, whose page is a flute-only tune's,
- * `FluteUiState.showsPiano`, since 2026-12-11). The flute's part holds the names' and marks' rows
+ * `FluteUiState.pageHasPiano`, since 2026-12-11). The flute's part holds the names' and marks' rows
  * ([StaffGeometry.TOTAL_HEIGHT]), the names blank at rest; on its side with a piano it has no names row ([namesRow], since
  * 2026-12-11, the user's pick A), and beside the piano, upright or on its side, no marks row ([marksRow], the same evening,
  * the user: "give it to music"): that room goes to the music. Since 2026-12-11 the page holds only the music: the run's words and a
  * refused file's stand in the row's place, and Listen to me shows no fingering (the user: "fingering on these screen can be
- * dropped"), so with the flute alone the most it holds is the flute's part and the 🎹 ＋ strip, at rest.
+ * dropped"), so with the flute alone the most it holds is the flute's part and the strip at its foot (the 🎹 ＋, or since
+ * 2026-12-17 the folded piano), and upright the words row over it ([WORDS_ROW]), at rest.
  */
 internal object PageGeometry {
     /** The knob and its shadow. */
@@ -58,8 +59,18 @@ internal object PageGeometry {
      */
     const val GUTTER = CORNER_KEY - (CORNER_KEY - CORNER_PICTURE) / 2 + CORNER_AIR
 
-    /** The dashed 🎹 ＋ strip at the foot of a page with the flute alone. */
+    /** The strip at the foot of a page with the flute alone: the dashed 🎹 ＋, or since 2026-12-17 the folded piano. */
     const val PIANO_STRIP = 48f
+
+    /**
+     * The row at the top of an upright page with the flute alone (since 2026-12-17, spec
+     * `2026-12-17-flute-first-screen-focus-design.md`; the user: "put 'Dodirneš i mijenjaš, držiš i biraš dio' at top"): the
+     * words' line as measured: 27.3 dp at 20 sp on the A55, 28.0 at twice the text, where the words shrink (`PartWords`;
+     * the plan asked for 4 dp of air more, and the spec for the measured line: the staff's own air over its top line parts
+     * the words from the music). Kept blank when there are no words (a run, the empty slot), so nothing moves when they come or
+     * go ([wordsRow]).
+     */
+    const val WORDS_ROW = 28f
 
     /** The least scale before the screen scrolls, upright. */
     const val LEAST_SCALE = 0.8f
@@ -95,32 +106,48 @@ internal object PageGeometry {
     /**
      * Whether the flute's part has its marks row: only on a page with no piano ([piano] null), upright or on its side (since
      * 2026-12-11, the user: "give it to music"). The marks stand on Listen to me's page alone, which never shows the piano
-     * (`FluteUiState.showsPiano`), so beside the piano the row was always empty.
+     * (`FluteUiState.pageHasPiano`), so beside the piano the row was always empty.
      */
     fun marksRow(piano: Float?): Boolean = piano == null
 
-    /** What the flute alone has under its part: the 🎹 ＋ strip, at rest (in a run its room is the page's air). */
+    /** What the flute alone has under its part: the strip, at rest (in a run its room is the page's air). */
     private const val SOLO_ROOM = PIANO_STRIP
 
-    /** What a page holds under the flute: with a piano whose lines are [piano] tall, the band and them; alone, the strip. */
-    private fun room(piano: Float?): Float = if (piano != null) BAND + piano else SOLO_ROOM
+    /**
+     * Whether the page keeps [WORDS_ROW] at its top (since 2026-12-17): upright with the flute alone, the piano folded or
+     * none. Beside an open piano there are no words (the user's pick B: today's duet sizes, nothing under the least on a
+     * 360 x 618 phone), and on its side they stand in the knob's row whatever the fold (the plan's Q1, the user's "go with
+     * your recommendation"), where a row in the page would cost the flute a tenth of its size.
+     */
+    fun wordsRow(piano: Float?, sideways: Boolean): Boolean = piano == null && !sideways
+
+    /**
+     * What a page holds besides the flute's part: with a piano whose lines are [piano] tall, the band and them; alone, the
+     * strip, and upright the words row over the part.
+     */
+    private fun room(piano: Float?, sideways: Boolean): Float = when {
+        piano != null -> BAND + piano
+        wordsRow(null, sideways) -> WORDS_ROW + SOLO_ROOM
+        else -> SOLO_ROOM
+    }
 
     /**
      * The scale the staves are drawn at in a page [inner] tall inside, for a tune that needs [needed] over its staff and
-     * [under] under it, with a piano whose lines are [piano] tall (null: the flute alone): the largest at which the flute and
-     * the strip fit, or with a piano the flute, the band and the piano's lines, between the least (upright [LEAST_SCALE], on
-     * its side, [sideways], [SIDEWAYS_LEAST]; or the cap, where that is less) and the cap.
+     * [under] under it, with a piano whose lines are [piano] tall (null: the flute alone): the largest at which the flute
+     * and the strip fit (upright, under the words row, [wordsRow]), or with a piano the flute, the band and the piano's
+     * lines, between the least (upright [LEAST_SCALE], on its side, [sideways], [SIDEWAYS_LEAST]; or the cap, where that is
+     * less) and the cap.
      */
     fun scale(inner: Float, needed: Float, under: Float, piano: Float?, sideways: Boolean = false): Float {
         val cap = if (piano != null) StaffGeometry.duetCap(needed) else StaffGeometry.runningScale(needed)
         val height = StaffGeometry.totalHeight(namesRow(piano, sideways), marksRow(piano)) + needed + under
-        val most = (inner - room(piano)) / height
+        val most = (inner - room(piano, sideways)) / height
         return most.coerceIn(minOf(if (sideways) SIDEWAYS_LEAST else LEAST_SCALE, cap), cap)
     }
 
     /** Whether the page's content at its [scale] fits its inside; false: the screen scrolls. */
     fun fits(inner: Float, needed: Float, under: Float, piano: Float?, sideways: Boolean = false): Boolean {
-        return content(scale(inner, needed, under, piano, sideways), needed, under, piano, namesRow(piano, sideways)) <= inner + FLOAT_SLACK
+        return content(scale(inner, needed, under, piano, sideways), needed, under, piano, namesRow(piano, sideways), sideways = sideways) <= inner + FLOAT_SLACK
     }
 
     /**
@@ -133,19 +160,32 @@ internal object PageGeometry {
 
     /**
      * The page's content at [scale]: the flute (its names row, [namesRow], and its marks row, [marksRow]: none beside the
-     * piano), then the strip, or with a piano [piano] tall the band and its lines.
+     * piano), then the strip and, upright, the words row ([wordsRow]), or with a piano [piano] tall the band and its lines.
      */
-    fun content(scale: Float, needed: Float, under: Float, piano: Float?, namesRow: Boolean, marksRow: Boolean = marksRow(piano)): Float =
-        flute(scale, needed, under, namesRow, marksRow) + room(piano)
+    fun content(
+        scale: Float,
+        needed: Float,
+        under: Float,
+        piano: Float?,
+        namesRow: Boolean,
+        marksRow: Boolean = marksRow(piano),
+        sideways: Boolean = false,
+    ): Float = flute(scale, needed, under, namesRow, marksRow) + room(piano, sideways)
 
     /**
      * How far down a page [inner] tall the flute alone's part stands (since 2026-12-11, the user's "distribute empty space"):
-     * as near the middle as the 🎹 ＋ strip under it allows, at rest and in a run alike, so nothing moves when a run starts.
-     * Half the spare over the part, less where the strip would not fit under it; with no spare, the top.
+     * as near the middle as the strip under it allows, at rest and in a run alike, so nothing moves when a run starts.
+     * Half the spare over the part, less where the strip would not fit under it; with no spare, the top. Where the page keeps
+     * the words row ([wordsRow], since 2026-12-17: upright, the page's own answer of [PageGeometry.wordsRow]), never higher
+     * than its foot: the row comes out of the air over the part. The strip
+     * always stands under the part: on a page laid out a dp shorter than the inside its scale was worked out for (the rows
+     * round to whole pixels), the words row's air gives way by that dp. The screen never makes a page shorter than its content
+     * (it scrolls), so that is the most it gives.
      */
-    fun fluteTop(inner: Float, scale: Float, needed: Float, under: Float): Float {
+    fun fluteTop(inner: Float, scale: Float, needed: Float, under: Float, wordsRow: Boolean = true): Float {
         val spare = inner - flute(scale, needed, under, namesRow = true)
-        return minOf(spare / 2, spare - SOLO_ROOM).coerceAtLeast(0f)
+        val top = if (wordsRow) WORDS_ROW else 0f
+        return minOf(maxOf(top, spare / 2), spare - SOLO_ROOM).coerceAtLeast(0f)
     }
 
     /** A duet's page: the flute's half, the band between, the piano's half. */

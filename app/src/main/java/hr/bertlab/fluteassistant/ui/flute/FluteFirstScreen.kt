@@ -67,7 +67,7 @@ internal const val FIRST_SCREEN_TAG = "flute_first_screen"
  * first screen (upright)"; plan, Task 3): what starting a tune needs, top to bottom. The speed row with the knob alone
  * ([SpeedRow]); the page ([FlutePage]) from under it to [PageGeometry.PAGE_TO_PLAY] over Play, the tune drawn at the size
  * every running screen fits ([PageGeometry.scale]: nothing resizes when a run starts, but Listen to me of a tune with a piano,
- * a flute-only tune's page, [FluteUiState.showsPiano]); Play and Listen to me ([PlayRow]).
+ * a flute-only tune's page, [FluteUiState.pageHasPiano]); Play and Listen to me ([PlayRow]).
  * Below [PageGeometry.LEAST_SCALE] the screen scrolls. No key, no toggle: a tap on the lines opens writing.
  *
  * While the tune runs (since stage 3) it is the same screen in motion: the run's words stand in the speed row's place
@@ -136,8 +136,9 @@ internal fun FirstScreen(
                 slot = state.openBook,
                 onSlots = actions.onSlotsOpen,
                 onLoad = actions.onLoadOpen,
-                // On its side with a piano the flute has no names row: the words that say how to choose a part stand here.
-                words = R.string.flute_part_hint.takeIf { state.showsPartWords && !namesRow },
+                // On its side the words that say what a tap and a hold do stand here, the piano folded or open (since
+                // 2026-12-17, the plan's Q1: a row of their own in the page would cost the flute a tenth of its size).
+                words = R.string.flute_part_hint.takeIf { state.showsPartWords && sideways },
                 modifier = Modifier.zIndex(1f),
             )
         }
@@ -145,12 +146,12 @@ internal fun FirstScreen(
             Modifier.weight(1f)
         } else {
             // Below the least the page is as tall as what it holds, and the screen scrolls.
-            Modifier.height((PageGeometry.content(scale, needed, under, piano, namesRow) + StagePadding.value * 2).dp)
+            Modifier.height((PageGeometry.content(scale, needed, under, piano, namesRow, sideways = sideways) + StagePadding.value * 2).dp)
         }
         // The page brings its own padding, so its tap and its swipe reach the card's edge.
         Stage(modifier = Modifier.fillMaxWidth().then(pageModifier), padding = 0.dp) {
             FlutePage(
-                state, scale, staffPlace, actions, Modifier.fillMaxSize(), animal,
+                state, scale, staffPlace, actions, PageGeometry.wordsRow(piano, sideways), Modifier.fillMaxSize(), animal,
                 pianoHeight = pianoHeight,
                 gutter = if (sideways) PageGeometry.GUTTER.dp else 0.dp,
                 namesRow = namesRow,

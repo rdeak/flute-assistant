@@ -430,6 +430,9 @@
     <!-- The 🪈 | 🎹 toggle over the writing staff, to a screen reader: whose notes the keys write (stage 2 of the piano). -->
     <string name="flute_write_flute">Write the flute</string>
     <string name="flute_write_piano">Write the piano</string>
+    <!-- The first screen's folded piano strip, to a screen reader, and the ▴ that folds the open piano (since 2026-12-17). -->
+    <string name="flute_piano_show">Show the piano</string>
+    <string name="flute_piano_fold">Fold the piano</string>
     <!-- Octave naming for noteLabel(): false = scientific pitch notation (C4 is middle C), true = the
          Helmholtz-style names Croatian music schools use (c1 is middle C, c2 above it). -->
     <bool name="note_octaves_helmholtz">false</bool>

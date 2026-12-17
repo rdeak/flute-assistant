@@ -108,6 +108,8 @@ fun FluteScreen(
             onTogglePlayback = viewModel::togglePlayback,
             onFluteNap = viewModel::onFluteNap,
             onPianoNap = viewModel::onPianoNap,
+            onPianoOpen = viewModel::openPiano,
+            onPianoFold = viewModel::foldPiano,
             onPart = viewModel::onPart,
             onWriteOpen = viewModel::openWriting,
             onWriteDone = viewModel::closeWriting,
@@ -232,6 +234,10 @@ class FluteActions(
     val onFluteNap: () -> Unit = {},
     /** Play's piano picture tapped: it falls asleep or wakes. */
     val onPianoNap: () -> Unit = {},
+    /** The folded piano's strip was tapped (since 2026-12-17): [reader] is a screen reader's click. */
+    val onPianoOpen: (reader: Boolean) -> Unit = {},
+    /** The open piano's ▴ was tapped (since 2026-12-17): [reader] is a screen reader's click. */
+    val onPianoFold: (reader: Boolean) -> Unit = {},
     /** "Your turn"; the stateful entry asks for the microphone first if need be. */
     val onYourTurn: () -> Unit = {},
     /** The one wide Stop while the tune runs. */

@@ -161,7 +161,7 @@ note with it, from the lit rectangle's top over the tune's highest head (just ov
 with no names row (just under the bottom line), `StaffGeometry.tapBand` and `TuneStaff`'s `onLinesTap`; the piano's are its
 lines' box (`PianoStaff`). Until then the page had a tap of its own, and a tap anywhere on it opened writing with the flute:
 the air over and under the staff, the names' room, the padding, the divider and the corner pictures, and the piano's whole
-half, on its side its gutter too, the piano. Now these open nothing, the 🎹 ＋ strip keeps its tap, and the steps keep "Change this note" for a screen
+half, on its side its gutter too, the piano. Now these open nothing, the 🎹 ＋ strip keeps its tap (and since 2026-12-17 the folded piano's strip, which opens the piano), and the steps keep "Change this note" for a screen
 reader, their finger's tap the band's (`LocalStaffStepTaps`). The band is the lit rectangle's without its names: a stem's
 tip over the top line is out of it, as the rectangle leaves it out. A hold still reaches the flute's whole staff and the
 piano's whole half (below).
@@ -173,7 +173,7 @@ row by itself). That step stands whole at the row's clip: the row scrolls on by 
 the start room goes behind the clip and nothing of the step before it shows (at the notes' start, the step before's stem stood a sliver inside the clip: the
 stage 1 gate, ruled 2026-12-16); upright the steps before it are then not laid out until the row scrolls, and a Stop on a
 stone of a part's count-in comes back to the same place; writing stands at the end, where the
-next key writes, and the child's own place is kept between them ("The staff keeps its place"). The tune is drawn at the size every running screen fits (`PageGeometry.scale`: the room the 🎹 ＋ strip leaves, or
+next key writes, and the child's own place is kept between them ("The staff keeps its place"). The tune is drawn at the size every running screen fits (`PageGeometry.scale`: the room the strip leaves, the 🎹 ＋ or the folded piano, with upright the words row since 2026-12-17, or
 with a piano the band's and the piano's lines', capped by the running and the duet staff's own sizes; the room of Listen to
 me's fingering and line until 2026-12-11, when both left the page), so nothing resizes when a run starts (but Listen to me
 of a tune with a piano, a flute-only tune's page since 2026-12-11, "The first screen in motion"); under `LEAST_SCALE` (0.8) the screen scrolls. No names are drawn at rest (`TuneStaff`'s `names`
@@ -211,7 +211,7 @@ across from the part's first step's box left to its last step's right, read from
 page's one `StaffRow`, which the staff, the piano's lines and the page's gesture share, so all stand on the same pixels),
 placed in layout so a swipe or Play's slide moves it with no recomposition, and cut at the row's clip and the page's right.
 Down, from the flute part's top, its stems' room: with the flute alone to the lit rectangle's foot under the names, but
-never lower than a handle over the 🎹 ＋ strip's top (`PartGeometry.soloFoot`; only short pages move, a few dp); with a piano
+never lower than a handle over the strip's top, the 🎹 ＋ or the folded piano (`PartGeometry.soloFoot`; only short pages move, a few dp); with a piano
 through the divider and the piano's lines, one band, to a handle and 1 dp over the card's visible bottom (`duetFoot`, from
 the page and the card alone, so it stands still when Play starts; the 1 dp, `PartGeometry.SLACK`, since the emulator of
 2026-12-16, where a turned last handle at the row's very end stood 0.71 dp past the card's round corner). With a piano it ended at the piano half's foot at first, where
@@ -243,14 +243,37 @@ The words that say how to choose (`PartWords`): "👆 Tap to change, hold to pic
 biraš dio" since 2026-12-17 (they say what a tap does too, as nothing on the first screen told that a tap opens writing, and
 the Croatian says what happens instead of giving an order, both the user's ask; "👆 Hold a note to choose a part" / "👆 Drži
 notu i odaberi dio" until then), bold, in
-`mutedText`, up to 20 sp and shrinking to `HintFloor` (14 dp), one line, centred, in the flute's names room, the staff's
-whole width less 12 dp each side, the cell under the clef included; on a phone on its side with a piano, where the flute has
-no names row, in the knob's row between the knob (its badge included) and the tab, with no padding of their own. They are
+`mutedText`, up to 20 sp and shrinking to `HintFloor` (14 dp), one line, centred; since 2026-12-17 at the page's top,
+upright with the flute alone, the page's whole width less 12 dp each side, none beside an open piano upright, and on a
+phone on its side in the knob's row between the knob (its badge included) and the tab, with no padding of their own ("The
+flute the focus (2026-12-17)", below); from 2026-12-15 until then in the flute's names room, the staff's whole width less 12
+dp each side, and in the knob's row only on its side with a piano. They are
 measured at the floor in composition and drawn only where they fit whole, across and down (`PartGeometry.wordsFit`): a 640 x 360 phone on its
 side has room there for neither language (182 dp; the line is about 236 dp English and 246 dp Croatian at the floor, measured
 on the JVM; the Croatian fitted there until 2026-12-17; ruled 2026-12-16, never cut text). A first screen with no part
 was compared before and after, picture by picture: the empty slot, a tune of only a piano and Play, to the byte, and a tune
 with notes at rest equal outside the words' box.
+
+The flute the focus (2026-12-17; spec `docs/superpowers/specs/2026-12-17-flute-first-screen-focus-design.md`, plan
+`docs/superpowers/plans/2026-12-17-flute-first-screen-focus.md`). The user: "put 'Dodirneš i mijenjaš, držiš i biraš dio' at
+top, flute notes lines should be focal point of first screen, at the moment there are two notes lines piano and flute and that
+increase cognitive load", and "user is always actually interested on flute notes". Of three drawn ways (A the piano folded
+into a strip at the foot, B instrument tabs on the page, C both staves kept, the piano smaller and faded) the user took A.
+The words moved to a row of their own at the page's top, upright with the flute alone (`PageGeometry.WORDS_ROW`, 28 dp: the
+20 sp line measured 27.3 dp on the A55, 28.0 at twice the text, where it shrinks), kept blank when there are none so nothing
+moves when they come or go or a run starts; the row comes out of the air over the flute (`fluteTop`), so a plain tune on
+the A55 stands where it stood, and on the least tab (360 x 618) a plain tune is drawn at 1.23 where it was at the cap,
+1.33. With the piano open upright there are no words (the user's pick B, after the builder check found a words row there
+put the 360 x 618 duet under the least scale, 0.78). On its side they stand in the knob's row, folded or open (the plan's
+Q1, the user's "go with your recommendation": a row in the page cost the flute alone 0.77 → 0.66 on a 360 dp tall phone,
+0.97 → 0.86 on the A55); a 640 x 360 phone's row holds neither language, so the words are not shown there. The piano
+opens folded every time (never stored, folded again by another slot, a file or another tab, kept through Play, writing and
+the speed panel): its strip (`PianoFold.kt`) has the piano's picture, a glimpse of its lines, the open piano's own drawing
+shrunk to 36 dp at 0.7 under the flute's own place (the page's row and list: a list of its own lays nothing out and draws no
+notes; plan call P2), and ▾; a tap shows today's two staves, and ▴ at the band's right end folds them. The strip's outline
+is solid in the card's border colour, as dashed means "add" (the 🎹 ＋ strip of a tune with no piano keeps its dashes and
+its tap to writing). The page keeps the 40 dp gutter on its side whenever the tune has a piano, folded, open or in Listen
+to me, so nothing moves (the spec's call 12).
 
 The first screen in motion (since stage 3 of 2026-12-10; spec "Play (upright)", "Listen to me (upright)", "After a run";
 plan, Task 9). Upright a run is the first screen: `FluteContent` shows it whatever screen was open (a run begun on its side
@@ -265,6 +288,9 @@ nothing (a swipe still scrolls). In Play of a tune with a piano the corner pictu
 middle (`PIANO_KEY_LIFT`; 4 until the final review of stage 3, which left a crowded piano's clef 0.4 dp short of its air on
 an A55), so its shadow and the corner's air stay clear of the piano's clef, its top in the flute's half
 left of the first step, where nothing is drawn; it is drawn after the piano's half, so its lower edge takes its own taps.
+With the piano folded (since 2026-12-17) the piano's key is the strip's picture, round the picture's middle, and the flute's
+stands at its part's top left as beside an open piano (the spec's calls 5 and 12); the glimpse fades with a sleeping piano,
+and ▾ and ▴ are not shown while a tune runs, ▾'s room kept, so a run keeps the fold it started with and nothing moves.
 The page's swipe moves the flute's row through a hold of its own (`PageSwipe`, since 2026-12-12, the user: "button is often
 unresponsive during the play"): every scroll goes to the row at the asked priority, so a swipe still takes the row from a
 slide once it moves, but while the tune runs it says the row scrolls only while the swipe itself moves it. Handed the row's
@@ -277,7 +303,7 @@ that is hit outright.
 The band between the parts holds the divider alone. Listen to me has no piano (the microphone must not hear one; the user:
 "piano would make listen checks very hard"): a tune with one runs on a flute-only tune's page, the flute's part at that size
 and place, with no corner picture, no divider and no key (`FluteUiState.showsPiano`, which `FirstScreen`'s sizes and
-`FlutePage` read; since 2026-12-11, the user, shown it: "listen to me does not have piano, only flute is on that view").
+`FlutePage` read, and since 2026-12-17 `pageHasPiano`, which is false in Listen to me and leaves out the folded strip too; since 2026-12-11, the user, shown it: "listen to me does not have piano, only flute is on that view").
 So the part grows a little and moves to the middle as Listen to me starts on such a tune, and goes back at Stop; from stage
 3 until then it kept its duet place over an empty half, and its corner stood awake, a nap of Play's hidden there.
 
@@ -1485,6 +1511,8 @@ silence too; otherwise the step before the caret), `flute.piano_octave` (octave:
 placed; so every `flute.play` has a closing line), `flute.erase`
 (left; selected: the step chosen on the staff was the one erased, since 2026-11-24), `flute.speed_open` (bpm, time: the metronome's, when the knob opens the panel) and
 `flute.speed_done` (bpm, time, when OK closes it; leaving the tab with the panel open logs none);
+`flute.piano_open` and `flute.piano_fold` (by: tap, or reader for a screen reader's double tap; when the folded strip
+opened the piano or ▴ folded it, since 2026-12-17; the silent fold at another slot, a file or another tab logs none);
 `flute.write_open` (part: flute or piano, when a tap on the first screen's lines opened writing with that part chosen) and
 `flute.write_ok` (how: ok or back, when ✓ OK or the phone's Back left writing; since 2026-12-10, spec
 `2026-12-10-flute-tab-redesign-design.md`);

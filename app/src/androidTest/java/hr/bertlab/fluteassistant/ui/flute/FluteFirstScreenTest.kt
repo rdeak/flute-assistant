@@ -179,7 +179,7 @@ class FluteFirstScreenTest {
                 LocaleProvider(now.locale) {
                     Box(Modifier.fillMaxSize().testTag(TAB)) {
                         FluteContent(
-                            state = shown.of(state.value).ticked(),
+                            state = shown.of(state.value).ticked().pianoOpened(),
                             metronome = MetronomeUiState(config = MetronomeConfig(bpm = 120, timeSignature = state.value.score.time)),
                             actions = FluteActions(
                                 onWriteOpen = {

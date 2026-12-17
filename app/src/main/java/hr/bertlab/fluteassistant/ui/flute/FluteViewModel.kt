@@ -194,6 +194,9 @@ import kotlin.time.TimeSource
  * choice settles, the finger lifted, a reader's at once) and `flute.part_clear` (reason: x, the band's ✕; slot, another slot
  * opened; file, a file came into the open slot; tab, another tab chosen; erased, writing took all its notes; empty, writing
  * left the line with no step at all; one line for each part that ends, none when no part stood).
+ * Since 2026-12-17 (the piano folded on the first screen): `flute.piano_open` and `flute.piano_fold` (by: tap, a finger on the
+ * strip or on ▴; reader, a screen reader's click), once each time the child opens or folds it; the fold that comes back with
+ * another slot, a file or another tab is not logged.
  */
 @HiltViewModel
 class FluteViewModel @Inject constructor(
@@ -334,6 +337,7 @@ class FluteViewModel @Inject constructor(
      */
     private fun placeInOpenSlot(tune: Score) {
         clearPart(reason = "file")
+        foldQuietly()
         val index = _state.value.openBook
         val replaced = !_state.value.shelf[index].isEmpty
         writer.open(tune)
@@ -433,7 +437,41 @@ class FluteViewModel @Inject constructor(
     fun leftTab() {
         stopRunning(reason = "leave")
         clearPart(reason = "tab")
+        foldQuietly()
         _state.update { it.copy(view = FluteView.FIRST, drawer = null, refused = null) }
+    }
+
+    /**
+     * The folded piano's strip was tapped (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`): the first
+     * screen shows the piano's lines under the flute's ([FluteUiState.pianoOpen]), logged `flute.piano_open` with [reader] (a
+     * screen reader's click) or a finger. Only at rest on the first screen, with a piano to show and the books read.
+     */
+    fun openPiano(reader: Boolean = false) {
+        val s = _state.value
+        if (!loaded || s.view != FluteView.FIRST || s.isRunning || !s.hasPiano || s.pianoOpen) return
+        _state.update { it.copy(pianoOpen = true) }
+        logger.d(LogTags.FLUTE, "flute.piano_open", "by" to by(reader))
+    }
+
+    /**
+     * The open piano's ▴ was tapped (since 2026-12-17): the piano folds into the strip, logged `flute.piano_fold`. Never in a
+     * run.
+     */
+    fun foldPiano(reader: Boolean = false) {
+        val s = _state.value
+        if (s.isRunning || !s.pianoOpen) return
+        _state.update { it.copy(pianoOpen = false) }
+        logger.d(LogTags.FLUTE, "flute.piano_fold", "by" to by(reader))
+    }
+
+    private fun by(reader: Boolean): String = if (reader) "reader" else "tap"
+
+    /**
+     * The piano folds again, with no log line, as the screen opens anew: another slot, a file in the open slot, another tab
+     * (since 2026-12-17; the spec: "folded every time the screen opens").
+     */
+    private fun foldQuietly() {
+        if (_state.value.pianoOpen) _state.update { it.copy(pianoOpen = false) }
     }
 
     /**
@@ -1027,6 +1065,7 @@ class FluteViewModel @Inject constructor(
             return
         }
         clearPart(reason = "slot") // first, so nothing written while the book is left can move it or log a second end
+        foldQuietly()
         clearStage(reason = "book") // before the tune is read: a held note is part of the book left
         val leaving = leaveOpenBook(next = index)
         val target = _state.value.books[index].score
@@ -1989,6 +2028,9 @@ class FluteViewModel @Inject constructor(
      */
     private fun save() {
         if (_state.value.marks.isNotEmpty()) _state.update { it.withoutMarks() }
+        // A piano written away folds with it, so the next one written from the dashed 🎹 ＋ comes back folded (the plan's call
+        // P4; the final review of stage 1). Read from the writer: the state may not hold the write yet.
+        if (writer.score.piano.notes.isEmpty()) foldQuietly()
         store()
     }
 

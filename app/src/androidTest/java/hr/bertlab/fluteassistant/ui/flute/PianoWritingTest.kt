@@ -133,7 +133,7 @@ class PianoWritingTest {
     private fun content(locale: Locale): @Composable () -> Unit = {
         LocaleProvider(locale) {
             FluteContent(
-                state = shown.of(state.value).ticked(),
+                state = shown.of(state.value).ticked().pianoOpened(),
                 metronome = MetronomeUiState(config = MetronomeConfig(bpm = 100, timeSignature = state.value.score.time)),
                 actions = FluteActions(
                     onPianoStepTapped = {

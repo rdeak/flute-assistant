@@ -147,7 +147,7 @@ class FluteDuetTest {
     private fun content(): @Composable () -> Unit = {
         LocaleProvider(Locale.ENGLISH) {
             FluteContent(
-                state = state.value.ticked(),
+                state = state.value.ticked().pianoOpened(),
                 metronome = MetronomeUiState(config = MetronomeConfig(bpm = 100, timeSignature = state.value.score.time)),
                 actions = FluteActions(onFluteNap = { fluteNaps++ }, onPianoNap = { pianoNaps++ }, onStop = { stops++ }),
             )
@@ -244,9 +244,10 @@ class FluteDuetTest {
                 place = rememberRowPlace()
                 scope = rememberCoroutineScope()
                 FlutePage(
-                    shown.ticked(), 1f, place,
+                    shown.ticked().pianoOpened(), 1f, place,
                     FluteActions(onFluteNap = { fluteNaps++ }, onPianoNap = { pianoNaps++ }, onWriteOpen = { writes += it }),
-                    Modifier.requiredSize(400.dp, 500.dp),
+                    wordsRow = false, // a duet's page keeps none
+                    modifier = Modifier.requiredSize(400.dp, 500.dp),
                     gutter = gutter,
                 )
             }

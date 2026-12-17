@@ -100,21 +100,23 @@ private const val PIANO_KEY_LIFT = 5f
  * With a piano each part takes its half ([PageGeometry.split]), centred in it: the flute's staff with its corner picture
  * over the clef, the band with the piano's corner picture at its left end and a thin divider, then the piano's lines, which
  * follow the flute's row ([staffPlace]). The page draws [page] ([FluteUiState.pageScore]): at rest too, since 2026-12-16,
- * the line Play plays, the flute's with a rest to the piano's end where the piano goes on past it, so a tune of only a
- * piano shows its notes over the flute's rest, as in Play. With the flute alone the flute stands as near the page's middle as the 🎹 ＋ strip
- * at its foot allows ([PageGeometry.fluteTop], since 2026-12-11, the user's "distribute empty space"; at the top before),
- * where it stands in a run. No names are drawn at rest; their room stays, so the page does not change when Play brings
- * them. An empty slot shows the empty staff with "✏️ Tap the lines to write a tune". The page holds none of the run's words
- * (since 2026-12-11): the run's and a refused file's stand over it, in the speed row's place (`FirstScreen`'s `WordsRow`). At
- * rest the names room holds the words that say how to choose a part ([PartWords], since 2026-12-15), and the page draws a
- * chosen part's band, ✕ and handles ([PartBandLayer]).
+ * the line Play plays, the flute's with a rest to the piano's end where the piano goes on past it, so a tune of only a piano
+ * shows its notes over the flute's rest, as in Play. With the flute alone the flute stands as near the page's middle as the
+ * strip at its foot allows (the dashed 🎹 ＋, or the folded piano, [PianoFoldStrip]; [PageGeometry.fluteTop], since
+ * 2026-12-11, the user's "distribute empty space"; at the top before), where it stands in a run. No names are drawn at rest;
+ * their room stays, so the page does not change when Play brings them. An empty slot shows the empty staff with "✏️ Tap the
+ * lines to write a tune". The page holds none of the run's words (since 2026-12-11): the run's and a refused file's stand
+ * over it, in the speed row's place (`FirstScreen`'s `WordsRow`). At rest, upright with the flute alone, the page's top row
+ * holds the words that say what a tap and a hold do ([PartWords]; since 2026-12-17, [wordsRow]; in the names room from
+ * 2026-12-15), and the page draws a chosen part's band, ✕ and handles ([PartBandLayer]).
  *
  * A tap on the flute's lines opens writing with the flute ([FluteActions.onWriteOpen]): the band from just over the top line,
  * or a higher head, to just under the bottom line, or a lower head, the staff's whole width ([TuneStaff]'s `onLinesTap`); a
- * tap on the piano's lines, or on the strip, with the piano (both "Write the piano" to a screen reader). Nothing else on the
+ * tap on the open piano's lines, or on the dashed 🎹 ＋ strip of a tune with no piano note, with the piano (both "Write the
+ * piano" to a screen reader); a tap on the folded piano's strip opens the piano instead ([PianoFoldStrip]). Nothing else on the
  * page opens writing (since 2026-12-17, the user: "edit should be trigger just when user taps notes lines notihing else, now
  * it trigger edit even when user tap around notes lines"; until then the page's own tap opened it from anywhere on it): the
- * air round the lines, the names' room and its words, the padding, the divider, the corner pictures and, on its side, the
+ * air round the lines, the words row, the names' room, the padding, the divider, the corner pictures and, on its side, the
  * piano's half's gutter. A swipe anywhere on the page scrolls the tune, both parts together, and opens nothing.
  *
  * While the tune runs (since stage 3, the spec's "Play (upright)" and "Listen to me (upright)") it is the same page in
@@ -123,7 +125,7 @@ private const val PIANO_KEY_LIFT = 5f
  * still scrolls). In Play the corner pictures are the nap
  * keys ([PartCorner]'s key, [CORNER_KEY] round the picture's middle). Listen to me has no piano and shows no fingering
  * (since 2026-12-11, the user: the run does not wait, and a child has no time to read it): a tune with a piano runs on a
- * flute-only tune's page, the part at its size and place ([FluteUiState.showsPiano]; the user: "listen to me does not have
+ * flute-only tune's page, the part at its size and place ([FluteUiState.pageHasPiano]; the user: "listen to me does not have
  * piano, only flute is on that view"; that morning the flute kept its duet place over an empty half).
  *
  * The piano's lines are [pianoHeight] tall: Play's card upright, on a phone on its side what they need
@@ -134,8 +136,9 @@ private const val PIANO_KEY_LIFT = 5f
  * A chosen part (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`) stands on its band ([PartBandLayer]), the page's
  * first child, under both parts, at rest, in Play and, since 2026-12-16 (the spec's stage 2), in Listen to me, whose page is
  * the flute's alone, so its band is too; its ✕ ([PartClose]) and its two handles ([PartHandle]) over the page at rest; the
- * page stands at its first step. With notes and no part the flute's names room holds the words that say how to choose one
- * ([FluteUiState.showsPartWords]; with no names row the speed row does). At rest a long press on a step, or on the piano's
+ * page stands at its first step. With notes and no part the words that say what a tap and a hold do stand in the page's top
+ * row upright with the flute alone ([wordsRow], since 2026-12-17), and on its side in the speed row; beside an open piano
+ * upright there are none (the user's pick B). At rest a long press on a step, or on the piano's
  * lines, chooses one and a drag after it or on a handle moves its far end: the page's own watcher of fingers, first in its
  * chain, before the swipe and the taps ([choosingParts]); a screen reader chooses on the steps. Each choosing, and the ✕,
  * keeps the row where the child has it.
@@ -151,6 +154,7 @@ internal fun FlutePage(
     scale: Float,
     staffPlace: RowPlace,
     actions: FluteActions,
+    wordsRow: Boolean,
     modifier: Modifier = Modifier,
     animal: StaffAnimal? = null,
     pianoHeight: Float = PianoGeometry.CARD,
@@ -160,12 +164,13 @@ internal fun FlutePage(
     page: Score = rememberPageScore(state),
 ) {
     val needed = remember(page) { StaffGeometry.roomOver(page.line.items) }
-    // The parts' start: the gutter is the corner pictures' with a piano alone.
-    val partStart = if (state.showsPiano) gutter else 0.dp
+    // The parts' start: the gutter is the corner pictures' with a piano alone. Whenever the tune has one (since 2026-12-17, the
+    // spec's call 12): folded, open and in Listen to me alike, so nothing moves when the piano opens or a run starts.
+    val partStart = if (state.hasPiano) gutter else 0.dp
     val under = remember(page) { MarkGeometry.under(page.line.items) }
     val running = state.isRunning
     // Play's parts: the piano's half and the nap keys. Listen to me has no piano: its page is a flute-only tune's
-    // ([FluteUiState.showsPiano]).
+    // ([FluteUiState.pageHasPiano]: no strip either).
     val playing = state.isPlaying
     // The chosen part's band, at rest, in Play and in Listen to me (since 2026-12-16, the spec's stage 2). It stands on the
     // flute's row, which starts after its clip, where the piano's notes start too.
@@ -260,24 +265,23 @@ internal fun FlutePage(
                 onLinesTap = writeFlute.takeUnless { running },
                 // The page stands where Play begins: the part's first step, with a part (since 2026-12-15).
                 startStep = state.chosenPart?.first ?: 0,
-                restWords = R.string.flute_part_hint.takeIf { state.showsPartWords && namesRow },
                 part = state.chosenPart,
                 onPartFrom = partFrom,
                 onPartTo = partTo,
                 placeLine = line,
                 modifier = Modifier.padding(start = partStart).testTag(FIRST_FLUTE_TAG).onPlaced { touch.flute = it },
             )
-            if (state.showsPiano) {
-                if (playing) {
-                    PartCorner(
-                        Part.FLUTE,
-                        Modifier.align(Alignment.TopStart).offset(x = -KeyOut, y = -KeyOut),
-                        awake = !state.fluteAsleep,
-                        onNap = actions.onFluteNap,
-                    )
-                } else {
-                    PartCorner(Part.FLUTE, Modifier.align(Alignment.TopStart))
-                }
+            // Play of a tune with a piano: the flute's nap key, the piano folded too (since 2026-12-17, the spec's call 5).
+            // At rest the flat 🪈 stands beside an open piano only: a folded page is the flute's alone.
+            if (playing && state.pageHasPiano) {
+                PartCorner(
+                    Part.FLUTE,
+                    Modifier.align(Alignment.TopStart).offset(x = -KeyOut, y = -KeyOut),
+                    awake = !state.fluteAsleep,
+                    onNap = actions.onFluteNap,
+                )
+            } else if (state.showsPiano) {
+                PartCorner(Part.FLUTE, Modifier.align(Alignment.TopStart))
             }
         }
     }
@@ -342,24 +346,53 @@ internal fun FlutePage(
                 PartCorner(Part.PIANO, Modifier.offset(y = split.flute.dp))
             }
             if (!running) {
+                // ▴ at the band's right end, its middle on the divider (since 2026-12-17): it folds the piano again. Drawn
+                // after the piano's half, as its corner is, so the lower edge of its touch box is its own; the page's
+                // watcher of fingers leaves its whole box alone ([PartTouch.fold]), so a hold there is its tap at the lift,
+                // never a part chosen.
+                FoldKey(
+                    onFold = actions.onPianoFold,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = FoldKeyOut, y = (split.flute + PageGeometry.BAND / 2).dp - FoldKeyTouch / 2)
+                        .onPlaced { touch.fold = it },
+                )
                 partPlace?.let {
                     PartKeys(it, touch, top = fluteTop.dp, foot = bandBottom.dp, floor = card.bottom, viewRight = maxWidth, card = card, onClear = clearPart)
                 }
             }
         } else {
             // As near the middle as the strip under it allows, at rest and in a run alike (the user, 2026-12-11).
-            val fluteTop = PageGeometry.fluteTop(maxHeight.value, scale, needed, under)
-            // The band first, under the flute: from its top to just under its names, the lit rectangle's foot (a flute-only page
-            // always has its names row), but never lower than a handle over the 🎹 ＋ strip's top, so the handles hang whole
-            // above the strip (since 2026-12-16, [PartGeometry.soloFoot]): on a short page it ends a few dp over the names'
-            // foot. The strip's place sets it at rest and in Play alike, so the band stands still when Play starts.
+            val fluteTop = PageGeometry.fluteTop(maxHeight.value, scale, needed, under, wordsRow)
+            // The band first, under the flute: from its top to just under its names, the lit rectangle's foot (a flute-only
+            // page always has its names row), but never lower than a handle over the strip's top (the 🎹 ＋ or the folded
+            // piano), so the handles hang whole above the strip (since 2026-12-16, [PartGeometry.soloFoot]): on a short page
+            // it ends a few dp over the names' foot. The strip's place sets it at rest and in Play alike, so the band stands
+            // still when Play starts.
             val stripTop = maxHeight.value - PageGeometry.PIANO_STRIP
             val namesFoot = fluteTop + minOf(fluteHeight, (needed + StaffGeometry.litBottom(null, under, namesRow = true)) * scale)
             val bandBottom = PartGeometry.soloFoot(namesFoot, stripTop)
             partPlace?.let { PartBandLayer(it, top = fluteTop.dp, bottom = bandBottom.dp) }
+            // The page's top row (since 2026-12-17, [PageGeometry.wordsRow]): the words that say what a tap and a hold do, at
+            // rest with a note and no part; blank otherwise, so nothing moves when they come or go.
+            if (wordsRow && state.showsPartWords) {
+                PartWords(R.string.flute_part_hint, Modifier.align(Alignment.TopCenter).fillMaxWidth().height(PageGeometry.WORDS_ROW.dp))
+            }
             flute(Modifier.padding(top = fluteTop.dp))
+            // At the foot, the strip: the piano folded (since 2026-12-17), at rest and in Play, or with no piano the dashed
+            // 🎹 ＋ at rest. Either keeps its own tap under a hold ([PartTouch.ownTap]).
+            if (state.pianoFolded) {
+                PianoFoldStrip(
+                    running, state.pianoAsleep, page, row, scale, staffPlace.list,
+                    onOpen = actions.onPianoOpen,
+                    onNap = actions.onPianoNap,
+                    modifier = Modifier.align(Alignment.BottomCenter).onPlaced { touch.strip = it },
+                )
+            }
             if (!running) {
-                PianoStrip(onClick = writePiano, modifier = Modifier.align(Alignment.BottomCenter).onPlaced { touch.strip = it })
+                if (!state.pianoFolded) {
+                    PianoStrip(onClick = writePiano, modifier = Modifier.align(Alignment.BottomCenter).onPlaced { touch.strip = it })
+                }
                 partPlace?.let {
                     PartKeys(it, touch, top = fluteTop.dp, foot = bandBottom.dp, floor = stripTop.dp, viewRight = maxWidth, card = card, onClear = clearPart)
                 }
@@ -438,7 +471,7 @@ internal fun runningLine(state: FluteUiState): AnnotatedString =
 
 /** [FluteUiState.pageScore], worked out once a score: the page's, and its sizes' on the first screen. */
 @Composable
-internal fun rememberPageScore(state: FluteUiState): Score = remember(state.score, state.playScore, state.showsPiano) { state.pageScore() }
+internal fun rememberPageScore(state: FluteUiState): Score = remember(state.score, state.playScore, state.pageHasPiano) { state.pageScore() }
 
 /**
  * The piano's half of a page with a piano: its two lines, [height] tall in its middle and [start] in, following the flute's
@@ -581,6 +614,6 @@ private fun PianoStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 private const val PLUS = "＋" // fullwidth plus: a piano can be added here
 
-private val StripRadius = 16.dp
-private val StripStroke = 3.dp
+internal val StripRadius = 16.dp
+internal val StripStroke = 3.dp
 private val StripPlusSize = 22.dp

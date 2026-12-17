@@ -216,6 +216,16 @@ text for this.
   description), write it as the flute's sentence of 3b: the piano's caret is the same blue line, and a tap on a written
   piano note writes after it.
 
+## 3d. The flute the focus (2026-12-17)
+
+The first screen draws the flute alone with a tune's piano folded into a strip at the page's foot, and the words "👆 Tap to
+change, hold to pick a part" at the page's top (spec `docs/superpowers/specs/2026-12-17-flute-first-screen-focus-design.md`;
+`ui/flute/DESIGN.md`, "The flute the focus (2026-12-17)"). Checked on 2026-12-17: no text of the site, the guide or the Play
+listing says where the words stand or that the first screen shows the piano's lines, so no text changes for it.
+
+- [ ] Any guide or store picture of the first screen at rest (section 4) now shows the words at the page's top, and a tune
+  with a piano folded: retake it with the rest, and check its alt still says what it shows.
+
 ## 4. Pictures
 
 - [ ] The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both

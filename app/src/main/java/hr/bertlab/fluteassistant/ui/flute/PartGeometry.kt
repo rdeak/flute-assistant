@@ -132,15 +132,16 @@ internal object PartGeometry {
     fun duetFoot(innerBottom: Float, padding: Float, outline: Float): Float = shows(innerBottom, padding, outline) - HANDLE - SLACK
 
     /**
-     * The band's foot with the flute alone (since 2026-12-16, the review's ruling: the duet's rule made general, the foot never
-     * lower than what is under it, less a [HANDLE]): its own, just under the flute's names ([namesFoot]), but never lower than
-     * a handle over the 🎹 ＋ strip's top ([stripTop]), so the handles hang whole above the strip. Only a short page's moves.
+     * The band's foot with the flute alone (since 2026-12-16, the review's ruling: the duet's rule made general, the foot
+     * never lower than what is under it, less a [HANDLE]): its own, just under the flute's names ([namesFoot]), but never
+     * lower than a handle over the strip's top ([stripTop], the 🎹 ＋ or the folded piano), so the handles hang whole above
+     * the strip. Only a short page's moves.
      */
     fun soloFoot(namesFoot: Float, stripTop: Float): Float = minOf(namesFoot, stripTop - HANDLE)
 
     /**
      * Where a handle's touch target ends down the page, in dp, under a band whose foot is [foot]: [TOUCH] tall round the drawn
-     * handle, but never past [floor], what stands under the band (the 🎹 ＋ strip's top with the flute alone, the card's outline
+     * handle, but never past [floor], what stands under the band (the strip's top with the flute alone, the card's outline
      * with the piano), so a finger there is the strip's and never a handle's (since 2026-12-16).
      */
     fun touchFoot(foot: Float, floor: Float): Float = minOf(handleY(foot) + TOUCH / 2, floor)

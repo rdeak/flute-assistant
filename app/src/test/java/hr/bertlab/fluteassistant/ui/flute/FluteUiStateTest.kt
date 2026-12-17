@@ -214,14 +214,43 @@ class FluteUiStateTest {
         assertNull(FluteUiState(score = score(lamb)).promptPitch?.midi)
     }
 
-    /** The page shows a tune's piano at rest and in Play, never in Listen to me, which plays the flute alone (2026-12-11). */
+    /** A piano note that ends after the child's line (`lamb`), so Play's line goes on past it with a rest. */
+    private val longPiano = score(lamb).copy(
+        piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER * 64), Hand.LOWER))),
+    )
+
+    /**
+     * The piano is folded at rest unless opened (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`): the
+     * page still draws Play's line, the flute's rest to the piano's end (the spec's call 10), but not the piano's lines.
+     */
     @Test
-    fun `the page shows the piano at rest and in Play and never in Listen to me`() {
-        val duet = score(lamb).copy(piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER), Hand.LOWER))))
-        assertTrue(FluteUiState(score = duet).showsPiano)
-        assertTrue(FluteUiState(score = duet, playing = Playing(0)).showsPiano)
-        assertFalse(FluteUiState(score = duet, listening = Listening(index = 0)).showsPiano)
-        assertFalse(FluteUiState(score = score(lamb)).showsPiano)
+    fun `a folded piano's page draws Play's line but not the piano`() {
+        val s = FluteUiState(score = longPiano)
+        assertTrue(s.pianoFolded)
+        assertFalse(s.showsPiano)
+        assertTrue(s.pageHasPiano)
+        assertEquals(Performance.scoreToPlay(s.score), s.pageScore())
+    }
+
+    /** Open, the piano is on the page at rest and in Play, never in Listen to me, which plays the flute alone (2026-12-11). */
+    @Test
+    fun `an open piano is on the page at rest and in Play, never in Listen to me`() {
+        val open = FluteUiState(score = longPiano, pianoOpen = true)
+        assertTrue(open.showsPiano)
+        assertFalse(open.pianoFolded)
+        assertTrue(open.copy(playing = Playing(0)).showsPiano)
+        val heard = open.copy(listening = Listening(index = 0))
+        assertFalse(heard.showsPiano)
+        assertFalse(heard.pianoFolded)
+        assertSame(heard.score, heard.pageScore())
+    }
+
+    @Test
+    fun `with no piano nothing is folded or open`() {
+        val s = FluteUiState(score = score(lamb), pianoOpen = true)
+        assertFalse(s.pageHasPiano)
+        assertFalse(s.showsPiano)
+        assertFalse(s.pianoFolded)
     }
 
     /** A wrong note asks to check the fingers (its fingering is on no running screen since 2026-12-11). */

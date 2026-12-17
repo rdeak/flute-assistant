@@ -354,8 +354,7 @@ internal data class StaffInk(
  * [fromStart] (the first screen, since 2026-12-10): with nothing lit the staff follows its tune's start, where Play begins,
  * not its end; with a part chosen (since 2026-12-15) its first step, [startStep], whole at the row's clip, the steps before it
  * behind the clip (since the stage 1 gate, 2026-12-16; at the notes' start until then). The child's own place
- * ([LetGoPlace]) still wins. [restWords] (the first screen at rest, the same day): with no names drawn, the names row's room
- * holds these words, the staff's whole width ([PartWords]). The steps of [part] (the band's) say "in the chosen part" after
+ * ([LetGoPlace]) still wins. The steps of [part] (the band's) say "in the chosen part" after
  * their name and length; with [onPartFrom] (the first screen at rest) each step and breath offers a screen reader "Choose a
  * part from here", also as its long click (TalkBack's double tap and hold), and with [onPartTo] "End the part here", each
  * with its line index. [placeLine] (the first screen's page, since 2026-12-16): the line the child's place is kept on
@@ -404,7 +403,6 @@ fun TuneStaff(
     onLinesTap: (() -> Unit)? = null,
     fromStart: Boolean = false,
     startStep: Int = 0,
-    @StringRes restWords: Int? = null,
     part: ChosenPart? = null,
     onPartFrom: ((Int) -> Unit)? = null,
     onPartTo: ((Int) -> Unit)? = null,
@@ -477,16 +475,6 @@ fun TuneStaff(
                     fromStart = fromStart, startStep = startStep, caret = caret, onBarTap = onBarTap, onClefTap = onClefTap,
                     part = part, onPartFrom = onPartFrom, onPartTo = onPartTo, row = row, placeLine = placeLine,
                 )
-                // The names row's room, empty at rest, holds the words that say how to choose a part (since 2026-12-15).
-                if (restWords != null && !names && namesRow) {
-                    PartWords(
-                        restWords,
-                        Modifier
-                            .offset(y = ((StaffGeometry.NAMES_TOP + room + under) * scale).dp)
-                            .fillMaxWidth()
-                            .height((StaffGeometry.PILL_HEIGHT * scale).dp),
-                    )
-                }
             }
         }
     }

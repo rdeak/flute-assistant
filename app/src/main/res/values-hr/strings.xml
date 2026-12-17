@@ -347,6 +347,8 @@
     <string name="flute_part_piano">Klavir</string>
     <string name="flute_write_flute">Piši za flautu</string>
     <string name="flute_write_piano">Piši za klavir</string>
+    <string name="flute_piano_show">Prikaži klavir</string>
+    <string name="flute_piano_fold">Sakrij klavir</string>
     <!-- Croatian music schools name octaves c1, c2, c3 (jednocrtna, dvocrtna, trocrtna), with
          the one-lined octave starting at middle C -->
     <bool name="note_octaves_helmholtz">true</bool>

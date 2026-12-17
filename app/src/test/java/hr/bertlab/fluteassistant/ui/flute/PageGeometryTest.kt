@@ -25,8 +25,9 @@ class PageGeometryTest {
 
     private fun flute(scale: Float, needed: Float, under: Float) = (StaffGeometry.TOTAL_HEIGHT + needed + under) * scale
 
-    /** The flute alone at rest: its part and the 🎹 ＋ strip under it. */
-    private fun soloContent(scale: Float, needed: Float, under: Float) = flute(scale, needed, under) + PageGeometry.PIANO_STRIP
+    /** The flute alone at rest, upright: the words row (since 2026-12-17), its part and the 🎹 strip under it. */
+    private fun soloContent(scale: Float, needed: Float, under: Float) =
+        PageGeometry.WORDS_ROW + flute(scale, needed, under) + PageGeometry.PIANO_STRIP
 
     /** The flute's part beside the piano: its names row and no marks row (since 2026-12-11, the strip went to the music). */
     private fun duetFlute(scale: Float, needed: Float, under: Float) =
@@ -122,11 +123,11 @@ class PageGeometryTest {
     }
 
     @Test
-    fun `a solo tune up to c3 is drawn at today's running scale on the least tab and the A55`() {
-        // With the page holding only the music (2026-12-11) both reach the cap; 1.17 and 1.26 while it held Listen to me's room.
-        for (tab in tabs) {
-            assertEquals(StaffGeometry.runningScale(0f), PageGeometry.scale(PageGeometry.pageInner(tab), 0f, 0f, piano = null), 0f)
-        }
+    fun `a solo tune up to c3 is drawn at today's running scale on the A55 and at 1_23 on the least tab`() {
+        // With the page holding only the music (2026-12-11) both reached the cap; 1.17 and 1.26 while it held Listen to me's
+        // room. Since the words row (2026-12-17) the least tab's is 1.23: (391 - 28 - 48) / 257.
+        assertEquals(StaffGeometry.runningScale(0f), PageGeometry.scale(PageGeometry.pageInner(651f), 0f, 0f, piano = null), 0f)
+        assertEquals((391f - 28f - 48f) / 257f, PageGeometry.scale(PageGeometry.pageInner(618f), 0f, 0f, piano = null), 0.0001f)
     }
 
     /**
@@ -144,17 +145,20 @@ class PageGeometryTest {
         val tall = PageGeometry.pageInner(1000f)
         val t = PageGeometry.scale(tall, 0f, 0f, piano = null)
         assertEquals((tall - flute(t, 0f, 0f)) / 2, PageGeometry.fluteTop(tall, t, 0f, 0f), 0.01f)
-        // Every tune on both tabs: the strip fits under the part, and the part is never over the page's top.
+        // Every tune on both tabs: the strip fits under the part, and the part is never over the words row's foot.
         for (tab in tabs) for ((needed, under) in tunes) {
             val inner = PageGeometry.pageInner(tab)
             val scale = PageGeometry.scale(inner, needed, under, piano = null)
             val top = PageGeometry.fluteTop(inner, scale, needed, under)
-            assertTrue("$tab $needed $under: $top", top >= 0f)
+            assertTrue("$tab $needed $under: $top", top >= PageGeometry.WORDS_ROW)
             assertTrue("$tab $needed $under: the strip under the part", top + flute(scale, needed, under) + PageGeometry.PIANO_STRIP <= inner + 0.01f)
         }
-        // A page too short for both: the part at the top.
+        // A page too short for both: the part at the top (the screen scrolls before this: it never lays a page out shorter
+        // than its content).
         val short = PageGeometry.pageInner(480f)
         assertEquals(0f, PageGeometry.fluteTop(short, PageGeometry.scale(short, 63f, 0f, piano = null), 63f, 0f), 0f)
+        // On its side there is no words row (the words are in the knob's row): the part may stand at the top.
+        assertEquals(0f, PageGeometry.fluteTop(short, PageGeometry.scale(short, 63f, 0f, null, sideways = true), 63f, 0f, wordsRow = PageGeometry.wordsRow(null, sideways = true)), 0f)
     }
 
     // ---- Stage 5 (the addendum, 2026-12-11): the knob's air, and a phone on its side ----
@@ -292,5 +296,53 @@ class PageGeometryTest {
         val tall = inner + 40f
         val t = PageGeometry.split(tall, s, 0f, 0f, least, namesRow = false)
         assertEquals(least + 20f, t.piano, 0.01f)
+    }
+    // ---- The words row (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`) ----
+
+    /**
+     * An upright flute-alone page keeps a row at its top for the words that say what a tap and a hold do (the piano folded,
+     * or none), so the flute and the 🎹 strip share what is left; the flute never stands above the row's foot.
+     */
+    @Test
+    fun `an upright flute-alone page keeps the words row over the flute and the strip under it`() {
+        val height = StaffGeometry.totalHeight(true, true)
+        val scale = PageGeometry.scale(391f, 0f, 0f, piano = null)
+        assertEquals((391f - PageGeometry.WORDS_ROW - PageGeometry.PIANO_STRIP) / height, scale, 0.001f)
+        assertEquals(1.23f, scale, 0.005f)
+        assertTrue(PageGeometry.fluteTop(391f, scale, 0f, 0f) >= PageGeometry.WORDS_ROW)
+    }
+
+    /** The row is an upright flute-alone page's alone: beside an open piano there are no words (pick B), and on its side they stand in the knob's row. */
+    @Test
+    fun `the words row is on an upright flute-alone page only`() {
+        assertTrue(PageGeometry.wordsRow(null, sideways = false))
+        assertFalse(PageGeometry.wordsRow(PianoGeometry.CARD, sideways = false))
+        assertFalse(PageGeometry.wordsRow(null, sideways = true))
+        assertFalse(PageGeometry.wordsRow(PianoGeometry.LEAST_CARD, sideways = true))
+    }
+
+    /** A tune with room over its part stands where it stood: the row comes out of the air over the flute. */
+    @Test
+    fun `a tune with room stands where it stood`() {
+        val a55 = PageGeometry.pageInner(651f)
+        val scale = PageGeometry.scale(a55, 0f, 0f, piano = null)
+        assertEquals(StaffGeometry.runningScale(0f), scale, 0f)
+        val spare = a55 - PageGeometry.flute(scale, 0f, 0f, namesRow = true)
+        val today = minOf(spare / 2, spare - PageGeometry.PIANO_STRIP)
+        assertTrue(today >= PageGeometry.WORDS_ROW)
+        assertEquals(today, PageGeometry.fluteTop(a55, scale, 0f, 0f), 0.01f)
+    }
+    /**
+     * The page as laid out can be a dp shorter than the inside its scale was worked out for (the rows over and under it are
+     * rounded to whole pixels: 390.28 on a 360 x 618 phone at 2.625, against 391). Where the flute then fills the page, the
+     * strip still stands under the part: the words row's air gives way, by under a dp, never the strip.
+     */
+    @Test
+    fun `a page a dp short of its inside still has the strip under the part`() {
+        val scale = PageGeometry.scale(391f, 0f, 0f, piano = null)
+        val laidOut = 390.28f
+        val top = PageGeometry.fluteTop(laidOut, scale, 0f, 0f)
+        assertTrue("$top", top + flute(scale, 0f, 0f) + PageGeometry.PIANO_STRIP <= laidOut + 0.01f)
+        assertTrue("$top: under a dp into the words row's air", top >= PageGeometry.WORDS_ROW - 1f)
     }
 }

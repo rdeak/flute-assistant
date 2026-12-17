@@ -62,16 +62,17 @@ private const val BAR_WIDTH = 1.4f
 private const val STEM_WIDTH = 1.3f
 
 /**
- * The piano's two lines under the flute's, one canvas that reads the flute row's place ([listState], through `rowPx`) and
- * is no row of its own: [score]'s piano as [PianoPage] keeps it, each moment under the flute's place for it
+ * The piano's two lines under the flute's, one canvas that reads the flute row's place ([listState], through `rowPx`) and is
+ * no row of its own: [score]'s piano as [PianoPage] keeps it, each moment under the flute's place for it
  * ([PianoGeometry.xOf]), the lines as [PianoGeometry.fit] spaces them in [height] (Play's card; on a phone on its side,
- * since stage 5 of the redesign, what they need, [PianoGeometry.sidewaysHeight]). Its clefs and time figures stand at the flute's
- * places at [scale], its notes after the flute's clip, its bar lines on the flute's; no key signature, so a black note
- * carries its own sign. In the staff's ink, a
- * book's way: a hollow head for a half or longer, a flag under a quarter, a stem down from the middle line up, no beams;
- * the [lit] step, while the piano is [awake], on the lit rectangle ([PianoLit], as the flute's playing note, since 2026-12-15)
- * with its heads in their letters' colours. Asleep ([awake] false) it all fades and nothing is lit. A screen reader hears
- * nothing of it. Laid along the flute's [row] as the page lays it out, the page's own, [score]'s at [scale].
+ * since stage 5 of the redesign, what they need, [PianoGeometry.sidewaysHeight]). Its clefs and time figures stand at the
+ * flute's places at [scale], its notes after the flute's clip, its bar lines on the flute's; no key signature, so a black
+ * note carries its own sign. In the staff's ink, a book's way: a hollow head for a half or longer, a flag under a quarter, a
+ * stem down from the middle line up, no beams; the [lit] step, while the piano is [awake], on the lit rectangle ([PianoLit],
+ * as the flute's playing note, since 2026-12-15) with its heads in their letters' colours. Asleep ([awake] false) it all
+ * fades and nothing is lit. A screen reader hears nothing of it. Laid along the flute's [row] as the page lays it out, the
+ * page's own, [score]'s at [scale]. [tag] is what the tests find it by: the folded strip's glimpse has its own (since
+ * 2026-12-17), so only the open piano's lines are found as them.
  */
 @Composable
 internal fun PianoStaff(
@@ -83,6 +84,7 @@ internal fun PianoStaff(
     listState: LazyListState,
     modifier: Modifier = Modifier,
     height: Float = PianoGeometry.CARD,
+    tag: String = PIANO_STAFF_TAG,
 ) {
     val colors = FluteTheme.colors
     val paint = rememberMusicPaint()
@@ -104,7 +106,7 @@ internal fun PianoStaff(
     Canvas(
         modifier
             .fadedUnless(awake, 0.dp)
-            .testTag(PIANO_STAFF_TAG),
+            .testTag(tag),
     ) {
         val g = lines.gap.dp.toPx()
         val upper = lines.upper.dp.toPx()
