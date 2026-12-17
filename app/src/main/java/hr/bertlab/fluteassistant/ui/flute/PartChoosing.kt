@@ -124,7 +124,8 @@ internal class Choosing(
  * before. Until the press's time nothing is taken: a swipe scrolls and a tap opens writing as before. Each choosing first
  * marks the row the child's place ([LetGoPlace.placed]), so the page does not scroll to the part's new first step.
  * Held within [PartGeometry.EDGE_ZONE] of the row's left or right edge, once the finger has moved past the slop towards that
- * edge, the row scrolls that way at [PartGeometry.EDGE_SPEED] and the end under the finger follows.
+ * edge, the row scrolls that way at [PartGeometry.EDGE_SPEED] and the end under the finger follows; to the right no further
+ * than the child's line's end standing at the row's right edge (since 2026-12-17, [lineEndRoom]).
  */
 internal fun Modifier.choosingParts(touch: PartTouch, now: () -> Choosing?): Modifier = pointerInput(touch) {
     coroutineScope {
@@ -263,7 +264,8 @@ private suspend fun AwaitPointerEventScope.dragHandle(
 /**
  * Follows the finger [pointer] from [start] until it lifts, taking every change of it in the Initial pass, the lift too, so
  * no child of the page and not its swipe sees them: [to] is handed the step under the finger, [offset] dp at rest further
- * along the row, at each move and at each frame the row scrolls at its edge ([edgeScroll]). An edge counts only for a finger
+ * along the row, at each move and at each frame the row scrolls at its edge ([edgeScroll]; at the right edge only until the
+ * child's line ends there, [lineEndRoom], since 2026-12-17). An edge counts only for a finger
  * moving towards it, past the slop from the farthest it has been the other way: a finger that went down in an edge's zone (the
  * first handle over the clef, a step at the row's left) and moves away from that edge never scrolls the row back.
  */
@@ -303,7 +305,9 @@ private suspend fun AwaitPointerEventScope.follow(
             if (edge != way) {
                 scrolling?.cancel()
                 way = edge
-                scrolling = if (way == 0) null else scope.launch { edgeScroll(at.place.list, way * speed, ::reach) }
+                // Towards the end no further than the child's line's end at the row's right edge (since 2026-12-17).
+                val room: () -> Float = if (way > 0) { { lineEndRoom(touch, at) } } else { { Float.POSITIVE_INFINITY } }
+                scrolling = if (way == 0) null else scope.launch { edgeScroll(at.place.list, way * speed, room, ::reach) }
             }
             reach()
         }
@@ -319,20 +323,38 @@ private fun AwaitPointerEventScope.edgeOf(touch: PartTouch, finger: Offset, at: 
 }
 
 /**
- * The row scrolls at [speed] px a second (below 0, towards its start), by each frame's share, [reach]ing after each, until it
- * can go no further or the finger leaves the edge (the job is cancelled).
+ * The row scrolls at [speed] px a second (below 0, towards its start), by each frame's share but never further than the
+ * [room] px it has that way, [reach]ing after each, until it can go no further, its room is spent or the finger leaves the
+ * edge (the job is cancelled).
  */
-private suspend fun edgeScroll(list: LazyListState, speed: Float, reach: () -> Unit) {
+private suspend fun edgeScroll(list: LazyListState, speed: Float, room: () -> Float, reach: () -> Unit) {
     list.scroll(MutatePriority.UserInput) {
         var last = withFrameNanos { it }
         while (true) {
             val time = withFrameNanos { it }
-            val by = speed * (time - last) / 1_000_000_000f
+            val share = speed * (time - last) / 1_000_000_000f
             last = time
+            val most = room()
+            val by = share.coerceIn(-most, most)
+            if (share != 0f && by == 0f) break
             if (by != 0f && scrollBy(by) == 0f) break
             reach()
         }
     }
+}
+
+/**
+ * How far, in px, the row can still scroll towards its end before the child's line's end (its last step and the bar line
+ * closing it) stands at the row's right edge; 0 once it does, or is further left, and while the row lays nothing out. Past it
+ * is the page's rest to the piano's end, or the row's end room, where no end of a part goes: held at the right edge, the row
+ * scrolled on through a long outro's rest and took the band and its ✕ out of view (the user's yes of 2026-12-17).
+ */
+private fun AwaitPointerEventScope.lineEndRoom(touch: PartTouch, at: Choosing): Float {
+    val mark = StaffGeometry.markOf(at.marks, at.line.lastIndex)
+    if (mark < 0) return 0f
+    val end = if (at.marks.getOrNull(mark + 1) == LineMark.BarLine) mark + 2 else mark + 1
+    val px = rowPx(at.place.list, at.starts, at.starts[end], at.scale) ?: return 0f
+    return (px - (touch.fluteWidth - at.clip.dp.toPx())).coerceAtLeast(0f)
 }
 
 /**

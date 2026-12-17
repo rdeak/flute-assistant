@@ -674,7 +674,10 @@ change that part). The songbook is in `SONGBOOK.md`.
   alone is chosen (on a breath, the step after it); from then on the finger is the gesture's alone, the far end follows it
   step by step either way, and its lift is logged (`hold`) and opens nothing. Held within 24 dp of the row's left or right
   edge, the row scrolls on at 320 dp a second and the end under the finger follows; an edge counts only for a finger moving
-  towards it, the spec's "until the finger moves back" (ruled 2026-12-16). On a tune with a note a hold anywhere else on the
+  towards it, the spec's "until the finger moves back" (ruled 2026-12-16). Towards the end the row scrolls no further than
+  the child's line's end (its last step and the bar line closing it) at the row's right edge (`PartChoosing`'s `lineEndRoom`,
+  since 2026-12-17, the user's yes): on a long outro it scrolled on through the page's rest, and the part was chosen with its
+  band and ✕ out of view. On a tune with a note a hold anywhere else on the
   page (the clef, the time figures, the page's rest to the piano's end on the flute's row or the piano's lines, a corner
   picture, the divider, the air round the staff, the padding) does nothing, its
   drag and its lift too (no scroll after the press's time); of what is under such a hold only the 🎹 ＋ strip keeps its own tap (`PartTouch.ownTap`, ruled 2026-12-16).

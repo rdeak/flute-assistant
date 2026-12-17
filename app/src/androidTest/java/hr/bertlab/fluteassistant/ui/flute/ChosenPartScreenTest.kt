@@ -1291,6 +1291,46 @@ class ChosenPartScreenTest {
     }
 
     @Test
+    fun held_at_the_rows_right_edge_on_a_long_outro_the_row_stops_at_the_lines_end() {
+        // A hold dragged to the row's right edge scrolls the row on, but only until the child's line ends at that edge (the
+        // user's yes of 2026-12-17): past it is the page's rest to the piano's end, no end can go there, and scrolling on
+        // through six bars of it took the band and its ✕ out of view. The last note stands whole in view, the part ends on it,
+        // and its band and ✕ show.
+        show(FluteUiState(score = eightOutro))
+        val g4 = step("G4")
+        val at = Offset(px(middle(g4.left, g4.right)), px(middle(g4.top, g4.bottom)))
+        compose.mainClock.autoAdvance = false
+        var pressTime = 0L
+        compose.onRoot().performTouchInput { pressTime = viewConfiguration.longPressTimeoutMillis; down(at) }
+        compose.mainClock.advanceTimeBy(pressTime + 100)
+        var x = middle(g4.left, g4.right)
+        while (x < flute().right - 8.dp) {
+            x += 4.dp
+            val to = Offset(px(x), at.y)
+            compose.onRoot().performTouchInput { moveTo(to) }
+            compose.mainClock.advanceTimeByFrame()
+        }
+        // Held still at the edge for three seconds, long enough to scroll through the whole rest.
+        compose.mainClock.advanceTimeBy(3_000)
+        val stopped = rowNow().first()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals("the row stopped", stopped, rowNow().first(), 0.5f)
+        val c5 = step("C5")
+        assertTrue("the last note whole in view: $c5 in ${flute()}", c5.left >= rowClip() && c5.right <= flute().right + 0.5.dp)
+        assertTrue("the last note at the row's right edge: $c5 in ${flute()}", c5.right > flute().right - 24.dp)
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals("the far end on the last note", 4 to 7, moves.last())
+        assertEquals(listOf(PartHow.HOLD), settles)
+        assertEquals(ChosenPart(4, 7), state.value.chosenPart)
+        val band = bounds(node(PART_BAND_TAG))
+        assertTrue("the band in view to the last note: $band, $c5", band.right - band.left > 10.dp && band.right >= c5.right - 0.5.dp)
+        node(PART_CLEAR_TAG).assertExists()
+        assertEquals("no writing opened", 0, writes)
+    }
+
+    @Test
     fun the_childs_own_rest_at_the_lines_end_drawn_to_the_pianos_end_is_chosen_as_any_rest() {
         // A line that ends in the child's own rest gets no rest of the page's after it: that rest is drawn to the piano's end
         // (`Performance.scoreToPlay` lengthens it) and stays the line's last step, so a hold on it chooses it, and a screen
@@ -2372,6 +2412,15 @@ class ChosenPartScreenTest {
         val barOutro: Score = barDuet.copy(
             piano = PianoPart.of(
                 (0 until 2).map { bar ->
+                    PianoNote(Pitch.of(48), PianoTime(bar * 4 * PianoTime.PER_QUARTER), PianoTime(4 * PianoTime.PER_QUARTER), Hand.LOWER)
+                },
+            ),
+        )
+
+        /** [eight] over a whole note a bar in the piano's lower hand for eight bars: the piano goes on six bars past the flute. */
+        val eightOutro: Score = eight.copy(
+            piano = PianoPart.of(
+                (0 until 8).map { bar ->
                     PianoNote(Pitch.of(48), PianoTime(bar * 4 * PianoTime.PER_QUARTER), PianoTime(4 * PianoTime.PER_QUARTER), Hand.LOWER)
                 },
             ),

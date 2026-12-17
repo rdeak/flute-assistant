@@ -3064,7 +3064,12 @@ lift too, so no child sees the drag or the lift and nothing opens writing. A dow
 once; a down on the ✕ is left to the ✕'s own tap. `PartTouch` keeps where each of these was last laid out (`onPlaced`) and
 finds a finger by it. While a tune runs the page has no `Choosing` and the watcher takes nothing, so the nap keys keep every
 tap. The edge scroll is a job on the row's own `scroll` (`MutatePriority.UserInput`): each frame a frame's share of 320 dp
-a second, the end under the finger reached after it, until the finger leaves the zone or lifts. The view model only checks
+a second, the end under the finger reached after it, until the finger leaves the zone or lifts. Towards the end it stops
+where the child's line ends at the row's right edge, its last step and the bar line closing it whole (`lineEndRoom`, since
+2026-12-17, the user's yes): since the page drew Play's rest to the piano's end at rest (2026-12-16), a hold held at the right
+edge of a long outro scrolled on through the whole rest, about 5,800 px for six bars on an upright phone, and the part ended
+on the last note with its band and ✕ out of view. A tune with no outro stops 4 dp at rest sooner than at the row's end, its end
+padding (`NOTES_END_PADDING`). The view model only checks
 that a part can be chosen (the books read, nothing running, the first screen shown), puts it and logs.
 
 Listen to me with a part (since 2026-12-16, stage 2; spec, "Listen to me with a part (stage 2)"; built once stage 1 was
