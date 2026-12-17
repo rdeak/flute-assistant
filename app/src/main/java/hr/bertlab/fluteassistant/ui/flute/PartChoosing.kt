@@ -44,8 +44,8 @@ internal class PartTouch {
 
     /**
      * Whether [at] is on what keeps a tap of its own besides the ✕ and the handles: the strip, the one such thing on the page
-     * at rest (the corner pictures and the divider take no finger: a tap there is whatever lies under it, the page's, the
-     * staff's or the piano half's); never once it has gone.
+     * at rest (the corner pictures and the divider take no finger: a tap there is whatever lies under it, the flute's lines or
+     * the piano's, or nothing since 2026-12-17); never once it has gone.
      */
     fun ownTap(at: Offset): Boolean = on(strip, at)
 
@@ -105,7 +105,7 @@ internal class Choosing(
 /**
  * Choosing a part on the first screen's page (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "Choosing
  * it"): the page's own watcher of fingers, first in its chain, which sees each event in the Initial pass before any child
- * (the flute's row and its steps, the piano's half) or the page's own swipe and tap do. [now] is the page as it stands, null
+ * (the flute's staff and its lines' tap, its row, the piano's lines) or the page's own swipe do. [now] is the page as it stands, null
  * while the tune runs: then, and on the ✕, it does nothing.
  *
  * A down on a handle ([PartHandle]) is the handle's: every change of that finger is taken, so no child and no swipe sees it,
@@ -120,8 +120,9 @@ internal class Choosing(
  * the same, so its lift opens no writing (the review of 2026-12-16 and its rounds: "a long press anywhere else on the page
  * does nothing", the spec). The 🎹 ＋ strip keeps its own tap, a hold's lift too, as before ([PartTouch.ownTap]); the ✕ takes
  * its own taps, and a handle the finger that goes down on it. Choosing is only where a part can be chosen: a tune with no
- * note (only rests, or the empty slot) has no part gesture, and a hold there is the page's tap, its lift opening writing as
- * before. Until the press's time nothing is taken: a swipe scrolls and a tap opens writing as before. Each choosing first
+ * note (only rests, or the empty slot) has no part gesture, and a hold there is a tap, its lift opening writing on the lines
+ * as a tap does (since 2026-12-17 the lines alone open writing: [TuneStaff]'s `onLinesTap`). Until the press's time nothing is
+ * taken: a swipe scrolls and a tap on the lines opens writing as before. Each choosing first
  * marks the row the child's place ([LetGoPlace.placed]), so the page does not scroll to the part's new first step.
  * Held within [PartGeometry.EDGE_ZONE] of the row's left or right edge, once the finger has moved past the slop towards that
  * edge, the row scrolls that way at [PartGeometry.EDGE_SPEED] and the end under the finger follows; to the right no further
@@ -176,7 +177,7 @@ private suspend fun AwaitPointerEventScope.longPress(
     }
     if (gone != null) return
     val at = now() ?: return
-    // No note, no part to choose: the page has no part gesture, so nothing is taken and the lift is the page's tap.
+    // No note, no part to choose: the page has no part gesture, so nothing is taken and the lift is a tap (on the lines, writing).
     if (!at.hasNote) return
     // Off the parts' boxes no step is held, though the row is read along x alone.
     val step = if (onParts) heldStep(touch, finger, at) else null

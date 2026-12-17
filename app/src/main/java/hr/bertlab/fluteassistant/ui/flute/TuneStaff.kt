@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -222,6 +224,13 @@ internal val LocalStaffNamesRow = compositionLocalOf { true }
  */
 internal val LocalStaffMarksRow = compositionLocalOf { true }
 
+/**
+ * Whether a step's and a breath's tap is a finger's as well as a screen reader's (the writing staff), or a screen reader's
+ * alone (since 2026-12-17: the first screen, whose lines take a finger's tap as one band, [TuneStaff]'s `onLinesTap`, so a
+ * step's whole height, the air over the lines and the names' room, opens nothing).
+ */
+internal val LocalStaffStepTaps = compositionLocalOf { true }
+
 /** The walking animal's box, the knob's size, for the tests to find where it stands. */
 internal const val WALKING_ANIMAL_TAG = "staff_animal"
 
@@ -320,7 +329,11 @@ internal data class StaffInk(
  * While [tune] is empty a dashed hint sits on the lines instead.
  * The step at [selectedIndex], chosen for the keys to change (since 2026-11-24), is lit as well, and while one is
  * chosen the staff does not follow on by itself; with [onStepTap] (the writing staff, never the running one) a tap on
- * a step passes its index.
+ * a step passes its index. With [onLinesTap] (the first screen at rest, since 2026-12-17, the user: "edit should be trigger
+ * just when user taps notes lines notihing else") a finger's tap on the lines, the band from just over the top line, or a
+ * higher head, to just under the bottom line, or a lower head ([StaffGeometry.tapBand]), the staff's whole width with the clef
+ * and the lines past the last note, is that, and a tap anywhere else on the staff nothing; [onStepTap] is then a screen
+ * reader's alone ([LocalStaffStepTaps]).
  * [leadIn] (since 2026-11-28): the stones of the lead-in a run and Play count in over, a beat's room each before the
  * tune's first mark, which the [animal] steps over through the count-in while the staff keeps the stone before it at
  * its left (the running staff's one rule, [StaffGeometry.runKept]); none while the child writes. [leadStep] (Play with a
@@ -388,6 +401,7 @@ fun TuneStaff(
     marksRow: Boolean = true,
     @StringRes hint: Int = R.string.flute_hint,
     onHintTap: (() -> Unit)? = null,
+    onLinesTap: (() -> Unit)? = null,
     fromStart: Boolean = false,
     startStep: Int = 0,
     @StringRes restWords: Int? = null,
@@ -405,10 +419,27 @@ fun TuneStaff(
         StaffInk(line = colors.text, litNotes = colors.litNote, band = colors.litBand, symbols = symbols)
     }
     val measurer = rememberTextMeasurer()
+    // The lines' band in dp from the staff's top, where the staff is drawn [room] lower.
+    val band = remember(score.line.items, under, room, scale) {
+        StaffGeometry.tapBand(score.line.items, under).let { (it.start + room) * scale..(it.endInclusive + room) * scale }
+    }
+    val currentBand by rememberUpdatedState(band)
+    val currentOnLinesTap by rememberUpdatedState(onLinesTap)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(tuneStaffHeight(scale, room, under, namesRow, marksRow))
+            .then(
+                if (onLinesTap == null) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(Unit) {
+                        detectTapGestures(onTap = { at ->
+                            if (at.y in currentBand.start.dp.toPx()..currentBand.endInclusive.dp.toPx()) currentOnLinesTap?.invoke()
+                        })
+                    }
+                },
+            )
             .drawBehind {
                 atStaff(scale, room) {
                     val width = size.width / (density * scale)
@@ -430,6 +461,7 @@ fun TuneStaff(
             LocalStaffUnder provides under,
             LocalStaffNamesRow provides namesRow,
             LocalStaffMarksRow provides marksRow,
+            LocalStaffStepTaps provides (onLinesTap == null),
         ) {
             // Under the key signature and the time figures, so a screen reader still finds them by touch.
             if (onClefTap != null && score.line.items.isNotEmpty()) ClefTap(StaffGeometry.writingClip(score.key, scale).dp, onClefTap)
@@ -1469,6 +1501,7 @@ private fun StaffStep(
     val marksRow = LocalStaffMarksRow.current
     val currentOnTap by rememberUpdatedState(onTap)
     val tap = Modifier.stepTap(onTap, onTapBefore)
+    val fingerTaps = LocalStaffStepTaps.current
     val changeLabel = stepActionLabel(writeAfter)
     val name = when (item) {
         is Sounding -> lengthWords(noteLabel(item.pitch), item.duration).let {
@@ -1497,7 +1530,7 @@ private fun StaffStep(
                 if (onTap != null) stepAction(changeLabel, chosen) { currentOnTap?.invoke() }
                 partActions(partSpeech, onPartFrom, onPartTo)
             }
-            .then(if (onTap != null) tap else Modifier)
+            .then(if (onTap != null && fingerTaps) tap else Modifier)
             .drawBehind {
                 // Read where the step is drawn, and only by the lit one: a scroll draws that one step again, no other.
                 val slid = if (lit && rowSlide != null) rowSlide.slid(at, s * density) else 0f
@@ -1677,6 +1710,7 @@ private fun BreathMark(
     val changeLabel = stepActionLabel(writeAfter)
     val currentOnTap by rememberUpdatedState(onTap)
     val tap = Modifier.stepTap(onTap)
+    val fingerTaps = LocalStaffStepTaps.current
     val face = staffText(measurer, BREATH_EMOJI, BREATH_FACE_SIZE)
     Spacer(
         modifier = Modifier
@@ -1688,7 +1722,7 @@ private fun BreathMark(
                 if (onTap != null) stepAction(changeLabel, chosen) { currentOnTap?.invoke() }
                 partActions(partSpeech, onPartFrom, onPartTo)
             }
-            .then(if (onTap != null) tap else Modifier)
+            .then(if (onTap != null && fingerTaps) tap else Modifier)
             .drawBehind {
                 atStaff(s, room) {
                     val x = BREATH_SLOT / 2

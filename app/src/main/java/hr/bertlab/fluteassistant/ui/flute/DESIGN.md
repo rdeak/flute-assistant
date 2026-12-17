@@ -153,8 +153,18 @@ what reading and starting a tune need, top to bottom: the speed row with the kno
 `PageGeometry.ROW`, 67 dp: the knob's 59 with its shadow, no lift, and since stage 5 8 dp of air over the card,
 `ROW_AIR`, the user at its third drawing: "metronome is maybe to close to border of white section?"), the page (`FlutePage`, a `Stage` card from under the row to
 `PAGE_TO_PLAY`, 16 dp, over Play), and the Play row (`PlayRow`, Play and Listen to me). No key, no toggle: a tap on the
-flute's lines, or beside them on the page, opens writing with the flute (`flute.write_open`), a swipe scrolls the tune and
-opens nothing; since 2026-12-15 a hold on a note chooses a part of the tune (below, and "A part of the tune (2026-12-15)").
+flute's lines opens writing with the flute (`flute.write_open`), a swipe scrolls the tune and opens nothing; since 2026-12-15
+a hold on a note chooses a part of the tune (below, and "A part of the tune (2026-12-15)"). The lines, and nothing else
+(since 2026-12-17, the user: "edit should be trigger just when user taps notes lines notihing else, now it trigger edit even
+when user tap around notes lines"): the flute's are one band the staff's whole width, the clef and the lines past the last
+note with it, from the lit rectangle's top over the tune's highest head (just over the top line) to its foot under its lowest
+with no names row (just under the bottom line), `StaffGeometry.tapBand` and `TuneStaff`'s `onLinesTap`; the piano's are its
+lines' box (`PianoStaff`). Until then the page had a tap of its own, and a tap anywhere on it opened writing with the flute:
+the air over and under the staff, the names' room, the padding, the divider and the corner pictures, and the piano's whole
+half, on its side its gutter too, the piano. Now these open nothing, the 🎹 ＋ strip keeps its tap, and the steps keep "Change this note" for a screen
+reader, their finger's tap the band's (`LocalStaffStepTaps`). The band is the lit rectangle's without its names: a stem's
+tip over the top line is out of it, as the rectangle leaves it out. A hold still reaches the flute's whole staff and the
+piano's whole half (below).
 The page stands at the tune's start, where Play begins (`TuneStaff`'s `fromStart`; Claude's call at the
 stage 1 gate, the user's yes on 2026-12-10: at the end, as the writing staff stands, the page's bigger size hid a two-bar tune's first note and cut its
 second, and the spec has Play read as "the first screen in motion: the same places"), or, since 2026-12-15, at a chosen
@@ -229,12 +239,16 @@ corner (`PartGeometry.leavesCard`, from `StagePadding`, `OutlineWidth` and `Stag
 nearer. Each is 48 dp to the touch, the box cut at the floor under the band (`touchFoot`: the strip's top, or the card's
 outline), and composed only while its end is in the row's view; a swipe brings an end back.
 
-The words that say how to choose (`PartWords`): "👆 Hold a note to choose a part" / "👆 Drži notu i odaberi dio", bold, in
+The words that say how to choose (`PartWords`): "👆 Tap to change, hold to pick a part" / "👆 Dodirneš i mijenjaš, držiš i
+biraš dio" since 2026-12-17 (they say what a tap does too, as nothing on the first screen told that a tap opens writing, and
+the Croatian says what happens instead of giving an order, both the user's ask; "👆 Hold a note to choose a part" / "👆 Drži
+notu i odaberi dio" until then), bold, in
 `mutedText`, up to 20 sp and shrinking to `HintFloor` (14 dp), one line, centred, in the flute's names room, the staff's
 whole width less 12 dp each side, the cell under the clef included; on a phone on its side with a piano, where the flute has
 no names row, in the knob's row between the knob (its badge included) and the tab, with no padding of their own. They are
 measured at the floor in composition and drawn only where they fit whole, across and down (`PartGeometry.wordsFit`): a 640 x 360 phone on its
-side has room there for the Croatian and not the English (ruled 2026-12-16; never cut text). A first screen with no part
+side has room there for neither language (182 dp; the line is about 236 dp English and 246 dp Croatian at the floor, measured
+on the JVM; the Croatian fitted there until 2026-12-17; ruled 2026-12-16, never cut text). A first screen with no part
 was compared before and after, picture by picture: the empty slot, a tune of only a piano and Play, to the byte, and a tune
 with notes at rest equal outside the words' box.
 
@@ -3057,8 +3071,9 @@ written):
   where Play began.
 
 How choosing is built. One watcher of fingers on the page (`choosingParts`, `PartChoosing.kt`), first in the page's modifier
-chain, reads every event in the Initial pass, before the row's scroll, the steps' taps, the piano half's tap, the page's
-swipe and its tap. It takes nothing until the long press's time (`viewConfiguration.longPressTimeoutMillis`) with the
+chain, reads every event in the Initial pass, before the row's scroll, the lines' taps (the flute's band and the piano's
+lines, since 2026-12-17; the steps', the piano half's and the page's own tap until then) and the page's swipe. It takes
+nothing until the long press's time (`viewConfiguration.longPressTimeoutMillis`) with the
 finger within the touch slop, so a swipe and a tap are as before; from then on it consumes that finger's every change, the
 lift too, so no child sees the drag or the lift and nothing opens writing. A down on a handle's touch box is the handle's at
 once; a down on the ✕ is left to the ✕'s own tap. `PartTouch` keeps where each of these was last laid out (`onPlaced`) and

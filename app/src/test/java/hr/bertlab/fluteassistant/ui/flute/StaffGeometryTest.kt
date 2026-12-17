@@ -46,6 +46,28 @@ class StaffGeometryTest {
     }
 
     @Test
+    fun `the first screen's lines take a tap from the lit rectangle's top to its foot with no names row`() {
+        // A tune on the staff, and the empty staff: just over the top line to just under the bottom line.
+        val lines = StaffGeometry.BAND_TOP..StaffGeometry.BOTTOM_LINE_Y + StaffGeometry.BAND_AIR
+        assertEquals(lines, StaffGeometry.tapBand(listOf(note(67, HoldLength.QUARTER), note(69, HoldLength.HALF)), under = 0f))
+        assertEquals(lines, StaffGeometry.tapBand(emptyList(), under = 0f))
+        // c³ over the staff and c¹ under it: past their heads, as the lit rectangle reaches.
+        val wide = StaffGeometry.tapBand(listOf(note(60, HoldLength.QUARTER), note(84, HoldLength.QUARTER)), under = 0f)
+        assertEquals(StaffGeometry.yOf(StaffNotes.positionOf(84)) - StaffGeometry.LIT_AIR, wide.start)
+        assertEquals(StaffGeometry.yOf(StaffNotes.positionOf(60)) + StaffGeometry.LIT_AIR, wide.endInclusive)
+        // A breath's face over the staff is on them too.
+        val breath = StaffGeometry.tapBand(listOf(note(67, HoldLength.QUARTER), Breath), under = 0f)
+        assertEquals(StaffGeometry.BREATH_FACE_Y - StaffGeometry.LIT_AIR, breath.start)
+        // Never the names' room, where the words that say how to choose a part stand.
+        assertTrue("${wide.endInclusive}", wide.endInclusive < StaffGeometry.NAMES_TOP)
+        // A staccato under c¹: its dot is on the lines' band too.
+        val dotted = listOf(n(60, 4).copy(marks = Marks(setOf(Articulation.STACCATO))))
+        val dot = MarkGeometry.marksFoot(dotted.single())!!
+        assertTrue("the dot's foot $dot under c¹'s head", dot > StaffGeometry.yOf(StaffNotes.positionOf(60)))
+        assertTrue("the dot's foot $dot", dot < StaffGeometry.tapBand(dotted, under = 0f).endInclusive)
+    }
+
+    @Test
     fun `every note, lit and tied, with its stem up, stays inside the staff's box and the room allowed around it`() {
         for (position in 0 until StaffNotes.ALL.size) {
             val extent = noteExtent(position)

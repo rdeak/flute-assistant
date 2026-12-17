@@ -266,8 +266,8 @@
     <string name="flute_hint">👆 Tap or hold a note</string>
     <!-- The first screen's empty slot (since 2026-12-10): a tap on the lines opens writing. -->
     <string name="flute_first_hint">✏️ Tap the lines to write a tune</string>
-    <!-- The first screen at rest with notes and no part (since 2026-12-15): how to choose a part; and its ✕, to a screen reader. -->
-    <string name="flute_part_hint">👆 Hold a note to choose a part</string>
+    <!-- The first screen at rest with notes and no part (since 2026-12-15): what a tap and a hold on the page do (the words name the tap since 2026-12-17); and the part's ✕, to a screen reader. -->
+    <string name="flute_part_hint">👆 Tap to change, hold to pick a part</string>
     <string name="flute_part_clear">Clear the chosen part</string>
     <!-- A step at rest, to a screen reader (since 2026-12-15): its two actions, and what a step in the chosen part says after its name and length. -->
     <string name="flute_part_from">Choose a part from here</string>

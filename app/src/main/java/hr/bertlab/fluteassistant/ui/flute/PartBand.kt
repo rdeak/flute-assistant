@@ -332,8 +332,8 @@ private val LastHandle = AbsoluteRoundedCornerShape(topLeftPercent = 0, topRight
  * tab's line, and nothing in them changes to be told. The first screen's names room holds them ([TuneStaff]'s `restWords`), and
  * on a phone on its side with a piano, where the flute has no names row, the knob's row (`SpeedRow`, with no padding). They
  * show only where they fit whole at [HintFloor], across and down ([PartGeometry.wordsFit]), and otherwise not at all, leaving
- * no node: never cut (since 2026-12-16; a 640 x 360 phone on its side has 182 dp between the knob and the tab, room for the
- * Croatian and not the English; down since the stage 1 gate, the same day). Measured here, at the floor, as their size is the
+ * no node: never cut (since 2026-12-16; a 640 x 360 phone on its side has 182 dp between the knob and the tab, room for
+ * neither language since 2026-12-17's words, which say what a tap does too; down since the stage 1 gate, the same day). Measured here, at the floor, as their size is the
  * font's, the language's and the phone's text size's, known only in composition; the rule is [PartGeometry.wordsFit]'s.
  */
 @Composable

@@ -304,13 +304,68 @@ class FluteFirstScreenTest {
         assertEquals(listOf(Part.FLUTE), writeOpens)
     }
 
+    /**
+     * Only the lines open writing (since 2026-12-17, the user: "edit should be trigger just when user taps notes lines notihing
+     * else, now it trigger edit even when user tap around notes lines"): the band from just over the top line, or a higher head,
+     * to just under the bottom line, or a lower head ([StaffGeometry.tapBand]), the staff's whole width, the clef and the lines
+     * past the last note too. The air over and under it, the names' room with its words, the marks row and the page's padding
+     * open nothing; with a piano its lines write the piano and the divider nothing.
+     */
     @Test
-    fun a_tap_beside_the_notes_opens_writing_with_the_flute() {
-        show(FluteUiState(score = twoNotes))
-        // The page's foot under a flute-only tune's part, clear of the 🎹 ＋ strip: the stage beside the notes.
-        val page = bounds(page())
-        compose.onNodeWithTag(FLUTE_PAGE_TAG).performTouchInput { click(androidx.compose.ui.geometry.Offset(width / 2f, height * 0.62f)) }
-        assertEquals("$page", listOf(Part.FLUTE), writeOpens)
+    fun only_a_tap_on_the_lines_opens_writing() {
+        val wrong = mutableListOf<String>()
+        fun tapAt(what: String, state: FluteUiState, x: Dp, y: Dp, part: Part?) {
+            show(state)
+            val at = bounds(page())
+            page().performTouchInput { click(Offset((x - at.left).toPx(), (y - at.top).toPx())) }
+            compose.waitForIdle()
+            if (writeOpens != listOfNotNull(part)) wrong += "$what: opened $writeOpens, not ${listOfNotNull(part)}"
+        }
+        val alone = FluteUiState(score = twoNotes)
+        show(alone)
+        val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
+        val card = bounds(page())
+        // Drawn at the page's scale, read off the flute's height: a plain tune has no room over it or under it.
+        val s = (flute.bottom - flute.top) / tuneStaffHeight(1f)
+        val band = StaffGeometry.tapBand(twoNotes.line.items, under = 0f)
+        val top = flute.top + (band.start * s).dp
+        val foot = flute.top + (band.endInclusive * s).dp
+        val note = bounds(compose.onNodeWithContentDescription("G4, 1 beat")).let { (it.left + it.right) / 2 }
+        val middle = flute.top + (StaffGeometry.MIDDLE_LINE_Y * s).dp
+        tapAt("a note, just under the band's top", alone, note, top + 3.dp, Part.FLUTE)
+        tapAt("a note, just over the band's foot", alone, note, foot - 3.dp, Part.FLUTE)
+        tapAt("the clef", alone, flute.left + (StaffGeometry.CLEF_X * s).dp, middle, Part.FLUTE)
+        tapAt("the lines past the last note", alone, flute.right - 20.dp, middle, Part.FLUTE)
+        tapAt("over a note, just over the band", alone, note, top - 3.dp, null)
+        tapAt("under a note, just under the band", alone, note, foot + 3.dp, null)
+        tapAt("the names' room and its words", alone, note, flute.top + ((StaffGeometry.NAMES_TOP + StaffGeometry.PILL_HEIGHT / 2) * s).dp, null)
+        tapAt("the air over the staff", alone, note, (card.top + StagePadding + flute.top) / 2, null)
+        // The staff's box ends where the 🎹 ＋ strip starts: under its names, its empty marks row is the air under the lines.
+        tapAt("the marks row under the names", alone, note, flute.bottom - 4.dp, null)
+        tapAt("the page's padding beside the lines", alone, card.left + StagePadding / 2, middle, null)
+        // A tune over c³ is drawn lower by the room its high notes need: the band goes down with the lines.
+        val high = FluteUiState(score = score(listOf(note(67, HoldLength.QUARTER), note(91, HoldLength.HALF))))
+        show(high)
+        val room = StaffGeometry.roomOver(high.score.line.items)
+        assertTrue("room over g³: $room", room > 0f)
+        val highFlute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
+        val hs = (highFlute.bottom - highFlute.top) / tuneStaffHeight(1f, room)
+        val highBand = StaffGeometry.tapBand(high.score.line.items, under = 0f)
+        val highNote = bounds(compose.onNodeWithContentDescription("G4, 1 beat")).let { (it.left + it.right) / 2 }
+        val g6 = bounds(compose.onNodeWithContentDescription("G6", substring = true)).let { (it.left + it.right) / 2 }
+        tapAt("a high tune's bottom line", high, highNote, highFlute.top + ((StaffGeometry.BOTTOM_LINE_Y + room) * hs).dp, Part.FLUTE)
+        tapAt("a high tune's g³", high, g6, highFlute.top + ((StaffGeometry.yOf(Pitch.of(91).place) + room) * hs).dp, Part.FLUTE)
+        tapAt("just under a high tune's band", high, highNote, highFlute.top + ((highBand.endInclusive + room) * hs).dp + 3.dp, null)
+        tapAt("just over a high tune's band", high, g6, highFlute.top + ((highBand.start + room) * hs).dp - 3.dp, null)
+        // With a piano: its lines write the piano, the divider between the parts nothing. Upright the piano's lines fill their
+        // half; on its side the half's gutter is a corner picture's (`ChosenPartScreenTest`).
+        val duet = FluteUiState(score = twoNotes.copy(piano = piano))
+        show(duet)
+        val lines = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG))
+        val divider = bounds(compose.onNodeWithTag(PAGE_DIVIDER_TAG))
+        tapAt("the piano's lines", duet, (lines.left + lines.right) / 2, (lines.top + lines.bottom) / 2, Part.PIANO)
+        tapAt("the divider", duet, (divider.left + divider.right) / 2, divider.top, null)
+        assertEquals(emptyList<String>(), wrong)
     }
 
     @Test

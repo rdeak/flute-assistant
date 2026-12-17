@@ -22,7 +22,12 @@ change that part). The songbook is in `SONGBOOK.md`.
   the knob on the speed row with the tune's tab at its right, `TuneTab.kt` (a `PageTab`, the instrument tabs' shape too), since stage 2, whose number's half (the open slot's number, 1 to 6, `Shelf.kt`'s `SlotNumber`; its sweet until
   2026-12-12, `SONGBOOK.md`, "The slots' numbers") opens the slot drawer, `SlotDrawer.kt`, a `BottomDrawer` over every screen, and since stage 6 its 📂 half the Load drawer, `LoadDrawer.kt`; the page, `FlutePage.kt`; and the Play row) to read and start, and **writing**, opened
   by a tap on the page's lines (since stage 5 its top row is the first screen's, `PageGeometry.ROW`, with the instrument tabs,
-  `InstrumentTabs.kt`, on the card at its start, so the card stands where the page does). Since 2026-12-15 a hold on a
+  `InstrumentTabs.kt`, on the card at its start, so the card stands where the page does). **Only the lines open writing**
+  (since 2026-12-17, the user: "edit should be trigger just when user taps notes lines notihing else"; `DESIGN.md`, "The
+  first screen"): the flute's band from just over the top line, or a higher head, to just under the bottom line, or a lower
+  head, the staff's whole width (`StaffGeometry.tapBand`, `TuneStaff`'s `onLinesTap`), and the piano's lines' box; the air
+  round them, the names' room and its words, the padding, the divider and the corner pictures open nothing. Do not give the
+  page a tap of its own again, or a step's finger tap there (its screen reader's action stays). Since 2026-12-15 a hold on a
   note of the page chooses a part of the tune instead, the app's second long press after the logo's ("A part of the tune"
   below). Which one shows is the view model's (`FluteUiState.view`: `FIRST`, `WRITING` or `SPEED`,
   the speed panel), so it outlives a turn and a re-creation; another tab chosen brings `FIRST` back (`leftTab`; since
@@ -666,8 +671,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   that step too); a tap on one does nothing; where both
   touch boxes hold the finger, the nearer handle takes it. A handle says nothing to a screen reader: the steps offer the same.
   **Choosing** (`PartChoosing.kt`'s `choosingParts`): the page's own watcher of fingers, first in its chain, reading the
-  Initial pass before the row, its steps, the piano's half, the swipe and the page's tap. Until the long press's time, the
-  finger within the touch slop, nothing is taken: a swipe scrolls and a tap opens writing, as before. Held that long on a
+  Initial pass before the row, the lines' taps and the swipe. Until the long press's time, the finger within the touch slop,
+  nothing is taken: a swipe scrolls and a tap on the lines opens writing, as before. Held that long on a
   step of the flute's row right of its clip, or on the piano's lines (the flute step sounding there, the spec's call 8; in the
   empty room past the row's last step, where the piano ends with the flute, that step, its call 12; past an outro's rest,
   nothing), it is felt (`HapticFeedbackType.LongPress`) and that step
@@ -684,21 +689,25 @@ change that part). The songbook is in `SONGBOOK.md`.
   The page's rest is no step of the child's line (since 2026-12-17, the user's yes; `PartChoosing`'s `heldStep`): until then
   a hold there chose the line's last step, which on a long outro stood out of view, so the child felt the buzz and saw no
   band and no ✕. A child chooses the ending by holding the last note, and a part on it plays on to the piano's end. On a tune of only rests
-  and on the empty slot the page has no part gesture, and a hold's lift opens writing as before (ruled 2026-12-16). An open
+  and on the empty slot the page has no part gesture, and a hold's lift on the lines opens writing as a tap does (ruled 2026-12-16). An open
   drawer's scrim takes the finger before the page, and the microphone card stands in the page's place. Every choosing first
   marks the row the child's place (`LetGoPlace.placed`), and so does the ✕: choosing never scrolls the row. To a screen
   reader, on a tune with a note, every step and breath of the child's line at rest (not the page's rest past it, since
   2026-12-17: `TuneStaff`'s `placeLine`) offers "Choose a part from here" (`flute_part_from`, also its
   long click: TalkBack's double tap and hold) and, with a part, "End the part here" (`flute_part_to`), each logged at once
   (`reader`); a step in the part says "in the chosen part" (`flute_part_in`) after its name and length.
-  **The words** (the user's pick H1): "👆 Hold a note to choose a part" / "👆 Drži notu i odaberi dio" (`flute_part_hint`), at
+  **The words** (the user's pick H1): "👆 Tap to change, hold to pick a part" / "👆 Dodirneš i mijenjaš, držiš i biraš dio"
+  (`flute_part_hint`; since 2026-12-17, the user: "it should tell how to edit a song", as nothing on the first screen said a
+  tap opens writing, and the Croatian "should be more as an option than a command": it says what a tap and a hold do, and does not
+  order; "👆 Hold a note to choose a part" / "👆 Drži notu i odaberi dio" until then), at
   rest while the flute's line has a note and no part is chosen (`FluteUiState.showsPartWords`, `hasNote`; not on the empty
   slot, which keeps "✏️ Tap the lines to write a tune"), one line in the names room, the staff's whole width, bold, in
   `mutedText`, up to 20 sp and shrinking to `HintFloor`; on its side with a piano, where the flute has no names row, in the
   knob's row between the knob and the tab (`SpeedRow`'s `words`). They show only where they fit whole at `HintFloor`,
   across and down (`PartGeometry.wordsFit`), else not at all (ruled 2026-12-16; never cut): on a 640 x 360 phone on its side with a piano the
-  English words do not fit and are not shown, the Croatian ones are. Plain text, not a `TabLine`: they are not the tab's
-  line, and nothing in them changes to be told. They are the one view on a main screen that only explains a gesture, at the
+  words do not fit in either language and are not shown (the Croatian did until 2026-12-17's longer words; the line is
+  about 246 dp at the floor, a 360 dp phone upright has 264). Plain text, not a `TabLine`: they are not the tab's
+  line, and nothing in them changes to be told. They are the one view on a main screen that only explains gestures, at the
   user's ask, over the 2026-11-17 rule (root CLAUDE.md).
   **Play of the part** (`togglePlayback`): once, the whole tune's `Performance` windowed to the part (`Performance.window`,
   `domain/perform/CLAUDE.md`: a loudness, a hairpin, a slur or a tie set before it sounds as in the whole tune, a piano key

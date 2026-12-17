@@ -258,7 +258,7 @@ data class FluteUiState(
     val isDuet: Boolean get() = isPlaying && hasPiano
 
     /**
-     * Whether the words that say how to choose a part ("Hold a note to choose a part") stand on the first screen (since
+     * Whether the words that say how to choose a part ("Tap to change, hold to pick a part") stand on the first screen (since
      * 2026-12-15): the flute's line has a note, no part is chosen and nothing runs. A tune of only a piano, or of rests
      * alone, has no part to choose.
      */

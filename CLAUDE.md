@@ -177,8 +177,8 @@ tab's CLAUDE.md; these rules hold on all of them:
   found the tab packed and could not tell the two levels apart, the user took out Listen to me's levels
   (Practice and Exam: one set of rules, Practice's) and the black keys' scrolling piano rows, and turned down
   any view, badge or switch that only explains a control: when a screen is too much, take things out.
-  One such view stands at the user's ask since 2026-12-15: the flute's "👆 Hold a note to choose a part", the one view on a
-  main screen that only explains a gesture (spec `2026-12-15-flute-play-a-part-design.md`, "The words"; `ui/flute/CLAUDE.md`,
+  One such view stands at the user's ask since 2026-12-15: the flute's "👆 Tap to change, hold to pick a part" (since
+  2026-12-17; "👆 Hold a note to choose a part" before), the one view on a main screen that only explains gestures (spec `2026-12-15-flute-play-a-part-design.md`, "The words"; `ui/flute/CLAUDE.md`,
   "A part of the tune").
 - Tap tempo, subdivisions, the beep and bell click sounds, the volume setting, presets (with their
   Room database) and the A4 reference are gone from the code since 2026-11-09, at the user's

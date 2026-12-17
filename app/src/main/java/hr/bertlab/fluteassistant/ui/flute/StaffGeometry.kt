@@ -7,6 +7,7 @@ import hr.bertlab.fluteassistant.domain.engrave.LineMark
 import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.engrave.StepPart
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
@@ -936,6 +937,26 @@ internal object StaffGeometry {
         } else {
             minOf(maxOf(BOTTOM_LINE_Y + BAND_AIR, (headY ?: 0f) + LIT_AIR, (marksFoot ?: 0f) + BAND_AIR), NAMES_TOP + under)
         }
+
+    /**
+     * The first screen's lines to a finger at rest (since 2026-12-17, the user: "edit should be trigger just when user taps
+     * notes lines notihing else, now it trigger edit even when user tap around notes lines"), the staff's whole width: from
+     * the lit rectangle's top over [tune]'s highest head to its foot under its lowest with no names row ([litTop],
+     * [litBottom]: just over the top line and just under the bottom line, or past a head, a breath's face or a mark under the
+     * staff there), in the staff's own place (the caller adds the room a high tune is drawn lower by). The air over it, the
+     * names' room and the marks row are not the lines.
+     */
+    fun tapBand(tune: List<LineItem>, under: Float): ClosedFloatingPointRange<Float> {
+        fun headY(item: LineItem): Float? = when (item) {
+            is Sounding -> yOf(item.pitch.place)
+            Breath -> BREATH_FACE_Y
+            else -> null
+        }
+        val top = tune.minOfOrNull { litTop(headY(it)) } ?: litTop(null)
+        val foot = tune.maxOfOrNull { litBottom(headY(it), under, namesRow = false, MarkGeometry.marksFoot(it)) }
+            ?: litBottom(null, under, namesRow = false)
+        return top..foot
+    }
 
     /**
      * The top of the muted arcs under the name pills, [under] lower for the marks under the staff; with no pills drawn

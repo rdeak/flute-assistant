@@ -625,13 +625,14 @@ class ChosenPartScreenTest {
         set { copy(refused = null) }
         assertWordsWhere("the refusal seen", duet, Layout.SIDEWAYS)
         // The narrow phones on their side, and Croatian. Words show only where they fit whole: a 640 x 360 phone's row leaves
-        // 182 dp between the knob and the tab, room for the Croatian at the floor (about 165 dp) and not the English (206).
+        // 182 dp between the knob and the tab, room for neither language at the floor (about 236 dp English, 246 Croatian, since
+        // 2026-12-17's words; the Croatian fitted there until then).
         for (language in listOf(Locale.ENGLISH, CROATIAN)) {
             inLanguage(language)
             for (each in listOf(Layout.SIDEWAYS, Layout.SIDEWAYS_800, Layout.SIDEWAYS_640)) {
                 on(each)
                 val case = "$each, ${language.language}, with a piano"
-                if (each == Layout.SIDEWAYS_640 && language == Locale.ENGLISH) assertNoWords(case) else assertWordsWhere(case, duet, each)
+                if (each == Layout.SIDEWAYS_640) assertNoWords(case) else assertWordsWhere(case, duet, each)
             }
         }
     }
@@ -1109,7 +1110,7 @@ class ChosenPartScreenTest {
         // The review's second round (2026-12-16), in the spec's words: on a tune with a note a hold anywhere on the page does
         // nothing at its lift, but on what has a tap of its own (the strip, the divider, the corner pictures, the ✕ and the
         // handles). So a hold in the air over a flute-alone page's staff or in the page's padding chooses nothing and opens no
-        // writing; a plain tap on either still opens it, as before.
+        // writing; since 2026-12-17 a plain tap there opens nothing either (the user: only the lines open writing).
         show(FluteUiState(score = eight))
         val page = bounds(node(FLUTE_PAGE_TAG))
         val inside = pageInside()
@@ -1127,19 +1128,19 @@ class ChosenPartScreenTest {
         assertEquals("no writing opened from the air or the padding", 0, writes)
         assertEquals("no haptic, no settling", emptyList<PartHow>(), settles)
         tapOnPage(x, over)
-        assertEquals("a tap in the air still writes the flute", listOf(Part.FLUTE), opened)
         tapOnPage(padding, down)
-        assertEquals("a tap in the padding still writes the flute", listOf(Part.FLUTE, Part.FLUTE), opened)
+        assertEquals("a tap in the air or the padding opens nothing", emptyList<Part>(), opened)
     }
 
     @Test
-    fun a_long_press_on_a_corner_picture_or_the_divider_opens_no_writing_and_a_tap_opens_what_it_did() {
+    fun a_long_press_on_a_corner_picture_or_the_divider_opens_no_writing_and_a_tap_opens_what_lies_under_it() {
         // The corner pictures and the divider take no finger of their own at rest (the review's third round, which corrected
         // its second): a tap there is what lies under it. So on a tune with a note a hold on them does nothing at its lift,
-        // as on the clef beside them, and a tap still opens what it opened before Task 6. The flute's picture, over the flute's
-        // clef (upright) or in the gutter (on its side): the page's tap or the staff's, writing the flute. The piano's: its
-        // middle over the divider, the page's tap, the flute; its foot, the last few dp, over the piano's half, whose tap writes
-        // the piano. The divider's line: the page's tap, the flute.
+        // as on the clef beside them. Since 2026-12-17 only the lines take a tap (the user: "edit should be trigger just when
+        // user taps notes lines notihing else"), and none of these stands on them: the flute's picture stands over the air
+        // above the flute's lines (upright) or in the gutter (on its side), the piano's middle and the divider's line on the
+        // band between the parts; the piano's picture's foot, its last few dp, writes the piano where it reaches the piano's
+        // lines, and nothing where it ends in the air of the piano's half over them.
         show(FluteUiState(score = duet))
         val wrong = mutableListOf<String>()
         for (each in listOf(Layout.UPRIGHT, Layout.SIDEWAYS)) {
@@ -1149,11 +1150,13 @@ class ChosenPartScreenTest {
             val divider = bounds(node(PAGE_DIVIDER_TAG))
             val bandFoot = middle(divider.top, divider.bottom) + (PageGeometry.BAND / 2).dp
             assertTrue("$each: the piano's picture's foot under the divider's band", piano.bottom - 2.dp > bandFoot)
-            val cases = listOf(
-                Triple("the flute's picture, its middle", middle(flute.left, flute.right) to middle(flute.top, flute.bottom), Part.FLUTE),
-                Triple("the piano's picture, its middle", middle(piano.left, piano.right) to middle(piano.top, piano.bottom), Part.FLUTE),
-                Triple("the piano's picture, its foot", middle(piano.left, piano.right) to piano.bottom - 2.dp, Part.PIANO),
-                Triple("the divider's line", middle(divider.left, divider.right) to middle(divider.top, divider.bottom), Part.FLUTE),
+            val lines = bounds(node(PIANO_STAFF_TAG))
+            val foot = middle(piano.left, piano.right) to piano.bottom - 2.dp
+            val cases = listOf<Triple<String, Pair<Dp, Dp>, Part?>>(
+                Triple("the flute's picture, its middle", middle(flute.left, flute.right) to middle(flute.top, flute.bottom), null),
+                Triple("the piano's picture, its middle", middle(piano.left, piano.right) to middle(piano.top, piano.bottom), null),
+                Triple("the piano's picture, its foot", foot, Part.PIANO.takeIf { foot.second > lines.top && foot.first > lines.left }),
+                Triple("the divider's line", middle(divider.left, divider.right) to middle(divider.top, divider.bottom), null),
             )
             for ((what, at, part) in cases) {
                 opened.clear()
@@ -1165,7 +1168,7 @@ class ChosenPartScreenTest {
                 }
                 opened.clear()
                 tapOnPage(at.first, at.second)
-                if (opened != listOf(part)) wrong += "$each, $what, a tap: opened $opened, not [$part]"
+                if (opened != listOfNotNull(part)) wrong += "$each, $what, a tap: opened $opened, not ${listOfNotNull(part)}"
             }
         }
         assertEquals("holds and taps on the corner pictures and the divider", emptyList<String>(), wrong)
@@ -2388,8 +2391,8 @@ class ChosenPartScreenTest {
     private fun DpRect.inset(by: Dp) = DpRect(left + by, top + by, right - by, bottom - by)
 
     private companion object {
-        const val HINT = "👆 Hold a note to choose a part"
-        const val HINT_HR = "👆 Drži notu i odaberi dio"
+        const val HINT = "👆 Tap to change, hold to pick a part"
+        const val HINT_HR = "👆 Dodirneš i mijenjaš, držiš i biraš dio"
         const val FROM = "Choose a part from here"
         const val TO = "End the part here"
         const val IN_PART = ", in the chosen part"

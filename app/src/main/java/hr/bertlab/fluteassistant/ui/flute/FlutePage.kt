@@ -109,9 +109,13 @@ private const val PIANO_KEY_LIFT = 5f
  * rest the names room holds the words that say how to choose a part ([PartWords], since 2026-12-15), and the page draws a
  * chosen part's band, ✕ and handles ([PartBandLayer]).
  *
- * A tap on the flute's lines or beside them opens writing with the flute ([FluteActions.onWriteOpen]); a tap on the piano's
- * lines, or on the strip, with the piano (both "Write the piano" to a screen reader). A swipe anywhere on the page scrolls
- * the tune, both parts together, and opens nothing.
+ * A tap on the flute's lines opens writing with the flute ([FluteActions.onWriteOpen]): the band from just over the top line,
+ * or a higher head, to just under the bottom line, or a lower head, the staff's whole width ([TuneStaff]'s `onLinesTap`); a
+ * tap on the piano's lines, or on the strip, with the piano (both "Write the piano" to a screen reader). Nothing else on the
+ * page opens writing (since 2026-12-17, the user: "edit should be trigger just when user taps notes lines notihing else, now
+ * it trigger edit even when user tap around notes lines"; until then the page's own tap opened it from anywhere on it): the
+ * air round the lines, the names' room and its words, the padding, the divider, the corner pictures and, on its side, the
+ * piano's half's gutter. A swipe anywhere on the page scrolls the tune, both parts together, and opens nothing.
  *
  * While the tune runs (since stage 3, the spec's "Play (upright)" and "Listen to me (upright)") it is the same page in
  * motion, at the same [scale], each part where it stood: the names come into their room, the [animal] walks the flute's
@@ -252,6 +256,8 @@ internal fun FlutePage(
                 marksRow = marksRow,
                 hint = R.string.flute_first_hint,
                 onHintTap = writeFlute.takeUnless { running },
+                // Only the lines open writing (since 2026-12-17): the steps' taps are then a screen reader's alone.
+                onLinesTap = writeFlute.takeUnless { running },
                 // The page stands where Play begins: the part's first step, with a part (since 2026-12-15).
                 startStep = state.chosenPart?.first ?: 0,
                 restWords = R.string.flute_part_hint.takeIf { state.showsPartWords && namesRow },
@@ -292,8 +298,6 @@ internal fun FlutePage(
                 reverseDirection = ScrollableDefaults.reverseDirection(direction, Orientation.Horizontal, false),
                 interactionSource = staffPlace.drags,
             )
-            // While the tune runs a tap on the page opens nothing.
-            .then(if (running) Modifier else Modifier.pointerInput(Unit) { detectTapGestures(onTap = { writeFlute() }) })
             .padding(StagePadding),
     ) {
         // The card's visible shape round the page: the outline's inner edge, its corners the card's less the outline. The last
@@ -438,9 +442,10 @@ internal fun rememberPageScore(state: FluteUiState): Score = remember(state.scor
 
 /**
  * The piano's half of a page with a piano: its two lines, [height] tall in its middle and [start] in, following the flute's
- * row ([staffPlace]) and laid along the page's own [row] (the review's second round), [page]'s piano ([FluteUiState.pageScore]). At rest a tap on it opens writing with
- * the piano ([writePiano]), "Write the piano" to a screen reader as the strip says (the review of stage 1); while the tune
- * [running] it opens nothing, says nothing, and Play lights its step. Through the count-in of Play with a part whose first step
+ * row ([staffPlace]) and laid along the page's own [row] (the review's second round), [page]'s piano ([FluteUiState.pageScore]).
+ * At rest a tap on its lines opens writing with the piano ([writePiano]), and on its side the half's gutter left of them
+ * nothing (since 2026-12-17; the whole half's tap until then; upright the lines fill the half), "Write the piano" to a screen
+ * reader as the strip says (the review of stage 1); while the tune [running] it opens nothing, says nothing, and Play lights its step. Through the count-in of Play with a part whose first step
  * is [leadStep] (since 2026-12-16), its lines before that step are veiled as the flute's are ([PartVeil]), over the same x.
  */
 @Composable
@@ -473,7 +478,6 @@ private fun PianoHalf(
                             role = Role.Button
                             onClick { tap(); true }
                         }
-                        .pointerInput(Unit) { detectTapGestures(onTap = { tap() }) }
                 },
             ),
     ) {
@@ -488,7 +492,9 @@ private fun PianoHalf(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = start)
-                .height(height.dp),
+                .height(height.dp)
+                // Its lines alone take a finger's tap (since 2026-12-17): on its side the half's gutter opens nothing.
+                .then(if (running) Modifier else Modifier.pointerInput(Unit) { detectTapGestures(onTap = { tap() }) }),
         )
         // The flute's veil's twin, over the piano's lines from their clip to the part's first step (the flute's staff veils its own).
         val veiled = StaffGeometry.leadMark(row.marks, state.stones, leadStep)
