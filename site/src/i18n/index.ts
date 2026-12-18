@@ -83,9 +83,10 @@ export const PACKAGE_ID = 'hr.bertlab.fluteassistant';
 
 /**
  * Where a Play link sits, so the Play Console can tell which one brought a visit; `llms` is the
- * link in /llms.txt, the one an AI assistant quotes; `guide` the badge under the practice guide.
+ * link in /llms.txt, the one an AI assistant quotes; `guide` the badge under the practice guide; `tunes` the one on the
+ * tune library, on phones.
  */
-export type Placement = 'header' | 'hero' | 'cta' | 'qr' | 'llms' | 'guide';
+export type Placement = 'header' | 'hero' | 'cta' | 'qr' | 'llms' | 'guide' | 'tunes';
 
 /**
  * The Play listing, tagged with where the visit came from (utm_source=website,

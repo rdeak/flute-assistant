@@ -64,6 +64,7 @@ The header (since 2026-11-30, the user's pick A of three drawn options): the lin
 in the sticky row from 960 px (900 until 2026-12-18, when French's links did not fit beside the app name) and, narrower,
 in a row of their own after it that scrolls away, which wraps to a second line where French's two are wider than a phone.
 The Play button keeps one line and goes below 501 px, where the longest language has no room for it beside the whole
-app name (since 2026-12-18; it wrapped and cut the name between 401 and 500 px before). Keep the sticky row 70 px
-on every page: the tune library's sticky letters (`--abc-top`) and the guide's jump targets are placed under it.
+app name (since 2026-12-18; it wrapped and cut the name between 401 and 500 px before); there, and only there, the tune
+library shows the Play badge under its lead (the user's yes, the same day), as the button was its one link to the app.
+Keep the sticky row 70 px on every page: the tune library's sticky letters (`--abc-top`) and the guide's jump targets are placed under it.
 Turned down there: a ☰ menu (links hidden behind a tap) and short names in one row (the app name gave way on phones).

@@ -12,6 +12,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Base from '../../../layouts/Base.astro';
+import PlayBadge from '../../../components/PlayBadge.astro';
 import { language, langPaths, APP_NAME, type Lang } from '../../../i18n';
 import { lettersFor } from '../../../data/alphabet';
 import { CHOICES, alphabetLayout, comboTokens, countText, describeLibrary, filterCss, fits, hrefFor, isTuneFile, listTunes } from '../../../data/library';
@@ -72,6 +73,7 @@ const lengthPills = [t.all, ...t.lengths];
   <div class="wrap wrap--narrow tunes" style={layout}>
     <h1>{t.title}</h1>
     <p class="lead">{t.lead}</p>
+    <p class="tunes__get"><PlayBadge lang={lang} placement="tunes" /></p>
     <p class="tunes__how">{t.how}</p>
     <p class="tunes__jump"><a href="#scales">{s.jump}</a></p>
 

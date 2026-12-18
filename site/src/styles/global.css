@@ -1052,6 +1052,18 @@ p.screen-card__more {
   font-size: clamp(2rem, 1.4rem + 2.4vw, 2.8rem);
 }
 
+/* The Play badge stands in for the header's button where that one goes (.header-play), and only there. */
+.tunes__get {
+  display: none;
+}
+
+@media (max-width: 500px) {
+  .tunes__get {
+    display: block;
+    margin: 18px 0;
+  }
+}
+
 .tunes__how {
   color: var(--muted);
   font-weight: 700;

@@ -3,7 +3,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { hrefFor, checkEntries, comboTokens, filterCss, countText, describeLibrary, alphabetLayout, listTunes, fits, type ListedTune } from '../src/data/library.ts';
 import { entries, type TuneEntry } from '../src/data/tunes.ts';
 import { en as enStrings } from '../src/i18n/en.ts';
@@ -199,3 +200,18 @@ for (const lang of langCodes) {
     }
   });
 }
+
+// The header's Play button is the tune library's one link to the app, and narrow phones have no room for it: the badge
+// under the page's lead stands in for it there, and only there (2026-12-18, the user's yes).
+test('the tune library shows the Play badge exactly where the header has no Play button', () => {
+  const site = join(import.meta.dirname, '..');
+  const css = readFileSync(join(site, 'src', 'styles', 'global.css'), 'utf8');
+  const at = (rule: RegExp) => css.match(rule)?.[1];
+  const buttonGoes = at(/@media \(max-width: (\d+)px\) \{\s*\.header-play \{\s*display: none;/);
+  const badgeComes = at(/@media \(max-width: (\d+)px\) \{\s*\.tunes__get \{\s*display: block;/);
+  assert.ok(buttonGoes, 'the width the header button goes at');
+  assert.equal(badgeComes, buttonGoes);
+  assert.match(css, /\n\.tunes__get \{\s*display: none;/, 'nowhere else');
+  const page = readFileSync(join(site, 'src', 'pages', '[...lang]', 'tunes', 'index.astro'), 'utf8');
+  assert.match(page, /<p class="lead">\{t\.lead\}<\/p>\s*<p class="tunes__get"><PlayBadge lang=\{lang\} placement="tunes" \/><\/p>/);
+});

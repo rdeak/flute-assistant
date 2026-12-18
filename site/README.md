@@ -270,7 +270,7 @@ The pages need no change.
   `tools/play-screenshots.sh` (and its `tablet` and `guide` runs) renews them, run `npm run store-shots`, and read the
   home page's words in `src/i18n/*.ts` and the guide's cards (`src/i18n/guide/*.ts`) against the new shots.
 - The Play links carry their tags. `playUrl()` adds `utm_source=website` and
-  `utm_campaign=<lang>-<placement>` (header, hero, cta, qr, guide for the badge under the practice guide, and llms for `/llms.txt`), both as
+  `utm_campaign=<lang>-<placement>` (header, hero, cta, qr, guide for the badge under the practice guide, tunes for the tune library's on phones, and llms for `/llms.txt`), both as
   parameters and inside `referrer`. The Play Console shows them under Grow users > Store performance
   (filter by UTM source and campaign). Google does not document which of the two forms its reports
   read, so both are sent.
