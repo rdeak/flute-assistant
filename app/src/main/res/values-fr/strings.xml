@@ -121,7 +121,9 @@
     <string name="scales_game">🪜 Gammes</string>
     <string name="scale_staff">Ta gamme</string>
     <string name="scale_staff_arpeggio">Ton arpège</string>
-    <string name="scale_start">🪈 Commence sur %1$s</string>
+    <!-- "Pars de", as the Italian "Parti da": "Commence sur Fa♯3" shrank under its size on a 595 dp phone on its side at twice
+         the text (the emulator, 2026-12-18); no fixed-do name starts with a vowel, so "de" never becomes "d'" -->
+    <string name="scale_start">🪈 Pars de %1$s</string>
     <string name="scale_next">❓ Joue la note suivante</string>
     <string name="scale_try_again">👀 Essaie encore</string>
     <string name="scale_this_one">👀 Celle-ci : %1$s</string>
@@ -154,9 +156,11 @@
     <!-- The adjective, as English "Chromatic": "Chromatiques" was wider than its picture tile on a 595 dp phone on its side -->
     <string name="scale_kind_chromatic">🌈 Chromatique</string>
     <string name="scale_kind_sevenths">🔻 Septièmes</string>
-    <string name="scale_row_start_on">Commence sur</string>
+    <!-- The same words as scale_start -->
+    <string name="scale_row_start_on">Pars de</string>
     <string name="scale_row_dominant_in">Dominante, en</string>
-    <string name="scale_row_diminished_on">Diminuée, commence sur</string>
+    <!-- The same words as scale_start -->
+    <string name="scale_row_diminished_on">Diminuée, pars de</string>
     <string name="scale_tile_spoken">%1$s : %2$s</string>
     <!-- France names notes by fixed do (Ré with its accent), numbered Franco-Belgian: Do3 is middle C (the user's pick, 2026-12-17). A name keeps its capital in a title. -->
     <bool name="scale_minor_small_in_title">false</bool>
