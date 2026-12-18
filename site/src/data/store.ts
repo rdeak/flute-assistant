@@ -55,8 +55,9 @@ export const storeShots: readonly StoreShot[] = [
   { id: 'fingers', colour: '#AB6EFF', input: { capture: '5-fingers' }, lens: { x: 533, y: 596, r: 230 } },
   // The Load drawer: a tune from the website or from the phone (2026-12-02, the user's "go ahead" to an eighth picture for
   // MusicXML; the guide's shelf until the Load drawer took the books' place on 2026-12-11). The magnifier holds one tile, the
-  // website's: both are wider than a lens that still enlarges.
-  { id: 'tunes', colour: '#FF39A8', input: { capture: '6-load' }, lens: { x: 347, y: 1532, r: 198 } },
+  // phone's, the one it is drawn over, so it hides nothing it does not show (the user's yes, 2026-12-18): both tiles are
+  // wider than a lens that still enlarges.
+  { id: 'tunes', colour: '#FF39A8', input: { capture: '6-load' }, lens: { x: 741, y: 1532, r: 198 } },
 ];
 
 /** The magnifier a shot has in a language: the language's own if it has one, else the shot's. */

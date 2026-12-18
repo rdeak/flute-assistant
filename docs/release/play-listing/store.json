@@ -146,7 +146,7 @@
           "capture": "6-load"
         },
         "lens": {
-          "x": 347,
+          "x": 741,
           "y": 1532,
           "r": 198
         }
@@ -175,7 +175,7 @@
       "docs/release/play-listing/screenshots/en/5-metronome.jpg": "c257186829c19780",
       "docs/release/play-listing/screenshots/en/6-find.jpg": "20a73b0bf9024a10",
       "docs/release/play-listing/screenshots/en/7-fingers.jpg": "e79bebd5b11e381a",
-      "docs/release/play-listing/screenshots/en/8-tunes.jpg": "c284921f0b9d4918",
+      "docs/release/play-listing/screenshots/en/8-tunes.jpg": "ace96714eadc7c8c",
       "docs/release/play-listing/feature-graphic/en.jpg": "b36d1ca160d656ea"
     }
   },
@@ -326,7 +326,7 @@
           "capture": "6-load"
         },
         "lens": {
-          "x": 347,
+          "x": 741,
           "y": 1532,
           "r": 198
         }
@@ -348,14 +348,14 @@
       "site/scripts/chrome.ts": "a48a0ca215e4d2eb"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/hr/1-listen.jpg": "5d6531af33fb8377",
+      "docs/release/play-listing/screenshots/hr/1-listen.jpg": "4c3dd08fc4ce8384",
       "docs/release/play-listing/screenshots/hr/2-write.jpg": "016f02c9823eb115",
       "docs/release/play-listing/screenshots/hr/3-tuner.jpg": "186ab38458eaba71",
       "docs/release/play-listing/screenshots/hr/4-hold.jpg": "6a7895cbada1331f",
-      "docs/release/play-listing/screenshots/hr/5-metronome.jpg": "c666e20e3f7803cb",
+      "docs/release/play-listing/screenshots/hr/5-metronome.jpg": "bfe12b4c735937e2",
       "docs/release/play-listing/screenshots/hr/6-find.jpg": "172c673511b67c39",
       "docs/release/play-listing/screenshots/hr/7-fingers.jpg": "f17fd3b9803a103d",
-      "docs/release/play-listing/screenshots/hr/8-tunes.jpg": "cbfe6b582c525f9c",
+      "docs/release/play-listing/screenshots/hr/8-tunes.jpg": "47ada53011fcb8a2",
       "docs/release/play-listing/feature-graphic/hr.jpg": "717ec6b70d6a3250"
     }
   },
@@ -506,7 +506,7 @@
           "capture": "6-load"
         },
         "lens": {
-          "x": 347,
+          "x": 741,
           "y": 1532,
           "r": 198
         }
@@ -535,7 +535,7 @@
       "docs/release/play-listing/screenshots/de/5-metronome.jpg": "e5f0628a48828393",
       "docs/release/play-listing/screenshots/de/6-find.jpg": "45baeb0d573378c6",
       "docs/release/play-listing/screenshots/de/7-fingers.jpg": "3e469d55bf3fcd24",
-      "docs/release/play-listing/screenshots/de/8-tunes.jpg": "9519ac7d0760e502",
+      "docs/release/play-listing/screenshots/de/8-tunes.jpg": "4613f04c2828259b",
       "docs/release/play-listing/feature-graphic/de.jpg": "f80ac3f64e0034a1"
     }
   },
@@ -686,7 +686,7 @@
           "capture": "6-load"
         },
         "lens": {
-          "x": 347,
+          "x": 741,
           "y": 1532,
           "r": 198
         }
@@ -708,14 +708,14 @@
       "site/scripts/chrome.ts": "a48a0ca215e4d2eb"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/es/1-listen.jpg": "feb134b4b3ae65bc",
+      "docs/release/play-listing/screenshots/es/1-listen.jpg": "a013656489a2570a",
       "docs/release/play-listing/screenshots/es/2-write.jpg": "a613a4c5a8de4d72",
       "docs/release/play-listing/screenshots/es/3-tuner.jpg": "7061679d2e7436c7",
       "docs/release/play-listing/screenshots/es/4-hold.jpg": "ddc1fa54b0ae3359",
       "docs/release/play-listing/screenshots/es/5-metronome.jpg": "a6238728c570a9e9",
       "docs/release/play-listing/screenshots/es/6-find.jpg": "f36f544ab53da7f7",
       "docs/release/play-listing/screenshots/es/7-fingers.jpg": "59030dc1027876e8",
-      "docs/release/play-listing/screenshots/es/8-tunes.jpg": "1b77a1f71f754777",
+      "docs/release/play-listing/screenshots/es/8-tunes.jpg": "b1a1b53c06ed43fa",
       "docs/release/play-listing/feature-graphic/es.jpg": "abfe6e5daa3119e7"
     }
   },
@@ -866,7 +866,7 @@
           "capture": "6-load"
         },
         "lens": {
-          "x": 347,
+          "x": 741,
           "y": 1532,
           "r": 198
         }
@@ -888,14 +888,14 @@
       "site/scripts/chrome.ts": "a48a0ca215e4d2eb"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/it/1-listen.jpg": "37e76d0197180170",
+      "docs/release/play-listing/screenshots/it/1-listen.jpg": "0b37bd9e12da5f24",
       "docs/release/play-listing/screenshots/it/2-write.jpg": "d692a2158bf31f23",
       "docs/release/play-listing/screenshots/it/3-tuner.jpg": "1412817fb8e38414",
       "docs/release/play-listing/screenshots/it/4-hold.jpg": "365c27984a983b01",
       "docs/release/play-listing/screenshots/it/5-metronome.jpg": "859fc86cb70b6072",
       "docs/release/play-listing/screenshots/it/6-find.jpg": "0857e60fe6b306aa",
-      "docs/release/play-listing/screenshots/it/7-fingers.jpg": "f6097984d329183d",
-      "docs/release/play-listing/screenshots/it/8-tunes.jpg": "cd72dbc9e77d4636",
+      "docs/release/play-listing/screenshots/it/7-fingers.jpg": "36a9ec8224f2643c",
+      "docs/release/play-listing/screenshots/it/8-tunes.jpg": "cf8b0f7a3e1b166c",
       "docs/release/play-listing/feature-graphic/it.jpg": "539007c7dc6b920b"
     }
   },
@@ -1046,7 +1046,7 @@
           "capture": "6-load"
         },
         "lens": {
-          "x": 347,
+          "x": 741,
           "y": 1532,
           "r": 198
         }
@@ -1071,11 +1071,11 @@
       "docs/release/play-listing/screenshots/fr/1-listen.jpg": "e7758c78c7e6cac6",
       "docs/release/play-listing/screenshots/fr/2-write.jpg": "8d129bf9714e235d",
       "docs/release/play-listing/screenshots/fr/3-tuner.jpg": "1fc507662f1d6c75",
-      "docs/release/play-listing/screenshots/fr/4-hold.jpg": "2175f89d33f38cc4",
+      "docs/release/play-listing/screenshots/fr/4-hold.jpg": "4e1113f139d14798",
       "docs/release/play-listing/screenshots/fr/5-metronome.jpg": "f649f027078bd2bb",
       "docs/release/play-listing/screenshots/fr/6-find.jpg": "ef3d8f396ad965ab",
       "docs/release/play-listing/screenshots/fr/7-fingers.jpg": "e765adb454f02fc1",
-      "docs/release/play-listing/screenshots/fr/8-tunes.jpg": "5cbc82081e2b038a",
+      "docs/release/play-listing/screenshots/fr/8-tunes.jpg": "8bd616c0c48b3a4b",
       "docs/release/play-listing/feature-graphic/fr.jpg": "32dcea8f08c5ce28"
     }
   }

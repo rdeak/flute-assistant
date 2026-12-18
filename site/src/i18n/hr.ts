@@ -40,7 +40,7 @@ export const hr: Strings = {
       fingers:
         'Grif za svaku notu. Ekran Grifovi: g u tri oktave, svaki na malom crtovlju uz tipke flaute, s ispunjenim tipkama koje treba pritisnuti.',
       tunes:
-        'Još pjesama za sviranje. Ladica koju otvara tipka s mapom na ekranu Pjesmice: redak „Nova pjesmica ide ovdje: 1“ iznad dviju tipki, „Pjesmice na webu“ i „Datoteka s mobitela“.',
+        'Još pjesama za sviranje. Ladica koju otvara tipka s mapom na ekranu Pjesmice: redak koji kaže na koje mjesto ide pjesmica, iznad dviju tipki, „Pjesmice na webu“ i „Datoteka s mobitela“.',
     },
     graphicAlt: 'Flute Assistant: robot koji svira flautu, riječi Sviraš flautu? Ja te slušam! i sedam tipki s notama od c do h.',
   },

@@ -40,7 +40,7 @@ export const en: Strings = {
       fingers:
         'Every note’s fingering. The Fingers screen: G in three octaves, each on a small staff beside the flute’s keys, with the keys to press filled in.',
       tunes:
-        'More tunes to play. The drawer the folder key opens on the Tunes screen: the line “The new tune goes into 1” over two buttons, “Tunes on the website” and “A file on the phone”.',
+        'More tunes to play. The drawer the folder key opens on the Tunes screen: the line naming the slot the tune goes into, over two buttons, “Tunes on the website” and “A file on the phone”.',
     },
     graphicAlt: 'Flute Assistant: the robot playing the flute, the words Flute practice that listens, and the seven note keys C to B.',
   },
