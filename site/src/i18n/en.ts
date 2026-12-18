@@ -26,16 +26,6 @@ export const en: Strings = {
   },
   badgeAlt: 'Get it on Google Play',
   store: {
-    captions: {
-      listen: ['Play your flute.', 'It listens!'],
-      write: ['Write a tune.', 'Hear it back.'],
-      tuner: ['Bring the note', 'home'],
-      hold: ['Hold it long.', 'Pop the balloon!'],
-      metronome: ['From snail', 'to cheetah'],
-      find: ['Find the note', 'on the staff'],
-      fingers: ['Every note’s', 'fingering'],
-      tunes: ['More tunes', 'to play'],
-    },
     alts: {
       listen:
         'Play your flute. It listens! Listen to me near the end of a tune: stars under the right notes, an arrow under a note that came late and one under a note that was too high, and the line “A little lower”.',
@@ -52,7 +42,6 @@ export const en: Strings = {
       tunes:
         'More tunes to play. The shelf of six books under the words “Tap a book for the new tune”: a tune from the tune library waits for its book, and the first book shows the notes of the tune it holds.',
     },
-    graphic: ['Flute practice', 'that listens'],
     graphicAlt: 'Flute Assistant: the robot playing the flute, the words Flute practice that listens, and the seven note keys C to B.',
   },
   tabs: { flute: 'Flute', metronome: 'Metronome', tuner: 'Tuner', notes: 'Notes', fingers: 'Fingers' },

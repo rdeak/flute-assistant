@@ -80,16 +80,13 @@ export interface Strings {
   };
   badgeAlt: string;
   /**
-   * The words in the Play listing's pictures (src/data/store.ts, drawn by scripts/store-shots.ts), which the home page
-   * shows too. No "free", "best", "new" or call to action in a picture (Google Play's rules), and no emoji.
+   * What the Play listing's pictures say to a screen reader on the home page, which shows them (src/data/store.ts, drawn
+   * by scripts/store-shots.ts). The words drawn in them are the listing's own since 2026-12-18
+   * (docs/release/play-listing/text/<lang>/pictures.json, scripts/listing-words.ts).
    */
   store: {
-    /** Each picture's caption, one or two lines. */
-    captions: Record<StoreShotId, string[]>;
     /** For screen readers: the caption's words, then what the picture shows. */
     alts: Record<StoreShotId, string>;
-    /** The feature graphic's headline, two lines. */
-    graphic: string[];
     graphicAlt: string;
   };
   /** Each tab's name in the app, in this language. */

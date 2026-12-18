@@ -15,16 +15,11 @@
 // words cut off.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FG_H, FG_W, STORE_H, STORE_SCALE, STORE_W, graphicKeys, storeFile, storeShots, type StoreShot } from '../src/data/store.ts';
-import { en } from '../src/i18n/en.ts';
-import { hr } from '../src/i18n/hr.ts';
-import type { Strings } from '../src/i18n/types.ts';
+import { FG_H, FG_W, STORE_H, STORE_SCALE, STORE_W, storeFile, storeShots, type StoreShot } from '../src/data/store.ts';
 import { dataUrl, escapeHtml, fontFaces, renderedTitle, shoot } from './chrome.ts';
 import { icon } from './og-inputs.ts';
+import { LISTING_LANGS, pictureWords } from './listing-words.ts';
 import { listing, storeInput, storeInputPrints, storeOutputPrints, storeScriptPrints } from './store-inputs.ts';
-
-// The languages in src/i18n/index.ts, which node cannot import (it imports the badges' pictures).
-const strings: Record<string, Strings> = { en, hr };
 
 // The app's Rainbow (ui/theme/Color.kt, NoteLetterColors), C to B.
 const rainbow = ['#FF4C4C', '#E06E00', '#B08800', '#00A52C', '#009E9B', '#AB6EFF', '#FF39A8'];
@@ -75,7 +70,7 @@ const fitScript = (selector: string, max: number, min: number, maxHeight: number
 
 function pictureHtml(lang: string, shot: StoreShot): string {
   const capture = dataUrl(storeInput(lang, shot.id), 'image/jpeg');
-  const lines = strings[lang].store.captions[shot.id].map(escapeHtml).join('<br>');
+  const lines = pictureWords(lang).captions[shot.id].map(escapeHtml).join('<br>');
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><title></title><style>
 ${faces}
@@ -97,8 +92,9 @@ ${fitScript('.cap', 36, 28, 128)}
 }
 
 function graphicHtml(lang: string): string {
-  const head = strings[lang].store.graphic.map(escapeHtml).join('<br>');
-  const keys = graphicKeys[lang as keyof typeof graphicKeys].map((name, i) => `<span style="background:${rainbow[i]}">${name}</span>`).join('');
+  const words = pictureWords(lang);
+  const head = words.graphic.map(escapeHtml).join('<br>');
+  const keys = words.keys.map((name, i) => `<span style="background:${rainbow[i]}">${escapeHtml(name)}</span>`).join('');
   return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><title></title><style>
 ${faces}
@@ -114,14 +110,38 @@ h1 { margin: 0; font-size: 76px; font-weight: 900; line-height: 1.02; white-spac
 <img class="icon" src="${iconUrl}" alt="">
 <div class="text"><h1>${head}</h1><div class="keys">${keys}</div></div>
 ${fitScript('h1', 76, 56, 160)}
+${keysFitScript(32, 20, 6)}
 </body></html>`;
 }
 
+/**
+ * Steps the seven keys' font down together from max to min px until the widest name ("Sol" in fixed do) stands inside its
+ * key with air px on either side, so every key's name is one size (since 2026-12-18; single letters keep max). At 6 px
+ * "Sol" is drawn at 29 px: at 32 it filled its key to within 5 px of the outline, cramped beside "Do". It runs after
+ * fitScript has put the headline's size in the title and adds the keys' size to it, or makes it OVERFLOW.
+ */
+const keysFitScript = (max: number, min: number, air: number) => `<script>
+  const keys = [...document.querySelectorAll('.keys span')];
+  const width = (key) => { const r = document.createRange(); r.selectNodeContents(key); return r.getBoundingClientRect().width; };
+  const keysFit = () => keys.every((key) => width(key) <= key.clientWidth - 2 * ${air});
+  document.fonts.load('900 ${max}px Nunito', keys.map((k) => k.textContent).join('')).then(() => document.fonts.ready).then(() => {
+    let size = ${max};
+    const set = () => keys.forEach((key) => { key.style.fontSize = size + 'px'; });
+    set();
+    while (!keysFit() && size > ${min}) { size -= 1; set(); }
+    const done = () => {
+      if (!document.title) { setTimeout(done, 10); return; }
+      document.title = document.title.startsWith('OK') && keysFit() ? document.title + ' ' + size : 'OVERFLOW';
+    };
+    done();
+  });
+</script>`;
+
 /** Checks a page fits before photographing it. */
-function draw(html: string, target: string, width: number, height: number, scale: number, name: string): void {
+function draw(html: string, target: string, width: number, height: number, scale: number, name: string, lang: string): void {
   const title = renderedTitle(html, width, height, scale);
   if (!title.startsWith('OK')) {
-    console.error(`${name}: the words do not fit (${title || 'no answer from the page'}); shorten them in src/i18n`);
+    console.error(`${name}: the words do not fit (${title || 'no answer from the page'}); shorten them in docs/release/play-listing/text/${lang}/pictures.json`);
     process.exit(1);
   }
   shoot(html, target, width, height, scale);
@@ -129,10 +149,11 @@ function draw(html: string, target: string, width: number, height: number, scale
 }
 
 const drawn: Record<string, unknown> = {};
-for (const [lang, t] of Object.entries(strings)) {
+for (const lang of LISTING_LANGS) {
+  const t = pictureWords(lang);
   for (const shot of storeShots) {
-    if (t.store.captions[shot.id].length > 2) {
-      console.error(`${lang} ${shot.id}: a caption is one or two lines (src/i18n/${lang}.ts store.captions)`);
+    if (t.captions[shot.id].length > 2) {
+      console.error(`${lang} ${shot.id}: a caption is one or two lines (docs/release/play-listing/text/${lang}/pictures.json)`);
       process.exit(1);
     }
   }
@@ -140,13 +161,13 @@ for (const [lang, t] of Object.entries(strings)) {
   mkdirSync(join(listing, 'feature-graphic'), { recursive: true });
   for (const shot of storeShots) {
     const name = `screenshots/${lang}/${storeFile(shot.id)}.jpg`;
-    draw(pictureHtml(lang, shot), join(listing, name), W, H, STORE_SCALE, name);
+    draw(pictureHtml(lang, shot), join(listing, name), W, H, STORE_SCALE, name, lang);
   }
-  draw(graphicHtml(lang), join(listing, 'feature-graphic', `${lang}.jpg`), FG_W, FG_H, 1, `feature-graphic/${lang}.jpg`);
+  draw(graphicHtml(lang), join(listing, 'feature-graphic', `${lang}.jpg`), FG_W, FG_H, 1, `feature-graphic/${lang}.jpg`, lang);
   drawn[lang] = {
-    captions: t.store.captions,
-    graphic: t.store.graphic,
-    keys: graphicKeys[lang as keyof typeof graphicKeys],
+    captions: t.captions,
+    graphic: t.graphic,
+    keys: t.keys,
     shots: storeShots,
     inputs: storeInputPrints(lang),
     script: storeScriptPrints(),

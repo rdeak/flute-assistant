@@ -1,11 +1,13 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
-# The app's raw phone captures: one per tab, English and Croatian, light mode, padded to Play's ratio.
+# The app's raw phone captures: one per tab and the 📂 drawer, in the listing's six languages (English, Croatian, German,
+# Spanish, Italian and French since 2026-12-18; `LANGS="de es"` runs some), light mode, padded to Play's ratio.
 #
 # Needs the headless emulator (AVD Medium_Phone_API_37.0, 1080x2400, started with -no-audio, see
 # CLAUDE.md) and a debug APK (./gradlew assembleDebug). Installs the APK, clears the app's data,
-# drives each tab through uiautomator and writes docs/release/play-listing/captures/<lang>/N-tab.jpg:
+# drives each tab through uiautomator and writes docs/release/play-listing/captures/<lang>/N-tab.jpg (and 6-load.jpg, the
+# store's tunes picture, phone only):
 # not for upload (since 2026-12-02), but what the store pictures (`cd site && npm run store-shots`, into
 # screenshots/) and the website's guide are drawn from. Each 1080x2400 capture is scaled to 864x1920,
 # padded to 1080x1920 (9:16) with the app's sky-blue page colour and saved as JPEG without alpha.
@@ -44,6 +46,7 @@ if [ "${1:-}" = guide ]; then
   set -- site/src/assets/guide
 fi
 OUT=${1:-docs/release/play-listing/captures}
+LANGS=${LANGS:-en hr de es it fr}
 MIC_WAIT=0 # seconds on the tuner before its shot, for the microphone chip to go
 RAW=$(mktemp -d)
 BG=EAF4FF # ui/theme/Color.kt LightFluteColors.page
@@ -95,27 +98,34 @@ shot() { # $1 language, $2 file name
   fi
   echo "shot $out"
 }
-answer_note() { # taps the staff place of the note named on screen (C4..C6 in English, c1..c3 in Croatian)
+answer_note() { # taps the staff place of the note named on screen: C4..C6 in English, c1..c3 in Croatian and German, Do3..Do5 in fixed do
   local r x y name pos
-  r=$(find_node text "[A-Ha-h][1-6]"); [ -n "$r" ] || { echo "no note name on screen" >&2; return 1; }
+  r=$(find_node text "([A-Ha-h]|Do|R[eé]|Mi|Fa|Sol|La|Si)[1-7]"); [ -n "$r" ] || { echo "no note name on screen" >&2; return 1; }
   name=${r##* }
   pos=$(python3 -c "
-import sys
-n = sys.argv[1]; letter = n[0].upper().replace(\"H\", \"B\"); octave = int(n[1])
-lowest = 1 if n[0].islower() else 4  # c1 in Croatian, C4 in English, is staff position 1
-print(\"CDEFGAB\".index(letter) + 7 * (octave - lowest) + 1)" "$name")
+import sys, re
+n = sys.argv[1]; head, octave = re.fullmatch(r'(\\D+)(\\d)', n).groups(); octave = int(octave)
+do = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si']
+if head.replace('é', 'e') in do:  # fixed do: Do3 is middle C, staff position 1
+    index, lowest = do.index(head.replace('é', 'e')), 3
+else:  # letters: c1 in Croatian and German (H for B), C4 in English
+    index, lowest = 'CDEFGAB'.index(head.upper().replace('H', 'B')), 1 if head.islower() else 4
+print(index + 7 * (octave - lowest) + 1)" "$name")
   # The place by its own name only: "Streak of 2" carries a number too.
-  tap "desc (Staff position $pos|Mjesto $pos u crtovlju)" || { echo "no staff position $pos" >&2; return 1; }
+  tap "desc (Staff position $pos|Mjesto $pos u crtovlju|Position $pos auf den Notenlinien|Posición $pos del pentagrama|Posizione $pos sul pentagramma|Position $pos sur la portée)" ||
+    { echo "no staff position $pos" >&2; return 1; }
   echo "$name -> staff position $pos"
 }
 
 # The flute opens on its first screen (since 2026-12-10): a tap on the lines opens writing, the empty slot's dashed hint
 # ("✏️ Tap the lines …") or, with a tune there, its row; ✓ OK ("Done writing" to a screen reader) goes back.
 open_writing() { tap "text ✏️ .*" || tap "desc (Your tune|Tvoja pjesmica).*"; $ADB shell sleep 1; }
-close_writing() { tap "desc (Done writing|Gotovo s pisanjem)"; $ADB shell sleep 1; }
+close_writing() { tap "desc (Done writing|Gotovo s pisanjem|Fertig mit Schreiben|Terminar de escribir|Ho finito di scrivere|Fini d'écrire)" || return 1; $ADB shell sleep 1; }
+# The tune's tab's 📂 half (since 2026-12-11): its drawer, "Tunes on the website" and "A file on the phone", the store's tunes picture.
+open_load() { tap "desc (Bring in a tune|Učitaj pjesmicu|Ein Lied holen|Cargar una canción|Carica una canzone|Charger une chanson)" || return 1; $ADB shell sleep 1.5; }
 
-run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers tab, play, stop, target-mode pill, tune notes...
-  local L=$1 TAB_FLUTE=$2 TAB_METRONOME=$3 TAB_TUNER=$4 TAB_NOTES=$5 TAB_FINGERS=$6 PLAY=$7 STOP=$8 TARGET=$9; shift 9
+run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers tab, play, stop, target-mode pill, Fingers' G, tune notes...
+  local L=$1 TAB_FLUTE=$2 TAB_METRONOME=$3 TAB_TUNER=$4 TAB_NOTES=$5 TAB_FINGERS=$6 PLAY=$7 STOP=$8 TARGET=$9 G=${10}; shift 10
   local TUNE=("$@") last i n r x y
   last=${TUNE[$((${#TUNE[@]} - 1))]}
   $ADB shell pm clear $PKG >/dev/null
@@ -128,29 +138,31 @@ run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers
   # Flute: the first notes of a tune played, the last one held while the shot is taken. The keys
   # are held right after the start, so wait for the screen: a key held too early is lost.
   wait_node "$TAB_FLUTE" || return 1; $ADB shell sleep 1
-  tap "$TAB_FLUTE"; $ADB shell sleep 1
-  open_writing
+  tap "$TAB_FLUTE" || return 1; $ADB shell sleep 1
+  open_writing || return 1
   # A note is as long as its key is held, in beats of the metronome's tempo (120 after pm clear,
   # so 500 ms is a beat): each a quarter note, then the last held past two beats during the shot,
   # so the held step's yellow band has grown to a half note, as on the canvas board.
-  for n in "${TUNE[@]:0:$((${#TUNE[@]} - 1))}"; do hold "$n" 500; done
-  r=$(find_node exact "$last"); read -r x y _ <<<"$r"
+  for n in "${TUNE[@]:0:$((${#TUNE[@]} - 1))}"; do hold "$n" 500 || return 1; done
+  r=$(find_node exact "$last"); [ -n "$r" ] || { echo "no node: $last" >&2; return 1; }; read -r x y _ <<<"$r"
   # Held 2000 ms, a whole note (1616 to 2538 ms): past 2538 the length comes round to a sixteenth (2026-12-12).
   $ADB shell input swipe "$x" "$y" "$x" "$y" 2000 & $ADB shell sleep 1.0; shot "$L" 1-flute; wait
-  close_writing
+  close_writing || return 1
+  # The 📂 drawer over the first screen with the tune just written (phone only: the tablet slots keep their five tabs).
+  if [ "$MODE" != tablet ]; then open_load || return 1; shot "$L" 6-load; $ADB shell input keyevent 4; $ADB shell sleep 1; fi
   # Metronome, running so a beat bubble is lit with the speed's animal on it.
-  tap "$TAB_METRONOME"; $ADB shell sleep 1
-  tap "$PLAY"; $ADB shell sleep 1.3; shot "$L" 2-metronome; tap "$STOP"
+  tap "$TAB_METRONOME" || return 1; $ADB shell sleep 1
+  tap "$PLAY" || return 1; $ADB shell sleep 1.3; shot "$L" 2-metronome; tap "$STOP" || return 1
   # Tuner in "Tune" mode: the target note in its pitch window and its fingering show without a microphone.
-  tap "$TAB_TUNER"; $ADB shell sleep 1; tap "text .*$TARGET"; $ADB shell sleep 1; $ADB shell sleep "$MIC_WAIT"; shot "$L" 3-tuner
+  tap "$TAB_TUNER" || return 1; $ADB shell sleep 1; tap "text .*$TARGET" || return 1; $ADB shell sleep 1; $ADB shell sleep "$MIC_WAIT"; shot "$L" 3-tuner
   # Notes: three right answers, then the fourth caught during its feedback (the note in colour, flames). The tab opens
   # on its grid of games (since 2026-12-03), so Find's tile is tapped first, by its word's emoji in both languages.
-  tap "$TAB_NOTES"; $ADB shell sleep 1
-  tap "text 🔎 .*"; $ADB shell sleep 1
-  for i in 1 2 3; do answer_note; $ADB shell sleep 1.6; done
-  answer_note; $ADB shell sleep 0.3; shot "$L" 4-notes; $ADB shell sleep 1.5
+  tap "$TAB_NOTES" || return 1; $ADB shell sleep 1
+  tap "text 🔎 .*" || return 1; $ADB shell sleep 1
+  for i in 1 2 3; do answer_note || return 1; $ADB shell sleep 1.6; done
+  answer_note || return 1; $ADB shell sleep 0.3; shot "$L" 4-notes; $ADB shell sleep 1.5
   # Fingers (since 2026-11-17): G in every octave, a beginner's first left-hand note, with the keys to press.
-  tap "$TAB_FINGERS"; $ADB shell sleep 1; tap G; $ADB shell sleep 1; shot "$L" 5-fingers
+  tap "$TAB_FINGERS" || return 1; $ADB shell sleep 1; tap "$G" || return 1; $ADB shell sleep 1; shot "$L" 5-fingers
 }
 
 # The website guide's own pictures (site/src/data/guide.ts, since 2026-11-30): the views its cards tell about that the
@@ -207,18 +219,42 @@ guide_languages() {
 
 $ADB install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
 $ADB shell cmd uimode night no >/dev/null
-both_languages() {
-  rm -f "$OUT"/*/[0-9]-*.jpg # a renamed tab must not leave its old shot behind
-  run_language en Tunes Metronome Tuner Notes Fingers Play Stop Tune C4 C4 G4 G4 A4 A4 G4
-  run_language hr Pjesmice Metronom Štimer Note Grifovi Sviraj Stani Ugodi c1 c1 g1 g1 a1 a1 g1
+# Each language's words as its screens show them (values-<lang>/strings.xml: tab_*, play, stop, mode_target, and the keys'
+# names), and the tune's notes as its keys read them. A language whose run misses a word stops there and is named at the end.
+language_args() {
+  case $1 in
+    en) echo "Tunes Metronome Tuner Notes Fingers Play Stop Tune G C4 C4 G4 G4 A4 A4 G4" ;;
+    hr) echo "Pjesmice Metronom Štimer Note Grifovi Sviraj Stani Ugodi G c1 c1 g1 g1 a1 a1 g1" ;;
+    de) echo "Lieder Metronom Stimmgerät Noten Griffe Spielen Stopp Stimmen G c1 c1 g1 g1 a1 a1 g1" ;;
+    es) echo "Canciones Metrónomo Afinador Notas Posiciones Tocar Parar Afinar Sol Do3 Do3 Sol3 Sol3 La3 La3 Sol3" ;;
+    it) echo "Canzoni Metronomo Accordatore Note Posizioni Suona Ferma Accorda Sol Do3 Do3 Sol3 Sol3 La3 La3 Sol3" ;;
+    fr) echo "Chansons Métronome Accordeur Notes Doigtés Jouer Arrêter Accorder Sol Do3 Do3 Sol3 Sol3 La3 La3 Sol3" ;;
+    *) return 1 ;;
+  esac
+}
+all_languages() {
+  local L args failed=
+  for L in $LANGS; do
+    args=$(language_args "$L") || { echo "no words for $L in language_args" >&2; failed="$failed $L"; continue; }
+    rm -f "$OUT/$L"/[0-9]-*.jpg # a renamed tab must not leave its old shot behind
+    # shellcheck disable=SC2086 # the words are single words, split on purpose
+    run_language "$L" $args || failed="$failed $L"
+  done
+  [ -z "$failed" ] || { echo "FAILED:$failed (see the messages above)" >&2; return 1; }
 }
 demo() { $ADB shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; } # the status bar's demo mode
 demo_status() { # the same tidy status bar on every shot: 10:00, full battery, wifi, no notifications
-  demo enter
-  demo clock -e hhmm 1000
-  demo notifications -e visible false
-  demo battery -e level 100 -e plugged false
-  demo network -e wifi show -e level 4
+  local round
+  # Twice, a second apart: the first run after a cold boot kept the real clock on every shot (2026-12-18), the commands
+  # sent before SystemUI listened; they change nothing the second time.
+  for round in 1 2; do
+    demo enter
+    demo clock -e hhmm 1000
+    demo notifications -e visible false
+    demo battery -e level 100 -e plugged false
+    demo network -e wifi show -e level 4
+    [ "$round" = 2 ] || $ADB shell sleep 1
+  done
 }
 tablet_pass() { # slot, wm size, user_rotation
   OUT=docs/release/play-listing/screenshots-tablet/$1
@@ -227,9 +263,10 @@ tablet_pass() { # slot, wm size, user_rotation
   $ADB shell settings put system user_rotation "$3"
   $ADB shell sleep 2 # the status bar is drawn anew at the new size, and demo mode must come after it
   demo_status
-  both_languages
+  all_languages || STATUS=1
   demo exit
 }
+STATUS=0 # 1 when a language's run stopped: the other languages still run, the device is still put back
 if [ "$MODE" = tablet ]; then
   MIC_WAIT=8
   $ADB shell settings put system accelerometer_rotation 0
@@ -244,7 +281,7 @@ if [ "$MODE" = tablet ]; then
 else # the phone shots and the guide's: the status bar in demo mode too (since 2026-12-02), so every clock reads 10:00
   $ADB shell settings put global sysui_demo_allowed 1
   demo_status
-  if [ "$MODE" = guide ]; then guide_languages; else both_languages; fi
+  if [ "$MODE" = guide ]; then guide_languages; else all_languages || STATUS=1; fi
   demo exit
   $ADB shell settings put global sysui_demo_allowed 0
 fi
@@ -252,3 +289,4 @@ $ADB shell pm clear $PKG >/dev/null
 $ADB shell cmd locale set-app-locales $PKG --user 0 --locales en
 rm -rf "$RAW"
 ls -la "$OUT"/*
+exit "$STATUS"

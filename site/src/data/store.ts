@@ -4,7 +4,8 @@
 // The Play listing's phone pictures and feature graphic, which scripts/store-shots.ts draws from the app's own captures
 // (the user's pick of 2026-12-02: each picture in its own note colour, white words, the phone large, and a round
 // magnifier on the one thing that matters; spec docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md).
-// The words are in src/i18n/<lang>.ts (`store`); the home page shows the same pictures.
+// The words drawn in them are docs/release/play-listing/text/<lang>/pictures.json (scripts/listing-words.ts), what they
+// say to a screen reader src/i18n/<lang>.ts (`store`); the home page shows the same pictures.
 
 /** Play's phone picture (9:16), drawn at a third of its size and photographed at device scale 3. */
 export const STORE_W = 1080;
@@ -43,12 +44,6 @@ export const storeShots: readonly StoreShot[] = [
   // The shelf with a library tune waiting for its book (2026-12-02, the user's "go ahead" to an eighth picture for MusicXML).
   { id: 'tunes', colour: '#FF39A8', input: { guide: 'books' }, lens: { x: 330, y: 560, r: 200 } },
 ];
-
-/** The seven note keys on the feature graphic, as the app names them in each language: Croatian says H for B (values-hr note_names_natural). */
-export const graphicKeys = {
-  en: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
-  hr: ['C', 'D', 'E', 'F', 'G', 'A', 'H'],
-};
 
 /** The file name Play's pictures go under, numbered in their order: 1-listen … 8-tunes. */
 export function storeFile(id: StoreShotId): string {

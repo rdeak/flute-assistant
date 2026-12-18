@@ -13,6 +13,9 @@
 # before the tablet run's five tabs (1-flute … 5-fingers), and that run's clean-up (`[0-9]-*.jpg`) leaves them be.
 # Run it after `tools/play-screenshots.sh tablet`.
 #
+# The listing's six languages (since 2026-12-18; `LANGS="de es"` draws some): the guide to tuning only in English and
+# Croatian, the website's own picture.
+#
 # Needs the headless emulator (AVD Medium_Phone_API_37.0, started with -no-audio, see CLAUDE.md).
 set -u
 cd "$(dirname "$0")/../.." || exit 2
@@ -22,6 +25,7 @@ CLASS=app/src/androidTest/java/hr/bertlab/fluteassistant/ui/GuideShots.kt
 RAW=$(mktemp -d)
 BG=EAF4FF # ui/theme/Color.kt LightFluteColors.page
 MODE=phone
+LANGS=${LANGS:-en hr de es it fr}
 [ "${1:-}" = tablet ] && MODE=tablet
 demo() { $ADB shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; } # the status bar's demo mode
 if [ "$MODE" = tablet ]; then
@@ -45,14 +49,20 @@ if [ "$MODE" = tablet ]; then
   $ADB shell sleep 2 # the status bar is drawn anew at the new size, and demo mode must come after it
 fi
 # The status bar in demo mode, as tools/play-screenshots.sh takes its shots: every clock reads 10:00.
+# Twice, a second apart: on a cold emulator the first commands come before SystemUI listens (2026-12-18).
 $ADB shell settings put global sysui_demo_allowed 1
-demo enter
-demo clock -e hhmm 1000
-demo notifications -e visible false
-demo battery -e level 100 -e plugged false
-demo network -e wifi show -e level 4
+for round in 1 2; do
+  demo enter
+  demo clock -e hhmm 1000
+  demo notifications -e visible false
+  demo battery -e level 100 -e plugged false
+  demo network -e wifi show -e level 4
+  [ "$round" = 2 ] || $ADB shell sleep 1
+done
+STATUS=0 # 1 when a picture was never ready: the others are still drawn
 for name in $NAMES; do
-  for lang in en hr; do
+  for lang in $LANGS; do
+    case "$name-$lang" in howtotune-en | howtotune-hr) ;; howtotune-*) continue ;; esac
     $ADB logcat -c
     $ADB shell am instrument -w -e class "hr.bertlab.fluteassistant.ui.GuideShots#${name}_${lang}" \
       hr.bertlab.fluteassistant.test/androidx.test.runner.AndroidJUnitRunner > "$RAW/$lang-$name.txt" 2>&1 &
@@ -78,7 +88,9 @@ for name in $NAMES; do
     else
       echo "never ready: $lang-$name" >&2
       tail -15 "$RAW/$lang-$name.txt" >&2
+      STATUS=1
     fi
     wait
   done
 done
+exit "$STATUS"

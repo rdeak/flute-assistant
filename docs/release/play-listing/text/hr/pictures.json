@@ -1,0 +1,49 @@
+{
+  "captions": {
+    "listen": [
+      "Ti sviraš,",
+      "a ja slušam!"
+    ],
+    "write": [
+      "Napiši pjesmicu.",
+      "Odsviraj je."
+    ],
+    "tuner": [
+      "Vrati notu",
+      "kući"
+    ],
+    "hold": [
+      "Drži notu",
+      "dok balon ne pukne!"
+    ],
+    "metronome": [
+      "Od puža",
+      "do geparda"
+    ],
+    "find": [
+      "Nađi notu",
+      "na crtovlju"
+    ],
+    "fingers": [
+      "Grif za",
+      "svaku notu"
+    ],
+    "tunes": [
+      "Još pjesama",
+      "za sviranje"
+    ]
+  },
+  "graphic": [
+    "Sviraš flautu?",
+    "Ja te slušam!"
+  ],
+  "keys": [
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "A",
+    "H"
+  ]
+}

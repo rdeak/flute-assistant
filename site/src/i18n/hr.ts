@@ -26,16 +26,6 @@ export const hr: Strings = {
   },
   badgeAlt: 'Preuzmite na Google Playu',
   store: {
-    captions: {
-      listen: ['Ti sviraš,', 'a ja slušam!'],
-      write: ['Napiši pjesmicu.', 'Odsviraj je.'],
-      tuner: ['Vrati notu', 'kući'],
-      hold: ['Drži notu', 'dok balon ne pukne!'],
-      metronome: ['Od puža', 'do geparda'],
-      find: ['Nađi notu', 'na crtovlju'],
-      fingers: ['Grif za', 'svaku notu'],
-      tunes: ['Još pjesama', 'za sviranje'],
-    },
     alts: {
       listen:
         'Ti sviraš, a ja slušam! Poslušaj me pri kraju pjesmice: zvjezdice ispod dobrih nota, strelica ispod note koja je zakasnila i jedna ispod previsoke note te redak „Malo niže“.',
@@ -52,7 +42,6 @@ export const hr: Strings = {
       tunes:
         'Još pjesama za sviranje. Polica sa šest knjiga ispod riječi „Dodirni knjigu za novu pjesmu“: pjesma iz knjižnice pjesama čeka svoju knjigu, a prva knjiga pokazuje note pjesmice koju čuva.',
     },
-    graphic: ['Sviraš flautu?', 'Ja te slušam!'],
     graphicAlt: 'Flute Assistant: robot koji svira flautu, riječi Sviraš flautu? Ja te slušam! i sedam tipki s notama od c do h.',
   },
   tabs: { flute: 'Flauta', metronome: 'Metronom', tuner: 'Štimer', notes: 'Note', fingers: 'Grifovi' },

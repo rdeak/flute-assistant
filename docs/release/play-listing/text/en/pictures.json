@@ -1,0 +1,49 @@
+{
+  "captions": {
+    "listen": [
+      "Play your flute.",
+      "It listens!"
+    ],
+    "write": [
+      "Write a tune.",
+      "Hear it back."
+    ],
+    "tuner": [
+      "Bring the note",
+      "home"
+    ],
+    "hold": [
+      "Hold it long.",
+      "Pop the balloon!"
+    ],
+    "metronome": [
+      "From snail",
+      "to cheetah"
+    ],
+    "find": [
+      "Find the note",
+      "on the staff"
+    ],
+    "fingers": [
+      "Every note’s",
+      "fingering"
+    ],
+    "tunes": [
+      "More tunes",
+      "to play"
+    ]
+  },
+  "graphic": [
+    "Flute practice",
+    "that listens"
+  ],
+  "keys": [
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "A",
+    "B"
+  ]
+}

@@ -2,22 +2,20 @@
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
 // The Play listing's pictures that scripts/store-shots.ts draws: there in both languages at Play's sizes, drawn from
-// the words and the captures there are now, and keeping Google's rules for words in pictures.
+// the words and the captures there are now, and keeping Google's rules for words in pictures. The words are the listing's
+// own, docs/release/play-listing/text/<lang>/pictures.json (scripts/listing-words.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FG_H, FG_W, STORE_H, STORE_W, graphicKeys, storeFile, storeShots } from '../src/data/store.ts';
-import { en } from '../src/i18n/en.ts';
-import { hr } from '../src/i18n/hr.ts';
+import { FG_H, FG_W, STORE_H, STORE_W, storeFile, storeShots } from '../src/data/store.ts';
+import { LISTING_LANGS, pictureWords } from '../scripts/listing-words.ts';
 import { listing, storeInput, storeInputPrints, storeOutputPrints, storeScriptPrints } from '../scripts/store-inputs.ts';
 import { jpegSize } from './jpeg.ts';
 
-// The languages in src/i18n/index.ts, which node cannot import (it imports the badges' pictures).
-const strings = { en, hr };
 
 test('every store picture and the feature graphic exist in every language at their sizes', () => {
-  for (const lang of Object.keys(strings)) {
+  for (const lang of LISTING_LANGS) {
     for (const { id } of storeShots) {
       const file = join(listing, 'screenshots', lang, `${storeFile(id)}.jpg`);
       assert.ok(existsSync(file), `${file} is missing: run npm run store-shots`);
@@ -30,9 +28,22 @@ test('every store picture and the feature graphic exist in every language at the
 });
 
 test('every input exists in every language', () => {
-  for (const lang of Object.keys(strings)) {
+  for (const lang of LISTING_LANGS) {
     for (const { id } of storeShots) assert.ok(existsSync(storeInput(lang, id)), `${lang} ${id}`);
   }
+});
+
+test('every listing language has its picture words: eight captions, a two-line graphic, seven keys', () => {
+  for (const lang of LISTING_LANGS) {
+    const w = pictureWords(lang);
+    assert.deepEqual(Object.keys(w.captions).sort(), storeShots.map((s) => s.id).sort(), lang);
+    assert.equal(w.graphic.length, 2, lang);
+    assert.equal(w.keys.length, 7, lang);
+  }
+});
+
+test('a language with no picture words is an error', () => {
+  assert.throws(() => pictureWords('xx'), /xx/);
 });
 
 test('a missing capture is an error, never the English one', () => {
@@ -41,14 +52,15 @@ test('a missing capture is an error, never the English one', () => {
 
 test('the pictures say what the strings say now, over the captures there are now', () => {
   const drawn = JSON.parse(readFileSync(join(listing, 'store.json'), 'utf8'));
-  for (const [lang, t] of Object.entries(strings)) {
+  for (const lang of LISTING_LANGS) {
+    const w = pictureWords(lang);
     const { outputs, ...rest } = drawn[lang] ?? {};
     assert.deepEqual(
       rest,
       {
-        captions: t.store.captions,
-        graphic: t.store.graphic,
-        keys: graphicKeys[lang as keyof typeof graphicKeys],
+        captions: w.captions,
+        graphic: w.graphic,
+        keys: w.keys,
         shots: storeShots,
         inputs: storeInputPrints(lang),
         script: storeScriptPrints(),
@@ -72,17 +84,18 @@ test('the banned words are caught where they stand', () => {
 });
 
 test("the captions and the feature graphic's words keep Google's rules", () => {
-  for (const [lang, t] of Object.entries(strings)) {
+  for (const lang of LISTING_LANGS) {
+    const w = pictureWords(lang);
     for (const { id } of storeShots) {
-      const lines = t.store.captions[id];
+      const lines = w.captions[id];
       assert.ok(lines.length >= 1 && lines.length <= 2, `${lang} ${id}: one or two lines`);
       for (const line of lines) {
         assert.doesNotMatch(line, banned, `${lang} ${id}`);
         assert.doesNotMatch(line, /\p{Extended_Pictographic}/u, `${lang} ${id}: no emoji`);
       }
     }
-    assert.equal(t.store.graphic.length, 2, `${lang}: the graphic's headline is two lines`);
-    for (const line of t.store.graphic) assert.doesNotMatch(line, banned, `${lang} graphic`);
+    assert.equal(w.graphic.length, 2, `${lang}: the graphic's headline is two lines`);
+    for (const line of w.graphic) assert.doesNotMatch(line, banned, `${lang} graphic`);
   }
 });
 

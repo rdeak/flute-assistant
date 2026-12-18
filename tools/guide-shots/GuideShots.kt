@@ -125,7 +125,7 @@ class GuideShots {
             NotesContent(
                 state = notes,
                 actions = NotesActions(),
-                hold = HoldUiState(round, permissionGranted = true, onScreen = true, listening = true),
+                hold = HoldUiState(round, listening = true),
             )
         }
     }
@@ -145,6 +145,32 @@ class GuideShots {
     @Test fun hold_en() = balloon("en-hold", Locale.ENGLISH)
 
     @Test fun hold_hr() = balloon("hr-hold", Locale.forLanguageTag("hr"))
+
+    // The four languages of 2026-12-18 (the Play listing's pictures): Listen to me, Which? and Hold; the guide to tuning
+    // stays English and Croatian, the website's own pictures.
+    @Test fun listen_de() = listen("de-listen", Locale.forLanguageTag("de"))
+
+    @Test fun listen_es() = listen("es-listen", Locale.forLanguageTag("es"))
+
+    @Test fun listen_it() = listen("it-listen", Locale.forLanguageTag("it"))
+
+    @Test fun listen_fr() = listen("fr-listen", Locale.forLanguageTag("fr"))
+
+    @Test fun which_de() = which("de-which", Locale.forLanguageTag("de"))
+
+    @Test fun which_es() = which("es-which", Locale.forLanguageTag("es"))
+
+    @Test fun which_it() = which("it-which", Locale.forLanguageTag("it"))
+
+    @Test fun which_fr() = which("fr-which", Locale.forLanguageTag("fr"))
+
+    @Test fun hold_de() = balloon("de-hold", Locale.forLanguageTag("de"))
+
+    @Test fun hold_es() = balloon("es-hold", Locale.forLanguageTag("es"))
+
+    @Test fun hold_it() = balloon("it-hold", Locale.forLanguageTag("it"))
+
+    @Test fun hold_fr() = balloon("fr-hold", Locale.forLanguageTag("fr"))
 
     private companion object {
         /** How long a picture stands for the screenshot. */

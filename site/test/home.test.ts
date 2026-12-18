@@ -12,6 +12,7 @@ import { storeShots } from '../src/data/store.ts';
 import { en } from '../src/i18n/en.ts';
 import { hr } from '../src/i18n/hr.ts';
 import { storeInput } from '../scripts/store-inputs.ts';
+import { pictureWords } from '../scripts/listing-words.ts';
 
 const strings = { en, hr };
 
@@ -38,7 +39,7 @@ test('the cards show every store picture but Listen to me, which is the hero', (
 test("every store picture's alt starts with its caption", () => {
   for (const [lang, t] of Object.entries(strings)) {
     for (const { id } of storeShots) {
-      assert.ok(t.store.alts[id].startsWith(t.store.captions[id].join(' ')), `${lang} ${id}`);
+      assert.ok(t.store.alts[id].startsWith(pictureWords(lang).captions[id].join(' ')), `${lang} ${id}`);
     }
   }
 });
