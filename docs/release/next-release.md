@@ -267,9 +267,14 @@ release; the digital flute as a thing ("a digital flute", "digitalna flauta") st
 
 ## 3f. Four more languages (2026-12-17)
 
-- [ ] The app speaks German, Spanish, Italian and French (spec `docs/superpowers/specs/2026-12-17-four-more-languages-design.md`);
-  the Play listing in the four and the website in the four follow, each its own piece of work. Until the site speaks them, the
-  four's credits and Load drawer open the English pages (`credits_website_link`, `credits_library_url`): change those when it does.
+- [x] (Done in the website's Stage 4 (2026-12-18): the site speaks the four, and their credits and Load drawer open their own
+  pages, `/<lang>/` and `/<lang>/tunes/`, `LoadWaysTest` and `CreditsTest` checking each) The app speaks German, Spanish,
+  Italian and French (spec `docs/superpowers/specs/2026-12-17-four-more-languages-design.md`); the Play listing in the four
+  and the website in the four follow, each its own piece of work. Until the site speaks them, the four's credits and Load
+  drawer open the English pages (`credits_website_link`, `credits_library_url`): change those when it does.
+- [ ] The four's pages are live before this release reaches anyone: `site.yml` deploys from `main` only, so the site's
+  pages go up when this branch is merged, and the app's links and the four listings (`play-console.md`, "Six listings")
+  point at them.
 
 ## 4. Pictures
 

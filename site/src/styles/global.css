@@ -104,6 +104,7 @@ h3 {
   letter-spacing: -0.01em;
   margin: 0 0 0.5em;
   text-wrap: balance;
+  overflow-wrap: break-word; /* a word wider than the line breaks rather than push the page sideways */
 }
 
 h1 {
@@ -275,16 +276,27 @@ a {
   gap: 10px;
 }
 
-@media (max-width: 400px) {
-  .brand__name {
-    font-size: 1.05rem;
-  }
+/* The Play button keeps its one line and its size; where the row has no room for it beside the whole app name in the
+   longest language, it goes (the app name never gives way: short names were turned down). */
+.header-play {
+  white-space: nowrap;
+  flex: none;
+}
+
+@media (max-width: 500px) {
   .header-play {
     display: none;
   }
 }
 
-/* The links to the guide and the tune library: in the sticky row from 900 px, below it in a row of
+@media (max-width: 400px) {
+  .brand__name {
+    font-size: 1.05rem;
+  }
+}
+
+/* The links to the guide and the tune library: in the sticky row from 960 px (where French fits beside the app name, a
+   desktop's scrollbar too), below it in a row of
    their own that scrolls away (Header.astro). The current page's link is underlined in sun yellow. */
 .site-nav {
   display: flex;
@@ -327,6 +339,7 @@ a {
 }
 
 .site-nav-row .site-nav {
+  flex-wrap: wrap; /* French's two links are wider than a 360 px phone: the second goes under the first */
   padding-block: 2px;
   padding-inline: calc(var(--gutter) - 12px);
 }
@@ -335,7 +348,7 @@ a {
   min-height: 40px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 960px) {
   .site-nav--wide {
     display: flex;
   }
@@ -991,6 +1004,7 @@ p.screen-card__more {
 
 .prose h1 {
   font-size: clamp(2rem, 1.4rem + 2.4vw, 2.8rem);
+  hyphens: auto; /* "Datenschutzerklärung" is wider than a 340 px phone at this size */
 }
 
 .prose h2 {

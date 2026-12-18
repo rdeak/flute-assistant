@@ -1,7 +1,9 @@
 # Flute Assistant website
 
 The app's website, https://flute-assistant.bertlab.hr: a landing page, the practice guide, the tune library and the
-privacy policy, in English (`/`, `/guide/`, `/tunes/`, `/privacy/`) and Croatian (`/hr/`, `/hr/guide/`, `/hr/tunes/`, `/hr/privacy/`). Its one job is to get a family who
+privacy policy, in the app's six languages: English (`/`, `/guide/`, `/tunes/`, `/privacy/`), and Croatian, Spanish,
+Italian, German and French under their codes (`/hr/`, `/hr/guide/`, `/hr/tunes/`, `/hr/privacy/`; `/es/`, `/it/`, `/de/`,
+`/fr/` the same, since 2026-12-18). Its one job is to get a family who
 searched for a metronome, a tuner or the flute for beginners to install the app from Google Play; the guide tells the
 parent or the teacher who wants to know more what the child will practise with it.
 
@@ -40,7 +42,7 @@ Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 2
 | Pages | `src/pages/[...lang]/index.astro`, `src/pages/[...lang]/guide/index.astro`, `src/pages/[...lang]/tunes/index.astro`, `src/pages/[...lang]/privacy/index.astro` |
 | The practice guide's words, structure and own pictures | `src/i18n/guide/<lang>.ts`, `src/data/guide.ts`, `src/assets/guide/<lang>/` (see "The practice guide") |
 | The tunes and their entries | `public/musicxml/*.musicxml`, `src/data/tunes.ts` (see "The tune library") |
-| Every page's header (logo, the links to the guide and the tune library, Play button, language menu) | `src/components/Header.astro`: the links sit in the sticky row from 900 px and in a row of their own after it, which scrolls away, below that; the sticky row stays 70 px on every page, which the tune library's letters (`--abc-top`) and the guide's jump targets count on |
+| Every page's header (logo, the links to the guide and the tune library, Play button, language menu) | `src/components/Header.astro`: the links sit in the sticky row from 960 px and in a row of their own after it, which scrolls away (and wraps on a phone), below that; the Play button shows from 501 px, on one line; the sticky row stays 70 px on every page, which the tune library's letters (`--abc-top`) and the guide's jump targets count on |
 | The look | `src/styles/global.css` (the app's colours from `ui/theme/Color.kt`, day and night) |
 | The home page's sections and cards | `src/pages/[...lang]/index.astro`, `src/data/home.ts` (see "The home page") |
 | The Play listing's pictures and feature graphic | `src/data/store.ts` (order, colours, magnifiers), the words drawn in them in `../docs/release/play-listing/text/<lang>/pictures.json`, what a screen reader says of them in `store` of `src/i18n/<lang>.ts`, drawn by `scripts/store-shots.ts` (see "The home page") |
@@ -100,9 +102,9 @@ fetched: after a deploy that changes one, Facebook's Sharing Debugger fetches it
 chapter per tab, a card per view, fourteen cards. A card is its picture and four parts, always in this order: what
 your child does, why it works this way, how to use it, what it practises (one to three of nine skills). The
 structure is language-free (`src/data/guide.ts`: the chapters, each card's skills and picture, the routine at the top
-of the page); the words are per language (`src/i18n/guide/<lang>.ts`, written to adults; Croatian uses the app's own
-words for everything the app names). `test/guide.test.ts` holds that every card has its words in both languages and
-its picture in both, and the grown-ups' corner too.
+of the page); the words are per language (`src/i18n/guide/<lang>.ts`, written to adults in the polite address; every
+language uses the app's own words for everything the app names). `test/guide.test.ts` holds that every card has its
+words in every language and its picture in that language's own, and the grown-ups' corner too.
 
 After the chapters comes the grown-ups' corner (`#grown-ups`, since 2026-11-30, the user's ask after not finding how
 to open the credits or load a MusicXML file): the credits, behind a long press on the robot, with the app's version and
@@ -120,7 +122,7 @@ senders work": a file manager may not offer the app, the Load drawer's 📂 is t
   earlier versions were tried", "was considered and turned down", "at first the tuner said": rewritten on 2026-11-30).
 - The home page's cards each link to their card of the guide (`screens.more`), and so do Listen to me's steps, the teachers' card, the
   header and the footer. Each chapter ends with a link back to the chapter pills at the top (`#chapters`).
-- Short parts: a card's part is at most 300 characters in English and 340 in Croatian (`test/guide.test.ts`, since
+- Short parts: a card's part is at most 300 characters in English and 340 in the other five (`test/guide.test.ts`, since
   2026-12-02: low cognitive load). Cut a detail a parent meets in the app before cutting a reason.
 - Spacing: every block has the sections' own space above and below; the intro starts as high as the other pages'
   first block, and the closing card gets its space back when it follows a chapter's band. The intro and the cards
@@ -147,8 +149,8 @@ grown-ups' corner, have their own, in `src/assets/guide/<lang>/`, sized and padd
 
 ## The tune library
 
-`/tunes/` lists every `.musicxml` file in `public/musicxml/`, A to Z under its letter (Croatian
-letters in Croatian order on `/hr/tunes/`), with a level (♪ to ♪♪♪) and a length worked out from the
+`/tunes/` lists every `.musicxml` file in `public/musicxml/`, A to Z under its letter (each language's
+alphabet in its own order: Croatian's on `/hr/tunes/`, Spanish Ñ on `/es/tunes/`), with a level (♪ to ♪♪♪) and a length worked out from the
 file when the site builds. A tap downloads the file, which a phone opens with Flute Assistant. The
 filters and letters need no script: radio inputs read by CSS `:has()`.
 
@@ -205,18 +207,39 @@ folder disagree (`src/data/scales.ts`).
 
 ## Adding a language
 
-1. Copy `src/i18n/en.ts` to `src/i18n/<code>.ts` and translate it. TypeScript names anything missing.
-2. Add the language to `languages` in `src/i18n/index.ts`, with Google's badge for it in
-   `src/assets/badges/google-play-<code>.png`
-   (`https://play.google.com/intl/en_us/badges/static/images/badges/<code>_badge_web_generic.png`).
-3. Add it to the sitemap's `locales` in `astro.config.mjs`.
-4. Translate the policy to `../docs/release/privacy-policy.<code>.md` (until then the page shows the
-   English one). If the Play listing has captures in that language, they are picked up from
-   `play-listing/captures/<code>/`; otherwise the English ones show.
-5. Add it to `strings` in `scripts/og-cards.ts` and `test/og.test.ts` (node cannot import `index.ts`) and run
-   `npm run og-cards`. Until then its pages share the Play feature graphic.
-6. Add it to `strings` of `test/home.test.ts`; its `store` alts (step 1) tell a screen reader what its store pictures show.
-7. Its Play listing can come before its pages (German, Spanish, Italian and French did, on 2026-12-18): its folder
+German, Spanish, Italian and French were added this way on 2026-12-18 (spec
+`../docs/superpowers/specs/2026-12-18-website-four-languages-design.md`).
+
+1. Its words: `src/i18n/<code>.ts` (a copy of `en.ts`, translated) and its guide's, `src/i18n/guide/<code>.ts`. Add the
+   language to `langCodes` and `words` in `src/i18n/words.ts`, in the app's menu order (the first is the default, whose
+   pages have no prefix), and to `extendedLatin` there: `test/languages.test.ts` says whether a letter of its words or its
+   policy needs Nunito's latin-ext file, which its pages then preload. TypeScript names every table keyed by language that
+   still lacks it: its name, Open Graph locale and badge in `src/i18n/index.ts`, the tune library's letters
+   (`src/data/alphabet.ts`) and how its scales name a note (`noteStyle` in `src/data/scales.ts`: letters, the Germanic
+   letters with H and B, or fixed do).
+2. Write as the app speaks. Everything the app names (a tab, a button, a game, an animal, a line it shows) takes the app's
+   own word from `../app/src/main/res/values-<code>/strings.xml`, and a line quoted from a screen is copied from there exactly,
+   the octave's figure plain as the line writes it ("Spiel a1"; outside a quote the site raises it, a¹, as the app draws it
+   on a note). The site speaks to grown-ups, so it takes the polite address (Sie, usted, Lei, vous) where the app tells the
+   child du, tú, tu. A part of a guide card stays at most 340 characters (`test/guide.test.ts`), the guide's and the home
+   page's search lines at most 155.
+3. Google's badge in it as `src/assets/badges/google-play-<code>.png`
+   (`https://play.google.com/intl/en_us/badges/static/images/badges/<code>_badge_web_generic.png`), and the language in
+   the sitemap's `locales` in `astro.config.mjs`.
+4. Translate the policy to `../docs/release/privacy-policy.<code>.md`, every fact of the English kept, with one line after
+   the opening paragraph saying the English text, linked as `/privacy/`, is the binding one. `test/privacy.test.ts` asks
+   for that line and for the policy's facts in its words (`languages` there). Until the file exists the page shows the
+   English one.
+5. The guide's pictures, in its own language: `LANGS="<code>" tools/play-screenshots.sh guide` and
+   `LANGS="<code>" tools/guide-shots/draw.sh` on the emulator (the guide run reads the words it taps from the app's strings,
+   `guide_language_args`, which `tools/guide-shots/test-guide-args.sh` checks; `GuideShots.kt` needs its tests). The
+   listing's captures in `play-listing/captures/<code>/` give the other five cards theirs. `test/guide.test.ts` asks for
+   every picture in the language's own folder, so the English fallback in `src/i18n/media.ts` is never what ships.
+6. `npm run og-cards` draws its three link-preview cards (every language in `langCodes`); `test/og.test.ts` checks them.
+7. The tests ask for its words: the claims turned down in `test/claims.test.ts`, the features in `test/coverage.test.ts`
+   and its store pictures' alts in `test/home.test.ts`. A visitor whose browser reads it is offered its pages by the
+   language suggestion (`suggestedLanguage`, `src/i18n/suggest.ts`), in its `suggest` words.
+8. Its Play listing can come before its pages (German, Spanish, Italian and French did, on 2026-12-18): its folder
    `../docs/release/play-listing/text/<code>/` (the two descriptions, What's new, and `pictures.json`, the words drawn in
    the store pictures: the captions, the feature graphic's headline and its seven note keys), its code in `LISTING_LANGS`
    (`scripts/listing-words.ts`), and its captures in its own language (`tools/play-screenshots.sh` and
@@ -227,6 +250,10 @@ folder disagree (`src/data/scales.ts`).
    never falls back to English: a Croatian listing shows the Croatian app. The tests ask for its words in `words` of
    `test/listing.test.ts`, its features in `test/coverage.test.ts` and the claims turned down in its words in
    `test/claims.test.ts`. Which of Play's languages each folder fills: `../docs/release/play-console.md`, "Six listings".
+   Its listing links its own guide, `/<code>/guide/`: it is uploaded only once the site speaks the language.
+9. Once its pages are live, the app's two links to the site open them: `credits_website_link` (`/<code>/`) and
+   `credits_library_url` (`/<code>/tunes/`) in `values-<code>/strings.xml`; `LoadWaysTest` and `CreditsTest` check each
+   language's.
 
 The pages need no change.
 

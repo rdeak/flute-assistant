@@ -26,13 +26,12 @@
 
     <string name="credits_open">Afficher les crédits</string>
     <string name="credits_version">Version %1$s</string>
-    <!-- The English pages until the website speaks French -->
-    <string name="credits_website_link">https://flute-assistant.bertlab.hr/</string>
+    <string name="credits_website_link">https://flute-assistant.bertlab.hr/fr/</string>
     <string name="credits_copyright">Copyright © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">Le robot Android est reproduit ou modifié à partir d\'une œuvre créée et partagée par Google, et utilisé selon les conditions de la licence Creative Commons 3.0 Attribution.</string>
     <string name="credits_flute_sound">Les sons de la flûte et du piano viennent de MuseScore General, une banque de sons de Frank Wen, Michael Cowgill et S. Christian Collins, utilisée sous licence MIT.</string>
     <string name="credits_done">OK</string>
-    <string name="credits_library_url">https://flute-assistant.bertlab.hr/tunes/</string>
+    <string name="credits_library_url">https://flute-assistant.bertlab.hr/fr/tunes/</string>
 
     <string name="band_snail">Escargot</string>
     <string name="band_turtle">Tortue</string>

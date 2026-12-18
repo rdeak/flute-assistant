@@ -93,7 +93,20 @@ class LoadWaysTest {
         assertEquals(Uri.parse("https://flute-assistant.bertlab.hr/hr/tunes/"), started.single().data)
     }
 
-    /** Each language opens the page its own resources name (`credits_library_url`): Croatian's own, the others the site's default. */
+    /** German, Spanish, Italian and French open their own tunes pages, as Croatian does (the website speaks the four since 2026-12-18). */
+    @Test
+    fun in_the_four_other_languages_the_website_way_opens_that_languages_tunes_page() {
+        show()
+        for (code in listOf("de", "es", "it", "fr")) {
+            compose.runOnIdle { language = Locale.forLanguageTag(code) }
+            compose.waitForIdle()
+            started.clear()
+            compose.runOnIdle { ways.web() }
+            assertEquals(code, Uri.parse("https://flute-assistant.bertlab.hr/$code/tunes/"), started.single().data)
+        }
+    }
+
+    /** Each language opens the page its own resources name (`credits_library_url`): every language but English its own. */
     @Test
     fun in_every_language_the_website_way_opens_that_languages_tunes_page() {
         show()

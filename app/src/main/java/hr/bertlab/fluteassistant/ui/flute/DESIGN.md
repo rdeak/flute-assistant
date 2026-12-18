@@ -379,8 +379,8 @@ dp, up to two lines, shrinking to `WordFloor`), a button named by its words: �
 "Datoteka s mobitela" (the Croatian Claude's, at the hand-over for the user's yes; a colon in the line's "ide ovdje:" so the
 mark after it needs no case; the spoken line has its own words since 2026-12-12, "Nova pjesmica ide u pjesmicu 3"). Its name, said as it opens and never drawn, is the 📂's words. A tile is `pickLoad`,
 which closes the drawer and logs `flute.load_pick` and answers that it acted; then the screen does what it picked, only then, so a second tap in the same
-frame opens nothing (`LoadWays.kt`, `rememberLoadWays`): 🌍 opens the website's tunes page in the app's language (`credits_library_url`, `/tunes/` or
-`/hr/tunes/`) in the phone's default browser, not a Custom Tab (`openInBrowser`), and logs `flute.library_open` with
+frame opens nothing (`LoadWays.kt`, `rememberLoadWays`): 🌍 opens the website's tunes page in the app's language (`credits_library_url`, `/tunes/` in English,
+each other language's own, `/hr/tunes/` and, since 2026-12-18, `/es/`, `/it/`, `/de/` and `/fr/tunes/`) in the phone's default browser, not a Custom Tab (`openInBrowser`), and logs `flute.library_open` with
 `opened`, false on a phone with no browser, where nothing more happens; 📂 opens Android's own file picker
 (`MainActivity`'s `OpenDocument`, every type, through `pickAnyFile`, handed down as `onOpenFile`). Back, a swipe down and the
 scrim close it with nothing changed (`flute.load_close`, never `shelf_close`). Whatever comes back, a file picked or a

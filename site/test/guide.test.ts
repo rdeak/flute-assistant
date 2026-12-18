@@ -13,8 +13,6 @@ import { langCodes, words } from '../src/i18n/words.ts';
 
 const tabs = ['flute', 'metronome', 'tuner', 'notes', 'fingers'];
 const languages = Object.fromEntries(langCodes.map((lang) => [lang, words[lang].guide]));
-// The guide's own pictures in English and Croatian until the four's are taken (Task 7 of the website plan).
-const pictured = ['en', 'hr'];
 const sorted = (list: readonly string[]) => [...list].sort();
 
 test('the chapters are the five tabs in the app’s order, with fourteen cards, each once', () => {
@@ -59,7 +57,7 @@ for (const [lang, guide] of Object.entries(languages)) {
     assert.ok(!/\bTODO\b|\bTBD\b|[Ll]orem ipsum/.test(everyWord), `${lang}: a text is left unwritten`);
   });
 
-  test(`${lang}: every card has its picture`, { skip: !pictured.includes(lang) }, () => {
+  test(`${lang}: every card has its picture`, () => {
     for (const id of cardIds) {
       const shot = cardShot[id];
       const file =
@@ -79,7 +77,7 @@ for (const [lang, guide] of Object.entries(languages)) {
     for (const text of [corner.nav, corner.title, corner.lead, corner.card]) assert.ok(text.trim().length > 0, `${lang} corner`);
     assert.ok(corner.shotAlt.trim().length >= 20, `${lang} corner.shotAlt`);
     const file = join('src', 'assets', 'guide', lang, `${cornerShot}.jpg`);
-    if (pictured.includes(lang)) assert.ok(existsSync(file), `${lang} corner: no picture at ${file}`);
+    assert.ok(existsSync(file), `${lang} corner: no picture at ${file}`);
   });
 }
 

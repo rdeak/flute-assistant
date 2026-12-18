@@ -25,13 +25,12 @@
 
     <string name="credits_open">Mitwirkende anzeigen</string>
     <string name="credits_version">Version %1$s</string>
-    <!-- The English pages until the website speaks German -->
-    <string name="credits_website_link">https://flute-assistant.bertlab.hr/</string>
+    <string name="credits_website_link">https://flute-assistant.bertlab.hr/de/</string>
     <string name="credits_copyright">Copyright © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">Der Android-Roboter wurde aus einem von Google erstellten und geteilten Werk reproduziert oder verändert und wird gemäß den Bedingungen der Lizenz Creative Commons 3.0 Namensnennung verwendet.</string>
     <string name="credits_flute_sound">Die Klänge von Flöte und Klavier stammen aus MuseScore General, einem Soundfont von Frank Wen, Michael Cowgill und S. Christian Collins, verwendet unter der MIT-Lizenz.</string>
     <string name="credits_done">OK</string>
-    <string name="credits_library_url">https://flute-assistant.bertlab.hr/tunes/</string>
+    <string name="credits_library_url">https://flute-assistant.bertlab.hr/de/tunes/</string>
 
     <string name="band_snail">Schnecke</string>
     <string name="band_turtle">Schildkröte</string>

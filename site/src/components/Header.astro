@@ -4,9 +4,10 @@
 
 // The logo (home), the links to the practice guide and the tune library, a small Play button and
 // the language menu. The menu names each language in itself and links to the same page in it; with
-// JavaScript off it still opens and works. The links sit in the sticky row from 900 px (where
-// Croatian fits beside the app name); narrower, they sit in a row of their own after the header,
-// which scrolls away, so the sticky row stays 70 px on every page (the tune library's letters and
+// JavaScript off it still opens and works. The links sit in the sticky row from 960 px (where
+// French, the longest, fits beside the app name, a desktop's scrollbar too); narrower, they sit in a
+// row of their own after the header, which scrolls away and wraps on a phone, so the sticky row stays
+// 70 px on every page (the tune library's letters and
 // the guide's jump targets are placed under it).
 import { Image } from 'astro:assets';
 import { languages, language, pagePath, playUrl, APP_NAME, type Lang, type Page } from '../i18n';

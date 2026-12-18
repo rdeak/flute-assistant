@@ -60,7 +60,8 @@ the 10-inch ones. The app icon is the default listing's, and the others inherit 
 
 When: with the release that carries the four new languages, when it is promoted to production, and not before the
 website speaks them too: every description links the guide in its own language (`/de/guide/`, `/es/guide/`,
-`/it/guide/`, `/fr/guide/`), which the website's own piece of the work adds.
+`/it/guide/`, `/fr/guide/`). The website speaks them since 2026-12-18 on the branch; they are live once it reaches `main`,
+which `site.yml` deploys from: check that `/de/guide/` opens before the upload.
 
 AI labels: none. In the listing's Review step the choice stays "Don't label assets", which marks no picture as
 generated with AI (the user's choice since 2.1.0, 2026-12-02).

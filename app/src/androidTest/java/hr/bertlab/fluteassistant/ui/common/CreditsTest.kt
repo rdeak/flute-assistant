@@ -122,11 +122,11 @@ class CreditsTest {
     }
 
     /**
-     * The website does not speak the four languages added on 2026-12-17 yet (German, Spanish, Italian, French): in each of them a tap on
-     * the address asks for the English home page, as in English. Croatian has its own, `/hr/`, above.
+     * The website speaks the four languages added on 2026-12-17 since 2026-12-18 (German, Spanish, Italian, French): in each of them
+     * a tap on the address asks for that language's home page, as Croatian's asks for `/hr/` above.
      */
     @Test
-    fun in_the_four_other_languages_the_website_is_the_english_home_page() {
+    fun in_the_four_other_languages_the_website_is_that_languages_home_page() {
         var locale by mutableStateOf(Locale.ENGLISH)
         compose.setContent {
             LocaleProvider(locale) {
@@ -145,7 +145,7 @@ class CreditsTest {
             compose.runOnIdle { locale = language }
             compose.waitForIdle()
             website().performClick()
-            assertEquals(language.language, listOf("https://flute-assistant.bertlab.hr/"), websites.toList())
+            assertEquals(language.language, listOf("https://flute-assistant.bertlab.hr/${language.language}/"), websites.toList())
         }
     }
 

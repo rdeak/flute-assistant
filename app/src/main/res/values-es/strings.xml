@@ -27,13 +27,12 @@
 
     <string name="credits_open">Mostrar créditos</string>
     <string name="credits_version">Versión %1$s</string>
-    <!-- The English pages until the website speaks Spanish -->
-    <string name="credits_website_link">https://flute-assistant.bertlab.hr/</string>
+    <string name="credits_website_link">https://flute-assistant.bertlab.hr/es/</string>
     <string name="credits_copyright">Copyright © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">El robot de Android se ha reproducido o modificado a partir de un trabajo creado y compartido por Google, y se usa según los términos de la licencia Creative Commons 3.0 Reconocimiento.</string>
     <string name="credits_flute_sound">Los sonidos de la flauta y del piano son de MuseScore General, un banco de sonidos de Frank Wen, Michael Cowgill y S. Christian Collins, usado bajo la licencia MIT.</string>
     <string name="credits_done">OK</string>
-    <string name="credits_library_url">https://flute-assistant.bertlab.hr/tunes/</string>
+    <string name="credits_library_url">https://flute-assistant.bertlab.hr/es/tunes/</string>
 
     <string name="band_snail">Caracol</string>
     <string name="band_turtle">Tortuga</string>

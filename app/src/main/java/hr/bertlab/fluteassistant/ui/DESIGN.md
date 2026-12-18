@@ -161,7 +161,7 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the flute's line names the makers of its sound (their MIT notice itself is in the app as `assets/flute/LICENSE.txt`), the robot's CC BY line
   must be shown, and it is the only place the app names the website. The address was plain text, never a link, until
   2026-11-28, when the user asked: "make web page clickable to open in browser". Now it is underlined in the text
-  colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`, `/hr/` in Croatian and `/` in the other five, as the site speaks English and Croatian) the
+  colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`: each language's own, `/hr/`, `/es/`, `/it/`, `/de/` or `/fr/`, and `/` in English, since the site speaks the six on 2026-12-18) the
   way Tune library opened its page (the flute's Load drawer's 🌍 since 2026-12-11). It is not logged: `CreditsLogo` opens it
   itself, because `MainScreen`, which logged the library's until 2026-12-11, was being edited by another session that day. From stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
   credits") until 2026-12-11 it held two buttons over the small print: 🌍 Tune library ↗, which opened the website's tunes
