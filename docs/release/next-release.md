@@ -121,7 +121,7 @@ Work through it before a release (`README.md`), then empty it.
   - `shotAlt`: take out "the Tune library and Open a tune file buttons" / "tipke Knjižnica pjesama i Otvori datoteku s
     pjesmom".
 
-- [ ] **The Play listing's full description**, `docs/release/play-listing/text/en/full-description.txt:12` and
+- [x] **The Play listing's full description**, `docs/release/play-listing/text/en/full-description.txt:12` and
   `text/hr/full-description.txt:12` ("To open a file or the tune library, a grown-up can press and hold the robot at the top
   of the app" / "Datoteku ili knjižnicu pjesama odrasla osoba otvara dugim pritiskom na robota na vrhu aplikacije"). A
   Teacher Approved reviewer reads it. Its last sentence becomes:
@@ -129,7 +129,10 @@ Work through it before a release (`README.md`), then empty it.
   - hr: "Novu pjesmu donosi mapa na kartici pjesmice na ekranu Flauta: iz knjižnice pjesama ili s mobitela."
   - Paste it into the Play Console's store listing too (`play-console.md`): the file is the record, the console is what
     shows.
-- [ ] **The sweets in the Play listing** (the slots are numbered since 2026-12-12, `ui/flute/SONGBOOK.md`, "The slots'
+  - Done in the files on 2026-12-18 (the listing brought to today's app, `docs/superpowers/specs/2026-12-18-play-listing-four-languages-design.md`),
+    in other words than these: "The folder on the Tunes screen brings one in" / "Donosi ih mapa na ekranu Pjesmice", and the
+    Croatian books "Spremljene pjesmice čekaju na šest mjesta s brojevima", the app's own words. The paste is the upload's.
+- [x] **The sweets in the Play listing** (the slots are numbered since 2026-12-12, `ui/flute/SONGBOOK.md`, "The slots'
   numbers"): `play-listing/text/en/full-description.txt:9` ("Six little books, each with a sweet on its cover, keep your
   tunes.") and `text/hr/full-description.txt:9` ("Šest knjiga, svaka sa slatkišem na koricama, čuva tvoje pjesmice."):
   - en: "Six numbered little books keep your tunes."
@@ -184,7 +187,7 @@ by a second tap (the first puts the caret after it) (spec
   - hr (302 characters): "Dijete pritišće tipke sa slovima i pjesmica se pojavljuje na pravom crtovlju, s imenima nota
     ispod. Što dulje drži tipku, nota je dulja, od brze šesnaestinke do punog takta, a zatim ispočetka. Plava crta pokazuje
     kamo ide sljedeća nota: dodirom na notu dijete piše iza nje, a drugim dodirom je mijenja."
-- [ ] **The Play listing's full description**, line 9 of `docs/release/play-listing/text/en/full-description.txt` and
+- [x] **The Play listing's full description**, line 9 of `docs/release/play-listing/text/en/full-description.txt` and
   `hr/full-description.txt` (a Play Console change, which goes through a review):
   - en: "…, as a music book writes it, and you can tap a written note to change or erase it." becomes "…, as a music book
     writes it, and a blue line shows where the next note goes, so a forgotten note can be added anywhere and a written one
@@ -212,7 +215,7 @@ text for this.
 - Play's piano now lights its step on the flute's yellow rectangle, with no ring round the heads (spec
   `2026-12-15-piano-caret-design.md`, "Play's piano step"). No text or picture of the guide, the store or the site shows a lit piano
   step (`tools/play-screenshots.sh` names no piano), so nothing to retake or reword.
-- [ ] If the release's own texts begin to tell that the piano can be written (a "What's new", a guide card, the store
+- [x] If the release's own texts begin to tell that the piano can be written (a "What's new", a guide card, the store
   description), write it as the flute's sentence of 3b: the piano's caret is the same blue line, and a tap on a written
   piano note writes after it.
 
@@ -246,7 +249,7 @@ release; the digital flute as a thing ("a digital flute", "digitalna flauta") st
   `en.ts` and `hr.ts` lines 43, 143, 197, 309, 314; the guide's `en.ts` 50, 76, 196 and `hr.ts` 51, 77, 101, 197. Say "the
   Tunes screen" / "ekran Pjesmice" ("na ekranu Pjesmice", "na ekranima Pjesmice, Štimer i Note").
 - [ ] This file's own proposed texts in section 3 ("on the Flute screen", "na ekranu Flauta"): the same words.
-- [ ] The Play listing, `docs/release/play-listing/text/en/full-description.txt` and `hr/`: line 8's heading ("🎼 FLUTE:
+- [x] The Play listing, `docs/release/play-listing/text/en/full-description.txt` and `hr/`: line 8's heading ("🎼 FLUTE:
   WRITE YOUR OWN TUNES" / "🎼 FLAUTA: SMISLI SVOJU PJESMICU") and line 33's screens. For the heading: "🎼 TUNES: WRITE
   YOUR OWN" / "🎼 PJESMICE: SMISLI SVOJU".
 - [ ] Every picture with the tab bar or the rail shows the word: they are retaken in section 4 anyway.

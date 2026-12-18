@@ -32,7 +32,7 @@ The listing's words live in `play-listing/text/<lang>/` (`en`, `hr`), one file p
 `whats-new-<version>.txt`, the release notes (500). Paste them from there; the files are the record of
 what the store shows. Since 2.0.0 (2026-11-11) the copy is written for parents and children choosing
 an app: playful, short sentences, one emoji per section, the app's own words ("Listen to me", "Hear",
-the animals and the sweets). Keep it true to the build (every feature named must be in it), keep the
+the animals and the numbered books). Keep it true to the build (every feature named must be in it), keep the
 Android robot attribution as the description's last paragraph, and avoid emoji newer than 2021
 (🪈 shows as an empty box on older phones).
 

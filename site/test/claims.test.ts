@@ -14,7 +14,7 @@ import { hr } from '../src/i18n/hr.ts';
 const listing = join(import.meta.dirname, '..', '..', 'docs', 'release', 'play-listing', 'text');
 const listingText = (lang: string) =>
   readdirSync(join(listing, lang))
-    .filter((f) => f === 'full-description.txt' || f === 'short-description.txt' || f === 'whats-new-2.1.0.txt')
+    .filter((f) => f === 'full-description.txt' || f === 'short-description.txt' || f === 'whats-new-2.1.0.txt' || f === 'whats-new-2.2.0.txt')
     .map((f) => readFileSync(join(listing, lang, f), 'utf8'))
     .join('\n');
 
@@ -36,7 +36,7 @@ const turnedDown = {
   hr: [
     [/prati u ritmu|ga prati|prati pjesmicu/i, 'aplikacija ne prati dijete: vodi ritam'],
     [/zasvijetli/i, 'kamenje odbrojavanja ne svijetli'],
-    [/naglas izgovore|na svakom ekranu naglas|TalkBack sada čuje|(?<![a-zčćđšž])čitaju naglas/i, 'govor TalkBacka nije provjeren (retci su postavljeni da se pročitaju)'],
+    [/naglas izgovore|na svakom ekranu naglas|TalkBack sada čuje|(?<![a-zčćđšž])čitaju (se )?naglas/i, 'govor TalkBacka nije provjeren (retci su postavljeni da se pročitaju)'],
     [/za svako dijete/i, 'slijepo dijete samo djelomično'],
     [/umjesto brojeva/i, 'metronom pokazuje broj tempa'],
     [/igre s notama, metronom i grifovi rade/i, 'igra Drži sluša pravu flautu'],

@@ -10,36 +10,47 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { en } from '../src/i18n/en.ts';
 import { hr } from '../src/i18n/hr.ts';
+import { LISTING_LANGS, type ListingLang } from '../scripts/listing-words.ts';
 
 const full = (lang: string) =>
   readFileSync(join(import.meta.dirname, '..', '..', 'docs', 'release', 'play-listing', 'text', lang, 'full-description.txt'), 'utf8');
 
-const features: [string, RegExp, RegExp][] = [
-  ['Listen to me and its signs', /Listen to me[\s\S]*star/i, /Poslušaj me[\s\S]*zvjezdic/i],
-  ['the bell that turns the tick off', /\bbell\b/i, /zvonc/i],
-  ['the slower-speed hint after a run', /slower speed/i, /sporij/i],
-  ['rests and breath marks', /\brest\b[\s\S]*breath|breath[\s\S]*\brest\b/i, /stank[\s\S]*udah|udah[\s\S]*stank/i],
-  ['changing or erasing a written note', /tap a (written )?note[\s\S]{0,40}(change|erase)/i, /dodirni[\s\S]{0,40}(promijen|obri)/i],
-  ['long notes tied over a bar line', /bar line/i, /taktn/i],
-  ['the tune library', /tune library/i, /knjižnic/i],
-  ['MusicXML with key signatures, pickups and repeats', /key signature[\s\S]*pickup[\s\S]*repeat/i, /predzna[kc][\s\S]*predtakt[\s\S]*ponavlj/i],
-  ['two to six beats in a bar', /two to six beats/i, /od dvije do šest dob/i],
-  ['the first beat sounds higher', /first beat/i, /prva doba/i],
-  ['stop from the notification', /notification/i, /obavijest/i],
-  ['the tuner names any note', /names (any|every) note|which note/i, /imenuje|koja je nota|koji je ton/i],
-  ['the tuner plays the note to hear', /tap it to hear|to hear it/i, /da (ga|je) čuješ/i],
-  ['flames and a trophy', /flame[\s\S]*trophy/i, /plamič[\s\S]*pehar/i],
-  ['left and right hand, trill keys', /left[\s\S]{0,40}right[\s\S]*trill|trill[\s\S]*left[\s\S]{0,40}right/i, /lijev[\s\S]{0,40}desn[\s\S]*triler|triler[\s\S]*lijev[\s\S]{0,40}desn/i],
-  ['the screen stays awake', /awake/i, /ne gasi|ostaje upaljen/i],
-  ['works offline', /offline|without the internet/i, /bez interneta/i],
-  ['the grown-ups\' corner behind the robot', /hold the robot/i, /robot/i],
-  ['the practice guide on the website', /practice guide/i, /vodič/i],
+// Each feature as each listing language tells it (since 2026-12-18 a column per language of the listing).
+const features: [string, Record<ListingLang, RegExp>][] = [
+  ['Listen to me and its signs', { en: /Listen to me[\s\S]*star/i, hr: /Poslušaj me[\s\S]*zvjezdic/i }],
+  ['the bell that turns the tick off', { en: /\bbell\b/i, hr: /zvonc/i }],
+  ['the slower-speed hint after a run', { en: /slower speed/i, hr: /sporij/i }],
+  ['rests and breath marks', { en: /\brest\b[\s\S]*breath|breath[\s\S]*\brest\b/i, hr: /stank[\s\S]*udah|udah[\s\S]*stank/i }],
+  ['the blue line for the next note', { en: /blue line/i, hr: /plava crta/i }],
+  ['changing or erasing a written note', { en: /changed or erased/i, hr: /promijeniti ili obrisati/i }],
+  ['long notes tied over a bar line', { en: /bar line/i, hr: /taktn/i }],
+  ['loud and soft, and the marks', { en: /loud[\s\S]*soft|staccato|accent/i, hr: /glasno[\s\S]*tiho|staccato|naglas/i }],
+  ['the piano heard in Play', { en: /piano/i, hr: /klavir/i }],
+  ['choosing a part to play', { en: /part of (the|a|your) tune|choose a part/i, hr: /dio pjesm/i }],
+  ['the tune library', { en: /tune library/i, hr: /knjižnic/i }],
+  ['the folder that brings in a tune', { en: /folder/i, hr: /mapa|mapu/i }],
+  ['MusicXML with key signatures, pickups and repeats', { en: /key signature[\s\S]*pickup[\s\S]*repeat/i, hr: /predzna[kc][\s\S]*predtakt[\s\S]*ponavlj/i }],
+  ['two to six beats in a bar', { en: /two to six beats/i, hr: /od dvije do šest dob/i }],
+  ['the first beat sounds higher', { en: /first beat/i, hr: /prva doba/i }],
+  ['stop from the notification', { en: /notification/i, hr: /obavijest/i }],
+  ['the tuner names any note', { en: /names (any|every) note|which note/i, hr: /imenuje|koja je nota|koji je ton/i }],
+  ['the tuner plays the note to hear', { en: /tap it to hear|to hear it/i, hr: /da (ga|je) čuješ/i }],
+  ['the scales game', { en: /scale/i, hr: /ljestvic/i }],
+  ['flames and a trophy', { en: /flame[\s\S]*trophy/i, hr: /plamič[\s\S]*pehar/i }],
+  ['left and right hand, trill keys', {
+    en: /left[\s\S]{0,40}right[\s\S]*trill|trill[\s\S]*left[\s\S]{0,40}right/i,
+    hr: /lijev[\s\S]{0,40}desn[\s\S]*triler|triler[\s\S]*lijev[\s\S]{0,40}desn/i,
+  }],
+  ['the screen stays awake', { en: /awake/i, hr: /ne gasi|ostaje upaljen/i }],
+  ['six languages', { en: /German[\s\S]*Spanish[\s\S]*Italian[\s\S]*French/, hr: /njemačk[\s\S]*španjolsk[\s\S]*talijansk[\s\S]*francusk/i }],
+  ['works offline', { en: /offline|without the internet/i, hr: /bez interneta/i }],
+  ['the practice guide on the website', { en: /practice guide/i, hr: /vodič/i }],
 ];
 
-for (const [lang, pick] of [['en', 1], ['hr', 2]] as const) {
+for (const lang of LISTING_LANGS) {
   test(`${lang}: the full description tells every supported feature`, () => {
     const text = full(lang);
-    for (const feature of features) assert.match(text, feature[pick], `${lang}: ${feature[0]}`);
+    for (const [label, says] of features) assert.match(text, says[lang], `${lang}: ${label}`);
   });
 }
 
