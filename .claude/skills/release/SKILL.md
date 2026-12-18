@@ -15,8 +15,11 @@ minor * 100 + patch), checks both outputs carry the upload certificate (a build 
 secrets comes out unsigned on purpose, so the check is what stops it being published), writes
 the notes from the git log, and `tools/release.sh secrets` sets the four signing secrets from
 `keystore.properties` without showing them. The Play store listing is changed by hand in Play Console,
-in English and Croatian, from `docs/release/play-listing/` (the text in `text/<lang>/`, icon, feature
-graphic, screenshots), and "Send for review" makes it public; no workflow does this. A release also uploads the bundle to the Play
+in six languages, from `docs/release/play-listing/` (the text in `text/<lang>/`, icon, feature
+graphic, screenshots), and "Send for review" makes it public; no workflow does this. Which folder goes to which of
+Play's eight languages (`en-US` the default, `hr`, `de-DE`, `es-ES` and `es-419` from `es`, `it-IT`, `fr-FR` and `fr-CA`
+from `fr`), when (with the release that carries them, once the website speaks them), the AI labels (none) and the release
+notes box (one tag per language, each on its own line): `docs/release/play-console.md`, "Six listings". A release also uploads the bundle to the Play
 internal testing track through Workload Identity Federation (no key file; repository variables
 `PLAY_WORKLOAD_IDENTITY_PROVIDER` and `PLAY_SERVICE_ACCOUNT`, both required); closed test and
 production stay manual. Release signing reads the
@@ -25,9 +28,9 @@ gitignored `keystore.properties`; without either the release build is produced u
 read or print the keystore password. Release builds use whole-app R8 (a package-scoped
 optimisation crashed at startup inside androidx.startup). Process, Play Console answers and the
 Secrets Manager backup recipe are in `docs/release/`. Launcher PNGs and the Play icon come from
-`java -Djava.awt.headless=true tools/IconGen.java /tmp/icons`. Raw phone captures (one per tab, en and hr,
-padded to 9:16, not uploaded) come from `tools/play-screenshots.sh` into `play-listing/captures/` with the emulator
-up and a debug APK built, and the uploaded store pictures and feature graphic are drawn from them by `cd site && npm run store-shots` into
+`java -Djava.awt.headless=true tools/IconGen.java /tmp/icons`. Raw phone captures (one per tab and the Load drawer, in each
+listing language, padded to 9:16, not uploaded) come from `tools/play-screenshots.sh` into `play-listing/captures/` with the emulator
+up and a debug APK built, and the uploaded store pictures and feature graphic are drawn from them, with the words in `text/<lang>/pictures.json`, by `cd site && npm run store-shots` into
 `play-listing/screenshots/` and `play-listing/feature-graphic/` (upload the listing when the version it shows reaches
 production);
 `tools/play-screenshots.sh tablet` writes the shots for the tablet slots into `screenshots-tablet/` (then

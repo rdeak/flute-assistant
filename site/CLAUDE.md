@@ -11,15 +11,16 @@ while any tune lacks its source line that build refuses by design, so check an u
 
 The home page and the Play listing's pictures follow the user's picks from drawings of 2026-12-02 ("A + B" for the
 store pictures, feature graphic 1, home "layout 1"; spec `docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`,
-`site/README.md`, "The home page"). There are eight store pictures, Listen to me first and the tune books (MusicXML)
+`site/README.md`, "The home page"). There are eight store pictures, Listen to me first and the Load drawer (more tunes)
 last, each a two-line caption, the app's screen and a round magnifier on its own note colour, drawn by
 `npm run store-shots` from the app's captures and shown on the home page as they are on Play. Listen to me leads the page (hero and three steps); every other screen is a card with
 its picture, one line and the skills it practises. Keep it as simple as it is: low cognitive load is mandatory (the
 user, 2026-12-02). No "free", "best", "new", call to action or emoji in a picture (Play's rules, `test/store.test.ts`);
 the tablet shots stay plain. Accessibility is described, never certified: colour is never the only clue; TalkBack only
 as `docs/superpowers/specs/2026-12-02-talkback-walkthrough.md` backs it, with what still needs sight. Text on a note
-colour is ink, never white. The listing's text, in the same voice, is `docs/release/play-listing/text/<lang>/`
-(`test/listing.test.ts`: Play's limits, Listen to me and what works without a flute in the opening).
+colour is ink, never white. The listing's text, in the same voice, is `docs/release/play-listing/text/<lang>/`, six
+languages since 2026-12-18, ahead of the site's two (`test/listing.test.ts`: Play's limits, Listen to me and what works
+without a flute in the opening); its `pictures.json` holds the words drawn in the store pictures and the feature graphic.
 
 The tune library (`/tunes/`) lists `public/musicxml/`; a tune is published only with a `source` line in
 `src/data/tunes.ts` saying why it may be (the build refuses otherwise). Never write a source you cannot

@@ -43,7 +43,7 @@ Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 2
 | Every page's header (logo, the links to the guide and the tune library, Play button, language menu) | `src/components/Header.astro`: the links sit in the sticky row from 900 px and in a row of their own after it, which scrolls away, below that; the sticky row stays 70 px on every page, which the tune library's letters (`--abc-top`) and the guide's jump targets count on |
 | The look | `src/styles/global.css` (the app's colours from `ui/theme/Color.kt`, day and night) |
 | The home page's sections and cards | `src/pages/[...lang]/index.astro`, `src/data/home.ts` (see "The home page") |
-| The Play listing's pictures and feature graphic | `src/data/store.ts` (order, colours, magnifier), words in `store` of `src/i18n/<lang>.ts`, drawn by `scripts/store-shots.ts` (see "The home page") |
+| The Play listing's pictures and feature graphic | `src/data/store.ts` (order, colours, magnifiers), the words drawn in them in `../docs/release/play-listing/text/<lang>/pictures.json`, what a screen reader says of them in `store` of `src/i18n/<lang>.ts`, drawn by `scripts/store-shots.ts` (see "The home page") |
 | Link previews (what a shared address shows) | `src/assets/og/<lang>/<page>.jpg`, drawn by `scripts/og-cards.ts` from `src/data/og.ts` (see "Search results and link previews") |
 
 ## The home page
@@ -209,12 +209,16 @@ folder disagree (`src/data/scales.ts`).
    `play-listing/captures/<code>/`; otherwise the English ones show.
 5. Add it to `strings` in `scripts/og-cards.ts` and `test/og.test.ts` (node cannot import `index.ts`) and run
    `npm run og-cards`. Until then its pages share the Play feature graphic.
-6. For its Play pictures: its captures in its own language (`tools/play-screenshots.sh` and
-   `tools/guide-shots/draw.sh` drive the app by its words: add its run), its note names in `graphicKeys`
-   (`src/data/store.ts`), its `store` words, and it in `strings` of `scripts/store-shots.ts`; then `npm run store-shots`.
-   A store picture never falls back to English: a Croatian listing shows the Croatian app.
-7. Add it to the `strings` of `test/store.test.ts`, `test/home.test.ts`, `test/claims.test.ts` (with the claims turned
-   down in its words) and to `words` in `test/listing.test.ts`, with its listing text in `../docs/release/play-listing/text/<code>/`.
+6. Add it to `strings` of `test/home.test.ts`; its `store` alts (step 1) tell a screen reader what its store pictures show.
+7. Its Play listing can come before its pages (German, Spanish, Italian and French did, on 2026-12-18): its folder
+   `../docs/release/play-listing/text/<code>/` (the two descriptions, What's new, and `pictures.json`, the words drawn in
+   the store pictures: the captions, the feature graphic's headline and its seven note keys), its code in `LISTING_LANGS`
+   (`scripts/listing-words.ts`), and its captures in its own language (`tools/play-screenshots.sh` and
+   `tools/guide-shots/draw.sh` drive the app by its words: add its run); where its words are wider than a shot's
+   magnifier, a lens of its own in that shot's `lenses` (`src/data/store.ts`). Then `npm run store-shots`. A store picture
+   never falls back to English: a Croatian listing shows the Croatian app. The tests ask for its words in `words` of
+   `test/listing.test.ts`, its features in `test/coverage.test.ts` and the claims turned down in its words in
+   `test/claims.test.ts`. Which of Play's languages each folder fills: `../docs/release/play-console.md`, "Six listings".
 
 The pages need no change.
 

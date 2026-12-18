@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
-// The Play listing's phone pictures and feature graphic, which scripts/store-shots.ts draws from the app's own captures
-// (the user's pick of 2026-12-02: each picture in its own note colour, white words, the phone large, and a round
-// magnifier on the one thing that matters; spec docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md).
+// The Play listing's phone pictures and feature graphic in its six languages (LISTING_LANGS), which scripts/store-shots.ts
+// draws from the app's own captures (the user's pick of 2026-12-02: each picture in its own note colour, white words,
+// the phone large, and a round magnifier on the one thing that matters; spec
+// docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md).
 // The words drawn in them are docs/release/play-listing/text/<lang>/pictures.json (scripts/listing-words.ts), what they
-// say to a screen reader src/i18n/<lang>.ts (`store`); the home page shows the same pictures.
+// say to a screen reader src/i18n/<lang>.ts (`store`); the home page shows the same pictures. Which of Play's eight
+// languages each language's pictures fill: docs/release/play-console.md, "Six listings".
 import type { ListingLang } from '../../scripts/listing-words.ts';
 
 /** Play's phone picture (9:16), drawn at a third of its size and photographed at device scale 3. */
