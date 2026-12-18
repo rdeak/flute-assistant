@@ -23,7 +23,7 @@ Work through it before a release (`README.md`), then empty it.
   Done in the Play listing's Task 8 (2026-12-18): the tunes picture is its own capture of the Load drawer (`captures/<lang>/6-load.jpg`), and
   its alt says what it shows ("The drawer the folder key opens on the Tunes screen: the line “The new tune goes into 1” over
   two buttons …" / "Ladica koju otvara tipka s mapom na ekranu Pjesmice …").
-- [ ] **The FAQ's "Can I add my own tunes?"**, `en.ts:205` and `hr.ts:205` ("choose a book for it", "press and hold the
+- [x] **The FAQ's "Can I add my own tunes?"** (Done in the website's Stage 1 (2026-12-18); the Croatian names a slot "pjesmica", as the app does.), `en.ts:205` and `hr.ts:205` ("choose a book for it", "press and hold the
   robot … “Open a tune file”", "so pick an empty one"). Keep the sentence about one-line tunes; the rest becomes:
   - en: "Yes, as MusicXML files (.musicxml or .mxl). The easiest way is the [[tune library]] on this website: in the app,
     tap 📂 on the tune’s tab, then “Tunes on the website”, tap a tune and open the download with Flute Assistant. For a file
@@ -33,17 +33,17 @@ Work through it before a release (`README.md`), then empty it.
     aplikaciji dodirnite 📂 na kartici pjesmice, pa „Pjesmice na webu“, dodirnite pjesmu i otvorite preuzetu datoteku
     aplikacijom Flute Assistant. Za datoteku od nastavnika dodirnite „Datoteka s mobitela“. Nova pjesma ide u knjigu koja
     je otvorena i zamjenjuje ono što je čuvala, zato najprije otvorite praznu."
-- [ ] **The tunes page's lead**, `en.ts:255` and `hr.ts:255` ("pick a book for it to live in" / "odaberite knjigu u kojoj
+- [x] **The tunes page's lead** (Done in the website's Stage 1 (2026-12-18).), `en.ts:255` and `hr.ts:255` ("pick a book for it to live in" / "odaberite knjigu u kojoj
   će živjeti"):
   - en: "… as MusicXML files. Tap one and open it with the app: it goes into the book that is open."
   - hr: "… kao MusicXML datoteke. Dodirnite pjesmu i otvorite je u aplikaciji: ide u knjigu koja je otvorena."
-- [ ] **The tunes page's how**, `en.ts:256` and `hr.ts:256` ("press and hold the robot in the app, tap “Open a tune file”",
+- [x] **The tunes page's how** (Done in the website's Stage 1 (2026-12-18).), `en.ts:256` and `hr.ts:256` ("press and hold the robot in the app, tap “Open a tune file”",
   "“Tune library” in the same place"):
   - en: "If the phone doesn’t offer Flute Assistant for a tune, tap 📂 on the tune’s tab in the app, then “A file on the
     phone”, and pick the tune from Downloads. “Tunes on the website” in the same drawer brings you back here."
   - hr: "Ako mobitel za pjesmu ne ponudi Flute Assistant, u aplikaciji dodirnite 📂 na kartici pjesmice, pa „Datoteka s
     mobitela“, i odaberite pjesmu u mapi Preuzimanja. „Pjesmice na webu“ u istoj ladici vraća vas ovamo."
-- [ ] **The guide's books card**, `site/src/i18n/guide/en.ts:103-108` and `hr.ts:104-109`:
+- [x] **The guide's books card** (Done in the website's Stage 1 (2026-12-18); its `shotAlt` describes the slot drawer, the user's pick for `books.jpg`, and is checked against the picture when Stage 2 retakes it. The `how` says that 🗑️ under the clef empties a book, 3d.), `site/src/i18n/guide/en.ts:103-108` and `hr.ts:104-109`:
   - `does` ("pick a book", "opens from the robot’s long press, with “Open a tune file”"):
     - en: "Six little books keep six tunes, each with its number on the cover, 1 to 6, and its first notes underneath. 📂 on
       the tune’s tab brings in more, from this website’s tune library or a file on the phone, into the book that is open."
@@ -63,20 +63,20 @@ Work through it before a release (`README.md`), then empty it.
 - [ ] **The comments** `site/src/data/store.ts:43` ("The shelf with a library tune waiting for its book") and
   `site/src/data/og.ts:31` ("The shelf where a downloaded tune waits for its book"): say what the retaken pictures show.
   `store.ts`'s done in the Play listing's Task 8 (2026-12-18); `og.ts`'s waits for the guide's `books.jpg` (section 4), which its card still shows.
-- [ ] **The Croatian word for a book.** The site calls a slot "knjiga"; the app's Croatian has said "Pjesmica" since
+- [x] **The Croatian word for a book.** (The user, 2026-12-18: the site follows the app's "pjesmica". Done in the website's Stage 1 (2026-12-18): every Croatian paragraph that named a slot "knjiga", the policy's too.) The site calls a slot "knjiga"; the app's Croatian has said "Pjesmica" since
   2026-12-10 (the tab: "Pjesmica 3, dodirni za drugu"; the drawer: "Pjesmice", "Spremljene pjesmice" since 2026-12-17), and `site/CLAUDE.md` asks the site to
   use the app's words. Recommendation: leave "knjiga" in this release's other sentences as written above, and ask the user
   whether the site follows the app's "pjesmica" before rewriting every Croatian paragraph that names a book.
 
 ## 2. The words row
 
-- [ ] **The guide's Listen to me card**, `guide/en.ts:90` and `guide/hr.ts:91`: "do what the line under the staff says" /
+- [x] **The guide's Listen to me card** (Done in the website's Stage 1 (2026-12-18).), `guide/en.ts:90` and `guide/hr.ts:91`: "do what the line under the staff says" /
   "učinite ono što kaže redak ispod crtovlja" becomes "do what the words over the music say" / "učinite ono što kažu riječi
   iznad nota" (the run's words stand over the page since 2026-12-11).
 
 ## 3. Stage 6, Load
 
-- [ ] **The privacy policy**, `docs/release/privacy-policy.md:12-15` and `privacy-policy.hr.md:14-18` (the credits' "Tune
+- [x] **The privacy policy** (Done in the website's Stage 1 (2026-12-18), "the Flute screen" written "the Tunes screen" (3e); also "in the book you choose" became "in the book that is open" / "umjesto pjesmice koja je otvorena", as a file goes into the open slot.), `docs/release/privacy-policy.md:12-15` and `privacy-policy.hr.md:14-18` (the credits' "Tune
   library" and "Open a tune file"), and the date line at the top of each (`Last updated: 2 December 2026` /
   `Posljednja izmjena: 2. prosinca 2026.`):
   - en: "Its credits, which open with a long press on the app's logo, hold the website's address as a link. On the Flute
@@ -103,13 +103,13 @@ Work through it before a release (`README.md`), then empty it.
   from a child's screen, the user's decision of 2026-12-11 ("review is less important than this feature"), made while the
   Teacher Approved review was open. It reverses the stage 2 rule that no child's screen leads out of the app. It opens
   only the app's own website, in the phone's browser; the app has no internet permission.
-- [ ] **The site's FAQ, "Is there a corner for grown-ups?"**, `en.ts:217` and `hr.ts:217` ("so that nothing on a child’s
+- [x] **The site's FAQ, "Is there a corner for grown-ups?"** (Done in the website's Stage 1 (2026-12-18), on the Tunes screen.), `en.ts:217` and `hr.ts:217` ("so that nothing on a child’s
   screens leads out of the app", "a button to the tune library and one to open a tune file"):
   - en: "Yes: press and hold the robot at the top of the app. The credits open, with the app’s version and a link to this
     website. New tunes come in on the Flute screen, through 📂 on the tune’s tab."
   - hr: "Da: držite prst na robotu na vrhu aplikacije. Otvorit će se zasluge, s verzijom aplikacije i poveznicom na ovu
     stranicu. Nove pjesme dolaze na ekranu Flauta, preko 📂 na kartici pjesmice."
-- [ ] **The guide's grown-ups' corner**, `guide/en.ts:192-196` and `guide/hr.ts:193-197`:
+- [x] **The guide's grown-ups' corner** (Done in the website's Stage 1 (2026-12-18), on the Tunes screen.), `guide/en.ts:192-196` and `guide/hr.ts:193-197`:
   - `has` ("two buttons", "the tune waits on the Flute shelf for a book"):
     - en: "Press and hold the robot at the top of the app and the credits open, with the app’s version, this website’s
       address as a link, and the names behind the app and its sounds."
@@ -144,12 +144,12 @@ Work through it before a release (`README.md`), then empty it.
   - hr: "Šest knjiga s brojevima čuva tvoje pjesmice."
   - and `play-console.md:35`, the listing's own words "the animals and the sweets", becomes "the animals and the numbered
     books". Paste the description into the console with the item above.
-- [ ] **The site's policy test**, `site/test/privacy.test.ts:22`, `:31` and `:44-45`: it asserts the policy names the
+- [x] **The site's policy test** (Done in the website's Stage 1 (2026-12-18): `credits` holds both of the Load drawer's ways, each asserted; `claims.test.ts` also turns down the old phrases in the site's words, guide and policy.), `site/test/privacy.test.ts:22`, `:31` and `:44-45`: it asserts the policy names the
   credits' "Open a tune file" / "Otvori datoteku s pjesmom", which the new policy text above takes out, so `npm test` and the
   site's deploy fail until it changes with the policy. `credits: /Open a tune file/` becomes `load: /A file on the phone/`
   (hr `/Datoteka s mobitela/`), and the test's name and message "the credits' file picker" / "the credits' Open a tune file"
   become "the Load drawer's file picker" / "the Load drawer's A file on the phone".
-- [ ] **The site's README**, `site/README.md:80` ("the tune library is "Tune library" on the page, as the app's credits name
+- [x] **The site's README** (Done in the website's Stage 1 (2026-12-18).), `site/README.md:80` ("the tune library is "Tune library" on the page, as the app's credits name
   it"): the app's word is now the Load drawer's "Tunes on the website", so "as the app's credits name it" becomes "the name
   it has had since 2026-11-30 (the app's Load drawer says "Tunes on the website")". And `:106-112` (the grown-ups' corner:
   "with the app's two ways to the web, 🌍 Tune library and 📂 Open a tune file", "the credits' 📂 is the way in"): the
@@ -163,7 +163,7 @@ A held key's note grows to a full bar of the tune's time and then comes round to
 round"), so "to a whole note" is no longer true in 2/4, 3/4, 3/8, 6/8 and 7/8, and a long hold no longer stops at the
 longest note.
 
-- [ ] **The guide's writing card**, `site/src/i18n/guide/en.ts:72` and `guide/hr.ts:73`, `does` ("A key held longer writes a
+- [x] **The guide's writing card**, `site/src/i18n/guide/en.ts:72` and `guide/hr.ts:73`, `does` (by 3b's text, Done in the website's Stage 1 (2026-12-18)) ("A key held longer writes a
   longer note, from a quick sixteenth to a whole note." / "Što dulje drži tipku, nota je dulja, od brze šesnaestinke do
   cijele note."):
   - en: "A key held longer writes a longer note, from a sixteenth to a full bar, then starts over." (the part: 299
@@ -182,7 +182,7 @@ by a second tap (the first puts the caret after it) (spec
 `docs/superpowers/specs/2026-12-12-flute-writing-caret-and-length-round-design.md`; `ui/flute/DESIGN.md`, "The caret
 (2026-12-12)"). "A tap on a written note chooses it" is no longer true.
 
-- [ ] **The guide's writing card**, `site/src/i18n/guide/en.ts:72` and `guide/hr.ts:73`, `does`. This replaces 3a's text
+- [x] **The guide's writing card**, `site/src/i18n/guide/en.ts:72` and `guide/hr.ts:73`, `does` (Done in the website's Stage 1 (2026-12-18)). This replaces 3a's text
   for the same part (it keeps 3a's round): the octave, ♯♭ and ⌒ clause gives way to the caret, as the part's 300
   characters (Croatian 340) hold no more, and the card's picture shows the pills, ♯♭ and ⌒ (the user okayed dropping that
   clause on 2026-12-15: "ok").
@@ -239,7 +239,7 @@ listing says where the words stand or that the first screen shows the piano's li
 Stage 2 the same day: two 🗑️ keys on the first screen, the flute's under the clef (the whole tune) and the open piano's
 before ▴ (the piano), each asking first in a drawer (`ui/flute/CLAUDE.md`, "Clearing").
 
-- [ ] The guide's books paragraph (`site/src/i18n/guide/en.ts`, the `how` with "A new tune replaces what its book held, so
+- [x] The guide's books paragraph (Done in the website's Stage 1 (2026-12-18): "🗑️ under the clef empties a book first" / "ispraznite s 🗑️ ispod ključa") (`site/src/i18n/guide/en.ts`, the `how` with "A new tune replaces what its book held, so
   pick an empty one", and its Croatian in `hr.ts`): a book can now be emptied with the 🗑️ under the clef, so it may say
   that too (checked 2026-12-17: no other guide or Play text says how to empty a slot). A picture of the first screen at
   rest shows the 🗑️ (retaken with the rest, section 4).
@@ -250,13 +250,13 @@ The flute's tab says "Tunes" / "Pjesmice" ("Flute" / "Flauta" before), and the s
 "Spremljene pjesmice" (no text outside the app says it). Every text that names the tab or its screen changes with the
 release; the digital flute as a thing ("a digital flute", "digitalna flauta") stays. Line numbers are those of 2026-12-17.
 
-- [ ] The tab names, `site/src/i18n/en.ts:58` and `hr.ts:58` (`tabs: { flute: 'Flute' … }` / `'Flauta'`): "Tunes" /
+- [x] The tab names (Done in the website's Stage 1 (2026-12-18)), `site/src/i18n/en.ts:58` and `hr.ts:58` (`tabs: { flute: 'Flute' … }` / `'Flauta'`): "Tunes" /
   "Pjesmice". The guide's chapter list and headings read them (`guide/index.astro`, `tabName`).
-- [ ] "The Flute screen" / "Ekran Flauta" and "the Flute, Tuner and Notes screens" / "ekranima Flauta, Štimer i Note":
+- [x] (Done in the website's Stage 1 (2026-12-18)) "The Flute screen" / "Ekran Flauta" and "the Flute, Tuner and Notes screens" / "ekranima Flauta, Štimer i Note":
   `en.ts` and `hr.ts` lines 43, 143, 197, 309, 314; the guide's `en.ts` 50, 76, 196 and `hr.ts` 51, 77, 101, 197. Say "the
   Tunes screen" / "ekran Pjesmice" ("na ekranu Pjesmice", "na ekranima Pjesmice, Štimer i Note"). Done for the retaken
   pictures in the Play listing's Task 8 (2026-12-18): the write picture's alt (`store.alts.write`) and the guide's write card's `shotAlt`.
-- [ ] This file's own proposed texts in section 3 ("on the Flute screen", "na ekranu Flauta"): the same words.
+- [x] (Done in the website's Stage 1 (2026-12-18): written with the new words) This file's own proposed texts in section 3 ("on the Flute screen", "na ekranu Flauta"): the same words.
 - [x] The Play listing, `docs/release/play-listing/text/en/full-description.txt` and `hr/`: line 8's heading ("🎼 FLUTE:
   WRITE YOUR OWN TUNES" / "🎼 FLAUTA: SMISLI SVOJU PJESMICU") and line 33's screens. For the heading: "🎼 TUNES: WRITE
   YOUR OWN" / "🎼 PJESMICE: SMISLI SVOJU".

@@ -1,6 +1,6 @@
 # Pravila privatnosti za Flute Assistant
 
-Posljednja izmjena: 2. prosinca 2026.
+Posljednja izmjena: 18. prosinca 2026.
 
 Flute Assistant („aplikacija“) je metronom, štimer, igre čitanja nota, digitalna flauta i
 tablica grifova za Android, napravljena za djecu koja uče svirati flautu, a objavljuje je
@@ -12,10 +12,10 @@ Ovo je prijevod. Mjerodavna je [engleska verzija](/privacy/).
 
 Aplikacija ne prikuplja, ne sprema, ne dijeli i ne šalje nikakve osobne podatke. Nema korisničke
 račune, analitiku ni oglase i ne koristi internet. U zaslugama, koje se otvaraju dugim pritiskom na
-logotip aplikacije, jedini su putovi na web: adresa web stranice i tipka „Knjižnica pjesama“, koje
-otvaraju web stranicu aplikacije u vašem pregledniku (stranicu učitava preglednik, a ne
-aplikacija). Tipka „Otvori datoteku s pjesmom“ u zaslugama otvara Androidov birač datoteka i
-ostaje na uređaju.
+logotip aplikacije, adresa je web stranice kao poveznica. Na ekranu Pjesmice mapa na kartici
+pjesmice otvara ladicu s dva načina za novu pjesmu: „Pjesmice na webu“ otvara web stranicu
+aplikacije u vašem pregledniku (stranicu učitava preglednik, a ne aplikacija), a
+„Datoteka s mobitela“ otvara Androidov birač datoteka; datoteka ostaje na uređaju.
 
 ## Mikrofon
 
@@ -35,8 +35,8 @@ Vaše se postavke spremaju lokalno, u privatnu pohranu aplikacije, da budu tu i 
 otvorite aplikaciju: tempo metronoma i broj doba u taktu; način rada štimera i nota koju ste
 odabrali za ugađanje; u igrama s notama note koje ste odabrali za vježbu, koja je od tri igre
 otvorena, treba li pronađena nota zazvučati, koliko dobro znate svaku notu i kojih su nota baloni u
-igri Drži odletjeli; pjesmice u šest knjiga digitalne flaute, svaka sa svojim tempom i brojem doba u
-taktu, i koja je knjiga otvorena; svira li „Poslušaj me“ otkucaje i koliko kasno ovaj uređaj svira
+igri Drži odletjeli; šest spremljenih pjesmica digitalne flaute, svaka sa svojim tempom i brojem doba
+u taktu, i koja je od njih otvorena; svira li „Poslušaj me“ otkucaje i koliko kasno ovaj uređaj svira
 otkucaj, što aplikacija mjeri da bi znala je li nota došla na dobu; dnevni ili noćni izgled te jezik
 koji ste odabrali. Zvjezdice koje daje „Poslušaj me“ ne
 spremaju se. Ništa od toga ne otkriva tko ste i nikad ne napušta uređaj. Deinstalacijom aplikacije
@@ -44,9 +44,9 @@ sve se briše. Ako koristite sigurnosnu kopiju uređaja na Androidu, ti podaci m
 vašu vlastitu sigurnosnu kopiju kojom upravlja Google ili proizvođač uređaja, prema njihovim
 uvjetima.
 
-Pjesmica u knjizi može doći i iz datoteke MusicXML koju otvorite aplikacijom, na primjer s
+Spremljena pjesmica može doći i iz datoteke MusicXML koju otvorite aplikacijom, na primjer s
 web stranice s pjesmama. Datoteka se čita na uređaju i nikad se nikamo ne šalje. Sprema se samo
-pjesmica (njezine note, broj doba u taktu i tempo), u knjigu koju odaberete; aplikacija ne
+pjesmica (njezine note, broj doba u taktu i tempo), umjesto pjesmice koja je otvorena; aplikacija ne
 sprema ni datoteku, ni njezino ime, ni odakle je došla, i ne prikazuje nijednu njezinu riječ.
 
 ## Obavijesti

@@ -1,6 +1,6 @@
 # Privacy Policy for Flute Assistant
 
-Last updated: 2 December 2026
+Last updated: 18 December 2026
 
 Flute Assistant (the "app") is a metronome, tuner, note reading games, digital flute and
 fingering chart for Android made for children learning the flute, published by bertlab. This
@@ -10,9 +10,10 @@ policy explains what the app does with information on your device.
 
 The app does not collect, store, share or transmit any personal data. It has no account
 system, no analytics, no advertising and does not use the internet. Its credits, which open with
-a long press on the app's logo, hold the only ways to the web: the website's address and a "Tune
-library" button, which open the app's website in your browser (the browser loads the page, not the
-app). The credits' "Open a tune file" button opens Android's own file picker and stays on the device.
+a long press on the app's logo, hold the website's address as a link. On the Tunes screen, the
+folder on the tune's tab opens a drawer with two ways to bring in a tune: "Tunes on the website"
+opens the app's website in your browser (the browser loads the page, not the app), and
+"A file on the phone" opens Android's own file picker; the file stays on the device.
 
 ## Microphone
 
@@ -43,7 +44,7 @@ terms.
 
 A tune in a book can also come from a MusicXML file you open with the app, for example one from
 the website's tunes page. The file is read on the device and never sent anywhere. Only the tune
-itself (its notes, beats in a bar and tempo) is kept, in the book you choose; the app keeps
+itself (its notes, beats in a bar and tempo) is kept, in the book that is open; the app keeps
 neither the file nor its name nor where it came from, and shows none of its words.
 
 ## Notifications

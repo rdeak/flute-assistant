@@ -77,7 +77,8 @@ grows past a heading, a line and its cards.
 
 What a search result shows is a page's `<title>` and description: `meta` in `src/i18n/<lang>.ts`, the guide's in
 `src/i18n/guide/<lang>.ts`, the tune library's `tunes.metaTitle` and `tunes.description`. They say what a family
-types, not what the page is called: the tune library is "Tune library" on the page, as the app's credits name it, and
+types, not what the page is called: the tune library is "Tune library" on the page, its name since 2026-11-30 (the
+app's Load drawer says "Tunes on the website"), and
 "Free flute sheet music for beginners" / "Besplatne note za flautu za početnike" in a result (Google's suggestions on
 2026-11-30: "free flute sheet music for beginners", "easy flute songs for beginners", "note za flautu za početnike").
 The tune library's description takes the count from the list (`{count}`, declined by `describeLibrary`), never
@@ -104,12 +105,12 @@ words for everything the app names). `test/guide.test.ts` holds that every card 
 its picture in both, and the grown-ups' corner too.
 
 After the chapters comes the grown-ups' corner (`#grown-ups`, since 2026-11-30, the user's ask after not finding how
-to open the credits or load a MusicXML file): the credits, behind a long press on the robot, with the app's two ways to
-the web, 🌍 Tune library and 📂 Open a tune file. It is a section of its own, with a pill after the chapters' pills,
+to open the credits or load a MusicXML file): the credits, behind a long press on the robot, with the app's version and
+the website's address as a link. It is a section of its own, with a pill after the chapters' pills,
 and not a fifteenth card: a grown-up uses it and it practises nothing, so its one card has its own three parts (what's
 in it, why it's hidden, how to use it) and no skills (`corner` in `src/i18n/guide/<lang>.ts`, `cornerShot` in
 `src/data/guide.ts`). Its facts come from `app/.../ui/CLAUDE.md` (the credits) and `data/musicxml/CLAUDE.md` ("Which
-senders work": a file manager may not offer the app, the credits' 📂 is the way in).
+senders work": a file manager may not offer the app, the Load drawer's 📂 is the way in).
 
 - A view that changes takes its card and its picture with it. The guide describes the app as its pictures show
   it, the same rule as the home page's cards. After a change to a tab, read its chapter beside the app.

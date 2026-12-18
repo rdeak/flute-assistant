@@ -33,6 +33,7 @@ const turnedDown = {
     [/parents who play along/i, 'a child practising alone (Teacher Approved)'],
     [/only says .Soft and steady/i, 'a pushed note gets "Gentler air"'],
     [/a note reading game\b/i, 'there are three note games'],
+    [/Open a tune file|Tune library button|choose a book|pick a book|sweet on its cover|lollipop|Flute screen|Flute shelf|English and Croatian|in the book you choose/i, 'the app before 2026-12-10: the Load drawer, numbered slots, the Tunes tab, six languages'],
   ],
   hr: [
     [/prati u ritmu|ga prati|prati pjesmicu/i, 'aplikacija ne prati dijete: vodi ritam'],
@@ -46,6 +47,7 @@ const turnedDown = {
     [/na crtežu koncertne flaute/i, 'tablica tipki, bez cijevi'],
     [/roditelji koji sviraju/i, 'dijete vježba samo'],
     [/hvata note|Više note/i, 'riječi aplikacije'],
+    [/Otvori datoteku s pjesmom|tipk[aeu] „Knjižnica pjesama“|šest knjiga|odaberite knjigu|knjiga čuvala|svaka knjiga|slatkiš|lizalic|ekran(a|u)? Flaut|\bpolic[aiu]\b|engleski i hrvatski|u knjigu koju odaberete/i, 'aplikacija prije 2026-12-10: ladica Učitaj, pjesmice s brojevima, kartica Pjesmice, šest jezika'],
   ],
   // The listing's four languages (2026-12-18): the same claims, in their words. Their site comes later.
   de: [
@@ -79,9 +81,12 @@ const turnedDown = {
   ],
 } as const;
 
+// The site's words carry the guide's (strings.guide); the policy is a page of the site too.
+const policy = (file: string) => readFileSync(join(import.meta.dirname, '..', '..', 'docs', 'release', file), 'utf8');
+
 const words = {
-  en: JSON.stringify(en) + listingText('en'),
-  hr: JSON.stringify(hr) + listingText('hr'),
+  en: JSON.stringify(en) + policy('privacy-policy.md') + listingText('en'),
+  hr: JSON.stringify(hr) + policy('privacy-policy.hr.md') + listingText('hr'),
   de: listingText('de'),
   es: listingText('es'),
   it: listingText('it'),

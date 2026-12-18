@@ -19,7 +19,7 @@ const languages = {
     stored: 'Data stored on your device',
     listening: [/tuner/i, /Listen to me/, /\bHold\b/],
     wrong: [/two features/i, /follows/i, /one button/i, /two games/i, /note reading game do not/i],
-    credits: /Open a tune file/,
+    credits: [/Tunes on the website/, /A file on the phone/],
     kept: [/tick/i, /balloon/i, /three games/i],
   },
   hr: {
@@ -28,7 +28,7 @@ const languages = {
     stored: 'Podaci spremljeni na uređaju',
     listening: [/štimer/i, /Poslušaj me/, /\bDrži\b/],
     wrong: [/dvije mogućnosti/i, /prati/i, /jedna tipka/i, /dvije igre/i, /igra čitanja nota ne koriste/i, /hvatov/i, /knjižic/i],
-    credits: /Otvori datoteku s pjesmom/,
+    credits: [/Pjesmice na webu/, /Datoteka s mobitela/],
     kept: [/otkucaj/i, /balon/i, /tri igre/i],
   },
 };
@@ -41,8 +41,8 @@ for (const [lang, l] of Object.entries(languages)) {
     for (const wrong of l.wrong) assert.doesNotMatch(l.text, wrong, `${lang}: ${wrong}`);
   });
 
-  test(`${lang}: the policy tells the credits' file picker and what is kept on the phone`, () => {
-    assert.match(l.text, l.credits, `${lang}: the credits' Open a tune file`);
+  test(`${lang}: the policy tells the Load drawer's two ways in and what is kept on the phone`, () => {
+    for (const way of l.credits) assert.match(l.text, way, `${lang}: the Load drawer's ${way}`);
     const stored = section(l.text, l.stored);
     assert.ok(stored, `${lang}: the stored-data section`);
     for (const kept of l.kept) assert.match(stored, kept, `${lang}: ${kept}`);
