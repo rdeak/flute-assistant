@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
 import hr.bertlab.fluteassistant.domain.notes.KeyScale
@@ -71,17 +72,31 @@ class ScalesPickSidewaysTest {
 
     private val scales = ScalesOnItsSide(compose)
 
+    /** The tab is shown in [locale] from now on, as a phone set to it shows it: the language is state, so the one composition changes it. */
+    private fun speak(locale: Locale) {
+        compose.runOnIdle { scales.language = locale }
+        compose.waitForIdle()
+    }
+
     /**
      * The picker's card holds its title, the nine majors in one line and the eight minors in one, the three labels, the three chips and
-     * nothing scrolls, in both languages at the normal text and at twice it, on the three phones and the cutout's 595 dp one: the keys are
+     * nothing scrolls, in every language of the app at the normal text and at twice it, on the three phones and the cutout's 595 dp one: the keys are
      * 56, 51, 34 and 29 dp wide and
      * 46 tall, a chip 32 tall, and the learned stars that hang over the keys stand inside.
      */
     @Test
     fun scales_pick_sideways_fits_the_card() {
         class PickerWords(val locale: Locale, val title: String, val chips: List<String>, val labels: List<String>, val ok: String)
-        val english = PickerWords(Locale.ENGLISH, "Scales", listOf("natural", "harmonic", "melodic"), listOf("Major", "Minor", "Minor as"), "OK")
-        val croatian = PickerWords(Locale.forLanguageTag("hr"), "Ljestvice", listOf("prirodna", "harmonijska", "melodijska"), listOf("Dur", "Mol", "Mol kao"), "U redu")
+        // The words of the Scales page in each language, read from the language's own strings: the page's title is its picture's word, and OK is the notes picker's.
+        fun wordsOf(locale: Locale): PickerWords {
+            val resources = notesResources(locale)
+            return PickerWords(
+                locale, emojiAndWords(resources.getString(R.string.scale_kind_scales)).second,
+                listOf(R.string.scale_form_natural, R.string.scale_form_harmonic, R.string.scale_form_melodic).map { resources.getString(it) },
+                listOf(R.string.scale_row_major, R.string.scale_row_minor, R.string.scale_row_forms).map { resources.getString(it) },
+                resources.getString(R.string.choose_notes_done),
+            )
+        }
         scales.show(scales.everyScaleKey)
         scales.openPage(ScaleKind.SCALE)
         val keyWidths = mapOf(Phone(915, 411).toString() to 56.dp, Phone(800, 360).toString() to 51.dp, Phone(640, 360).toString() to 34.dp, Phone(595, 360).toString() to 29.dp)
@@ -90,12 +105,10 @@ class ScalesPickSidewaysTest {
             val all = compose.onAllNodes(matcher, useUnmergedTree = true)
             return (0 until all.fetchSemanticsNodes().size).map { all[it].getUnclippedBoundsInRoot() }
         }
-        for (words in listOf(english, croatian)) {
+        inEveryLanguage(this::speak) { locale, _ ->
+            val words = wordsOf(locale)
             for (scale in listOf(1f, 2f)) {
-                compose.runOnIdle {
-                    scales.language = words.locale
-                    scales.textScale = scale
-                }
+                compose.runOnIdle { scales.textScale = scale }
                 compose.waitForIdle()
                 for (each in scales.phones) {
                     scales.on(each)
@@ -146,7 +159,7 @@ class ScalesPickSidewaysTest {
      * By the bounds the screen draws, not the formula: the picker's sticker line (from its label to the last major's right edge) stands in the
      * middle of the card, and the row of chips ends where the stickers end (within what the nineteen children of a line round to whole
      * pixels, half a pixel each: `rounding`, 6 dp at the 800 dp phone's 1.5 px a dp, less on a phone), on the three phones and the 595 dp
-     * one, at the normal text in English and at twice it in Croatian; and the title keeps clear of the card's edge at twice the text. The
+     * one, in every language of the app at the normal text and at twice it; and the title keeps clear of the card's edge at twice the text. The
      * rule over the chips went with the rows Play and How far (2026-12-04).
      */
     @Test
@@ -157,32 +170,33 @@ class ScalesPickSidewaysTest {
             val all = compose.onAllNodes(SemanticsMatcher.keyIsDefined(ScaleStickerDrawnKey), useUnmergedTree = true)
             return (0 until all.fetchSemanticsNodes().size).map { all[it].getUnclippedBoundsInRoot() }
         }
-        listOf(Triple(Locale.ENGLISH, 1f, listOf("melodic")), Triple(Locale.forLanguageTag("hr"), 2f, listOf("melodijska"))).forEach { (locale, scale, lastChips) ->
-            compose.runOnIdle {
-                scales.language = locale
-                scales.textScale = scale
-            }
-            compose.waitForIdle()
-            for (each in scales.phones) {
-                scales.on(each)
-                val case = "$each, ${locale.language}, text $scale"
-                val rounding = 10f / scales.density
-                val card = bounds(scales.card("scales_picker_card").assertIsDisplayed())
-                val majors = sticker().sortedBy { it.top.value }.take(9)
-                val label = bounds(scales.word(if (locale.language == "hr") "Dur" else "Major"))
-                val left = label.left
-                val right = majors.maxOf { it.right }
-                assertNear("$case: the line's middle", (card.left + card.right) / 2, (left + right) / 2, rounding / 2)
-                compose.onNodeWithTag("scales_picker_rule").assertDoesNotExist()
-                lastChips.forEach { chip ->
-                    assertNear("$case: \"$chip\" ends where the stickers do", right, bounds(scales.word(chip).assertIsDisplayed()).right, rounding)
+        // The last chip of the row, the one that must end where the stickers do: the melodic form's, in each language's own word.
+        inEveryLanguage(this::speak) { locale, resources ->
+            val lastChips = listOf(resources.getString(R.string.scale_form_melodic))
+            for (scale in listOf(1f, 2f)) {
+                compose.runOnIdle { scales.textScale = scale }
+                compose.waitForIdle()
+                for (each in scales.phones) {
+                    scales.on(each)
+                    val case = "$each, ${locale.language}, text $scale"
+                    val rounding = 10f / scales.density
+                    val card = bounds(scales.card("scales_picker_card").assertIsDisplayed())
+                    val majors = sticker().sortedBy { it.top.value }.take(9)
+                    val label = bounds(scales.word(resources.getString(R.string.scale_row_major)))
+                    val left = label.left
+                    val right = majors.maxOf { it.right }
+                    assertNear("$case: the line's middle", (card.left + card.right) / 2, (left + right) / 2, rounding / 2)
+                    compose.onNodeWithTag("scales_picker_rule").assertDoesNotExist()
+                    lastChips.forEach { chip ->
+                        assertNear("$case: \"$chip\" ends where the stickers do", right, bounds(scales.word(chip).assertIsDisplayed()).right, rounding)
+                    }
+                    // The title's row ends where the stickers do too (it is wider than the title, which shrinks into it), so the title keeps clear of the edge.
+                    val titleRow = bounds(compose.onNodeWithTag("scales_picker_title").assertIsDisplayed())
+                    assertNear("$case: the title's row ends where the stickers do", right, titleRow.right, rounding)
+                    val title = bounds(scales.word(emojiAndWords(resources.getString(R.string.scale_kind_scales)).second))
+                    assertTrue("$case: the title $title is inside its row $titleRow", title.right <= titleRow.right + 0.5.dp)
+                    assertTrue("$case: the title $title is 12 dp or more from the card's edge ${card.right}", card.right - title.right >= 12.dp)
                 }
-                // The title's row ends where the stickers do too (it is wider than the title, which shrinks into it), so the title keeps clear of the edge.
-                val titleRow = bounds(compose.onNodeWithTag("scales_picker_title").assertIsDisplayed())
-                assertNear("$case: the title's row ends where the stickers do", right, titleRow.right, rounding)
-                val title = bounds(scales.word(if (locale.language == "hr") "Ljestvice" else "Scales"))
-                assertTrue("$case: the title $title is inside its row $titleRow", title.right <= titleRow.right + 0.5.dp)
-                assertTrue("$case: the title $title is 12 dp or more from the card's edge ${card.right}", card.right - title.right >= 12.dp)
             }
         }
     }
@@ -351,6 +365,33 @@ class ScalesPickSidewaysTest {
         scales.backKey("Natrag na igru").assertIsDisplayed()
     }
 
+    /**
+     * The same walk in every language of the app, the ⬅️'s names read from each language's own strings (the Croatian test above keeps
+     * its exact words): back to the game on the four pictures, back to the pictures on a page, and OK closes Pick for the next language.
+     */
+    @Test
+    fun scales_the_back_key_on_a_page_is_named_back_to_the_pictures_on_its_side_in_every_language() {
+        scales.show()
+        inEveryLanguage(this::speak, recover = { resources -> runCatching { scales.pressOk(resources.getString(R.string.choose_notes_done)) } }) { _, resources ->
+            val toGame = resources.getString(R.string.back_to_game)
+            val toPictures = resources.getString(R.string.back_to_pictures)
+            compose.onNodeWithContentDescription(resources.getString(R.string.choose_scales)).performClick()
+            scales.letPickSettle()
+            scales.backKey(toGame).assertIsDisplayed()
+            scales.backKey(toPictures).assertDoesNotExist()
+            compose.onNodeWithTag(scales.tileTag(ScaleKind.CHROMATIC)).performClick()
+            scales.letPickSettle()
+            scales.backKey(toPictures).assertIsDisplayed()
+            scales.backKey(toGame).assertDoesNotExist()
+            scales.backKey(toPictures).performClick()
+            compose.waitForIdle()
+            scales.backKey(toGame).assertIsDisplayed()
+            // OK closes Pick for the next language, after the double tap's time the four pictures see no touch for.
+            scales.letPickSettle()
+            scales.pressOk(resources.getString(R.string.choose_notes_done))
+        }
+    }
+
     /** A tap at [point] of the window, with the clock paused: what it changed is composed, about 50 ms of frames, well inside a double tap. */
     private fun tapOnce(point: Offset) {
         compose.onRoot().performTouchInput { click(point) }
@@ -504,11 +545,8 @@ class ScalesPickSidewaysTest {
         }
     }
 
-    /** Every word of [levels] whole, and every part of Pick inside the card with nothing scrolling, on every phone at [scale] times the text. */
-    private fun assertEveryLevelFits(levels: LevelWords, scale: Float) {
-        scales.language = levels.locale
-        scales.textScale = scale
-        scales.show(scales.everything)
+    /** Every word of [levels] whole, and every part of Pick inside the card with nothing scrolling, on every phone at [scale] times the text, in the language [levels] is in. */
+    private fun assertEveryLevelFitsIn(levels: LevelWords, scale: Float) {
         for (each in scales.phones) {
             scales.on(each)
             for (kind in listOf<ScaleKind?>(null) + ScaleKind.entries) {
@@ -577,39 +615,39 @@ class ScalesPickSidewaysTest {
         val ok: String,
     )
 
-    private val englishLevels = LevelWords(
-        Locale.ENGLISH, "Choose scales", scales.picturesTitle, scales.tileWords,
-        mapOf(
-            ScaleKind.SCALE to listOf("Scales", "Major", "Minor", "Minor as", "natural", "harmonic", "melodic"),
-            ScaleKind.ARPEGGIO to listOf("Arpeggios", "Major", "Minor"),
-            ScaleKind.CHROMATIC to listOf("Chromatic", "Start on"),
-            ScaleKind.SEVENTH to listOf("Sevenths", "Dominant, in", "Diminished, start on"),
-        ),
-        "OK",
-    )
+    /** The words of Pick's levels in [locale], read from the language's own strings: a tile's word on its side is its kind's title less its emoji. */
+    private fun levelWordsOf(locale: Locale): LevelWords {
+        val resources = notesResources(locale)
+        fun text(id: Int) = resources.getString(id)
+        fun kindWord(kind: ScaleKind) = emojiAndWords(text(scaleKindRes(kind))).second
+        return LevelWords(
+            locale, text(R.string.choose_scales), emojiAndWords(text(R.string.scales_pick_title)).second,
+            ScaleKind.entries.map { kindWord(it) },
+            mapOf(
+                ScaleKind.SCALE to listOf(
+                    kindWord(ScaleKind.SCALE), text(R.string.scale_row_major), text(R.string.scale_row_minor), text(R.string.scale_row_forms),
+                    text(R.string.scale_form_natural), text(R.string.scale_form_harmonic), text(R.string.scale_form_melodic),
+                ),
+                ScaleKind.ARPEGGIO to listOf(kindWord(ScaleKind.ARPEGGIO), text(R.string.scale_row_major), text(R.string.scale_row_minor)),
+                ScaleKind.CHROMATIC to listOf(kindWord(ScaleKind.CHROMATIC), text(R.string.scale_row_start_on)),
+                ScaleKind.SEVENTH to listOf(kindWord(ScaleKind.SEVENTH), text(R.string.scale_row_dominant_in), text(R.string.scale_row_diminished_on)),
+            ),
+            text(R.string.choose_notes_done),
+        )
+    }
 
-    private val croatianLevels = LevelWords(
-        Locale.forLanguageTag("hr"), "Odaberi ljestvice", "Što sviramo?", scales.tileWordsHr,
-        mapOf(
-            ScaleKind.SCALE to listOf("Ljestvice", "Dur", "Mol", "Mol kao", "prirodna", "harmonijska", "melodijska"),
-            ScaleKind.ARPEGGIO to listOf("Akordi", "Dur", "Mol"),
-            ScaleKind.CHROMATIC to listOf("Kromatske", "Kreni od"),
-            ScaleKind.SEVENTH to listOf("Septakordi", "Dominantni, u", "Smanjeni, kreni od"),
-        ),
-        "U redu",
-    )
-
-    @Test
-    fun scales_every_level_of_pick_fits_on_its_side() = assertEveryLevelFits(englishLevels, 1f)
-
-    @Test
-    fun scales_every_level_of_pick_fits_on_its_side_at_twice_the_text() = assertEveryLevelFits(englishLevels, 2f)
-
-    @Test
-    fun scales_every_level_of_pick_fits_on_its_side_in_croatian() = assertEveryLevelFits(croatianLevels, 1f)
+    /** Pick is open once, and the language changes under it: each language starts on the closed tab and ends there (OK closes Pick). */
+    private fun assertEveryLevelFits(scale: Float) {
+        scales.textScale = scale
+        scales.show(scales.everything)
+        inEveryLanguage(this::speak) { locale, _ -> assertEveryLevelFitsIn(levelWordsOf(locale), scale) }
+    }
 
     @Test
-    fun scales_every_level_of_pick_fits_on_its_side_in_croatian_at_twice_the_text() = assertEveryLevelFits(croatianLevels, 2f)
+    fun scales_every_level_of_pick_fits_on_its_side_in_every_language() = assertEveryLevelFits(1f)
+
+    @Test
+    fun scales_every_level_of_pick_fits_on_its_side_in_every_language_at_twice_the_text() = assertEveryLevelFits(2f)
 
     /**
      * Pick opens on its four pictures every time (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick"), whichever way the

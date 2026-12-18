@@ -71,7 +71,15 @@ change that part). The songbook is in `SONGBOOK.md`.
   stage 3 (on its side since stage 5), while the tune runs, whatever screen was open, or at rest `WritingScreen`
   (`FluteWriting.kt`, since 2026-12-10), each laying out its own, upright and on its side (since stage 5); `FluteSideways.kt`
   holds the speed panel on its side alone. `TuneStaff` draws from `StaffGeometry` (plain dp; where a
-  step's heads, pills and bar lines stand is `StaffGeometry.layout`, the one place that knows a sign's room). Since
+  step's heads, pills and bar lines stand is `StaffGeometry.layout`, the one place that knows a sign's room and, since
+  2026-12-17, a name's: `headRoom`, a sign's room and the step's `nameRoom`). **A step widens for its name** (four more
+  languages, the user's pick B, in every language): where a name is not whole at `NAME_FLOOR` in its step, `nameRooms`
+  (`NameRooms.kt`, through `rememberStaffRow`) gives the step the room it lacks before its first head, as a drawn sign's, so the
+  slurs, beams, the caret, the taps and the running staff all stand on the widened row; a page with no names row (a duet on
+  its side) widens nothing. The piano's writing stage widens its steps the same way (`PianoWritingGeometry.of`'s `nameNeed`),
+  and Listen to me's heard bubble widens into a pill (`StaffMarks`). Do not shrink such a name below its floor or cut it
+  again: "Sol⁴", and in English, Croatian and German a key signature's "cis³" on a staff drawn small, were cut until then
+  (`DESIGN.md`, "Names that widen their step"). Since
   2026-11-24 every symbol on it (clef, heads, flag, dot, rests, ♯ ♭ ♮, the breath comma) is the music font's
   (`ui/common/MusicSymbols`, the Fingers tab's too; spec `2026-11-24-flute-staff-music-symbols-design.md`). Every part of a
   note is the staff's ink, the font's own shape with no letter's colour and no edge (since 2026-11-30, the user's "like
@@ -776,7 +784,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   in the knob's row between the knob and the tab (`SpeedRow`'s `words`; the plan's Q1: a row in the page would cost the
   flute a tenth of its size there). From 2026-12-15 until then they stood in the empty names room. They show only where
   they fit whole at `HintFloor`, across and down (`PartGeometry.wordsFit`), else not at all (ruled 2026-12-16; never cut):
-  on a 640 x 360 phone on its side the words do not fit in either language and are not shown, the flute alone too since
+  on a 640 x 360 phone on its side the words do not fit in any language and are not shown, the flute alone too since
   2026-12-17 (the Croatian did until 2026-12-17's longer words; the line is about 246 dp at the floor, a 360 dp phone
   upright has 264). Plain text, not a `TabLine`: they are not the tab's
   line, and nothing in them changes to be told. They are the one view on a main screen that only explains gestures, at the
@@ -850,6 +858,7 @@ change that part). The songbook is in `SONGBOOK.md`.
 | The marks and loud and soft on the staff: where each stands, the hairpins, the ink, slurs round them, the room under the staff | "Marks and loud and soft on the staff" |
 | The sticker key, its second face, what closes it | the same section, "The sticker key", "The second face" and "A sticker" |
 | Writing the piano: the instrument tabs (upright and on its side) and the staff under them, the piano's keys and writer, its caret and changing a step, its writing stage and row | "Writing the piano"; the spec's "Writing it (stage 2)"; `docs/superpowers/specs/2026-12-15-piano-caret-design.md` |
+| A name wider than its step (four more languages): `nameRooms`, `headRoom`, the piano stage's widening, the heard bubble's pill | "Names that widen their step (2026-12-17)"; the spec `docs/superpowers/specs/2026-12-17-four-more-languages-design.md`, "Names that do not fit" |
 | A part of the tune: the band, its ✕ and handles, the words that say how to choose, the long press, the drag and the edge scroll, Play of a part, Listen to me over a part, its count-in and veil, `flute.part_choose` and `flute.part_clear` | "A part of the tune (2026-12-15)", then "The first screen", "The count-in's stones" and, for Listen to me, "Your turn on the beat"; the spec `docs/superpowers/specs/2026-12-15-flute-play-a-part-design.md` |
 
 ## Sessions (debug builds only)

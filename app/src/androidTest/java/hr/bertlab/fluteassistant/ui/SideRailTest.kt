@@ -5,6 +5,8 @@ package hr.bertlab.fluteassistant.ui
 
 import android.app.UiAutomation
 import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Row
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.common.AppLanguage
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
@@ -112,6 +115,44 @@ class SideRailTest {
         assertTrue("the flag ends at $bottom", bottom <= height.dp)
     }
 
+    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
+    private fun resources(language: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
+        return base.createConfigurationContext(configuration).resources
+    }
+
+    /**
+     * Runs [check] on the rail once for each of the app's languages ([APP_LOCALES]), the words moved to that language through state (a
+     * rule allows one `setContent` a test), and fails at the end with every language that missed.
+     */
+    private fun forEveryLanguage(check: (Locale) -> Unit) {
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            compose.runOnIdle { railLocale = language }
+            compose.waitForIdle()
+            runCatching { check(language) }.onFailure { misses += "${language.language}: ${it.message ?: it}" }
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
+    }
+
+    /**
+     * Every language's words stand whole under their pills on a rail [height] tall in a window [width] wide, at each of [fontScales]
+     * (the first is the one the rail is shown at), and with [withFlag] the flag and its shadow end inside it too, the button named as that
+     * language names it.
+     */
+    private fun assertTheWordsStayInside(height: Int, width: Int, vararg fontScales: Float, withFlag: Boolean = true) {
+        show(height = height, width = width, fontScale = fontScales.first())
+        for (scale in fontScales) {
+            compose.runOnIdle { railFontScale = scale }
+            compose.waitForIdle()
+            forEveryLanguage { language ->
+                AppTab.entries.zip(tabWords(language)).forEach { (tab, word) -> compose.assertTabFits(tab, word, case = "text $scale: ") }
+                if (withFlag) assertTheFlagAndItsShadowEndInside(height, button = resources(language).getString(R.string.language))
+            }
+        }
+    }
+
     private fun assertEverythingOnTheRail(height: Int, railWidth: Int) {
         show(height = height)
         AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) ->
@@ -153,37 +194,15 @@ class SideRailTest {
     }
 
     @Test
-    fun words_stay_inside_the_rail_in_croatian_at_large_text() {
-        show(height = 360, locale = Locale.forLanguageTag("hr"), fontScale = 1.5f)
-        AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
-        assertTheFlagAndItsShadowEndInside(height = 360, button = "Jezik")
-    }
-
-    @Test
-    fun words_stay_inside_the_rail_in_english_at_large_text() {
-        show(height = 360, fontScale = 1.5f)
-        AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
-        assertTheFlagAndItsShadowEndInside(height = 360)
-    }
+    fun words_stay_inside_the_rail_in_every_language_at_large_text() = assertTheWordsStayInside(360, 915, 1.5f)
 
     /**
      * The largest text size, on the narrowest and shortest phone (640 x 360): the rail's words are
-     * whole in both languages and the flag still ends inside the rail. The words' floor is in dp, so it
+     * whole in every language and the flag still ends inside the rail. The words' floor is in dp, so it
      * does not double with the text, as a floor of 7 sp did ("Metronome" was cut above about 1.7 times).
      */
     @Test
-    fun words_stay_inside_the_rail_in_english_at_the_largest_text() {
-        show(height = 360, width = 640, fontScale = 2f)
-        AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
-        assertTheFlagAndItsShadowEndInside(height = 360)
-    }
-
-    @Test
-    fun words_stay_inside_the_rail_in_croatian_at_the_largest_text() {
-        show(height = 360, width = 640, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
-        AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
-        assertTheFlagAndItsShadowEndInside(height = 360, button = "Jezik")
-    }
+    fun words_stay_inside_the_rail_in_every_language_at_the_largest_text() = assertTheWordsStayInside(360, 640, 2f)
 
     /**
      * Every language's words stand whole under their pills on the rail (since 2026-12-17, four more languages): at every
@@ -214,16 +233,8 @@ class SideRailTest {
      * open tab's outline, which they had to clear until 2026-11-25, stands round the emoji now).
      */
     @Test
-    fun words_stay_inside_the_rail_on_a_window_320_tall() {
-        show(height = 320, width = 640)
-        AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
-    }
-
-    @Test
-    fun words_stay_inside_the_rail_on_a_window_320_tall_in_croatian_at_the_largest_text() {
-        show(height = 320, width = 640, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
-        AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
-    }
+    fun words_stay_inside_the_rail_on_a_window_320_tall_in_every_language() =
+        assertTheWordsStayInside(320, 640, 1f, 2f, withFlag = false)
 
     /**
      * The box of a tab's emoji as it is drawn: `boundsInRoot`, which counts the layer a short cell draws it smaller
@@ -252,17 +263,19 @@ class SideRailTest {
      * Each tab fits its emoji to its own cell (since 2026-11-17: the rail used to work the cell out by hand and guess
      * the lines' heights): the pill around the emoji (since 2026-11-25) starts inside the cell and ends where the word
      * starts, whatever the window's height and the text size. `assertTabFits` holds the word's own end and the emoji
-     * in its pill.
+     * in its pill. In every language (since 2026-12-17).
      */
-    private fun assertTheEmojiAndTheWordShareTheCell(height: Int, fontScale: Float = 1f, locale: Locale = Locale.ENGLISH) {
-        show(height = height, width = 640, fontScale = fontScale, locale = locale)
-        AppTab.entries.zip(tabWords(locale)).forEach { (tab, word) ->
-            val cell = compose.onNodeWithText(word).getUnclippedBoundsInRoot()
-            val text = compose.onNodeWithText(word, useUnmergedTree = true).getUnclippedBoundsInRoot()
-            val pill = pillBox(word)
-            assertTrue("$height tall: $word's pill starts at ${pill.top}, its cell at ${cell.top}", pill.top >= cell.top - 1.dp)
-            assertTrue("$height tall: $word's pill ends at ${pill.bottom}, the word starts at ${text.top}", pill.bottom <= text.top + 1.dp)
-            compose.assertTabFits(tab, word)
+    private fun assertTheEmojiAndTheWordShareTheCell(height: Int, fontScale: Float = 1f) {
+        show(height = height, width = 640, fontScale = fontScale)
+        forEveryLanguage { locale ->
+            AppTab.entries.zip(tabWords(locale)).forEach { (tab, word) ->
+                val cell = compose.onNodeWithText(word).getUnclippedBoundsInRoot()
+                val text = compose.onNodeWithText(word, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                val pill = pillBox(word)
+                assertTrue("$height tall: $word's pill starts at ${pill.top}, its cell at ${cell.top}", pill.top >= cell.top - 1.dp)
+                assertTrue("$height tall: $word's pill ends at ${pill.bottom}, the word starts at ${text.top}", pill.bottom <= text.top + 1.dp)
+                compose.assertTabFits(tab, word)
+            }
         }
     }
 
@@ -270,7 +283,7 @@ class SideRailTest {
     fun the_emoji_and_the_word_share_the_cell_at_360() = assertTheEmojiAndTheWordShareTheCell(height = 360)
 
     @Test
-    fun the_emoji_and_the_word_share_the_cell_at_360_at_the_largest_text() = assertTheEmojiAndTheWordShareTheCell(height = 360, fontScale = 2f, locale = Locale.forLanguageTag("hr"))
+    fun the_emoji_and_the_word_share_the_cell_at_360_at_the_largest_text() = assertTheEmojiAndTheWordShareTheCell(height = 360, fontScale = 2f)
 
     @Test
     fun the_emoji_and_the_word_share_the_cell_at_411_at_the_largest_text() = assertTheEmojiAndTheWordShareTheCell(height = 411, fontScale = 2f)
@@ -342,70 +355,74 @@ class SideRailTest {
      * rail's hop is smaller. A letter's tail under the baseline, the j of "Pjesmice" (the tab's word since 2026-12-17),
      * is counted in pixels on a device below (`assertTheDrumAtTheTopOfItsHopClearsTheWordsInk`).
      */
-    private fun assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height: Int, look: TabLook, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
-        show(height = height, width = 640, locale = locale, fontScale = fontScale)
-        val words = tabWords(locale)
-        val word = compose.onNodeWithText(words[0], useUnmergedTree = true)
-        val layouts = mutableListOf<TextLayoutResult>()
-        word.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        val baseline = with(word.fetchSemanticsNode().layoutInfo.density) { word.getUnclippedBoundsInRoot().top + layouts.single().getLineBaseline(0).toDp() }
-        val top = emojiBox(words[1]).top - look.hop
-        assertTrue("$height tall, ${locale.language} at $fontScale: the drum's line at the top of its hop starts at $top, ${words[0]}'s letters end at $baseline", top >= baseline)
+    private fun assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height: Int, look: TabLook, fontScale: Float = 1f) {
+        show(height = height, width = 640, fontScale = fontScale)
+        forEveryLanguage { locale ->
+            val words = tabWords(locale)
+            val word = compose.onNodeWithText(words[0], useUnmergedTree = true)
+            val layouts = mutableListOf<TextLayoutResult>()
+            word.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val baseline = with(word.fetchSemanticsNode().layoutInfo.density) { word.getUnclippedBoundsInRoot().top + layouts.single().getLineBaseline(0).toDp() }
+            val top = emojiBox(words[1]).top - look.hop
+            assertTrue("$height tall at $fontScale: the drum's line at the top of its hop starts at $top, ${words[0]}'s letters end at $baseline", top >= baseline)
+        }
     }
 
     @Test
-    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_short_rail() =
+    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_short_rail_in_every_language() =
         assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 360, look = RailLookShort)
 
     @Test
-    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_short_rail_in_croatian_at_the_largest_text() =
-        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 360, look = RailLookShort, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
+    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_short_rail_in_every_language_at_the_largest_text() =
+        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 360, look = RailLookShort, fontScale = 2f)
 
     @Test
-    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_taller_rail() =
+    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_taller_rail_in_every_language() =
         assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 411, look = RailLook)
 
     @Test
-    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_taller_rail_in_croatian_at_the_largest_text() =
-        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 411, look = RailLook, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
+    fun the_drum_at_the_top_of_its_hop_stays_under_the_word_above_on_the_taller_rail_in_every_language_at_the_largest_text() =
+        assertTheDrumAtTheTopOfItsHopStaysUnderTheWordAbove(height = 411, look = RailLook, fontScale = 2f)
 
     /**
      * The check above holds the drum to the word's baseline, and a letter with a tail hangs under it: the j of "Pjesmice",
      * the tab's word since 2026-12-17. Counted in the phone's pixels at the largest text: between the word's lowest ink
      * and the drum's highest there is more room than the hop, so the drum at the top of its hop does not touch the tail.
      */
-    private fun assertTheDrumAtTheTopOfItsHopClearsTheWordsInk(height: Int, look: TabLook, locale: Locale) {
+    private fun assertTheDrumAtTheTopOfItsHopClearsTheWordsInk(height: Int, look: TabLook) {
         needsDevice()
-        show(height = height, width = 640, locale = locale, fontScale = LARGEST_TEXT)
-        val words = tabWords(locale)
-        val word = compose.onNodeWithText(words[0], useUnmergedTree = true).fetchSemanticsNode()
-        val drum = compose.onNodeWithText(words[1], useUnmergedTree = true).onSiblings()[0].onChildren()[0].fetchSemanticsNode()
-        val hop = with(word.layoutInfo.density) { look.hop.toPx() }
-        // From the whole window: a capture of one node draws it on white, without the rail under it.
-        val pixels = compose.onRoot().captureToImage().toPixelMap()
-        val (w, d) = word.boundsInRoot to drum.boundsInRoot
-        val xs = minOf(w.left, d.left).roundToInt() until maxOf(w.right, d.right).roundToInt()
-        val ys = w.top.roundToInt() until d.bottom.roundToInt()
-        val rail = xs.flatMap { x -> ys.map { y -> pixels[x, y] } }.groupingBy { it }.eachCount().maxBy { it.value }.key
-        fun Color.isInk() = abs(red - rail.red) + abs(green - rail.green) + abs(blue - rail.blue) > 0.15f
-        val inked = ys.filter { y -> xs.any { x -> pixels[x, y].isInk() } }
-        val wordEnd = inked.zipWithNext().firstOrNull { (a, b) -> b != a + 1 }?.first
-        val drumStart = wordEnd?.let { end -> inked.first { it > end } }
-        val case = "$height tall, ${locale.language} at $LARGEST_TEXT"
-        assertTrue("$case: ${words[0]}'s ink runs into the drum's, no blank row between them", wordEnd != null && drumStart != null)
-        assertTrue(
-            "$case: ${words[0]}'s ink ends at $wordEnd px, the drum's starts at $drumStart, and it hops ${hop.roundToInt()} px",
-            drumStart!! - hop > wordEnd!!,
-        )
+        show(height = height, width = 640, fontScale = LARGEST_TEXT)
+        forEveryLanguage { locale ->
+            val words = tabWords(locale)
+            val word = compose.onNodeWithText(words[0], useUnmergedTree = true).fetchSemanticsNode()
+            val drum = compose.onNodeWithText(words[1], useUnmergedTree = true).onSiblings()[0].onChildren()[0].fetchSemanticsNode()
+            val hop = with(word.layoutInfo.density) { look.hop.toPx() }
+            // From the whole window: a capture of one node draws it on white, without the rail under it.
+            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val (w, d) = word.boundsInRoot to drum.boundsInRoot
+            val xs = minOf(w.left, d.left).roundToInt() until maxOf(w.right, d.right).roundToInt()
+            val ys = w.top.roundToInt() until d.bottom.roundToInt()
+            val rail = xs.flatMap { x -> ys.map { y -> pixels[x, y] } }.groupingBy { it }.eachCount().maxBy { it.value }.key
+            fun Color.isInk() = abs(red - rail.red) + abs(green - rail.green) + abs(blue - rail.blue) > 0.15f
+            val inked = ys.filter { y -> xs.any { x -> pixels[x, y].isInk() } }
+            val wordEnd = inked.zipWithNext().firstOrNull { (a, b) -> b != a + 1 }?.first
+            val drumStart = wordEnd?.let { end -> inked.first { it > end } }
+            val case = "$height tall, ${locale.language} at $LARGEST_TEXT"
+            assertTrue("$case: ${words[0]}'s ink runs into the drum's, no blank row between them", wordEnd != null && drumStart != null)
+            assertTrue(
+                "$case: ${words[0]}'s ink ends at $wordEnd px, the drum's starts at $drumStart, and it hops ${hop.roundToInt()} px",
+                drumStart!! - hop > wordEnd!!,
+            )
+        }
     }
 
     @Test
-    fun the_drum_at_the_top_of_its_hop_clears_the_tail_of_the_word_above_on_the_short_rail_in_croatian() =
-        assertTheDrumAtTheTopOfItsHopClearsTheWordsInk(height = 360, look = RailLookShort, locale = Locale.forLanguageTag("hr"))
+    fun the_drum_at_the_top_of_its_hop_clears_the_tail_of_the_word_above_on_the_short_rail_in_every_language() =
+        assertTheDrumAtTheTopOfItsHopClearsTheWordsInk(height = 360, look = RailLookShort)
 
     @Test
-    fun the_drum_at_the_top_of_its_hop_clears_the_tail_of_the_word_above_on_the_taller_rail_in_croatian() =
-        assertTheDrumAtTheTopOfItsHopClearsTheWordsInk(height = 411, look = RailLook, locale = Locale.forLanguageTag("hr"))
+    fun the_drum_at_the_top_of_its_hop_clears_the_tail_of_the_word_above_on_the_taller_rail_in_every_language() =
+        assertTheDrumAtTheTopOfItsHopClearsTheWordsInk(height = 411, look = RailLook)
 
     /**
      * On a window too short for its cells the pill is laid out smaller, not drawn smaller: its outline stays the
@@ -423,19 +440,10 @@ class SideRailTest {
 
     /**
      * Five tabs (since 2026-11-17) leave the taller rail's cells about 55 dp: its larger emoji and word must still fit
-     * them at the largest text, in both languages.
+     * them at the largest text, in every language.
      */
     @Test
-    fun words_stay_inside_the_taller_rail_at_the_largest_text() {
-        show(height = 411, width = 915, fontScale = 2f)
-        AppTab.entries.zip(TAB_WORDS).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
-    }
-
-    @Test
-    fun words_stay_inside_the_taller_rail_in_croatian_at_the_largest_text() {
-        show(height = 411, width = 915, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
-        AppTab.entries.zip(TAB_WORDS_HR).forEach { (tab, word) -> compose.assertTabFits(tab, word) }
-    }
+    fun words_stay_inside_the_taller_rail_in_every_language_at_the_largest_text() = assertTheWordsStayInside(411, 915, 2f, withFlag = false)
 
     /**
      * The flag is read from the resources the words come from, so it cannot disagree with them: the
@@ -443,17 +451,15 @@ class SideRailTest {
      * the words, as the activity's do on a turn.)
      */
     @Test
-    fun the_flag_names_the_language_of_the_words_in_croatian() {
-        show(height = 360, locale = Locale.forLanguageTag("hr"))
-        compose.onNodeWithContentDescription("Jezik")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Hrvatski"))
-    }
-
-    @Test
-    fun the_flag_names_the_language_of_the_words_in_english() {
+    fun the_flag_names_the_language_of_the_words_in_every_language() {
         show(height = 360)
-        compose.onNodeWithContentDescription("Language")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "English"))
+        // English's and Croatian's endonym is typed; the other four's is the one its language's entry of the list has.
+        val typed = mapOf("en" to "English", "hr" to "Hrvatski")
+        forEveryLanguage { language ->
+            val endonym = typed[language.language] ?: AppLanguage.entries.single { it.tag == language.language }.endonym
+            compose.onNodeWithContentDescription(resources(language).getString(R.string.language))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, endonym))
+        }
     }
 
     @Test

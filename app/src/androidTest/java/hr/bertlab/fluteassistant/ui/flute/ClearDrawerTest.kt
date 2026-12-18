@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 package hr.bertlab.fluteassistant.ui.flute
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
@@ -22,6 +25,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
@@ -30,6 +36,7 @@ import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -143,18 +150,32 @@ class ClearDrawerTest {
         assertEquals(0, erases + keeps)
     }
 
+    /** The words of [locale]'s own resources: what the drawer shows when the phone speaks it. */
+    private fun resources(locale: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
+    }
+
+    /** Every line of both drawers, and both tiles, whole in each of the app's languages, on a 360 dp phone at twice the text and on its side. */
     @Test
-    fun every_word_is_whole_in_croatian_at_360_dp_wide_and_twice_the_text_and_on_its_side() {
+    fun every_word_is_whole_in_every_language_at_360_dp_wide_and_twice_the_text_and_on_its_side() {
         val lines = mapOf(
-            ClearWhat.ALL to listOf("🗑️ Obrisati cijelu pjesmicu?", "🪈 i 🎹"),
-            ClearWhat.PIANO to listOf("🗑️ Obrisati klavir?", "🪈 ostaje"),
+            ClearWhat.ALL to listOf(R.string.flute_clear_all_ask, R.string.flute_clear_all_note),
+            ClearWhat.PIANO to listOf(R.string.flute_clear_piano_ask, R.string.flute_clear_piano_note),
         )
-        for (what in ClearWhat.entries) {
-            for ((case, place) in listOf("360 dp, twice the text" to 2f, "640 x 360 on its side" to 1f)) {
-                if (place == 2f) show(what, size = DpSize(360.dp, 618.dp), locale = hr, fontScale = 2f) else show(what, phone = Phone(640, 360), locale = hr)
-                (lines.getValue(what) + listOf("Obriši", "Ostavi")).forEach { compose.assertWholeWords("$what, $case", it) }
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            val words = resources(language)
+            for (what in ClearWhat.entries) {
+                for ((case, place) in listOf("360 dp, twice the text" to 2f, "640 x 360 on its side" to 1f)) {
+                    if (place == 2f) show(what, size = DpSize(360.dp, 618.dp), locale = language, fontScale = 2f) else show(what, phone = Phone(640, 360), locale = language)
+                    (lines.getValue(what) + listOf(R.string.flute_clear_erase, R.string.flute_clear_keep)).map { words.getString(it) }.forEach {
+                        runCatching { compose.assertWholeWords("${language.language}, $what, $case", it) }.onFailure { error -> misses += error.message ?: error.toString() }
+                    }
+                }
             }
         }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     private companion object {

@@ -3186,6 +3186,27 @@ press and drag, the edge scroll at both edges, a swipe and a tap, a handle's dra
 part, and Play's count-in with no part, were compared before and after, picture by picture (the ledger). In real motion,
 by ear and under a child's finger it was not judged when this was written: that is the phone.
 
+## Names that widen their step (2026-12-17)
+
+Four more languages came on 2026-12-17 (spec `docs/superpowers/specs/2026-12-17-four-more-languages-design.md`, "Names that do
+not fit"). Spanish, Italian and French name notes in fixed do, and "Sol⁴", "Do♯⁴" and "Fa♯⁴" are wider than a step's room at
+the names' floor (`NAME_FLOOR`, 11 dp): in writing at scale 1 every Sol lost its figure. The user weighed three ways and picked
+B, a step widens for its name, and then "go with b" for every language, after the Croatian before and after pictures (the
+companion's `letters-too.html`, `letters_*_today.png` and `letters_*_b.png`): a key signature's sharp or flat was cut in English,
+Croatian and German too wherever the staff is drawn under about 0.9 to 1.0 (a tune in D or A major on the duet page, writing
+above e³, on its side), and B makes "cis" "cis³" there.
+
+How: `StaffLine.of` writes each step's `nameRoom` as 0; `nameRooms` (`NameRooms.kt`) measures each sounding step's name at the
+floor (once per name, in `rememberStaffRow`, where the language, the density and the text size are known) and gives a step what it
+lacks, in staff units, so a staff drawn smaller asks for more of them. `StaffGeometry.headRoom` is a sign's room plus that, before
+the first head; the pill is as much wider and everything after it moves right. A rest and a breath ask for nothing, and a line
+where nothing asks is the one `StaffLine.of` gave. The piano's writing stage does the same in its own measure (9 dp floor,
+`PianoWritingGeometry.of`): a piano step as wide as its names need, and a flute item short of room widens the piano step it
+starts in by its share, so the two parts stay together; a flute item narrower than a beat keeps its room and leaves its name
+out, as English did before. Listen to me's heard bubble keeps its circle where the name fits at 9 dp and widens into a pill where
+it does not, as Pick's beads do. Tests: `StaffGeometryTest`, `PianoWritingGeometryTest`, and the screen tests that read every
+name whole in the six languages (`NamesWhole.kt`).
+
 ## Sideways
 
 Since 2026-11-05 (spec `docs/superpowers/specs/2026-11-05-landscape-design.md`, "Flute" and "Turning the

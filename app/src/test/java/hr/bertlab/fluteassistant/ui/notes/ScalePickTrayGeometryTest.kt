@@ -93,6 +93,32 @@ class ScalePickTrayGeometryTest {
         assertEquals(20f, narrow.bead, 0f); assertEquals(0f, ScalePickTrayGeometry.growth(narrow), 0f)
     }
 
+    /**
+     * Given a pixel's size, a row is counted as the screen draws it: every cell and gap a whole number of pixels, each rounded up
+     * (2026-12-17, four more languages: at 2.625 pixels a dp a French tray's second row, 186 dp counted, was drawn 186.67 and ran
+     * past its room). The beads keep their sizes; only where a row breaks changes.
+     */
+    @Test
+    fun `with a pixel's size a row is counted in whole pixels`() {
+        val chosen = scales.take(7) + arpeggios.take(4) + chromatic.take(1) + sevenths.take(1)
+        val inDp = ScalePickTrayGeometry.tray(chosen, 186.3f)
+        assertEquals(listOf(listOf(ScaleKind.SCALE), listOf(ScaleKind.ARPEGGIO, ScaleKind.CHROMATIC, ScaleKind.SEVENTH)), inDp.rows.map(::marks))
+        val inPixels = ScalePickTrayGeometry.tray(chosen, 186.3f, pixel = 1 / 2.625f)
+        assertEquals(listOf(listOf(ScaleKind.SCALE), listOf(ScaleKind.ARPEGGIO, ScaleKind.CHROMATIC), listOf(ScaleKind.SEVENTH)), inPixels.rows.map(::marks))
+        assertEquals(16f, inPixels.bead, 0f)
+        assertEquals(3f, inPixels.gap, 0f)
+    }
+
+    /**
+     * The beads' room less the tray's insets as drawn at 2.625 pixels a dp: 17 dp of outline and side 45 px each end, the backpack 53, its
+     * gap 11, the rule's air 29 each side and the rule 4, 82.29 dp where the plain dp make 81.5.
+     */
+    @Test
+    fun `with a pixel's size the beads' room takes the insets in whole pixels`() {
+        assertEquals(320f - 62f - 81.5f, ScalePickTrayGeometry.beadsRoom(320f, 62f), 0.001f)
+        assertEquals(320f - 62f - (2 * 45 + 53 + 11 + 2 * 29 + 4) / 2.625f, ScalePickTrayGeometry.beadsRoom(320f, 62f, pixel = 1 / 2.625f), 0.001f)
+    }
+
     @Test
     fun `a kind that fits a row starts the next one whole`() {
         val tray = ScalePickTrayGeometry.tray(scales.take(7) + arpeggios.take(4) + chromatic.take(1) + sevenths.take(1), 259f)

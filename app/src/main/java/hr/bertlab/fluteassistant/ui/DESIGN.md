@@ -15,7 +15,9 @@ On a tablet the same frames stay phone-sized and the tab between them grows ("Ta
 
 - One Activity, which sets `volumeControlStream` to the media stream so the volume keys adjust
   the app's sound even while nothing is playing. `MainScreen` hosts a top bar (the app icon, `AppLogo`, and the open tab's name plus, at the end, the `ThemeSwitch` and the `LanguageSwitch`: since 2026-11-05 one
-  flag button that opens a list of the flags, with no words and sized in dp so they keep to their circles at any text size, over `ui/common/AppLanguage`; selecting one calls
+  flag button that opens a list of the flags, with no words and sized in dp so they keep to their circles at any text size, over `ui/common/AppLanguage`;
+  since 2026-12-17 six flags two to a row, 🇺🇸 🇭🇷 / 🇪🇸 🇮🇹 / 🇩🇪 🇫🇷 (the user's "two columns, three rows": a column of six was
+  386 dp, taller than the 264 dp Material's menu leaves in a phone on its side, where it would scroll; `LanguageSwitchTest`); selecting one calls
   `AppCompatDelegate.setApplicationLocales`, which re-creates the Activity) and a bottom bar
   switching between the five tabs (`AppTab`: flute, metronome, tuner, notes, fingers; since 2026-11-04 the
   flute is first and the app opens on it, the first entry always being the start tab, and the drum
@@ -159,7 +161,7 @@ letter, its top level with the letter's top, 1 sp after it (`noteText`, matched 
   library's browser two taps from a child while the Teacher Approved review is open. Keep it: section 7(b) of `NOTICE` has forks keep this credit, the flute's line names the makers of its sound (their MIT notice itself is in the app as `assets/flute/LICENSE.txt`), the robot's CC BY line
   must be shown, and it is the only place the app names the website. The address was plain text, never a link, until
   2026-11-28, when the user asked: "make web page clickable to open in browser". Now it is underlined in the text
-  colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`, `/` or `/hr/`) the
+  colour, 48 dp tall to tap, and opens the home page in the app's language (`credits_website_link`, `/hr/` in Croatian and `/` in the other five, as the site speaks English and Croatian) the
   way Tune library opened its page (the flute's Load drawer's 🌍 since 2026-12-11). It is not logged: `CreditsLogo` opens it
   itself, because `MainScreen`, which logged the library's until 2026-12-11, was being edited by another session that day. From stage 2 (2026-11-26, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
   credits") until 2026-12-11 it held two buttons over the small print: 🌍 Tune library ↗, which opened the website's tunes

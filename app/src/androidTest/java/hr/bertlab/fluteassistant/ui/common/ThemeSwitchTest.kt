@@ -3,6 +3,8 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import android.content.res.Configuration
+import android.os.LocaleList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +26,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.AppTab
 import hr.bertlab.fluteassistant.ui.TitleBar
 import org.junit.Assert.assertArrayEquals
@@ -102,10 +107,26 @@ class ThemeSwitchTest {
         button().assertIsOn()
     }
 
+    /** In every language: English's and Croatian's name is typed, the other four's is read from their resources. */
     @Test
     fun the_button_is_named_in_the_current_language() {
-        show(dark = false, locale = Locale.forLanguageTag("hr"))
-        button("Tamna tema").assertExists()
+        var locale by mutableStateOf(Locale.ENGLISH)
+        compose.setContent {
+            LocaleProvider(locale) {
+                ThemeSwitch(dark = false, onDarkChange = { chosen = it })
+            }
+        }
+        val typed = mapOf("en" to "Dark theme", "hr" to "Tamna tema")
+        for (language in APP_LOCALES) {
+            val name = typed[language.language] ?: run {
+                val base = InstrumentationRegistry.getInstrumentation().targetContext
+                val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
+                base.createConfigurationContext(configuration).resources.getString(R.string.theme_dark)
+            }
+            compose.runOnIdle { locale = language }
+            compose.waitForIdle()
+            button(name).assertExists("${language.language}: the button is named \"$name\"")
+        }
     }
 
     /** Like the flag: a picture in a round button, sized in dp so large text cannot push it out of its circle. */

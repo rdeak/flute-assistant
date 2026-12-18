@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
 import hr.bertlab.fluteassistant.domain.notes.KeyScale
@@ -32,6 +33,7 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleItems
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
+import hr.bertlab.fluteassistant.domain.notes.ScaleLine
 import hr.bertlab.fluteassistant.domain.notes.ScaleMark
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.notes.ScaleState
@@ -43,8 +45,10 @@ import hr.bertlab.fluteassistant.domain.scales.Shape
 import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.roundEndInset
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import org.junit.Assert.assertEquals
@@ -122,6 +126,18 @@ internal val nameButtonLines: Map<Locale, List<Triple<ScaleUiState, String, Stri
         Triple(scalesUiState(item = ChromaticScale.FROM_C_SHARP, span = Span.TWO_OCTAVES), "Kromatska od cis", "dvije oktave"),
     ),
 )
+
+/**
+ * [nameButtonLines] in [locale]: English and Croatian as typed above (the Croatian words are asserted as they are), any other language of
+ * the app (since 2026-12-17: German, Spanish, Italian and French) the same states with the title and the second line read from that
+ * language's own resources, as the name button works them out ([scaleTitle], [scaleRangeWords]).
+ */
+internal fun nameButtonLinesIn(locale: Locale): List<Triple<ScaleUiState, String, String>> = nameButtonLines[locale] ?: run {
+    val resources = notesResources(locale)
+    nameButtonLines.getValue(Locale.ENGLISH).map { (state, _, _) ->
+        Triple(state, scaleTitle(resources, state.turn.item, form = state.turn.scale.mode), scaleRangeWords(resources, state.turn.item, state.turn.scale.span))
+    }
+}
 
 /** How far in from the bars' box the first bar's drawn edge stands, across and up: the bar 1 dp in, less half its 1.2 dp stroke. */
 private val BAR_DRAWN_IN = 0.4.dp
@@ -292,9 +308,64 @@ internal fun SemanticsNodeInteractionsProvider.assertGMajorIsSolidAndDMajorItsTi
 /** The corner button's face (`scale_pick_corner`), where nothing clips it: a cell or the shadow past a room is not cut to it. */
 internal fun SemanticsNodeInteractionsProvider.cornerFace(): DpRect = onNodeWithTag("scale_pick_corner").getUnclippedBoundsInRoot()
 
-private fun englishResources(): Resources {
+/**
+ * The app's strings as a phone set to [locale] reads them (since 2026-12-17: for any of the six languages): what a screen shown in that
+ * language says, for a test to look for, worked out from the language's own resources and not typed in the test.
+ */
+internal fun notesResources(locale: Locale): Resources {
     val base = InstrumentationRegistry.getInstrumentation().targetContext
-    return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(Locale.ENGLISH)) }).resources
+    return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
+}
+
+/**
+ * Runs [check] once for each of the app's languages ([APP_LOCALES], or [locales]), after [speak] has put the screen up in it (a test holds
+ * its language in state and changes it on the one composition), and fails at the end with every language that missed, its words in the
+ * message, so one run shows all six and not the first that fails. A check that missed may have left the screen where it was (Pick open, say),
+ * where the next language would not find its way: [recover] is tried after a miss, to put the screen back, and its own failure is ignored.
+ */
+internal fun inEveryLanguage(
+    speak: (Locale) -> Unit,
+    locales: List<Locale> = APP_LOCALES,
+    recover: (Resources) -> Unit = {},
+    check: (Locale, Resources) -> Unit,
+) {
+    val misses = mutableListOf<String>()
+    for (locale in locales) {
+        speak(locale)
+        val resources = notesResources(locale)
+        runCatching { check(locale, resources) }.onFailure {
+            misses += "${locale.language}: ${it.message ?: it}"
+            runCatching { recover(resources) }
+        }
+    }
+    assertTrue("${misses.size} of ${locales.size} languages missed:\n${misses.joinToString("\n")}", misses.isEmpty())
+}
+
+/**
+ * The languages the app has had since 2026-12-17 (German, Spanish, Italian and French): a test that keeps its exact English and Croatian
+ * words as typed goes through these as well, their words read from their own strings ([inEveryLanguage]'s `locales`).
+ */
+internal val NEWER_LOCALES: List<Locale> = APP_LOCALES.filter { it.language !in setOf("en", "hr") }
+
+/**
+ * The words of the scales game's one line for [scales] in the language of [resources], as the screen says them ([ScaleLine]; the note, named
+ * as that language writes it, where the line has one: "🪈 Start on F♯4", "👀 This one: B4", "🪈 Kreni od fis1"): worked out from the
+ * language's strings and its note names, not typed in the test. The microphone failing says its own words in place of the line's.
+ */
+internal fun scaleLineIn(resources: Resources, scales: ScaleUiState): String {
+    val format = if (scales.micFailed) R.string.mic_failed else when (scales.round.line) {
+        ScaleLine.START -> R.string.scale_start
+        ScaleLine.THIS_ONE -> R.string.scale_this_one
+        ScaleLine.TRY_AGAIN -> R.string.scale_try_again
+        ScaleLine.DONE -> R.string.scale_done
+        ScaleLine.NEXT -> R.string.scale_next
+    }
+    val words = resources.getString(format)
+    return if (format == R.string.scale_start || format == R.string.scale_this_one) {
+        words.replace("%1\$s", noteLabel(resources, checkNotNull(scales.round.wanted)))
+    } else {
+        words
+    }
 }
 
 /**
@@ -302,7 +373,7 @@ private fun englishResources(): Resources {
  * chosen, its emoji and then its things' labels in Pick's order.
  */
 internal fun drawnFor(choice: ScaleChoice): List<String> {
-    val resources = englishResources()
+    val resources = notesResources(Locale.ENGLISH)
     return ScaleKind.entries.flatMap { kind ->
         val things = choice.of(kind)
         if (things.isEmpty()) emptyList() else listOf(kindMarks.getValue(kind)) + things.map { scaleItemLabel(resources, it) }

@@ -1,13 +1,350 @@
 <resources>
+    <string name="app_name">Flute Assistant</string>
     <string name="tab_metronome">Metronomo</string>
+    <!-- Drawn 9 dp on a 320 dp phone, half a dp under English "Metronome"; no shorter word is in use -->
     <string name="tab_tuner">Accordatore</string>
     <string name="tab_notes">Note</string>
+    <!-- "Canzoni", the child's word for songs, as Croatian "Pjesmice" (glossary, 2026-12-17) -->
     <string name="tab_flute">Canzoni</string>
+    <!-- "Posizioni", what a flute teacher calls fingerings, as Croatian "Grifovi" -->
     <string name="tab_fingers">Posizioni</string>
+    <string name="tab_metronome_playing">Sta suonando</string>
+
+    <!-- Metronome. Buttons take the informal imperative, as the phone's own do, and so does a sentence to the child. -->
+    <string name="play">Suona</string>
+    <string name="stop">Ferma</string>
+    <string name="tempo_dial">Anello del tempo, trascina intorno per cambiare la velocità</string>
+    <string name="tempo_tap">Cambia la velocità</string>
+    <string name="tempo_wheel">Rotella del tempo, girala per cambiare la velocità</string>
+    <string name="fewer_beats">Meno tempi</string>
+    <string name="more_beats">Più tempi</string>
+    <string name="beats_in_bar">Tempi per battuta: %1$d</string>
+
+    <string name="language">Lingua</string>
+
+    <string name="theme_dark">Tema scuro</string>
+
+    <string name="credits_open">Mostra i crediti</string>
+    <string name="credits_version">Versione %1$s</string>
+    <!-- The English pages until the website speaks Italian -->
+    <string name="credits_website_link">https://flute-assistant.bertlab.hr/</string>
+    <string name="credits_copyright">Copyright © 2026 Bertlab d.o.o.</string>
+    <string name="credits_android_robot">Il robot Android è riprodotto o modificato da un\'opera creata e condivisa da Google e usato secondo i termini della licenza Creative Commons 3.0 Attribuzione.</string>
+    <string name="credits_flute_sound">I suoni del flauto e del pianoforte vengono da MuseScore General, un soundfont di Frank Wen, Michael Cowgill e S. Christian Collins, usato con licenza MIT.</string>
+    <string name="credits_done">OK</string>
+    <string name="credits_library_url">https://flute-assistant.bertlab.hr/tunes/</string>
+
+    <string name="band_snail">Lumaca</string>
+    <string name="band_turtle">Tartaruga</string>
+    <!-- "Papera", the child's word; "anatra" is the book's -->
+    <string name="band_duck">Papera</string>
+    <string name="band_rabbit">Coniglio</string>
+    <string name="band_cheetah">Ghepardo</string>
+
+    <string name="config_summary">%1$d BPM · %2$s</string>
+
+    <string name="msg_audio_unavailable">Ops, l\'audio ora è occupato. Riprova tra un momento.</string>
+
+    <string name="notification_channel_playback">Riproduzione del metronomo</string>
+    <string name="notification_channel_playback_description">Compare mentre il metronomo suona, così puoi fermarlo da qualsiasi parte.</string>
+    <string name="notification_playing_title">Metronomo in funzione</string>
+    <string name="notification_stop">Ferma</string>
+
+    <string name="tuner_mode">Modalità dell\'accordatore</string>
+    <string name="mode_identify">Quale?</string>
+    <string name="mode_target">Accorda</string>
+    <string name="play_a_note">👂 Suona una nota</string>
+    <!-- A note is "acuta" or "grave": "più alta" also means louder -->
+    <string name="lower_note">Nota più grave</string>
+    <string name="higher_note">Nota più acuta</string>
+    <string name="hear_note">Ascolta</string>
+    <string name="tune_guide_push_in">spingi dentro</string>
+    <string name="tune_guide_pull_out">tira fuori</string>
+    <string name="tune_line_how">Come accordare il flauto</string>
+    <string name="tune_guide_title">🔧 Come accordare il flauto</string>
+    <string name="tune_guide_back">Indietro</string>
+    <string name="tune_guide_next">Avanti</string>
+    <string name="tune_guide_close">Chiudi</string>
+    <string name="tune_guide_done">OK</string>
+    <string name="tune_guide_warm_up_title">🌡️ Prima scalda il flauto</string>
+    <string name="tune_guide_warm_up_text">Suona qualche nota lunga. Un flauto freddo suona troppo grave.</string>
+    <string name="tune_guide_head_joint_title">🎯 Accorda sul %1$s</string>
+    <string name="tune_guide_head_joint_text">Suona un %1$s lungo, forte come suoni sempre. Sposta la testata di pochissimo, quanto lo spessore di una moneta, come dice l\'accordatore. Suona di nuovo.</string>
+    <string name="tune_guide_each_note_title">👂 Controlla ogni nota</string>
+    <string name="tune_guide_each_note_text">Scegli una nota con ‹ ›, toccala per sentirla, poi suonala lunga. Aspetta che la bolla si fermi, poi guarda.</string>
+    <string name="tune_guide_one_note_off_title">🔄 Una nota è ancora stonata?</string>
+    <string name="tune_guide_one_note_off_text">Non spostare più la testata. Ruota un po\' tutto il flauto, come dice l\'accordatore.</string>
+    <string name="listen_status">🔊 Ascolta</string>
+    <string name="fingering_for">Posizione per %1$s</string>
+    <string name="hand_left">Mano sinistra</string>
+    <string name="hand_right">Mano destra</string>
+    <string name="fingers_tune">Apri nell\'accordatore</string>
+    <string name="play_note_prompt">👂 Suona %1$s</string>
+    <string name="in_tune">🎉 Perfetto!</string>
+    <string name="too_low">⬆️ Un po\' più acuto</string>
+    <string name="too_high">⬇️ Un po\' più grave</string>
+    <!-- The home ring is the note's "casetta", as Croatian's "kućica" -->
+    <string name="pitch_listening">Sto ascoltando, non sento ancora niente</string>
+    <string name="pitch_home">Casetta di %1$s, non sento ancora niente</string>
+    <string name="pitch_in_tune">Il tuo suono è %1$s, nella sua casetta. Intonato</string>
+    <string name="pitch_low">Il tuo suono è %1$s, ma un po\' grave. Sali</string>
+    <string name="pitch_high">Il tuo suono è %1$s, ma un po\' acuto. Scendi</string>
+    <string name="pitch_other_low">Il tuo suono è %1$s, molto più grave di %2$s. Sali</string>
+    <string name="pitch_other_high">Il tuo suono è %1$s, molto più acuto di %2$s. Scendi</string>
+    <string name="advice_come_closer">📱 Avvicinati al telefono</string>
+    <string name="advice_clear_note">🎵 Suona una nota lunga e pulita</string>
+    <string name="advice_roll_out">🔄 Ruota il flauto un po\' in fuori</string>
+    <string name="advice_roll_in">🔄 Ruota il flauto un po\' in dentro</string>
+    <string name="advice_head_joint_in">🔧 Spingi la testata un po\' dentro</string>
+    <string name="advice_head_joint_out">🔧 Tira la testata un po\' fuori</string>
+    <string name="advice_faster_air">💨 Aria più veloce</string>
+    <string name="advice_gentler_air">🍃 Aria più dolce</string>
+    <string name="advice_check_fingers">👀 Controlla le dita</string>
+    <string name="advice_hold_longer">⏳ Troppo corta, tienila di più</string>
+    <string name="advice_too_long">✋ Troppo lunga, lasciala prima</string>
+    <string name="advice_join">✂️ Lega le note, senza staccare</string>
+    <string name="advice_wait_for_tick">⬅️ Aspetta il clic</string>
+    <string name="advice_sooner">➡️ Un po\' prima</string>
+    <string name="advice_out_of_air">😮‍💨 Senza fiato? Prima fai un bel respiro</string>
+    <string name="mic_permission_title">Posso ascoltare?</string>
+    <string name="mic_permission_body">Ascolto e basta. Non salvo niente.</string>
+    <string name="mic_failed">Ora non riesco ad ascoltare.</string>
+    <string name="allow_microphone">Sì</string>
+    <string name="open_settings">Impostazioni</string>
+    <string name="mic_not_now">Non ora</string>
+    <string name="notes_correct">🎉 Proprio così!</string>
+    <string name="notes_wrong">🙈 Riprova</string>
+    <string name="notes_placing">👆 Trascina e lascia</string>
+    <string name="find_note">🔎 Trova</string>
+    <string name="hear_game">👂 Ascolta</string>
+    <string name="hold_game">🎈 Tieni</string>
+    <string name="scales_game">🪜 Scale</string>
+    <string name="scale_staff">La tua scala</string>
+    <string name="scale_staff_arpeggio">Il tuo arpeggio</string>
+    <string name="scale_start">🪈 Parti da %1$s</string>
+    <string name="scale_next">❓ Suona la nota dopo</string>
+    <string name="scale_try_again">👀 Riprova</string>
+    <string name="scale_this_one">👀 Questa: %1$s</string>
+    <string name="scale_done">🎉 Proprio così!</string>
+    <string name="scale_title_major">%1$s maggiore</string>
+    <string name="scale_title_minor">%1$s minore</string>
+    <string name="scale_title_minor_form">%1$s minore, %2$s</string>
+    <string name="scale_title_chromatic">Cromatica da %1$s</string>
+    <string name="scale_title_dominant">Settima in %1$s maggiore</string>
+    <string name="scale_title_diminished">Settima da %1$s</string>
+    <!-- A minor's form agrees with "scala": "minore armonica" -->
+    <string name="scale_form_natural">naturale</string>
+    <string name="scale_form_harmonic">armonica</string>
+    <string name="scale_form_melodic">melodica</string>
+    <string name="scale_span_octave">un\'ottava</string>
+    <string name="scale_span_twelfth">una dodicesima</string>
+    <string name="scale_span_two_octaves">due ottave</string>
+    <string name="scale_seventh_dominant">dominante</string>
+    <string name="scale_seventh_diminished">diminuita</string>
+    <string name="scale_name_parts">%1$s, %2$s</string>
+    <string name="scale_further">Vai oltre</string>
+    <string name="scale_spoken_arpeggio">Arpeggio di %1$s</string>
+    <string name="scale_row_major">Maggiore</string>
+    <string name="scale_row_minor">Minore</string>
+    <string name="scale_row_forms">Tipo di minore</string>
+    <string name="choose_scales">Scegli le scale</string>
+    <string name="scales_pick_title">🎒 Cosa suoniamo?</string>
+    <string name="scale_kind_scales">🪜 Scale</string>
+    <string name="scale_kind_arpeggios">🔺 Arpeggi</string>
+    <string name="scale_kind_chromatic">🌈 Cromatiche</string>
+    <string name="scale_kind_sevenths">🔻 Settime</string>
+    <string name="scale_row_start_on">Parti da</string>
+    <string name="scale_row_dominant_in">Dominante, in</string>
+    <string name="scale_row_diminished_on">Diminuita, parti da</string>
+    <string name="scale_tile_spoken">%1$s: %2$s</string>
     <!-- Italy names notes by fixed do, numbered Franco-Belgian: Do3 is middle C (the user's pick, 2026-12-17). A name keeps its capital in a title. -->
-    <integer name="note_octave_system">2</integer>
     <bool name="scale_minor_small_in_title">false</bool>
     <bool name="scale_note_small_in_title">false</bool>
+    <string name="hold_play">🎈 Suona e tieni</string>
+    <string name="hold_steady">🍃 Dolce e fermo</string>
+    <string name="hold_breathe">😮‍💨 Respira</string>
+    <string name="hold_balloon">Palloncino per %1$s</string>
+    <string name="note_flown">%1$s, palloncino scoppiato</string>
+    <string name="notes_game">Gioco</string>
+    <string name="back_to_games">Torna ai giochi</string>
+    <string name="back_to_game">Torna al gioco</string>
+    <string name="back_to_pictures">Torna alle immagini</string>
+    <string name="hear_again">Ascolta di nuovo</string>
+    <string name="notes_listening">👂 Ascolta</string>
+    <string name="hear_prompt">❓ Trova la nota dopo</string>
+    <string name="staff_description">Pentagramma, premi dove va la nota e lascia</string>
+    <string name="staff_description_hear">Pentagramma, premi dove va la nota dopo e lascia</string>
+    <string name="note_known">%1$s, imparata</string>
+    <string name="your_notes">Le tue note</string>
+    <string name="staff_position">Posizione %1$d sul pentagramma</string>
+    <plurals name="round_progress">
+        <item quantity="one">Avanzamento, %1$d di %2$d nota</item>
+        <item quantity="many">Avanzamento, %1$d di %2$d note</item>
+        <item quantity="other">Avanzamento, %1$d di %2$d note</item>
+    </plurals>
+    <string name="streak_description">Serie di %1$d</string>
+    <string name="round_amazing">🏆 Incredibile!</string>
+    <string name="round_great">🌟 Ottimo lavoro!</string>
+    <string name="round_good">👍 Bel lavoro!</string>
+    <string name="round_keep_going">💪 Continua a esercitarti!</string>
+    <string name="summary_stars">Giuste al primo colpo: %1$d di %2$d</string>
+    <string name="play_again">Ancora</string>
+    <string name="choose_notes">Scegli le note</string>
+    <string name="pick_notes">Scegli</string>
+    <string name="choose_notes_done">OK</string>
+    <string name="choose_notes_title">Quali note?</string>
+    <string name="practice_notes">Note da esercitare</string>
+    <string name="note_sound">Suono</string>
+    <!-- "Tap or hold": with "a note" it took three lines of the empty staff on a 640 dp phone on its side at 1.5 times the text, where two fit; the keys under it are the notes -->
+    <string name="flute_hint">👆 Tocca o tieni</string>
+    <string name="flute_first_hint">✏️ Tocca le righe per scrivere una canzone</string>
+    <!-- It says what a tap and a hold do, and leaves the choice to the child (the Croatian form "Dodirneš i mijenjaš"). Short, as the words show only where they fit whole on one line: a 360 dp phone upright has 264 dp for them (the Croatian is 246);
+         "Se tocchi cambi, se tieni premuto scegli una parte" did not fit, nor any line with "una parte" (about 273 dp); "Tocca" alone
+         reads as an order. -->
+    <string name="flute_part_hint">👆 Se tocchi cambi, se tieni scegli</string>
+    <string name="flute_part_clear">Togli la parte scelta</string>
+    <string name="flute_part_from">Scegli una parte da qui</string>
+    <string name="flute_part_to">Finisci la parte qui</string>
+    <string name="flute_part_in">nella parte scelta</string>
+    <string name="flute_write_ok">OK</string>
+    <string name="flute_write_ok_spoken">Ho finito di scrivere</string>
+    <string name="flute_play">Suona</string>
+    <string name="flute_your_turn">Ascoltami</string>
+    <string name="flute_erase">Cancella l\'ultima nota</string>
+    <string name="flute_erase_chosen">Cancella la nota scelta</string>
+    <string name="flute_erase_before_caret">Cancella la nota prima del posto della nota dopo</string>
+    <string name="flute_step_change">Cambia questa nota</string>
+    <string name="flute_step_write_after">Scrivi dopo questa nota</string>
+    <string name="flute_clef_write_before">Scrivi prima della prima nota</string>
+    <string name="flute_caret">Qui va la nota dopo</string>
+    <string name="flute_keys">Tasti del flauto</string>
+    <string name="flute_speed_knob">Velocità: %1$s, tocca per cambiarla</string>
+    <string name="flute_slot_button">%1$s, tocca per sceglierne un\'altra</string>
+    <string name="flute_load_button">Carica una canzone</string>
+    <!-- The slot's number is drawn after the line -->
+    <string name="flute_load_line">🎵 La nuova canzone va qui:</string>
+    <string name="flute_load_line_spoken">La nuova canzone sarà la canzone %1$d</string>
+    <string name="flute_load_web">Canzoni sul sito</string>
+    <string name="flute_load_file">Un file sul telefono</string>
+    <string name="flute_slots_title">Canzoni salvate</string>
+    <string name="flute_slot_name">Canzone %1$d</string>
+    <string name="flute_book_open">%1$s, aperta ora</string>
+    <string name="flute_book_empty">%1$s, vuota</string>
+    <string name="flute_book_piano">%1$s, pianoforte</string>
+    <plurals name="flute_book_notes">
+        <item quantity="one">%1$s, %2$d nota</item>
+        <item quantity="many">%1$s, %2$d note</item>
+        <item quantity="other">%1$s, %2$d note</item>
+    </plurals>
+    <string name="speed_done">OK</string>
+    <string name="flute_rest">Pausa</string>
+    <string name="flute_join">Lega alla nota dopo</string>
+    <string name="flute_sign">Diesis o bemolle per la nota dopo</string>
+    <string name="flute_octave">Ottava %1$s</string>
+    <string name="flute_octave_great">Ottava grande</string>
+    <string name="flute_octave_small">Ottava piccola</string>
+    <string name="flute_breath">Respira</string>
+    <string name="flute_breath_here">Respira qui</string>
+    <string name="flute_time_signature">Tempo %1$d/%2$d</string>
+    <string name="flute_file_not_a_tune">🙈 L\'app non riesce a leggere questo file</string>
+    <string name="flute_file_not_written">🙈 L\'app non sa ancora scrivere questa canzone</string>
+    <string name="flute_file_off_the_flute">🙈 Questa canzone ha note che il flauto non ha</string>
+    <string name="flute_file_too_long">🙈 Questa canzone è troppo lunga</string>
+    <plurals name="flute_key_sharps">
+        <item quantity="one">Armatura: %1$d diesis</item>
+        <item quantity="many">Armatura: %1$d diesis</item>
+        <item quantity="other">Armatura: %1$d diesis</item>
+    </plurals>
+    <plurals name="flute_key_flats">
+        <item quantity="one">Armatura: %1$d bemolle</item>
+        <item quantity="many">Armatura: %1$d bemolli</item>
+        <item quantity="other">Armatura: %1$d bemolli</item>
+    </plurals>
+    <plurals name="flute_tune_line">
+        <item quantity="one">La tua canzone, %1$d nota</item>
+        <item quantity="many">La tua canzone, %1$d note</item>
+        <item quantity="other">La tua canzone, %1$d note</item>
+    </plurals>
+    <plurals name="flute_piano_line">
+        <item quantity="one">Il tuo pianoforte, %1$d nota</item>
+        <item quantity="many">Il tuo pianoforte, %1$d note</item>
+        <item quantity="other">Il tuo pianoforte, %1$d note</item>
+    </plurals>
+    <plurals name="flute_note_beats">
+        <item quantity="one">%1$s, %2$d tempo</item>
+        <item quantity="many">%1$s, %2$d tempi</item>
+        <item quantity="other">%1$s, %2$d tempi</item>
+    </plurals>
+    <string name="flute_note_half_beat">%1$s, mezzo tempo</string>
+    <string name="flute_note_quarter_beat">%1$s, un quarto di tempo</string>
+    <string name="flute_note_three_quarters_beat">%1$s, tre quarti di tempo</string>
+    <plurals name="flute_note_beats_and_quarter">
+        <item quantity="one">%1$s, %2$d tempo e un quarto</item>
+        <item quantity="many">%1$s, %2$d tempi e un quarto</item>
+        <item quantity="other">%1$s, %2$d tempi e un quarto</item>
+    </plurals>
+    <plurals name="flute_note_beats_and_half">
+        <item quantity="one">%1$s, %2$d tempo e mezzo</item>
+        <item quantity="many">%1$s, %2$d tempi e mezzo</item>
+        <item quantity="other">%1$s, %2$d tempi e mezzo</item>
+    </plurals>
+    <plurals name="flute_note_beats_and_three_quarters">
+        <item quantity="one">%1$s, %2$d tempo e tre quarti</item>
+        <item quantity="many">%1$s, %2$d tempi e tre quarti</item>
+        <item quantity="other">%1$s, %2$d tempi e tre quarti</item>
+    </plurals>
+    <string name="flute_mark_first_try">giusta</string>
+    <string name="flute_mark_retry">giusta dopo un nuovo tentativo</string>
+    <string name="flute_mark_high">troppo acuta</string>
+    <string name="flute_mark_low">troppo grave</string>
+    <string name="flute_mark_short">lasciata troppo presto</string>
+    <string name="flute_mark_long">tenuta troppo a lungo</string>
+    <string name="flute_mark_tongued">staccata con la lingua, non legata</string>
+    <string name="flute_mark_early">troppo presto</string>
+    <string name="flute_mark_late">troppo tardi</string>
+    <string name="flute_mark_other">un\'altra nota</string>
+    <string name="flute_mark_nothing">non sentita</string>
+    <string name="flute_note_joined">%1$s, legata alla nota prima</string>
+    <string name="flute_sticker_staccato">staccato</string>
+    <string name="flute_sticker_accent">accento</string>
+    <string name="flute_sticker_tenuto">tenuto</string>
+    <string name="flute_sticker_fermata">corona</string>
+    <string name="flute_sticker_pp">pianissimo</string>
+    <string name="flute_sticker_p">piano</string>
+    <string name="flute_sticker_mp">mezzopiano</string>
+    <string name="flute_sticker_mf">mezzoforte</string>
+    <string name="flute_sticker_f">forte</string>
+    <string name="flute_sticker_ff">fortissimo</string>
+    <string name="flute_hairpin_cresc_begins">inizia il crescendo</string>
+    <string name="flute_hairpin_dim_begins">inizia il diminuendo</string>
+    <string name="flute_stickers">Segni, forte e piano</string>
+    <string name="flute_stickers_on_note">Su una nota</string>
+    <string name="flute_stickers_loud">Forte e piano</string>
+    <string name="flute_sticker_hairpin">Crescendo o diminuendo</string>
+    <string name="flute_mark_heard">ho sentito %1$s</string>
+    <string name="flute_ready_prompt">🪈 Preparati: %1$s</string>
+    <!-- "Più lento", never "più piano", which also means softer -->
+    <string name="flute_often_late">➡️ Spesso in ritardo. Prova più lento</string>
+    <string name="flute_often_early">⬅️ Spesso in anticipo. Aspetta il clic</string>
+    <string name="flute_often_missed">🐢 Prova più lento</string>
+    <string name="flute_tick">Clic mentre suoni</string>
+    <string name="flute_part_flute">Flauto</string>
+    <string name="flute_part_piano">Pianoforte</string>
+    <string name="flute_write_flute">Scrivi per il flauto</string>
+    <string name="flute_write_piano">Scrivi per il pianoforte</string>
+    <string name="flute_piano_show">Mostra il pianoforte</string>
+    <string name="flute_piano_fold">Chiudi il pianoforte</string>
+    <string name="flute_clear_all">Cancella tutta la canzone</string>
+    <string name="flute_clear_piano">Cancella il pianoforte</string>
+    <string name="flute_clear_all_ask">🗑️ Cancellare tutta la canzone?</string>
+    <string name="flute_clear_piano_ask">🗑️ Cancellare il pianoforte?</string>
+    <string name="flute_clear_erase">Cancella</string>
+    <string name="flute_clear_keep">Tieni</string>
+    <string name="flute_clear_all_note">🪈 e 🎹</string>
+    <string name="flute_clear_piano_note">🪈 resta</string>
+    <string name="flute_clear_all_note_spoken">Il flauto e il pianoforte</string>
+    <string name="flute_clear_piano_note_spoken">Il flauto resta</string>
+    <integer name="note_octave_system">2</integer>
     <string-array name="note_names_natural">
         <item>Do</item>
         <item>Re</item>

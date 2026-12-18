@@ -253,6 +253,12 @@ release; the digital flute as a thing ("a digital flute", "digitalna flauta") st
 - [ ] `docs/release/play-console.md` (lines 6 and 135) says "flute tab" / "The Flute tab" in the permission notes given
   to Play: change them only when that form is sent again, as a change there goes to review.
 
+## 3f. Four more languages (2026-12-17)
+
+- [ ] The app speaks German, Spanish, Italian and French (spec `docs/superpowers/specs/2026-12-17-four-more-languages-design.md`);
+  the Play listing in the four and the website in the four follow, each its own piece of work. Until the site speaks them, the
+  four's credits and Load drawer open the English pages (`credits_website_link`, `credits_library_url`): change those when it does.
+
 ## 4. Pictures
 
 - [ ] The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both

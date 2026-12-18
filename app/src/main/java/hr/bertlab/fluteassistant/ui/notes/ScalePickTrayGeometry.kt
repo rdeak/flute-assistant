@@ -7,6 +7,7 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
+import kotlin.math.ceil
 import kotlin.math.round
 
 /**
@@ -150,14 +151,39 @@ internal object ScalePickTrayGeometry {
      */
     const val CORNER_EDGE = 13.5f
 
+    /**
+     * The corner's word row from the face's sides, wider than the notes games' sideways Pick's ([SidewaysGeometry.PICK_WORD_SIDE], 6 dp,
+     * which stays as it was; since 2026-12-17, four more languages). The word's box is as tall as its font, up to the row's [CORNER_WORD],
+     * and centred in the row, so a box that tall stands [CORNER_EDGE] under the face's top; its top corner clears the inside of the 30 dp
+     * curve (27 dp from its centre) by the test's 1 dp, give or take the pixel grid's half, only from about 9.3 dp from the side. At 6 a
+     * word that fills the row at nearly its full size (Spanish "Elegir", Italian "Scegli", French "Choisir" on a 915 x 411 phone) came up
+     * to 1.7 dp past that; a short word ("Pick") stands clear of the sides, and a long one ("Odaberi", "Wählen") shrinks, its box shorter,
+     * and now a little more.
+     */
+    const val CORNER_WORD_SIDE = 9.5f
+
     /** All the tray takes across but its word and its beads: both ends' outline and [SIDE], the backpack, its gap, the rule and its air. */
-    val INSETS: Float get() = 2 * (OutlineWidth.value + SIDE) + BACKPACK + WORD_GAP + 2 * RULE_GAP + RULE
+    val INSETS: Float get() = insets(0f)
+
+    /** [INSETS] as drawn with pixels [pixel] dp across: each a padding, a width or a spacer of its own, so each a whole number of them ([whole]). */
+    private fun insets(pixel: Float): Float =
+        2 * whole(OutlineWidth.value + SIDE, pixel) + whole(BACKPACK, pixel) + whole(WORD_GAP, pixel) + 2 * whole(RULE_GAP, pixel) + whole(RULE, pixel)
+
+    /**
+     * [length] dp as the screen draws it with pixels [pixel] dp across: rounded up to a whole pixel, so what is counted is never less than
+     * what is drawn (Compose rounds each to the nearest). With no [pixel] (0) the plain dp.
+     */
+    private fun whole(length: Float, pixel: Float): Float = if (pixel <= 0f) length else ceil(length / pixel - PIXEL_EPSILON) * pixel
+
+    /** What a length already a whole number of pixels may be over one in floating point, so it is not rounded up a pixel more. */
+    private const val PIXEL_EPSILON = 0.001f
 
     /**
      * The beads' room in a tray [row] dp wide whose word is [word] dp wide at the text's normal size: what [tray] lays the rows out in. About
      * 256 dp on a 411 dp phone in English (its row 371 dp, "Pick" about 33) and 176 on a 360 dp one in Croatian (320, "Odaberi" about 62).
+     * Given a [pixel]'s size, the insets are counted in whole pixels, as drawn (since 2026-12-17).
      */
-    fun beadsRoom(row: Float, word: Float): Float = row - INSETS - word
+    fun beadsRoom(row: Float, word: Float, pixel: Float = 0f): Float = row - insets(pixel) - word
 
     /** A place in a row: a kind's emoji, a chosen thing's bead, or the plain "…" bead (the corner only). */
     sealed interface Cell
@@ -224,44 +250,51 @@ internal object ScalePickTrayGeometry {
      * (the seventeen scales and the four chromatic scales in 259 dp: three rows at 20, two at 16). A caller must not take 16 dp to
      * mean three rows or more: [growth] is the height's own, and it is 0 for two rows.
      */
-    fun tray(chosen: List<ScaleItem>, width: Float, beadWidth: (ScaleItem, Float) -> Float = SQUARE): Tray {
-        val home = trayAt(chosen, width, BEAD, BEAD_GAP, beadWidth)
-        return if (home.rows.size <= HOME_ROWS) home else trayAt(chosen, width, BEAD_SMALL, BEAD_SMALL_GAP, beadWidth)
+    fun tray(chosen: List<ScaleItem>, width: Float, beadWidth: (ScaleItem, Float) -> Float = SQUARE, pixel: Float = 0f): Tray {
+        val home = trayAt(chosen, width, BEAD, BEAD_GAP, beadWidth, pixel)
+        return if (home.rows.size <= HOME_ROWS) home else trayAt(chosen, width, BEAD_SMALL, BEAD_SMALL_GAP, beadWidth, pixel)
     }
 
     /** The things of [chosen] whose bead of [bead] dp is wider than tall, by [beadWidth]: a [Tray]'s [Tray.wide]. */
     private fun wideAt(chosen: List<ScaleItem>, bead: Float, beadWidth: (ScaleItem, Float) -> Float): Map<ScaleItem, Float> =
         chosen.associateWith { beadWidth(it, bead) }.filterValues { it > bead }
 
-    private fun trayAt(chosen: List<ScaleItem>, width: Float, bead: Float, gap: Float, beadWidth: (ScaleItem, Float) -> Float): Tray {
+    /**
+     * The rows of [chosen] in [width] dp, with beads of [bead] and gaps of [gap]. Given a [pixel]'s size every cell and gap is counted in
+     * whole pixels, as drawn ([whole]), so a row that fits only in plain dp breaks; the tray keeps its plain sizes for drawing.
+     */
+    private fun trayAt(chosen: List<ScaleItem>, width: Float, bead: Float, gap: Float, beadWidth: (ScaleItem, Float) -> Float, pixel: Float): Tray {
         val wide = wideAt(chosen, bead, beadWidth)
-        fun across(thing: Thing) = wide[thing.item] ?: bead
+        val mark = whole(bead, pixel)
+        val space = whole(gap, pixel)
+        val kindGap = whole(KIND_GAP, pixel)
+        fun across(thing: Thing) = whole(wide[thing.item] ?: bead, pixel)
         val rows = mutableListOf<MutableList<Cell>>()
         var used = 0f // what the last row takes across
         fun newRow(first: Cell) {
             rows += mutableListOf(first)
-            used = bead
+            used = mark
         }
         for ((kind, beads) in byKind(chosen)) {
-            val whole = bead + beads.sumOf { (gap + across(it)).toDouble() }.toFloat()
+            val whole = mark + beads.sumOf { (space + across(it)).toDouble() }.toFloat()
             if (rows.isEmpty()) {
                 newRow(KindMark(kind))
             } else {
-                val markAndFirst = KIND_GAP + bead + gap + across(beads.first())
+                val markAndFirst = kindGap + mark + space + across(beads.first())
                 // Whole into what is left of the row; else a kind that fits a row of its own starts the next; else it goes on in the next
                 // row, from here where its mark and its first bead fit.
-                val stays = if (whole <= width) used + KIND_GAP + whole <= width else used + markAndFirst <= width
+                val stays = if (whole <= width) used + kindGap + whole <= width else used + markAndFirst <= width
                 if (stays) {
                     rows.last() += KindMark(kind)
-                    used += KIND_GAP + bead
+                    used += kindGap + mark
                 } else {
                     newRow(KindMark(kind))
                 }
             }
             for (thing in beads) {
-                if (used + gap + across(thing) <= width) {
+                if (used + space + across(thing) <= width) {
                     rows.last() += thing
-                    used += gap + across(thing)
+                    used += space + across(thing)
                 } else {
                     newRow(thing)
                     used = across(thing)

@@ -16,8 +16,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertTrue
 
-/** A note's name as a key writes it, in English or in fixed do ("G4", "Sol♯3", "Ré−1"; since 2026-12-17). */
-private val KEY_NAME = Regex("(Do|Ré|Re|Mi|Fa|Sol|La|Si|[A-H])[♯♭]?−?\\d")
+/**
+ * A note's name as a key writes it: in English or in fixed do ("G4", "Sol♯3", "Ré−1"), or in Croatian and German letters, whose
+ * octaves under middle C have no figure ("c1", "fis2", "h", "C"; since 2026-12-17).
+ */
+private val KEY_NAME = Regex("(Do|Ré|Re|Mi|Fa|Sol|La|Si|[A-H])[♯♭]?−?\\d|[A-Ha-h](is|es|s)?\\d?")
 
 /** What a box rounded to whole pixels may be off by. */
 private val ROUNDING = 0.5.dp

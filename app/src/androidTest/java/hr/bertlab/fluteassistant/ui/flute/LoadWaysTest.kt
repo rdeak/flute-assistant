@@ -7,11 +7,19 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.LocaleList
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -37,10 +45,14 @@ class LoadWaysTest {
 
     private lateinit var ways: LoadWays
 
+    /** The phone's language: held in state so a test can change it under the one composition. */
+    private var language by mutableStateOf(Locale.ENGLISH)
+
     /** The ways under a phone in [locale] that has a browser, or [none]; the view model's pick [acts], or does nothing. */
     private fun show(locale: Locale = Locale.ENGLISH, none: Boolean = false, acts: Boolean = true) {
+        language = locale
         compose.setContent {
-            LocaleProvider(locale) {
+            LocaleProvider(language) {
                 val inner = LocalContext.current
                 val phone: Context = object : ContextWrapper(inner) {
                     override fun startActivity(intent: Intent) {
@@ -79,6 +91,22 @@ class LoadWaysTest {
         show(Locale.forLanguageTag("hr"))
         compose.runOnIdle { ways.web() }
         assertEquals(Uri.parse("https://flute-assistant.bertlab.hr/hr/tunes/"), started.single().data)
+    }
+
+    /** Each language opens the page its own resources name (`credits_library_url`): Croatian's own, the others the site's default. */
+    @Test
+    fun in_every_language_the_website_way_opens_that_languages_tunes_page() {
+        show()
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        for (each in APP_LOCALES) {
+            compose.runOnIdle { language = each }
+            compose.waitForIdle()
+            val expected = base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(each)) })
+                .resources.getString(R.string.credits_library_url)
+            started.clear()
+            compose.runOnIdle { ways.web() }
+            assertEquals("the tunes page in ${each.language}", Uri.parse(expected), started.single().data)
+        }
     }
 
     @Test

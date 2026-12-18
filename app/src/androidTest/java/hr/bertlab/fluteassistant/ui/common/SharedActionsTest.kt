@@ -3,11 +3,16 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -21,6 +26,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.ActionListen
 import org.junit.Assert.assertEquals
@@ -103,11 +111,20 @@ class SharedActionsTest {
         compose.onNodeWithText("Ne sad").assertIsDisplayed()
     }
 
+    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
+    private fun resources(language: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
+        return base.createConfigurationContext(configuration).resources
+    }
+
+    /** In every language: Settings and Not now, the two quiet pills, fit a narrow phone at large text. */
     @Test
-    fun the_cards_two_pills_fit_a_narrow_phone_at_large_text() {
+    fun the_cards_two_pills_fit_a_narrow_phone_at_large_text_in_every_language() {
         // "Not now" is the only way back to the tune: it must stay whole, on one line, inside the card, beside Settings.
+        var locale by mutableStateOf(Locale.ENGLISH)
         compose.setContent {
-            LocaleProvider(Locale.forLanguageTag("hr")) {
+            LocaleProvider(locale) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
                     Box(Modifier.width(360.dp)) {
                         MicrophonePermissionCard(onRequestPermission = {}, onOpenSettings = {}, onDismiss = {})
@@ -115,21 +132,31 @@ class SharedActionsTest {
                 }
             }
         }
-        compose.onNodeWithText("Smijem li slušati?").assertIsDisplayed()
-        for (label in listOf("Postavke", "Ne sad")) {
-            val layouts = mutableListOf<TextLayoutResult>()
-            val node = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
-            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
-            val layout = layouts.single()
-            assertEquals("$label should stay on one line", 1, layout.lineCount)
-            assertFalse("$label should shrink, not overflow", layout.hasVisualOverflow || layout.isLineEllipsized(0))
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            compose.runOnIdle { locale = language }
+            compose.waitForIdle()
+            val words = resources(language)
+            runCatching {
+                compose.onNodeWithText(words.getString(R.string.mic_permission_title)).assertIsDisplayed()
+                val labels = listOf(words.getString(R.string.open_settings), words.getString(R.string.mic_not_now))
+                for (label in labels) {
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    val node = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+                    node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                    val layout = layouts.single()
+                    assertEquals("$label should stay on one line", 1, layout.lineCount)
+                    assertFalse("$label should shrink, not overflow", layout.hasVisualOverflow || layout.isLineEllipsized(0))
+                }
+                val settings = compose.onNodeWithText(labels[0]).getBoundsInRoot()
+                val notNow = compose.onNodeWithText(labels[1]).getBoundsInRoot()
+                // Beside Settings when they fit, under it when they do not; never over it and never past the card's edge.
+                val apart = settings.right <= notNow.left || settings.bottom <= notNow.top
+                assertTrue("the pills $settings and $notNow should not overlap", apart)
+                assertTrue("the pills should stay inside 360 dp: $settings $notNow", settings.left >= 0.dp && settings.right <= 360.dp && notNow.left >= 0.dp && notNow.right <= 360.dp)
+            }.onFailure { misses += "${language.language}: ${it.message ?: it}" }
         }
-        val settings = compose.onNodeWithText("Postavke").getBoundsInRoot()
-        val notNow = compose.onNodeWithText("Ne sad").getBoundsInRoot()
-        // Beside Settings when they fit, under it when they do not; never over it and never past the card's edge.
-        val apart = settings.right <= notNow.left || settings.bottom <= notNow.top
-        assertTrue("the pills $settings and $notNow should not overlap", apart)
-        assertTrue("the pills should stay inside 360 dp: $settings $notNow", settings.left >= 0.dp && settings.right <= 360.dp && notNow.left >= 0.dp && notNow.right <= 360.dp)
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     @Test

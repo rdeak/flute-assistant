@@ -3,6 +3,9 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
@@ -49,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.ChosenPart
@@ -72,6 +77,7 @@ import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
@@ -86,7 +92,9 @@ import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.isInside
+import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -209,6 +217,19 @@ class FluteFirstScreenTest {
             }
         }
     }
+
+    /** The words of [locale]'s own resources: what the screen shows when the phone speaks it. */
+    private fun resources(locale: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
+    }
+
+    /** What [locale] says of [id], a string with one `%1$s`, before and after it: the part a node's description holds whatever goes in the gap. */
+    private fun around(locale: Locale, id: Int): Pair<String, String> =
+        resources(locale).getString(id).split("%1\$s", limit = 2).let { it[0] to it[1] }
+
+    /** The misses of a loop over languages and cases, or all at once: the test asserts it empty at its end. */
+    private fun assertNoMisses(misses: List<String>) = assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
 
     private fun knob() = compose.onNodeWithContentDescription("Speed: Rabbit, tap to change")
     private fun page() = compose.onNodeWithTag(FLUTE_PAGE_TAG)
@@ -815,18 +836,31 @@ class FluteFirstScreenTest {
         show(FluteUiState(score = twoNotes, openBook = 2), locale = Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("Pjesmica 3, dodirni za drugu").assertHasClickAction()
         folder("Učitaj pjesmicu").assertHasClickAction()
+        // The other four languages, from their own resources.
+        for (language in APP_LOCALES.filter { it.language !in listOf("en", "hr") }) {
+            val words = resources(language)
+            show(FluteUiState(score = twoNotes, openBook = 2), locale = language)
+            compose.onNodeWithContentDescription(words.getString(R.string.flute_slot_button, words.getString(R.string.flute_slot_name, 3))).assertHasClickAction()
+            folder(words.getString(R.string.flute_load_button)).assertHasClickAction()
+        }
     }
 
-    /** Review focus 4 of the last run: at 360 dp wide and twice the text, in Croatian, the knob and the tab do not meet. */
+    /** Review focus 4 of the last run: at 360 dp wide and twice the text, in every language, the knob and the tab do not meet. */
     @Test
-    fun the_knob_and_the_tab_do_not_meet_at_360_dp_wide_and_twice_the_text() {
-        show(FluteUiState(score = twoNotes), size = least, locale = Locale.forLanguageTag("hr"), fontScale = 2f)
-        val knob = bounds(compose.onNodeWithContentDescription("Brzina:", substring = true))
-        val slot = bounds(compose.onNodeWithContentDescription(", dodirni za drugu", substring = true))
-        val folder = bounds(folder("Učitaj pjesmicu"))
-        assertTrue("the knob ${knob.right} clear of the tab ${slot.left}", knob.right < slot.left)
-        assertTrue("the folder ${folder.right} within the page ${bounds(page()).right}", folder.right <= bounds(page()).right)
-        assertTrue("the tab within the window", folder.right <= least.width && slot.left >= 0.dp)
+    fun the_knob_and_the_tab_do_not_meet_at_360_dp_wide_and_twice_the_text_in_every_language() {
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            show(FluteUiState(score = twoNotes), size = least, locale = language, fontScale = 2f)
+            // The knob's and the tab's descriptions each hold their language's own words around a gap (the speed, the slot's name).
+            val knob = bounds(compose.onNodeWithContentDescription(around(language, R.string.flute_speed_knob).first.trim(), substring = true))
+            val slot = bounds(compose.onNodeWithContentDescription(around(language, R.string.flute_slot_button).second, substring = true))
+            val folder = bounds(folder(resources(language).getString(R.string.flute_load_button)))
+            val case = language.language
+            if (knob.right >= slot.left) misses += "$case: the knob ${knob.right} clear of the tab ${slot.left}"
+            if (folder.right > bounds(page()).right) misses += "$case: the folder ${folder.right} within the page ${bounds(page()).right}"
+            if (folder.right > least.width || slot.left < 0.dp) misses += "$case: the tab within the window: ${slot.left} to ${folder.right}"
+        }
+        assertNoMisses(misses)
     }
 
     /**
@@ -933,27 +967,21 @@ class FluteFirstScreenTest {
     }
 
     @Test
-    fun every_refusal_has_its_line_whole_in_both_languages_at_360_dp_and_twice_the_text() {
-        val english = mapOf(
-            Refusal.NOT_A_TUNE to "🙈 The app can't read this file",
-            Refusal.NOT_WRITTEN_YET to "🙈 The app can't write this tune yet",
-            Refusal.OFF_THE_FLUTE to "🙈 This tune has notes the flute doesn't have",
-            Refusal.TOO_LONG to "🙈 This tune is too long",
-        )
-        val croatian = mapOf(
-            Refusal.NOT_A_TUNE to "🙈 Aplikacija ne može pročitati ovu datoteku",
-            Refusal.NOT_WRITTEN_YET to "🙈 Aplikacija još ne zna zapisati ovu pjesmu",
-            Refusal.OFF_THE_FLUTE to "🙈 Ova pjesma ima note koje flauta nema",
-            Refusal.TOO_LONG to "🙈 Ova je pjesma preduga",
-        )
-        for (tune in listOf(twoNotes, duetTune)) for ((locale, lines) in listOf(Locale.ENGLISH to english, Locale.forLanguageTag("hr") to croatian)) {
-            for ((refusal, words) in lines) {
-                val case = "${if (tune == duetTune) "with a piano" else "flute alone"} $locale $refusal"
+    fun every_refusal_has_its_line_whole_in_every_language_at_360_dp_and_twice_the_text() {
+        val misses = mutableListOf<String>()
+        for (tune in listOf(twoNotes, duetTune)) for (locale in APP_LOCALES) {
+            val words = resources(locale)
+            for (refusal in Refusal.entries) {
+                val line = words.getString(refusal.labelRes())
+                val case = "${if (tune == duetTune) "with a piano" else "flute alone"} ${locale.language} $refusal"
                 show(FluteUiState(score = tune, refused = refusal), size = least, locale = locale, fontScale = 2f)
-                compose.assertWholeWords(case, words)
-                assertInTheTopRow(case, bounds(compose.onNodeWithText(words)))
+                runCatching {
+                    compose.assertWholeWords(case, line)
+                    assertInTheTopRow(case, bounds(compose.onNodeWithText(line)))
+                }.onFailure { misses += it.message ?: it.toString() }
             }
         }
+        assertNoMisses(misses)
     }
 
     @Test
@@ -1014,10 +1042,17 @@ class FluteFirstScreenTest {
     }
 
     @Test
-    fun the_hint_is_whole_in_croatian_at_360_dp_and_twice_the_text() {
-        show(FluteUiState(), least, Locale.forLanguageTag("hr"), fontScale = 2f)
-        assertWhole("the empty slot's hint", compose.onNodeWithText("✏️ Dodirni crte i napiši pjesmu"), textScale = 2f)
-        assertTrue(bounds(compose.onNodeWithText("✏️ Dodirni crte i napiši pjesmu")).right <= bounds(page()).right)
+    fun the_hint_is_whole_in_every_language_at_360_dp_and_twice_the_text() {
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            val hint = resources(locale).getString(R.string.flute_first_hint)
+            show(FluteUiState(), least, locale, fontScale = 2f)
+            runCatching {
+                assertWhole("${locale.language}: the empty slot's hint", compose.onNodeWithText(hint), textScale = 2f)
+                assertTrue("${locale.language}: the hint ends past the page", bounds(compose.onNodeWithText(hint)).right <= bounds(page()).right)
+            }.onFailure { misses += it.message ?: it.toString() }
+        }
+        assertNoMisses(misses)
     }
 
     @Test
@@ -1127,13 +1162,18 @@ class FluteFirstScreenTest {
     }
 
     @Test
-    fun plays_words_are_whole_in_the_top_row_in_croatian_at_360_and_twice_the_text() {
-        for (tune in listOf(twoNotes, duetTune)) {
-            show(playing(FluteUiState(score = tune), stone = 0), least, Locale.forLanguageTag("hr"), fontScale = 2f)
-            val words = "🪈 Pripremi se: g1"
-            assertWhole("Play's words", compose.onNodeWithText(words), textScale = 2f)
-            assertInTheTopRow(if (tune == duetTune) "with a piano" else "flute alone", bounds(compose.onNodeWithText(words)))
+    fun plays_words_are_whole_in_the_top_row_in_every_language_at_360_and_twice_the_text() {
+        val misses = mutableListOf<String>()
+        for (tune in listOf(twoNotes, duetTune)) for (locale in APP_LOCALES) {
+            val words = resources(locale).let { it.getString(R.string.flute_ready_prompt, noteLabel(it, 67)) }
+            show(playing(FluteUiState(score = tune), stone = 0), least, locale, fontScale = 2f)
+            val case = "${if (tune == duetTune) "with a piano" else "flute alone"} ${locale.language}"
+            runCatching {
+                assertWhole("$case: Play's words", compose.onNodeWithText(words), textScale = 2f)
+                assertInTheTopRow(case, bounds(compose.onNodeWithText(words)))
+            }.onFailure { misses += it.message ?: it.toString() }
         }
+        assertNoMisses(misses)
     }
 
     @Test
@@ -1177,27 +1217,28 @@ class FluteFirstScreenTest {
         compose.onNodeWithText(words).assertDoesNotExist()
     }
 
-    /** Every ended run's words are whole in the top row at 360 dp and twice the text. */
+    /** Every ended run's words are whole in the top row at 360 dp and twice the text, in every language. */
     @Test
-    fun every_ended_runs_words_are_whole_in_the_top_row_in_both_languages_at_360_dp_and_twice_the_text() {
-        val english = mapOf(
-            Often.LATE to "➡️ Often late. Try a slower speed",
-            Often.EARLY to "⬅️ Often early. Wait for the tick",
-            Often.MISSED to "🐢 Try a slower speed",
+    fun every_ended_runs_words_are_whole_in_the_top_row_in_every_language_at_360_dp_and_twice_the_text() {
+        val lines = mapOf(
+            Often.LATE to R.string.flute_often_late,
+            Often.EARLY to R.string.flute_often_early,
+            Often.MISSED to R.string.flute_often_missed,
         )
-        val croatian = mapOf(
-            Often.LATE to "➡️ Često kasniš. Probaj sporije",
-            Often.EARLY to "⬅️ Često žuriš. Pričekaj otkucaj",
-            Often.MISSED to "🐢 Probaj sporije",
-        )
-        for ((locale, lines) in listOf(Locale.ENGLISH to english, Locale.forLanguageTag("hr") to croatian)) {
-            for ((often, words) in lines) {
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            val own = resources(locale)
+            for ((often, id) in lines) {
+                val words = own.getString(id)
                 val ended = Listening(index = 1).copy(finishing = true, often = often, ended = true)
                 show(FluteUiState(score = twoNotes, listening = ended, beatLead = twoNotes.time.beatsPerBar), size = least, locale = locale, fontScale = 2f)
-                compose.assertWholeWords("$locale $often", words)
-                assertInTheTopRow("$locale $often", bounds(compose.onNodeWithText(words)))
+                runCatching {
+                    compose.assertWholeWords("${locale.language} $often", words)
+                    assertInTheTopRow("${locale.language} $often", bounds(compose.onNodeWithText(words)))
+                }.onFailure { misses += it.message ?: it.toString() }
             }
         }
+        assertNoMisses(misses)
     }
 
     /**
@@ -1393,25 +1434,33 @@ class FluteFirstScreenTest {
     }
 
     @Test
-    fun every_line_of_listen_to_me_is_whole_in_croatian_at_360_and_twice_the_text() {
+    fun every_line_of_listen_to_me_is_whole_in_every_language_at_360_and_twice_the_text() {
         val lines = listOf(
-            Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR) to "📱 Dođi bliže mobitelu",
-            Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR) to "🎵 Odsviraj jedan dug, čist ton",
-            Listening(index = 0, remark = StepMark.LONG) to "✋ Predugo, pusti ranije",
-            Listening(index = 0, remark = StepMark.EARLY) to "⬅️ Pričekaj otkucaj",
-            Listening(index = 0, remark = StepMark.LATE) to "➡️ Malo ranije",
-            Listening(index = 0, remark = StepMark.HIGH) to "⬇️ Malo niže",
-            Listening(index = 0, tongued = true) to "✂️ Poveži ih, bez jezika",
-            Listening(index = 0, remark = StepMark.SHORT) to "⏳ Prekratko, drži dulje",
-            Listening(index = 0, remark = StepMark.SHORT, faded = true) to "😮‍💨 Možda nema zraka? Udahni",
-            Listening(index = 0, wrong = WrongNote(0, 64)) to "👀 Provjeri prste",
+            Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR) to R.string.advice_come_closer,
+            Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR) to R.string.advice_clear_note,
+            Listening(index = 0, remark = StepMark.LONG) to R.string.advice_too_long,
+            Listening(index = 0, remark = StepMark.EARLY) to R.string.advice_wait_for_tick,
+            Listening(index = 0, remark = StepMark.LATE) to R.string.advice_sooner,
+            Listening(index = 0, remark = StepMark.HIGH) to R.string.too_high,
+            Listening(index = 0, tongued = true) to R.string.advice_join,
+            Listening(index = 0, remark = StepMark.SHORT) to R.string.advice_hold_longer,
+            Listening(index = 0, remark = StepMark.SHORT, faded = true) to R.string.advice_out_of_air,
+            Listening(index = 0, wrong = WrongNote(0, 64)) to R.string.advice_check_fingers,
         )
-        show(FluteUiState(score = twoNotes), least, Locale.forLanguageTag("hr"), fontScale = 2f)
-        for ((listening, words) in lines) {
-            compose.runOnIdle { state.value = FluteUiState(score = twoNotes, listening = listening) }
-            assertWhole(words, compose.onNodeWithText(words), textScale = 2f)
-            assertInTheTopRow(words, bounds(compose.onNodeWithText(words)))
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            val own = resources(locale)
+            show(FluteUiState(score = twoNotes), least, locale, fontScale = 2f)
+            for ((listening, id) in lines) {
+                val words = own.getString(id)
+                compose.runOnIdle { state.value = FluteUiState(score = twoNotes, listening = listening) }
+                runCatching {
+                    assertWhole("${locale.language}: $words", compose.onNodeWithText(words), textScale = 2f)
+                    assertInTheTopRow("${locale.language}: $words", bounds(compose.onNodeWithText(words)))
+                }.onFailure { misses += it.message ?: it.toString() }
+            }
         }
+        assertNoMisses(misses)
     }
 
     @Test

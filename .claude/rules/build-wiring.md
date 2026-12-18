@@ -20,7 +20,8 @@ AGP 9 (9.5.3 in `gradle/libs.versions.toml`) uses built-in Kotlin: there is no `
 bundled Kotlin to the catalog's `kotlin` version, and the Compose compiler plugin shares that
 same version ref; keep the two equal. KSP is the standalone 2.3.x line and runs for Hilt alone
 (Room went with the presets on 2026-11-09); Hilt must stay >= 2.59. `localeFilters` strips every
-library locale except en and hr.
+library locale except the app's six (en, hr, de, es, it, fr; four added on 2026-12-17): a language added to the app is
+added there and to `res/xml/locales_config.xml`.
 
 The build types differ in source: `app/src/debug` holds the "Your turn" session recorder
 (`debug/session`, the `RecordingLogger` and the `di/SessionModule` that binds them, plus backup

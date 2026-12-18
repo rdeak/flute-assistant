@@ -3,6 +3,9 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -66,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.domain.edit.Held
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
@@ -95,6 +99,8 @@ import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
@@ -105,6 +111,7 @@ import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteColor
+import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
@@ -152,6 +159,9 @@ class FluteScreenTest {
     private val writeOpens = mutableListOf<Part>()
     private val writeDones = mutableListOf<WriteDone>()
     private lateinit var shown: ShownView
+
+    /** The phone's language, in state: a loop over the app's languages changes it under the one composition ([inLanguage]). */
+    private lateinit var localeState: MutableState<Locale>
     private var slotOpens = 0
     private val chosenSlots = mutableListOf<Int>()
     private var drawerDismissals = 0
@@ -183,9 +193,10 @@ class FluteScreenTest {
     ) {
         state = mutableStateOf(initial.inTime(timeSignature))
         shown = ShownView(view)
+        localeState = mutableStateOf(locale)
         metronome = mutableStateOf(MetronomeUiState(config = MetronomeConfig(bpm = 120, timeSignature = timeSignature)))
         val content: @Composable () -> Unit = {
-            LocaleProvider(locale) {
+            LocaleProvider(localeState.value) {
                 back.Watch()
                 val flute: @Composable () -> Unit = {
                     FluteContent(
@@ -270,6 +281,21 @@ class FluteScreenTest {
         }
         if (restoration != null) restoration.setContent(content) else compose.setContent(content)
     }
+
+    /** The phone's language changes under the content [show] made, as a loop over the app's languages needs (`setContent` runs once a test). */
+    private fun inLanguage(each: Locale) {
+        compose.runOnIdle { localeState.value = each }
+        compose.waitForIdle()
+    }
+
+    /** The words of [locale]'s own resources: what the screen shows when the phone speaks it. */
+    private fun resources(locale: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
+    }
+
+    /** The misses of a loop over languages, all at once. */
+    private fun assertNoMisses(misses: List<String>) = assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
 
     /** The metronome takes [timeSignature], as its tab or the flute's speed panel sets it. */
     /** The metronome's beat changes: the score is written again in it, as the view model does (since 2026-11-26). */
@@ -380,12 +406,17 @@ class FluteScreenTest {
         compose.onNodeWithText("Play").assertDoesNotExist()
     }
 
-    /** Upright, in Play with the flute alone, every Spanish name keeps its figure: a step widens for its name (2026-12-17). */
+    /** Upright, in Play with the flute alone, every name keeps its figure in every language: a step widens for its name (2026-12-17; Spanish's are the longest). */
     @Test
-    fun in_play_spanish_names_are_whole() {
+    fun in_play_every_languages_names_are_whole() {
         val dMajor = score(listOf(62, 64, 66, 67, 69, 71, 73, 74, 86, 96).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2))
-        show(FluteUiState(score = dMajor, playing = Playing(0)), Locale.forLanguageTag("es"), view = FluteView.FIRST)
-        compose.assertStaffNamesWhole("upright, Play")
+        show(FluteUiState(score = dMajor, playing = Playing(0)), view = FluteView.FIRST)
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            inLanguage(locale)
+            runCatching { compose.assertStaffNamesWhole("upright, Play, ${locale.language}") }.onFailure { misses += it.message ?: it.toString() }
+        }
+        assertNoMisses(misses)
     }
 
     @Test
@@ -396,10 +427,11 @@ class FluteScreenTest {
     }
 
     @Test
-    fun the_two_button_labels_fit_a_narrow_phone_in_croatian() {
+    fun the_two_button_labels_fit_a_narrow_phone_in_every_language() {
         state = mutableStateOf(FluteUiState(score = score(listOf(note(60, HoldLength.QUARTER)))))
+        val speaking = mutableStateOf(Locale.ENGLISH)
         compose.setContent {
-            LocaleProvider(Locale.forLanguageTag("hr")) {
+            LocaleProvider(speaking.value) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(
@@ -411,34 +443,44 @@ class FluteScreenTest {
                 }
             }
         }
-        for (label in listOf("Odsviraj", "Poslušaj me")) {
-            val layouts = mutableListOf<TextLayoutResult>()
-            val node = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
-            node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
-            assertFalse("the $label label should shrink to fit, not be cut short", layouts.single().isLineEllipsized(0))
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            compose.runOnIdle { speaking.value = locale }
+            compose.waitForIdle()
+            val own = resources(locale)
+            for (label in listOf(R.string.flute_play, R.string.flute_your_turn).map { own.getString(it) }) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                val node = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+                node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                if (layouts.single().isLineEllipsized(0)) misses += "${locale.language}: the $label label should shrink to fit, not be cut short"
+            }
         }
+        assertNoMisses(misses)
     }
 
     /**
      * Upright the words stand in the row over the page on up to two lines, shrinking to their floor before a word is cut
-     * (since 2026-12-11; one line under the names before): every line, the longest Croatian ones too, shows whole.
+     * (since 2026-12-11; one line under the names before): every line, the longest ones too, shows whole, in every language.
      */
     @Test
-    fun every_advice_shows_whole_on_a_narrow_phone_in_croatian_at_large_text() {
+    fun every_advice_shows_whole_on_a_narrow_phone_in_every_language_at_large_text() {
         val twoNotes = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
+        fun say(id: Int): (Resources) -> String = { it.getString(id) }
         val lines = listOf(
-            Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR) to "🎵 Odsviraj jedan dug, čist ton",
-            Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR) to "📱 Dođi bliže mobitelu",
-            Listening(index = 0, remark = StepMark.SHORT) to "⏳ Prekratko, drži dulje",
-            Listening(index = 0, remark = StepMark.SHORT, faded = true) to "😮‍💨 Možda nema zraka? Udahni",
-            Listening(index = 0, pitch = Pitch.HIGH) to "⬇️ Malo niže",
-            Listening(index = 0, wrong = WrongNote(0, 64)) to "👀 Provjeri prste",
-            Listening(index = 0, tongued = true) to "✂️ Poveži ih, bez jezika",
-            Listening(index = 0, countIn = true) to "🪈 Pripremi se: c1", // through the count-in, since 2026-11-28
+            Listening(index = 0, hearing = Hearing.LOUD_UNCLEAR) to say(R.string.advice_clear_note),
+            Listening(index = 0, hearing = Hearing.QUIET_UNCLEAR) to say(R.string.advice_come_closer),
+            Listening(index = 0, remark = StepMark.SHORT) to say(R.string.advice_hold_longer),
+            Listening(index = 0, remark = StepMark.SHORT, faded = true) to say(R.string.advice_out_of_air),
+            Listening(index = 0, pitch = Pitch.HIGH) to say(R.string.too_high),
+            Listening(index = 0, wrong = WrongNote(0, 64)) to say(R.string.advice_check_fingers),
+            Listening(index = 0, tongued = true) to say(R.string.advice_join),
+            // Through the count-in, since 2026-11-28.
+            Listening(index = 0, countIn = true) to { own: Resources -> own.getString(R.string.flute_ready_prompt, noteLabel(own, 60)) },
         )
         state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = lines.first().first))
+        val speaking = mutableStateOf(Locale.ENGLISH)
         compose.setContent {
-            LocaleProvider(Locale.forLanguageTag("hr")) {
+            LocaleProvider(speaking.value) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
@@ -446,17 +488,25 @@ class FluteScreenTest {
                 }
             }
         }
-        for ((listening, line) in lines) {
-            compose.runOnIdle { state.value = state.value.copy(listening = listening) }
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            compose.runOnIdle { speaking.value = locale }
             compose.waitForIdle()
-            val layouts = mutableListOf<TextLayoutResult>()
-            compose.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode()
-                .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
-            val layout = layouts.single()
-            assertFalse("\"$line\" runs past its box", layout.hasVisualOverflow)
-            assertTrue("\"$line\" takes ${layout.lineCount} lines", layout.lineCount <= 2)
-            assertEquals("\"$line\" shows whole", line.length, layout.getLineEnd(layout.lineCount - 1, visibleEnd = true))
+            val own = resources(locale)
+            for ((listening, words) in lines) {
+                val line = words(own)
+                compose.runOnIdle { state.value = state.value.copy(listening = listening) }
+                compose.waitForIdle()
+                val layouts = mutableListOf<TextLayoutResult>()
+                compose.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode()
+                    .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                val layout = layouts.single()
+                if (layout.hasVisualOverflow) misses += "${locale.language}: \"$line\" runs past its box"
+                if (layout.lineCount > 2) misses += "${locale.language}: \"$line\" takes ${layout.lineCount} lines"
+                if (line.length != layout.getLineEnd(layout.lineCount - 1, visibleEnd = true)) misses += "${locale.language}: \"$line\" does not show whole"
+            }
         }
+        assertNoMisses(misses)
     }
 
     @Test
@@ -1489,11 +1539,14 @@ class FluteScreenTest {
         compose.onNodeWithText("🐢 Probaj sporije").assertIsDisplayed()
     }
 
+    /** Every ended run's line (the longest is not the same in each language) at twice the text on a narrow phone, in every language. */
     @Test
-    fun the_longest_line_stays_whole_in_croatian_at_the_largest_text_on_a_narrow_phone() {
-        state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = onBeat(1).copy(finishing = true, often = Often.LATE, ended = true)))
+    fun the_longest_line_stays_whole_in_every_language_at_the_largest_text_on_a_narrow_phone() {
+        val ended = onBeat(1).copy(finishing = true, often = Often.LATE, ended = true)
+        state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = ended))
+        val speaking = mutableStateOf(Locale.ENGLISH)
         compose.setContent {
-            LocaleProvider(Locale.forLanguageTag("hr")) {
+            LocaleProvider(speaking.value) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
@@ -1501,15 +1554,29 @@ class FluteScreenTest {
                 }
             }
         }
-        assertWhole("360 dp, hr, text 2", compose.onNodeWithText("➡️ Često kasniš. Probaj sporije", useUnmergedTree = true), textScale = 2f)
+        val lines = mapOf(Often.LATE to R.string.flute_often_late, Often.EARLY to R.string.flute_often_early, Often.MISSED to R.string.flute_often_missed)
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            compose.runOnIdle { speaking.value = locale }
+            compose.waitForIdle()
+            val own = resources(locale)
+            for ((often, id) in lines) {
+                compose.runOnIdle { state.value = state.value.copy(listening = ended.copy(often = often)) }
+                compose.waitForIdle()
+                runCatching { assertWhole("360 dp, ${locale.language}, $often, text 2", compose.onNodeWithText(own.getString(id), useUnmergedTree = true), textScale = 2f) }
+                    .onFailure { misses += it.message ?: it.toString() }
+            }
+        }
+        assertNoMisses(misses)
     }
 
-    /** The count-in's line (since 2026-11-28, longer than "Odsviraj c1" was) at twice the text on a narrow phone. */
+    /** The count-in's line (since 2026-11-28, longer than "Odsviraj c1" was) at twice the text on a narrow phone, in every language. */
     @Test
-    fun the_get_ready_line_stays_whole_in_croatian_at_the_largest_text_on_a_narrow_phone() {
+    fun the_get_ready_line_stays_whole_in_every_language_at_the_largest_text_on_a_narrow_phone() {
         state = mutableStateOf(FluteUiState(score = score(twoNotes), listening = onBeat(0, countIn = true)))
+        val speaking = mutableStateOf(Locale.ENGLISH)
         compose.setContent {
-            LocaleProvider(Locale.forLanguageTag("hr")) {
+            LocaleProvider(speaking.value) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(state = state.value.ticked(), metronome = MetronomeUiState(), actions = FluteActions())
@@ -1517,7 +1584,16 @@ class FluteScreenTest {
                 }
             }
         }
-        assertWhole("360 dp, hr, text 2", compose.onNodeWithText("🪈 Pripremi se: c1", useUnmergedTree = true), textScale = 2f)
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            compose.runOnIdle { speaking.value = locale }
+            compose.waitForIdle()
+            val own = resources(locale)
+            runCatching {
+                assertWhole("360 dp, ${locale.language}, text 2", compose.onNodeWithText(own.getString(R.string.flute_ready_prompt, noteLabel(own, 60)), useUnmergedTree = true), textScale = 2f)
+            }.onFailure { misses += it.message ?: it.toString() }
+        }
+        assertNoMisses(misses)
     }
 
     @Test
@@ -2161,40 +2237,39 @@ class FluteScreenTest {
         assertEquals(listOf(1), released)
     }
 
+    /**
+     * The final review of 2026-11-17: a signed name shrinks to fit at the largest text, as the black keys' did. The black notes'
+     * names are longer than the white ones' ("gis2" against "g2"): a 360 dp phone at 1.3 and at twice the text, in every language.
+     */
     @Test
-    fun while_the_sign_waits_croatian_names_are_whole_at_large_text() = assertSignedNamesWhole(Locale.forLanguageTag("hr"), 1.3f)
-
-    /** The final review of 2026-11-17: a signed name shrinks to fit at the largest text, as the black keys' did. */
-    @Test
-    fun while_the_sign_waits_the_names_are_whole_at_the_largest_text() {
-        assertSignedNamesWhole(Locale.forLanguageTag("hr"), 2f)
-    }
-
-    @Test
-    fun while_the_sign_waits_english_names_are_whole_at_the_largest_text() {
-        assertSignedNamesWhole(Locale.ENGLISH, 2f)
-    }
-
-    /** The black notes' names are longer than the white ones' ("gis2" against "g2"): a 360 dp phone at [fontScale]. */
-    private fun assertSignedNamesWhole(locale: Locale, fontScale: Float) {
+    fun while_the_sign_waits_the_names_are_whole_at_large_text_in_every_language() {
+        val fontScale = mutableStateOf(1.3f)
+        val speaking = mutableStateOf(Locale.ENGLISH)
         state = mutableStateOf(FluteUiState(signWaiting = true))
         compose.setContent {
-            LocaleProvider(locale) {
-                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = fontScale)) {
+            LocaleProvider(speaking.value) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = fontScale.value)) {
                     Box(Modifier.width(360.dp)) {
                         FluteContent(state = state.value.onWritingScreen().ticked(), metronome = MetronomeUiState(), actions = FluteActions())
                     }
                 }
             }
         }
-        val names = if (locale == Locale.ENGLISH) {
-            listOf("C♯4", "E♭4", "F♯4", "G♯4", "B♭4")
-        } else {
-            listOf("cis1", "es1", "fis1", "gis1", "b1")
+        val misses = mutableListOf<String>()
+        for (scale in listOf(1.3f, 2f)) for (locale in APP_LOCALES) {
+            compose.runOnIdle {
+                fontScale.value = scale
+                speaking.value = locale
+            }
+            compose.waitForIdle()
+            val own = resources(locale)
+            // The five black keys of the first octave, as the keys name them: C♯4 E♭4 F♯4 G♯4 B♭4.
+            for (name in listOf(61, 63, 66, 68, 70).map { noteLabel(own, it) }) {
+                runCatching { assertWhole("360 dp, ${locale.language}, text $scale", compose.onNodeWithText(name, useUnmergedTree = true), textScale = scale) }
+                    .onFailure { misses += it.message ?: it.toString() }
+            }
         }
-        for (name in names) {
-            assertWhole("360 dp, $locale, text $fontScale", compose.onNodeWithText(name, useUnmergedTree = true), textScale = fontScale)
-        }
+        assertNoMisses(misses)
     }
 
     @Test

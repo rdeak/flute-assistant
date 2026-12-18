@@ -31,7 +31,8 @@ change that part).
   `ScalePickTray.kt` upright, with `ScaleRowAndTray`, `ScalePickTray` and `ScalePickRows`; `SidewaysScaleCorner` on its side; and
   `ScalePickTrayGeometry`, which works out the rows of both), `ScalesSideways` and `ScalesSidewaysGeometry`, `ScaleUiState`.
   `SidewaysPickWord` (`NotesSideways.kt`) and `SidewaysGeometry.PICK_*` (`ui/common`) are the backpack and word, and the frame, of both
-  the corner and the notes games' sideways Pick: a change to them changes theirs. Pick's tiles are the grid's (`PictureTile` and
+  the corner and the notes games' sideways Pick: a change to them changes theirs. The one exception is the word's side room: the corner
+  keeps its own, `ScalePickTrayGeometry.CORNER_WORD_SIDE` (9.5 dp, since 2026-12-17), so a word near its full size clears the curve. Pick's tiles are the grid's (`PictureTile` and
   `MiniStaff`, `GameGrid.kt`), and a level of Pick and the grid share one double-tap guard (`DoubleTapWait.kt`): a change to them
   changes the grid too (it stayed the same to the byte when they were shared).
   The shared microphone card (`ui/common`'s `MicrophonePage`, the flute's too since 2026-12-03) is Hold's. How it works and
@@ -171,6 +172,14 @@ change that part).
   the given note, a tutorial overlay (2026-11-09); a sticker album screen, a path across rounds,
   auto-unlocking notes, daily streaks, mixing Find and Hear in one round (2026-11-07); a two-column
   split of Find's staff.
+- **A name fits its place in every language** (since 2026-12-17, four more languages: fixed do's "Sol⁴" and "Do♯⁴" are the
+  widest names; spec `docs/superpowers/specs/2026-12-17-four-more-languages-design.md`, "Names that do not fit"). The place keeps
+  its size and the name shrinks to a floor in dp, or a round thing widens into a pill; nothing else moves. Hold's balloon lowers
+  its name where it is wider than the body's inside at its height (`HoldGeometry.nameFont`; English and Croatian keep their
+  size), a flown balloon's letter likewise (`RoundProgress`); the picker's keys are narrower where a row is wider than the card
+  (each row's B had 0 dp on a 360 dp phone); the tray counts a bead that widened into a pill (`ScalePickTrayGeometry.widthOf`
+  reads each bead's width); Pick's beads on the 100 dp column on its side shrink their labels to 5 dp
+  (`SidewaysGeometry.pickLabelFloor`) so seven fit. The flown balloons' small fixed-do letters are judged on the emulator.
 - "As built and not ruled" and "Known limitations" in `DESIGN.md` were seen and left: do not fix
   them without asking.
 - Log event names under `FA.Notes` are stable: `notes.phrase`, `notes.round`, `notes.known`, `notes.game` and `notes.grid`

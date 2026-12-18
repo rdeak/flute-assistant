@@ -79,8 +79,10 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
 import androidx.compose.ui.unit.width
+import android.content.res.Resources
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.Flight
@@ -113,6 +115,7 @@ import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.BigActionHeight
 import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
@@ -134,6 +137,7 @@ import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.holdLineRes
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.roundEndInset
 import hr.bertlab.fluteassistant.ui.common.tapArea
@@ -174,10 +178,33 @@ class NotesScreenTest {
     private var soundToggles = 0
     private val back = BackKey()
 
+    /**
+     * The language the screen is shown in (since 2026-12-17, four more languages): state, so a test that holds a fit in every language of
+     * the app puts the screen up once and changes the language on that one composition ([speak]); `show` and the other helpers set it
+     * from the locale they are given.
+     */
+    private var language by mutableStateOf(Locale.ENGLISH)
+
+    /** The screen is shown in [locale] from now on, as a phone set to it shows it. */
+    private fun speak(locale: Locale) {
+        compose.runOnIdle { language = locale }
+        compose.waitForIdle()
+    }
+
+    /**
+     * After a language missed with Pick (the notes picker's, or the scales game's two levels of it) left open: OK closes it, twice for a
+     * page and the four pictures under it, so the next language starts on the closed tab (a failure to find OK is ignored).
+     */
+    private fun closePickAfterAMiss(resources: Resources) {
+        val ok = resources.getString(R.string.choose_notes_done)
+        repeat(2) { runCatching { pressPickOk(ok) } }
+    }
+
     private fun show(initial: NotesRound, locale: Locale = Locale.ENGLISH, dark: Boolean = false) {
         state = mutableStateOf(initial)
+        language = locale
         compose.setContent {
-            LocaleProvider(locale) {
+            LocaleProvider(language) {
                 back.Watch()
                 val content = @Composable {
                     NotesContent(
@@ -239,9 +266,10 @@ class NotesScreenTest {
     /** The screen at this [fontScale], as `show` has it but for the text size; the question unless [initial] says otherwise. */
     private fun showAtTextSize(fontScale: Float, locale: Locale, initial: NotesRound = asking()) {
         state = mutableStateOf(initial)
+        language = locale
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
-                LocaleProvider(locale) {
+                LocaleProvider(language) {
                     NotesContent(state = state.value, actions = NotesActions())
                 }
             }
@@ -262,11 +290,12 @@ class NotesScreenTest {
     ) {
         state = mutableStateOf(initial)
         window = mutableStateOf(size)
+        language = locale
         compose.setContent {
             DeviceConfigurationOverride(
                 DeviceConfigurationOverride.ForcedSize(window.value) then DeviceConfigurationOverride.FontScale(fontScale),
             ) {
-                LocaleProvider(locale) {
+                LocaleProvider(language) {
                     NotesContent(state = state.value, actions = actions)
                 }
             }
@@ -313,22 +342,26 @@ class NotesScreenTest {
      * Everything stays on the button at this [fontScale], as on the sideways one: the word one whole line
      * 6 dp from the outline, less a pixel for rounding, and the backpack and dots inside it. "Odaberi" used
      * to break inside the word, then, only shrunk, lost its last letter under the outline, and the backpack
-     * grew over the edge and pushed the dots out.
+     * grew over the edge and pushed the dots out. In every language of the app.
      */
-    private fun assertThePickButtonHolds(fontScale: Float, locale: Locale, word: String, name: String) {
-        showAtTextSize(fontScale, locale)
-        val layout = layoutOf(word)
-        val says = "at $fontScale x: \"$word\" is ${layout.lineCount} lines"
-        assertEquals("$says, it broke", 1, layout.lineCount)
-        assertTrue("$says, wider than its ${layout.size.width} px", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
-        val pick = compose.onNodeWithContentDescription(name).getBoundsInRoot()
-        val box = compose.onNodeWithText(word, useUnmergedTree = true).getBoundsInRoot()
-        val backpack = tagged("pick_backpack")
-        val dots = tagged("pick_dots")
-        val least = 6f - 1f / compose.density.density
-        assertTrue("$says, it ends ${pick.right - box.right} inside Pick", (pick.right - box.right).value >= least)
-        assertTrue("$says, the backpack starts ${backpack.left - pick.left} inside Pick", (backpack.left - pick.left).value >= least)
-        assertTrue("$says, the dots end ${pick.bottom - dots.bottom} inside Pick", pick.bottom - dots.bottom >= OutlineWidth)
+    private fun assertThePickButtonHolds(fontScale: Float) {
+        showAtTextSize(fontScale, Locale.ENGLISH)
+        inEveryLanguage(this::speak) { _, resources ->
+            val word = resources.getString(R.string.pick_notes)
+            val name = resources.getString(R.string.choose_notes)
+            val layout = layoutOf(word)
+            val says = "at $fontScale x: \"$word\" is ${layout.lineCount} lines"
+            assertEquals("$says, it broke", 1, layout.lineCount)
+            assertTrue("$says, wider than its ${layout.size.width} px", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
+            val pick = compose.onNodeWithContentDescription(name).getBoundsInRoot()
+            val box = compose.onNodeWithText(word, useUnmergedTree = true).getBoundsInRoot()
+            val backpack = tagged("pick_backpack")
+            val dots = tagged("pick_dots")
+            val least = 6f - 1f / compose.density.density
+            assertTrue("$says, it ends ${pick.right - box.right} inside Pick", (pick.right - box.right).value >= least)
+            assertTrue("$says, the backpack starts ${backpack.left - pick.left} inside Pick", (backpack.left - pick.left).value >= least)
+            assertTrue("$says, the dots end ${pick.bottom - dots.bottom} inside Pick", pick.bottom - dots.bottom >= OutlineWidth)
+        }
     }
 
     /**
@@ -368,33 +401,32 @@ class NotesScreenTest {
     fun six_beads_clear_picks_rounded_ends_at_twice_the_text() = assertTheEndBeadsClearTheOutline(2f, setOf(60, 62, 64, 65, 67, 69))
 
     @Test
-    fun the_pick_button_holds_at_normal_text() = assertThePickButtonHolds(1f, Locale.forLanguageTag("hr"), "Odaberi", "Odaberi note")
+    fun the_pick_button_holds_at_normal_text_in_every_language() = assertThePickButtonHolds(1f)
 
     @Test
-    fun the_pick_button_holds_at_a_larger_text() = assertThePickButtonHolds(1.5f, Locale.forLanguageTag("hr"), "Odaberi", "Odaberi note")
+    fun the_pick_button_holds_at_a_larger_text_in_every_language() = assertThePickButtonHolds(1.5f)
 
     @Test
-    fun the_pick_button_holds_at_the_largest_text() = assertThePickButtonHolds(2f, Locale.forLanguageTag("hr"), "Odaberi", "Odaberi note")
-
-    @Test
-    fun the_pick_button_holds_at_the_largest_text_in_english() = assertThePickButtonHolds(2f, Locale.ENGLISH, "Pick", "Choose notes")
+    fun the_pick_button_holds_at_the_largest_text_in_every_language() = assertThePickButtonHolds(2f)
 
     /**
      * The fit is for large text only: at the phone's normal text the word is as wide as the plain word in
      * the same style. By width, as `layoutInput.style` keeps the size it was given whatever `autoSize` chose.
      */
     @Test
-    fun the_pick_word_keeps_its_size_at_normal_text() {
+    fun the_pick_word_keeps_its_size_at_normal_text_in_every_language() {
         compose.setContent {
-            LocaleProvider(Locale.forLanguageTag("hr")) {
+            LocaleProvider(language) {
                 Column {
-                    Text("Odaberi", style = MaterialTheme.typography.titleMedium)
+                    Text(notesResources(language).getString(R.string.pick_notes), style = MaterialTheme.typography.titleMedium)
                     NotesContent(state = asking(), actions = NotesActions())
                 }
             }
         }
-        val (plain, onPick) = compose.onAllNodesWithText("Odaberi", useUnmergedTree = true).fetchSemanticsNodes().map { it.size.width }
-        assertEquals(plain, onPick)
+        inEveryLanguage(this::speak) { _, resources ->
+            val (plain, onPick) = compose.onAllNodesWithText(resources.getString(R.string.pick_notes), useUnmergedTree = true).fetchSemanticsNodes().map { it.size.width }
+            assertEquals(plain, onPick)
+        }
     }
 
     // ---- The grid of games (2026-12-03): the tab opens on it every time, and a game has a round ⬅️ and no pills ----
@@ -692,10 +724,17 @@ class NotesScreenTest {
 
     /**
      * Every tile's word stays whole at twice the text on a 360 dp phone and on a 411 dp one: one line, not cut short
-     * with an ellipsis, not wider than its room, and each picture inside its tile.
+     * with an ellipsis, not wider than its room, and each picture inside its tile, in every language of the app.
      */
-    private fun assertTheTileWordsHold(locale: Locale, words: List<String>) {
-        showInWindow(DpSize(360.dp, 800.dp), grid(), fontScale = 2f, locale = locale)
+    private fun assertTheTileWordsHold() {
+        showInWindow(DpSize(360.dp, 800.dp), grid(), fontScale = 2f)
+        inEveryLanguage(this::speak) { _, resources ->
+            val words = listOf(R.string.find_note, R.string.hear_game, R.string.hold_game, R.string.scales_game).map { resources.getString(it) }
+            assertTheTileWordsHoldIn(words)
+        }
+    }
+
+    private fun assertTheTileWordsHoldIn(words: List<String>) {
         listOf(360, 411).forEach { width ->
             compose.runOnIdle { window.value = DpSize(width.dp, 800.dp) }
             compose.waitForIdle()
@@ -721,10 +760,7 @@ class NotesScreenTest {
     }
 
     @Test
-    fun the_tile_words_keep_whole_at_twice_the_text() = assertTheTileWordsHold(Locale.ENGLISH, tileWords)
-
-    @Test
-    fun the_tile_words_keep_whole_at_twice_the_text_in_croatian() = assertTheTileWordsHold(Locale.forLanguageTag("hr"), listOf("🔎 Nađi", "👂 Slušaj", "🎈 Drži", "🪜 Ljestvice"))
+    fun the_tile_words_keep_whole_at_twice_the_text_in_every_language() = assertTheTileWordsHold()
 
     /**
      * The pictures are drawn in the theme's own colours, by day and by night: Find's staff in the text colour with its
@@ -987,54 +1023,32 @@ class NotesScreenTest {
     }
 
     /**
-     * Every headline the summary can have ([headlines], best first: scores 10, 8, 5 and 2, one per tier of
-     * `headlineFor`) and then the picker's [title], opened with [pick], each whole in the hero row at twice the text:
-     * on the emulator's 411 dp, or in a window [width] wide (360 for the narrowest phone).
+     * Every headline the summary can have (best first: scores 10, 8, 5 and 2, one per tier of
+     * `headlineFor`) and then the picker's title, opened with Pick, each whole in the hero row at twice the text, in every
+     * language of the app: on the emulator's 411 dp, or in a window [width] wide (360 for the narrowest phone).
      */
-    private fun assertTheHeroWordsFit(locale: Locale, headlines: List<String>, title: String, pick: String, width: Dp? = null) {
-        if (width == null) showAtTextSize(2f, locale, over(10)) else showInWindow(DpSize(width, 800.dp), over(10), fontScale = 2f, locale = locale)
-        listOf(10, 8, 5, 2).zip(headlines).forEach { (score, headline) ->
-            compose.runOnIdle { state.value = over(score) }
+    private fun assertTheHeroWordsFit(width: Dp? = null) {
+        if (width == null) showAtTextSize(2f, Locale.ENGLISH, over(10)) else showInWindow(DpSize(width, 800.dp), over(10), fontScale = 2f)
+        val headlines = listOf(R.string.round_amazing, R.string.round_great, R.string.round_good, R.string.round_keep_going)
+        inEveryLanguage(this::speak, recover = this::closePickAfterAMiss) { _, resources ->
+            listOf(10, 8, 5, 2).zip(headlines).forEach { (score, headline) ->
+                compose.runOnIdle { state.value = over(score) }
+                compose.waitForIdle()
+                assertTheHeroWordFits(resources.getString(headline))
+            }
+            compose.onNodeWithContentDescription(resources.getString(R.string.choose_notes)).performClick()
+            assertTheHeroWordFits(resources.getString(R.string.choose_notes_title))
+            // OK closes the picker, so the next language starts on the summary.
+            compose.onNodeWithText(resources.getString(R.string.choose_notes_done)).performClick()
             compose.waitForIdle()
-            assertTheHeroWordFits(headline)
         }
-        compose.onNodeWithContentDescription(pick).performClick()
-        assertTheHeroWordFits(title)
     }
 
     @Test
-    fun the_picker_title_and_the_headline_fit_the_hero_row_at_twice_the_text() = assertTheHeroWordsFit(
-        Locale.ENGLISH,
-        listOf("🏆 Amazing!", "🌟 Great job!", "👍 Good work!", "💪 Keep practising!"),
-        title = "Which notes?",
-        pick = "Choose notes",
-    )
+    fun the_picker_title_and_the_headline_fit_the_hero_row_at_twice_the_text_in_every_language() = assertTheHeroWordsFit()
 
     @Test
-    fun the_picker_title_and_the_headline_fit_the_hero_row_at_twice_the_text_in_croatian() = assertTheHeroWordsFit(
-        Locale.forLanguageTag("hr"),
-        listOf("🏆 Nevjerojatno!", "🌟 Odlično!", "👍 Dobro!", "💪 Vježbaj dalje!"),
-        title = "Koje note?",
-        pick = "Odaberi note",
-    )
-
-    @Test
-    fun the_picker_title_and_the_headline_fit_a_360_dp_phone_at_twice_the_text() = assertTheHeroWordsFit(
-        Locale.ENGLISH,
-        listOf("🏆 Amazing!", "🌟 Great job!", "👍 Good work!", "💪 Keep practising!"),
-        title = "Which notes?",
-        pick = "Choose notes",
-        width = 360.dp,
-    )
-
-    @Test
-    fun the_picker_title_and_the_headline_fit_a_360_dp_phone_at_twice_the_text_in_croatian() = assertTheHeroWordsFit(
-        Locale.forLanguageTag("hr"),
-        listOf("🏆 Nevjerojatno!", "🌟 Odlično!", "👍 Dobro!", "💪 Vježbaj dalje!"),
-        title = "Koje note?",
-        pick = "Odaberi note",
-        width = 360.dp,
-    )
+    fun the_picker_title_and_the_headline_fit_a_360_dp_phone_at_twice_the_text_in_every_language() = assertTheHeroWordsFit(width = 360.dp)
 
     /**
      * The summary's headline, Find's, Hear's, Hold's and the scales game's, shrinks to [HeadlineFloor] before it is cut: a size in
@@ -1065,7 +1079,8 @@ class NotesScreenTest {
     /**
      * Hear's line beside the back key asks while nothing else is said: "Find the next note" at rest, "Listen" while
      * the phrase plays (the staff takes no answer then), nothing in Find. In Croatian "Slušaj" is also the Hear
-     * tile's word, so the line is counted by what is on screen without it, not by there being one node.
+     * tile's word, so the line is counted by what is on screen without it, not by there being one node. English and Croatian as typed
+     * (their words are asserted as they are), the app's four newer languages with their words read from their own strings.
      */
     private fun assertTheHearPromptAsksForTheNextNote(locale: Locale, prompt: String, listen: String) {
         show(hearing(), locale)
@@ -1088,6 +1103,27 @@ class NotesScreenTest {
     @Test
     fun hear_asks_for_the_next_note_while_waiting_in_croatian() =
         assertTheHearPromptAsksForTheNextNote(Locale.forLanguageTag("hr"), "❓ Nađi sljedeću notu", "👂 Slušaj")
+
+    @Test
+    fun hear_asks_for_the_next_note_while_waiting_in_the_newer_languages() {
+        show(hearing())
+        inEveryLanguage(this::speak, NEWER_LOCALES) { _, resources ->
+            val prompt = resources.getString(R.string.hear_prompt)
+            val listen = resources.getString(R.string.notes_listening)
+            compose.runOnIdle { state.value = hearing() }
+            compose.waitForIdle()
+            compose.onNodeWithText(prompt).assertIsDisplayed()
+            val others = compose.onAllNodesWithText(listen).fetchSemanticsNodes().size
+
+            compose.runOnIdle { state.value = state.value.copy(phrasePlaying = true) }
+            compose.onAllNodesWithText(listen).assertCountEquals(others + 1)
+            compose.onNodeWithText(prompt).assertDoesNotExist()
+
+            compose.runOnIdle { state.value = asking(60) }
+            compose.onNodeWithText(prompt).assertDoesNotExist()
+            compose.onAllNodesWithText(listen).assertCountEquals(others)
+        }
+    }
 
     /**
      * The staff's pixels read by the staff's own formula (the same as `hear_shows_the_given_and_placed_notes_on_the_staff`):
@@ -1267,29 +1303,28 @@ class NotesScreenTest {
 
     /**
      * Hear's prompt in the one line of the upright screen at twice the text, on the narrowest phone and the one the
-     * emulator is: whole, not cut at the end (the line is as wide as its words, not wider than the room it has).
+     * emulator is: whole, not cut at the end (the line is as wide as its words, not wider than the room it has), in every
+     * language of the app.
      */
-    private fun assertTheHearPromptHoldsAtTwiceTheText(locale: Locale, prompt: String) {
-        showInWindow(DpSize(360.dp, 800.dp), hearing(), fontScale = 2f, locale = locale)
-        listOf(360, 411).forEach { width ->
-            compose.runOnIdle { window.value = DpSize(width.dp, 800.dp) }
-            compose.waitForIdle()
-            val layout = layoutOf(prompt)
-            val says = "$width dp wide at twice the text, \"$prompt\""
-            assertEquals("$says is ${layout.lineCount} lines", 1, layout.lineCount)
-            assertFalse("$says is cut short", layout.isLineEllipsized(0))
-            assertTrue(
-                "$says is ${layout.multiParagraph.maxIntrinsicWidth} px wide, wider than its ${layout.size.width} px",
-                layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1,
-            )
+    @Test
+    fun the_hear_prompt_holds_at_twice_the_text_in_every_language() {
+        showInWindow(DpSize(360.dp, 800.dp), hearing(), fontScale = 2f)
+        inEveryLanguage(this::speak) { _, resources ->
+            val prompt = resources.getString(R.string.hear_prompt)
+            listOf(360, 411).forEach { width ->
+                compose.runOnIdle { window.value = DpSize(width.dp, 800.dp) }
+                compose.waitForIdle()
+                val layout = layoutOf(prompt)
+                val says = "$width dp wide at twice the text, \"$prompt\""
+                assertEquals("$says is ${layout.lineCount} lines", 1, layout.lineCount)
+                assertFalse("$says is cut short", layout.isLineEllipsized(0))
+                assertTrue(
+                    "$says is ${layout.multiParagraph.maxIntrinsicWidth} px wide, wider than its ${layout.size.width} px",
+                    layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1,
+                )
+            }
         }
     }
-
-    @Test
-    fun the_hear_prompt_holds_at_twice_the_text() = assertTheHearPromptHoldsAtTwiceTheText(Locale.ENGLISH, "❓ Find the next note")
-
-    @Test
-    fun the_hear_prompt_holds_at_twice_the_text_in_croatian() = assertTheHearPromptHoldsAtTwiceTheText(Locale.forLanguageTag("hr"), "❓ Nađi sljedeću notu")
 
     /**
      * The sound lights its note: the given head gets a halo while it sounds (0.6 of a pitch above its middle, outside
@@ -2109,11 +2144,13 @@ class NotesScreenTest {
     /**
      * The picker's keys' names shrink to stand whole inside their outline (2026-12-17, four more languages: the outline covered
      * Sol's ends at 1×, and it was cut at 2×), on the A55 and a 360 dp phone, at 1× and 2×. The round summary's keys are the
-     * picker's, larger ([NoteKey] at a scale), and the summary says them as one block, so a test reads their names here.
+     * picker's, larger ([NoteKey] at a scale), and the summary says them as one block, so a test reads their names here. In every
+     * language: `assertKeyNamesInside` finds a name by `KEY_NAME`, which reads fixed do's syllables, English's capitals and Croatian's and
+     * German's small letters ("c1", "h1").
      */
     @Test
-    fun the_pickers_names_stand_whole_inside_their_keys() {
-        val frames = listOf("en", "es", "fr").flatMap { tag ->
+    fun the_pickers_names_stand_whole_inside_their_keys_in_every_language() {
+        val frames = APP_LOCALES.map { it.toLanguageTag() }.flatMap { tag ->
             listOf(DpSize(412.dp, 651.dp), DpSize(360.dp, 618.dp)).flatMap { size -> listOf(1f, 2f).map { Frame(size, it, Locale.forLanguageTag(tag)) } }
         }
         showFramed(asking(60), frames.first())
@@ -2314,11 +2351,12 @@ class NotesScreenTest {
         hold = mutableStateOf(initial)
         microphone.value = mic
         window = mutableStateOf(size)
+        language = locale
         compose.setContent {
             DeviceConfigurationOverride(
                 DeviceConfigurationOverride.ForcedSize(window.value) then DeviceConfigurationOverride.FontScale(fontScale),
             ) {
-                LocaleProvider(locale) {
+                LocaleProvider(language) {
                     back.Watch()
                     val content = @Composable {
                         NotesContent(
@@ -2525,14 +2563,25 @@ class NotesScreenTest {
         compose.assertAnnounced("🙈 Try again", said = "Try again")
     }
 
+    /**
+     * Every line Hold can say stays whole at twice the text on a 360 dp phone, in every language of the app: one line, not cut short, not
+     * wider than its room (the review of 2026-11-28 held the longest English line, "Maybe out of air? Big breath first", and Croatian's
+     * "Možda nema zraka? Udahni" and "Odsviraj jedan dug, čist ton"; which line is the longest differs by language).
+     */
     @Test
-    fun the_longest_hold_line_stays_whole_at_twice_the_text_in_croatian_on_360_dp() {
-        val words = "😮‍💨 Možda nema zraka? Udahni"
-        showHold(holding(balloon().copy(line = HoldLine.OUT_OF_AIR)), Locale.forLanguageTag("hr"), DpSize(360.dp, 800.dp), fontScale = 2f)
-        val layout = layoutOf(words)
-        assertEquals("one line", 1, layout.lineCount)
-        assertFalse("cut short", layout.isLineEllipsized(0))
-        assertTrue("wider than its ${layout.size.width} px", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
+    fun every_hold_line_stays_whole_at_twice_the_text_on_360_dp_in_every_language() {
+        showHold(holding(), Locale.ENGLISH, DpSize(360.dp, 800.dp), fontScale = 2f)
+        inEveryLanguage(this::speak) { _, resources ->
+            HoldLine.entries.forEach { line ->
+                compose.runOnIdle { hold.value = holding(balloon().copy(line = line)) }
+                compose.waitForIdle()
+                val words = resources.getString(holdLineRes(line))
+                val layout = layoutOf(words)
+                assertEquals("$words: one line", 1, layout.lineCount)
+                assertFalse("$words: cut short", layout.isLineEllipsized(0))
+                assertTrue("$words: wider than its ${layout.size.width} px", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
+            }
+        }
     }
 
     @Test
@@ -2905,28 +2954,6 @@ class NotesScreenTest {
         assertTrue("the full ring's top is light at night", light)
     }
 
-    /** The review's (2026-11-28): the longest English line and Croatian "clear note" whole at twice the text on 360 dp too. */
-    @Test
-    fun the_other_long_hold_lines_stay_whole_at_twice_the_text_on_360_dp() {
-        showHold(holding(balloon().copy(line = HoldLine.OUT_OF_AIR)), Locale.ENGLISH, DpSize(360.dp, 800.dp), fontScale = 2f)
-        listOf("😮‍💨 Maybe out of air? Big breath first").forEach { words ->
-            val layout = layoutOf(words)
-            assertEquals("$words: one line", 1, layout.lineCount)
-            assertFalse("$words: cut short", layout.isLineEllipsized(0))
-            assertTrue("$words: wider than its room", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
-        }
-    }
-
-    @Test
-    fun croatians_clear_note_line_stays_whole_at_twice_the_text_on_360_dp() {
-        showHold(holding(balloon().copy(line = HoldLine.CLEAR_NOTE)), Locale.forLanguageTag("hr"), DpSize(360.dp, 800.dp), fontScale = 2f)
-        val words = "🎵 Odsviraj jedan dug, čist ton"
-        val layout = layoutOf(words)
-        assertEquals("$words: one line", 1, layout.lineCount)
-        assertFalse("$words: cut short", layout.isLineEllipsized(0))
-        assertTrue("$words: wider than its room", layout.multiParagraph.maxIntrinsicWidth <= layout.size.width + 1)
-    }
-
     // ---- Scales (2026-12-03): the running staff and the dots under it (`ScaleStaff`, `ScaleDots`) ----
 
     private lateinit var scale: MutableState<ScaleState>
@@ -2970,8 +2997,9 @@ class NotesScreenTest {
         fontScale: Float = 1f,
     ) {
         scale = mutableStateOf(round)
+        language = locale
         compose.setContent {
-            LocaleProvider(locale) {
+            LocaleProvider(language) {
                 CompositionLocalProvider(LocalReduceMotion provides reduce) {
                     val card = @Composable {
                         DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
@@ -3564,12 +3592,13 @@ class NotesScreenTest {
         microphone.value = mic
         window = mutableStateOf(size)
         scalesFontScale.floatValue = fontScale
+        language = locale
         val setContent: (@Composable () -> Unit) -> Unit = restoration?.let { it::setContent } ?: compose::setContent
         setContent {
             DeviceConfigurationOverride(
                 DeviceConfigurationOverride.ForcedSize(window.value) then DeviceConfigurationOverride.FontScale(scalesFontScale.floatValue),
             ) {
-                LocaleProvider(locale) {
+                LocaleProvider(language) {
                     back.Watch()
                     val content = @Composable {
                         NotesContent(
@@ -4097,12 +4126,19 @@ class NotesScreenTest {
 
     /**
      * Every line of [nameButtonLines] whole at 360 dp, at the text's size and at twice it (the spec's gate: "e-mol, harmonijska" with
-     * "duodecima", "Septakord u G-duru" with "dominantni, dvije oktave"; since 2026-12-07 every second line a seventh can have), each
+     * "duodecima", "Septakord u G-duru" with "dominantni, dvije oktave"; since 2026-12-07 every second line a seventh can have), in every
+     * language of the app (English and Croatian typed, the others worked out from their own strings: [nameButtonLinesIn]), each
      * inside the button's face and clear of the bars, and the bars and the words clear of the rounded ends' outline (checked first, so
      * a line that is cut does not hide a bar that runs into the outline).
      */
-    private fun assertTheNameButtonsLinesAreWhole(locale: Locale, names: List<Triple<ScaleUiState, String, String>>) {
-        showScales(names.first().first, locale, DpSize(360.dp, 640.dp))
+    private fun assertTheNameButtonsLinesAreWhole() {
+        showScales(nameButtonLinesIn(Locale.ENGLISH).first().first, Locale.ENGLISH, DpSize(360.dp, 640.dp))
+        inEveryLanguage(this::speak) { locale, _ ->
+            assertTheNameButtonsLinesAreWholeIn(locale, nameButtonLinesIn(locale))
+        }
+    }
+
+    private fun assertTheNameButtonsLinesAreWholeIn(locale: Locale, names: List<Triple<ScaleUiState, String, String>>) {
         for (scale in listOf(1f, 2f)) {
             compose.runOnIdle { scalesFontScale.floatValue = scale }
             for ((scales, title, second) in names) {
@@ -4125,12 +4161,7 @@ class NotesScreenTest {
     }
 
     @Test
-    fun scales_the_name_buttons_longest_lines_are_whole_at_360_in_croatian() =
-        assertTheNameButtonsLinesAreWhole(Locale.forLanguageTag("hr"), nameButtonLines.getValue(Locale.forLanguageTag("hr")))
-
-    @Test
-    fun scales_the_name_buttons_longest_lines_are_whole_at_360_in_english() =
-        assertTheNameButtonsLinesAreWhole(Locale.ENGLISH, nameButtonLines.getValue(Locale.ENGLISH))
+    fun scales_the_name_buttons_longest_lines_are_whole_at_360_in_every_language() = assertTheNameButtonsLinesAreWhole()
 
     @Test
     fun scales_the_card_the_dots_and_the_row_stand_in_the_tabs_order() {
@@ -4238,18 +4269,9 @@ class NotesScreenTest {
 
     /**
      * Every word whole at twice the text in a window of [width]: the line in each of its words, the scale's title and its
-     * range (the longest of each) and the summary's headline, in the language of [locale].
+     * range (the longest of each) and the summary's headline, in every language of the app.
      */
-    private fun assertTheScaleWordsAreWhole(
-        locale: Locale,
-        width: Dp,
-        lines: List<String>,
-        title: String,
-        range: String,
-        headlines: List<String>,
-        shortTitle: String,
-        shortRange: String,
-    ) {
+    private fun assertTheScaleWordsAreWhole(width: Dp) {
         val key = ScaleKey.F_SHARP_MINOR
         val states = listOf(
             scalesUiState(key = key, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES),
@@ -4258,59 +4280,52 @@ class NotesScreenTest {
             scalesUiState(key = key, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, played = 3, misses = 2),
             scalesUiState(key = key, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, over = true),
         )
-        showScales(states.first(), locale, DpSize(width, 800.dp), fontScale = 2f)
-        states.zip(lines).forEachIndexed { index, (state, line) ->
-            compose.runOnIdle { scalesUi.value = state }
-            compose.waitForIdle()
-            assertWhole("the line $index at $width dp", compose.onNodeWithText(line, useUnmergedTree = true), textScale = 2f)
-            if (state.round.revealed) return@forEachIndexed // the title is the fingering's place then
-            if (state.round.line == ScaleLine.START) {
-                assertWhole("the title at $width dp", compose.onNodeWithText(title, useUnmergedTree = true), textScale = 2f)
-                assertWhole("the range at $width dp", compose.onNodeWithText(range, useUnmergedTree = true), textScale = 2f)
+        showScales(states.first(), Locale.ENGLISH, DpSize(width, 800.dp), fontScale = 2f)
+        inEveryLanguage(this::speak) { _, resources ->
+            // The words as the language says them: the line of each state (the note named as the language writes it), the longest title and
+            // range, the four headlines, and G major's shorter pair.
+            val lines = states.map { scaleLineIn(resources, it) }
+            val tonic = KeyScale(key)
+            val title = scaleTitle(resources, tonic, Mode.HARMONIC_MINOR)
+            val range = scaleRangeWords(resources, tonic, Span.TWO_OCTAVES)
+            val headlines = listOf(R.string.round_amazing, R.string.round_great, R.string.round_good, R.string.round_keep_going).map { resources.getString(it) }
+            val shortTitle = scaleTitle(resources, KeyScale(ScaleKey.G_MAJOR))
+            val shortRange = scaleRangeWords(resources, KeyScale(ScaleKey.G_MAJOR), Span.OCTAVE)
+            states.zip(lines).forEachIndexed { index, (state, line) ->
+                compose.runOnIdle { scalesUi.value = state }
+                compose.waitForIdle()
+                assertWhole("the line $index at $width dp", compose.onNodeWithText(line, useUnmergedTree = true), textScale = 2f)
+                if (state.round.revealed) return@forEachIndexed // the title is the fingering's place then
+                if (state.round.line == ScaleLine.START) {
+                    assertWhole("the title at $width dp", compose.onNodeWithText(title, useUnmergedTree = true), textScale = 2f)
+                    assertWhole("the range at $width dp", compose.onNodeWithText(range, useUnmergedTree = true), textScale = 2f)
+                }
             }
-        }
-        // The shortest title has the width to grow, so it is the height that keeps it in the name's button: both words stand inside it.
-        compose.runOnIdle { scalesUi.value = scalesUiState() }
-        compose.waitForIdle()
-        val pill = compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        listOf(shortTitle, shortRange).forEach { word ->
-            assertWhole("\"$word\" at $width dp", compose.onNodeWithText(word, useUnmergedTree = true), textScale = 2f)
-            val box = compose.onNodeWithText(word, useUnmergedTree = true).getUnclippedBoundsInRoot()
-            assertTrue("\"$word\" $box stands inside the name's button $pill", box.top >= pill.top && box.bottom <= pill.bottom + 0.5.dp)
-        }
-        listOf(15, 11, 7, 2).zip(headlines).forEach { (score, headline) ->
-            compose.runOnIdle { scalesUi.value = scalesUiState(key = key, over = true, summaryUp = true, firstTries = score) }
+            // The shortest title has the width to grow, so it is the height that keeps it in the name's button: both words stand inside it.
+            compose.runOnIdle { scalesUi.value = scalesUiState() }
             compose.waitForIdle()
-            assertWhole("the headline at $width dp", compose.onNodeWithText(headline, useUnmergedTree = true), textScale = 2f)
+            val pill = compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            listOf(shortTitle, shortRange).forEach { word ->
+                assertWhole("\"$word\" at $width dp", compose.onNodeWithText(word, useUnmergedTree = true), textScale = 2f)
+                val box = compose.onNodeWithText(word, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                assertTrue("\"$word\" $box stands inside the name's button $pill", box.top >= pill.top && box.bottom <= pill.bottom + 0.5.dp)
+            }
+            listOf(15, 11, 7, 2).zip(headlines).forEach { (score, headline) ->
+                compose.runOnIdle { scalesUi.value = scalesUiState(key = key, over = true, summaryUp = true, firstTries = score) }
+                compose.waitForIdle()
+                assertWhole("the headline at $width dp", compose.onNodeWithText(headline, useUnmergedTree = true), textScale = 2f)
+            }
+            // The first state again, for the next language.
+            compose.runOnIdle { scalesUi.value = states.first() }
+            compose.waitForIdle()
         }
     }
 
     @Test
-    fun scales_every_word_whole_at_twice_the_text_at_360_in_english() = assertTheScaleWordsAreWhole(
-        Locale.ENGLISH, 360.dp,
-        lines = listOf("🪈 Start on F♯4", "❓ Play the next note", "👀 Try again", "👀 This one: B4", "🎉 That's it!"),
-        title = "F♯ minor, harmonic", range = "two octaves",
-        headlines = listOf("🏆 Amazing!", "🌟 Great job!", "👍 Good work!", "💪 Keep practising!"),
-        shortTitle = "G major", shortRange = "one octave",
-    )
+    fun scales_every_word_whole_at_twice_the_text_at_360_in_every_language() = assertTheScaleWordsAreWhole(360.dp)
 
     @Test
-    fun scales_every_word_whole_at_twice_the_text_at_360_in_croatian() = assertTheScaleWordsAreWhole(
-        Locale.forLanguageTag("hr"), 360.dp,
-        lines = listOf("🪈 Kreni od fis1", "❓ Odsviraj sljedeću notu", "👀 Pokušaj ponovno", "👀 Ova: h1", "🎉 To je to!"),
-        title = "fis-mol, harmonijska", range = "dvije oktave",
-        headlines = listOf("🏆 Nevjerojatno!", "🌟 Odlično!", "👍 Dobro!", "💪 Vježbaj dalje!"),
-        shortTitle = "G-dur", shortRange = "jedna oktava",
-    )
-
-    @Test
-    fun scales_every_word_whole_at_twice_the_text_on_a_411_dp_phone_in_croatian() = assertTheScaleWordsAreWhole(
-        Locale.forLanguageTag("hr"), 411.dp,
-        lines = listOf("🪈 Kreni od fis1", "❓ Odsviraj sljedeću notu", "👀 Pokušaj ponovno", "👀 Ova: h1", "🎉 To je to!"),
-        title = "fis-mol, harmonijska", range = "dvije oktave",
-        headlines = listOf("🏆 Nevjerojatno!", "🌟 Odlično!", "👍 Dobro!", "💪 Vježbaj dalje!"),
-        shortTitle = "G-dur", shortRange = "jedna oktava",
-    )
+    fun scales_every_word_whole_at_twice_the_text_on_a_411_dp_phone_in_every_language() = assertTheScaleWordsAreWhole(411.dp)
 
     /**
      * At the tab's minimum height, 411 x 602 dp, the card is 272 dp inside (352 until 2026-12-08, when the dots' row grew from 32 dp to 40
@@ -4342,16 +4357,19 @@ class NotesScreenTest {
     }
 
     @Test
-    fun scales_the_summary_fits_at_the_tab_minimum_in_croatian_at_twice_the_text() {
+    fun scales_the_summary_fits_at_the_tab_minimum_in_every_language_at_twice_the_text() {
         showScales(
             scalesUiState(key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, over = true, summaryUp = true, firstTries = 3),
-            locale = Locale.forLanguageTag("hr"), size = DpSize(360.dp, 602.dp), fontScale = 2f,
+            size = DpSize(360.dp, 602.dp), fontScale = 2f,
         )
-        val sticker = tagged("scale_sticker")
-        val again = compose.onNodeWithText("Opet").getUnclippedBoundsInRoot()
-        assertAgainIsWhole(again.height, "at 602 dp and twice the text")
-        assertTrue("the sticker $sticker runs into Again $again", sticker.bottom <= again.top)
-        assertWhole("the sticker's key at twice the text", compose.onNodeWithText("fis", useUnmergedTree = true), textScale = 2f)
+        inEveryLanguage(this::speak) { _, resources ->
+            val sticker = tagged("scale_sticker")
+            val again = compose.onNodeWithText(resources.getString(R.string.play_again)).getUnclippedBoundsInRoot()
+            assertAgainIsWhole(again.height, "at 602 dp and twice the text")
+            assertTrue("the sticker $sticker runs into Again $again", sticker.bottom <= again.top)
+            val label = scaleItemLabel(resources, KeyScale(ScaleKey.F_SHARP_MINOR))
+            assertWhole("the sticker's key at twice the text", compose.onNodeWithText(label, useUnmergedTree = true), textScale = 2f)
+        }
     }
 
     /**
@@ -4519,6 +4537,29 @@ class NotesScreenTest {
     fun scales_every_key_has_its_label_and_its_title_in_croatian() = assertEveryKeyIsNamed(Locale.forLanguageTag("hr"))
 
     /**
+     * The other languages' keys: each of the seventeen by the name of its tonic, which the language writes (`noteName`), a minor key's in
+     * small letters, and its spoken title from the language's own title strings ("Sol major" / "Sol-Dur" by what the language says): the
+     * words are worked out from the resources, not typed.
+     */
+    @Test
+    fun scales_every_key_has_its_label_and_its_title_in_the_newer_languages() {
+        var key by mutableStateOf(ScaleKey.C_MAJOR)
+        compose.setContent { LocaleProvider(language) { ScaleSticker(KeyScale(key), ScaleProgress.EMPTY, 62.dp, 70.dp) } }
+        inEveryLanguage(this::speak, NEWER_LOCALES) { _, resources ->
+            ScaleKey.entries.forEach { each ->
+                compose.runOnIdle { key = each }
+                compose.waitForIdle()
+                val tonic = noteName(resources, each.tonic)
+                val label = if (each.minor) tonic.lowercase(Locale.ROOT) else tonic
+                val named = if (each.minor && resources.getBoolean(R.bool.scale_minor_small_in_title)) label else tonic
+                val title = resources.getString(if (each.minor) R.string.scale_title_minor else R.string.scale_title_major, named)
+                compose.onNodeWithText(label).assertExists("$each: its label is \"$label\"")
+                compose.onNodeWithContentDescription(title).assertExists("$each: it is named \"$title\"")
+            }
+        }
+    }
+
+    /**
      * A sticker's colour moves to where the progress now is, from where the round began: [start] fifths to [end]. The clock is
      * held, so the first frame is the start, the rise has not begun for 400 ms and takes 900, and after it the sticker stands at
      * the end. A shown note takes a fifth back, so the colour also goes DOWN (`ScaleStickerDrawn.share`).
@@ -4587,6 +4628,19 @@ class NotesScreenTest {
     private val croatianRowWords = listOf("Dur", "Mol", "Mol kao")
     private val croatianChipWords = listOf("prirodna", "harmonijska", "melodijska")
 
+    /**
+     * The picker's words in the language of [resources] (since 2026-12-17, four more languages), read from its own strings where a test
+     * holds a fit in every language and so types none: the seventeen stickers' labels in Pick's order, the three row labels, the three chips,
+     * the four tiles' words (emoji and word) and the same without the emoji, which a page's title and a sideways tile say, and the four
+     * pictures' title.
+     */
+    private fun keyLabelsIn(resources: Resources) = ScaleKey.entries.map { scaleKeyLabel(resources, it) }
+    private fun rowWordsIn(resources: Resources) = listOf(R.string.scale_row_major, R.string.scale_row_minor, R.string.scale_row_forms).map { resources.getString(it) }
+    private fun chipWordsIn(resources: Resources) = listOf(R.string.scale_form_natural, R.string.scale_form_harmonic, R.string.scale_form_melodic).map { resources.getString(it) }
+    private fun kindWordsIn(resources: Resources) = ScaleKind.entries.map { resources.getString(scaleKindRes(it)) }
+    private fun pageTitlesIn(resources: Resources) = kindWordsIn(resources).map { emojiAndWords(it).second }
+    private fun picturesTitleIn(resources: Resources) = emojiAndWords(resources.getString(R.string.scales_pick_title)).second
+
     /** Every key's scale chosen, each form, and the learned fifths of all: the fullest picker and the most that hangs over a key. */
     private val everyKey = ScaleChoice(ScaleItems.of(ScaleKind.SCALE).toSet(), ScaleChoice.FORMS.toSet())
     private val everyKeyLearned = ScaleProgress(ScaleItems.of(ScaleKind.SCALE).associateWith { ScaleProgress.LEARNED_AT })
@@ -4632,6 +4686,10 @@ class NotesScreenTest {
      */
     private fun assertThePickerHasItsRows(locale: Locale, pick: String, title: String, ok: String, rows: List<String>, chips: List<String>, labels: List<String>) {
         showScales(locale = locale)
+        thePickerHasItsRows(locale, pick, title, ok, rows, chips, labels)
+    }
+
+    private fun thePickerHasItsRows(locale: Locale, pick: String, title: String, ok: String, rows: List<String>, chips: List<String>, labels: List<String>) {
         openScalesPage(ScaleKind.SCALE, pick)
         compose.onNodeWithText(title).assertIsDisplayed()
         (rows + chips + labels + ok).forEach { compose.onNodeWithText(it).assertIsDisplayed() }
@@ -4662,12 +4720,17 @@ class NotesScreenTest {
         }
         assertTrue("OK stands last", forms.maxOf { it.bottom } <= wordBounds(ok).top)
         // The rows Play and How far are gone (2026-12-04), with their words.
-        val gone = if (locale.language == "hr") {
-            listOf("Sviraj", "Koliko daleko", "🪜 Ljestvica", "🔺 Akord", "jedna oktava", "duodecima", "dvije oktave")
-        } else {
-            listOf("Play", "How far", "🪜 Scale", "🔺 Arpeggio", "one octave", "a twelfth", "two octaves")
+        val gone = when (locale.language) {
+            "hr" -> listOf("Sviraj", "Koliko daleko", "🪜 Ljestvica", "🔺 Akord", "jedna oktava", "duodecima", "dvije oktave")
+            "en" -> listOf("Play", "How far", "🪜 Scale", "🔺 Arpeggio", "one octave", "a twelfth", "two octaves")
+            else -> emptyList() // the rows' old words were never written in the newer languages
         }
-        gone.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        // The spans' words are the rows' that went, in any language.
+        val spans = Span.entries.map { notesResources(locale).getString(spanRes(it)) }
+        (gone + spans).forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        // Pick is closed again for the next language: OK on the page goes to the four pictures, and OK there closes Pick.
+        pressPickOk(ok)
+        pressPickOk(ok)
     }
 
     @Test
@@ -4679,6 +4742,18 @@ class NotesScreenTest {
     fun scales_pick_shows_nine_majors_eight_minors_and_the_forms_in_croatian() = assertThePickerHasItsRows(
         Locale.forLanguageTag("hr"), "Odaberi ljestvice", "Ljestvice", "U redu", croatianRowWords, croatianChipWords, croatianKeyLabels,
     )
+
+    /** The newer languages' picker, every word read from the language's own strings. */
+    @Test
+    fun scales_pick_shows_nine_majors_eight_minors_and_the_forms_in_the_newer_languages() {
+        showScales()
+        inEveryLanguage(this::speak, NEWER_LOCALES, this::closePickAfterAMiss) { locale, resources ->
+            thePickerHasItsRows(
+                locale, resources.getString(R.string.choose_scales), pageTitlesIn(resources)[0],
+                resources.getString(R.string.choose_notes_done), rowWordsIn(resources), chipWordsIn(resources), keyLabelsIn(resources),
+            )
+        }
+    }
 
     /** The picker names the keys as the child's book does: B for B-flat, Es, As, h for B minor, fis; no flat or sharp sign. */
     @Test
@@ -4744,6 +4819,18 @@ class NotesScreenTest {
         compose.onNodeWithText("Koje note?").assertDoesNotExist()
     }
 
+    @Test
+    fun scales_pick_opens_on_the_four_pictures_in_the_newer_languages() {
+        showScales()
+        inEveryLanguage(this::speak, NEWER_LOCALES, this::closePickAfterAMiss) { _, resources ->
+            openScalesPicker(resources.getString(R.string.choose_scales))
+            compose.onNodeWithText(picturesTitleIn(resources)).assertIsDisplayed()
+            kindWordsIn(resources).forEach { compose.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed() }
+            compose.onNodeWithText(resources.getString(R.string.choose_notes_title)).assertDoesNotExist()
+            pressPickOk(resources.getString(R.string.choose_notes_done))
+        }
+    }
+
     /**
      * A tile shows what is chosen in it as beads, its things' labels in its page's order, as many as the tile holds, the last of them the
      * plain "…" bead when more are chosen; one empty dashed bead when nothing is. For a screen reader it is a button named by its word and the spoken names of
@@ -4803,6 +4890,10 @@ class NotesScreenTest {
     /** A tile opens its page: the title is its word, its stickers and nothing else, and the row Minor as only on the scales' page. */
     private fun assertATileOpensItsPage(locale: Locale, pick: String, titles: List<String>, formsRow: String) {
         showScales(scalesUiState(choice = everything), locale)
+        aTileOpensItsPage(locale, pick, titles, formsRow, if (locale.language == "hr") "U redu" else "OK", if (locale.language == "hr") "Natrag na igru" else backToGame)
+    }
+
+    private fun aTileOpensItsPage(locale: Locale, pick: String, titles: List<String>, formsRow: String, ok: String, backToTheGame: String) {
         ScaleKind.entries.forEachIndexed { index, kind ->
             openScalesPage(kind, pick)
             compose.onNodeWithText(titles[index]).assertIsDisplayed()
@@ -4812,9 +4903,9 @@ class NotesScreenTest {
             ScaleKind.entries.forEach { compose.onNodeWithTag(tileTag(it)).assertDoesNotExist() }
             if (kind == ScaleKind.SCALE) compose.onNodeWithText(formsRow).assertIsDisplayed() else compose.onNodeWithText(formsRow).assertDoesNotExist()
             // Back to the four pictures for the next tile.
-            pressPickOk(if (locale.language == "hr") "U redu" else "OK")
+            pressPickOk(ok)
             compose.onNodeWithText(titles[index]).assertDoesNotExist()
-            compose.onNodeWithContentDescription(if (locale.language == "hr") "Natrag na igru" else backToGame).performClick()
+            compose.onNodeWithContentDescription(backToTheGame).performClick()
             compose.waitForIdle()
         }
     }
@@ -4824,6 +4915,17 @@ class NotesScreenTest {
 
     @Test
     fun scales_a_tile_opens_its_page_in_croatian() = assertATileOpensItsPage(Locale.forLanguageTag("hr"), "Odaberi ljestvice", croatianPageTitles, "Mol kao")
+
+    @Test
+    fun scales_a_tile_opens_its_page_in_the_newer_languages() {
+        showScales(scalesUiState(choice = everything))
+        inEveryLanguage(this::speak, NEWER_LOCALES, this::closePickAfterAMiss) { locale, resources ->
+            aTileOpensItsPage(
+                locale, resources.getString(R.string.choose_scales), pageTitlesIn(resources), resources.getString(R.string.scale_row_forms),
+                resources.getString(R.string.choose_notes_done), resources.getString(R.string.back_to_game),
+            )
+        }
+    }
 
     /** The short pages' lines stand under their labels: the chromatic scales under "Start on", the sevenths under their two. */
     @Test
@@ -5077,6 +5179,10 @@ class NotesScreenTest {
      */
     private fun assertTheBackKeyIsNamedForWhereItGoes(locale: Locale, pick: String, game: String, pictures: String) {
         showScales(locale = locale)
+        theBackKeyIsNamedForWhereItGoes(pick, game, pictures)
+    }
+
+    private fun theBackKeyIsNamedForWhereItGoes(pick: String, game: String, pictures: String) {
         openScalesPicker(pick)
         compose.onNodeWithContentDescription(game).assertIsDisplayed()
         compose.onNodeWithContentDescription(pictures).assertDoesNotExist()
@@ -5089,6 +5195,20 @@ class NotesScreenTest {
     }
 
     @Test
+    fun scales_the_back_key_on_a_page_is_named_back_to_the_pictures_in_the_newer_languages() {
+        showScales()
+        inEveryLanguage(this::speak, NEWER_LOCALES, this::closePickAfterAMiss) { _, resources ->
+            theBackKeyIsNamedForWhereItGoes(
+                resources.getString(R.string.choose_scales), resources.getString(R.string.back_to_game), resources.getString(R.string.back_to_pictures),
+            )
+            // Back on the four pictures, OK closes Pick for the next language: after the double tap's time, as the four pictures see no
+            // touch for that long once they come back.
+            letPickSettle()
+            pressPickOk(resources.getString(R.string.choose_notes_done))
+        }
+    }
+
+    @Test
     fun scales_the_back_key_on_a_page_is_named_back_to_the_pictures() =
         assertTheBackKeyIsNamedForWhereItGoes(Locale.ENGLISH, "Choose scales", backToGame, "Back to the pictures")
 
@@ -5097,15 +5217,23 @@ class NotesScreenTest {
         assertTheBackKeyIsNamedForWhereItGoes(Locale.forLanguageTag("hr"), "Odaberi ljestvice", "Natrag na igru", "Natrag na slike")
 
     /**
-     * Each tile's picture, word and beads (or its empty bead) stand inside its outline on a 360 dp phone in Croatian at twice the text,
-     * where the words are longest and largest: nothing of a tile runs into its edge.
+     * Each tile's picture, word and beads (or its empty bead) stand inside its outline on a 360 dp phone at twice the text, in every
+     * language of the app: nothing of a tile runs into its edge.
      */
     @Test
-    fun scales_a_tiles_picture_word_and_beads_stand_inside_it_at_twice_the_text_at_360_in_croatian() {
+    fun scales_a_tiles_picture_word_and_beads_stand_inside_it_at_twice_the_text_at_360_in_every_language() {
         val allButSevenths = ScaleChoice((ScaleItems.ALL - SeventhChord.entries.toSet()).toSet(), ScaleChoice.FORMS.toSet())
-        showScales(scalesUiState(choice = allButSevenths), Locale.forLanguageTag("hr"), DpSize(360.dp, 602.dp), fontScale = 2f)
-        openScalesPicker("Odaberi ljestvice")
-        ScaleKind.entries.zip(croatianKindWords).forEach { (kind, word) ->
+        showScales(scalesUiState(choice = allButSevenths), Locale.ENGLISH, DpSize(360.dp, 602.dp), fontScale = 2f)
+        inEveryLanguage(this::speak, recover = this::closePickAfterAMiss) { _, resources ->
+            openScalesPicker(resources.getString(R.string.choose_scales))
+            assertTheTilesStandInside(kindWordsIn(resources))
+            // OK on the four pictures closes Pick, for the next language.
+            pressPickOk(resources.getString(R.string.choose_notes_done))
+        }
+    }
+
+    private fun assertTheTilesStandInside(kindWords: List<String>) {
+        ScaleKind.entries.zip(kindWords).forEach { (kind, word) ->
             val tile = compose.onNodeWithTag(tileTag(kind)).getUnclippedBoundsInRoot()
             val inner = DpRect(tile.left + OutlineWidth, tile.top + OutlineWidth, tile.right - OutlineWidth, tile.bottom - OutlineWidth)
             fun assertInside(what: String, box: DpRect) = assertTrue(
@@ -5164,50 +5292,54 @@ class NotesScreenTest {
         assertEquals("nothing opened it until Pick closed", listOf(true, false, true), scaleOnScreen)
     }
 
-    /** Every word of [kind]'s page (or the four pictures', null) in [locale], whole at twice the text on a 360 dp phone. */
-    private fun assertTheLevelsWordsAreWhole(locale: Locale, pick: String, ok: String, levels: List<Pair<ScaleKind?, List<String>>>) {
-        showScales(scalesUiState(choice = everything, progress = everythingLearned), locale, DpSize(360.dp, 800.dp), fontScale = 2f)
-        for ((kind, words) in levels) {
-            if (kind == null) openScalesPicker(pick) else openScalesPage(kind, pick)
-            (words + ok).forEach { word ->
-                assertWhole("$kind: \"$word\" at twice the text on 360 dp", compose.onNodeWithText(word, useUnmergedTree = true), textScale = 2f)
+    /** The words of every level of Pick (the four pictures, null, and each kind's page) in the language of [resources], each whole at twice the text on a 360 dp phone. */
+    private fun levelWordsIn(resources: Resources): List<Pair<ScaleKind?, List<String>>> {
+        val kinds = kindWordsIn(resources)
+        val titles = pageTitlesIn(resources)
+        val keys = keyLabelsIn(resources)
+        val rows = rowWordsIn(resources)
+        return listOf(
+            null to listOf(picturesTitleIn(resources)) + kinds,
+            ScaleKind.SCALE to listOf(titles[ScaleKind.SCALE.ordinal]) + rows + chipWordsIn(resources) + keys,
+            ScaleKind.ARPEGGIO to listOf(titles[ScaleKind.ARPEGGIO.ordinal], rows[0], rows[1]) + keys,
+            ScaleKind.CHROMATIC to listOf(titles[ScaleKind.CHROMATIC.ordinal], resources.getString(R.string.scale_row_start_on)) +
+                ChromaticScale.entries.map { scaleItemLabel(resources, it) },
+            ScaleKind.SEVENTH to listOf(titles[ScaleKind.SEVENTH.ordinal], resources.getString(R.string.scale_row_dominant_in), resources.getString(R.string.scale_row_diminished_on)) +
+                SeventhChord.entries.map { scaleItemLabel(resources, it) },
+        )
+    }
+
+    /** Every word of every level of Pick, whole at twice the text on a 360 dp phone, in every language of the app. */
+    @Test
+    fun scales_every_word_of_pick_whole_at_twice_the_text_at_360_in_every_language() {
+        showScales(scalesUiState(choice = everything, progress = everythingLearned), Locale.ENGLISH, DpSize(360.dp, 800.dp), fontScale = 2f)
+        inEveryLanguage(this::speak, recover = this::closePickAfterAMiss) { _, resources ->
+            val pick = resources.getString(R.string.choose_scales)
+            val ok = resources.getString(R.string.choose_notes_done)
+            for ((kind, words) in levelWordsIn(resources)) {
+                if (kind == null) openScalesPicker(pick) else openScalesPage(kind, pick)
+                (words + ok).forEach { word ->
+                    assertWhole("$kind: \"$word\" at twice the text on 360 dp", compose.onNodeWithText(word, useUnmergedTree = true), textScale = 2f)
+                }
+                if (kind != null) pressPickOk(ok)
+                pressPickOk(ok)
             }
-            if (kind != null) pressPickOk(ok)
-            pressPickOk(ok)
         }
     }
 
-    @Test
-    fun scales_every_word_of_pick_whole_at_twice_the_text_at_360_in_english() = assertTheLevelsWordsAreWhole(
-        Locale.ENGLISH, "Choose scales", "OK",
-        listOf(
-            null to listOf(picturesTitle) + kindWords,
-            ScaleKind.SCALE to listOf("Scales") + englishRowWords + englishChipWords + englishKeyLabels,
-            ScaleKind.ARPEGGIO to listOf("Arpeggios", "Major", "Minor") + englishKeyLabels,
-            ScaleKind.CHROMATIC to listOf("Chromatic", "Start on", "G", "D", "C♯", "F"),
-            ScaleKind.SEVENTH to listOf("Sevenths", "Dominant, in", "Diminished, start on", "G", "A", "B♭", "E♭"),
-        ),
-    )
-
-    @Test
-    fun scales_every_word_of_pick_whole_at_twice_the_text_at_360_in_croatian() = assertTheLevelsWordsAreWhole(
-        Locale.forLanguageTag("hr"), "Odaberi ljestvice", "U redu",
-        listOf(
-            null to listOf("Što sviramo?") + croatianKindWords,
-            ScaleKind.SCALE to listOf("Ljestvice") + croatianRowWords + croatianChipWords + croatianKeyLabels,
-            ScaleKind.ARPEGGIO to listOf("Akordi", "Dur", "Mol") + croatianKeyLabels,
-            ScaleKind.CHROMATIC to listOf("Kromatske", "Kreni od", "G", "D", "Cis", "F"),
-            ScaleKind.SEVENTH to listOf("Septakordi", "Dominantni, u", "Smanjeni, kreni od", "G", "A", "B", "Es"),
-        ),
-    )
-
     /**
      * Nothing of Pick scrolls at the tab's minimum on a 360 dp phone, 360 x 602 (430 dp of card), at the text's size and at twice it, in
-     * [locale]: the four pictures and each page. Its parts stand inside the card's outline, OK with its shadow, the tiles with theirs and
+     * every language of the app: the four pictures and each page. Its parts stand inside the card's outline, OK with its shadow, the tiles with theirs and
      * every sticker with its star, and nothing is squeezed (OK is the big button's 84 dp, a sticker at least its least).
      */
-    private fun assertNoLevelScrolls(locale: Locale, pick: String, ok: String) {
-        showScales(scalesUiState(choice = everything, progress = everythingLearned), locale, DpSize(360.dp, 602.dp))
+    private fun assertNoLevelScrolls() {
+        showScales(scalesUiState(choice = everything, progress = everythingLearned), Locale.ENGLISH, DpSize(360.dp, 602.dp))
+        inEveryLanguage(this::speak, recover = this::closePickAfterAMiss) { locale, resources ->
+            noLevelScrolls(locale, resources.getString(R.string.choose_scales), resources.getString(R.string.choose_notes_done))
+        }
+    }
+
+    private fun noLevelScrolls(locale: Locale, pick: String, ok: String) {
         for (scale in listOf(1f, 2f)) {
             compose.runOnIdle { scalesFontScale.floatValue = scale }
             for (kind in listOf<ScaleKind?>(null) + ScaleKind.entries) {
@@ -5248,31 +5380,26 @@ class NotesScreenTest {
     }
 
     @Test
-    fun scales_no_level_of_pick_scrolls_at_360_x_602() = assertNoLevelScrolls(Locale.ENGLISH, "Choose scales", "OK")
+    fun scales_no_level_of_pick_scrolls_at_360_x_602_in_every_language() = assertNoLevelScrolls()
 
+    /** The titles stand whole in the hero row at twice the text on a 360 dp phone, in every language of the app: the four pictures' and each page's. */
     @Test
-    fun scales_no_level_of_pick_scrolls_at_360_x_602_in_croatian() = assertNoLevelScrolls(Locale.forLanguageTag("hr"), "Odaberi ljestvice", "U redu")
-
-    /** The titles stand whole in the hero row at twice the text on a 360 dp phone, in both languages: the four pictures' and each page's. */
-    private fun assertThePickTitlesFit(locale: Locale, pick: String, pictures: String, pages: List<String>) {
-        showScales(locale = locale, size = DpSize(360.dp, 800.dp), fontScale = 2f)
-        openScalesPicker(pick)
-        assertTheHeroWordFits(pictures)
-        ScaleKind.entries.forEachIndexed { index, kind ->
-            compose.onNodeWithTag(tileTag(kind)).performClick()
-            assertTheHeroWordFits(pages[index])
-            back.press(compose)
-            letPickSettle()
+    fun scales_pick_titles_fit_the_hero_row_at_twice_the_text_on_a_360_dp_phone_in_every_language() {
+        showScales(size = DpSize(360.dp, 800.dp), fontScale = 2f)
+        inEveryLanguage(this::speak, recover = this::closePickAfterAMiss) { _, resources ->
+            openScalesPicker(resources.getString(R.string.choose_scales))
+            assertTheHeroWordFits(picturesTitleIn(resources))
+            val pages = pageTitlesIn(resources)
+            ScaleKind.entries.forEachIndexed { index, kind ->
+                compose.onNodeWithTag(tileTag(kind)).performClick()
+                assertTheHeroWordFits(pages[index])
+                back.press(compose)
+                letPickSettle()
+            }
+            // Back on the four pictures: OK closes Pick for the next language.
+            pressPickOk(resources.getString(R.string.choose_notes_done))
         }
     }
-
-    @Test
-    fun scales_pick_titles_fit_the_hero_row_at_twice_the_text_on_a_360_dp_phone() =
-        assertThePickTitlesFit(Locale.ENGLISH, "Choose scales", picturesTitle, pageTitles)
-
-    @Test
-    fun scales_pick_titles_fit_the_hero_row_at_twice_the_text_on_a_360_dp_phone_in_croatian() =
-        assertThePickTitlesFit(Locale.forLanguageTag("hr"), "Odaberi ljestvice", "Što sviramo?", croatianPageTitles)
 
     /** The stickers drawn, in the picker's order: their keys' fills and stars. */
     private fun drawnStickers(): List<ScaleStickerDrawn> =
@@ -5579,13 +5706,19 @@ class NotesScreenTest {
     }
 
     /**
-     * On a 360 x 640 dp phone in Croatian, at twice the text and at its size, with seven things (two rows of 20 dp) and thirteen (three rows of
+     * On a 360 x 640 dp phone, in every language of the app, at twice the text and at its size, with seven things (two rows of 20 dp) and thirteen (three rows of
      * 16): every bead and every kind's emoji, and the backpack, inside the tray's face and clear of its rounded corners' outline; the word whole;
-     * the tray and its shadow inside the screen.
+     * the tray and its shadow inside the screen. The beads' size (20 dp for the seven, 16 for the thirteen) was measured in Croatian, whose
+     * word is the widest of the first two: it is asserted there, and in the other languages (where the word's room and the labels' widths
+     * differ, so the rows may break differently) the size is one of the tray's two.
      */
     @Test
-    fun scales_the_tray_is_whole_at_360_dp_in_croatian_at_twice_the_text() {
-        showScales(scalesUiState(choice = sevenThings), Locale.forLanguageTag("hr"), DpSize(360.dp, 640.dp), fontScale = 2f)
+    fun scales_the_tray_is_whole_at_360_dp_in_every_language_at_twice_the_text() {
+        showScales(scalesUiState(choice = sevenThings), Locale.ENGLISH, DpSize(360.dp, 640.dp), fontScale = 2f)
+        inEveryLanguage(this::speak) { locale, resources -> assertTheTrayIsWhole(locale, resources.getString(R.string.pick_notes)) }
+    }
+
+    private fun assertTheTrayIsWhole(locale: Locale, pickWord: String) {
         for (scale in listOf(2f, 1f)) for ((count, choice, bead) in listOf(Triple(7, sevenThings, 20f), Triple(13, thirteenThings, 16f))) {
             compose.runOnIdle {
                 scalesFontScale.floatValue = scale
@@ -5595,14 +5728,18 @@ class NotesScreenTest {
             val case = "$count things at $scale times the text"
             val drawn = compose.scalePickDrawn()
             assertEquals("$case: every thing", count, drawn.rows.flatten().count { it !in kindMarks.values })
-            assertEquals("$case: the beads' size", bead, drawn.bead, 0f)
+            if (locale.language == "hr") {
+                assertEquals("$case: the beads' size", bead, drawn.bead, 0f)
+            } else {
+                assertTrue("$case: the beads' size ${drawn.bead} is 20 or 16 dp", drawn.bead == 20f || drawn.bead == 16f)
+            }
             assertEquals("$case: a cell drawn for each", drawn.rows.flatten().size, compose.trayCells().size)
             val face = compose.trayFace()
             val backpack = compose.onNodeWithTag("scale_pick_backpack", useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertCellsClearOfTheEnds(case, face, compose.trayCells() + backpack)
             compose.assertRowsEndInsideTheTray(case)
-            assertWhole("$case: the word", compose.onNodeWithText("Odaberi", useUnmergedTree = true), textScale = scale)
-            val word = compose.onNodeWithText("Odaberi", useUnmergedTree = true).getBoundsInRoot()
+            assertWhole("$case: the word", compose.onNodeWithText(pickWord, useUnmergedTree = true), textScale = scale)
+            val word = compose.onNodeWithText(pickWord, useUnmergedTree = true).getBoundsInRoot()
             assertTrue("$case: the word $word stands inside the face $face", word.top >= face.top && word.bottom <= face.bottom)
             // Its room is its width at the text's size, whatever the text's size: the rule and its 11 dp either side, then the beads.
             val beads = compose.trayCells().minOf { it.left }
@@ -5754,32 +5891,37 @@ class NotesScreenTest {
      * shrinks into its room, whole: drawn as wide as at the normal text, give or take a step of the shrinking.
      */
     @Test
-    fun scales_the_trays_word_keeps_its_size_at_normal_text_and_shrinks_whole_at_twice_it() {
+    fun scales_the_trays_word_keeps_its_size_at_normal_text_and_shrinks_whole_at_twice_it_in_every_language() {
         var scale by mutableFloatStateOf(1f)
         compose.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(scale)) {
-                LocaleProvider(Locale.forLanguageTag("hr")) {
+                LocaleProvider(language) {
                     Column {
-                        Text("Odaberi", style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 20.sp))
+                        Text(notesResources(language).getString(R.string.pick_notes), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 20.sp))
                         NotesContent(state = asking().copy(game = NotesGame.SCALES), actions = NotesActions(), scales = scalesUiState(choice = sevenThings))
                     }
                 }
             }
         }
-        fun drawnWidths(): List<Float> = compose.onAllNodesWithText("Odaberi", useUnmergedTree = true).fetchSemanticsNodes().map { node ->
-            val layouts = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-            layouts.single().let { it.getLineRight(0) - it.getLineLeft(0) }
+        inEveryLanguage(this::speak) { _, resources ->
+            val pickWord = resources.getString(R.string.pick_notes)
+            fun drawnWidths(): List<Float> = compose.onAllNodesWithText(pickWord, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                layouts.single().let { it.getLineRight(0) - it.getLineLeft(0) }
+            }
+            compose.runOnIdle { scale = 1f }
+            compose.waitForIdle()
+            val (plain, onTray) = drawnWidths()
+            assertEquals("at the normal text the word is drawn as the plain 16 sp word: $onTray px against $plain", plain, onTray, 1f)
+            compose.runOnIdle { scale = 2f }
+            compose.waitForIdle()
+            val (plainTwice, onTrayTwice) = drawnWidths()
+            // The phone scales large text less than in proportion (1.75 times here for 16 sp at twice the text), so "grows" is a half at least.
+            assertTrue("the plain word grows: $plain then $plainTwice px", plainTwice >= plain * 1.5f)
+            assertTrue("the tray's word keeps to its room: $onTray then $onTrayTwice px", onTrayTwice <= onTray + 1f && onTrayTwice >= onTray * 0.9f)
+            assertWhole("the tray's word at twice the text", compose.onAllNodesWithText(pickWord, useUnmergedTree = true)[1], textScale = 2f)
         }
-        val (plain, onTray) = drawnWidths()
-        assertEquals("at the normal text the word is drawn as the plain 16 sp word: $onTray px against $plain", plain, onTray, 1f)
-        compose.runOnIdle { scale = 2f }
-        compose.waitForIdle()
-        val (plainTwice, onTrayTwice) = drawnWidths()
-        // The phone scales large text less than in proportion (1.75 times here for 16 sp at twice the text), so "grows" is a half at least.
-        assertTrue("the plain word grows: $plain then $plainTwice px", plainTwice >= plain * 1.5f)
-        assertTrue("the tray's word keeps to its room: $onTray then $onTrayTwice px", onTrayTwice <= onTray + 1f && onTrayTwice >= onTray * 0.9f)
-        assertWhole("the tray's word at twice the text", compose.onAllNodesWithText("Odaberi", useUnmergedTree = true)[1], textScale = 2f)
     }
 
     /** The tray's rows stand in the middle of its face, up and down: one row, two, and four of 16 dp beads in a grown tray. */
@@ -5898,12 +6040,27 @@ class NotesScreenTest {
 
     /**
      * Every bead's label whole in its bead (it shrinks to fit, to a floor in dp, and only a label that cannot fit at the floor widens its
-     * bead into a pill: none does on the tray), at 20 dp (the widest seven keys) and at 16 (everything chosen), in [locale] on a 411 and a
-     * 360 dp phone at the normal text and at twice it; and every bead and emoji clear of the tray's rounded corners, the tallest tray too
-     * (everything chosen in Croatian on a 360 dp phone: six rows).
+     * bead into a pill: none does on the tray in English and Croatian; in fixed do ("Sol", "Si♭") a label too long at its floor widens its
+     * bead into a pill, which the tray counts in its rows), at 20 dp (the widest seven keys) and at 16 (everything chosen), in every
+     * language of the app on a 411 and a 360 dp phone at the normal text and at twice it; and every bead and emoji clear of the tray's
+     * rounded corners, the tallest tray too (everything chosen in Croatian on a 360 dp phone: six rows).
      */
-    private fun assertTheTraysBeadsFit(locale: Locale, labels: List<String>) {
-        showScales(scalesUiState(choice = widestBeads), locale)
+    private fun assertTheTraysBeadsFit() {
+        showScales(scalesUiState(choice = widestBeads), Locale.ENGLISH)
+        inEveryLanguage(this::speak) { locale, resources ->
+            // English and Croatian as typed, any other language's labels from its own note names, in Pick's order.
+            val labels = trayLabels[locale.language]
+                ?: ScaleKey.entries.filter { KeyScale(it) in widestBeads.items }.map { scaleKeyLabel(resources, it) }
+            assertTheTraysBeadsFitIn(locale, labels)
+        }
+    }
+
+    private val trayLabels = mapOf(
+        "en" to listOf("B♭", "E♭", "A♭", "f♯", "d", "g", "c"),
+        "hr" to listOf("B", "Es", "As", "fis", "d", "g", "c"),
+    )
+
+    private fun assertTheTraysBeadsFitIn(locale: Locale, labels: List<String>) {
         for (choice in listOf(widestBeads, everyThing)) for (width in listOf(411.dp, 360.dp)) for (scale in listOf(1f, 2f)) {
             compose.runOnIdle {
                 window.value = DpSize(width, 800.dp)
@@ -5911,11 +6068,12 @@ class NotesScreenTest {
                 scalesUi.value = scalesUiState(choice = choice)
             }
             compose.waitForIdle()
-            val case = "${choice.items.size} things at $scale x, $width"
+            val case = "${locale.language}, ${choice.items.size} things at $scale x, $width"
             if (choice == widestBeads) assertEquals(case, listOf("🪜") + labels, compose.scalePickDrawn().rows.flatten())
             val beads = compose.onAllNodesWithTag("scale_pick_bead", useUnmergedTree = true)
             val boxes = beads.fetchSemanticsNodes().indices.map { beads[it].getBoundsInRoot() }
-            boxes.forEach { assertEquals("$case: a bead is round, not widened into a pill: $it", it.height.value, it.width.value, 0.5f) }
+            // Only English and Croatian keep every bead round; a fixed-do label that cannot fit its floor widens its bead into a pill.
+            if (locale.language in KEPT) boxes.forEach { assertEquals("$case: a bead is round, not widened into a pill: $it", it.height.value, it.width.value, 0.5f) }
             val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("scale_pick_bead")) and hasText("", substring = true), useUnmergedTree = true)
             assertEquals("$case: a label a bead", boxes.size, texts.fetchSemanticsNodes().size)
             texts.fetchSemanticsNodes().indices.forEach { index ->
@@ -5932,8 +6090,7 @@ class NotesScreenTest {
     }
 
     @Test
-    fun scales_the_trays_beads_fit_and_clear_its_corners_in_croatian() =
-        assertTheTraysBeadsFit(Locale.forLanguageTag("hr"), listOf("B", "Es", "As", "fis", "d", "g", "c"))
+    fun scales_the_trays_beads_fit_and_clear_its_corners_in_every_language() = assertTheTraysBeadsFit()
 
     /**
      * In fixed do a label can be too long for a small bead at its floor and widens it into a pill ("Sol", "Si♭"): the tray counts the pill's
@@ -5955,10 +6112,6 @@ class NotesScreenTest {
             assertCellsClearOfTheEnds(case, compose.trayFace(), compose.trayCells())
         }
     }
-
-    @Test
-    fun scales_the_trays_beads_fit_and_clear_its_corners_in_english() =
-        assertTheTraysBeadsFit(Locale.ENGLISH, listOf("B♭", "E♭", "A♭", "f♯", "d", "g", "c"))
 
     /**
      * A solid bead for a learned key and its pale tint for one that is not yet, by pixels (a device's: the JVM draws no such picture). The
@@ -5998,11 +6151,24 @@ class NotesScreenTest {
      * daleko"), and since the final review of 2026-12-03 that size grows with the phone's text from 13 sp and the five shrink
      * together to the size the longest needs (a floor in dp under it), where a size fixed in dp never grew for a child who reads
      * large text. At twice the text no label is smaller than at the normal one, [grows] says whether these words have room to
-     * grow (English's short ones do), and every label stays whole. The labels that stand on one line are as tall as one another,
+     * grow (English's short ones do), and every label stays whole, in every language of the app. The labels that stand on one line are as tall as one another,
      * as the two that stand on two (a line's height differs a little between a paragraph of one line and of two).
      */
-    private fun assertTheRowLabelsAreOneSize(locale: Locale, pick: String, rows: List<String>, grows: Boolean) {
-        showScales(scalesUiState(choice = everyKey), locale, DpSize(360.dp, 800.dp))
+    private fun assertTheRowLabelsAreOneSize() {
+        showScales(scalesUiState(choice = everyKey), Locale.ENGLISH, DpSize(360.dp, 800.dp))
+        inEveryLanguage(this::speak, recover = this::closePickAfterAMiss) { locale, resources ->
+            compose.runOnIdle { scalesFontScale.floatValue = 1f }
+            compose.waitForIdle()
+            val ok = resources.getString(R.string.choose_notes_done)
+            // Only English's short words have the room to grow with the text.
+            theRowLabelsAreOneSize(resources.getString(R.string.choose_scales), rowWordsIn(resources), grows = locale.language == "en")
+            // Pick is closed again for the next language: OK on the page goes to the four pictures, and OK there closes Pick.
+            pressPickOk(ok)
+            pressPickOk(ok)
+        }
+    }
+
+    private fun theRowLabelsAreOneSize(pick: String, rows: List<String>, grows: Boolean) {
         openScalesPage(ScaleKind.SCALE, pick)
         fun heights(): List<Pair<Int, Dp>> = rows.map { word ->
             val layout = layoutOf(word)
@@ -6025,17 +6191,19 @@ class NotesScreenTest {
     }
 
     @Test
-    fun scales_the_row_labels_are_one_size_at_any_text_size_in_croatian() = assertTheRowLabelsAreOneSize(Locale.forLanguageTag("hr"), "Odaberi ljestvice", croatianRowWords, grows = false)
+    fun scales_the_row_labels_are_one_size_at_any_text_size_in_every_language() = assertTheRowLabelsAreOneSize()
 
     @Test
-    fun scales_the_row_labels_are_one_size_at_any_text_size_in_english() = assertTheRowLabelsAreOneSize(Locale.ENGLISH, "Choose scales", englishRowWords, grows = true)
-
-    @Test
-    fun scales_pick_words_whole_at_twice_the_text_on_a_411_dp_phone_in_croatian() {
-        showScales(scalesUiState(choice = everyKey, progress = everyKeyLearned), Locale.forLanguageTag("hr"), DpSize(411.dp, 800.dp), fontScale = 2f)
-        openScalesPage(ScaleKind.SCALE, "Odaberi ljestvice")
-        (croatianRowWords + croatianChipWords + croatianKeyLabels + "U redu").forEach { word ->
-            assertWhole("\"$word\" at twice the text on 411 dp", compose.onNodeWithText(word, useUnmergedTree = true), textScale = 2f)
+    fun scales_pick_words_whole_at_twice_the_text_on_a_411_dp_phone_in_every_language() {
+        showScales(scalesUiState(choice = everyKey, progress = everyKeyLearned), Locale.ENGLISH, DpSize(411.dp, 800.dp), fontScale = 2f)
+        inEveryLanguage(this::speak, recover = this::closePickAfterAMiss) { _, resources ->
+            val ok = resources.getString(R.string.choose_notes_done)
+            openScalesPage(ScaleKind.SCALE, resources.getString(R.string.choose_scales))
+            (rowWordsIn(resources) + chipWordsIn(resources) + keyLabelsIn(resources) + ok).forEach { word ->
+                assertWhole("\"$word\" at twice the text on 411 dp", compose.onNodeWithText(word, useUnmergedTree = true), textScale = 2f)
+            }
+            pressPickOk(ok)
+            pressPickOk(ok)
         }
     }
 
@@ -6046,8 +6214,17 @@ class NotesScreenTest {
      * OK with its shadow and the stars that hang 10 dp over the top row's keys and 9 beside the last column's all stand
      * inside the card, its 3 dp outline clear. [chips] are the three chip words of [locale].
      */
-    private fun assertThePickerFitsTheTab(locale: Locale, size: DpSize, pick: String, ok: String, chips: List<String>, fontScale: Float = 1f) {
-        showScales(scalesUiState(choice = everyKey, progress = everyKeyLearned), locale, size, fontScale)
+    private fun assertThePickerFitsTheTab(size: DpSize, fontScale: Float = 1f) {
+        showScales(scalesUiState(choice = everyKey, progress = everyKeyLearned), Locale.ENGLISH, size, fontScale)
+        inEveryLanguage(this::speak, recover = this::closePickAfterAMiss) { locale, resources ->
+            val ok = resources.getString(R.string.choose_notes_done)
+            thePickerFitsTheTab(locale, size, resources.getString(R.string.choose_scales), ok, chipWordsIn(resources), fontScale)
+            pressPickOk(ok)
+            pressPickOk(ok)
+        }
+    }
+
+    private fun thePickerFitsTheTab(locale: Locale, size: DpSize, pick: String, ok: String, chips: List<String>, fontScale: Float) {
         openScalesPage(ScaleKind.SCALE, pick)
         val where = "at $size, ${locale.language}, $fontScale x"
         compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().forEach { node ->
@@ -6083,20 +6260,13 @@ class NotesScreenTest {
     }
 
     @Test
-    fun scales_pick_fits_the_tab_at_its_minimum() = assertThePickerFitsTheTab(Locale.ENGLISH, DpSize(411.dp, 602.dp), "Choose scales", "OK", englishChipWords)
+    fun scales_pick_fits_the_tab_at_its_minimum_in_every_language() = assertThePickerFitsTheTab(DpSize(411.dp, 602.dp))
 
     @Test
-    fun scales_pick_fits_the_tab_at_its_minimum_in_croatian() = assertThePickerFitsTheTab(Locale.forLanguageTag("hr"), DpSize(411.dp, 602.dp), "Odaberi ljestvice", "U redu", croatianChipWords)
+    fun scales_pick_fits_the_tab_at_its_minimum_in_every_language_on_a_360_dp_phone() = assertThePickerFitsTheTab(DpSize(360.dp, 602.dp))
 
     @Test
-    fun scales_pick_fits_the_tab_at_its_minimum_on_a_360_dp_phone() = assertThePickerFitsTheTab(Locale.ENGLISH, DpSize(360.dp, 602.dp), "Choose scales", "OK", englishChipWords)
-
-    @Test
-    fun scales_pick_fits_the_tab_at_its_minimum_in_croatian_on_a_360_dp_phone() = assertThePickerFitsTheTab(Locale.forLanguageTag("hr"), DpSize(360.dp, 602.dp), "Odaberi ljestvice", "U redu", croatianChipWords)
-
-    @Test
-    fun scales_pick_still_fits_at_twice_the_text_at_the_minimum() =
-        assertThePickerFitsTheTab(Locale.forLanguageTag("hr"), DpSize(360.dp, 602.dp), "Odaberi ljestvice", "U redu", croatianChipWords, fontScale = 2f)
+    fun scales_pick_still_fits_at_twice_the_text_at_the_minimum_in_every_language() = assertThePickerFitsTheTab(DpSize(360.dp, 602.dp), fontScale = 2f)
 
     /**
      * A sticker is as tall as the room allows, up to the drawing's size: 36 dp and more at the minimum (the most, 46, since the rows Play

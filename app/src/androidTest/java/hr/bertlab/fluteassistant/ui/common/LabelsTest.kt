@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.ui.common
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
+import androidx.annotation.StringRes
 import androidx.compose.ui.unit.isSpecified
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -24,6 +25,7 @@ import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.playback.summary
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.notes.scaleItemLabel
 import hr.bertlab.fluteassistant.ui.notes.scaleKeyInTitle
 import hr.bertlab.fluteassistant.ui.notes.scaleKeyLabel
@@ -51,14 +53,33 @@ class LabelsTest {
         return base.createConfigurationContext(configuration).resources
     }
 
+    /** The four languages added on 2026-12-17: English and Croatian are asserted word for word, these are read from their own resources. */
+    private val newLanguages = APP_LOCALES.filter { it.language != "en" && it.language != "hr" }
+
+    /**
+     * [id] in each of the four languages added on 2026-12-17: there and not blank, not the English a missing string falls back to, and
+     * leading with the English's emoji (the emoji is part of the word). The words themselves are read from the resources, never typed.
+     */
+    private fun assertOwnWords(@StringRes id: Int) {
+        val english = resources(Locale.ENGLISH).getString(id)
+        val emoji = english.substringBefore(' ').takeIf { lead -> lead.none { it.isLetterOrDigit() } }
+        for (locale in newLanguages) {
+            val own = resources(locale).getString(id)
+            assertTrue("${locale.language}: string $id is blank", own.isNotBlank())
+            assertFalse("${locale.language}: string $id has no words of its own: $own", own == english)
+            if (emoji != null) assertTrue("${locale.language}: \"$own\" does not start with $emoji", own.startsWith(emoji))
+        }
+    }
+
     /**
      * The gap before the octave figure is 2 dp at any text size: 2 sp at the normal one, as it always was, and less at a larger one,
      * so a name sized in dp is as wide at twice the text (2026-12-17, four more languages: "Sol³" read "So l³" at 2×).
      */
     @Test
     fun the_gap_before_the_octave_figure_is_2_dp_at_any_text_size() {
-        for ((scale, gap) in listOf(1f to 2f, 1.3f to 2f / 1.3f, 2f to 1f)) for (tag in listOf("es", "en", "hr")) {
-            val text = noteText(resources(Locale.forLanguageTag(tag), scale), Pitch(Letter.G, 0, 4))
+        for ((scale, gap) in listOf(1f to 2f, 1.3f to 2f / 1.3f, 2f to 1f)) for (locale in APP_LOCALES) {
+            val tag = locale.language
+            val text = noteText(resources(locale, scale), Pitch(Letter.G, 0, 4))
             val spacing = text.spanStyles.map { it.item.letterSpacing }.single { it.isSpecified }
             assertTrue("$tag $scale x: in sp", spacing.isSp)
             assertEquals("$tag $scale x: the gap", gap, spacing.value, 0.0001f)
@@ -68,8 +89,7 @@ class LabelsTest {
     @Test
     fun the_summary_is_the_tempo_and_the_bar() {
         val config = MetronomeConfig(bpm = 120)
-        assertEquals("120 BPM · 4/4", config.summary(resources(Locale.ENGLISH)))
-        assertEquals("120 BPM · 4/4", config.summary(resources(Locale.forLanguageTag("hr"))))
+        for (locale in APP_LOCALES) assertEquals(locale.language, "120 BPM · 4/4", config.summary(resources(locale)))
     }
 
     @Test
@@ -160,11 +180,16 @@ class LabelsTest {
         assertEquals("🪜 Scales", resources(Locale.ENGLISH).getString(NotesGame.SCALES.labelRes()))
         assertEquals("🪜 Ljestvice", resources(Locale.forLanguageTag("hr")).getString(NotesGame.SCALES.labelRes()))
         assertEquals(R.string.scales_game, NotesGame.SCALES.labelRes())
+        // The four languages added on 2026-12-17: every tile's word is there, its own and led by its emoji.
+        NotesGame.entries.forEach { assertOwnWords(it.labelRes()) }
     }
 
-    /** Hold's words (2026-11-28): the pill, its three lines of its own, and what a screen reader hears of a balloon. */
+    /**
+     * Hold's words (2026-11-28): the pill, its three lines of its own, and what a screen reader hears of a balloon, in every language
+     * (English and Croatian word for word; the four added on 2026-12-17 from their own resources).
+     */
     @Test
-    fun the_hold_words_exist_in_both_languages() {
+    fun the_hold_words_exist_in_every_language() {
         val en = resources(Locale.ENGLISH)
         val hr = resources(Locale.forLanguageTag("hr"))
         assertEquals("🎈 Hold", en.getString(NotesGame.HOLD.labelRes()))
@@ -185,10 +210,16 @@ class LabelsTest {
         assertEquals(R.string.notes_correct, holdLineRes(HoldLine.DONE))
         assertEquals(R.string.advice_out_of_air, holdLineRes(HoldLine.OUT_OF_AIR))
         assertFalse("💨" in en.getString(holdLineRes(HoldLine.STEADY)))
-        HoldLine.entries.forEach { line ->
-            assertTrue("$line in English", en.getString(holdLineRes(line)).isNotBlank())
-            assertTrue("$line in Croatian", hr.getString(holdLineRes(line)).isNotBlank())
+        for (locale in APP_LOCALES) {
+            val res = resources(locale)
+            HoldLine.entries.forEach { line ->
+                assertTrue("$line in ${locale.language}", res.getString(holdLineRes(line)).isNotBlank())
+            }
+            assertTrue("${locale.language}: the balloon's name has its note", "G4" in res.getString(R.string.hold_balloon, "G4"))
+            assertTrue("${locale.language}: the popped balloon's line has its note", "G4" in res.getString(R.string.note_flown, "G4"))
         }
+        listOf(NotesGame.HOLD.labelRes(), R.string.hold_play, R.string.hold_steady, R.string.hold_breathe, R.string.hold_balloon, R.string.note_flown)
+            .forEach { assertOwnWords(it) }
     }
 
     private fun Resources.words(vararg ids: Int): List<String> = ids.map { getString(it) }
@@ -244,8 +275,10 @@ class LabelsTest {
         assertEquals("Croatian names a key the same way on a sticker and in a title", croatianKeys, titled(hr))
         // A bead says its key's whole label (the final review of 2026-12-03): with its first letter alone E and E♭, A and A♭
         // majors and f and f♯ minors were one bead, one colour and one letter, which a colour-blind child could not tell
-        // apart, and B♭ read "B". So no two keys share a label, in either language.
-        for (res in listOf(en, hr)) assertEquals("every key its own label", ScaleKey.entries.size, label(res).toSet().size)
+        // apart, and B♭ read "B". So no two keys share a label, in any language.
+        for (locale in APP_LOCALES) {
+            assertEquals("every key its own label in ${locale.language}", ScaleKey.entries.size, label(resources(locale)).toSet().size)
+        }
 
         // The hero row's name of the scale, put together as `scaleTitle` does.
         val key = { res: Resources, k: ScaleKey -> scaleKeyInTitle(res, k) }
@@ -276,6 +309,21 @@ class LabelsTest {
         assertEquals("D major", scaleTitle(en, KeyScale(ScaleKey.D_MAJOR), Mode.MAJOR))
         assertEquals("a key's scale and its arpeggio share a label", "f♯", scaleItemLabel(en, KeyArpeggio(ScaleKey.F_SHARP_MINOR)))
         assertEquals("fis", scaleItemLabel(hr, KeyScale(ScaleKey.F_SHARP_MINOR)))
+    }
+
+    /**
+     * The title of F♯ minor in each language, from its tonic and the language's word for minor: Croatian and German write the tonic
+     * small and join the word to it ("fis-mol", "fis-Moll"), English and the fixed do languages write it capital before the word
+     * ("F♯ minor", "Fa♯ menor", "Fa♯ minore", "Fa♯ mineur"). The exact titles are the glossaries' (`scale_title_minor`, and whether the
+     * tonic is small in a title, `scale_minor_small_in_title`).
+     */
+    @Test
+    fun minor_titles_follow_each_language() {
+        val titles = mapOf("en" to "F♯ minor", "hr" to "fis-mol", "de" to "fis-Moll", "es" to "Fa♯ menor", "it" to "Fa♯ minore", "fr" to "Fa♯ mineur")
+        assertEquals("a language was added or dropped: put its title here", APP_LOCALES.map { it.language }.toSet(), titles.keys)
+        for (locale in APP_LOCALES) {
+            assertEquals(locale.language, titles.getValue(locale.language), scaleTitle(resources(locale), KeyScale(ScaleKey.F_SHARP_MINOR)))
+        }
     }
 
     /**
@@ -367,37 +415,44 @@ class LabelsTest {
     }
 
     /**
-     * No scales string is missing its Croatian (a missing one falls back to the English, silently): each differs between the two,
-     * but for the two that only join parts of a name ("%1$s, %2$s", and a Pick tile's spoken name "%1$s: %2$s"), which have no word
-     * of their own in either.
+     * No scales string is missing its words in any language (a missing one falls back to the English, silently): each differs from
+     * the English, but for the two that only join parts of a name ("%1$s, %2$s", and a Pick tile's spoken name "%1$s: %2$s"), which have
+     * no word of their own in most languages (they must still keep both places for their parts), and Spanish's "natural", the English
+     * word too.
      */
     @Test
-    fun every_scales_string_has_its_own_croatian() {
+    fun every_scales_string_has_its_own_words_in_every_language() {
         val en = resources(Locale.ENGLISH)
-        val hr = resources(Locale.forLanguageTag("hr"))
         val scales = R.string::class.java.fields.filter { it.name.startsWith("scale") || it.name == "choose_scales" }
         assertEquals("a scales string was added or dropped: put it in the spec's words above", 38, scales.size)
-        assertEquals(listOf("%1\$s, %2\$s", "%1\$s, %2\$s"), listOf(en, hr).map { it.getString(R.string.scale_name_parts) })
-        assertEquals(listOf("%1\$s: %2\$s", "%1\$s: %2\$s"), listOf(en, hr).map { it.getString(R.string.scale_tile_spoken) })
+        assertEquals(listOf("%1\$s, %2\$s", "%1\$s, %2\$s"), listOf(en, resources(Locale.forLanguageTag("hr"))).map { it.getString(R.string.scale_name_parts) })
+        assertEquals(listOf("%1\$s: %2\$s", "%1\$s: %2\$s"), listOf(en, resources(Locale.forLanguageTag("hr"))).map { it.getString(R.string.scale_tile_spoken) })
         val joiners = setOf(R.string.scale_name_parts, R.string.scale_tile_spoken)
-        for (field in scales) {
-            val id = field.getInt(null)
-            assertTrue("${field.name} is empty in English", en.getString(id).isNotBlank())
-            assertTrue("${field.name} is empty in Croatian", hr.getString(id).isNotBlank())
-            if (id in joiners) continue
-            assertFalse("${field.name} has no Croatian of its own: ${hr.getString(id)}", en.getString(id) == hr.getString(id))
+        for (locale in APP_LOCALES) {
+            val res = resources(locale)
+            val tag = locale.language
+            for (field in scales) {
+                val id = field.getInt(null)
+                assertTrue("${field.name} is empty in $tag", res.getString(id).isNotBlank())
+                if (id in joiners) {
+                    assertTrue("${field.name} in $tag keeps a place for each part: ${res.getString(id)}", "%1\$s" in res.getString(id) && "%2\$s" in res.getString(id))
+                    continue
+                }
+                if (tag == "en" || (tag == "es" && id == R.string.scale_form_natural)) continue
+                assertFalse("${field.name} has no words of its own in $tag: ${res.getString(id)}", en.getString(id) == res.getString(id))
+            }
         }
     }
 
     @Test
     fun other_system_languages_fall_back_to_english() {
-        assertEquals("🔎 Find", resources(Locale.GERMAN).getString(NotesGame.FIND.labelRes()))
-        assertEquals("👂 Hear", resources(Locale.FRENCH).getString(NotesGame.HEAR.labelRes()))
+        assertEquals("🔎 Find", resources(Locale.forLanguageTag("pt")).getString(NotesGame.FIND.labelRes()))
+        assertEquals("👂 Hear", resources(Locale.JAPANESE).getString(NotesGame.HEAR.labelRes()))
     }
 
-    /** The words of "feedback, not stars" (2026-11-14), in both languages. */
+    /** The words of "feedback, not stars" (2026-11-14), in every language (English and Croatian word for word, the rest from their resources). */
     @Test
-    fun the_feedback_words_speak_both_languages() {
+    fun the_feedback_words_speak_every_language() {
         val en = resources(Locale.ENGLISH)
         val hr = resources(Locale.forLanguageTag("hr"))
         assertEquals("⏳ Too short, hold longer", en.getString(R.string.advice_hold_longer))
@@ -407,24 +462,27 @@ class LabelsTest {
         assertEquals(listOf("previsoko", "prenisko", "prekratko"), marks.map(hr::getString))
         assertEquals("the tuner's own words", R.string.too_high, TunerAdvice.TOO_HIGH.labelRes())
         assertEquals(R.string.too_low, TunerAdvice.TOO_LOW.labelRes())
+        (listOf(R.string.advice_hold_longer) + marks).forEach { assertOwnWords(it) }
     }
 
     @Test
-    fun the_join_line_reads_in_both_languages() {
+    fun the_join_line_reads_in_every_language() {
         val en = resources(Locale.ENGLISH)
         val hr = resources(Locale.forLanguageTag("hr"))
         assertEquals("✂️ Join them, no tongue", en.getString(TunerAdvice.JOIN.labelRes()!!))
         assertEquals("✂️ Poveži ih, bez jezika", hr.getString(TunerAdvice.JOIN.labelRes()!!))
+        assertOwnWords(TunerAdvice.JOIN.labelRes()!!)
     }
 
     @Test
-    fun the_beat_lines_read_in_both_languages() {
+    fun the_beat_lines_read_in_every_language() {
         val en = resources(Locale.ENGLISH)
         val hr = resources(Locale.forLanguageTag("hr"))
         assertEquals("⬅️ Wait for the tick", en.getString(TunerAdvice.WAIT_FOR_TICK.labelRes()!!))
         assertEquals("⬅️ Pričekaj otkucaj", hr.getString(TunerAdvice.WAIT_FOR_TICK.labelRes()!!))
         assertEquals("➡️ A little sooner", en.getString(TunerAdvice.SOONER.labelRes()!!))
         assertEquals("➡️ Malo ranije", hr.getString(TunerAdvice.SOONER.labelRes()!!))
+        listOf(TunerAdvice.WAIT_FOR_TICK, TunerAdvice.SOONER).forEach { assertOwnWords(it.labelRes()!!) }
     }
 
     @Test
@@ -467,7 +525,7 @@ class LabelsTest {
 
     @Test
     fun the_spelled_twins_agree_with_the_midi_ones_for_the_apps_notes() {
-        for (locale in listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))) {
+        for (locale in APP_LOCALES) {
             val res = resources(locale)
             for (midi in 36..96) {
                 assertEquals("$locale $midi", noteLabel(res, midi), noteLabel(res, Pitch.of(midi)))

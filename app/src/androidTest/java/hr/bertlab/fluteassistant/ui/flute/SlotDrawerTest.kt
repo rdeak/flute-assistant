@@ -3,9 +3,14 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -37,6 +42,8 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
@@ -51,6 +58,7 @@ import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
@@ -103,6 +111,9 @@ class SlotDrawerTest {
         it[1] = Book(score(emptyList(), tempo = 120).copy(piano = piano))
     }
 
+    /** The phone's language, in state: a loop over the app's languages changes it under the one composition ([inLanguage]). */
+    private var language by mutableStateOf(Locale.ENGLISH)
+
     private val englishTiles = listOf("Book 1, open now", "Book 2, 3 notes", "Book 3, empty", "Book 4, empty", "Book 5, empty", "Book 6, empty")
 
     /** The drawer alone over a tab of [size] upright, or a phone [phone] on its side. */
@@ -114,9 +125,10 @@ class SlotDrawerTest {
         locale: Locale = Locale.ENGLISH,
         fontScale: Float = 1f,
     ) {
+        language = locale
         compose.setContent {
             back.Watch()
-            LocaleProvider(locale) {
+            LocaleProvider(language) {
                 val content = @androidx.compose.runtime.Composable {
                     Box(Modifier.fillMaxSize().testTag(ROOM)) {
                         SlotDrawer(books = books, openBook = openBook, onSlot = { slots += it }, onDismiss = { dismissals++ })
@@ -129,6 +141,18 @@ class SlotDrawerTest {
     }
 
     private fun tile(description: String) = compose.onNodeWithContentDescription(description)
+
+    /** The phone's language changes under the content [show] made (`setContent` runs once a test). */
+    private fun inLanguage(each: Locale) {
+        compose.runOnIdle { language = each }
+        compose.waitForIdle()
+    }
+
+    /** The words of [locale]'s own resources: what the drawer says when the phone speaks it. */
+    private fun resources(locale: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
+    }
 
     @Test
     fun six_tiles_show_their_numbers_and_first_notes_the_open_one_chosen() {
@@ -318,6 +342,21 @@ class SlotDrawerTest {
     fun croatian_descriptions() {
         show(locale = Locale.forLanguageTag("hr"))
         listOf("Pjesmica 1, otvorena", "Pjesmica 2, 3 note", "Pjesmica 3, prazna").forEach { tile(it).assertExists() }
+    }
+
+    /** Each language names its drawer and describes its tiles in its own words: the open one, one with notes, an empty one. */
+    @Test
+    fun in_every_language_the_drawer_names_itself_and_describes_its_tiles() {
+        show()
+        for (locale in APP_LOCALES) {
+            inLanguage(locale)
+            val own = resources(locale)
+            fun book(number: Int) = own.getString(R.string.flute_slot_name, number)
+            compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, own.getString(R.string.flute_slots_title))).assertExists()
+            tile(own.getString(R.string.flute_book_open, book(1))).assertExists()
+            tile(own.getQuantityString(R.plurals.flute_book_notes, 3, book(2), 3)).assertExists()
+            tile(own.getString(R.string.flute_book_empty, book(3))).assertExists()
+        }
     }
 
     @Test

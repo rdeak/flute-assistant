@@ -114,9 +114,10 @@ twice it. The beads' row keeps 6. A test of the word's size must go by its width
 The summary's headline beside Pick shrinks from 28 sp to 11 dp (`HeadlineFloor`; at twice the text "💪 Keep practising!"
 was cut at 18 on a 411 dp phone and at 16 on a 360 dp one, where it has 204 dp and needs a font of at most about 22.7
 dp. The floor was 11 sp, 22 dp there, until 2026-12-03, when it became dp as a word's floor is: the headline still takes
-the largest size that fits; the scales game's has its row to itself since 2026-12-08, centred, and shrinks the same). All four headlines and the title are pinned whole at twice the text in both languages, on
-the 411 dp emulator and in a 360 dp window (`the_picker_title_and_the_headline_fit_the_hero_row_at_twice_the_text`,
-`..._fit_a_360_dp_phone_at_twice_the_text`, each with `_in_croatian`).
+the largest size that fits; the scales game's has its row to itself since 2026-12-08, centred, and shrinks the same). All four headlines and the title are pinned whole at twice the text in every language (both until
+2026-12-17), on the 411 dp emulator and in a 360 dp window
+(`the_picker_title_and_the_headline_fit_the_hero_row_at_twice_the_text_in_every_language`,
+`..._fit_a_360_dp_phone_at_twice_the_text_in_every_language`).
 
 ## The two games
 
@@ -161,9 +162,9 @@ from the summary": from the summary she now goes back to the grid with ⬅️ an
   (a third for three, a quarter for four: the scales game's tile needed no new rule), corner 28, the picture growing with
   the tile up to one and a half times its upright size (225 x 150 at 915 dp wide with three tiles), the word 24, 20 or 18 sp by the tile's
   width and shrinking to `WordFloor`. It never scrolls. With four tiles (since 2026-12-03) "Ljestvice" stands in a quarter-width
-  tile at 640 x 360: `NotesSidewaysTest`'s tile-word tests run the four words in both languages at three phones and at 1x, 1.5x and
-  2x text (`sideways_the_tile_words_keep_whole_in_croatian_at_twice_the_text` and its siblings), and upright
-  `the_tile_words_keep_whole_at_twice_the_text_in_croatian` has the fourth.
+  tile at 640 x 360: `NotesSidewaysTest`'s tile-word tests run the four words in every language (both until 2026-12-17) at three
+  phones and at 1x, 1.5x and 2x text (`sideways_the_tile_words_keep_whole_in_every_language_at_twice_the_text` and its
+  siblings), and upright `the_tile_words_keep_whole_at_twice_the_text_in_every_language` has the fourth.
 - **A tap on a tile** opens that game with a fresh round over the chosen notes, also the game that was open last (`openGame`;
   `notes.game` in the log). Hold without the microphone shows its card first ("Hold", below); the phone's word about the
   microphone is told to the view model before Hold shows (`onHoldPermission`). Nothing is remembered: `notes_game` is neither
@@ -229,7 +230,7 @@ What is true of the games however they are chosen:
   `FluteColors.chosen`, a "Game" group for a screen reader, the emoji inside the word (`find_note`, `hear_game`). The word
   shrank to fit at large text (`autoSize`, floor 12 dp) rather than end in an ellipsis: "👂 Slušaj" was cut short at twice
   the text on a 360 dp phone (the fix wave of 2026-11-07, for the tuner's pills as well). The tiles' words do the same,
-  pinned by `the_tile_words_keep_whole_at_twice_the_text` (and `_in_croatian`) at 360 and 411 dp wide; `ModeChoice` is the
+  pinned by `the_tile_words_keep_whole_at_twice_the_text_in_every_language` at 360 and 411 dp wide; `ModeChoice` is the
   tuner's alone now.
 - The pills stood on all three screens (asking, choosing notes, the summary) until 2026-12-03. That is why the picker's title
   and the summary's headline sit in the 76 dp hero row, where they stay.
@@ -325,9 +326,10 @@ given notes do not count.
   twice the text on the emulator (density 2.625): upright in 288 dp, "❓ Find the next note" fits from a floor of 16 sp
   down (763 px at 17, 739 at 16, in a 756 px line) and the Croatian too; sideways in the 124 dp panel's two lines, the
   English fits from 11 sp down and the Croatian from 10 sp down, so 9 keeps a margin for another phone's emoji font.
-  Pinned by `hear_asks_for_the_next_note_while_waiting` (and `_in_croatian`), `the_hear_prompt_holds_at_twice_the_text`
-  (and `_in_croatian`, upright at 360 and 411 dp wide) and `the_hear_prompt_is_whole_in_the_panel` (the sideways
-  panel's words at 915 x 411 and 640 x 360, 1x, 1.5x and 2x text, both languages).
+  Pinned by `hear_asks_for_the_next_note_while_waiting` (and `_in_croatian`, `_in_the_newer_languages`),
+  `the_hear_prompt_holds_at_twice_the_text_in_every_language` (upright at 360 and 411 dp wide) and
+  `the_hear_prompt_is_whole_in_the_panel_in_every_language` (the sideways panel's words at 915 x 411 and 640 x 360, 1x,
+  1.5x and 2x text; both languages until 2026-12-17).
 - **Turned down on 2026-11-09, do not add:** naming the given note with a letter bubble on the staff (a second
   vocabulary on the staff, and Hear is about the ear), a "1, 2, 3" under the slots (numbers), dropping the given note
   (a dictation needs a reference pitch) and a tutorial overlay (words, and seen once).
@@ -633,7 +635,10 @@ built and not ruled"; the user has not seen the built screens on a phone.
   can be two rows, and then the button does not grow. A kind that fits a row starts the next one whole where what is left of this one
   is too short; a kind longer than a row goes on in the next, which begins with a bead; a kind's emoji never ends a row. The beads' room
   is the row less the tray's insets and its word (`beadsRoom`): about 256 dp on a 411 dp phone in English, about 176 on a 360 dp one in
-  Croatian. The word has a room of its own, its width at the text's normal size, so larger text shrinks the word into it (`PickWordFloor`
+  Croatian. Since 2026-12-17 the insets, the beads and the gaps are counted in the screen's whole pixels, each rounded up
+  (`ScalePickTrayGeometry`'s `pixel`, from `LocalDensity`), as each is a padding, a width or a spacer the screen rounds: in plain dp a
+  French row of 186 dp was drawn 186.67 at 2.625 px a dp, its insets 0.71 dp wider, and ran 1.4 dp past its room at twice the text. The
+  beads keep their sizes; only where a row breaks can change. The word has a room of its own, its width at the text's normal size, so larger text shrinks the word into it (`PickWordFloor`
   at the least, in dp) and never takes the beads' room; the beads and the emoji are sizes in dp. A grown tray keeps the corners of the 60 dp
   face, 30 dp, rather than half-circle ends (Claude's call that day: with half-circle ends a bead stood 5.1 dp into the outline with
   everything chosen at 360 dp in Croatian).
@@ -1027,7 +1032,10 @@ fingering (205 to 340 dp) on the right, the balloon at 1.2, 1.1 and 0.84 of its 
     backpack-and-word row (`SidewaysPickWord`, in `NotesSideways.kt`) are the notes games' too, so a change to either changes theirs.
     Its face is as tall as its rows need, at least the 84 dp it had (with one thing chosen it is exactly that), and it spends 64 dp
     besides its rows: the word's row of 33, the 4 under it and 13.5 over the word and under the last row (`CORNER_EDGE`, the room the
-    word's top corners need inside the 30 dp curve). The word's row is the backpack's text box, which on a phone is 1.37 times its 24 dp,
+    word's top corners need inside the 30 dp curve). The word's row stands 9.5 dp in from the face's sides (`CORNER_WORD_SIDE`, since
+    2026-12-17; the notes games' Pick keeps 6): the word's box is as tall as its font, so a word that fills the row at nearly its full size
+    (Spanish "Elegir", Italian "Scegli", French "Choisir" on a 915 x 411 phone) brought its box's top corner up to 1.7 dp past the test's 1 dp
+    inside the curve at 6; a short word ("Pick") stands clear and a long one ("Odaberi", "Wählen") shrinks, its box shorter. The word's row is the backpack's text box, which on a phone is 1.37 times its 24 dp,
     32.9 (the JVM's is 1.2): counted as 29 until 2026-12-08, with a 15.5 dp edge, the row held the box to 29 on the emulator, cut the
     backpack's foot and stood it 2 dp low against its word, which the notes games' button, whose row is the box, does not do; so the row is
     33 and the edge 13.5, and the 64 dp and the table of bead sizes are as they were (`NotesSidewaysTest`'s backpack case reads both buttons
@@ -1152,7 +1160,7 @@ dalje, its click); and `scale_spoken_arpeggio` (%1$s arpeggio / %1$s, akord, an 
 screen reader). Gone that
 day with the Play and How far rows: `scales_title` (Which scales? / Koje ljestvice?), `scale_row_play`, `scale_row_span`,
 `scale_play_scale` and `scale_play_arpeggio`. `scale_name_parts` and `scale_tile_spoken` have no word of their own, so
-`every_scales_string_has_its_own_croatian` skips them. A key has no word of its own: its label on a sticker and a bead (`scaleKeyLabel`,
+`every_scales_string_has_its_own_words_in_every_language` skips them. A key has no word of its own: its label on a sticker and a bead (`scaleKeyLabel`,
 a minor in small letters) and its name in a title or a spoken name (`scaleKeyInTitle`: Croatian writes a minor small there too, English
 does not, which the bool `scale_minor_small_in_title` says) are its tonic's note name, from `note_names_natural`, `_sharp` and `_flat`
 (since the cleanup of 2026-12-03; two arrays of seventeen, `scale_keys` and `scale_keys_titled`, kept in `ScaleKey`'s order by hand,
@@ -1160,7 +1168,7 @@ before). So the keys take the app's one spelling (B♭ E♭ A♭ F♯, Croatian 
 figure. A chromatic scale's and a seventh's label is the note on its sticker, capital with its sign (`scaleItemLabel`: G, C♯, B♭, E♭;
 Croatian G, Cis, B, Es). `LabelsTest` (`scales_words_are_the_spec_s_in_both_languages`,
 `the_name_buttons_words_are_the_specs_in_both_languages`, `picks_pictures_and_pages_are_the_specs_words_in_both_languages`,
-`every_scales_string_has_its_own_croatian`) pins them, `NoteInWordsTest` the note in a line.
+`every_scales_string_has_its_own_words_in_every_language`) pins them, `NoteInWordsTest` the note in a line.
 
 **Croatian awaiting the user's check** (Claude's wording; the spec's own Croatian, the tile, the line, the rows and ranges, the
 picker's title and the keys, was offered for the user's check as well and stands as the spec has it): "Akord" for an arpeggio (the Play
@@ -1357,7 +1365,7 @@ at twice the text in both languages, and that Pick always opens on the four pict
 `the_scales_picker_page_fits`, `the_scales_picker_sevenths_page_fits`, `the_scales_summary_fits`, and since 2026-12-08
 `the_scales_question_with_everything_chosen_fits` and `the_scales_summary_with_everything_chosen_fits`), `LabelsTest`
 (`scales_words_are_the_spec_s_in_both_languages`, `the_name_buttons_words_are_the_specs_in_both_languages`,
-`picks_pictures_and_pages_are_the_specs_words_in_both_languages`, `every_scales_string_has_its_own_croatian`),
+`picks_pictures_and_pages_are_the_specs_words_in_both_languages`, `every_scales_string_has_its_own_words_in_every_language`),
 `SharedPreferencesSettingsStoreTest` (the four kinds' choices, ranges and progress under their own keys, a page stored empty, a file of
 the build of 2026-12-03 read leniently and `scale_play` and `scale_span` never written) and `FluteScreenTest` (the key signature
 unchanged to the pixel). An emulator pass of the notes classes runs `ScalesPickSidewaysTest` too, beside `NotesScreenTest`,

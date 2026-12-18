@@ -3,6 +3,9 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
@@ -31,16 +34,20 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.CaretTaps
 import hr.bertlab.fluteassistant.domain.edit.Held
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
@@ -53,6 +60,8 @@ import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.drawnFontSize
 import hr.bertlab.fluteassistant.ui.common.isInside
+import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.noteLabelParts
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -152,6 +161,15 @@ class FluteWritingScreenTest {
         }
     }
 
+    /** The words of [locale]'s own resources: what the screen shows when the phone speaks it. */
+    private fun resources(locale: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
+    }
+
+    /** The misses of a loop over languages and phones, all at once: the test asserts it empty at its end. */
+    private fun assertNoMisses(misses: List<String>) = assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
+
     private fun ok() = compose.onNodeWithContentDescription("Done writing")
     private fun stage() = compose.onNodeWithTag(FLUTE_STAGE_TAG)
     private fun tabs() = compose.onNodeWithTag(INSTRUMENT_TABS_TAG, useUnmergedTree = true)
@@ -238,14 +256,19 @@ class FluteWritingScreenTest {
     @Test
     fun oks_word_is_the_same_size_at_twice_the_text() {
         // The user at the fourth drawing of stage 5: "uredu here looks very big"; its word is in dp since.
-        for ((locale, word) in listOf(Locale.ENGLISH to "OK", Locale.forLanguageTag("hr") to "U redu")) {
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            val word = resources(locale).getString(R.string.flute_write_ok)
             show(FluteUiState(score = twoNotes), a55, locale, fontScale = 1f)
             val once = bounds(compose.onNodeWithText(word, useUnmergedTree = true)).let { it.bottom - it.top }
             show(FluteUiState(score = twoNotes), a55, locale, fontScale = 2f)
             val twice = bounds(compose.onNodeWithText(word, useUnmergedTree = true)).let { it.bottom - it.top }
-            assertNear("$locale: the word's height at twice the text", once, twice, tolerance = 1f)
-            assertWhole("$locale: OK", compose.onNodeWithText(word, useUnmergedTree = true), textScale = 2f)
+            runCatching {
+                assertNear("$locale: the word's height at twice the text", once, twice, tolerance = 1f)
+                assertWhole("$locale: OK", compose.onNodeWithText(word, useUnmergedTree = true), textScale = 2f)
+            }.onFailure { misses += it.message ?: it.toString() }
         }
+        assertNoMisses(misses)
     }
 
     @Test
@@ -260,15 +283,23 @@ class FluteWritingScreenTest {
     }
 
     @Test
-    fun ok_is_whole_in_croatian_at_360_dp_and_twice_the_text() {
-        show(FluteUiState(score = twoNotes), least, Locale.forLanguageTag("hr"), fontScale = 2f)
-        assertWhole("OK in Croatian", compose.onNodeWithText("U redu", useUnmergedTree = true), textScale = 2f)
-        compose.onNodeWithContentDescription("Gotovo s pisanjem").assertExists()
-        assertTrue("OK stays clear of the tabs", bounds(tabs()).right <= bounds(compose.onNodeWithContentDescription("Gotovo s pisanjem")).left)
-        // Nothing passes the edge: OK and the tabs stay inside the tab's 20 dp sides (Review focus 5).
-        val tab = bounds(compose.onNodeWithTag(TAB))
-        assertTrue("OK inside the tab's side", bounds(compose.onNodeWithContentDescription("Gotovo s pisanjem")).right <= tab.right - 20.dp + 0.5.dp)
-        assertTrue("the tabs inside the tab's side", bounds(tabs()).left >= tab.left + 20.dp - 0.5.dp)
+    fun ok_is_whole_in_every_language_at_360_dp_and_twice_the_text() {
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            val own = resources(locale)
+            val spoken = own.getString(R.string.flute_write_ok_spoken)
+            show(FluteUiState(score = twoNotes), least, locale, fontScale = 2f)
+            runCatching {
+                assertWhole("OK in ${locale.language}", compose.onNodeWithText(own.getString(R.string.flute_write_ok), useUnmergedTree = true), textScale = 2f)
+                compose.onNodeWithContentDescription(spoken).assertExists()
+                assertTrue("${locale.language}: OK stays clear of the tabs", bounds(tabs()).right <= bounds(compose.onNodeWithContentDescription(spoken)).left)
+                // Nothing passes the edge: OK and the tabs stay inside the tab's 20 dp sides (Review focus 5).
+                val tab = bounds(compose.onNodeWithTag(TAB))
+                assertTrue("${locale.language}: OK inside the tab's side", bounds(compose.onNodeWithContentDescription(spoken)).right <= tab.right - 20.dp + 0.5.dp)
+                assertTrue("${locale.language}: the tabs inside the tab's side", bounds(tabs()).left >= tab.left + 20.dp - 0.5.dp)
+            }.onFailure { misses += it.message ?: it.toString() }
+        }
+        assertNoMisses(misses)
     }
 
     @Test
@@ -569,7 +600,7 @@ class FluteWritingScreenTest {
         assertEquals("the note before the half first", names[at - 1], names[first])
     }
 
-    private fun tuneRow() = compose.onNode(hasContentDescription("Your tune,", substring = true))
+    private fun tuneRow(name: String = "Your tune,") = compose.onNode(hasContentDescription(name, substring = true))
 
     // ---- The clef's and the bar lines' taps, and what a screen reader hears (since 2026-12-12, spec "Speech and words") ----
 
@@ -843,17 +874,19 @@ class FluteWritingScreenTest {
     private val dHigh: Score = score(listOf(62, 64, 66, 67, 69, 71, 73, 74, 86, 96).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2))
 
     @Test
-    fun spanish_names_are_whole_at_every_staff_scale() {
-        for (tag in listOf("es", "fr")) {
+    fun names_are_whole_at_every_staff_scale_in_every_language() {
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
             for (size in listOf(a55, least)) {
                 for (fontScale in listOf(1f, 2f)) {
                     for ((what, tune) in listOf("D major" to dMajor, "A major" to aMajor, "to c⁴" to dHigh)) {
-                        show(FluteUiState(score = tune), size, Locale.forLanguageTag(tag), fontScale)
-                        compose.assertStaffNamesWhole("$tag $size ×$fontScale $what")
+                        show(FluteUiState(score = tune), size, locale, fontScale)
+                        runCatching { compose.assertStaffNamesWhole("${locale.language} $size ×$fontScale $what") }.onFailure { misses += it.message ?: it.toString() }
                     }
                 }
             }
         }
+        assertNoMisses(misses)
     }
 
     /**
@@ -864,16 +897,18 @@ class FluteWritingScreenTest {
     @Test
     fun a_letter_keys_name_stands_whole_inside_its_key() {
         val empty = FluteUiState(score = score(emptyList()))
-        for (tag in listOf("es", "fr", "en")) {
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
             for (size in listOf(a55, least)) {
                 for (fontScale in listOf(1f, 2f)) {
                     for (part in listOf(Part.FLUTE, Part.PIANO)) {
-                        show(empty.copy(writing = part), size, Locale.forLanguageTag(tag), fontScale)
-                        compose.assertKeyNamesInside("$tag $size ×$fontScale $part", atLeast = 7)
+                        show(empty.copy(writing = part), size, locale, fontScale)
+                        runCatching { compose.assertKeyNamesInside("${locale.language} $size ×$fontScale $part", atLeast = 7) }.onFailure { misses += it.message ?: it.toString() }
                     }
                 }
             }
         }
+        assertNoMisses(misses)
         show(empty)
         val layouts = mutableListOf<TextLayoutResult>()
         compose.onNodeWithText("G4", useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
@@ -885,11 +920,11 @@ class FluteWritingScreenTest {
         val es = Locale.forLanguageTag("es")
         show(FluteUiState(score = cdefg, caret = 2), locale = es)
         val taps = tapTable()
-        val g = step("Sol3, 1 beat")
-        val row = bounds(tuneRow())
+        val g = step("Sol3, 1 tiempo")
+        val row = bounds(tuneRow("Tu canción,"))
         // At the widened step's left, in the room its name took: the step's, not F's before it.
         repeat(2) {
-            tuneRow().performTouchInput { click(Offset((g.left + 3.dp - row.left).toPx(), height / 2f)) }
+            tuneRow("Tu canción,").performTouchInput { click(Offset((g.left + 3.dp - row.left).toPx(), height / 2f)) }
             compose.waitForIdle()
         }
         assertEquals("both taps on Sol", listOf(4, 4), taps)
@@ -902,7 +937,7 @@ class FluteWritingScreenTest {
         show(FluteUiState(score = cdefg))
         val english = step("G4, 1 beat")
         show(FluteUiState(score = cdefg), locale = Locale.forLanguageTag("es"))
-        val spanish = step("Sol3, 1 beat")
+        val spanish = step("Sol3, 1 tiempo")
         assertTrue("Sol's step (${spanish.right - spanish.left}) is wider than G's (${english.right - english.left})",
             spanish.right - spanish.left > english.right - english.left + 1.dp)
         show(FluteUiState(score = cdefg))
@@ -1080,17 +1115,28 @@ class FluteWritingScreenTest {
     }
 
     @Test
-    fun the_octave_pills_are_whole_in_croatian_at_360_dp_and_twice_the_text() {
+    fun the_octave_pills_are_whole_in_every_language_at_360_dp_and_twice_the_text() {
         // Review focus 5: the pills' names keep their size in dp (22, shrinking to 10 where a pill is narrow) and nothing passes the edge.
-        show(FluteUiState(score = twoNotes), least, Locale.forLanguageTag("hr"), fontScale = 2f)
-        val tab = bounds(compose.onNodeWithTag(TAB))
-        for ((label, name) in listOf("1" to "c1–h1", "2" to "c2–h2", "3" to "c3–h3", "4" to "c4")) {
-            // Asked whole as any word (the default scale): a pill's name is sized in dp, so even c⁴ alone must not clip.
-            assertWhole("the pill $name", compose.onNodeWithText(name, useUnmergedTree = true))
-            val pill = key("Oktava $label")
-            assertTrue("the pill $name ($pill) inside the tab's sides", pill.left >= tab.left + 20.dp - 0.5.dp && pill.right <= tab.right - 20.dp + 0.5.dp)
-            assertNear("the pill $name's touch area at twice the text", (48 + 3 + 8).dp, pill.bottom - pill.top, tolerance = 0.5f)
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            val own = resources(locale)
+            show(FluteUiState(score = twoNotes), least, locale, fontScale = 2f)
+            val tab = bounds(compose.onNodeWithTag(TAB))
+            for (octave in FluteNotes.OCTAVES) {
+                // The pill reads its octave's lowest and highest white note, as the keys write them: "c1–h1", "C4–B4", "Do3–Si3", or one name alone.
+                val low = FluteNotes.whiteIn(0, octave)
+                val high = (6 downTo 0).firstNotNullOf { FluteNotes.inOctave(it, signed = false, octave = octave) }
+                val name = if (high == low) noteLabel(own, low) else noteLabel(own, low) + "–" + noteLabel(own, high)
+                runCatching {
+                    // Asked whole as any word (the default scale): a pill's name is sized in dp, so even c⁴ alone must not clip.
+                    assertWhole("${locale.language}: the pill $name", compose.onNodeWithText(name, useUnmergedTree = true))
+                    val pill = key(own.getString(R.string.flute_octave, noteLabelParts(own, low).second))
+                    assertTrue("${locale.language}: the pill $name ($pill) inside the tab's sides", pill.left >= tab.left + 20.dp - 0.5.dp && pill.right <= tab.right - 20.dp + 0.5.dp)
+                    assertNear("${locale.language}: the pill $name's touch area at twice the text", (48 + 3 + 8).dp, pill.bottom - pill.top, tolerance = 0.5f)
+                }.onFailure { misses += it.message ?: it.toString() }
+            }
         }
+        assertNoMisses(misses)
     }
 
     private companion object {

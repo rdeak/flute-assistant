@@ -3,6 +3,9 @@
 
 package hr.bertlab.fluteassistant.ui.tuner
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -26,11 +29,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.MicrophonePermissionCard
 import hr.bertlab.fluteassistant.ui.common.Phone
@@ -43,7 +49,9 @@ import hr.bertlab.fluteassistant.ui.common.assertNearBySize
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.height
+import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.layoutOf
+import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.width
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -67,6 +75,9 @@ class TunerSidewaysTest {
 
     private lateinit var state: MutableState<TunerUiState>
     private var phone by mutableStateOf(Phone(915, 411))
+
+    /** The words' language on the screen: [show]'s until a test changes it ([forEveryLanguage]). */
+    private var shown by mutableStateOf(Locale.ENGLISH)
     private val notes = mutableListOf<Int>()
     private val modes = mutableListOf<TunerMode>()
     private var hears = 0
@@ -93,9 +104,10 @@ class TunerSidewaysTest {
         fontScale: Float = 1f,
     ) {
         phone = at
+        shown = locale
         state = mutableStateOf(initial)
         compose.setContent {
-            LocaleProvider(locale) {
+            LocaleProvider(shown) {
                 SidewaysHost(width = phone.width, height = phone.height, fontScale = fontScale) {
                     TunerContent(state.value, actions)
                 }
@@ -111,8 +123,9 @@ class TunerSidewaysTest {
         fontScale: Float = 1f,
     ) {
         phone = at
+        shown = locale
         compose.setContent {
-            LocaleProvider(locale) {
+            LocaleProvider(shown) {
                 SidewaysHost(width = phone.width, height = phone.height, fontScale = fontScale) {
                     MicrophonePermissionCard(
                         onRequestPermission = { requests++ },
@@ -128,6 +141,27 @@ class TunerSidewaysTest {
     private fun on(each: Phone) {
         compose.runOnIdle { phone = each }
         compose.waitForIdle()
+    }
+
+    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
+    private fun resources(language: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
+        return base.createConfigurationContext(configuration).resources
+    }
+
+    /**
+     * Runs [check] on what is shown once for each of [languages], the words moved to that language through state (a rule allows one
+     * `setContent` a test), and fails at the end with every language that missed.
+     */
+    private fun forEveryLanguage(languages: List<Locale> = APP_LOCALES, check: (Locale) -> Unit) {
+        val misses = mutableListOf<String>()
+        for (language in languages) {
+            compose.runOnIdle { shown = language }
+            compose.waitForIdle()
+            runCatching { check(language) }.onFailure { misses += "${language.language}: ${it.message ?: it}" }
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     private fun window() = compose.onNodeWithTag("pitch_window")
@@ -250,26 +284,29 @@ class TunerSidewaysTest {
     /**
      * An error comes when the microphone will not open, so nothing is heard and there is no advice:
      * the one line says it, in its own box. Nothing around it moves, and it stays in that box at any text
-     * size, on every phone.
+     * size, on every phone, in each of [languages] (its words read from that language's resources).
      */
-    private fun assertAnErrorMovesNothing(scale: Float, message: String = "I can't listen right now.", locale: Locale = Locale.ENGLISH) {
-        show(listening(null), fontScale = scale, locale = locale)
-        PHONES.forEach { each ->
-            on(each)
-            compose.runOnIdle { state.value = listening(null) }
-            compose.waitForIdle()
-            val before = bounds(fingering())
-            val ring = bounds(window())
-            compose.runOnIdle { state.value = state.value.copy(isListening = false, micFailed = true) }
-            compose.waitForIdle()
-            assertEquals("$each at $scale x: the fingering moved", before, bounds(fingering()))
-            assertEquals("$each at $scale x: the window moved", ring, bounds(window()))
-            val box = bounds(word(message))
-            assertInside(each, "the message", word(message))
-            assertTrue("$each at $scale x: the message ends at ${box.bottom}, the fingering starts at ${before.top}", box.bottom <= before.top + SLACK)
-            val layout = compose.layoutOf(message)
-            assertTrue("$each at $scale x: the message is cut short", !layout.hasVisualOverflow)
-            assertEquals("$each at $scale x: the message lost its end", message.length, layout.getLineEnd(layout.lineCount - 1))
+    private fun assertAnErrorMovesNothing(scale: Float, languages: List<Locale> = listOf(Locale.ENGLISH)) {
+        show(listening(null), fontScale = scale)
+        forEveryLanguage(languages) { language ->
+            val message = resources(language).getString(R.string.mic_failed)
+            PHONES.forEach { each ->
+                on(each)
+                compose.runOnIdle { state.value = listening(null) }
+                compose.waitForIdle()
+                val before = bounds(fingering())
+                val ring = bounds(window())
+                compose.runOnIdle { state.value = state.value.copy(isListening = false, micFailed = true) }
+                compose.waitForIdle()
+                assertEquals("$each at $scale x: the fingering moved", before, bounds(fingering()))
+                assertEquals("$each at $scale x: the window moved", ring, bounds(window()))
+                val box = bounds(word(message))
+                assertInside(each, "the message", word(message))
+                assertTrue("$each at $scale x: the message ends at ${box.bottom}, the fingering starts at ${before.top}", box.bottom <= before.top + SLACK)
+                val layout = compose.layoutOf(message)
+                assertTrue("$each at $scale x: the message is cut short", !layout.hasVisualOverflow)
+                assertEquals("$each at $scale x: the message lost its end", message.length, layout.getLineEnd(layout.lineCount - 1))
+            }
         }
     }
 
@@ -277,11 +314,7 @@ class TunerSidewaysTest {
     fun an_error_moves_nothing_and_stays_in_its_box() = assertAnErrorMovesNothing(1f)
 
     @Test
-    fun an_error_moves_nothing_at_the_largest_text() = assertAnErrorMovesNothing(2f)
-
-    @Test
-    fun an_error_moves_nothing_in_croatian_at_the_largest_text() =
-        assertAnErrorMovesNothing(2f, message = "Sada ne mogu slušati.", locale = Locale.forLanguageTag("hr"))
+    fun an_error_moves_nothing_in_every_language_at_the_largest_text() = assertAnErrorMovesNothing(2f, APP_LOCALES)
 
     /**
      * A camera hole takes width from the tab, so an 800 wide phone may leave 780 or 750: they keep the
@@ -448,75 +481,82 @@ class TunerSidewaysTest {
         assertEquals(listOf(GuideCard.HEAD_JOINT), opened)
     }
 
-    /** The longest words in each language: the one line says the advice, or the prompt when there is none. */
-    private class Case(val state: TunerUiState, val english: String, val croatian: String)
+    /**
+     * The longest words in each language: the one line says the advice, or the prompt when there is none. English and Croatian are
+     * typed (the Croatian is the exact one); the other four's line is read from their resources by [line].
+     */
+    private class Case(val state: TunerUiState, val english: String, val croatian: String, val line: (Resources) -> String)
 
     private val longest = listOf(
-        Case(listening(880.0), "🍃 Gentler air", "🍃 Nježniji zrak"),
-        Case(listening(261.63, targetMidi = 72), "💨 Faster air", "💨 Brži zrak"),
-        Case(listening(329.63), "👀 Check your fingers", "👀 Provjeri prste"),
-        Case(listening(430.0), "🔧 Push the head joint in a little", "🔧 Gurni glavu flaute malo unutra"),
-        Case(listening(443.0), "🔧 Pull the head joint out a little", "🔧 Izvuci glavu flaute malo van"),
+        Case(listening(880.0), "🍃 Gentler air", "🍃 Nježniji zrak") { it.getString(R.string.advice_gentler_air) },
+        Case(listening(261.63, targetMidi = 72), "💨 Faster air", "💨 Brži zrak") { it.getString(R.string.advice_faster_air) },
+        Case(listening(329.63), "👀 Check your fingers", "👀 Provjeri prste") { it.getString(R.string.advice_check_fingers) },
+        Case(listening(430.0), "🔧 Push the head joint in a little", "🔧 Gurni glavu flaute malo unutra") { it.getString(R.string.advice_head_joint_in) },
+        Case(listening(443.0), "🔧 Pull the head joint out a little", "🔧 Izvuci glavu flaute malo van") { it.getString(R.string.advice_head_joint_out) },
         Case(
             listening(NoteMath.midiToFrequency(72) * 0.985, targetMidi = 72),
             "🔄 Roll the flute out a little",
             "🔄 Zakreni flautu malo od sebe",
-        ),
+        ) { it.getString(R.string.advice_roll_out) },
         Case(
             listening(NoteMath.midiToFrequency(72) * 1.015, targetMidi = 72),
             "🔄 Roll the flute in a little",
             "🔄 Zakreni flautu malo k sebi",
-        ),
-        Case(listening(null).copy(hearing = Hearing.LOUD_UNCLEAR), "🎵 Play one long, clear note", "🎵 Odsviraj jedan dug, čist ton"),
-        Case(listening(null), "👂 Play A4", "👂 Odsviraj a1"),
+        ) { it.getString(R.string.advice_roll_in) },
+        Case(
+            listening(null).copy(hearing = Hearing.LOUD_UNCLEAR),
+            "🎵 Play one long, clear note",
+            "🎵 Odsviraj jedan dug, čist ton",
+        ) { it.getString(R.string.advice_clear_note) },
+        Case(listening(null), "👂 Play A4", "👂 Odsviraj a1") { it.getString(R.string.play_note_prompt, noteLabel(it, 69)) },
     )
 
-    /** Every line whole, only between words, and out of the right column, on each phone. */
-    private fun assertTheWordsFit(locale: Locale, fontScale: Float) {
-        show(longest.first().state, locale = locale, fontScale = fontScale)
-        PHONES.forEach { each ->
-            on(each)
-            longest.forEach { case ->
-                compose.runOnIdle { state.value = case.state }
-                compose.waitForIdle()
-                val line = if (locale.language == "hr") case.croatian else case.english
-                val node = word(line).assertIsDisplayed()
-                compose.assertWholeWords(each, line)
-                assertInside(each, "\"$line\"", node)
-                assertBesideTheColumn(each, "\"$line\"", node)
-                assertTrue("$each: \"$line\" runs over the window", bounds(node).left >= bounds(window()).left)
-                assertInside(each, "the fingering", fingering().assertIsDisplayed())
+    /** Every line whole, only between words, and out of the right column, on each phone, in every language. */
+    private fun assertTheWordsFit(fontScale: Float) {
+        show(longest.first().state, fontScale = fontScale)
+        forEveryLanguage { language ->
+            PHONES.forEach { each ->
+                on(each)
+                longest.forEach { case ->
+                    compose.runOnIdle { state.value = case.state }
+                    compose.waitForIdle()
+                    val line = when (language.language) {
+                        "en" -> case.english
+                        "hr" -> case.croatian
+                        else -> case.line(resources(language))
+                    }
+                    val node = word(line).assertIsDisplayed()
+                    compose.assertWholeWords(each, line)
+                    assertInside(each, "\"$line\"", node)
+                    assertBesideTheColumn(each, "\"$line\"", node)
+                    assertTrue("$each: \"$line\" runs over the window", bounds(node).left >= bounds(window()).left)
+                    assertInside(each, "the fingering", fingering().assertIsDisplayed())
+                }
             }
         }
     }
 
     @Test
-    fun the_longest_english_words_fit() = assertTheWordsFit(Locale.ENGLISH, 1f)
+    fun the_longest_words_fit_in_every_language() = assertTheWordsFit(1f)
 
     @Test
-    fun the_longest_croatian_words_fit() = assertTheWordsFit(Locale.forLanguageTag("hr"), 1f)
-
-    @Test
-    fun the_longest_croatian_words_fit_at_large_text() = assertTheWordsFit(Locale.forLanguageTag("hr"), 1.5f)
-
-    @Test
-    fun the_longest_english_words_fit_at_large_text() = assertTheWordsFit(Locale.ENGLISH, 1.5f)
+    fun the_longest_words_fit_in_every_language_at_large_text() = assertTheWordsFit(1.5f)
 
     /** Since 2026-11-18 the advice goes through the one line, so its floor is in dp, as `AdviceLine`'s was (the review). */
     @Test
-    fun the_longest_english_words_fit_at_the_largest_text() = assertTheWordsFit(Locale.ENGLISH, 2f)
+    fun the_longest_words_fit_in_every_language_at_the_largest_text() = assertTheWordsFit(2f)
 
     @Test
-    fun the_longest_croatian_words_fit_at_the_largest_text() = assertTheWordsFit(Locale.forLanguageTag("hr"), 2f)
-
-    @Test
-    fun the_modes_fit_in_croatian_at_large_text() {
-        show(listening(null), locale = Locale.forLanguageTag("hr"), fontScale = 1.5f)
-        PHONES.forEach { each ->
-            on(each)
-            listOf("Koji?", "Ugodi").forEach { name ->
-                assertInside(each, name, word(name).assertIsDisplayed(), shadow = 5.dp)
-                compose.assertWholeWords(each, name)
+    fun the_modes_fit_in_every_language_at_large_text() {
+        show(listening(null), fontScale = 1.5f)
+        forEveryLanguage { language ->
+            val names = TunerMode.entries.map { resources(language).getString(it.labelRes()) }
+            PHONES.forEach { each ->
+                on(each)
+                names.forEach { name ->
+                    assertInside(each, name, word(name).assertIsDisplayed(), shadow = 5.dp)
+                    compose.assertWholeWords(each, name)
+                }
             }
         }
     }
@@ -623,38 +663,24 @@ class TunerSidewaysTest {
         }
     }
 
+    /** The card's title, its line and its three buttons, each in its own language's words (read from its resources), at large text on every phone. */
     @Test
-    fun the_microphone_card_fits_in_croatian_at_large_text() {
-        showCard(dismissible = true, locale = Locale.forLanguageTag("hr"), fontScale = 1.5f)
-        PHONES.forEach { each ->
-            on(each)
-            listOf("Smijem li slušati?", "Samo slušam. Ništa se ne sprema.").forEach { line ->
-                val node = word(line).assertIsDisplayed()
-                compose.assertWholeWords(each, line)
-                assertInside(each, "\"$line\"", node)
-                assertBesideTheColumn(each, "\"$line\"", node)
-            }
-            listOf("Da", "Postavke", "Ne sad").forEach { name ->
-                assertInside(each, name, word(name).assertIsDisplayed(), shadow = 8.dp)
-                compose.assertWholeWords(each, name)
-            }
-        }
-    }
-
-    @Test
-    fun the_microphone_card_fits_in_english_at_large_text() {
+    fun the_microphone_card_fits_in_every_language_at_large_text() {
         showCard(dismissible = true, fontScale = 1.5f)
-        PHONES.forEach { each ->
-            on(each)
-            listOf("Can I listen?", "I only listen. Nothing is saved.").forEach { line ->
-                val node = word(line).assertIsDisplayed()
-                compose.assertWholeWords(each, line)
-                assertInside(each, "\"$line\"", node)
-                assertBesideTheColumn(each, "\"$line\"", node)
-            }
-            listOf("Yes", "Settings", "Not now").forEach { name ->
-                assertInside(each, name, word(name).assertIsDisplayed(), shadow = 8.dp)
-                compose.assertWholeWords(each, name)
+        forEveryLanguage { language ->
+            val words = resources(language)
+            PHONES.forEach { each ->
+                on(each)
+                listOf(R.string.mic_permission_title, R.string.mic_permission_body).map { words.getString(it) }.forEach { line ->
+                    val node = word(line).assertIsDisplayed()
+                    compose.assertWholeWords(each, line)
+                    assertInside(each, "\"$line\"", node)
+                    assertBesideTheColumn(each, "\"$line\"", node)
+                }
+                listOf(R.string.allow_microphone, R.string.open_settings, R.string.mic_not_now).map { words.getString(it) }.forEach { name ->
+                    assertInside(each, name, word(name).assertIsDisplayed(), shadow = 8.dp)
+                    compose.assertWholeWords(each, name)
+                }
             }
         }
     }

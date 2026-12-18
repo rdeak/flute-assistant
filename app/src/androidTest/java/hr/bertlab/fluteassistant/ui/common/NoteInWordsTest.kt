@@ -3,15 +3,20 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Pitch
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -55,6 +60,13 @@ class NoteInWordsTest {
 
     private val croatian = Locale.forLanguageTag("hr")
 
+    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
+    private fun resources(language: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
+        return base.createConfigurationContext(configuration).resources
+    }
+
     @Test
     fun a_note_stands_where_the_string_has_it_in_english() {
         assertEquals("🪈 Start on G4", words(Locale.ENGLISH, R.string.scale_start, Pitch(Letter.G, 0, 4)).text)
@@ -66,6 +78,27 @@ class NoteInWordsTest {
         assertEquals("🪈 Kreni od g1", words(croatian, R.string.scale_start, Pitch(Letter.G, 0, 4)).text)
         assertEquals("🪈 Kreni od c1", words(croatian, R.string.scale_start, Pitch(Letter.C, 0, 4)).text)
         assertEquals("👀 Ova: fis2", words(croatian, R.string.scale_this_one, Pitch(Letter.F, 1, 5)).text)
+    }
+
+    /**
+     * In every language, the four added on 2026-12-17 too: the string takes the note's name as that language writes it (read from its own
+     * resources: Croatian's "g1", the fixed do's "Sol3", "Do−1" under the staff), and the part that is raised and small is the octave
+     * figure alone, whole, however many characters it has, and nothing at all for a note that has none ("g" is G3 in Croatian).
+     */
+    @Test
+    fun a_note_stands_where_the_string_has_it_in_every_language() {
+        val notes = listOf(
+            Pitch(Letter.G, 0, 4), Pitch(Letter.F, 1, 5), Pitch(Letter.B, -1, 4), Pitch(Letter.C, 0, 1), Pitch(Letter.G, 0, 3),
+        )
+        for (language in APP_LOCALES) {
+            val res = resources(language)
+            for (note in notes) {
+                val made = words(language, R.string.scale_start, note)
+                val case = "${language.language}, $note"
+                assertEquals(case, res.getString(R.string.scale_start, noteLabel(res, note)), made.text)
+                assertEquals(case, listOf(noteLabelParts(res, note).second).filter { it.isNotEmpty() }, raised(made))
+            }
+        }
     }
 
     /** The words after the note stay after it, and the words before stay before it (a placeholder at the start of the string). */

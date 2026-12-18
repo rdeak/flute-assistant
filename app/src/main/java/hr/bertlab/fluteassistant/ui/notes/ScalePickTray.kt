@@ -89,8 +89,11 @@ internal data class TrayLayout(val layout: Tray, val wordRoom: Dp)
 internal fun rememberScaleTray(choice: ScaleChoice, width: Dp): TrayLayout {
     val word = trayWordRoom(stringResource(R.string.pick_notes))
     val widths = rememberBeadWidths()
-    return remember(choice, width, word, widths) {
-        TrayLayout(ScalePickTrayGeometry.tray(choice.inOrder, ScalePickTrayGeometry.beadsRoom(width.value, word.value), widths), word)
+    // Counted in the screen's whole pixels, as each cell, gap and inset is drawn (2026-12-17: a French row ran 1.4 dp past its room).
+    val pixel = 1f / LocalDensity.current.density
+    return remember(choice, width, word, widths, pixel) {
+        val room = ScalePickTrayGeometry.beadsRoom(width.value, word.value, pixel)
+        TrayLayout(ScalePickTrayGeometry.tray(choice.inOrder, room, widths, pixel), word)
     }
 }
 

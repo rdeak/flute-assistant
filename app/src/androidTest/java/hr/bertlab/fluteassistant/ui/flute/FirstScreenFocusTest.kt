@@ -3,6 +3,8 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import android.content.res.Configuration
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
@@ -27,6 +29,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.ChosenPart
@@ -41,6 +45,7 @@ import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
@@ -224,16 +229,25 @@ class FirstScreenFocusTest {
         assertEquals(0, wordsCount())
     }
 
+    /**
+     * The words stand whole in each of the app's languages on the least phone (360 dp), and say what that language's resources
+     * say; Croatian's are also the exact words the user okayed ([ChosenPartScreenTest.HINT_HR]).
+     */
     @Test
-    fun the_words_are_shown_in_croatian_on_the_least_phone() {
-        show(FluteUiState(score = fluteTune), size = DpSize(360.dp, 618.dp), locale = Locale.forLanguageTag("hr"))
-        assertEquals(1, wordsCount())
-        assertWhole("Croatian at 360", node(PART_WORDS_TAG))
-        assertTrue(
-            "the Croatian words",
-            node(PART_WORDS_TAG).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text]
-                .joinToString { it.text } == ChosenPartScreenTest.HINT_HR,
-        )
+    fun the_words_are_shown_whole_in_every_language_on_the_least_phone() {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            val said = base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) })
+                .resources.getString(R.string.flute_part_hint)
+            show(FluteUiState(score = fluteTune), size = DpSize(360.dp, 618.dp), locale = language)
+            assertEquals("${language.language}: one line of words", 1, wordsCount())
+            runCatching { assertWhole("${language.language} at 360", node(PART_WORDS_TAG)) }.onFailure { misses += it.message ?: it.toString() }
+            val shown = node(PART_WORDS_TAG).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }
+            assertEquals("the words in ${language.language}", said, shown)
+            if (language.language == "hr") assertEquals("the Croatian words", ChosenPartScreenTest.HINT_HR, shown)
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     @Test

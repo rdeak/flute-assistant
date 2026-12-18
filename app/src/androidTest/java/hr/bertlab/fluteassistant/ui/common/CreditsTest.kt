@@ -3,6 +3,9 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
@@ -27,6 +30,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -114,6 +119,34 @@ class CreditsTest {
         logo().performTouchInput { longClick() }
         website().performClick()
         assertEquals(listOf("https://flute-assistant.bertlab.hr/hr/"), websites)
+    }
+
+    /**
+     * The website does not speak the four languages added on 2026-12-17 yet (German, Spanish, Italian, French): in each of them a tap on
+     * the address asks for the English home page, as in English. Croatian has its own, `/hr/`, above.
+     */
+    @Test
+    fun in_the_four_other_languages_the_website_is_the_english_home_page() {
+        var locale by mutableStateOf(Locale.ENGLISH)
+        compose.setContent {
+            LocaleProvider(locale) {
+                UprightHost(DpSize(411.dp, 900.dp)) {
+                    CreditsCard(
+                        words = creditsWords("2.0.2"),
+                        onClose = {},
+                        onWebsite = { websites += it },
+                        modifier = Modifier.padding(horizontal = TabSide).fillMaxWidth(),
+                    )
+                }
+            }
+        }
+        for (language in APP_LOCALES.filter { it.language != "en" && it.language != "hr" }) {
+            websites.clear()
+            compose.runOnIdle { locale = language }
+            compose.waitForIdle()
+            website().performClick()
+            assertEquals(language.language, listOf("https://flute-assistant.bertlab.hr/"), websites.toList())
+        }
     }
 
     @Test
@@ -237,9 +270,12 @@ class CreditsTest {
         assertEquals((card - 40).toFloat(), ok, 1.5f)
     }
 
-    /** A 360 dp phone at twice the text: every word whole, and OK's word inside OK (the two buttons over the small print went on 2026-12-11). */
+    /**
+     * A 360 dp phone at twice the text, in every language: every word whole, and OK's word inside OK (the two buttons over the small
+     * print went on 2026-12-11). English's and Croatian's word for OK is typed; the other four's is read from their resources.
+     */
     @Test
-    fun every_word_fits_at_twice_the_text_on_a_small_phone() {
+    fun every_word_fits_at_twice_the_text_on_a_small_phone_in_every_language() {
         var locale by mutableStateOf(Locale.ENGLISH)
         compose.setContent {
             LocaleProvider(locale) {
@@ -253,26 +289,35 @@ class CreditsTest {
                 }
             }
         }
-        val words = mapOf(
-            Locale.ENGLISH to listOf("OK"),
-            Locale.forLanguageTag("hr") to listOf("U redu"),
-        )
-        for ((language, buttons) in words) {
+        val typed = mapOf("en" to "OK", "hr" to "U redu")
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            val word = typed[language.language] ?: resources(language).getString(R.string.credits_done)
             compose.runOnIdle { locale = language }
             compose.waitForIdle()
-            for (word in buttons) {
+            val case = language.language
+            runCatching {
                 val text = compose.onNodeWithText(word, useUnmergedTree = true)
-                assertWhole("$word in $language", text, textScale = 2f)
+                assertWhole("$word in $case", text, textScale = 2f)
                 val inner = text.fetchSemanticsNode().boundsInRoot
                 val outer = compose.onNode(hasClickAction() and hasText(word)).fetchSemanticsNode().boundsInRoot
                 assertTrue(
-                    "$word in $language: $inner is outside its button $outer",
+                    "$word in $case: $inner is outside its button $outer",
                     inner.left >= outer.left - 1 && inner.right <= outer.right + 1 &&
                         inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1,
                 )
-            }
-            assertWhole("the robot's line in $language", compose.onNodeWithText("Creative Commons 3.0", substring = true), textScale = 2f)
-            assertWhole("the flute's line in $language", compose.onNodeWithText("MuseScore General", substring = true), textScale = 2f)
+                val words = resources(language)
+                assertWhole("the robot's line in $case", compose.onNodeWithText(words.getString(R.string.credits_android_robot), substring = true), textScale = 2f)
+                assertWhole("the flute's line in $case", compose.onNodeWithText(words.getString(R.string.credits_flute_sound), substring = true), textScale = 2f)
+            }.onFailure { misses += "$case: ${it.message ?: it}" }
         }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
+    }
+
+    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
+    private fun resources(language: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
+        return base.createConfigurationContext(configuration).resources
     }
 }

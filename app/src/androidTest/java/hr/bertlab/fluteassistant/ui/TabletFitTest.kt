@@ -76,7 +76,7 @@ import java.util.Locale
 
 /**
  * Every tab and panel inside the logical areas a tablet lays them out in, which are sizes no phone
- * test has seen, at text scales 1 and 2 and in both languages (spec `2026-11-06-tablet-design.md`).
+ * test has seen, at text scales 1 and 2 and in every language ([APP_LOCALES]; spec `2026-11-06-tablet-design.md`).
  * `assertIsDisplayed` does not prove a fit, so every node's unclipped bounds are compared with the
  * room and every text is asked for its own layout.
  */
@@ -108,7 +108,7 @@ class TabletFitTest {
         opens()
         for (each in TabletSize.entries) {
             for (scale in listOf(1f, 2f)) {
-                for (language in listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))) {
+                for (language in APP_LOCALES) {
                     compose.runOnIdle {
                         size = each
                         textScale = scale

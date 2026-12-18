@@ -32,6 +32,7 @@ import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.StageCorner
@@ -188,15 +189,17 @@ class InstrumentTabsTest {
     }
 
     @Test
-    fun the_tabs_and_ok_stay_apart_and_inside_the_tab_at_360_dp_and_twice_the_text() {
-        for (locale in listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))) {
+    fun the_tabs_and_ok_stay_apart_and_inside_the_tab_at_360_dp_and_twice_the_text_in_every_language() {
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
             show(size = DpSize(360.dp, 602.dp), locale = locale, fontScale = 2f)
             val tabs = compose.onNodeWithTag(INSTRUMENT_TABS_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
             val ok = compose.onNodeWithTag(OK_PILL_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
             val tab = compose.onNodeWithTag(TAB).getUnclippedBoundsInRoot()
-            assertTrue("$locale: the tabs ${tabs.right} left of OK ${ok.left}", tabs.right <= ok.left)
-            assertTrue("$locale: OK inside the tab's side", ok.right <= tab.right - 20.dp + 0.5.dp)
+            if (tabs.right > ok.left) misses += "${locale.language}: the tabs ${tabs.right} left of OK ${ok.left}"
+            if (ok.right > tab.right - 20.dp + 0.5.dp) misses += "${locale.language}: OK inside the tab's side: ${ok.right} past ${tab.right - 20.dp}"
         }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     private companion object {

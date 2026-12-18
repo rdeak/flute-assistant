@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -82,21 +83,27 @@ fun LanguageSwitch(
             shadowElevation = 0.dp,
             border = BorderStroke(OutlineWidth, colors.outline),
         ) {
+            // Two flags to a row (since 2026-12-17, six languages; the user's pick of two columns, three rows): a column of six was
+            // taller than a phone on its side has room for.
             Column(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier
                     .selectableGroup()
                     .padding(horizontal = 14.dp, vertical = 6.dp),
             ) {
-                AppLanguage.entries.forEach { language ->
-                    FlagChoice(
-                        language = language,
-                        selected = language == current,
-                        onClick = {
-                            onOpenChange(false)
-                            if (language != current) onSelect(language)
-                        },
-                    )
+                AppLanguage.entries.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        row.forEach { language ->
+                            FlagChoice(
+                                language = language,
+                                selected = language == current,
+                                onClick = {
+                                    onOpenChange(false)
+                                    if (language != current) onSelect(language)
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }

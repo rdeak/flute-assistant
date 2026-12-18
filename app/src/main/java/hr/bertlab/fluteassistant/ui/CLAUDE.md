@@ -61,7 +61,7 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   condition, its notice in every copy, is met by `assets/flute/LICENSE.txt` and `assets/piano/LICENSE.txt` in the app
   and by `NOTICE`, so no licence text comes onto a screen). The website's address is a link since 2026-11-28 (the user: "make
   web page clickable to open in browser"; plain text before): a tap opens the home page in the app's language
-  (`credits_website_link`, `/` or `/hr/`) through `openInBrowser`, not logged. The credits keep the version, the address as
+  (`credits_website_link`, `/hr/` in Croatian and `/` in the other five, as the site speaks English and Croatian) through `openInBrowser`, not logged. The credits keep the version, the address as
   a link, the copyright and the sound lines, and nothing else: the two buttons they held from stage 2 (🌍 Tune library ↗ and
   📂 Open a tune file) went on 2026-12-11 to the flute's Load drawer (the user: "review is less important than this
   feature"; `flute/CLAUDE.md`, "Load"), which opens the website's tunes page (`credits_library_url`, the name kept) in the

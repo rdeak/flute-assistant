@@ -13,11 +13,16 @@ import java.util.Locale
  */
 enum class AppLanguage(val tag: String, val flag: String, val endonym: String) {
     ENGLISH("en", "🇺🇸", "English"), // flag: United States
-    CROATIAN("hr", "🇭🇷", "Hrvatski"); // flag: Croatia
+    CROATIAN("hr", "🇭🇷", "Hrvatski"), // flag: Croatia
+    // Since 2026-12-17, in this order: the switch lists them two to a row, 🇺🇸 🇭🇷 / 🇪🇸 🇮🇹 / 🇩🇪 🇫🇷 (the user's pick).
+    SPANISH("es", "🇪🇸", "Español"),
+    ITALIAN("it", "🇮🇹", "Italiano"),
+    GERMAN("de", "🇩🇪", "Deutsch"),
+    FRENCH("fr", "🇫🇷", "Français"),
+    ;
 
     companion object {
-        /** The language the app shows for [locale]: Croatian for hr, else English (the fallback resources). */
-        fun fromLocale(locale: Locale): AppLanguage =
-            if (locale.language == CROATIAN.tag) CROATIAN else ENGLISH
+        /** The language the app shows for [locale]: the one whose [tag] is its language (es-MX is Spanish), else English, the fallback resources. */
+        fun fromLocale(locale: Locale): AppLanguage = entries.firstOrNull { it.tag == locale.language } ?: ENGLISH
     }
 }

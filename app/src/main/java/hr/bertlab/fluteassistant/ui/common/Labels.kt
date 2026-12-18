@@ -30,8 +30,8 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 
 /*
- * Display names live in string resources so the app can be localised (English by default,
- * Croatian in values-hr); the domain enums stay language-free.
+ * Display names live in string resources so the app can be localised (English by default; Croatian,
+ * German, Spanish, Italian and French in values-hr, -de, -es, -it, -fr); the domain enums stay language-free.
  */
 
 @StringRes
@@ -109,10 +109,11 @@ fun TunerAdvice.labelRes(): Int? = when (this) {
 
 /**
  * Note name with octave for a MIDI number in the user's language. English uses scientific
- * pitch notation ("B♭4", middle C is C4; the black notes spelled as [NoteSpelling] writes them). Croatian uses the German names (H for B, B for
- * B flat) and the octave names its music schools teach: middle C starts the one-lined
+ * pitch notation ("B♭4", middle C is C4; the black notes spelled as [NoteSpelling] writes them). Croatian and German use
+ * the German names (H for B, B for B flat) and the octave names their music schools teach: middle C starts the one-lined
  * octave "c1", then "c2", "c3"; below it the small octave is lowercase with no number ("h"),
- * the great octave uppercase ("C") and the contra octave "C1".
+ * the great octave uppercase ("C") and the contra octave "C1". Spanish, Italian and French use fixed do (Do Re Mi Fa Sol
+ * La Si, French Ré) and Franco-Belgian octaves: middle C is "Do3", the figure one less than English's (since 2026-12-17).
  */
 fun noteLabel(resources: Resources, midi: Int): String =
     noteLabelParts(resources, midi).let { (name, octave) -> name + octave }

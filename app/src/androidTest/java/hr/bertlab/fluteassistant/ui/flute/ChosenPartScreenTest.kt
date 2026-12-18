@@ -3,6 +3,9 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -51,6 +54,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
@@ -78,6 +82,7 @@ import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.LocalTabZoom
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
@@ -217,6 +222,19 @@ class ChosenPartScreenTest {
         compose.waitForIdle()
     }
 
+    /** The words of [each]'s own resources: what the screen shows when the phone speaks it. */
+    private fun resources(each: Locale): Resources {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(each)) }).resources
+    }
+
+    /** The first screen's words in [each]: English's and Croatian's as the user okayed them, the other four's from their own resources. */
+    private fun hintIn(each: Locale): String = when (each.language) {
+        "en" -> HINT
+        "hr" -> HINT_HR
+        else -> resources(each).getString(R.string.flute_part_hint)
+    }
+
     private fun atNight(dark: Boolean) {
         compose.runOnIdle { night = dark }
         compose.waitForIdle()
@@ -299,7 +317,7 @@ class ChosenPartScreenTest {
     private fun assertWordsWhere(case: String, tune: Score, layoutNow: Layout) {
         if (!layoutNow.sideways && tune.piano.notes.isNotEmpty()) return assertNoWords("$case: beside the open piano upright")
         val words = node(PART_WORDS_TAG)
-        words.assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(AnnotatedString(if (locale == CROATIAN) HINT_HR else HINT))))
+        words.assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(AnnotatedString(hintIn(locale)))))
         assertWhole(case, words)
         val box = wordsBox(layoutNow)
         val seen = bounds(words)
@@ -523,15 +541,15 @@ class ChosenPartScreenTest {
         assertWordsWhere("on its side, flute alone", eight, Layout.SIDEWAYS)
         on(Layout.TABLET)
         assertWordsWhere("a tablet, flute alone", eight, Layout.TABLET)
-        // A 360 dp phone upright, the narrow phones on their side, and Croatian, whose words are other words.
-        for (language in listOf(Locale.ENGLISH, CROATIAN)) {
+        // A 360 dp phone upright, the narrow phones on their side, and every language, whose words are other words.
+        for (language in APP_LOCALES) {
             inLanguage(language)
             for (each in listOf(Layout.UPRIGHT, Layout.UPRIGHT_360, Layout.SIDEWAYS, Layout.SIDEWAYS_800, Layout.SIDEWAYS_640)) {
                 on(each)
                 for (tune in listOf(eight, duet)) {
                     set { copy(score = tune) }
                     val case = "$each, ${language.language}, ${if (tune === duet) "with a piano" else "flute alone"}"
-                    // A 640 x 360 phone's knob's row is too narrow for the words in either language: they are not shown.
+                    // A 640 x 360 phone's knob's row is too narrow for the words in any language: they are not shown.
                     if (each == Layout.SIDEWAYS_640) assertNoWords(case) else assertWordsWhere(case, tune, each)
                 }
             }
@@ -645,10 +663,10 @@ class ChosenPartScreenTest {
             assertNoWords("$name: a refused file")
             set { copy(refused = null) }
             assertWordsWhere("$name: the refusal seen", tune, Layout.SIDEWAYS)
-            // The narrow phones on their side, and Croatian. Words show only where they fit whole: a 640 x 360 phone's row leaves
-            // 182 dp between the knob and the tab, room for neither language at the floor (about 236 dp English, 246 Croatian, since
-            // 2026-12-17's words; the Croatian fitted there until then).
-            for (language in listOf(Locale.ENGLISH, CROATIAN)) {
+            // The narrow phones on their side, and every language. Words show only where they fit whole: a 640 x 360 phone's row leaves
+            // 182 dp between the knob and the tab, room for no language at the floor (about 236 dp English, 246 Croatian, and the
+            // other four's words are longer, since 2026-12-17's words; the Croatian fitted there until then).
+            for (language in APP_LOCALES) {
                 inLanguage(language)
                 for (each in listOf(Layout.SIDEWAYS, Layout.SIDEWAYS_800, Layout.SIDEWAYS_640)) {
                     on(each)
@@ -1686,6 +1704,17 @@ class ChosenPartScreenTest {
         inLanguage(CROATIAN)
         assertEquals(listOf("Odaberi dio odavde", "Završi dio ovdje"), compose.onAllNodesWithContentDescription("u odabranom dijelu", substring = true)
             .fetchSemanticsNodes().first().config[SemanticsActions.CustomActions].map { it.label })
+        // And in the other four, from their own resources.
+        for (language in APP_LOCALES.filter { it.language !in listOf("en", "hr") }) {
+            inLanguage(language)
+            val words = resources(language)
+            assertEquals(
+                "in ${language.language}",
+                listOf(words.getString(R.string.flute_part_from), words.getString(R.string.flute_part_to)),
+                compose.onAllNodesWithContentDescription(words.getString(R.string.flute_part_in), substring = true)
+                    .fetchSemanticsNodes().first().config[SemanticsActions.CustomActions].map { it.label },
+            )
+        }
     }
 
     @Test
@@ -1717,6 +1746,10 @@ class ChosenPartScreenTest {
         on(Layout.UPRIGHT)
         inLanguage(CROATIAN)
         assertEquals("in Croatian", 3, compose.onAllNodesWithContentDescription("u odabranom dijelu", substring = true).fetchSemanticsNodes().size)
+        for (language in APP_LOCALES.filter { it.language !in listOf("en", "hr") }) {
+            inLanguage(language)
+            assertEquals("in ${language.language}", 3, compose.onAllNodesWithContentDescription(resources(language).getString(R.string.flute_part_in), substring = true).fetchSemanticsNodes().size)
+        }
         inLanguage(Locale.ENGLISH)
         // In Play the band's steps still say so; with no part none does.
         set { playing(eight, at = 3) }
@@ -2389,10 +2422,10 @@ class ChosenPartScreenTest {
         assertNear("the band ends at $last's right", step(last).right, band.right, 1f)
     }
 
-    /** No words, and nothing of them left behind: no node with their tag or their text, in either language. */
+    /** No words, and nothing of them left behind: no node with their tag or their text, in any language. */
     private fun assertNoWords(case: String) {
         assertEquals("$case: no words' node", 0, compose.onAllNodesWithTag(PART_WORDS_TAG, useUnmergedTree = true).fetchSemanticsNodes().size)
-        for (words in listOf(HINT, HINT_HR)) {
+        for (words in APP_LOCALES.map(::hintIn)) {
             assertEquals("$case: no \"$words\"", 0, compose.onAllNodesWithText(words, useUnmergedTree = true).fetchSemanticsNodes().size)
         }
     }
