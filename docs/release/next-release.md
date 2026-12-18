@@ -60,7 +60,7 @@ Work through it before a release (`README.md`), then empty it.
   - `shotAlt` (the shelf): describe the retaken `books.jpg` (section 4), e.g. "The six books in the drawer under the tune’s
     tab, each its number over its first notes; the open one is blue." / "Šest knjiga u ladici ispod kartice pjesmice, svaka
     sa svojim brojem iznad prvih nota; otvorena je plava."
-- [ ] **The comments** `site/src/data/store.ts:43` ("The shelf with a library tune waiting for its book") and
+- [x] **The comments** (Done in the website's Stage 2 (2026-12-18): `og.ts`'s says the slot drawer) `site/src/data/store.ts:43` ("The shelf with a library tune waiting for its book") and
   `site/src/data/og.ts:31` ("The shelf where a downloaded tune waits for its book"): say what the retaken pictures show.
   `store.ts`'s done in the Play listing's Task 8 (2026-12-18); `og.ts`'s waits for the guide's `books.jpg` (section 4), which its card still shows.
 - [x] **The Croatian word for a book.** (The user, 2026-12-18: the site follows the app's "pjesmica". Done in the website's Stage 1 (2026-12-18): every Croatian paragraph that named a slot "knjiga", the policy's too.) The site calls a slot "knjiga"; the app's Croatian has said "Pjesmica" since
@@ -232,7 +232,7 @@ change, hold to pick a part" at the page's top (spec `docs/superpowers/specs/202
 `ui/flute/DESIGN.md`, "The flute the focus (2026-12-17)"). Checked on 2026-12-17: no text of the site, the guide or the Play
 listing says where the words stand or that the first screen shows the piano's lines, so no text changes for it.
 
-- [ ] Any guide or store picture of the first screen at rest (section 4) now shows the words at the page's top, and a tune
+- [x] (Done in the website's Stage 2 (2026-12-18): the guide's books and credits pictures stand over today's first screen) Any guide or store picture of the first screen at rest (section 4) now shows the words at the page's top, and a tune
   with a piano folded: retake it with the rest, and check its alt still says what it shows. The store's is retaken (the Play listing's Task 8 (2026-12-18):
   the first screen at rest under the Load drawer, its alt the drawer's); the guide's wait for section 4.
 
@@ -260,7 +260,7 @@ release; the digital flute as a thing ("a digital flute", "digitalna flauta") st
 - [x] The Play listing, `docs/release/play-listing/text/en/full-description.txt` and `hr/`: line 8's heading ("🎼 FLUTE:
   WRITE YOUR OWN TUNES" / "🎼 FLAUTA: SMISLI SVOJU PJESMICU") and line 33's screens. For the heading: "🎼 TUNES: WRITE
   YOUR OWN" / "🎼 PJESMICE: SMISLI SVOJU".
-- [ ] Every picture with the tab bar or the rail shows the word: they are retaken in section 4 anyway. The store's phone and
+- [x] (Done in the website's Stage 2 (2026-12-18): the guide's six others, in English and Croatian) Every picture with the tab bar or the rail shows the word: they are retaken in section 4 anyway. The store's phone and
   tablet pictures and the guide's listen, which, howtotune and hold are retaken (the Play listing's Task 8 (2026-12-18)); the guide's others wait.
 - [ ] `docs/release/play-console.md` (lines 6 and 135) says "flute tab" / "The Flute tab" in the permission notes given
   to Play: change them only when that form is sent again, as a change there goes to review.
@@ -273,14 +273,15 @@ release; the digital flute as a thing ("a digital flute", "digitalna flauta") st
 
 ## 4. Pictures
 
-- [ ] The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both
+- [x] (Done in the website's Stage 2 (2026-12-18), the run in six languages since; the slot drawer, the user's pick; the other four were drawn today in the
+  listing's Task 8) The guide's pictures (`tools/play-screenshots.sh guide …`, `site/README.md`, "The guide's pictures"), both
   languages: `books.jpg` (the slot drawer, or the Load drawer: pick one, and write its alt to match; numbers on the covers
   since 2026-12-12), `play.jpg` and
   `listen.jpg` (the first screen in motion: the words over the page, no fingering, no marks in Play), and `credits.jpg`
   (no buttons). `listen.jpg` is retaken (`tools/guide-shots/draw.sh`, the Play listing's Task 8 (2026-12-18)), with `which`, `howtotune` and `hold`.
 - [x] The store's flute screenshots and the tunes picture (`npm run store-shots` from new captures; the `release` skill),
   then the link-preview cards (`npm run og-cards`), which draw from the guide's pictures. Done in the Play listing's Task 8 (2026-12-18), in all six
-  languages; the tunes card draws again once `books.jpg` is retaken.
+  languages; the tunes card draws again once `books.jpg` is retaken (Done in the website's Stage 2 (2026-12-18): redrawn).
 
 ## 5. When this list is done
 

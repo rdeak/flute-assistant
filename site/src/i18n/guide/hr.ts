@@ -106,7 +106,7 @@ export const guideHr: Guide = {
       why: 'Dijete pjesmicu pronalazi po broju, nikad po imenu datoteke, a ladica prije izbora pokazuje pod kojim će brojem nova pjesmica biti spremljena.',
       how: 'Skladbe sa sata držite među spremljenim pjesmicama. Nastavnik može skladbu spremiti kao MusicXML iz programa za note i poslati je kući. Aplikacija prima jednoglasne pjesme i javlja kad datoteka sadrži nešto što još ne zna zapisati. Nova pjesma dolazi umjesto otvorene pjesmice, zato otvorite praznu ili je ispraznite s 🗑️ ispod ključa.',
       shotAlt:
-        'Šest spremljenih pjesmica u ladici ispod kartice pjesmice, svaka sa svojim brojem iznad prvih nota; otvorena je plava.',
+        'Šest spremljenih pjesmica u ladici ispod kartice pjesmice, svaka sa svojim brojem; prva, otvorena i plava, pokazuje svoje prve note, ostale su prazne.',
     },
     ring: {
       title: 'Krug za tempo sa životinjama',

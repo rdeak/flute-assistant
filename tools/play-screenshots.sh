@@ -21,7 +21,9 @@
 #
 # `tools/play-screenshots.sh guide` writes the website guide's own pictures instead (since 2026-11-30), the views the
 # five shots do not show, into site/src/assets/guide/<lang>/, sized and padded as the phone shots are, the credits (the
-# guide's grown-ups' corner) among them; `tools/play-screenshots.sh guide credits` takes that one picture alone.
+# guide's grown-ups' corner) among them; `tools/play-screenshots.sh guide credits` takes that one picture alone. In the
+# six languages too (since 2026-12-18, `LANGS` the same), each run's words read from that language's strings.xml
+# (`guide_language_args`; tools/guide-shots/test-guide-args.sh checks them).
 set -u
 cd "$(dirname "$0")/.." || exit 2
 ADB=${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}
@@ -185,8 +187,9 @@ run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers
 # they stand with nothing heard, the emulator having no sound: the site's pictures of those, and of the guide to tuning,
 # are drawn from the app's own screen in a state a child's playing gives (tools/guide-shots/draw.sh; site/README.md,
 # "The guide's pictures"), and a run of this mode does not replace them unless GUIDE_RESTING=1.
-run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, listen, ok, which, pick, back, tune notes...
-  local L=$1 TAB_FLUTE=$2 TAB_TUNER=$3 TAB_NOTES=$4 PLAY=$5 STOP=$6 LISTEN=$7 OK=$8 WHICH=$9 PICK=${10} BACK=${11}; shift 11
+run_guide_language() { # lang, then guide_language_args's twelve words, then the tune's notes
+  local L=$1 TAB_FLUTE=$2 TAB_TUNER=$3 TAB_NOTES=$4 PLAY=$5 STOP=$6 LISTEN=$7 OK=$8 WHICH=$9 PICK=${10} BACK=${11}
+  local SPEED=${12} SLOT=${13}; shift 13
   local TUNE=("$@") n resting=${GUIDE_RESTING:-0}
   $ADB shell pm clear $PKG >/dev/null
   $ADB shell pm grant $PKG android.permission.RECORD_AUDIO
@@ -194,42 +197,80 @@ run_guide_language() { # lang, flute tab, tuner tab, notes tab, play, stop, list
   $ADB shell cmd locale set-app-locales $PKG --user 0 --locales "$L"
   $ADB shell am start -n $PKG/.MainActivity >/dev/null
   wait_node "$TAB_FLUTE" || return 1; $ADB shell sleep 1
-  tap "$TAB_FLUTE"; $ADB shell sleep 1
-  # The credits (the guide's grown-ups' corner): a long press on the robot, whose description is the app's name.
-  # Back only when the credits opened: on the flute tab it would send the app away and spoil every later shot.
-  hold "Flute Assistant" 1200 && { $ADB shell sleep 1; shot "$L" credits; $ADB shell input keyevent 4; $ADB shell sleep 1; }
+  tap "$TAB_FLUTE" || return 1; $ADB shell sleep 1
+  # The credits (the guide's grown-ups' corner): a long press on the robot, whose description is the app's name in every
+  # language. A run stops when they do not open: Back on the tunes' tab would send the app away and spoil every later shot.
+  hold "Flute Assistant" 1200 || return 1; $ADB shell sleep 1; shot "$L" credits; $ADB shell input keyevent 4; $ADB shell sleep 1
   [ "$GUIDE_ONLY" = credits ] && return 0
-  open_writing
-  for n in "${TUNE[@]}"; do hold "$n" 500; done
-  close_writing
+  open_writing || return 1
+  for n in "${TUNE[@]}"; do hold "$n" 500 || return 1; done
+  close_writing || return 1
   # Play: past the count-in's bar (four clicks at 120), the animal on the tune's third note.
-  tap "$PLAY"; $ADB shell sleep 3.2; shot "$L" play; $ADB shell sleep 4.5
+  tap "$PLAY" || return 1; $ADB shell sleep 3.2; shot "$L" play; $ADB shell sleep 4.5
   # Listen to me, resting: the count-in's stones and "Get ready".
-  if [ "$resting" = 1 ]; then tap "$LISTEN"; $ADB shell sleep 1.4; shot "$L" listen; tap "$STOP"; $ADB shell sleep 1; fi
-  # The speed panel: the ring, the beats and the bell.
-  tap "desc (Speed|Brzina): .*"; $ADB shell sleep 1; shot "$L" speed; tap "$OK"; $ADB shell sleep 1
-  # The slot drawer (since 2026-12-10; the shelf before) after a tune from the website's library went into the open slot:
-  # a "view" of the file, as a download opens it, then a tap on the tune's tab. Back closes the drawer.
+  if [ "$resting" = 1 ]; then
+    tap "$LISTEN" || return 1; $ADB shell sleep 1.4; shot "$L" listen; tap "$STOP" || return 1; $ADB shell sleep 1
+  fi
+  # The speed panel: the ring, the beats and the bell. The knob is found by its spoken name's first word ("Speed: …").
+  tap "desc $SPEED.*" || return 1; $ADB shell sleep 1; shot "$L" speed; tap "$OK" || return 1; $ADB shell sleep 1
+  # The slot drawer ("Saved tunes", the six numbered books; the shelf before 2026-12-10) after a tune from the website's
+  # library went into the open book: a "view" of the file, as a download opens it, then a tap on the tune's tab, found
+  # by its spoken name ("Book 1, tap to choose another"). Back closes the drawer.
   $ADB shell mkdir -p /sdcard/Android/data/$PKG/files
   $ADB push "site/public/musicxml/Twinkle, Twinkle.musicxml" /sdcard/Android/data/$PKG/files/tune.musicxml >/dev/null
   $ADB shell am start -a android.intent.action.VIEW -t application/vnd.recordare.musicxml+xml \
     -d "file:///sdcard/Android/data/$PKG/files/tune.musicxml" -n $PKG/.MainActivity >/dev/null
-  $ADB shell sleep 2; tap "desc (Book|Pjesmica) [1-6], (tap to choose another|dodirni za drugu)"; $ADB shell sleep 1
+  $ADB shell sleep 2; tap "$SLOT" || return 1; $ADB shell sleep 1
   shot "$L" books; $ADB shell input keyevent 4; $ADB shell sleep 1
   # Notes: Hear after its phrase has played, then the notes to choose from. The tab opens on its grid of games (since
   # 2026-12-03): a tile opens a game, and the round arrow (BACK, "Back to the games") goes back to the grid for the next.
-  tap "$TAB_NOTES"; $ADB shell sleep 1
-  tap "text 👂 .*"; $ADB shell sleep 3; shot "$L" hear
-  tap "$PICK"; $ADB shell sleep 1; shot "$L" pick; tap "$OK"; $ADB shell sleep 1
+  tap "$TAB_NOTES" || return 1; $ADB shell sleep 1
+  tap "text 👂 .*" || return 1; $ADB shell sleep 3; shot "$L" hear
+  tap "$PICK" || return 1; $ADB shell sleep 1; shot "$L" pick; tap "$OK" || return 1; $ADB shell sleep 1
   if [ "$resting" = 1 ]; then
-    tap "$BACK"; $ADB shell sleep 1
-    tap "text 🎈 .*"; $ADB shell sleep 2; shot "$L" hold
-    tap "$TAB_TUNER"; $ADB shell sleep 1; tap "$WHICH"; $ADB shell sleep 1; shot "$L" which
+    tap "$BACK" || return 1; $ADB shell sleep 1
+    tap "text 🎈 .*" || return 1; $ADB shell sleep 2; shot "$L" hold
+    tap "$TAB_TUNER" || return 1; $ADB shell sleep 1; tap "$WHICH" || return 1; $ADB shell sleep 1; shot "$L" which
   fi
 }
-guide_languages() {
-  run_guide_language en Tunes Tuner Notes Play Stop "Listen to me" OK "Which?" Pick "Back to the games" C4 C4 G4 G4 A4 A4 G4
-  run_guide_language hr Pjesmice Štimer Note Odsviraj Stani "Poslušaj me" "U redu" "Koji?" Odaberi "Natrag na igre" c1 c1 g1 g1 a1 a1 g1
+# A string as the app shows it in a language: values-<lang>/strings.xml (English: values/), entities and Android's \' and
+# \" undone. The guide run reads its words here, so a French narrow no-break space or a renamed button is never copied.
+res() { # language, string name
+  local dir=values
+  [ "$1" = en ] || dir=values-$1
+  python3 -I -c '
+import html, re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+m = re.search(r"<string name=\"" + re.escape(sys.argv[2]) + r"\"[^>]*>([^<]*)</string>", text)
+if not m:
+    sys.exit("no string " + sys.argv[2] + " in " + sys.argv[1])
+print(html.unescape(m.group(1)).replace(chr(92) + chr(39), chr(39)).replace(chr(92) + chr(34), chr(34)))
+' "app/src/main/res/$dir/strings.xml" "$2"
+}
+guide_language_args() { # lang: one a line, the guide run's twelve words as its screens show them, then the tune's seven notes
+  local L=$1 n args slot button
+  args=$(language_args "$L") || return 1
+  for n in tab_flute tab_tuner tab_notes flute_play stop flute_your_turn speed_done mode_identify pick_notes back_to_games; do
+    res "$L" "$n" || return 1
+  done
+  # The speed knob's word: "Speed: %1$s, tap to change" up to its colon, French "Vitesse : …" without its space.
+  res "$L" flute_speed_knob | python3 -I -c 'import sys; print(sys.stdin.read().split(":")[0].strip())' || return 1
+  slot=$(res "$L" flute_slot_name) || return 1
+  button=$(res "$L" flute_slot_button) || return 1
+  slot=${slot/'%1$d'/1}
+  printf '%s\n' "${button/'%1$s'/$slot}"
+  # shellcheck disable=SC2046 # the notes are single words, split on purpose
+  printf '%s\n' $(echo "$args" | cut -d' ' -f10-)
+}
+guide_languages() { # every language in LANGS; one whose run stops is named at the end, and the run fails
+  local L w words failed=
+  for L in $LANGS; do
+    words=()
+    while IFS= read -r w; do words+=("$w"); done < <(guide_language_args "$L")
+    [ ${#words[@]} -eq 19 ] || { echo "no guide words for $L" >&2; failed="$failed $L"; continue; }
+    run_guide_language "$L" "${words[@]}" || failed="$failed $L"
+  done
+  [ -z "$failed" ] || { echo "FAILED:$failed (see the messages above)" >&2; return 1; }
 }
 
 $ADB install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
@@ -296,7 +337,7 @@ if [ "$MODE" = tablet ]; then
 else # the phone shots and the guide's: the status bar in demo mode too (since 2026-12-02), so every clock reads 10:00
   $ADB shell settings put global sysui_demo_allowed 1
   demo_status
-  if [ "$MODE" = guide ]; then guide_languages; else all_languages || STATUS=1; fi
+  if [ "$MODE" = guide ]; then guide_languages || STATUS=1; else all_languages || STATUS=1; fi
   demo exit
   $ADB shell settings put global sysui_demo_allowed 0
 fi

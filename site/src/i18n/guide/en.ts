@@ -105,7 +105,7 @@ export const guideEn: Guide = {
       why: 'A child finds a tune by its book’s number, never by a file name, and the drawer shows which book the new tune goes into before anything is chosen.',
       how: 'Keep the lesson’s pieces in the books. A teacher can save a piece as MusicXML from a notation program and send it home. The app takes one-line tunes and says when a file holds something it can’t write yet. A new tune replaces what the open book held; 🗑️ under the clef empties a book first.',
       shotAlt:
-        'The six books in the drawer under the tune’s tab, each its number over its first notes; the open one is blue.',
+        'The six books in the drawer under the tune’s tab, each with its number; the first, open and blue, shows its first notes, the others are empty.',
     },
     ring: {
       title: 'The ring of animals',

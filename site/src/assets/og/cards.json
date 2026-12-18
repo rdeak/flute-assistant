@@ -34,7 +34,7 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/books.jpg": "80b7cd010e24488f",
+        "site/src/assets/guide/en/books.jpg": "fa60b1f6dbb9c7b1",
         "docs/release/play-listing/captures/en/1-flute.jpg": "7dedce6baabc3721",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
@@ -75,7 +75,7 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/books.jpg": "8d062ffc4f071c37",
+        "site/src/assets/guide/hr/books.jpg": "0e002767e106d251",
         "docs/release/play-listing/captures/hr/1-flute.jpg": "b4128c29aa05c364",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }

@@ -132,13 +132,18 @@ Five cards show the app's raw captures of a tab (`docs/release/play-listing/capt
 grown-ups' corner, have their own, in `src/assets/guide/<lang>/`, sized and padded as the phone shots are:
 
 - `tools/play-screenshots.sh guide` takes the six a tap or a long press reaches (the credits, Play, the speed panel,
-  the shelf with a library tune waiting, Hear, the note picker), with the emulator up and a debug APK built;
-  `tools/play-screenshots.sh guide credits` takes the credits alone.
+  the slot drawer with a library tune in the open book, Hear, the note picker), with the emulator up and a debug APK
+  built, in every language of `LANGS` (all six unless it is set); `tools/play-screenshots.sh guide credits` takes the
+  credits alone. It reads each language's words from that language's `strings.xml` (`guide_language_args`, checked by
+  `tools/guide-shots/test-guide-args.sh`), so a renamed button needs no change there; a word not found stops that
+  language's run, the run names it at the end and fails.
 - `tools/guide-shots/draw.sh` draws the four that need a flute's sound, which the emulator has none of (Listen to
   me's signs, the tuner hearing a note, the guide to tuning, Hold's balloon): `GuideShots.kt` beside it hosts the
   app's own frame and tab in a state a child's playing gives, and the script takes the phone's screenshot. It copies
   the class into the app's androidTest for its run and removes it again. They are the app's own drawing of a real
-  state, never a mock-up: change a state there only to one the app can be in.
+  state, never a mock-up: change a state there only to one the app can be in. All four in every language of `LANGS`.
+- Look at every picture before keeping it, in every language: a run that ends well can still have caught a moment too
+  early (a drawer still sliding, a phrase still playing). Then `npm run og-cards`, as the cards draw from them.
 
 ## The tune library
 

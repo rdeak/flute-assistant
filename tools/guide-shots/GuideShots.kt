@@ -146,8 +146,8 @@ class GuideShots {
 
     @Test fun hold_hr() = balloon("hr-hold", Locale.forLanguageTag("hr"))
 
-    // The four languages of 2026-12-18 (the Play listing's pictures): Listen to me, Which? and Hold; the guide to tuning
-    // stays English and Croatian, the website's own pictures.
+    // The four languages of 2026-12-18: Listen to me, Which? and Hold (the Play listing's pictures and the website's), and
+    // the guide to tuning (the website's own picture).
     @Test fun listen_de() = listen("de-listen", Locale.forLanguageTag("de"))
 
     @Test fun listen_es() = listen("es-listen", Locale.forLanguageTag("es"))
@@ -171,6 +171,14 @@ class GuideShots {
     @Test fun hold_it() = balloon("it-hold", Locale.forLanguageTag("it"))
 
     @Test fun hold_fr() = balloon("fr-hold", Locale.forLanguageTag("fr"))
+
+    @Test fun howtotune_de() = howToTune("de-howtotune", Locale.forLanguageTag("de"))
+
+    @Test fun howtotune_es() = howToTune("es-howtotune", Locale.forLanguageTag("es"))
+
+    @Test fun howtotune_it() = howToTune("it-howtotune", Locale.forLanguageTag("it"))
+
+    @Test fun howtotune_fr() = howToTune("fr-howtotune", Locale.forLanguageTag("fr"))
 
     private companion object {
         /** How long a picture stands for the screenshot. */

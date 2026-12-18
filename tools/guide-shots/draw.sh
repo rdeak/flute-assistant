@@ -14,8 +14,8 @@
 # Run it after `tools/play-screenshots.sh tablet`; if it reports a sideways shot (the display still turned from that run's
 # 10-inch pass), run it again.
 #
-# The listing's six languages (since 2026-12-18; `LANGS="de es"` draws some): the guide to tuning only in English and
-# Croatian, the website's own picture.
+# The listing's six languages (since 2026-12-18; `LANGS="de es"` draws some), each picture in all six: the guide to tuning,
+# the website's own picture, too since the website speaks them.
 #
 # Needs the headless emulator (AVD Medium_Phone_API_37.0, started with -no-audio, see CLAUDE.md).
 set -u
@@ -74,7 +74,6 @@ done
 STATUS=0 # 1 when a picture was never ready: the others are still drawn
 for name in $NAMES; do
   for lang in $LANGS; do
-    case "$name-$lang" in howtotune-en | howtotune-hr) ;; howtotune-*) continue ;; esac
     $ADB logcat -c
     $ADB shell am instrument -w -e class "hr.bertlab.fluteassistant.ui.GuideShots#${name}_${lang}" \
       hr.bertlab.fluteassistant.test/androidx.test.runner.AndroidJUnitRunner > "$RAW/$lang-$name.txt" 2>&1 &
