@@ -1,6 +1,6 @@
 Suoni il flauto? Ti ascolto! 🎶
 
-Flute Assistant è un allegro compagno di studio per bambini e bambine che imparano il flauto. Premi «Ascoltami» e suona una canzone con il tuo flauto: l'app ascolta a tempo, con una stella per ogni nota giusta e un segno per le altre. Scrivere e riascoltare canzoni, i giochi Trova e Ascolta, il metronomo e le posizioni funzionano anche senza flauto.
+Flute Assistant è un allegro compagno di studio per bambini e bambine che imparano il flauto traverso. Premi «Ascoltami» e suona una canzone con il tuo flauto: l'app ascolta a tempo, con una stella per ogni nota giusta e un segno per le altre. Scrivere e riascoltare canzoni, i giochi Trova e Ascolta, il metronomo e le posizioni funzionano anche senza flauto.
 
 🎤 ASCOLTAMI
 Dei sassi contano l'attacco, poi la canzone va avanti alla tua velocità, errori o no. Una stella vuol dire che la nota era giusta; una freccia dice se è arrivata presto o tardi, se era troppo acuta o troppo grave, e una riga dice cosa correggere. Se molte note sono andate storte, il giro finisce con un consiglio come «Prova più lento». Quando il ritmo è sicuro, la campanella nel pannello della velocità spegne il clic.

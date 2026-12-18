@@ -22,7 +22,7 @@ Settings and the child's tunes are stored locally on the device.
 | Screenshots | `play-listing/screenshots/<lang>/`: eight store pictures, 1080x1920 JPEG (9:16, Play's most), Listen to me first and the Load drawer (more tunes) last, each a caption, the app's screen and a magnifier, on its own note colour (since 2026-12-02; drawn by `cd site && npm run store-shots` from the emulator's captures in `captures/<lang>/` and the guide's drawn pictures; the captions are `captions` in `text/<lang>/pictures.json`). No "free", "best", "new" or call to action in a picture (Play's preview-asset rules) |
 | Tablet screenshots | `play-listing/screenshots-tablet/7-inch/<lang>/` (1296x2304) for the 7-inch tablet slot and `10-inch/<lang>/` (2880x1620) for the 10-inch slot: one per tab, made by `tools/play-screenshots.sh tablet`; the 7-inch slot is led by Listen to me and Hold (`0a-`, `0b-`, from `tools/guide-shots/draw.sh tablet`). Plain, with no added words (Play's large-screen rule). Uploaded by hand |
 | Category | App, **Education** (Store settings; this table said Music & Audio until 2026-11-11, the console never did). Tags: Education, Music & audio, Music instrument, Primary education ("Audio recorder" removed on 2026-11-11: a release build records nothing) |
-| Languages | Six listings in eight Play languages, English the default ("Six listings", below); the app follows the system language and Android 13+ per-app language settings. |
+| Languages | Six listings in nine Play languages, English the default ("Six listings", below); the app follows the system language and Android 13+ per-app language settings. |
 | Contact email | Required; shown publicly |
 | Website | `https://flute-assistant.bertlab.hr` (Store settings > Store listing contact details; set 2026-11-11, published at once, no review) |
 | Privacy policy URL | Required. `https://flute-assistant.bertlab.hr/privacy/`: sent for review with 2.0.0 on 2026-11-11 (a change sent while a review runs restarts that review). The old `https://rdeak.github.io/flute-assistant/release/privacy-policy.html` redirects to the same policy on the new domain and must keep working for older app versions |
@@ -41,15 +41,16 @@ Android robot attribution as the description's last paragraph, and avoid emoji n
 
 Since 2.2.0 (prepared 2026-12-18; spec `docs/superpowers/specs/2026-12-18-play-listing-four-languages-design.md`) the
 listing speaks the app's six languages. Play treats a regional variant as a language of its own and shows a variant with
-no translation the English listing with an offer of a machine translation, so the Spanish and the French, written for
-both regions, go in twice:
+no translation the English listing with an offer of a machine translation, so the Spanish goes in three times (Spain,
+Latin America and the United States) and the French twice (France and Canada), each written to read right in all of
+them (Play Console help, answer 9844778, its list of the languages a listing takes, read 2026-12-18):
 
 | Play language | Its files (`text/`, `screenshots/`, `feature-graphic/`, `screenshots-tablet/7-inch/` and `10-inch/`) |
 |---|---|
 | English (United States) `en-US`, the default | `en` |
 | Croatian `hr` | `hr` |
 | German `de-DE` | `de` |
-| Spanish (Spain) `es-ES` and Spanish (Latin America) `es-419` | `es`, both |
+| Spanish (Spain) `es-ES`, Spanish (Latin America) `es-419` and Spanish (United States) `es-US` | `es`, all three |
 | Italian `it-IT` | `it` |
 | French (France) `fr-FR` and French (Canada) `fr-CA` | `fr`, both |
 
@@ -65,7 +66,7 @@ AI labels: none. In the listing's Review step the choice stays "Don't label asse
 generated with AI (the user's choice since 2.1.0, 2026-12-02).
 
 The release notes box takes every language in one text: each tag on a line of its own, its notes on the lines after
-it, closed by its end tag. The Spanish and French notes go in twice, as the listings do:
+it, closed by its end tag. The Spanish notes go in three times and the French twice, as the listings do:
 
 ```text
 <en-US>
@@ -83,6 +84,9 @@ it, closed by its end tag. The Spanish and French notes go in twice, as the list
 <es-419>
 (text/es/… again)
 </es-419>
+<es-US>
+(text/es/… again)
+</es-US>
 <it-IT>
 (text/it/…)
 </it-IT>

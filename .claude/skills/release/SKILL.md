@@ -17,7 +17,7 @@ the notes from the git log, and `tools/release.sh secrets` sets the four signing
 `keystore.properties` without showing them. The Play store listing is changed by hand in Play Console,
 in six languages, from `docs/release/play-listing/` (the text in `text/<lang>/`, icon, feature
 graphic, screenshots), and "Send for review" makes it public; no workflow does this. Which folder goes to which of
-Play's eight languages (`en-US` the default, `hr`, `de-DE`, `es-ES` and `es-419` from `es`, `it-IT`, `fr-FR` and `fr-CA`
+Play's nine languages (`en-US` the default, `hr`, `de-DE`, `es-ES`, `es-419` and `es-US` from `es`, `it-IT`, `fr-FR` and `fr-CA`
 from `fr`), when (with the release that carries them, once the website speaks them), the AI labels (none) and the release
 notes box (one tag per language, each on its own line): `docs/release/play-console.md`, "Six listings". A release also uploads the bundle to the Play
 internal testing track through Workload Identity Federation (no key file; repository variables

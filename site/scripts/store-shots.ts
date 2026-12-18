@@ -16,7 +16,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FG_H, FG_W, STORE_H, STORE_SCALE, STORE_W, lensOf, storeFile, storeShots, type StoreShot } from '../src/data/store.ts';
-import { dataUrl, escapeHtml, fontFaces, renderedTitle, shoot } from './chrome.ts';
+import { dataUrl, escapeHtml, fitSizes, fontFaces, renderedTitle, shoot } from './chrome.ts';
 import { icon } from './og-inputs.ts';
 import { LISTING_LANGS, pictureWords } from './listing-words.ts';
 import { listing, storeInput, storeInputPrints, storeOutputPrints, storeScriptPrints } from './store-inputs.ts';
@@ -137,15 +137,17 @@ const keysFitScript = (max: number, min: number, air: number) => `<script>
   });
 </script>`;
 
-/** Checks a page fits before photographing it. */
-function draw(html: string, target: string, width: number, height: number, scale: number, name: string, lang: string): void {
+/** Checks a page fits before photographing it: `sizes` is how many sizes its fit scripts measure (the graphic's two:
+ * the headline and the keys), and a title with fewer is a page that never finished measuring. */
+function draw(html: string, target: string, width: number, height: number, scale: number, name: string, lang: string, sizes = 1): void {
   const title = renderedTitle(html, width, height, scale);
-  if (!title.startsWith('OK')) {
+  const measured = fitSizes(title, sizes);
+  if (!measured) {
     console.error(`${name}: the words do not fit (${title || 'no answer from the page'}); shorten them in docs/release/play-listing/text/${lang}/pictures.json`);
     process.exit(1);
   }
   shoot(html, target, width, height, scale);
-  console.log(`${name} (${title.slice(3)} px)`);
+  console.log(`${name} (${measured.join(' ')} px)`);
 }
 
 const drawn: Record<string, unknown> = {};
@@ -163,7 +165,7 @@ for (const lang of LISTING_LANGS) {
     const name = `screenshots/${lang}/${storeFile(shot.id)}.jpg`;
     draw(pictureHtml(lang, shot), join(listing, name), W, H, STORE_SCALE, name, lang);
   }
-  draw(graphicHtml(lang), join(listing, 'feature-graphic', `${lang}.jpg`), FG_W, FG_H, 1, `feature-graphic/${lang}.jpg`, lang);
+  draw(graphicHtml(lang), join(listing, 'feature-graphic', `${lang}.jpg`), FG_W, FG_H, 1, `feature-graphic/${lang}.jpg`, lang, 2);
   drawn[lang] = {
     captions: t.captions,
     graphic: t.graphic,

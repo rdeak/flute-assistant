@@ -39,6 +39,16 @@ else
   NAMES="listen which howtotune hold"
   trap 'rm -f "$CLASS"; rm -rf "$RAW"; demo exit; $ADB shell settings put global sysui_demo_allowed 0' EXIT
 fi
+# The display upright before the first tablet shot. Once (2026-12-18) every lead shot came out sideways straight after
+# the tablet run, and a run of English alone did not do it again: it waits ten seconds at most, says what the display
+# reads, and stops rather than shoot it turned (the size check after each shot is the second guard).
+rotation() { $ADB shell dumpsys window displays | grep -oE 'mRotation=ROTATION_[0-9]+' | head -1; }
+wait_upright() {
+  local i
+  for i in $(seq 20); do [ "$(rotation)" = mRotation=ROTATION_0 ] && return 0; $ADB shell sleep 0.5; done
+  echo "the display is still turned ($(rotation), user_rotation $($ADB shell settings get system user_rotation | tr -d '\r')): run again" >&2
+  return 1
+}
 cp tools/guide-shots/GuideShots.kt "$CLASS"
 ./gradlew :app:installDebug :app:installDebugAndroidTest || exit 1
 $ADB shell cmd uimode night no >/dev/null
@@ -48,10 +58,7 @@ if [ "$MODE" = tablet ]; then
   $ADB shell wm size 1296x2304
   $ADB shell wm density 320
   $ADB shell sleep 2 # the status bar is drawn anew at the new size, and demo mode must come after it
-  # What the display reads before the first shot. Once (2026-12-18) every lead shot came out sideways straight after the
-  # tablet run, and a run of English alone did not do it again; when the size check below fails, this line says more.
-  echo "display: $($ADB shell dumpsys window displays | grep -oE 'mRotation=ROTATION_[0-9]+' | head -1)," \
-    "user_rotation $($ADB shell settings get system user_rotation | tr -d '\r')"
+  wait_upright || exit 1
 fi
 # The status bar in demo mode, as tools/play-screenshots.sh takes its shots: every clock reads 10:00.
 # Twice, a second apart: on a cold emulator the first commands come before SystemUI listens (2026-12-18).

@@ -1,6 +1,6 @@
 Tu joues de la flûte ? Je t'écoute ! 🎶
 
-Flute Assistant est le joyeux compagnon des enfants qui apprennent la flûte. Appuie sur « Écoute-moi » et joue une chanson sur ta flûte : l'appli t'écoute en rythme, avec une étoile pour chaque bonne note et un signe pour les autres. Écrire et réécouter des chansons, les jeux Trouver et Écouter, le métronome et les doigtés marchent aussi sans flûte.
+Flute Assistant est le joyeux compagnon des enfants qui apprennent la flûte traversière. Appuie sur « Écoute-moi » et joue une chanson sur ta flûte : l'appli t'écoute en rythme, avec une étoile pour chaque bonne note et un signe pour les autres. Écrire et réécouter des chansons, les jeux Trouver et Écouter, le métronome et les doigtés marchent aussi sans flûte.
 
 🎤 ÉCOUTE-MOI
 Des pierres font le décompte, puis la chanson avance à ta vitesse, erreurs ou pas. Une étoile dit que la note était juste ; une flèche, qu'elle était en avance ou en retard, trop aiguë ou trop grave ; une ligne dit quoi corriger. Après beaucoup de fautes, un conseil comme « Essaie plus lentement » clôt le passage. Quand la pulsation est sûre, la cloche du panneau de vitesse coupe le clic.

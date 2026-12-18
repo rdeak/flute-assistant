@@ -1,6 +1,6 @@
 ¿Tocas la flauta? ¡Te escucho! 🎶
 
-Flute Assistant es un compañero de práctica alegre para niños y niñas que aprenden flauta. Pulsa «Escúchame» y toca una canción con tu flauta: la app escucha al compás, con una estrella por cada nota correcta y una señal para las demás. Escribir y escuchar canciones, los juegos Buscar y Escuchar, el metrónomo y las posiciones funcionan también sin flauta.
+Flute Assistant es un compañero de práctica alegre para niños y niñas que aprenden flauta transversal. Pulsa «Escúchame» y toca una canción con tu flauta: la app escucha al compás, con una estrella por cada nota correcta y una señal para las demás. Escribir y escuchar canciones, los juegos Buscar y Escuchar, el metrónomo y las posiciones funcionan también sin flauta.
 
 🎤 ESCÚCHAME
 Unas piedras marcan la entrada y la canción sigue a tu velocidad, con errores o sin ellos. Una estrella significa que la nota estuvo bien; una flecha, que llegó antes de tiempo o tarde, o que sonó demasiado aguda o grave; y una línea dice qué corregir. Si fallaron muchas notas, la vuelta termina con un consejo como «Prueba más despacio». Cuando el compás es firme, la campana del panel de velocidad apaga el clic.
@@ -9,7 +9,7 @@ Unas piedras marcan la entrada y la canción sigue a tu velocidad, con errores o
 Mantén pulsada una tecla de color para una nota larga o púlsala para una corta, y tu canción aparece en un pentagrama de verdad. Unos botones eligen la octava, y otras teclas añaden sostenidos y bemoles, ligaduras, silencios y respiraciones. Una nota larga que cruza la barra de compás queda ligada. Una línea azul marca dónde va la siguiente nota, también en medio de la canción, y puedes cambiar o borrar una nota escrita. Una tecla añade fuerte y suave (de pp a ff), staccato y acentos. Con las mismas teclas escribes una parte de piano en su propia pestaña, y «Tocar» hace sonar las dos juntas. Mantén pulsada una nota para elegir una parte de la canción: «Tocar» y «Escúchame» toman solo esa parte. Guardas hasta seis canciones, cada una con su número.
 
 🎶 MÁS CANCIONES PARA TOCAR
-Nuestra web tiene una biblioteca de canciones, y tu profe puede enviarte una obra en un archivo MusicXML, con su armadura, anacrusa y repeticiones. La carpeta de la pantalla Canciones la trae, de la biblioteca o de un archivo del teléfono.
+Nuestra web tiene una biblioteca de canciones, y tu profe puede enviarte una obra en un archivo MusicXML, con su armadura, anacrusa y repeticiones. La carpeta de la pantalla Canciones la carga, de la biblioteca o de un archivo del teléfono.
 
 🥁 METRÓNOMO: DEL CARACOL AL GUEPARDO
 Arrastra el animal por el anillo para cambiar la velocidad y elige de dos a seis tiempos por compás; el primer tiempo suena más agudo. El clic sigue con tu partitura abierta en otra app y se detiene desde la notificación.

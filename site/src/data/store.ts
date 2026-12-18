@@ -6,7 +6,7 @@
 // the phone large, and a round magnifier on the one thing that matters; spec
 // docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md).
 // The words drawn in them are docs/release/play-listing/text/<lang>/pictures.json (scripts/listing-words.ts), what they
-// say to a screen reader src/i18n/<lang>.ts (`store`); the home page shows the same pictures. Which of Play's eight
+// say to a screen reader src/i18n/<lang>.ts (`store`); the home page shows the same pictures. Which of Play's nine
 // languages each language's pictures fill: docs/release/play-console.md, "Six listings".
 import type { ListingLang } from '../../scripts/listing-words.ts';
 

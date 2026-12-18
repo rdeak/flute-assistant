@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { en } from '../src/i18n/en.ts';
 import { hr } from '../src/i18n/hr.ts';
+import { LISTING_LANGS } from '../scripts/listing-words.ts';
 
 const listing = join(import.meta.dirname, '..', '..', 'docs', 'release', 'play-listing', 'text');
 const listingText = (lang: string) =>
@@ -56,6 +57,7 @@ const turnedDown = {
   ],
   es: [
     [/sigue al niño|sigue la canción/i, 'la app no sigue al niño: manda el compás'],
+    [/\btrae\b/i, 'la tecla de la carpeta dice «Cargar una canción»: el verbo de la app'],
     [/se leen en voz alta/i, 'TalkBack no está comprobado (las líneas están configuradas para leerse)'],
     [/para todos los niños/i, 'un niño ciego solo en parte'],
     [/toca al compás/i, 'Escúchame no toca nada: toca el niño'],
@@ -85,6 +87,11 @@ const words = {
   it: listingText('it'),
   fr: listingText('fr'),
 };
+
+test('every listing language has its turned-down claims and its words here', () => {
+  assert.deepEqual(Object.keys(turnedDown).sort(), [...LISTING_LANGS].sort());
+  assert.deepEqual(Object.keys(words).sort(), [...LISTING_LANGS].sort());
+});
 
 for (const [lang, rules] of Object.entries(turnedDown)) {
   test(`${lang}: no claim the fact-check turned down`, () => {

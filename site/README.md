@@ -214,7 +214,9 @@ folder disagree (`src/data/scales.ts`).
    `../docs/release/play-listing/text/<code>/` (the two descriptions, What's new, and `pictures.json`, the words drawn in
    the store pictures: the captions, the feature graphic's headline and its seven note keys), its code in `LISTING_LANGS`
    (`scripts/listing-words.ts`), and its captures in its own language (`tools/play-screenshots.sh` and
-   `tools/guide-shots/draw.sh` drive the app by its words: add its run); where its words are wider than a shot's
+   `tools/guide-shots/draw.sh` drive the app by its words: its words in `language_args`, its words in the patterns of
+   `open_writing`, `close_writing`, `open_load` and `answer_note`, its tests in `tools/guide-shots/GuideShots.kt` and its
+   code in both scripts' `LANGS`; a word left out stops its run); where its words are wider than a shot's
    magnifier, a lens of its own in that shot's `lenses` (`src/data/store.ts`). Then `npm run store-shots`. A store picture
    never falls back to English: a Croatian listing shows the Croatian app. The tests ask for its words in `words` of
    `test/listing.test.ts`, its features in `test/coverage.test.ts` and the claims turned down in its words in

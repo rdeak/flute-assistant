@@ -251,7 +251,7 @@ a caption or a capture changed since. The captions follow Play's preview-asset r
 20% of the picture), no "free", "best", "#1", "new" or call to action, no emoji (`site/test/store.test.ts`). The
 website's home page shows the same pictures.
 
-When to upload: the six listings (`play-console.md`, "Six listings": which files go to which of Play's eight languages,
+When to upload: the six listings (`play-console.md`, "Six listings": which files go to which of Play's nine languages,
 the AI labels and the release notes box) go up by hand with the release that carries the four new languages, when it is
 promoted to production, not before, and only once the website speaks the four. The website goes live with the merge to `main` (the user's call, 2026-12-02), so
 it is a step ahead of production for the days of Google's review.

@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FG_H, FG_W, STORE_H, STORE_W, lensOf, storeFile, storeShots, type StoreShot } from '../src/data/store.ts';
 import { LISTING_LANGS, pictureWords } from '../scripts/listing-words.ts';
+import { fitSizes } from '../scripts/chrome.ts';
 import { listing, storeInput, storeInputPrints, storeOutputPrints, storeScriptPrints } from '../scripts/store-inputs.ts';
 import { jpegSize } from './jpeg.ts';
 
@@ -102,10 +103,19 @@ test('the pictures say what the strings say now, over the captures there are now
 // Google Play's preview-asset rules (Play Console help, answer 9866151): no ranking or price words, no call to
 // action. Croatian too: "besplatno", "najbolji", "novo", "popust", "preuzmi", "instaliraj".
 const banned =
-  /\b(free|best|top|new|discount|sale|download|install)\b|(^|\W)#1\b|\b(play|try|get) (it )?now\b|besplatn|najbolj|\bnov[aioe]?\b|popust|preuzmi|instaliraj|kostenlos|gratis|\bbeste|\bneu(e|er|es|en)?\b|herunterlad|installier|\bjetzt\b|gratuit|\bmejor|\bnuev[oa]s?\b|descarg|instal[aá]|\bahora\b|miglior|\bnuov[oaie]\b|scarica|install|\bsubito\b|meilleur|\bnouve(au|aux|l|lle|lles)\b|télécharg|maintenant/i;
+  /\b(free|best|top|new|discount|sale|download|install)\b|(^|\W)#1\b|\b(play|try|get) (it )?now\b|besplatn|najbolj|\bnov[aioe]?\b|popust|preuzmi|instaliraj|kostenlos|gratis|\bbeste|\bneu(e|er|es|en)?\b|neuheit|brandneu|herunter|herunterlad|installier|\bjetzt\b|gratuit|\bmejor|\bnuev[oa]s?\b|desc[aá]rg|instal[aá]|\bahora\b|miglior|\bnuov[oaie]\b|nuovissim|novit[aà]|noved|scarica|install|\bsubito\b|meilleur|\bnouve(au|aux|l|lle|lles)\b|nouveaut|télécharg|maintenant/i;
+
+test("a page's fit title gives every size it was asked for, or nothing", () => {
+  assert.deepEqual(fitSizes('OK 34', 1), [34]);
+  assert.deepEqual(fitSizes('OK 76 29', 2), [76, 29]);
+  assert.equal(fitSizes('OK 76', 2), null, 'the graphic with its keys never measured');
+  assert.equal(fitSizes('OVERFLOW', 1), null);
+  assert.equal(fitSizes('', 1), null);
+  assert.equal(fitSizes('OK 76 29', 1), null);
+});
 
 test('the banned words are caught where they stand', () => {
-  for (const line of ['The #1 flute app', '#1 for kids', 'Try now!', 'Play it now', 'Get now', 'Brand new', 'Novi zvuk', 'Besplatno', 'Free!', 'Jetzt kostenlos', 'Die beste Flöten-App', 'Neue Lieder', 'Gratis para todos', 'La mejor app', 'Descárgala ahora', 'Canzoni nuove', 'Scarica subito', 'La migliore app', 'Gratuit !', 'Télécharge maintenant', 'Nouvelles chansons', 'Installiere sie', 'Installa ora'])
+  for (const line of ['The #1 flute app', '#1 for kids', 'Try now!', 'Play it now', 'Get now', 'Brand new', 'Novi zvuk', 'Besplatno', 'Free!', 'Jetzt kostenlos', 'Die beste Flöten-App', 'Neue Lieder', 'Gratis para todos', 'La mejor app', 'Descárgala ahora', 'Canzoni nuove', 'Scarica subito', 'La migliore app', 'Gratuit !', 'Télécharge maintenant', 'Nouvelles chansons', 'Installiere sie', 'Installa ora', 'Descárgala', 'Novità', 'Una novedad', 'Nouveauté', 'Die Neuheit', 'Brandneu', 'Nuovissimo', 'Lade sie herunter'])
     assert.match(line, banned, line);
   for (const line of ['Play your flute.', 'Find the note', 'Nađi notu', 'Note u višim oktavama', 'Hold it long.', 'Finde die Note', 'Busca la nota', 'Trova la nota', 'Trouve la note', 'Noch mehr Lieder', 'Más canciones', 'Altre canzoni', 'Encore des chansons'])
     assert.doesNotMatch(line, banned, line);

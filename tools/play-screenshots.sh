@@ -62,6 +62,8 @@ if mode == "exact":  # keys and buttons carry a content description; the name ro
     hit = next((n for n in nodes if val(n, "content-desc") == want), None) or next((n for n in nodes if val(n, "text") == want), None)
 elif mode == "desc":
     hit = next((n for n in nodes if re.fullmatch(want, val(n, "content-desc"))), None)
+elif mode == "any":  # the text or the description
+    hit = next((n for n in nodes if re.fullmatch(want, val(n, "text")) or re.fullmatch(want, val(n, "content-desc"))), None)
 else:
     hit = next((n for n in nodes if re.fullmatch(want, val(n, "text"))), None)
 if hit:
@@ -78,6 +80,11 @@ tap() { # $1 exact label; or "text <regex>" / "desc <regex>" for a pattern on th
 wait_node() { # $1 exact label: waits for it to appear (the first start after an install is slow)
   local i
   for i in $(seq 20); do [ -n "$(find_node exact "$1")" ] && { echo "$1 up after $i dump(s)"; return 0; }; $ADB shell sleep 0.5; done
+  echo "never appeared: $1" >&2; return 1
+}
+wait_any() { # $1 a pattern on a node's text or description: waits for it to appear (a drawer still opening)
+  local i
+  for i in $(seq 20); do [ -n "$(find_node any "$1")" ] && return 0; $ADB shell sleep 0.25; done
   echo "never appeared: $1" >&2; return 1
 }
 hold() { # $1 exact label, $2 ms: keeps a finger on it that long without moving
@@ -119,10 +126,18 @@ print(index + 7 * (octave - lowest) + 1)" "$name")
 
 # The flute opens on its first screen (since 2026-12-10): a tap on the lines opens writing, the empty slot's dashed hint
 # ("✏️ Tap the lines …") or, with a tune there, its row; ✓ OK ("Done writing" to a screen reader) goes back.
-open_writing() { tap "text ✏️ .*" || tap "desc (Your tune|Tvoja pjesmica).*"; $ADB shell sleep 1; }
+open_writing() {
+  { tap "text ✏️ .*" || tap "desc (Your tune|Tvoja pjesmica|Dein Lied|Tu canción|La tua canzone|Ta chanson).*"; } || return 1
+  $ADB shell sleep 1
+}
 close_writing() { tap "desc (Done writing|Gotovo s pisanjem|Fertig mit Schreiben|Terminar de escribir|Ho finito di scrivere|Fini d'écrire)" || return 1; $ADB shell sleep 1; }
 # The tune's tab's 📂 half (since 2026-12-11): its drawer, "Tunes on the website" and "A file on the phone", the store's tunes picture.
-open_load() { tap "desc (Bring in a tune|Učitaj pjesmicu|Ein Lied holen|Cargar una canción|Carica una canzone|Charger une chanson)" || return 1; $ADB shell sleep 1.5; }
+# Its shot waits for the drawer's 🌍 tile, then for the slide to end.
+open_load() {
+  tap "desc (Bring in a tune|Učitaj pjesmicu|Ein Lied holen|Cargar una canción|Carica una canzone|Charger une chanson)" || return 1
+  wait_any ".*(Tunes on the website|Pjesmice na webu|Lieder auf der Website|Canciones en la web|Canzoni sul sito|Chansons sur le site).*" || return 1
+  $ADB shell sleep 1
+}
 
 run_language() { # lang, flute tab, metronome tab, tuner tab, notes tab, fingers tab, play, stop, target-mode pill, Fingers' G, tune notes...
   local L=$1 TAB_FLUTE=$2 TAB_METRONOME=$3 TAB_TUNER=$4 TAB_NOTES=$5 TAB_FINGERS=$6 PLAY=$7 STOP=$8 TARGET=$9 G=${10}; shift 10
