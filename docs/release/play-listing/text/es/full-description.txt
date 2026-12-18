@@ -1,0 +1,41 @@
+¿Tocas la flauta? ¡Te escucho! 🎶
+
+Flute Assistant es un compañero de práctica alegre para niños y niñas que aprenden flauta. Pulsa «Escúchame» y toca una canción con tu flauta: la app escucha al compás, con una estrella por cada nota correcta y una señal para las demás. Escribir y escuchar canciones, los juegos Buscar y Escuchar, el metrónomo y las posiciones funcionan también sin flauta.
+
+🎤 ESCÚCHAME
+Unas piedras marcan la entrada y la canción sigue a tu velocidad, con errores o sin ellos. Una estrella significa que la nota estuvo bien; una flecha, que llegó antes de tiempo o tarde, o que sonó demasiado aguda o grave; y una línea dice qué corregir. Si fallaron muchas notas, la vuelta termina con un consejo como «Prueba más despacio». Cuando el compás es firme, la campana del panel de velocidad apaga el clic.
+
+🎼 CANCIONES
+Mantén pulsada una tecla de color para una nota larga o púlsala para una corta, y tu canción aparece en un pentagrama de verdad. Unos botones eligen la octava, y otras teclas añaden sostenidos y bemoles, ligaduras, silencios y respiraciones. Una nota larga que cruza la barra de compás queda ligada. Una línea azul marca dónde va la siguiente nota, también en medio de la canción, y puedes cambiar o borrar una nota escrita. Una tecla añade fuerte y suave (de pp a ff), staccato y acentos. Con las mismas teclas escribes una parte de piano en su propia pestaña, y «Tocar» hace sonar las dos juntas. Mantén pulsada una nota para elegir una parte de la canción: «Tocar» y «Escúchame» toman solo esa parte. Guardas hasta seis canciones, cada una con su número.
+
+🎶 MÁS CANCIONES PARA TOCAR
+Nuestra web tiene una biblioteca de canciones, y tu profe puede enviarte una obra en un archivo MusicXML, con su armadura, anacrusa y repeticiones. La carpeta de la pantalla Canciones la trae, de la biblioteca o de un archivo del teléfono.
+
+🥁 METRÓNOMO: DEL CARACOL AL GUEPARDO
+Arrastra el animal por el anillo para cambiar la velocidad y elige de dos a seis tiempos por compás; el primer tiempo suena más agudo. El clic sigue con tu partitura abierta en otra app y se detiene desde la notificación.
+
+🎯 AFINADOR
+El afinador nombra cualquier nota que toques. O elige una nota, púlsala para oírla, tócala y lleva la burbuja a su anillo: una línea dice qué cambiar, y «¡Perfecto!» aparece cuando está afinada.
+
+🎵 NOTAS: CUATRO JUEGOS
+Buscar: sale el nombre de una nota; deslízala a su lugar en el pentagrama.
+Escuchar: la app toca unas notas; escríbelas de oído.
+Sostener: toca una nota larga y un globo crece ¡hasta explotar!
+Escalas: toca de memoria una escala o un arpegio; la app espera cada nota.
+Gana llamas por aciertos seguidos y un trofeo por ronda, y elige las notas y escalas que practicas.
+
+🖐️ POSICIONES
+Elige una nota y mira su posición en cada octava, con las llaves que hay que pulsar rellenas: todas las de la flauta transversal, también las de trino, para la mano izquierda y la derecha.
+
+✨ PENSADA PARA MANOS PEQUEÑAS
+• La pantalla no se apaga en el atril mientras tocas
+• Teléfonos y tabletas, en vertical u horizontal
+• Apta para niños con daltonismo: cada nota muestra su nombre, así que el color nunca es la única pista
+• En parte lista para TalkBack: cada botón tiene nombre, y las líneas de Canciones, Afinador y Notas están preparadas para leerse en voz alta (el pentagrama y los dibujos de posiciones aún necesitan la vista)
+• Español, inglés, croata, alemán, italiano y francés, cada idioma con sus nombres de notas
+• Funciona sin conexión, sin anuncios, sin cuenta y sin compras en la app
+• El micrófono solo escucha: no se recopila, guarda ni envía nada
+
+Para familias y docentes, nuestra guía de práctica muestra cómo ayuda cada pantalla: flute-assistant.bertlab.hr/es/guide/
+
+El robot de Android se reproduce o modifica a partir de un trabajo creado y compartido por Google y se utiliza según los términos descritos en la licencia Creative Commons 3.0 Attribution.

@@ -1,0 +1,49 @@
+{
+  "captions": {
+    "listen": [
+      "Du spielst,",
+      "ich höre zu!"
+    ],
+    "write": [
+      "Schreib ein Lied.",
+      "Hör es dir an."
+    ],
+    "tuner": [
+      "Bring den Ton",
+      "nach Hause"
+    ],
+    "hold": [
+      "Halte den Ton,",
+      "bis der Ballon platzt!"
+    ],
+    "metronome": [
+      "Von der Schnecke",
+      "bis zum Gepard"
+    ],
+    "find": [
+      "Finde die Note",
+      "auf den Linien"
+    ],
+    "fingers": [
+      "Der Griff",
+      "für jede Note"
+    ],
+    "tunes": [
+      "Noch mehr Lieder",
+      "zum Spielen"
+    ]
+  },
+  "graphic": [
+    "Spielst du Flöte?",
+    "Ich höre zu!"
+  ],
+  "keys": [
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "A",
+    "H"
+  ]
+}

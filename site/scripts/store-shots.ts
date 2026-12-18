@@ -15,7 +15,7 @@
 // words cut off.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FG_H, FG_W, STORE_H, STORE_SCALE, STORE_W, storeFile, storeShots, type StoreShot } from '../src/data/store.ts';
+import { FG_H, FG_W, STORE_H, STORE_SCALE, STORE_W, lensOf, storeFile, storeShots, type StoreShot } from '../src/data/store.ts';
 import { dataUrl, escapeHtml, fontFaces, renderedTitle, shoot } from './chrome.ts';
 import { icon } from './og-inputs.ts';
 import { LISTING_LANGS, pictureWords } from './listing-words.ts';
@@ -86,7 +86,7 @@ img { position: absolute; max-width: none; }
 </style></head><body>
 <p class="cap">${lines}</p>
 ${phone(capture)}
-${magnifier(capture, shot.lens)}
+${magnifier(capture, lensOf(shot, lang))}
 ${fitScript('.cap', 36, 28, 128)}
 </body></html>`;
 }

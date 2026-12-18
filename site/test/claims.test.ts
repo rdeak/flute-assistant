@@ -46,9 +46,45 @@ const turnedDown = {
     [/roditelji koji sviraju/i, 'dijete vježba samo'],
     [/hvata note|Više note/i, 'riječi aplikacije'],
   ],
+  // The listing's four languages (2026-12-18): the same claims, in their words. Their site comes later.
+  de: [
+    [/folgt dem Kind|folgt dem Lied/i, 'die App folgt dem Kind nicht: der Takt führt'],
+    [/werden vorgelesen|liest jede Zeile vor/i, 'TalkBack ist nicht geprüft (die Zeilen sind zum Vorlesen eingerichtet)'],
+    [/für jedes Kind/i, 'ein blindes Kind nur zum Teil'],
+    [/spielt im Takt/i, 'Hör mir zu spielt nichts: das Kind spielt'],
+    [/Notenspiele funktionieren ohne/i, 'Halten hört eine echte Flöte'],
+  ],
+  es: [
+    [/sigue al niño|sigue la canción/i, 'la app no sigue al niño: manda el compás'],
+    [/se leen en voz alta/i, 'TalkBack no está comprobado (las líneas están configuradas para leerse)'],
+    [/para todos los niños/i, 'un niño ciego solo en parte'],
+    [/toca al compás/i, 'Escúchame no toca nada: toca el niño'],
+    [/juegos de notas funcionan sin/i, 'Sostener escucha una flauta de verdad'],
+  ],
+  it: [
+    [/segue il bambino|segue la canzone/i, "l'app non segue il bambino: guida il tempo"],
+    [/(vengono|sono) lette ad alta voce/i, 'TalkBack non è verificato (le righe sono impostate per essere lette)'],
+    [/per ogni bambino/i, 'un bambino cieco solo in parte'],
+    [/suona a tempo/i, 'Ascoltami non suona nulla: suona il bambino'],
+    [/giochi di note funzionano senza/i, 'Tieni ascolta un flauto vero'],
+  ],
+  fr: [
+    [/suit l.enfant|suit la chanson/i, "l'application ne suit pas l'enfant : la pulsation mène"],
+    [/sont lues à voix haute/i, 'TalkBack non vérifié (les lignes sont prévues pour être lues)'],
+    [/pour chaque enfant/i, 'un enfant aveugle seulement en partie'],
+    [/joue en rythme/i, 'Écoute-moi ne joue rien : l’enfant joue'],
+    [/jeux de notes fonctionnent sans/i, 'Tenir écoute une vraie flûte'],
+  ],
 } as const;
 
-const words = { en: JSON.stringify(en) + listingText('en'), hr: JSON.stringify(hr) + listingText('hr') };
+const words = {
+  en: JSON.stringify(en) + listingText('en'),
+  hr: JSON.stringify(hr) + listingText('hr'),
+  de: listingText('de'),
+  es: listingText('es'),
+  it: listingText('it'),
+  fr: listingText('fr'),
+};
 
 for (const [lang, rules] of Object.entries(turnedDown)) {
   test(`${lang}: no claim the fact-check turned down`, () => {

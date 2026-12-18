@@ -1,0 +1,49 @@
+{
+  "captions": {
+    "listen": [
+      "Tu suoni,",
+      "io ascolto!"
+    ],
+    "write": [
+      "Scrivi una canzone.",
+      "Riascoltala."
+    ],
+    "tuner": [
+      "Riporta la nota",
+      "a casa"
+    ],
+    "hold": [
+      "Tieni la nota,",
+      "scoppia il palloncino!"
+    ],
+    "metronome": [
+      "Dalla lumaca",
+      "al ghepardo"
+    ],
+    "find": [
+      "Trova la nota",
+      "sul pentagramma"
+    ],
+    "fingers": [
+      "La posizione",
+      "di ogni nota"
+    ],
+    "tunes": [
+      "Altre canzoni",
+      "da suonare"
+    ]
+  },
+  "graphic": [
+    "Suoni il flauto?",
+    "Ti ascolto!"
+  ],
+  "keys": [
+    "Do",
+    "Re",
+    "Mi",
+    "Fa",
+    "Sol",
+    "La",
+    "Si"
+  ]
+}

@@ -1,7 +1,7 @@
 A big update! 🎉
 🎼 The Tunes screen: read your tune and press Play, or tap the lines to write
 🪜 A scales game: play a scale or an arpeggio from memory
-🎹 Write a piano part too, and Play plays it with your tune
+🎹 Write a piano part too; Play sounds it with your tune
 🔉 Loud and soft, staccato and accents on your notes
 👆 Hold a note to pick a part of the tune for Play or Listen to me
 📂 Bring in a tune from our website or a file on the phone

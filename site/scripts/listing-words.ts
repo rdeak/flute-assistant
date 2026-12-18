@@ -11,7 +11,7 @@ import type { StoreShotId } from '../src/data/store.ts';
 import { repo } from './og-inputs.ts';
 
 /** The languages the Play listing is in, in the order the listing's docs name them. */
-export const LISTING_LANGS = ['en', 'hr'] as const;
+export const LISTING_LANGS = ['en', 'hr', 'de', 'es', 'it', 'fr'] as const;
 export type ListingLang = (typeof LISTING_LANGS)[number];
 
 export interface PictureWords {

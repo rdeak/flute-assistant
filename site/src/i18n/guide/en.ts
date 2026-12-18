@@ -73,7 +73,7 @@ export const guideEn: Guide = {
       why: 'The staff is written the way a printed book is, so it matches the method book. Length comes only from holding the key, with no buttons for note values to clutter the screen. Each key shows exactly the note it writes, octave and all: the app never works the octave out for your child.',
       how: 'Your child can copy a few bars of this week’s piece into a book, saying each note’s name as it goes down, then write a tune of their own. Making one up is a quick way to hear what a long note, a rest or a slur does.',
       shotAlt:
-        'The Flute screen: a tune of seven notes on a staff with their names underneath, the last one growing while its key is held, four octave pills, seven letter keys and the keys for sharps, slurs, rests and breaths.',
+        'The Tunes screen: a tune of seven notes on a staff with their names underneath, the last one growing while its key is held, four octave pills, seven letter keys and the keys for sharps, slurs, rests and breaths.',
     },
     play: {
       title: 'Play: hear how it goes',

@@ -74,7 +74,7 @@ export const guideHr: Guide = {
       why: 'Crtovlje zapisuje pjesmicu kao tiskana knjiga, pa dijete ovdje vidi ono što ga čeka u početnici. Trajanje dolazi samo od držanja tipke. Tipki za notne vrijednosti nema, pa ekran ostaje pregledan. Svaka tipka pokazuje točno onu notu koju zapisuje, zajedno s oktavom, a aplikacija nikad ne određuje oktavu umjesto djeteta.',
       how: 'Dijete može u knjigu prepisati nekoliko taktova skladbe koja se ovaj tjedan vježba, naglas izgovarajući ime svake note, a zatim zapisati svoju pjesmicu. Izmišljanje je brz način da čuje što rade duga nota, stanka ili luk.',
       shotAlt:
-        'Ekran Flauta: pjesmica od sedam nota na crtovlju s imenima ispod, posljednja nota raste dok se njezina tipka drži, četiri tipke za oktave, sedam tipki sa slovima te tipke za predznake, lukove, stanke i udahe.',
+        'Ekran Pjesmice: pjesmica od sedam nota na crtovlju s imenima ispod, posljednja nota raste dok se njezina tipka drži, četiri tipke za oktave, sedam tipki sa slovima te tipke za predznake, lukove, stanke i udahe.',
     },
     play: {
       title: 'Odsviraj: kako to zvuči',

@@ -19,6 +19,10 @@ const playLength = (s: string) => s.length + (s.match(/\n/g)?.length ?? 0);
 const words = {
   en: { listen: 'Listen to me', without: 'without a flute' },
   hr: { listen: 'Poslušaj me', without: 'bez flaute' },
+  de: { listen: 'Hör mir zu', without: 'ohne Flöte' },
+  es: { listen: 'Escúchame', without: 'sin flauta' },
+  it: { listen: 'Ascoltami', without: 'senza flauto' },
+  fr: { listen: 'Écoute-moi', without: 'sans flûte' },
 };
 
 for (const [lang, w] of Object.entries(words)) {
@@ -39,7 +43,7 @@ for (const [lang, w] of Object.entries(words)) {
     assert.ok(full.includes(`flute-assistant.bertlab.hr${lang === 'en' ? '' : `/${lang}`}/guide/`), 'the practice guide by its own address');
   });
 
-  test(`${lang}: what's new in 2.1.0 is at most 500 characters`, () => {
+  if (lang === 'en' || lang === 'hr') test(`${lang}: what's new in 2.1.0 is at most 500 characters`, () => {
     const file = join(text, lang, 'whats-new-2.1.0.txt');
     assert.ok(existsSync(file), file);
     const notes = read(lang, 'whats-new-2.1.0.txt');

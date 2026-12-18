@@ -1,0 +1,49 @@
+{
+  "captions": {
+    "listen": [
+      "Tu joues,",
+      "j’écoute !"
+    ],
+    "write": [
+      "Écris une chanson.",
+      "Réécoute-la."
+    ],
+    "tuner": [
+      "Ramène la note",
+      "à la maison"
+    ],
+    "hold": [
+      "Tiens la note,",
+      "le ballon éclate !"
+    ],
+    "metronome": [
+      "De l’escargot",
+      "au guépard"
+    ],
+    "find": [
+      "Trouve la note",
+      "sur la portée"
+    ],
+    "fingers": [
+      "Le doigté",
+      "de chaque note"
+    ],
+    "tunes": [
+      "Encore des chansons",
+      "à jouer"
+    ]
+  },
+  "graphic": [
+    "Tu joues de la flûte ?",
+    "Je t’écoute !"
+  ],
+  "keys": [
+    "Do",
+    "Ré",
+    "Mi",
+    "Fa",
+    "Sol",
+    "La",
+    "Si"
+  ]
+}

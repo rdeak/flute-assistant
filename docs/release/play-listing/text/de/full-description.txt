@@ -1,0 +1,41 @@
+Spielst du Flöte? Ich höre zu! 🎶
+
+Flute Assistant ist ein fröhlicher Übungspartner für Kinder, die Flöte lernen. Drück „Hör mir zu“ und spiel ein Lied auf deiner Flöte: Die App hört im Takt zu, mit einem Stern für jede richtige Note und einem Zeichen für die anderen. Lieder schreiben und anhören, die Spiele Finden und Hören, das Metronom und die Griffe gehen auch ohne Flöte.
+
+🎤 HÖR MIR ZU
+Trittsteine zählen ein, dann läuft das Lied in deinem Tempo weiter, auch bei Fehlern. Ein Stern heißt, die Note war richtig; ein Pfeil zeigt, ob sie zu früh oder zu spät, zu hoch oder zu tief war, und eine Zeile sagt, was du ändern kannst. Waren viele Noten daneben, endet der Durchgang mit einem Tipp wie „Probier es langsamer“. Sitzt der Takt, schaltet die Glocke im Tempofeld den Klick aus.
+
+🎼 LIEDER
+Halte eine bunte Taste für eine lange Note, tipp sie kurz für eine kurze, und dein Lied steht auf echten Notenlinien. Knöpfe wählen die Oktave, und Tasten setzen Kreuz und b, Bindebögen, Pausen und Atemzeichen. Eine lange Note über den Taktstrich wird übergebunden. Eine blaue Linie zeigt, wo die nächste Note hinkommt, auch mitten im Lied, und geschriebene Noten kannst du ändern oder löschen. Eine Taste setzt laut und leise (pp bis ff), Staccato und Akzente. Dieselben Tasten schreiben auf einem eigenen Reiter eine Klavierstimme, und „Spielen“ lässt beide zusammen klingen. Halte eine Note, um einen Teil des Liedes zu wählen: „Spielen“ und „Hör mir zu“ nehmen dann nur diesen Teil. Sechs nummerierte Plätze speichern deine Lieder.
+
+🎶 NOCH MEHR LIEDER
+Unsere Website hat eine Liedersammlung, und deine Lehrkraft kann dir ein Stück als MusicXML-Datei schicken, mit Vorzeichen, Auftakt und Wiederholungen. Der Ordner auf dem Bildschirm Lieder holt es herein, aus der Liedersammlung oder vom Handy.
+
+🥁 METRONOM: VON DER SCHNECKE BIS ZUM GEPARD
+Zieh das Tier über den Ring, um das Tempo zu wählen, und stell zwei bis sechs Schläge im Takt ein; der erste Schlag klingt höher. Der Klick läuft weiter, während deine Noten in einer anderen App offen sind, und stoppt über die Benachrichtigung.
+
+🎯 STIMMGERÄT
+Das Stimmgerät nennt jeden Ton, den du spielst. Oder wähl einen Ton, tipp ihn an, um ihn zu hören, spiel ihn und lenk die Blase in ihren Ring: Eine Zeile sagt, was du ändern kannst, und „Perfekt!“ zeigt, dass er stimmt.
+
+🎵 NOTEN: VIER SPIELE
+Finden: Ein Notenname erscheint; schieb die Note an ihren Platz auf den Linien.
+Hören: Die App spielt ein paar Noten; schreib sie nach Gehör auf.
+Halten: Spiel einen langen Ton, und ein Ballon wächst, bis er platzt!
+Tonleitern: Spiel eine Tonleiter oder einen Dreiklang auswendig; die App wartet auf jede Note.
+Für Treffer in Folge gibt es Flammen, für eine Runde einen Pokal; die Noten und Tonleitern wählst du selbst.
+
+🖐️ GRIFFE
+Wähl eine Note und sieh ihren Griff in jeder Oktave, die zu drückenden Klappen ausgefüllt: jede Klappe der Querflöte, auch die Trillerklappen, für die linke und die rechte Hand.
+
+✨ FÜR KLEINE HÄNDE GEMACHT
+• Der Bildschirm bleibt an, solange du am Notenständer spielst
+• Handys und Tablets, hochkant oder quer
+• Gut für farbenblinde Kinder: Jede Note zeigt ihren Namen, Farbe ist nie der einzige Hinweis
+• Teils bereit für TalkBack: Jede Taste hat einen Namen, und die Zeilen der Bildschirme Lieder, Stimmgerät und Noten sind zum Vorlesen eingerichtet (Notenlinien und Griffbilder muss man noch sehen)
+• Deutsch, Englisch, Kroatisch, Spanisch, Italienisch und Französisch, jeweils mit eigenen Notennamen
+• Funktioniert offline, ohne Werbung, Konto oder In-App-Käufe
+• Das Mikrofon hört nur zu: Nichts wird gesammelt, gespeichert oder gesendet
+
+Für Eltern und Lehrkräfte zeigt unser Übungsleitfaden, wie jeder Bildschirm hilft: flute-assistant.bertlab.hr/de/guide/
+
+Der Android-Roboter wurde aus einem von Google erstellten und geteilten Werk reproduziert oder verändert und wird gemäß den Bedingungen der Lizenz Creative Commons 3.0 Attribution verwendet.

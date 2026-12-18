@@ -56,7 +56,7 @@
         },
         "lens": {
           "x": 500,
-          "y": 925,
+          "y": 1160,
           "r": 170
         }
       },
@@ -67,8 +67,8 @@
           "capture": "1-flute"
         },
         "lens": {
-          "x": 720,
-          "y": 640,
+          "x": 730,
+          "y": 700,
           "r": 200
         }
       },
@@ -115,9 +115,16 @@
           "capture": "4-notes"
         },
         "lens": {
-          "x": 520,
-          "y": 520,
-          "r": 230
+          "x": 603,
+          "y": 363,
+          "r": 222
+        },
+        "lenses": {
+          "it": {
+            "x": 603,
+            "y": 363,
+            "r": 258
+          }
         }
       },
       {
@@ -136,39 +143,39 @@
         "id": "tunes",
         "colour": "#FF39A8",
         "input": {
-          "guide": "books"
+          "capture": "6-load"
         },
         "lens": {
-          "x": 330,
-          "y": 560,
-          "r": 200
+          "x": 347,
+          "y": 1532,
+          "r": 198
         }
       }
     ],
     "inputs": {
-      "site/src/assets/guide/en/listen.jpg": "f9c0a0dd900bb1e2",
-      "docs/release/play-listing/captures/en/1-flute.jpg": "b0f1d33d608c8c3d",
-      "site/src/assets/guide/en/which.jpg": "1e6459b758753ec1",
-      "site/src/assets/guide/en/hold.jpg": "dca2ee34219b7e49",
-      "docs/release/play-listing/captures/en/2-metronome.jpg": "db1b29254ea0d61f",
-      "docs/release/play-listing/captures/en/4-notes.jpg": "f1afb8e44f66d39a",
-      "docs/release/play-listing/captures/en/5-fingers.jpg": "0dee3bb507fe24d1",
-      "site/src/assets/guide/en/books.jpg": "80b7cd010e24488f",
+      "site/src/assets/guide/en/listen.jpg": "ae1fd63ed3a8f2ae",
+      "docs/release/play-listing/captures/en/1-flute.jpg": "7dedce6baabc3721",
+      "site/src/assets/guide/en/which.jpg": "9c9de2446ea66df2",
+      "site/src/assets/guide/en/hold.jpg": "afc7c0c043fff623",
+      "docs/release/play-listing/captures/en/2-metronome.jpg": "e9bcdf6a4cdb0b55",
+      "docs/release/play-listing/captures/en/4-notes.jpg": "206ed1497ac78c82",
+      "docs/release/play-listing/captures/en/5-fingers.jpg": "421fca10d9480b6c",
+      "docs/release/play-listing/captures/en/6-load.jpg": "d773e99438c3e39b",
       "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
     },
     "script": {
-      "site/scripts/store-shots.ts": "76459de2ed7dc172",
+      "site/scripts/store-shots.ts": "b1282cb8b643bfc9",
       "site/scripts/chrome.ts": "3624c295a727bdb5"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/en/1-listen.jpg": "a7cdb3c6bb5352dc",
-      "docs/release/play-listing/screenshots/en/2-write.jpg": "bf7f837fe171f23e",
-      "docs/release/play-listing/screenshots/en/3-tuner.jpg": "cf2eae6b19e65578",
-      "docs/release/play-listing/screenshots/en/4-hold.jpg": "78f92d8608625ce2",
-      "docs/release/play-listing/screenshots/en/5-metronome.jpg": "356391f9ad0038ce",
-      "docs/release/play-listing/screenshots/en/6-find.jpg": "5a654d2b7f76d835",
-      "docs/release/play-listing/screenshots/en/7-fingers.jpg": "64dc91fa6d6ac6ec",
-      "docs/release/play-listing/screenshots/en/8-tunes.jpg": "a3bc9780ef13c5e1",
+      "docs/release/play-listing/screenshots/en/1-listen.jpg": "7636719ae5ea70ff",
+      "docs/release/play-listing/screenshots/en/2-write.jpg": "276d2230bb964936",
+      "docs/release/play-listing/screenshots/en/3-tuner.jpg": "db3aa6ab6a2ae84a",
+      "docs/release/play-listing/screenshots/en/4-hold.jpg": "154c7a7686c4c508",
+      "docs/release/play-listing/screenshots/en/5-metronome.jpg": "c257186829c19780",
+      "docs/release/play-listing/screenshots/en/6-find.jpg": "20a73b0bf9024a10",
+      "docs/release/play-listing/screenshots/en/7-fingers.jpg": "e79bebd5b11e381a",
+      "docs/release/play-listing/screenshots/en/8-tunes.jpg": "c284921f0b9d4918",
       "docs/release/play-listing/feature-graphic/en.jpg": "b36d1ca160d656ea"
     }
   },
@@ -229,7 +236,7 @@
         },
         "lens": {
           "x": 500,
-          "y": 925,
+          "y": 1160,
           "r": 170
         }
       },
@@ -240,8 +247,8 @@
           "capture": "1-flute"
         },
         "lens": {
-          "x": 720,
-          "y": 640,
+          "x": 730,
+          "y": 700,
           "r": 200
         }
       },
@@ -288,9 +295,16 @@
           "capture": "4-notes"
         },
         "lens": {
-          "x": 520,
-          "y": 520,
-          "r": 230
+          "x": 603,
+          "y": 363,
+          "r": 222
+        },
+        "lenses": {
+          "it": {
+            "x": 603,
+            "y": 363,
+            "r": 258
+          }
         }
       },
       {
@@ -309,40 +323,760 @@
         "id": "tunes",
         "colour": "#FF39A8",
         "input": {
-          "guide": "books"
+          "capture": "6-load"
         },
         "lens": {
-          "x": 330,
-          "y": 560,
-          "r": 200
+          "x": 347,
+          "y": 1532,
+          "r": 198
         }
       }
     ],
     "inputs": {
-      "site/src/assets/guide/hr/listen.jpg": "107f13211bbb2c6f",
-      "docs/release/play-listing/captures/hr/1-flute.jpg": "bfd005b3319a59b7",
-      "site/src/assets/guide/hr/which.jpg": "f831a1862ad319f8",
-      "site/src/assets/guide/hr/hold.jpg": "778c91f73aaf164f",
-      "docs/release/play-listing/captures/hr/2-metronome.jpg": "feeaa39c1481c7ee",
-      "docs/release/play-listing/captures/hr/4-notes.jpg": "ec52725882c4c609",
-      "docs/release/play-listing/captures/hr/5-fingers.jpg": "443806bdd15658d5",
-      "site/src/assets/guide/hr/books.jpg": "8d062ffc4f071c37",
+      "site/src/assets/guide/hr/listen.jpg": "07794a5052761357",
+      "docs/release/play-listing/captures/hr/1-flute.jpg": "b4128c29aa05c364",
+      "site/src/assets/guide/hr/which.jpg": "0800f4fa8cf45e90",
+      "site/src/assets/guide/hr/hold.jpg": "2d5a1afec1c6771d",
+      "docs/release/play-listing/captures/hr/2-metronome.jpg": "9fe3b9360157b636",
+      "docs/release/play-listing/captures/hr/4-notes.jpg": "25dde0468ea39d35",
+      "docs/release/play-listing/captures/hr/5-fingers.jpg": "26d5938e35b98c48",
+      "docs/release/play-listing/captures/hr/6-load.jpg": "c75ccbfe628d198e",
       "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
     },
     "script": {
-      "site/scripts/store-shots.ts": "76459de2ed7dc172",
+      "site/scripts/store-shots.ts": "b1282cb8b643bfc9",
       "site/scripts/chrome.ts": "3624c295a727bdb5"
     },
     "outputs": {
-      "docs/release/play-listing/screenshots/hr/1-listen.jpg": "074491b4d26a8ba1",
-      "docs/release/play-listing/screenshots/hr/2-write.jpg": "15fd64e63e3318b5",
-      "docs/release/play-listing/screenshots/hr/3-tuner.jpg": "43879db991bc051c",
-      "docs/release/play-listing/screenshots/hr/4-hold.jpg": "ca6348960f821a94",
-      "docs/release/play-listing/screenshots/hr/5-metronome.jpg": "d2c7a8213fc452c6",
-      "docs/release/play-listing/screenshots/hr/6-find.jpg": "6ef7c3da13a3cfd0",
-      "docs/release/play-listing/screenshots/hr/7-fingers.jpg": "30983778d9486307",
-      "docs/release/play-listing/screenshots/hr/8-tunes.jpg": "2d9d074842eb11b3",
+      "docs/release/play-listing/screenshots/hr/1-listen.jpg": "5d6531af33fb8377",
+      "docs/release/play-listing/screenshots/hr/2-write.jpg": "016f02c9823eb115",
+      "docs/release/play-listing/screenshots/hr/3-tuner.jpg": "16193b528faf534b",
+      "docs/release/play-listing/screenshots/hr/4-hold.jpg": "6a7895cbada1331f",
+      "docs/release/play-listing/screenshots/hr/5-metronome.jpg": "c666e20e3f7803cb",
+      "docs/release/play-listing/screenshots/hr/6-find.jpg": "172c673511b67c39",
+      "docs/release/play-listing/screenshots/hr/7-fingers.jpg": "f17fd3b9803a103d",
+      "docs/release/play-listing/screenshots/hr/8-tunes.jpg": "cbfe6b582c525f9c",
       "docs/release/play-listing/feature-graphic/hr.jpg": "717ec6b70d6a3250"
+    }
+  },
+  "de": {
+    "captions": {
+      "listen": [
+        "Du spielst,",
+        "ich höre zu!"
+      ],
+      "write": [
+        "Schreib ein Lied.",
+        "Hör es dir an."
+      ],
+      "tuner": [
+        "Bring den Ton",
+        "nach Hause"
+      ],
+      "hold": [
+        "Halte den Ton,",
+        "bis der Ballon platzt!"
+      ],
+      "metronome": [
+        "Von der Schnecke",
+        "bis zum Gepard"
+      ],
+      "find": [
+        "Finde die Note",
+        "auf den Linien"
+      ],
+      "fingers": [
+        "Der Griff",
+        "für jede Note"
+      ],
+      "tunes": [
+        "Noch mehr Lieder",
+        "zum Spielen"
+      ]
+    },
+    "graphic": [
+      "Spielst du Flöte?",
+      "Ich höre zu!"
+    ],
+    "keys": [
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "A",
+      "H"
+    ],
+    "shots": [
+      {
+        "id": "listen",
+        "colour": "#1F5FBF",
+        "input": {
+          "guide": "listen"
+        },
+        "lens": {
+          "x": 500,
+          "y": 1160,
+          "r": 170
+        }
+      },
+      {
+        "id": "write",
+        "colour": "#FF4C4C",
+        "input": {
+          "capture": "1-flute"
+        },
+        "lens": {
+          "x": 730,
+          "y": 700,
+          "r": 200
+        }
+      },
+      {
+        "id": "tuner",
+        "colour": "#E06E00",
+        "input": {
+          "guide": "which"
+        },
+        "lens": {
+          "x": 541,
+          "y": 1132,
+          "r": 260
+        }
+      },
+      {
+        "id": "hold",
+        "colour": "#B08800",
+        "input": {
+          "guide": "hold"
+        },
+        "lens": {
+          "x": 537,
+          "y": 1270,
+          "r": 260
+        }
+      },
+      {
+        "id": "metronome",
+        "colour": "#00A52C",
+        "input": {
+          "capture": "2-metronome"
+        },
+        "lens": {
+          "x": 790,
+          "y": 850,
+          "r": 130
+        }
+      },
+      {
+        "id": "find",
+        "colour": "#009E9B",
+        "input": {
+          "capture": "4-notes"
+        },
+        "lens": {
+          "x": 603,
+          "y": 363,
+          "r": 222
+        },
+        "lenses": {
+          "it": {
+            "x": 603,
+            "y": 363,
+            "r": 258
+          }
+        }
+      },
+      {
+        "id": "fingers",
+        "colour": "#AB6EFF",
+        "input": {
+          "capture": "5-fingers"
+        },
+        "lens": {
+          "x": 533,
+          "y": 596,
+          "r": 230
+        }
+      },
+      {
+        "id": "tunes",
+        "colour": "#FF39A8",
+        "input": {
+          "capture": "6-load"
+        },
+        "lens": {
+          "x": 347,
+          "y": 1532,
+          "r": 198
+        }
+      }
+    ],
+    "inputs": {
+      "site/src/assets/guide/de/listen.jpg": "e1d0714034612a70",
+      "docs/release/play-listing/captures/de/1-flute.jpg": "ba6b6a5b320be337",
+      "site/src/assets/guide/de/which.jpg": "eeb8959410db3cff",
+      "site/src/assets/guide/de/hold.jpg": "77c4f5737e69e6c7",
+      "docs/release/play-listing/captures/de/2-metronome.jpg": "03a2ab5be9fd368f",
+      "docs/release/play-listing/captures/de/4-notes.jpg": "fda619dd6430e353",
+      "docs/release/play-listing/captures/de/5-fingers.jpg": "2a1162fce2df321e",
+      "docs/release/play-listing/captures/de/6-load.jpg": "332c482f5c79fb27",
+      "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+    },
+    "script": {
+      "site/scripts/store-shots.ts": "b1282cb8b643bfc9",
+      "site/scripts/chrome.ts": "3624c295a727bdb5"
+    },
+    "outputs": {
+      "docs/release/play-listing/screenshots/de/1-listen.jpg": "c78ee419e24c5a5b",
+      "docs/release/play-listing/screenshots/de/2-write.jpg": "dcc86054590c945f",
+      "docs/release/play-listing/screenshots/de/3-tuner.jpg": "e53ad68a0fa7ae27",
+      "docs/release/play-listing/screenshots/de/4-hold.jpg": "e3bf47afdf1d55c7",
+      "docs/release/play-listing/screenshots/de/5-metronome.jpg": "e5f0628a48828393",
+      "docs/release/play-listing/screenshots/de/6-find.jpg": "45baeb0d573378c6",
+      "docs/release/play-listing/screenshots/de/7-fingers.jpg": "3e469d55bf3fcd24",
+      "docs/release/play-listing/screenshots/de/8-tunes.jpg": "9519ac7d0760e502",
+      "docs/release/play-listing/feature-graphic/de.jpg": "f80ac3f64e0034a1"
+    }
+  },
+  "es": {
+    "captions": {
+      "listen": [
+        "Tú tocas",
+        "y yo escucho"
+      ],
+      "write": [
+        "Escribe una canción.",
+        "Escúchala."
+      ],
+      "tuner": [
+        "Lleva la nota",
+        "a casa"
+      ],
+      "hold": [
+        "Sostén la nota.",
+        "¡Explota el globo!"
+      ],
+      "metronome": [
+        "Del caracol",
+        "al guepardo"
+      ],
+      "find": [
+        "Busca la nota",
+        "en el pentagrama"
+      ],
+      "fingers": [
+        "La posición",
+        "de cada nota"
+      ],
+      "tunes": [
+        "Más canciones",
+        "para tocar"
+      ]
+    },
+    "graphic": [
+      "¿Tocas la flauta?",
+      "¡Te escucho!"
+    ],
+    "keys": [
+      "Do",
+      "Re",
+      "Mi",
+      "Fa",
+      "Sol",
+      "La",
+      "Si"
+    ],
+    "shots": [
+      {
+        "id": "listen",
+        "colour": "#1F5FBF",
+        "input": {
+          "guide": "listen"
+        },
+        "lens": {
+          "x": 500,
+          "y": 1160,
+          "r": 170
+        }
+      },
+      {
+        "id": "write",
+        "colour": "#FF4C4C",
+        "input": {
+          "capture": "1-flute"
+        },
+        "lens": {
+          "x": 730,
+          "y": 700,
+          "r": 200
+        }
+      },
+      {
+        "id": "tuner",
+        "colour": "#E06E00",
+        "input": {
+          "guide": "which"
+        },
+        "lens": {
+          "x": 541,
+          "y": 1132,
+          "r": 260
+        }
+      },
+      {
+        "id": "hold",
+        "colour": "#B08800",
+        "input": {
+          "guide": "hold"
+        },
+        "lens": {
+          "x": 537,
+          "y": 1270,
+          "r": 260
+        }
+      },
+      {
+        "id": "metronome",
+        "colour": "#00A52C",
+        "input": {
+          "capture": "2-metronome"
+        },
+        "lens": {
+          "x": 790,
+          "y": 850,
+          "r": 130
+        }
+      },
+      {
+        "id": "find",
+        "colour": "#009E9B",
+        "input": {
+          "capture": "4-notes"
+        },
+        "lens": {
+          "x": 603,
+          "y": 363,
+          "r": 222
+        },
+        "lenses": {
+          "it": {
+            "x": 603,
+            "y": 363,
+            "r": 258
+          }
+        }
+      },
+      {
+        "id": "fingers",
+        "colour": "#AB6EFF",
+        "input": {
+          "capture": "5-fingers"
+        },
+        "lens": {
+          "x": 533,
+          "y": 596,
+          "r": 230
+        }
+      },
+      {
+        "id": "tunes",
+        "colour": "#FF39A8",
+        "input": {
+          "capture": "6-load"
+        },
+        "lens": {
+          "x": 347,
+          "y": 1532,
+          "r": 198
+        }
+      }
+    ],
+    "inputs": {
+      "site/src/assets/guide/es/listen.jpg": "eb1b77de599b52c8",
+      "docs/release/play-listing/captures/es/1-flute.jpg": "72c65badd46bc3c7",
+      "site/src/assets/guide/es/which.jpg": "78cc56210b05666e",
+      "site/src/assets/guide/es/hold.jpg": "90240a2566c142b7",
+      "docs/release/play-listing/captures/es/2-metronome.jpg": "4a86ac9193a6acc9",
+      "docs/release/play-listing/captures/es/4-notes.jpg": "436b60a62b9b1fc0",
+      "docs/release/play-listing/captures/es/5-fingers.jpg": "12fb020b8772f5ea",
+      "docs/release/play-listing/captures/es/6-load.jpg": "a588cc0e216324e5",
+      "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+    },
+    "script": {
+      "site/scripts/store-shots.ts": "b1282cb8b643bfc9",
+      "site/scripts/chrome.ts": "3624c295a727bdb5"
+    },
+    "outputs": {
+      "docs/release/play-listing/screenshots/es/1-listen.jpg": "a013656489a2570a",
+      "docs/release/play-listing/screenshots/es/2-write.jpg": "a613a4c5a8de4d72",
+      "docs/release/play-listing/screenshots/es/3-tuner.jpg": "1664d2967e4ea47c",
+      "docs/release/play-listing/screenshots/es/4-hold.jpg": "ddc1fa54b0ae3359",
+      "docs/release/play-listing/screenshots/es/5-metronome.jpg": "a6238728c570a9e9",
+      "docs/release/play-listing/screenshots/es/6-find.jpg": "f36f544ab53da7f7",
+      "docs/release/play-listing/screenshots/es/7-fingers.jpg": "59030dc1027876e8",
+      "docs/release/play-listing/screenshots/es/8-tunes.jpg": "1b77a1f71f754777",
+      "docs/release/play-listing/feature-graphic/es.jpg": "abfe6e5daa3119e7"
+    }
+  },
+  "it": {
+    "captions": {
+      "listen": [
+        "Tu suoni,",
+        "io ascolto!"
+      ],
+      "write": [
+        "Scrivi una canzone.",
+        "Riascoltala."
+      ],
+      "tuner": [
+        "Riporta la nota",
+        "a casa"
+      ],
+      "hold": [
+        "Tieni la nota,",
+        "scoppia il palloncino!"
+      ],
+      "metronome": [
+        "Dalla lumaca",
+        "al ghepardo"
+      ],
+      "find": [
+        "Trova la nota",
+        "sul pentagramma"
+      ],
+      "fingers": [
+        "La posizione",
+        "di ogni nota"
+      ],
+      "tunes": [
+        "Altre canzoni",
+        "da suonare"
+      ]
+    },
+    "graphic": [
+      "Suoni il flauto?",
+      "Ti ascolto!"
+    ],
+    "keys": [
+      "Do",
+      "Re",
+      "Mi",
+      "Fa",
+      "Sol",
+      "La",
+      "Si"
+    ],
+    "shots": [
+      {
+        "id": "listen",
+        "colour": "#1F5FBF",
+        "input": {
+          "guide": "listen"
+        },
+        "lens": {
+          "x": 500,
+          "y": 1160,
+          "r": 170
+        }
+      },
+      {
+        "id": "write",
+        "colour": "#FF4C4C",
+        "input": {
+          "capture": "1-flute"
+        },
+        "lens": {
+          "x": 730,
+          "y": 700,
+          "r": 200
+        }
+      },
+      {
+        "id": "tuner",
+        "colour": "#E06E00",
+        "input": {
+          "guide": "which"
+        },
+        "lens": {
+          "x": 541,
+          "y": 1132,
+          "r": 260
+        }
+      },
+      {
+        "id": "hold",
+        "colour": "#B08800",
+        "input": {
+          "guide": "hold"
+        },
+        "lens": {
+          "x": 537,
+          "y": 1270,
+          "r": 260
+        }
+      },
+      {
+        "id": "metronome",
+        "colour": "#00A52C",
+        "input": {
+          "capture": "2-metronome"
+        },
+        "lens": {
+          "x": 790,
+          "y": 850,
+          "r": 130
+        }
+      },
+      {
+        "id": "find",
+        "colour": "#009E9B",
+        "input": {
+          "capture": "4-notes"
+        },
+        "lens": {
+          "x": 603,
+          "y": 363,
+          "r": 222
+        },
+        "lenses": {
+          "it": {
+            "x": 603,
+            "y": 363,
+            "r": 258
+          }
+        }
+      },
+      {
+        "id": "fingers",
+        "colour": "#AB6EFF",
+        "input": {
+          "capture": "5-fingers"
+        },
+        "lens": {
+          "x": 533,
+          "y": 596,
+          "r": 230
+        }
+      },
+      {
+        "id": "tunes",
+        "colour": "#FF39A8",
+        "input": {
+          "capture": "6-load"
+        },
+        "lens": {
+          "x": 347,
+          "y": 1532,
+          "r": 198
+        }
+      }
+    ],
+    "inputs": {
+      "site/src/assets/guide/it/listen.jpg": "bf4d247ac04e51bc",
+      "docs/release/play-listing/captures/it/1-flute.jpg": "5b1c08f06d834845",
+      "site/src/assets/guide/it/which.jpg": "1623611a7d69b92a",
+      "site/src/assets/guide/it/hold.jpg": "8f0448f4953d48fa",
+      "docs/release/play-listing/captures/it/2-metronome.jpg": "111405abfdb03c45",
+      "docs/release/play-listing/captures/it/4-notes.jpg": "793ed68ac7c840e9",
+      "docs/release/play-listing/captures/it/5-fingers.jpg": "2d92e1df74b386c5",
+      "docs/release/play-listing/captures/it/6-load.jpg": "1cc896032be6a896",
+      "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+    },
+    "script": {
+      "site/scripts/store-shots.ts": "b1282cb8b643bfc9",
+      "site/scripts/chrome.ts": "3624c295a727bdb5"
+    },
+    "outputs": {
+      "docs/release/play-listing/screenshots/it/1-listen.jpg": "0b37bd9e12da5f24",
+      "docs/release/play-listing/screenshots/it/2-write.jpg": "d692a2158bf31f23",
+      "docs/release/play-listing/screenshots/it/3-tuner.jpg": "1412817fb8e38414",
+      "docs/release/play-listing/screenshots/it/4-hold.jpg": "365c27984a983b01",
+      "docs/release/play-listing/screenshots/it/5-metronome.jpg": "859fc86cb70b6072",
+      "docs/release/play-listing/screenshots/it/6-find.jpg": "0857e60fe6b306aa",
+      "docs/release/play-listing/screenshots/it/7-fingers.jpg": "f6097984d329183d",
+      "docs/release/play-listing/screenshots/it/8-tunes.jpg": "cd72dbc9e77d4636",
+      "docs/release/play-listing/feature-graphic/it.jpg": "539007c7dc6b920b"
+    }
+  },
+  "fr": {
+    "captions": {
+      "listen": [
+        "Tu joues,",
+        "j’écoute !"
+      ],
+      "write": [
+        "Écris une chanson.",
+        "Réécoute-la."
+      ],
+      "tuner": [
+        "Ramène la note",
+        "à la maison"
+      ],
+      "hold": [
+        "Tiens la note,",
+        "le ballon éclate !"
+      ],
+      "metronome": [
+        "De l’escargot",
+        "au guépard"
+      ],
+      "find": [
+        "Trouve la note",
+        "sur la portée"
+      ],
+      "fingers": [
+        "Le doigté",
+        "de chaque note"
+      ],
+      "tunes": [
+        "Encore des chansons",
+        "à jouer"
+      ]
+    },
+    "graphic": [
+      "Tu joues de la flûte ?",
+      "Je t’écoute !"
+    ],
+    "keys": [
+      "Do",
+      "Ré",
+      "Mi",
+      "Fa",
+      "Sol",
+      "La",
+      "Si"
+    ],
+    "shots": [
+      {
+        "id": "listen",
+        "colour": "#1F5FBF",
+        "input": {
+          "guide": "listen"
+        },
+        "lens": {
+          "x": 500,
+          "y": 1160,
+          "r": 170
+        }
+      },
+      {
+        "id": "write",
+        "colour": "#FF4C4C",
+        "input": {
+          "capture": "1-flute"
+        },
+        "lens": {
+          "x": 730,
+          "y": 700,
+          "r": 200
+        }
+      },
+      {
+        "id": "tuner",
+        "colour": "#E06E00",
+        "input": {
+          "guide": "which"
+        },
+        "lens": {
+          "x": 541,
+          "y": 1132,
+          "r": 260
+        }
+      },
+      {
+        "id": "hold",
+        "colour": "#B08800",
+        "input": {
+          "guide": "hold"
+        },
+        "lens": {
+          "x": 537,
+          "y": 1270,
+          "r": 260
+        }
+      },
+      {
+        "id": "metronome",
+        "colour": "#00A52C",
+        "input": {
+          "capture": "2-metronome"
+        },
+        "lens": {
+          "x": 790,
+          "y": 850,
+          "r": 130
+        }
+      },
+      {
+        "id": "find",
+        "colour": "#009E9B",
+        "input": {
+          "capture": "4-notes"
+        },
+        "lens": {
+          "x": 603,
+          "y": 363,
+          "r": 222
+        },
+        "lenses": {
+          "it": {
+            "x": 603,
+            "y": 363,
+            "r": 258
+          }
+        }
+      },
+      {
+        "id": "fingers",
+        "colour": "#AB6EFF",
+        "input": {
+          "capture": "5-fingers"
+        },
+        "lens": {
+          "x": 533,
+          "y": 596,
+          "r": 230
+        }
+      },
+      {
+        "id": "tunes",
+        "colour": "#FF39A8",
+        "input": {
+          "capture": "6-load"
+        },
+        "lens": {
+          "x": 347,
+          "y": 1532,
+          "r": 198
+        }
+      }
+    ],
+    "inputs": {
+      "site/src/assets/guide/fr/listen.jpg": "e849d609c6dc9d89",
+      "docs/release/play-listing/captures/fr/1-flute.jpg": "8932895538b7bf76",
+      "site/src/assets/guide/fr/which.jpg": "ff22aaf28554c2aa",
+      "site/src/assets/guide/fr/hold.jpg": "848a4c6b17b9d170",
+      "docs/release/play-listing/captures/fr/2-metronome.jpg": "38d6712eafed1b90",
+      "docs/release/play-listing/captures/fr/4-notes.jpg": "61f8b704b8b5f3d9",
+      "docs/release/play-listing/captures/fr/5-fingers.jpg": "52fd45a2383dcdd2",
+      "docs/release/play-listing/captures/fr/6-load.jpg": "6920a4b96cdd64b3",
+      "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+    },
+    "script": {
+      "site/scripts/store-shots.ts": "b1282cb8b643bfc9",
+      "site/scripts/chrome.ts": "3624c295a727bdb5"
+    },
+    "outputs": {
+      "docs/release/play-listing/screenshots/fr/1-listen.jpg": "e7758c78c7e6cac6",
+      "docs/release/play-listing/screenshots/fr/2-write.jpg": "8d129bf9714e235d",
+      "docs/release/play-listing/screenshots/fr/3-tuner.jpg": "1fc507662f1d6c75",
+      "docs/release/play-listing/screenshots/fr/4-hold.jpg": "2175f89d33f38cc4",
+      "docs/release/play-listing/screenshots/fr/5-metronome.jpg": "f649f027078bd2bb",
+      "docs/release/play-listing/screenshots/fr/6-find.jpg": "ef3d8f396ad965ab",
+      "docs/release/play-listing/screenshots/fr/7-fingers.jpg": "9fabb398a124ef52",
+      "docs/release/play-listing/screenshots/fr/8-tunes.jpg": "5cbc82081e2b038a",
+      "docs/release/play-listing/feature-graphic/fr.jpg": "32dcea8f08c5ce28"
     }
   }
 }

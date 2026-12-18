@@ -30,7 +30,7 @@ export const hr: Strings = {
       listen:
         'Ti sviraš, a ja slušam! Poslušaj me pri kraju pjesmice: zvjezdice ispod dobrih nota, strelica ispod note koja je zakasnila i jedna ispod previsoke note te redak „Malo niže“.',
       write:
-        'Napiši pjesmicu. Odsviraj je. Ekran Flauta: kratka pjesmica na crtovlju s imenima nota, sedam šarenih tipki sa slovima i tipke Odsviraj i Poslušaj me.',
+        'Napiši pjesmicu. Odsviraj je. Ekran Pjesmice tijekom pisanja: kratka pjesmica na crtovlju s imenima nota, najnovija nota istaknuta žutom bojom, sedam šarenih tipki sa slovima i tipka U redu.',
       tuner:
         'Vrati notu kući. Štimer čuje malo prenizak a: nota ispod svoje kućice, strelica prema gore i redak „Zakreni flautu malo od sebe“.',
       hold: 'Drži notu dok balon ne pukne! Igra Drži: balon s oznakom g raste prema punoj veličini, a iznad njega je grif za g.',
@@ -40,7 +40,7 @@ export const hr: Strings = {
       fingers:
         'Grif za svaku notu. Ekran Grifovi: g u tri oktave, svaki na malom crtovlju uz tipke flaute, s ispunjenim tipkama koje treba pritisnuti.',
       tunes:
-        'Još pjesama za sviranje. Polica sa šest knjiga ispod riječi „Dodirni knjigu za novu pjesmu“: pjesma iz knjižnice pjesama čeka svoju knjigu, a prva knjiga pokazuje note pjesmice koju čuva.',
+        'Još pjesama za sviranje. Ladica koju otvara tipka s mapom na ekranu Pjesmice: redak „Nova pjesmica ide ovdje: 1“ iznad dviju tipki, „Pjesmice na webu“ i „Datoteka s mobitela“.',
     },
     graphicAlt: 'Flute Assistant: robot koji svira flautu, riječi Sviraš flautu? Ja te slušam! i sedam tipki s notama od c do h.',
   },

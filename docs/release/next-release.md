@@ -12,13 +12,17 @@ Work through it before a release (`README.md`), then empty it.
 
 ## 1. The site's texts from stage 2: a file goes into the open book
 
-- [ ] **The store picture's alt**, `site/src/i18n/en.ts:53` and `hr.ts:53` ("The shelf of six books under the words “Tap a
+- [x] **The store picture's alt**, `site/src/i18n/en.ts:53` and `hr.ts:53` ("The shelf of six books under the words “Tap a
   book for the new tune”" / "Polica sa šest knjiga ispod riječi „Dodirni knjigu za novu pjesmu“"). The shelf is gone: retake
   the picture (section 4) and describe what it shows. If it shows the Load drawer:
   - en: "More tunes to play. The drawer under the tune’s folder: a tune from the tune library or a file on the phone goes
     into the book that is open."
   - hr: "Još pjesama za sviranje. Ladica ispod mape na kartici pjesmice: pjesma iz knjižnice pjesama ili datoteka s mobitela
     ide u knjigu koja je otvorena."
+
+  Done in the Play listing's Task 8 (2026-12-18): the tunes picture is its own capture of the Load drawer (`captures/<lang>/6-load.jpg`), and
+  its alt says what it shows ("The drawer the folder key opens on the Tunes screen: the line “The new tune goes into 1” over
+  two buttons …" / "Ladica koju otvara tipka s mapom na ekranu Pjesmice …").
 - [ ] **The FAQ's "Can I add my own tunes?"**, `en.ts:205` and `hr.ts:205` ("choose a book for it", "press and hold the
   robot … “Open a tune file”", "so pick an empty one"). Keep the sentence about one-line tunes; the rest becomes:
   - en: "Yes, as MusicXML files (.musicxml or .mxl). The easiest way is the [[tune library]] on this website: in the app,
@@ -58,6 +62,7 @@ Work through it before a release (`README.md`), then empty it.
     sa svojim brojem iznad prvih nota; otvorena je plava."
 - [ ] **The comments** `site/src/data/store.ts:43` ("The shelf with a library tune waiting for its book") and
   `site/src/data/og.ts:31` ("The shelf where a downloaded tune waits for its book"): say what the retaken pictures show.
+  `store.ts`'s done in the Play listing's Task 8 (2026-12-18); `og.ts`'s waits for the guide's `books.jpg` (section 4), which its card still shows.
 - [ ] **The Croatian word for a book.** The site calls a slot "knjiga"; the app's Croatian has said "Pjesmica" since
   2026-12-10 (the tab: "Pjesmica 3, dodirni za drugu"; the drawer: "Pjesmice", "Spremljene pjesmice" since 2026-12-17), and `site/CLAUDE.md` asks the site to
   use the app's words. Recommendation: leave "knjiga" in this release's other sentences as written above, and ask the user
@@ -195,8 +200,9 @@ by a second tap (the first puts the caret after it) (spec
   - hr: "…, kao u knjizi s notama, a zapisanu notu dodirni da je promijeniš ili obrišeš." becomes "…, kao u knjizi s
     notama, a plava crta pokazuje kamo ide sljedeća nota, pa zaboravljenu notu možeš dodati bilo gdje, a zapisanu
     promijeniti ili obrisati."
-- [ ] **The guide's writing picture** is the store's flute capture (`site/src/data/guide.ts`, `write: { store: 'flute' }`):
+- [x] **The guide's writing picture** is the store's flute capture (`site/src/data/guide.ts`, `write: { store: 'flute' }`):
   retaken with section 4's store shots, it shows the caret at the end, blinking (a shot can catch it off: look at it).
+  Retaken in the Play listing's Task 8 (2026-12-18): the caret is on, at the tune's end, in all six languages.
 
 ## 3c. The piano's caret (2026-12-15)
 
@@ -227,7 +233,8 @@ change, hold to pick a part" at the page's top (spec `docs/superpowers/specs/202
 listing says where the words stand or that the first screen shows the piano's lines, so no text changes for it.
 
 - [ ] Any guide or store picture of the first screen at rest (section 4) now shows the words at the page's top, and a tune
-  with a piano folded: retake it with the rest, and check its alt still says what it shows.
+  with a piano folded: retake it with the rest, and check its alt still says what it shows. The store's is retaken (the Play listing's Task 8 (2026-12-18):
+  the first screen at rest under the Load drawer, its alt the drawer's); the guide's wait for section 4.
 
 Stage 2 the same day: two 🗑️ keys on the first screen, the flute's under the clef (the whole tune) and the open piano's
 before ▴ (the piano), each asking first in a drawer (`ui/flute/CLAUDE.md`, "Clearing").
@@ -247,12 +254,14 @@ release; the digital flute as a thing ("a digital flute", "digitalna flauta") st
   "Pjesmice". The guide's chapter list and headings read them (`guide/index.astro`, `tabName`).
 - [ ] "The Flute screen" / "Ekran Flauta" and "the Flute, Tuner and Notes screens" / "ekranima Flauta, Štimer i Note":
   `en.ts` and `hr.ts` lines 43, 143, 197, 309, 314; the guide's `en.ts` 50, 76, 196 and `hr.ts` 51, 77, 101, 197. Say "the
-  Tunes screen" / "ekran Pjesmice" ("na ekranu Pjesmice", "na ekranima Pjesmice, Štimer i Note").
+  Tunes screen" / "ekran Pjesmice" ("na ekranu Pjesmice", "na ekranima Pjesmice, Štimer i Note"). Done for the retaken
+  pictures in the Play listing's Task 8 (2026-12-18): the write picture's alt (`store.alts.write`) and the guide's write card's `shotAlt`.
 - [ ] This file's own proposed texts in section 3 ("on the Flute screen", "na ekranu Flauta"): the same words.
 - [x] The Play listing, `docs/release/play-listing/text/en/full-description.txt` and `hr/`: line 8's heading ("🎼 FLUTE:
   WRITE YOUR OWN TUNES" / "🎼 FLAUTA: SMISLI SVOJU PJESMICU") and line 33's screens. For the heading: "🎼 TUNES: WRITE
   YOUR OWN" / "🎼 PJESMICE: SMISLI SVOJU".
-- [ ] Every picture with the tab bar or the rail shows the word: they are retaken in section 4 anyway.
+- [ ] Every picture with the tab bar or the rail shows the word: they are retaken in section 4 anyway. The store's phone and
+  tablet pictures and the guide's listen, which, howtotune and hold are retaken (the Play listing's Task 8 (2026-12-18)); the guide's others wait.
 - [ ] `docs/release/play-console.md` (lines 6 and 135) says "flute tab" / "The Flute tab" in the permission notes given
   to Play: change them only when that form is sent again, as a change there goes to review.
 
@@ -268,9 +277,10 @@ release; the digital flute as a thing ("a digital flute", "digitalna flauta") st
   languages: `books.jpg` (the slot drawer, or the Load drawer: pick one, and write its alt to match; numbers on the covers
   since 2026-12-12), `play.jpg` and
   `listen.jpg` (the first screen in motion: the words over the page, no fingering, no marks in Play), and `credits.jpg`
-  (no buttons).
-- [ ] The store's flute screenshots and the tunes picture (`npm run store-shots` from new captures; the `release` skill),
-  then the link-preview cards (`npm run og-cards`), which draw from the guide's pictures.
+  (no buttons). `listen.jpg` is retaken (`tools/guide-shots/draw.sh`, the Play listing's Task 8 (2026-12-18)), with `which`, `howtotune` and `hold`.
+- [x] The store's flute screenshots and the tunes picture (`npm run store-shots` from new captures; the `release` skill),
+  then the link-preview cards (`npm run og-cards`), which draw from the guide's pictures. Done in the Play listing's Task 8 (2026-12-18), in all six
+  languages; the tunes card draws again once `books.jpg` is retaken.
 
 ## 5. When this list is done
 

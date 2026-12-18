@@ -30,7 +30,7 @@ export const en: Strings = {
       listen:
         'Play your flute. It listens! Listen to me near the end of a tune: stars under the right notes, an arrow under a note that came late and one under a note that was too high, and the line “A little lower”.',
       write:
-        'Write a tune. Hear it back. The Flute screen: a short tune on a staff with its note names, the seven colourful letter keys, and the Play and Listen to me buttons.',
+        'Write a tune. Hear it back. The Tunes screen while writing: a short tune on a staff with its note names, the newest note lit in yellow, the seven colourful letter keys and an OK button.',
       tuner:
         'Bring the note home. The tuner hearing an A that is a little low: the note under its ring, an arrow pointing up and the line “Roll the flute out a little”.',
       hold: 'Hold it long. Pop the balloon! The Hold game: a balloon marked G growing towards its full size, with G’s fingering above it.',
@@ -40,7 +40,7 @@ export const en: Strings = {
       fingers:
         'Every note’s fingering. The Fingers screen: G in three octaves, each on a small staff beside the flute’s keys, with the keys to press filled in.',
       tunes:
-        'More tunes to play. The shelf of six books under the words “Tap a book for the new tune”: a tune from the tune library waits for its book, and the first book shows the notes of the tune it holds.',
+        'More tunes to play. The drawer the folder key opens on the Tunes screen: the line “The new tune goes into 1” over two buttons, “Tunes on the website” and “A file on the phone”.',
     },
     graphicAlt: 'Flute Assistant: the robot playing the flute, the words Flute practice that listens, and the seven note keys C to B.',
   },

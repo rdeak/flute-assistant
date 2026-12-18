@@ -1,0 +1,49 @@
+{
+  "captions": {
+    "listen": [
+      "Tú tocas",
+      "y yo escucho"
+    ],
+    "write": [
+      "Escribe una canción.",
+      "Escúchala."
+    ],
+    "tuner": [
+      "Lleva la nota",
+      "a casa"
+    ],
+    "hold": [
+      "Sostén la nota.",
+      "¡Explota el globo!"
+    ],
+    "metronome": [
+      "Del caracol",
+      "al guepardo"
+    ],
+    "find": [
+      "Busca la nota",
+      "en el pentagrama"
+    ],
+    "fingers": [
+      "La posición",
+      "de cada nota"
+    ],
+    "tunes": [
+      "Más canciones",
+      "para tocar"
+    ]
+  },
+  "graphic": [
+    "¿Tocas la flauta?",
+    "¡Te escucho!"
+  ],
+  "keys": [
+    "Do",
+    "Re",
+    "Mi",
+    "Fa",
+    "Sol",
+    "La",
+    "Si"
+  ]
+}

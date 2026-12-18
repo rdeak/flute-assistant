@@ -8,8 +8,8 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/listen.jpg": "f9c0a0dd900bb1e2",
-        "docs/release/play-listing/captures/en/1-flute.jpg": "b0f1d33d608c8c3d",
+        "site/src/assets/guide/en/listen.jpg": "ae1fd63ed3a8f2ae",
+        "docs/release/play-listing/captures/en/1-flute.jpg": "7dedce6baabc3721",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -21,8 +21,8 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/listen.jpg": "f9c0a0dd900bb1e2",
-        "site/src/assets/guide/en/hold.jpg": "dca2ee34219b7e49",
+        "site/src/assets/guide/en/listen.jpg": "ae1fd63ed3a8f2ae",
+        "site/src/assets/guide/en/hold.jpg": "afc7c0c043fff623",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -35,7 +35,7 @@
       ],
       "inputs": {
         "site/src/assets/guide/en/books.jpg": "80b7cd010e24488f",
-        "docs/release/play-listing/captures/en/1-flute.jpg": "b0f1d33d608c8c3d",
+        "docs/release/play-listing/captures/en/1-flute.jpg": "7dedce6baabc3721",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
@@ -49,8 +49,8 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/listen.jpg": "107f13211bbb2c6f",
-        "docs/release/play-listing/captures/hr/1-flute.jpg": "bfd005b3319a59b7",
+        "site/src/assets/guide/hr/listen.jpg": "07794a5052761357",
+        "docs/release/play-listing/captures/hr/1-flute.jpg": "b4128c29aa05c364",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -62,8 +62,8 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/listen.jpg": "107f13211bbb2c6f",
-        "site/src/assets/guide/hr/hold.jpg": "778c91f73aaf164f",
+        "site/src/assets/guide/hr/listen.jpg": "07794a5052761357",
+        "site/src/assets/guide/hr/hold.jpg": "2d5a1afec1c6771d",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -76,7 +76,7 @@
       ],
       "inputs": {
         "site/src/assets/guide/hr/books.jpg": "8d062ffc4f071c37",
-        "docs/release/play-listing/captures/hr/1-flute.jpg": "bfd005b3319a59b7",
+        "docs/release/play-listing/captures/hr/1-flute.jpg": "b4128c29aa05c364",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }

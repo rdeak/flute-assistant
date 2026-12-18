@@ -11,7 +11,8 @@
 # (1296x2304, density 320, as `tools/play-screenshots.sh tablet` fakes it, the status bar in demo mode), into
 # docs/release/play-listing/screenshots-tablet/7-inch/<lang>/0a-listen.jpg and 0b-hold.jpg: they lead the 7-inch slot,
 # before the tablet run's five tabs (1-flute … 5-fingers), and that run's clean-up (`[0-9]-*.jpg`) leaves them be.
-# Run it after `tools/play-screenshots.sh tablet`.
+# Run it after `tools/play-screenshots.sh tablet`; if it reports a sideways shot (the display still turned from that run's
+# 10-inch pass), run it again.
 #
 # The listing's six languages (since 2026-12-18; `LANGS="de es"` draws some): the guide to tuning only in English and
 # Croatian, the website's own picture.
@@ -78,6 +79,10 @@ for name in $NAMES; do
       if [ "$MODE" = tablet ]; then # exactly Play's ratio already: nothing scaled or padded
         file="$OUT/$lang/0$([ "$name" = listen ] && echo a || echo b)-$name.jpg"
         sips -s format jpeg -s formatOptions 95 "$RAW/$lang-$name.png" --out "$file" >/dev/null
+        # Straight after the tablet run's sideways pass the display can still be turned, and the shot comes out sideways
+        # (2026-12-18): say so and fail, so it is taken again (site/test/store.test.ts checks every tablet picture's size too).
+        size=$(sips -g pixelWidth -g pixelHeight "$file" | awk '/pixel/ { printf "%s ", $2 }')
+        if [ "$size" != "1296 2304 " ]; then echo "sideways or wrong size, run again: $file is $size" >&2; STATUS=1; fi
       else
         file="$OUT/$lang/$name.jpg"
         sips -z 1920 864 "$RAW/$lang-$name.png" --out "$RAW/$lang-$name-scaled.png" >/dev/null &&

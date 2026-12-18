@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FG_H, FG_W, STORE_H, STORE_W, storeFile, storeShots } from '../src/data/store.ts';
+import { FG_H, FG_W, STORE_H, STORE_W, lensOf, storeFile, storeShots, type StoreShot } from '../src/data/store.ts';
 import { LISTING_LANGS, pictureWords } from '../scripts/listing-words.ts';
 import { listing, storeInput, storeInputPrints, storeOutputPrints, storeScriptPrints } from '../scripts/store-inputs.ts';
 import { jpegSize } from './jpeg.ts';
@@ -24,6 +24,34 @@ test('every store picture and the feature graphic exist in every language at the
     const graphic = join(listing, 'feature-graphic', `${lang}.jpg`);
     assert.ok(existsSync(graphic), `${graphic} is missing: run npm run store-shots`);
     assert.deepEqual(jpegSize(readFileSync(graphic)), { width: FG_W, height: FG_H }, graphic);
+  }
+});
+
+// Play's two tablet slots (tools/play-screenshots.sh tablet, then tools/guide-shots/draw.sh tablet for the 7-inch slot's
+// first two), each picture at its slot's size: a shot taken while the display was still turned comes out sideways.
+test("every tablet picture exists in every language at its slot's size", () => {
+  const tabs = ['1-flute', '2-metronome', '3-tuner', '4-notes', '5-fingers'];
+  const slots = [
+    { slot: '7-inch', names: ['0a-listen', '0b-hold', ...tabs], width: 1296, height: 2304 },
+    { slot: '10-inch', names: tabs, width: 2880, height: 1620 },
+  ];
+  for (const { slot, names, width, height } of slots) {
+    for (const lang of LISTING_LANGS) {
+      for (const name of names) {
+        const file = join(listing, 'screenshots-tablet', slot, lang, `${name}.jpg`);
+        assert.ok(existsSync(file), `${file} is missing: run tools/play-screenshots.sh tablet, then tools/guide-shots/draw.sh tablet`);
+        assert.deepEqual(jpegSize(readFileSync(file)), { width, height }, file);
+      }
+    }
+  }
+});
+
+test("a shot's magnifier is the language's own where it has one, and only a listing's language has one", () => {
+  const shot: StoreShot = { ...storeShots[0], lens: { x: 1, y: 2, r: 3 }, lenses: { it: { x: 4, y: 5, r: 6 } } };
+  assert.deepEqual(lensOf(shot, 'it'), { x: 4, y: 5, r: 6 });
+  assert.deepEqual(lensOf(shot, 'en'), { x: 1, y: 2, r: 3 });
+  for (const s of storeShots) {
+    for (const lang of Object.keys(s.lenses ?? {})) assert.ok((LISTING_LANGS as readonly string[]).includes(lang), `${s.id}: ${lang}`);
   }
 });
 
@@ -74,12 +102,12 @@ test('the pictures say what the strings say now, over the captures there are now
 // Google Play's preview-asset rules (Play Console help, answer 9866151): no ranking or price words, no call to
 // action. Croatian too: "besplatno", "najbolji", "novo", "popust", "preuzmi", "instaliraj".
 const banned =
-  /\b(free|best|top|new|discount|sale|download|install)\b|(^|\W)#1\b|\b(play|try|get) (it )?now\b|besplatn|najbolj|\bnov[aioe]?\b|popust|preuzmi|instaliraj/i;
+  /\b(free|best|top|new|discount|sale|download|install)\b|(^|\W)#1\b|\b(play|try|get) (it )?now\b|besplatn|najbolj|\bnov[aioe]?\b|popust|preuzmi|instaliraj|kostenlos|gratis|\bbeste|\bneu(e|er|es|en)?\b|herunterlad|installier|\bjetzt\b|gratuit|\bmejor|\bnuev[oa]s?\b|descarg|instal[aá]|\bahora\b|miglior|\bnuov[oaie]\b|scarica|install|\bsubito\b|meilleur|\bnouve(au|aux|l|lle|lles)\b|télécharg|maintenant/i;
 
 test('the banned words are caught where they stand', () => {
-  for (const line of ['The #1 flute app', '#1 for kids', 'Try now!', 'Play it now', 'Get now', 'Brand new', 'Novi zvuk', 'Besplatno', 'Free!'])
+  for (const line of ['The #1 flute app', '#1 for kids', 'Try now!', 'Play it now', 'Get now', 'Brand new', 'Novi zvuk', 'Besplatno', 'Free!', 'Jetzt kostenlos', 'Die beste Flöten-App', 'Neue Lieder', 'Gratis para todos', 'La mejor app', 'Descárgala ahora', 'Canzoni nuove', 'Scarica subito', 'La migliore app', 'Gratuit !', 'Télécharge maintenant', 'Nouvelles chansons', 'Installiere sie', 'Installa ora'])
     assert.match(line, banned, line);
-  for (const line of ['Play your flute.', 'Find the note', 'Nađi notu', 'Note u višim oktavama', 'Hold it long.'])
+  for (const line of ['Play your flute.', 'Find the note', 'Nađi notu', 'Note u višim oktavama', 'Hold it long.', 'Finde die Note', 'Busca la nota', 'Trova la nota', 'Trouve la note', 'Noch mehr Lieder', 'Más canciones', 'Altre canzoni', 'Encore des chansons'])
     assert.doesNotMatch(line, banned, line);
 });
 
