@@ -3202,9 +3202,13 @@ lacks, in staff units, so a staff drawn smaller asks for more of them. `StaffGeo
 the first head; the pill is as much wider and everything after it moves right. A rest and a breath ask for nothing, and a line
 where nothing asks is the one `StaffLine.of` gave. The piano's writing stage does the same in its own measure (9 dp floor,
 `PianoWritingGeometry.of`): a piano step as wide as its names need, and a flute item short of room widens the piano step it
-starts in by its share, so the two parts stay together; a flute item narrower than a beat keeps its room and leaves its name
-out, as English did before. Listen to me's heard bubble keeps its circle where the name fits at 9 dp and widens into a pill where
-it does not, as Pick's beads do. Tests: `StaffGeometryTest`, `PianoWritingGeometryTest`, and the screen tests that read every
+sounds in the most by its share, so the two parts stay together (the one it starts in until the final review of 2026-12-18, which
+stretched a whole note sixteen times the lack of a quarter struck in its last sixteenth); a flute item narrower than a beat keeps its
+room and leaves its name out, as English did before. Listen to me's heard bubble keeps its circle where the name fits at 9 dp and
+widens into a pill where it does not, as Pick's beads do. The pill takes no room in the row (a mark comes during a run, and the notes
+must not move for it), so two wrong notes heard on neighbouring short steps touch at their rounded ends: by up to 2.7 dp in fixed do
+on a phone 360 dp tall on its side, 1.3 in English, their names whole (the user's yes to keeping it, 2026-12-18;
+`FluteSidewaysTest`'s `two_wrong_notes_side_by_side_keep_their_names_whole_in_every_language` holds it to 3). Tests: `StaffGeometryTest`, `PianoWritingGeometryTest`, and the screen tests that read every
 name whole in the six languages (`NamesWhole.kt`).
 
 ## Sideways

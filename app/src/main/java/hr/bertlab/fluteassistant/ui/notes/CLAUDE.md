@@ -180,7 +180,8 @@ change that part).
   size), a flown balloon's letter likewise (`RoundProgress`); the picker's keys are narrower where a row is wider than the card
   (each row's B had 0 dp on a 360 dp phone); the tray counts a bead that widened into a pill (`ScalePickTrayGeometry.widthOf`
   reads each bead's width); Pick's beads on the 100 dp column on its side shrink their labels to 5 dp
-  (`SidewaysGeometry.pickLabelFloor`) so seven fit. The flown balloons' small fixed-do letters are judged on the emulator.
+  (`SidewaysGeometry.pickLabelFloor`) so seven fit. The flown balloons' small fixed-do letters (4 to 5.6 dp, "Sol♯" the smallest, about German's size) were judged on the emulator
+  and kept as they are (the user's yes, 2026-12-18).
 - "As built and not ruled" and "Known limitations" in `DESIGN.md` were seen and left: do not fix
   them without asking.
 - Log event names under `FA.Notes` are stable: `notes.phrase`, `notes.round`, `notes.known`, `notes.game` and `notes.grid`

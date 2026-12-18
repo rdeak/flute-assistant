@@ -1414,7 +1414,7 @@ class FluteSidewaysTest {
                     for (i in 0 until 2) assertWhole("$locale $each: heard name $i", names[i])
                 }.onFailure { misses += it.message ?: it.toString() }
                 // Their rounded ends may meet: by up to 2.7 dp in fixed do on the phones 360 dp tall, 1.3 in English (measured at
-                // the final review, 2026-12-18), never into a name.
+                // the final review, 2026-12-18, and kept at the user's yes), never into a name.
                 val pills = compose.onAllNodesWithTag(MARK_BUBBLE_TAG, useUnmergedTree = true)
                 val (first, second) = (0 until 2).map { bounds(pills[it]) }.sortedBy { it.left }
                 runCatching { assertTrue("$locale $each: the pills overlap by ${first.right - second.left}", first.right - second.left <= 3.dp) }
