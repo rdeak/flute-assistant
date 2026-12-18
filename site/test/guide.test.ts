@@ -106,3 +106,11 @@ for (const [lang, g] of Object.entries(languages)) {
     assert.ok(g.meta.description.length <= 155, `${lang}: ${g.meta.description.length} characters, at most 155`);
   });
 }
+
+test('every language says that a held key, past the full bar, starts over', () => {
+  const again = { en: /starts over/, hr: /ispočetka/, de: /von vorn/, es: /vuelve a empezar/, it: /ricomincia/, fr: /recommence/ };
+  assert.deepEqual(Object.keys(again).sort(), Object.keys(languages).sort());
+  for (const [lang, says] of Object.entries(again)) {
+    assert.match(languages[lang as keyof typeof languages].cards.write.does, says, lang);
+  }
+});

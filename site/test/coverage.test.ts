@@ -262,3 +262,13 @@ test('search engines and AI tools hear the main message: the app listens, colour
   }
 });
 
+// The bare word can be read as the recorder a school teaches, so the first things said name the instrument (as the Play
+// listing's opening does, test/listing.test.ts): the search line, and the line over the headline.
+test('the top of the home page names the concert flute where the bare word could be a recorder', () => {
+  const flute = { de: 'Querflöte', es: 'flauta transversal', it: 'flauto traverso', fr: 'flûte traversière' } as const;
+  for (const [lang, name] of Object.entries(flute)) {
+    const t = words[lang as keyof typeof flute];
+    assert.ok(t.meta.description.includes(name), `${lang}: the search line: ${t.meta.description}`);
+    assert.ok(t.hero.eyebrow.includes(name), `${lang}: over the headline: ${t.hero.eyebrow}`);
+  }
+});

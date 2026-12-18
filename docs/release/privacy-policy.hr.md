@@ -22,29 +22,28 @@ aplikacije u vašem pregledniku (stranicu učitava preglednik, a ne aplikacija),
 Četiri mogućnosti koriste mikrofon, sve da prepoznaju visinu tona koji svirate na flauti: štimer;
 tipka „Poslušaj me“ na digitalnoj flauti, koja sluša vašu pjesmicu notu po notu, u ritmu, dok je
 svirate; Drži, igra s notama u kojoj balon raste dok držite jedan dugi ton; i Ljestvice, igra s
-notama u kojoj napamet svirate ljestvicu ili akord. Zvuk se analizira u
-stvarnom vremenu, samo u memoriji uređaja. Nikad se ne snima, ne sprema i ne šalje nikamo. Mikrofon
-je uključen samo dok je otvorena kartica Štimer, dok digitalna flauta sluša nakon što ste
-pritisnuli „Poslušaj me“ ili dok je na ekranu balon igre Drži ili crtovlje igre Ljestvice, i samo dok je aplikacija na
-ekranu.
-Android traži dopuštenje kad ga jedna od njih prvi put zatreba, a možete ga u svakom trenutku
-povući u postavkama Androida. Metronom i igre s notama Nađi i Slušaj ne koriste mikrofon; oni samo
-puštaju zvuk. Tablica grifova ne pušta zvuk i ne sluša.
+notama u kojoj napamet svirate ljestvicu ili akord. Zvuk se analizira u stvarnom vremenu, samo u
+memoriji uređaja. Nikad se ne snima, ne sprema i ne šalje nikamo. Mikrofon je uključen samo dok je
+otvorena kartica Štimer, dok digitalna flauta sluša nakon što ste pritisnuli „Poslušaj me“ ili dok
+je na ekranu balon igre Drži ili crtovlje igre Ljestvice, i samo dok je aplikacija na ekranu.
+Android traži dopuštenje kad ga jedna od njih prvi put zatreba, a možete ga u svakom trenutku povući
+u postavkama Androida. Metronom i igre s notama Nađi i Slušaj ne koriste mikrofon; oni samo puštaju
+zvuk. Tablica grifova ne pušta zvuk i ne sluša.
 
 ## Podaci spremljeni na uređaju
 
 Vaše se postavke spremaju lokalno, u privatnu pohranu aplikacije, da budu tu i sljedeći put kad
 otvorite aplikaciju: tempo metronoma i broj doba u taktu; način rada štimera i nota koju ste
-odabrali za ugađanje; u igrama s notama note koje ste odabrali za vježbu, treba li pronađena nota zazvučati, koliko
-dobro znate svaku notu, kojih su nota baloni u igri Drži odletjeli te ljestvice i akorde koje ste
-odabrali za vježbu u igri Ljestvice i koliko dobro znate svaki; šest spremljenih pjesmica digitalne flaute, svaka sa svojim tempom i brojem doba
-u taktu, i koja je od njih otvorena; svira li „Poslušaj me“ otkucaje i koliko kasno ovaj uređaj svira
-otkucaj, što aplikacija mjeri da bi znala je li nota došla na dobu; dnevni ili noćni izgled te jezik
-koji ste odabrali. Zvjezdice koje daje „Poslušaj me“ ne
-spremaju se. Ništa od toga ne otkriva tko ste i nikad ne napušta uređaj. Deinstalacijom aplikacije
-sve se briše. Ako koristite sigurnosnu kopiju uređaja na Androidu, ti podaci mogu biti uključeni u
-vašu vlastitu sigurnosnu kopiju kojom upravlja Google ili proizvođač uređaja, prema njihovim
-uvjetima.
+odabrali za ugađanje; u igrama s notama note koje ste odabrali za vježbu, treba li pronađena nota
+zazvučati, koliko dobro znate svaku notu, kojih su nota baloni u igri Drži odletjeli te ljestvice i
+akorde koje ste odabrali za vježbu u igri Ljestvice i koliko dobro znate svaki; šest spremljenih
+pjesmica digitalne flaute, svaka sa svojim tempom i brojem doba u taktu, i koja je od njih otvorena;
+svira li „Poslušaj me“ otkucaje i koliko kasno ovaj uređaj svira otkucaj, što aplikacija mjeri da bi
+znala je li nota došla na dobu; dnevni ili noćni izgled te jezik koji ste odabrali. Zvjezdice koje
+daje „Poslušaj me“ ne spremaju se. Ništa od toga ne otkriva tko ste i nikad ne napušta uređaj.
+Deinstalacijom aplikacije sve se briše. Ako koristite sigurnosnu kopiju uređaja na Androidu, ti
+podaci mogu biti uključeni u vašu vlastitu sigurnosnu kopiju kojom upravlja Google ili proizvođač
+uređaja, prema njihovim uvjetima.
 
 Spremljena pjesmica može doći i iz datoteke MusicXML koju otvorite aplikacijom, na primjer s
 web stranice s pjesmama. Datoteka se čita na uređaju i nikad se nikamo ne šalje. Sprema se samo
@@ -65,17 +64,17 @@ unutar aplikacije, korisničke račune ni način da se kontaktiraju drugi ljudi.
 
 ## Ova web stranica
 
-Web stranica aplikacije, flute-assistant.bertlab.hr, na kojoj su objavljena ova pravila, ne
-koristi kolačiće, analitiku ni oglase i ne učitava ništa od drugih tvrtki: fontovi i slike dolaze
-sa same stranice. Njezina stranica s pjesmama nudi besplatne pjesme kao datoteke MusicXML za
-preuzimanje; preuzimanje je posjet kao i svaki drugi, a stranica ništa ne sprema na vaš uređaj.
-Stranica je smještena na GitHub Pages, a GitHub može voditi tehničke zapise o
-posjetima, kao što su IP adrese, radi rada i zaštite svoje usluge, prema svojoj
-[izjavi o privatnosti](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Web stranica aplikacije, flute-assistant.bertlab.hr, na kojoj su objavljena ova pravila, ne koristi
+kolačiće, analitiku ni oglase i ne učitava ništa od drugih tvrtki: fontovi i slike dolaze sa same
+stranice. Njezina stranica s pjesmama nudi besplatne pjesme kao datoteke MusicXML za preuzimanje;
+preuzimanje je posjet kao i svaki drugi, a stranica ništa ne sprema na vaš uređaj. Stranica je
+smještena na GitHub Pages, a GitHub može voditi tehničke zapise o posjetima, kao što su IP adrese,
+radi rada i zaštite svoje usluge, prema svojoj [izjavi o
+privatnosti](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 Ako na stranici odaberete jezik ili zatvorite redak koji nudi drugi jezik, vaš preglednik to pamti
-na vašem uređaju; to nam se nikad ne šalje. Poveznice na Google Play označene su dijelom stranice
-na kojem se nalaze, kako bi Google Play mogao izbrojiti koliko je posjeta došlo sa stranice, a da
-nam pritom ne otkrije tko ste.
+na vašem uređaju; to nam se nikad ne šalje. Poveznice na Google Play označene su dijelom stranice na
+kojem se nalaze, kako bi Google Play mogao izbrojiti koliko je posjeta došlo sa stranice, a da nam
+pritom ne otkrije tko ste.
 
 ## Izmjene
 

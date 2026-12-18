@@ -168,7 +168,7 @@ export const guideHr: Guide = {
       title: 'Odaberi: koje note',
       does: 'Odaberi otvara svih petnaest nota koje igre mogu tražiti, od c1 dvije oktave naviše. Dodir uključuje ili isključuje notu, a jedan prekidač određuje hoće li se nota čuti kad je dijete pronađe.',
       why: 'Koje se note vježbaju, odlučuju dijete i nastavnik, pa aplikacija nikad sama ne dodaje note.',
-      how: 'Uključite note koje je dijete upoznalo na satu i nijednu drugu. Isti izbor vrijedi za sve tri igre, pa te note vježbaju i Slušaj i Drži.',
+      how: 'Uključite note koje je dijete upoznalo na satu i nijednu drugu. Isti izbor vrijedi za igre Nađi, Slušaj i Drži, pa te note vježbaju sve tri.',
       shotAlt: 'Biranje nota: petnaest tipki s notama, uključene su c1 do g1, prekidač za zvuk i tipka U redu.',
     },
     chart: {

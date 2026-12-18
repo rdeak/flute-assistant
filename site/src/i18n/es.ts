@@ -13,14 +13,14 @@ export const es: Strings = {
   meta: {
     title: 'Flute Assistant: afinador, metrónomo y notas de flauta para niños',
     description:
-      'App de flauta gratis para Android que escucha mientras los niños tocan. Sin anuncios y sin conexión: afinador, metrónomo, juegos de notas y posiciones.',
+      'App gratis para Android que escucha a los niños tocar la flauta transversal. Sin anuncios, sin conexión: afinador, metrónomo, juegos de notas y posiciones.',
   },
   skipLink: 'Ir al contenido',
   languageMenu: 'Idioma',
   getApp: 'Descargar',
   nav: { main: 'Principal', footer: 'Pie de página' },
   hero: {
-    eyebrow: 'Para niños y niñas que aprenden flauta',
+    eyebrow: 'Para niños y niñas que aprenden flauta transversal',
     title: 'La app de flauta que escucha a los niños mientras tocan',
     lead: 'Los niños tocan una canción con su propia flauta. Flute Assistant escucha al compás, pone una estrella bajo cada nota correcta y muestra qué cambiar en las demás.',
     chips: ['Gratis', 'Sin anuncios', 'Funciona sin conexión'],
@@ -136,7 +136,7 @@ export const es: Strings = {
       {
         icon: '🌙',
         title: 'Día, noche y en horizontal',
-        text: 'Un aspecto nocturno para practicar por la tarde, una vista en horizontal para el teléfono en el atril y una pantalla que no se apaga mientras se toca.',
+        text: 'Un aspecto nocturno para practicar por la noche, una vista en horizontal para el teléfono en el atril y una pantalla que no se apaga mientras se toca.',
       },
     ],
   },
@@ -193,7 +193,7 @@ export const es: Strings = {
       },
       {
         q: '¿Puedo añadir mis propias canciones?',
-        a: 'Sí, como archivos MusicXML (.musicxml o .mxl). Lo más fácil es la [[biblioteca de canciones]] de esta web: en la app, pulse 📂 en la pestaña de la canción, luego «Canciones en la web», pulse una canción y abra la descarga con Flute Assistant. Para el archivo de un docente, pulse «Un archivo del teléfono». La app acepta canciones de una sola línea, con su armadura, su anacrusa y sus repeticiones, y avisa cuando un archivo tiene algo que aún no sabe escribir. La canción nueva entra en la canción que está abierta y sustituye lo que tenía, así que abra antes una vacía.',
+        a: 'Sí, como archivos MusicXML (.musicxml o .mxl). Lo más fácil es la [[biblioteca de canciones]] de esta web: en la app, pulse 📂 en la pestaña de la canción, luego «Canciones en la web», pulse una canción y abra la descarga con Flute Assistant. Para el archivo de un docente, pulse «Un archivo del teléfono». La app acepta canciones de una sola línea, con su armadura, su anacrusa y sus repeticiones, y avisa cuando un archivo tiene algo que aún no sabe escribir. La canción nueva sustituye a la que está abierta, así que abra antes una vacía.',
       },
       {
         q: '¿Necesita internet?',
@@ -241,8 +241,8 @@ export const es: Strings = {
     title: 'Biblioteca de canciones',
     metaTitle: 'Partituras de flauta gratis para principiantes',
     description:
-      'Canciones fáciles de flauta para principiantes, {count} en total: canciones infantiles, el Himno de la alegría y otros temas famosos, villancicos e himnos, por nivel y duración.',
-    lead: 'Partituras de flauta gratis para principiantes: canciones infantiles, canciones populares, temas clásicos famosos y villancicos, como archivos MusicXML. Pulse una y ábrala con la app: entra en la canción que está abierta.',
+      'Canciones fáciles de flauta para principiantes, {count} en total: infantiles, el Himno de la alegría, villancicos e himnos, por nivel y duración.',
+    lead: 'Partituras de flauta gratis para principiantes: canciones infantiles, canciones populares, temas clásicos famosos y villancicos, como archivos MusicXML. Pulse una y ábrala con la app: se guarda en lugar de la canción que está abierta.',
     how: 'Si el teléfono no ofrece Flute Assistant para una canción, pulse 📂 en la pestaña de la canción en la app, luego «Un archivo del teléfono», y elija la canción en Descargas. «Canciones en la web», en el mismo panel, le devuelve aquí.',
     levelLabel: 'Nivel',
     lengthLabel: 'Duración',

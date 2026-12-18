@@ -17,30 +17,31 @@ opens the app's website in your browser (the browser loads the page, not the app
 
 ## Microphone
 
-Four features use the microphone, all to detect the pitch of the note you are playing on your
-flute: the tuner; the digital flute's "Listen to me" button, which listens to your tune note by
-note, on the beat, while you play it; Hold, the note game in which a balloon grows while you hold
-one long note; and Scales, the note game in which you play a scale or an arpeggio from memory. Audio is analysed in real time in the device's memory only. It is never
-recorded, saved to storage, or sent anywhere. The microphone is active only while the Tuner tab
-is open, while the digital flute is listening after you pressed "Listen to me", or while Hold's
-balloon or the Scales game's staff is on screen, and only while the app is on screen. Android asks for the permission the
-first time one of them needs it, and you can revoke it at any time in Android Settings. The
-metronome and the note games Find and Hear do not use the microphone; they only play sound. The
-fingering chart neither plays nor listens.
+Four features use the microphone, all to detect the pitch of the note you are playing on your flute:
+the tuner; the digital flute's "Listen to me" button, which listens to your tune note by note, on
+the beat, while you play it; Hold, the note game in which a balloon grows while you hold one long
+note; and Scales, the note game in which you play a scale or an arpeggio from memory. Audio is
+analysed in real time in the device's memory only. It is never recorded, saved to storage, or sent
+anywhere. The microphone is active only while the Tuner tab is open, while the digital flute is
+listening after you pressed "Listen to me", or while Hold's balloon or the Scales game's staff is on
+screen, and only while the app is on screen. Android asks for the permission the first time one of
+them needs it, and you can revoke it at any time in Android Settings. The metronome and the note
+games Find and Hear do not use the microphone; they only play sound. The fingering chart neither
+plays nor listens.
 
 ## Data stored on your device
 
 Your settings are stored locally in the app's private storage so they are there the next time you
 open the app: the metronome's tempo and beats in a bar; the tuner's mode and the note you chose to
-tune to; in the note games, the notes you chose to practise, whether a found note is played, how well you
-know each note, which notes' balloons have flown in Hold, and the scales and arpeggios you chose
-to practise in Scales and how well you know each; the tunes in the digital flute's six books, each with its tempo and beats in a bar, and which
-book is open; whether "Listen to me" plays its tick, and how late this device plays the tick, which
-the app measures so it can tell whether a note came on the beat; the day or night look; and the
-language you picked. The stars "Listen to me" gives are not saved. None of this identifies you
-and it never leaves the device. Uninstalling the app deletes it. If you use Android's device backup,
-this data may be included in your own backup managed by Google or your device maker, under their
-terms.
+tune to; in the note games, the notes you chose to practise, whether a found note is played, how
+well you know each note, which notes' balloons have flown in Hold, and the scales and arpeggios you
+chose to practise in Scales and how well you know each; the tunes in the digital flute's six books,
+each with its tempo and beats in a bar, and which book is open; whether "Listen to me" plays its
+tick, and how late this device plays the tick, which the app measures so it can tell whether a note
+came on the beat; the day or night look; and the language you picked. The stars "Listen to me" gives
+are not saved. None of this identifies you and it never leaves the device. Uninstalling the app
+deletes it. If you use Android's device backup, this data may be included in your own backup managed
+by Google or your device maker, under their terms.
 
 A tune in a book can also come from a MusicXML file you open with the app, for example one from
 the website's tunes page. The file is read on the device and never sent anywhere. Only the tune
@@ -63,10 +64,11 @@ in-app purchases, no accounts and no way to contact other people.
 
 The app's website, flute-assistant.bertlab.hr, where this policy is published, uses no cookies, no
 analytics and no advertising, and loads nothing from other companies: its fonts and pictures come
-from the site itself. Its tunes page offers free tunes as MusicXML files to download; a download
-is a visit like any other, and the page keeps nothing on your device. It is hosted on GitHub Pages, and GitHub may keep technical records of visits,
-such as IP addresses, to run and protect its service, under the
-[GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+from the site itself. Its tunes page offers free tunes as MusicXML files to download; a download is
+a visit like any other, and the page keeps nothing on your device. It is hosted on GitHub Pages, and
+GitHub may keep technical records of visits, such as IP addresses, to run and protect its service,
+under the [GitHub General Privacy
+Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 If you pick a language on the site, or close the line that offers another language, your browser
 remembers that on your device; it is never sent to us. The links to Google Play are tagged with
 which part of the website they are on, so that Google Play can count, without telling us who you

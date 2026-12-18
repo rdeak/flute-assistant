@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
-// GitHub Pages serves this for any address the site does not have. One page for every language,
-// so it says it in each.
+// GitHub Pages serves this for any address the site does not have. One page for every language, so it says it in each,
+// and the script puts the visitor's own first: the address's (/de/...), else the browser's. Without the script English leads.
 import Base from '../layouts/Base.astro';
 import { languages, language, pagePath, defaultLang } from '../i18n';
 
@@ -15,7 +15,7 @@ const t = language(defaultLang).strings;
     <p class="not-found__note" aria-hidden="true">♪</p>
     {
       languages.map((l) => (
-        <div lang={l.code}>
+        <div lang={l.code} data-not-found={`${l.strings.notFound.title} – Flute Assistant`}>
           <h1>{l.strings.notFound.title}</h1>
           <p>{l.strings.notFound.text}</p>
           <p>
@@ -28,3 +28,15 @@ const t = language(defaultLang).strings;
     }
   </section>
 </Base>
+
+<script>
+  import { pageLanguage } from '../i18n/not-found';
+
+  const blocks = [...document.querySelectorAll<HTMLElement>('[data-not-found]')];
+  const lang = pageLanguage(location.pathname, navigator.languages ?? [navigator.language], blocks.map((block) => block.lang));
+  const own = blocks.find((block) => block.lang === lang);
+  if (own && own !== blocks[0]) {
+    blocks[0].before(own);
+    document.title = own.dataset.notFound ?? document.title;
+  }
+</script>

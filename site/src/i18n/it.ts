@@ -13,14 +13,14 @@ export const it: Strings = {
   meta: {
     title: 'Flute Assistant: accordatore, metronomo e note di flauto per bambini',
     description:
-      'App gratuita per Android che ascolta i bambini mentre suonano il flauto. Senza pubblicità, offline: accordatore, metronomo, giochi di note e posizioni.',
+      'App Android gratuita che ascolta i bambini suonare il flauto traverso. Senza pubblicità, offline: accordatore, metronomo, giochi di note e posizioni.',
   },
   skipLink: 'Vai al contenuto',
   languageMenu: 'Lingua',
   getApp: 'Scarica',
   nav: { main: 'Principale', footer: 'Piè di pagina' },
   hero: {
-    eyebrow: 'Per bambine e bambini che imparano il flauto',
+    eyebrow: 'Per bambine e bambini che imparano il flauto traverso',
     title: 'L’app di flauto che ascolta i bambini mentre suonano',
     lead: 'I bambini suonano una canzone sul proprio flauto. Flute Assistant ascolta a tempo, mette una stella sotto ogni nota giusta e mostra cosa cambiare nelle altre.',
     chips: ['Gratis', 'Senza pubblicità', 'Funziona offline'],
@@ -57,7 +57,7 @@ export const it: Strings = {
         text: 'Una stella vuol dire che la nota era giusta. Una freccia dice se è arrivata presto o tardi, o se era troppo acuta o troppo grave, e una riga dice cosa correggere.',
       },
     ],
-    why: 'Tenere un tempo regolare e andare avanti dopo un errore è ciò che costa di più a chi comincia, per questo guida il tempo. I segni indicano la strada senza punteggi, e niente viene salvato o registrato.',
+    why: 'Tenere un tempo regolare e andare avanti dopo un errore è ciò che costa di più a chi comincia: per questo è il tempo a guidare. I segni indicano la strada senza punteggi, e niente viene salvato o registrato.',
   },
   screens: {
     title: 'Ogni schermata, un aiuto per il flauto',
@@ -87,7 +87,7 @@ export const it: Strings = {
       },
       tunes: {
         title: 'Altre canzoni da suonare',
-        text: 'La nostra raccolta di canzoni ne ha {count}, gratis, dalle filastrocche ai canti di Natale, per livello e lunghezza. Si aprono nell’app, come il file MusicXML di un insegnante.',
+        text: 'La nostra raccolta contiene {count}, gratis, dalle filastrocche ai canti di Natale, per livello e lunghezza. Si aprono nell’app, come il file MusicXML di un insegnante.',
       },
       fingers: {
         title: 'La posizione di ogni nota',
@@ -110,7 +110,7 @@ export const it: Strings = {
     teachers: {
       title: 'Insegnanti di flauto',
       points: [
-        'Scelga il brano della settimana nella raccolta di canzoni gratuita, per livello e lunghezza, oppure invii il suo come file MusicXML.',
+        'Scelga il brano della settimana nella raccolta di canzoni gratuita, per livello e lunghezza, oppure invii il Suo come file MusicXML.',
         'Il metronomo continua a battere mentre il metodo è aperto in un’altra app.',
         'La tabella delle posizioni è disegnata come un insegnante disegna le posizioni a mano.',
       ],
@@ -193,7 +193,7 @@ export const it: Strings = {
       },
       {
         q: 'Posso aggiungere canzoni mie?',
-        a: 'Sì, come file MusicXML (.musicxml o .mxl). Il modo più semplice è la [[raccolta di canzoni]] di questo sito: nell’app tocchi 📂 sulla scheda della canzone, poi «Canzoni sul sito», tocchi una canzone e apra il download con Flute Assistant. Per il file di un insegnante tocchi invece «Un file sul telefono». L’app accetta canzoni su una sola riga, con armatura di chiave, levare e ritornelli, e lo dice quando un file contiene qualcosa che non sa ancora scrivere. La canzone nuova entra nella canzone aperta e sostituisce ciò che conteneva, quindi ne apra prima una vuota.',
+        a: 'Sì, come file MusicXML (.musicxml o .mxl). Il modo più semplice è la [[raccolta di canzoni]] di questo sito: nell’app tocchi 📂 sulla scheda della canzone, poi «Canzoni sul sito», tocchi una canzone e apra il download con Flute Assistant. Per il file di un insegnante tocchi invece «Un file sul telefono». L’app accetta canzoni su una sola riga, con armatura di chiave, levare e ritornelli, e lo dice quando un file contiene qualcosa che non sa ancora scrivere. La canzone nuova sostituisce quella aperta, quindi ne apra prima una vuota.',
       },
       {
         q: 'Serve internet?',
@@ -241,8 +241,8 @@ export const it: Strings = {
     title: 'Raccolta di canzoni',
     metaTitle: 'Spartiti per flauto gratis per principianti',
     description:
-      'Canzoni facili per flauto per principianti, {count} in tutto: filastrocche, l’Inno alla gioia e altri temi famosi, canti di Natale e inni, per livello e lunghezza.',
-    lead: 'Spartiti per flauto gratis per principianti: filastrocche, canti popolari, temi classici famosi e canti di Natale, come file MusicXML. Ne tocchi uno e lo apra con l’app: entra nella canzone aperta.',
+      'Canzoni facili per flauto per principianti, {count} in tutto: filastrocche, l’Inno alla gioia, canti di Natale e inni, per livello e lunghezza.',
+    lead: 'Spartiti per flauto gratis per principianti: filastrocche, canti popolari, temi classici famosi e canti di Natale, come file MusicXML. Ne tocchi uno e lo apra con l’app: prende il posto della canzone aperta.',
     how: 'Se il telefono non propone Flute Assistant per una canzone, nell’app tocchi 📂 sulla scheda della canzone, poi «Un file sul telefono», e scelga la canzone in Download. «Canzoni sul sito», nello stesso pannello, La riporta qui.',
     levelLabel: 'Livello',
     lengthLabel: 'Lunghezza',

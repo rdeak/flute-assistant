@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { extendedLatin, langCodes, words, type Lang } from '../src/i18n/words.ts';
+import { pageLanguage } from '../src/i18n/not-found.ts';
 import { suggestedLanguage } from '../src/i18n/suggest.ts';
 import { LISTING_LANGS } from '../scripts/listing-words.ts';
 
@@ -71,6 +72,20 @@ test('no word is left in English in the four', () => {
   assert.deepEqual(left, [], 'still English');
 });
 
+// A word left in English inside a translated sentence, which the test above cannot see. Only words none of the four has.
+const englishWords = /\b(the|and|with|your|you|when|which|tunes?|child|children|screen|tap|notes? game|flute|book|bar|beat|staff)\b/giu;
+// Where a word of the list is one of the language's own.
+const ownWords: Partial<Record<Lang, RegExp>> = {};
+
+test('no English word is left inside a sentence of the four', () => {
+  for (const lang of ['es', 'it', 'de', 'fr'] as const) {
+    const left = leaves(words[lang])
+      .map(([path, text]): [string, string[]] => [path, text.replace(names, '').match(englishWords) ?? []])
+      .flatMap(([path, found]) => found.filter((word) => !ownWords[lang]?.test(word)).map((word) => `${path}: ${word}`));
+    assert.deepEqual(left, [], lang);
+  }
+});
+
 test('the language a browser asks for, among the ones the page offers', () => {
   const others = (page: string) => langCodes.filter((code) => code !== page);
   assert.equal(suggestedLanguage(['de-AT'], 'en', others('en')), 'de');
@@ -82,4 +97,13 @@ test('the language a browser asks for, among the ones the page offers', () => {
   assert.equal(suggestedLanguage(['de-DE', 'en'], 'de', others('de')), undefined, 'the page is already in it');
   assert.equal(suggestedLanguage(['en-US', 'de'], 'en', others('en')), undefined, 'the first one the site has is the page’s');
   assert.equal(suggestedLanguage([], 'en', others('en')), undefined);
+});
+
+test('a missing page speaks the language of its address, else the browser’s first that the site has', () => {
+  assert.equal(pageLanguage('/de/gibtsnicht/', ['fr-FR'], langCodes), 'de', 'the address first');
+  assert.equal(pageLanguage('/HR/nema', ['en'], langCodes), 'hr', 'any case');
+  assert.equal(pageLanguage('/gibtsnicht/', ['pt-BR', 'de-AT', 'en'], langCodes), 'de');
+  assert.equal(pageLanguage('/design/', ['it-CH'], langCodes), 'it', 'a first part that only begins like a language');
+  assert.equal(pageLanguage('/', ['pt-BR'], langCodes), undefined, 'none of the site’s');
+  assert.equal(pageLanguage('', [], langCodes), undefined);
 });

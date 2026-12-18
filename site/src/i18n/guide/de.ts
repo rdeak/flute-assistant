@@ -69,7 +69,7 @@ export const guideDe: Guide = {
   cards: {
     write: {
       title: 'Ein Lied schreiben',
-      does: 'Ihr Kind drückt die Buchstabentasten, und das Lied erscheint auf echten Notenlinien, mit den Namen der Noten. Länger gehalten schreibt eine Taste eine längere Note, von der Sechzehntel bis zum ganzen Takt. Eine blaue Linie zeigt, wohin die nächste Note kommt: Ein Tipp auf eine Note schreibt dahinter, ein zweiter ändert sie.',
+      does: 'Ihr Kind drückt die Buchstabentasten, und das Lied erscheint auf echten Notenlinien, mit Notennamen. Länger gehalten schreibt eine Taste eine längere Note, von der Sechzehntel bis zum ganzen Takt, dann von vorn. Eine blaue Linie zeigt, wohin die nächste Note kommt: Ein Tipp auf eine Note schreibt dahinter, ein zweiter ändert sie.',
       why: 'Die Noten stehen da wie in einem gedruckten Heft, passend zur Flötenschule. Die Länge kommt nur vom Halten der Taste, ohne Knöpfe für Notenwerte. Jede Taste zeigt genau die Note, die sie schreibt, samt Oktave: Die App rechnet die Oktave nie für Ihr Kind aus.',
       how: 'Ihr Kind kann ein paar Takte des Stücks der Woche in ein gespeichertes Lied abschreiben und dabei jeden Notennamen sagen, dann ein eigenes Lied schreiben. Etwas zu erfinden zeigt schnell, was eine lange Note, eine Pause oder ein Bindebogen bewirkt.',
       shotAlt:
@@ -94,14 +94,14 @@ export const guideDe: Guide = {
     speed: {
       title: 'Das Tempo und der Takt',
       does: 'Ein Tipp auf die Trommel über den Notenlinien öffnet genau dort den Ring des Metronoms: fünf Tiere von der Schnecke bis zum Gepard für das Tempo, − und + für zwei bis sechs Schläge im Takt und eine Glocke, die den Klick bei „Hör mir zu“ und beim Einzählen von „Spielen“ ein- oder ausschaltet.',
-      why: 'Die App hat ein einziges Tempo: Hier oder auf dem Bildschirm Metronom geändert, folgen beide, und jedes gespeicherte Lied merkt sich sein eigenes. Die Glocke gibt es, weil ein leiser gestelltes Handy auch „Spielen“ stumm machen würde.',
+      why: 'Die App hat ein einziges Tempo: Ob hier oder auf dem Bildschirm Metronom eingestellt, es gilt für beide, und jedes gespeicherte Lied merkt sich sein eigenes. Die Glocke gibt es, weil ein leiser gestelltes Handy auch „Spielen“ stumm machen würde.',
       how: 'Das langsamste Tier wählen, bei dem Ihr Kind das ganze Lied ohne Anhalten spielen kann. Der Gepard kann warten. Die Schläge passend zum Stück einstellen und zusehen, wie die Taktstriche auf den Notenlinien mitwandern.',
       shotAlt:
         'Das Tempofeld der Flöte: vier Schlagblasen zwischen − und +, der Tempo-Ring mit seinen fünf Tieren und dem Hasen auf dem Knopf, eine Glocke und ein OK-Knopf.',
     },
     books: {
       title: 'Gespeicherte Lieder und die Liedersammlung',
-      does: 'Sechs gespeicherte Lieder, jedes mit seiner Nummer von 1 bis 6 und den ersten Noten darunter. 📂 auf dem Reiter des Liedes holt neue dazu, aus der Liedersammlung dieser Website oder als Datei vom Handy, in das Lied, das offen ist.',
+      does: 'Sechs gespeicherte Lieder, jedes mit seiner Nummer von 1 bis 6 und den ersten Noten darunter. 📂 auf dem Reiter des Liedes holt ein neues, aus der Liedersammlung dieser Website oder als Datei vom Handy, an die Stelle des Liedes, das offen ist.',
       why: 'Ein Kind findet ein Lied an seiner Nummer, nie an einem Dateinamen, und die Schublade zeigt, in welches Lied das neue kommt, bevor etwas gewählt wird.',
       how: 'Die Unterrichtsstücke dort aufbewahren. Eine Lehrkraft kann ein Stück aus einem Notenprogramm als MusicXML speichern und mitgeben. Die App übernimmt einstimmige Lieder und sagt, wenn eine Datei etwas enthält, das sie noch nicht schreiben kann. Ein neues Lied ersetzt das offene; 🗑️ unter dem Schlüssel leert es vorher.',
       shotAlt:
@@ -109,7 +109,7 @@ export const guideDe: Guide = {
     },
     ring: {
       title: 'Der Ring der Tiere',
-      does: 'Ihr Kind zieht den gelben Knopf um den Ring oder tippt auf ein Tier: Schnecke, Schildkröte, Ente, Hase oder Gepard. − und + stellen zwei bis sechs Schläge im Takt ein, und der erste Schlag klingt höher. Das Tier hüpft auf jedem hörbaren Schlag. Es klickt weiter, während eine andere App offen ist, und hält über seine Benachrichtigung an.',
+      does: 'Ihr Kind zieht den gelben Knopf um den Ring oder tippt auf ein Tier: Schnecke, Schildkröte, Ente, Hase oder Gepard. − und + stellen zwei bis sechs Schläge im Takt ein, und der erste Schlag klingt höher. Das Tier hüpft auf jedem hörbaren Schlag. Das Metronom klickt auch neben einer anderen App weiter und hält per Benachrichtigung an.',
       why: 'Italienische Tempoangaben und Schläge pro Minute sind Fachwörter, die ein Grundschulkind nicht kennt, darum sind die Tempos fünf Tiere, mit der Zahl des Tempos in der Mitte des Rings. Es gibt keine Unterteilungen und außer Tempo und Schlägen nichts einzustellen.',
       how: 'Für alles nutzen, was nicht in der App ist: Tonleitern, lange Töne, die Flötenschule. Den Rhythmus zum Klick klatschen oder sprechen, bevor er gespielt wird, und bei einem langsamen Tier bleiben, bis das Stück gleichmäßig klingt.',
       shotAlt:
@@ -133,7 +133,7 @@ export const guideDe: Guide = {
     },
     howtotune: {
       title: 'So wird die Flöte gestimmt',
-      does: 'Vier Bildkarten: erst die Flöte anwärmen; auf a¹ stimmen, indem man das Kopfstück um eine Münzdicke hinein- oder herauszieht; jeden Ton prüfen; und was zu tun ist, wenn ein Ton noch daneben liegt. Ein Tipp auf die Zeile des Stimmgeräts öffnet sie, sobald sie vom Kopfstück oder vom Drehen der Flöte spricht.',
+      does: 'Vier Bildkarten: erst die Flöte anwärmen; auf a¹ stimmen, indem man das Kopfstück um eine Münzdicke hineinschiebt oder herauszieht; jeden Ton prüfen; und was zu tun ist, wenn ein Ton noch daneben liegt. Ein Tipp auf die Zeile des Stimmgeräts öffnet sie, sobald sie vom Kopfstück oder vom Drehen der Flöte spricht.',
       why: 'Zu wissen, dass ein Ton zu tief ist, sagt einem Kind am Anfang nicht, was an der Flöte zu ändern ist, darum zeigen es die Karten. Jede ist ein Bild mit ein oder zwei Sätzen, denn das Kind, das die Flöte hält, muss sie selbst lesen.',
       how: 'Alle vier Karten einmal durchgehen, mit der Flöte in der Hand. Danach sind die ersten zwei der Ablauf vor jeder Übungszeit: ein paar lange Töne zum Anwärmen, dann a¹.',
       shotAlt:

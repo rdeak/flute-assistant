@@ -71,7 +71,7 @@ export const guideEs: Guide = {
   cards: {
     write: {
       title: 'Escribir una canción',
-      does: 'Al pulsar las teclas de notas, la canción aparece en un pentagrama de verdad, con los nombres de las notas. Cuanto más se mantiene una tecla, más larga es la nota, de una semicorchea a un compás entero. Una línea azul marca dónde va la siguiente: un toque en una nota escribe detrás, un segundo toque la cambia.',
+      does: 'Al pulsar las teclas de notas, la canción aparece en un pentagrama de verdad, con los nombres de las notas. Cuanto más se mantiene una tecla, más larga es la nota, de una semicorchea a un compás entero, y vuelve a empezar. Una línea azul marca dónde va la siguiente: un toque en una nota escribe detrás, un segundo toque la cambia.',
       why: 'El pentagrama se escribe como en un libro impreso, así que coincide con el método. La duración sale solo de mantener la tecla, sin botones de figuras. Cada tecla muestra exactamente la nota que escribe, con su octava: la app nunca decide la octava en lugar de quien escribe.',
       how: 'Se pueden copiar unos compases de la pieza de la semana en una canción guardada, diciendo el nombre de cada nota, y luego escribir una propia. Inventar una es una forma rápida de oír qué hace una nota larga, un silencio o una ligadura.',
       shotAlt:
@@ -89,7 +89,7 @@ export const guideEs: Guide = {
       title: 'Escúchame: tocarla con la flauta de verdad',
       does: 'Se toca la canción con la propia flauta mientras el teléfono escucha. Unas piedras cuentan un compás, luego la canción arranca y no espera. Cada nota recibe un signo: una estrella si está bien, una flecha si llega pronto o tarde, aguda o grave, un reloj de arena o una mano si se suelta pronto o se alarga.',
       why: 'Un pulso estable, y seguir tras un error, es lo que más falta al empezar, así que manda el compás. Los signos no dan puntos ni se guardan. Si la app no sabe bien cuándo se oyó el clic, no dice pronto ni tarde. Los silencios nunca se juzgan y nada se graba.',
-      how: 'Empezar más despacio de lo que parece necesario, con el caracol o la tortuga, y hacer lo que dicen las palabras sobre la música. Si salen casi todo estrellas, subir un poco la velocidad; tras «Prueba más despacio», bajarla. Poner el teléfono cerca de la flauta. Con el pulso firme, probar la campana que quita el clic.',
+      how: 'Empezar más despacio de lo que parece necesario, con el caracol o la tortuga, y hacer lo que dicen las palabras sobre la música. Si casi todo son estrellas, subir un poco la velocidad; tras «Prueba más despacio», bajarla. Poner el teléfono cerca de la flauta. Con el pulso firme, probar la campana que quita el clic.',
       shotAlt:
         '«Escúchame» casi al final de una canción: dos estrellas, una flecha a la derecha bajo una nota que llegó tarde, una flecha hacia abajo bajo otra demasiado aguda y la línea «Un poco más grave».',
     },
@@ -103,7 +103,7 @@ export const guideEs: Guide = {
     },
     books: {
       title: 'Canciones guardadas y la biblioteca de canciones',
-      does: 'Seis canciones guardadas, cada una con su número del 1 al 6 y sus primeras notas debajo. 📂 en la pestaña de la canción añade más, de la biblioteca de canciones de esta web o de un archivo del teléfono, a la canción que está abierta.',
+      does: 'Seis canciones guardadas, cada una con su número del 1 al 6 y sus primeras notas debajo. 📂 en la pestaña de la canción carga una nueva, de la biblioteca de canciones de esta web o de un archivo del teléfono, en lugar de la canción que está abierta.',
       why: 'Una canción se encuentra por su número, nunca por el nombre de un archivo, y el panel muestra en qué canción entrará la nueva antes de elegir nada.',
       how: 'Guardar ahí las piezas de la clase. Un docente puede guardar una pieza como MusicXML desde un programa de partituras y enviarla a casa. La app acepta canciones de una sola línea y avisa cuando un archivo tiene algo que aún no sabe escribir. Una canción nueva sustituye a la abierta; 🗑️ bajo la clave la vacía antes.',
       shotAlt:
@@ -111,7 +111,7 @@ export const guideEs: Guide = {
     },
     ring: {
       title: 'El anillo de animales',
-      does: 'Se arrastra el mando amarillo por el anillo o se pulsa un animal: caracol, tortuga, pato, conejo o guepardo. − y + ponen de dos a seis tiempos por compás, y el primer tiempo suena más agudo. El animal salta en cada tiempo que se oye. Sigue sonando con otra app abierta y se para desde su notificación.',
+      does: 'Se arrastra el mando amarillo por el anillo o se pulsa un animal: caracol, tortuga, pato, conejo o guepardo. − y + ponen de dos a seis tiempos por compás, y el primer tiempo suena más agudo. El animal salta en cada tiempo que se oye. El metrónomo sigue sonando con otra app abierta y se para desde su notificación.',
       why: 'Los términos italianos de tempo y los pulsos por minuto son jerga que en primaria no se conoce, así que las velocidades son cinco animales, con el número de la velocidad en el centro del anillo. No hay subdivisiones ni nada que ajustar aparte de la velocidad y los tiempos.',
       how: 'Usarlo para todo lo que no está en la app: escalas, notas largas, el método. Dar palmas o decir el ritmo con el clic antes de tocarlo, y quedarse en un animal lento hasta que la pieza suene regular.',
       shotAlt:

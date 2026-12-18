@@ -12,7 +12,7 @@ export const de: Strings = {
   meta: {
     title: 'Flute Assistant: Flöten-Stimmgerät, Metronom und Noten für Kinder',
     description:
-      'Kostenlose Android-App für Kinder an der Querflöte, die beim Spielen zuhört. Ohne Werbung, offline: Stimmgerät, Tier-Metronom, Notenspiele und Griffe.',
+      'Kostenlose Android-App, die Kindern beim Querflötespielen zuhört. Ohne Werbung, offline: Stimmgerät, Tier-Metronom, Notenspiele und Griffe.',
   },
   skipLink: 'Zum Inhalt springen',
   languageMenu: 'Sprache',
@@ -60,7 +60,7 @@ export const de: Strings = {
   },
   screens: {
     title: 'Jeder Bildschirm ein Flötenfreund',
-    lead: 'Jeder Bildschirm übt etwas, das junge Flötenspieler brauchen. Die Einzelheiten stehen im Übungsleitfaden.',
+    lead: 'Auf jedem Bildschirm üben Kinder etwas, das sie an der Flöte brauchen. Die Einzelheiten stehen im Übungsleitfaden.',
     more: 'Wie es hilft',
     library: 'Zur Liedersammlung',
     cards: {
@@ -240,8 +240,8 @@ export const de: Strings = {
     title: 'Liedersammlung',
     metaTitle: 'Kostenlose Flötennoten für Anfänger',
     description:
-      'Leichte Flötenlieder für Anfänger, insgesamt {count}: Kinderlieder, die Ode an die Freude und andere bekannte Themen, Weihnachts- und Kirchenlieder, nach Schwierigkeit und Länge.',
-    lead: 'Kostenlose Flötennoten für Anfänger: Kinderlieder, Volkslieder, bekannte klassische Themen und Weihnachtslieder als MusicXML-Dateien. Tippen Sie ein Lied an und öffnen Sie es mit der App: Es kommt in das Lied, das offen ist.',
+      'Leichte Flötenlieder für Anfänger, insgesamt {count}: Kinderlieder, die Ode an die Freude, Weihnachts- und Kirchenlieder, nach Schwierigkeit und Länge.',
+    lead: 'Kostenlose Flötennoten für Anfänger: Kinderlieder, Volkslieder, bekannte klassische Themen und Weihnachtslieder als MusicXML-Dateien. Tippen Sie ein Lied an und öffnen Sie es mit der App: Es kommt an die Stelle des Liedes, das offen ist.',
     how: 'Bietet das Handy für ein Lied Flute Assistant nicht an, tippen Sie in der App auf 📂 auf dem Reiter des Liedes, dann auf „Eine Datei auf dem Handy“, und wählen Sie das Lied unter Downloads. „Lieder auf der Website“ in derselben Schublade bringt Sie hierher zurück.',
     levelLabel: 'Schwierigkeit',
     lengthLabel: 'Länge',

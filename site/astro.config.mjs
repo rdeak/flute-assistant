@@ -5,6 +5,7 @@
 // (.github/workflows/site.yml). How it is built and how to add a language: README.md.
 import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { langCodes } from './src/i18n/words.ts';
 
 // The one place the address is written; robots.txt, llms.txt, canonical and hreflang links,
 // Open Graph and the sitemap all take it from here.
@@ -81,7 +82,7 @@ export default defineConfig({
       filter: (page) => !page.includes('/release/') && !page.includes('/404'),
       i18n: {
         defaultLocale: 'en',
-        locales: { en: 'en', hr: 'hr', es: 'es', it: 'it', de: 'de', fr: 'fr' },
+        locales: Object.fromEntries(langCodes.map((code) => [code, code])),
       },
     }),
   ],

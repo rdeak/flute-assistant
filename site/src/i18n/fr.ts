@@ -14,14 +14,14 @@ export const fr: Strings = {
   meta: {
     title: 'Flute Assistant : accordeur, métronome et notes de flûte pour enfants',
     description:
-      'Appli de flûte gratuite pour Android qui écoute les enfants jouer. Sans pub, hors ligne : accordeur, métronome animal, jeux de notes et doigtés.',
+      'Appli Android gratuite qui écoute les enfants jouer de la flûte traversière. Sans pub, hors ligne : accordeur, métronome animal, jeux de notes et doigtés.',
   },
   skipLink: 'Aller au contenu',
   languageMenu: 'Langue',
   getApp: 'Télécharger',
   nav: { main: 'Menu principal', footer: 'Pied de page' },
   hero: {
-    eyebrow: 'Pour les enfants qui apprennent la flûte',
+    eyebrow: 'Pour les enfants qui apprennent la flûte traversière',
     title: 'L’appli de flûte qui écoute votre enfant jouer',
     lead: 'Votre enfant joue une chanson sur sa propre flûte. Flute Assistant écoute en mesure, met une étoile sous chaque note juste et montre ce qu’il faut changer pour les autres.',
     chips: ['Gratuite', 'Sans pub', 'Hors ligne'],
@@ -41,9 +41,9 @@ export const fr: Strings = {
         'De l’escargot au guépard. Le métronome en marche : les temps d’une mesure en bulles et l’anneau de cinq animaux, réglé sur la vitesse du lapin.',
       find: 'Trouve la note sur la portée. Le jeu Trouver : « C’est ça ! » au-dessus de la note demandée, trouvée sur la portée, avec des flammes pour les réussites d’affilée et des étoiles pour la manche en cours.',
       fingers:
-        'Le doigté de chaque note. L’écran Doigtés : Sol sur trois octaves, chacun sur une petite portée à côté des clés de la flûte, les clés à appuyer noircies.',
+        'Le doigté de chaque note. L’écran Doigtés : Sol sur trois octaves, chacun sur une petite portée à côté des clés de la flûte, les clés à presser noircies.',
       tunes:
-        'Encore des chansons à jouer. Le panneau que le dossier ouvre sur l’écran Chansons : la ligne qui dit dans quelle chanson le morceau va, au-dessus de deux boutons, « Chansons sur le site » et « Un fichier du téléphone ».',
+        'Encore des chansons à jouer. Le tiroir que le dossier ouvre sur l’écran Chansons : la ligne qui dit dans quelle chanson le morceau va, au-dessus de deux boutons, « Chansons sur le site » et « Un fichier du téléphone ».',
     },
     graphicAlt: 'Flute Assistant : le robot qui joue de la flûte, les mots « Tu joues de la flûte ? Je t’écoute ! » et les sept touches de notes, de Do à Si.',
   },
@@ -88,11 +88,11 @@ export const fr: Strings = {
       },
       tunes: {
         title: 'Encore des chansons à jouer',
-        text: 'Notre bibliothèque de chansons en compte {count}, gratuites, des comptines aux chants de Noël, par niveau et par longueur. Elles s’ouvrent dans l’appli, tout comme le fichier MusicXML d’un enseignant.',
+        text: 'Notre bibliothèque compte {count}, gratuites, des comptines aux chants de Noël, par niveau et par longueur. Elles s’ouvrent dans l’appli, tout comme le fichier MusicXML d’un enseignant.',
       },
       fingers: {
         title: 'Le doigté de chaque note',
-        text: 'Chaque note à partir du Do³ sur trois octaves, sur un tableau des clés de la flûte traversière avec les clés à appuyer noircies.',
+        text: 'Chaque note à partir du Do³ sur trois octaves, sur un tableau des clés de la flûte traversière avec les clés à presser noircies.',
       },
     },
   },
@@ -178,7 +178,7 @@ export const fr: Strings = {
       },
       {
         q: 'Montre-t-elle les doigtés de la flûte ?',
-        a: 'Oui. L’écran Doigtés montre chaque note à partir du Do³ sur trois octaves, sur un tableau des clés de la flûte traversière avec les clés à appuyer noircies. L’accordeur montre le doigté de la note qu’on accorde.',
+        a: 'Oui. L’écran Doigtés montre chaque note à partir du Do³ sur trois octaves, sur un tableau des clés de la flûte traversière avec les clés à presser noircies. L’accordeur montre le doigté de la note qu’on accorde.',
       },
       {
         q: 'Convient-elle aux enfants daltoniens ?',
@@ -194,7 +194,7 @@ export const fr: Strings = {
       },
       {
         q: 'Puis-je ajouter mes propres chansons ?',
-        a: 'Oui, en fichiers MusicXML (.musicxml ou .mxl). Le plus simple est la [[bibliothèque de chansons]] de ce site : dans l’appli, appuyez sur 📂 sur l’onglet de la chanson, puis sur « Chansons sur le site », appuyez sur une chanson et ouvrez le téléchargement avec Flute Assistant. Pour le fichier d’un enseignant, appuyez plutôt sur « Un fichier du téléphone ». L’appli prend les chansons sur une seule ligne, avec leur armure, leur anacrouse et leurs reprises, et prévient quand un fichier contient quelque chose qu’elle ne sait pas encore écrire. La nouvelle chanson va dans la chanson ouverte et remplace ce qu’elle contenait : ouvrez donc d’abord une chanson vide.',
+        a: 'Oui, en fichiers MusicXML (.musicxml ou .mxl). Le plus simple est la [[bibliothèque de chansons]] de ce site : dans l’appli, appuyez sur 📂 sur l’onglet de la chanson, puis sur « Chansons sur le site », appuyez sur une chanson et ouvrez le téléchargement avec Flute Assistant. Pour le fichier d’un enseignant, appuyez plutôt sur « Un fichier du téléphone ». L’appli prend les chansons sur une seule ligne, avec leur armure, leur anacrouse et leurs reprises, et prévient quand un fichier contient quelque chose qu’elle ne sait pas encore écrire. La nouvelle chanson remplace celle qui est ouverte : ouvrez donc d’abord une chanson vide.',
       },
       {
         q: 'Faut-il internet ?',
@@ -242,9 +242,9 @@ export const fr: Strings = {
     title: 'Bibliothèque de chansons',
     metaTitle: 'Partitions de flûte gratuites pour débutants',
     description:
-      'Des chansons faciles à la flûte pour débutants, {count} en tout : comptines, l’Ode à la joie et d’autres thèmes célèbres, chants de Noël et cantiques, par niveau et par longueur.',
-    lead: 'Des partitions de flûte gratuites pour débutants : comptines, chansons populaires, thèmes classiques célèbres et chants de Noël, en fichiers MusicXML. Appuyez sur une chanson et ouvrez-la avec l’appli : elle va dans la chanson ouverte.',
-    how: 'Si le téléphone ne propose pas Flute Assistant pour une chanson, appuyez dans l’appli sur 📂 sur l’onglet de la chanson, puis sur « Un fichier du téléphone », et choisissez la chanson dans Téléchargements. « Chansons sur le site », dans le même panneau, vous ramène ici.',
+      'Des chansons faciles à la flûte pour débutants, {count} en tout : comptines, l’Ode à la joie, chants de Noël et cantiques, par niveau et par longueur.',
+    lead: 'Des partitions de flûte gratuites pour débutants : comptines, chansons populaires, thèmes classiques célèbres et chants de Noël, en fichiers MusicXML. Appuyez sur une chanson et ouvrez-la avec l’appli : elle prend la place de la chanson ouverte.',
+    how: 'Si le téléphone ne propose pas Flute Assistant pour une chanson, appuyez dans l’appli sur 📂 sur l’onglet de la chanson, puis sur « Un fichier du téléphone », et choisissez la chanson dans Téléchargements. « Chansons sur le site », dans le même tiroir, vous ramène ici.',
     levelLabel: 'Difficulté',
     lengthLabel: 'Longueur',
     all: 'Toutes',

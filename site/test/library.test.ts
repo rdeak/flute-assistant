@@ -8,6 +8,7 @@ import { hrefFor, checkEntries, comboTokens, filterCss, countText, describeLibra
 import { entries, type TuneEntry } from '../src/data/tunes.ts';
 import { en as enStrings } from '../src/i18n/en.ts';
 import { hr as hrStrings } from '../src/i18n/hr.ts';
+import { langCodes, words } from '../src/i18n/words.ts';
 
 const sourced = (file: string): TuneEntry => ({ file, source: 'Traditional. Public domain.' });
 
@@ -176,3 +177,25 @@ test('listTunes includes the entries gate', () => {
   assert.equal(problems.length, 1);
   assert.ok(problems[0].includes('no source line'));
 });
+
+// The words with the count in them, as a reader and a search engine get them: a template alone hides a line too long once
+// filled, and a noun said twice (the count brings its own: "87 canzoni").
+for (const lang of langCodes) {
+  const t = words[lang];
+  const count = countText(t.tunes, lang, entries.length);
+
+  test(`${lang}: the tune library's search line fits before Google's cut, its count filled in`, () => {
+    const line = describeLibrary(t.tunes, lang, entries.length);
+    assert.ok(line.includes(count), line);
+    assert.ok(line.length <= 155, `${lang}: ${line.length} characters, at most 155: ${line}`);
+  });
+
+  test(`${lang}: the home page's library card says its count once, with one noun`, () => {
+    const cards = JSON.stringify(t).match(/[^"]*\{count\}[^"]*/g) ?? [];
+    assert.equal(cards.length, 2, 'the home page card and the search line');
+    for (const card of cards) {
+      const filled = card.replace('{count}', count);
+      assert.doesNotMatch(filled, /\b(ne ha|en compte) \d/, `${lang}: ${filled}`);
+    }
+  });
+}

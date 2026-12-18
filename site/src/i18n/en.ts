@@ -241,7 +241,7 @@ export const en: Strings = {
     metaTitle: 'Free flute sheet music for beginners',
     description:
       'Easy flute songs for beginners, {count} in all: nursery rhymes, Ode to Joy and other famous themes, Christmas carols and hymns, by level and length.',
-    lead: 'Free flute sheet music for beginners: nursery rhymes, folk songs, famous classical themes and Christmas carols, as MusicXML files. Tap one and open it with the app: it goes into the book that is open.',
+    lead: 'Free flute sheet music for beginners: nursery rhymes, folk songs, famous classical themes and Christmas carols, as MusicXML files. Tap one and open it with the app: it takes the place of the tune in the open book.',
     how: 'If the phone doesn’t offer Flute Assistant for a tune, tap 📂 on the tune’s tab in the app, then “A file on the phone”, and pick the tune from Downloads. “Tunes on the website” in the same drawer brings you back here.',
     levelLabel: 'Level',
     lengthLabel: 'Length',

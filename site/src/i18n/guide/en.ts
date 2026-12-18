@@ -167,7 +167,7 @@ export const guideEn: Guide = {
       title: 'Pick: choose the notes',
       does: 'Pick opens all fifteen notes the games can ask, from C4 up two octaves. A tap switches a note on or off, and one switch decides whether a note sounds when it’s found.',
       why: 'Which notes get practised is up to the child and the teacher, so the app never adds a note on its own.',
-      how: 'Switch on the notes your child has met in lessons, and nothing else. The same choice covers all three games, so Hear and Hold practise those notes too.',
+      how: 'Switch on the notes your child has met in lessons, and nothing else. The same choice covers Find, Hear and Hold, so all three practise those notes.',
       shotAlt: 'The note picker: fifteen note keys with C4 to G4 switched on, a switch for the sound and an OK button.',
     },
     chart: {

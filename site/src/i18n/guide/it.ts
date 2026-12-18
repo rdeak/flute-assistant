@@ -71,7 +71,7 @@ export const guideIt: Guide = {
   cards: {
     write: {
       title: 'Scrivere una canzone',
-      does: 'Premendo i tasti delle note, la canzone appare su un vero pentagramma, con i nomi delle note. Più a lungo si tiene un tasto, più lunga è la nota, da una semicroma a una battuta intera. Una linea blu indica dove va la nota successiva: un tocco su una nota scrive dopo, un secondo tocco la cambia.',
+      does: 'Premendo i tasti delle note, la canzone appare su un vero pentagramma, con i nomi delle note. Più a lungo si tiene un tasto, più lunga è la nota, da una semicroma a una battuta intera, poi ricomincia. Una linea blu indica dove va la nota successiva: un tocco su una nota scrive dopo, un secondo tocco la cambia.',
       why: 'Il pentagramma è scritto come in un libro stampato, così corrisponde al metodo. La durata viene solo da quanto si tiene il tasto, senza pulsanti per le figure. Ogni tasto mostra esattamente la nota che scrive, ottava compresa: l’app non decide mai l’ottava al posto di chi scrive.',
       how: 'Si possono copiare alcune battute del brano della settimana in una canzone salvata, dicendo il nome di ogni nota, poi scriverne una propria. Inventarne una è un modo veloce per sentire cosa fa una nota lunga, una pausa o una legatura.',
       shotAlt:
@@ -88,7 +88,7 @@ export const guideIt: Guide = {
     listen: {
       title: 'Ascoltami: suonarla sul flauto vero',
       does: 'Si suona la canzone sul proprio flauto mentre il telefono ascolta. Dei sassi contano una battuta, poi la canzone parte e non aspetta. Ogni nota riceve un segno: una stella se è giusta, una freccia se arriva presto o tardi, troppo acuta o troppo grave, una clessidra o una mano se è lasciata troppo presto o tenuta troppo.',
-      why: 'Un tempo regolare, e andare avanti dopo un errore, sono ciò che più manca a chi comincia, per questo guida il tempo. I segni non danno punti e non si salvano. Se l’app non sa quando è stato sentito il clic, non dice presto né tardi. Le pause non si giudicano mai e niente viene registrato.',
+      why: 'Un tempo regolare, e andare avanti dopo un errore, sono ciò che più manca a chi comincia: per questo è il tempo a guidare. I segni non danno punti e non si salvano. Se l’app non sa quando è stato sentito il clic, non dice presto né tardi. Le pause non si giudicano mai e niente viene registrato.',
       how: 'Partire più lenti del necessario, con la lumaca o la tartaruga, e fare ciò che dicono le parole sopra la musica. Se escono quasi solo stelle, alzare un po’ la velocità; dopo «Prova più lento», rallentare. Mettere il telefono vicino al flauto. Con un tempo saldo, provare la campanella che spegne il clic.',
       shotAlt:
         '«Ascoltami» verso la fine di una canzone: due stelle, una freccia a destra sotto una nota arrivata tardi, una freccia in giù sotto una troppo acuta e la riga «Un po’ più grave».',
@@ -103,7 +103,7 @@ export const guideIt: Guide = {
     },
     books: {
       title: 'Canzoni salvate e la raccolta di canzoni',
-      does: 'Sei canzoni salvate, ognuna col suo numero da 1 a 6 e le sue prime note sotto. 📂 sulla scheda della canzone ne porta altre, dalla raccolta di canzoni di questo sito o da un file del telefono, nella canzone aperta.',
+      does: 'Sei canzoni salvate, ognuna col suo numero da 1 a 6 e le sue prime note sotto. 📂 sulla scheda della canzone ne carica una nuova, dalla raccolta di canzoni di questo sito o da un file del telefono, al posto di quella aperta.',
       why: 'Una canzone si trova dal suo numero, mai dal nome di un file, e il pannello mostra in quale canzone entrerà la nuova prima che si scelga qualcosa.',
       how: 'Tenere lì i brani della lezione. Un insegnante può salvare un brano come MusicXML da un programma di notazione e mandarlo a casa. L’app accetta canzoni su una sola riga e lo dice quando un file contiene qualcosa che non sa ancora scrivere. Una canzone nuova sostituisce quella aperta; 🗑️ sotto la chiave la svuota prima.',
       shotAlt:
@@ -111,7 +111,7 @@ export const guideIt: Guide = {
     },
     ring: {
       title: 'L’anello degli animali',
-      does: 'Si trascina la rotella gialla lungo l’anello o si tocca un animale: lumaca, tartaruga, papera, coniglio o ghepardo. − e + impostano da due a sei movimenti per battuta, e il primo suona più acuto. L’animale salta su ogni movimento che si sente. Continua mentre un’altra app è aperta e si ferma dalla sua notifica.',
+      does: 'Si trascina la rotella gialla lungo l’anello o si tocca un animale: lumaca, tartaruga, papera, coniglio o ghepardo. − e + impostano da due a sei movimenti per battuta, e il primo suona più acuto. L’animale salta su ogni movimento che si sente. Il metronomo continua mentre un’altra app è aperta e si ferma dalla sua notifica.',
       why: 'Indicazioni come Allegro o Andante e i battiti al minuto sono gergo che alla primaria non si conosce, quindi le velocità sono cinque animali, col numero della velocità al centro dell’anello. Non ci sono suddivisioni né altro da regolare oltre alla velocità e ai movimenti.',
       how: 'Usarlo per tutto ciò che non è nell’app: scale, note lunghe, il metodo. Battere le mani o dire il ritmo col clic prima di suonarlo, e restare su un animale lento finché il brano suona regolare.',
       shotAlt:

@@ -32,7 +32,7 @@ Node 22.18 or newer, which runs the `.ts` tests as they are (the workflow uses 2
 
 | What | Where |
 |---|---|
-| Every word on the site, per language | `src/i18n/en.ts`, `src/i18n/hr.ts` (shape: `src/i18n/types.ts`) |
+| Every word on the site, per language | `src/i18n/<lang>.ts` (shape: `src/i18n/types.ts`; the list of languages: `src/i18n/words.ts`) |
 | The languages, page paths, Play links | `src/i18n/index.ts` |
 | The address (canonical, sitemap, robots, llms.txt) | `site` in `astro.config.mjs`, nowhere else |
 | The privacy policy | `../docs/release/privacy-policy.md` (English, the text the Play Console links to) and `privacy-policy.<lang>.md` |
@@ -221,11 +221,12 @@ German, Spanish, Italian and French were added this way on 2026-12-18 (spec
    own word from `../app/src/main/res/values-<code>/strings.xml`, and a line quoted from a screen is copied from there exactly,
    the octave's figure plain as the line writes it ("Spiel a1"; outside a quote the site raises it, a¹, as the app draws it
    on a note). The site speaks to grown-ups, so it takes the polite address (Sie, usted, Lei, vous) where the app tells the
-   child du, tú, tu. A part of a guide card stays at most 340 characters (`test/guide.test.ts`), the guide's and the home
-   page's search lines at most 155.
+   child du, tú, tu. A part of a guide card stays at most 340 characters (`test/guide.test.ts`), the guide's, the home
+   page's and the tune library's search lines at most 155, the library's with its count filled in. `test/quotes.test.ts`
+   asks that every quoted screen line is one of the app's strings.
 3. Google's badge in it as `src/assets/badges/google-play-<code>.png`
-   (`https://play.google.com/intl/en_us/badges/static/images/badges/<code>_badge_web_generic.png`), and the language in
-   the sitemap's `locales` in `astro.config.mjs`.
+   (`https://play.google.com/intl/en_us/badges/static/images/badges/<code>_badge_web_generic.png`). The sitemap takes its
+   languages from `langCodes`.
 4. Translate the policy to `../docs/release/privacy-policy.<code>.md`, every fact of the English kept, with one line after
    the opening paragraph saying the English text, linked as `/privacy/`, is the binding one. `test/privacy.test.ts` asks
    for that line and for the policy's facts in its words (`languages` there). Until the file exists the page shows the

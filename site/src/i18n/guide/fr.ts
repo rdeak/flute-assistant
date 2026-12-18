@@ -71,7 +71,7 @@ export const guideFr: Guide = {
   cards: {
     write: {
       title: 'Écrire une chanson',
-      does: 'Votre enfant appuie sur les touches des notes, et la chanson s’écrit sur une vraie portée, avec le nom des notes. Plus une touche reste enfoncée, plus la note est longue, de la double croche à la mesure entière. Une ligne bleue montre où ira la note suivante : un toucher sur une note écrit après elle, un second la change.',
+      does: 'Votre enfant appuie sur les touches des notes, et la chanson s’écrit sur une vraie portée, avec le nom des notes. Plus on tient une touche, plus la note est longue, de la double croche à la mesure entière, puis cela recommence. Une ligne bleue montre où ira la note suivante : toucher une note écrit après elle, un second toucher la change.',
       why: 'La portée s’écrit comme dans un livre imprimé, elle correspond donc à la méthode. La durée vient seulement du temps d’appui, sans boutons de figures. Chaque touche montre exactement la note qu’elle écrit, octave comprise : l’appli ne choisit jamais l’octave à la place de votre enfant.',
       how: 'On peut recopier quelques mesures du morceau de la semaine dans une chanson sauvegardée en disant le nom de chaque note, puis en écrire une à soi. En inventer une fait vite entendre ce que font une note longue, un silence ou une liaison.',
       shotAlt:
@@ -103,7 +103,7 @@ export const guideFr: Guide = {
     },
     books: {
       title: 'Chansons sauvegardées et bibliothèque de chansons',
-      does: 'Six chansons sauvegardées, chacune avec son numéro de 1 à 6 et ses premières notes dessous. 📂 sur l’onglet de la chanson en apporte d’autres, depuis la bibliothèque de chansons de ce site ou un fichier du téléphone, dans la chanson ouverte.',
+      does: 'Six chansons sauvegardées, chacune avec son numéro de 1 à 6 et ses premières notes dessous. 📂 sur l’onglet de la chanson en charge une nouvelle, depuis la bibliothèque de chansons de ce site ou un fichier du téléphone, à la place de celle qui est ouverte.',
       why: 'On retrouve une chanson à son numéro, jamais au nom d’un fichier, et le tiroir montre dans quelle chanson ira la nouvelle avant qu’on choisisse quoi que ce soit.',
       how: 'Y garder les morceaux du cours. Un enseignant peut enregistrer un morceau en MusicXML depuis un logiciel de partitions et l’envoyer à la maison. L’appli prend les chansons à une voix et prévient quand un fichier contient ce qu’elle ne sait pas encore écrire. Une nouvelle chanson remplace celle ouverte ; 🗑️ sous la clé la vide avant.',
       shotAlt:
@@ -111,7 +111,7 @@ export const guideFr: Guide = {
     },
     ring: {
       title: 'L’anneau des animaux',
-      does: 'On fait glisser la molette jaune autour de l’anneau, ou on touche un animal : escargot, tortue, canard, lapin ou guépard. − et + règlent deux à six temps par mesure, et le premier temps sonne plus aigu. L’animal saute à chaque temps entendu. Il continue quand une autre appli est ouverte et s’arrête depuis sa notification.',
+      does: 'On fait glisser la molette jaune autour de l’anneau, ou on touche un animal : escargot, tortue, canard, lapin ou guépard. − et + règlent deux à six temps par mesure, et le premier temps sonne plus aigu. L’animal saute à chaque temps entendu. Le métronome continue quand une autre appli est ouverte et s’arrête depuis sa notification.',
       why: 'Les indications italiennes de tempo et les battements par minute sont du jargon inconnu à l’école primaire : les vitesses sont donc cinq animaux, avec le nombre de la vitesse au centre de l’anneau. Il n’y a pas de subdivisions, ni rien d’autre à régler que la vitesse et les temps.',
       how: 'S’en servir pour tout ce qui n’est pas dans l’appli : gammes, notes longues, la méthode. Frapper ou dire le rythme avec le clic avant de le jouer, et rester sur un animal lent jusqu’à ce que le morceau sonne régulier.',
       shotAlt:
@@ -173,11 +173,11 @@ export const guideFr: Guide = {
     },
     chart: {
       title: 'Le tableau des doigtés',
-      does: 'On touche une note, avec ♯♭ pour un dièse ou un bémol, et on la voit dans chaque octave que joue la flûte : sur une portée, par son nom et en clés de flûte, celles à boucher noircies. Main gauche et main droite sont indiquées. Un toucher sur un tableau ouvre cette note dans l’accordeur.',
+      does: 'On touche une note, avec ♯♭ pour un dièse ou un bémol, et on la voit dans chaque octave que joue la flûte : sur une portée, par son nom et en clés de flûte, celles à presser noircies. Main gauche et main droite sont indiquées. Un toucher sur un tableau ouvre cette note dans l’accordeur.',
       why: 'Il est dessiné comme les enseignants de flûte écrivent les doigtés à la main pour leurs élèves : chaque clé d’une flûte traversière là où la met la feuille manuscrite, clés de trille comprises.',
       how: 'Ouvrez-le dès qu’une note du morceau fait hésiter, puis touchez le tableau et vérifiez la note dans l’accordeur.',
       shotAlt:
-        'L’écran Doigtés : Sol sur trois octaves, chacun sur une petite portée à côté des clés de la flûte, celles à boucher noircies, et les touches des notes dessous.',
+        'L’écran Doigtés : Sol sur trois octaves, chacun sur une petite portée à côté des clés de la flûte, celles à presser noircies, et les touches des notes dessous.',
     },
   },
   corner: {

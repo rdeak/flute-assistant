@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { langCodes } from '../src/i18n/words.ts';
 
 const policyPath = (file: string) => join(import.meta.dirname, '..', '..', 'docs', 'release', file);
 const policy = (file: string) => (existsSync(policyPath(file)) ? readFileSync(policyPath(file), 'utf8') : '');
@@ -76,6 +77,12 @@ const languages = {
     binding: /Seule la \[version anglaise\]\(\/privacy\/\) fait foi/,
   },
 };
+
+// src/components/PrivacyPolicy.astro shows the English text for a language with no file of its own, so a language left out
+// here would pass unseen.
+test('every language of the site has its policy here', () => {
+  assert.deepEqual(Object.keys(languages).sort(), [...langCodes].sort());
+});
 
 for (const [lang, l] of Object.entries(languages)) {
   test(`${lang}: the policy names every feature that listens, and nothing it no longer is`, () => {
