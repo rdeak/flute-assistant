@@ -239,8 +239,8 @@ internal class PianoWritingGeometry private constructor(
          * [score]'s row, each room as wide as its names need ([nameNeed], in dp, at their floor, the stage's measure; since
          * 2026-12-17, four more languages: B, a step widens for its name). A piano step is as wide as its names need, never
          * narrower than it is ([StaffGeometry.BEAT_WIDTH] a quarter, never under a beat); a flute item short of its need widens
-         * the piece it starts in, a piano step (by as much as its share of the step lacks, so the flute and the piano at one time
-         * stay together) or, past the piano's end, its own. Only a flute item a beat wide or more as it stands asks: a narrower
+         * the piano step it sounds in the most (by as much as its share of the step lacks, so the flute and the piano at one time
+         * stay together; the one it starts in until the final review of 2026-12-18) or, struck past the piano's end, its own. Only a flute item a beat wide or more as it stands asks: a narrower
          * one keeps its room and its name is left out, in every language, as in English before. With no needs, the row as it
          * stands.
          */
@@ -254,7 +254,7 @@ internal class PianoWritingGeometry private constructor(
             if (pianoNeeds.none { it > 0f } && fluteNeeds.none { it > 0f }) return plain
             val rooms = FloatArray(steps.size) { maxOf(stepRoom(steps[it]), pianoNeeds[it]) }
             val named = Builder(score, rooms, emptyMap(), pianoNeeds, fluteNeeds).build()
-            // An item's room grows by its share of what the piece it starts in gains, and no room ever shrinks, so one round
+            // An item's room grows by its share of what the step it widens gains, and no room ever shrinks, so one round
             // gives every item its need.
             val widened = rooms.copyOf()
             val tail = HashMap<Int, Float>()
@@ -267,10 +267,21 @@ internal class PianoWritingGeometry private constructor(
                     tail[start] = lack
                     continue
                 }
-                val s = steps.indexOfFirst { it.start.ticks <= start && start < it.end.ticks }
+                // The piano step it sounds in the most, the one that grows least for it (the final review, 2026-12-18: a quarter
+                // struck in a whole note's last sixteenth stretched that whole note sixteen times its lack).
+                val end = named.fluteEnds[i + 1]
+                var s = -1
+                var share = 0f
+                for ((k, step) in steps.withIndex()) {
+                    val sounds = minOf(end, step.end.ticks) - maxOf(start, step.start.ticks)
+                    if (sounds <= 0) continue
+                    val own = sounds.toFloat() / (step.end - step.start).ticks
+                    if (own > share + SAME) {
+                        s = k
+                        share = own
+                    }
+                }
                 if (s < 0) continue
-                val step = steps[s]
-                val share = (minOf(named.fluteEnds[i + 1], step.end.ticks) - start).toFloat() / (step.end - step.start).ticks
                 widened[s] = maxOf(widened[s], rooms[s] + lack / share)
             }
             if (tail.isEmpty() && widened.contentEquals(rooms)) return named

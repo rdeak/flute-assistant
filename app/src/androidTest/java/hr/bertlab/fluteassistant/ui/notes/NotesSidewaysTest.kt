@@ -111,6 +111,13 @@ import org.junit.runner.RunWith
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.ui.text.TextLayoutResult
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
+import hr.bertlab.fluteassistant.ui.common.drawnFontSize
+import android.graphics.Paint
+import android.graphics.Rect
+import androidx.core.content.res.ResourcesCompat
+import androidx.test.platform.app.InstrumentationRegistry
 
 /**
  * The notes game on a phone on its side: the question with the panel, the staff and the column,
@@ -2394,8 +2401,10 @@ class NotesSidewaysTest {
     /**
      * At larger text, in every language of the app, the word stands whole inside the button and clear of its rounded corners and every cell stays
      * inside its outline, on the question and on the summary at a short and a tall phone: the word's row is held to its own height, so
-     * larger text takes none of the rows' room. The word's box clears the 30 dp curve by 1 dp more than the pixel grid's half dp
-     * (`ScalePickTrayGeometry.CORNER_EDGE` was set by it); the backpack's box stands inside the curve as a bead does.
+     * larger text takes none of the rows' room. The word's ink clears the 30 dp curve by 1 dp more than the pixel grid's half dp
+     * (`ScalePickTrayGeometry.CORNER_EDGE` was set by its box); the backpack's box stands inside the curve as a bead does. Its ink, not
+     * its box (the final review, 2026-12-18): a word that fills the row near its full size, Spanish "Elegir", has a text box taller than
+     * its letters, whose top corners cross the curve where the letters stand clear of it.
      */
     @Test
     fun scales_the_corner_holds_its_word_and_its_rows_at_larger_text_in_every_language() {
@@ -2413,7 +2422,7 @@ class NotesSidewaysTest {
                     val text = compose.onNodeWithText(word, useUnmergedTree = true)
                     assertWhole(case, text, textScale = size)
                     val box = bounds(text)
-                    assertBoxClearOfTheCorners(case, face, box, clearBy = 1.dp)
+                    assertBoxClearOfTheCorners("$case, \"$word\"'s ink", face, inkOf(text, word), clearBy = 1.dp)
                     // The word's row is the backpack's text box, 33 dp, with 13.5 dp over it (2026-12-08): the backpack stays inside the curve too.
                     val backpack = bounds(compose.onNode(hasTestTag("pick_word_backpack") and hasAnyAncestor(hasTestTag("scale_pick_corner")), useUnmergedTree = true))
                     assertCellsClearOfTheEnds(case, face, compose.trayCells() + backpack)
@@ -2422,6 +2431,27 @@ class NotesSidewaysTest {
                 }
             }
         }
+    }
+
+    /**
+     * Where [word]'s letters stand, the box round its ink in dp in the root, as the app's bold Nunito draws it at the size [text] is drawn
+     * at: its text box is taller than its letters, and wider by the font's side bearings.
+     */
+    private fun inkOf(text: SemanticsNodeInteraction, word: String): DpRect {
+        val box = bounds(text)
+        val layouts = mutableListOf<TextLayoutResult>()
+        text.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        val density = layout.layoutInput.density
+        val paint = Paint().apply {
+            typeface = ResourcesCompat.getFont(InstrumentationRegistry.getInstrumentation().targetContext, R.font.nunito_bold)
+            textSize = with(density) { layout.drawnFontSize().toPx() }
+        }
+        val ink = Rect().also { paint.getTextBounds(word, 0, word.length, it) }
+        val left = layout.multiParagraph.getLineLeft(0)
+        val baseline = layout.multiParagraph.firstBaseline
+        fun dp(px: Float) = (px / density.density).dp
+        return DpRect(box.left + dp(left + ink.left), box.top + dp(baseline + ink.top), box.left + dp(left + ink.right), box.top + dp(baseline + ink.bottom))
     }
 
     /**
@@ -2525,6 +2555,55 @@ class NotesSidewaysTest {
                 assertTrue("$case: the backpack's ink is as tall as in the notes games' button, a pixel either way: $picture", abs(corner.backpackInk.count() - notes.backpackInk.count()) <= 1)
             }
         }
+    }
+
+    /**
+     * The corner's word is the notes games' sideways Pick's, at its size, in every language and on every phone (the final review,
+     * 2026-12-18): a side room of the corner's own, 9.5 dp, drew Croatian "Odaberi" and German "Wählen" a tenth smaller than the notes
+     * games' button and than they shipped. The word row is that button's, 6 dp from the sides ([SidewaysGeometry.PICK_WORD_SIDE]).
+     */
+    @Test
+    fun scales_the_corners_word_is_the_notes_games_size_in_every_language() {
+        var each by mutableStateOf(Phone(915, 411))
+        var speaking by mutableStateOf(Locale.ENGLISH)
+        val letters = StaffNotes.DEFAULT_PRACTICE
+        compose.setContent {
+            LocaleProvider(speaking) {
+                SidewaysHost(width = each.width, height = each.height) {
+                    Row {
+                        val column = each.column.dp
+                        Box(Modifier.width(column).fillMaxHeight()) {
+                            SidewaysPickShell(R.string.choose_notes, letterDotColors(letters, NoteProgress()).size, {}) { dot, labelFloor ->
+                                LetterDots(letters, NoteProgress(), size = dot, gap = SidewaysGeometry.PICK_DOT_GAP.dp, labelFloor = labelFloor)
+                            }
+                        }
+                        Box(Modifier.width(column).fillMaxHeight()) {
+                            SidewaysScaleCorner(sevenThings, ScaleProgress.EMPTY, null, {}, Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            }
+        }
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            val resources = notesResources(locale)
+            val word = resources.getString(R.string.pick_notes)
+            fun inside(button: String) = hasAnyAncestor(
+                if (button == "corner") hasTestTag("scale_pick_corner") else hasContentDescription(resources.getString(R.string.choose_notes)),
+            )
+            for (phone in listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360))) {
+                compose.runOnIdle { each = phone; speaking = locale }
+                compose.waitForIdle()
+                val (notes, corner) = listOf("notes", "corner").map { button ->
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    compose.onNode(hasText(word) and inside(button), useUnmergedTree = true).fetchSemanticsNode()
+                        .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                    layouts.single().drawnFontSize().value
+                }
+                if (abs(notes - corner) > 0.01f) misses += "${locale.language} $phone: \"$word\" at $corner sp in the corner, $notes sp in the notes games' button"
+            }
+        }
+        assertTrue("the corner's word is drawn smaller:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     /**

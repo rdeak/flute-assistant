@@ -195,8 +195,8 @@
     <string name="choose_notes_title">Quali note?</string>
     <string name="practice_notes">Note da esercitare</string>
     <string name="note_sound">Suono</string>
-    <!-- "Tap or hold": with "a note" it took three lines of the empty staff on a 640 dp phone on its side at 1.5 times the text, where two fit; the keys under it are the notes -->
-    <string name="flute_hint">👆 Tocca o tieni</string>
+    <!-- "Tocca o tieni una nota": "tieni premuta una nota" took three lines of the empty staff on a 640 dp phone on its side at 1.5 times the text, where two fit; without "una nota" "Tieni" reads as "here, take it" (the final review, 2026-12-18) -->
+    <string name="flute_hint">👆 Tocca o tieni una nota</string>
     <string name="flute_first_hint">✏️ Tocca le righe per scrivere una canzone</string>
     <!-- It says what a tap and a hold do, and leaves the choice to the child (the Croatian form "Dodirneš i mijenjaš"). Short, as the words show only where they fit whole on one line: a 360 dp phone upright has 264 dp for them (the Croatian is 246);
          "Se tocchi cambi, se tieni premuto scegli una parte" did not fit, nor any line with "una parte" (about 273 dp); "Tocca" alone

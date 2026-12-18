@@ -211,7 +211,7 @@ internal fun SidewaysScaleCorner(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(SidewaysGeometry.PICK_WORD_GAP.dp),
-                modifier = Modifier.padding(horizontal = ScalePickTrayGeometry.CORNER_WORD_SIDE.dp),
+                modifier = Modifier.padding(horizontal = SidewaysGeometry.PICK_WORD_SIDE.dp),
             ) {
                 SidewaysPickWord(Modifier.height(ScalePickTrayGeometry.CORNER_WORD.dp), hidden = true)
                 // Laid out in the room they were fitted to, and never squeezed by a pixel the whole dp's rounding adds.

@@ -151,17 +151,6 @@ internal object ScalePickTrayGeometry {
      */
     const val CORNER_EDGE = 13.5f
 
-    /**
-     * The corner's word row from the face's sides, wider than the notes games' sideways Pick's ([SidewaysGeometry.PICK_WORD_SIDE], 6 dp,
-     * which stays as it was; since 2026-12-17, four more languages). The word's box is as tall as its font, up to the row's [CORNER_WORD],
-     * and centred in the row, so a box that tall stands [CORNER_EDGE] under the face's top; its top corner clears the inside of the 30 dp
-     * curve (27 dp from its centre) by the test's 1 dp, give or take the pixel grid's half, only from about 9.3 dp from the side. At 6 a
-     * word that fills the row at nearly its full size (Spanish "Elegir", Italian "Scegli", French "Choisir" on a 915 x 411 phone) came up
-     * to 1.7 dp past that; a short word ("Pick") stands clear of the sides, and a long one ("Odaberi", "Wählen") shrinks, its box shorter,
-     * and now a little more.
-     */
-    const val CORNER_WORD_SIDE = 9.5f
-
     /** All the tray takes across but its word and its beads: both ends' outline and [SIDE], the backpack, its gap, the rule and its air. */
     val INSETS: Float get() = insets(0f)
 
@@ -362,9 +351,8 @@ internal object ScalePickTrayGeometry {
     /** The air under it: none where its foot stands on the column's, the shadow hanging in the column's own foot, and as over it where centred. */
     fun cornerAirUnder(centred: Boolean): Float = if (centred) CORNER_AIR + SidewaysGeometry.PICK_DEPTH else 0f
 
-    /** One size of the corner: a kind's mark and as many beads after it as a row has room for (one at least), the rest under them. */
     /**
-     * A kind a row at beads [bead] dp across and [gap] apart, its mark first and its beads after it while they fit [width], the rest of
+     * One size of the corner: a kind a row at beads [bead] dp across and [gap] apart, its mark first and its beads after it while they fit [width], the rest of
      * the kind in rows under its first bead; each bead as wide as [beadWidth] says, and at least one a row.
      */
     private fun cornerAt(chosen: List<ScaleItem>, width: Float, bead: Float, gap: Float, beadWidth: (ScaleItem, Float) -> Float): Tray {

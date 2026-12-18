@@ -196,7 +196,7 @@
     <string name="choose_notes_title">¿Qué notas?</string>
     <string name="practice_notes">Notas para practicar</string>
     <string name="note_sound">Sonido</string>
-    <!-- "Tap or hold": with "a note" it took three lines of the empty staff on a 640 dp phone on its side at 1.5 times the text, where two fit; the keys under it are the notes -->
+    <!-- "Tap or hold": with "una nota" it takes three lines of the empty staff on a 640 dp phone on its side at 1.5 times the text, where two fit ("mantén una nota" alone is wider than the line); the keys under it are the notes -->
     <string name="flute_hint">👆 Pulsa o mantén</string>
     <string name="flute_first_hint">✏️ Pulsa las líneas para escribir una canción</string>
     <!-- It says what a tap and a hold do, and leaves the choice to the child (the Croatian form "Dodirneš i mijenjaš"). Short, as the words show only where they fit whole on one line: a 360 dp phone upright has 264 dp for them (the Croatian is 246);

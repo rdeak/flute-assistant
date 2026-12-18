@@ -131,8 +131,9 @@ internal object SidewaysGeometry {
      * The Pick button's frame in the column, which the notes games' button (`SidewaysPickShell`) and the scales game's (`SidewaysScaleCorner`)
      * both read, so the two cannot drift apart (one home since 2026-12-08): 84 dp tall at the least, its corners [PICK_ROUND] dp round
      * whatever its height, its shadow [PICK_DEPTH] dp, the word [PICK_WORD_SIDE] dp from its sides and [PICK_WORD_GAP] dp over what is under it.
-     * The scales game's corner keeps its word further in, its own `ScalePickTrayGeometry.CORNER_WORD_SIDE` (since 2026-12-17): its rows
-     * stand its word's box near the 30 dp curve, which the notes games' dots do not.
+     * A word that fills the row near its full size (Spanish "Elegir") brings its text box over the 30 dp curve; its ink stays clear of it, by
+     * 1.1 dp at the least on the emulator, which is what the scales corner's test reads (the final review, 2026-12-18; a side room of 9.5 dp
+     * for the corner alone, from 2026-12-17, drew Croatian "Odaberi" a tenth smaller than it shipped).
      */
     const val PICK_FACE = 84f
     const val PICK_ROUND = 30f

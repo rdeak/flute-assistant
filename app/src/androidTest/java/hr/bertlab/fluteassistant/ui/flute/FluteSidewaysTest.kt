@@ -48,6 +48,9 @@ import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Pitch as NotePitch
+import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Sounding
+import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.StageCorner
@@ -824,6 +827,23 @@ class FluteSidewaysTest {
         assertNoMisses(misses)
     }
 
+    /**
+     * The empty staff's hint says what to tap, a note, where a line holds it: shortened to "Tocca o tieni" / "Touche ou tiens" to fit
+     * two lines here, the Italian and French read as "here, take it" (the final review, 2026-12-18). German's "halte eine Note" and
+     * Spanish's "mantén una nota" are each wider than a line at the floor, so those two say "Tap or hold" alone, which reads as
+     * nothing else (the comments in their files).
+     */
+    @Test
+    fun the_hint_names_the_note_where_it_fits() {
+        val note = mapOf("en" to "note", "hr" to "notu", "de" to null, "es" to null, "it" to "nota", "fr" to "note")
+        val misses = APP_LOCALES.mapNotNull { locale ->
+            val word = note.getValue(locale.language) ?: return@mapNotNull null
+            val hint = resources(locale).getString(R.string.flute_hint)
+            if (Regex("\\b$word\\b").containsMatchIn(hint)) null else "${locale.language}: \"$hint\""
+        }
+        assertTrue("no note in the hint: $misses", misses.isEmpty())
+    }
+
     /** Review Focus 3: the words shrink in the narrow buttons rather than being cut; since stage 5 one size for both. */
     @Test
     fun the_buttons_fit_and_share_one_size_in_every_language_at_one_and_a_half_times_the_text() = assertButtonsFit(1.5f)
@@ -1314,22 +1334,42 @@ class FluteSidewaysTest {
 
     /**
      * A step widens for its name (2026-12-17, the user's pick B; the longest are Spanish's): on its side, in Play, every name of a
-     * D major tune keeps its figure, "Fa♯³" and "Do♯⁴" from the key signature, and the high one drawn small, on every phone, in every language.
+     * D major tune keeps its figure, "Fa♯³" and "Do♯⁴" from the key signature, and the high one drawn small, on every phone, in every
+     * language; and of an A and an E major tune, whose "Sol♯" and "Re♯" are the widest names (the final review, 2026-12-18).
      */
     @Test
     fun on_its_side_every_languages_names_are_whole_in_play() {
-        val dMajor = score(listOf(62, 64, 66, 67, 69, 71, 73, 74, 86, 96).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2))
-        show(FluteUiState(score = dMajor, playing = Playing(0)), view = FluteView.FIRST)
+        show(FluteUiState(score = keyTunes.getValue("D"), playing = Playing(0)), view = FluteView.FIRST)
         val misses = mutableListOf<String>()
-        for (locale in APP_LOCALES) {
-            inLanguage(locale)
-            PHONES.forEach { each ->
-                on(each)
-                runCatching { compose.assertStaffNamesWhole("${locale.language} $each") }.onFailure { misses += it.message ?: it.toString() }
+        for ((key, tune) in keyTunes) {
+            compose.runOnIdle { state.value = state.value.copy(score = tune) }
+            for (locale in APP_LOCALES) {
+                inLanguage(locale)
+                PHONES.forEach { each ->
+                    on(each)
+                    runCatching { compose.assertStaffNamesWhole("$key major, ${locale.language} $each") }
+                        .onFailure { misses += it.message ?: it.toString() }
+                }
             }
         }
         assertNoMisses(misses)
     }
+
+    /**
+     * A tune a key: every note of the scale, written as the key has it, the key's signed notes first (upright, Play shows the first
+     * seven steps), an octave's leap and a high one drawn small.
+     */
+    private val keyTunes: Map<String, Score> = mapOf(
+        "D" to score(listOf(62, 64, 66, 67, 69, 71, 73, 74, 86, 96).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2)),
+        "A" to score(listOf(68, 80, 73, 78, 69, 71, 74, 76, 81, 92).map { note(it, HoldLength.QUARTER) }, key = KeySignature(3)),
+        // D♯ written as the key has it: a sound alone is the app's one spelling, E♭ (`Pitch.of`).
+        "E" to score(
+            listOf(dSharp(4), dSharp(5)) + listOf(68, 66, 73, 64, 69, 71).map { note(it, HoldLength.QUARTER) } + dSharp(6) + note(76, HoldLength.QUARTER),
+            key = KeySignature(4),
+        ),
+    )
+
+    private fun dSharp(octave: Int) = Sounding(NotePitch(Letter.D, 1, octave), HoldLength.QUARTER.duration)
 
     /**
      * Listen to me's heard bubble widens into a pill where its name is not whole in the circle (2026-12-17, four more
@@ -1347,6 +1387,42 @@ class FluteSidewaysTest {
     @Test
     fun a_heard_name_is_whole_in_every_other_language() =
         assertHeardBubble(*(APP_LOCALES - listOf(Locale.ENGLISH, Locale.forLanguageTag("es"))).map<Locale, Pair<Locale, Int?>> { it to null }.toTypedArray())
+
+    /**
+     * Two wrong notes on neighbouring quarters, on the ended run's screen: the written names are short, so the steps did not widen,
+     * and each heard name is whole in its pill all the same (the final review, 2026-12-18: the tests below hear the written note,
+     * whose step had widened for it already).
+     */
+    @Test
+    fun two_wrong_notes_side_by_side_keep_their_names_whole_in_every_language() {
+        val tune = score(listOf(67, 69, 71, 72).map { note(it, HoldLength.QUARTER) })
+        val ended = FluteUiState(
+            score = tune,
+            listening = Listening(index = 3, ended = true),
+            marks = mapOf(0 to StepMark.FIRST_TRY, 1 to StepMark.OTHER, 2 to StepMark.OTHER, 3 to StepMark.FIRST_TRY),
+            heardInstead = mapOf(1 to 68, 2 to 70),
+        )
+        show(ended, view = FluteView.FIRST)
+        val misses = mutableListOf<String>()
+        for (locale in APP_LOCALES) {
+            inLanguage(locale)
+            PHONES.forEach { each ->
+                on(each)
+                val names = compose.onAllNodes(hasParent(hasTestTag(MARK_BUBBLE_TAG)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+                runCatching {
+                    names.assertCountEquals(2)
+                    for (i in 0 until 2) assertWhole("$locale $each: heard name $i", names[i])
+                }.onFailure { misses += it.message ?: it.toString() }
+                // Their rounded ends may meet: by up to 2.7 dp in fixed do on the phones 360 dp tall, 1.3 in English (measured at
+                // the final review, 2026-12-18), never into a name.
+                val pills = compose.onAllNodesWithTag(MARK_BUBBLE_TAG, useUnmergedTree = true)
+                val (first, second) = (0 until 2).map { bounds(pills[it]) }.sortedBy { it.left }
+                runCatching { assertTrue("$locale $each: the pills overlap by ${first.right - second.left}", first.right - second.left <= 3.dp) }
+                    .onFailure { misses += it.message ?: it.toString() }
+            }
+        }
+        assertNoMisses(misses)
+    }
 
     /** Each of [cases] a language with the height from which the heard bubble is a circle, or none (null) to leave the shape to the name's width. */
     private fun assertHeardBubble(vararg cases: Pair<Locale, Int?>) {

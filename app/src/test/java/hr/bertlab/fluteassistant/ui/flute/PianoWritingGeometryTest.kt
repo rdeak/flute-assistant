@@ -98,12 +98,12 @@ class PianoWritingGeometryTest {
     }
 
     /**
-     * A flute item that needs more room widens the piece it starts in, a piano step (times inside it keep their share, so the
+     * A flute item that needs more room widens a piano step it sounds in (times inside it keep their share, so the
      * flute and the piano at one time stay together) or past the piano's end its own: after a pickup the quarters start inside
      * the piano's halves, and one runs on past its end. Nothing grows smaller, nothing runs back, and the row keeps its items.
      */
     @Test
-    fun `a flute item widens the piece it starts in, and nothing shrinks or runs back`() {
+    fun `a flute item widens a piece it sounds in, and nothing shrinks or runs back`() {
         val q = PianoTime.PER_QUARTER
         for ((time, pickup) in cases) {
             val case = where(time, pickup)
@@ -133,6 +133,27 @@ class PianoWritingGeometryTest {
             assertEquals("$case: the row keeps its items", plain.cells.size, grown.cells.size)
             grown.cells.zipWithNext().forEach { (a, b) -> assertEquals("$case: the items end to end", a.x + a.width, b.x, 0.01f) }
         }
+    }
+
+    /**
+     * A flute item widens the piano step it sounds in the most (the final review, 2026-12-18): a quarter struck in a whole note's last
+     * sixteenth sounds a sixteenth of it and three of the next one, so the next one widens, by a third of what the first would have
+     * (sixteen times what the quarter lacked, a bar stretched for one name).
+     */
+    @Test
+    fun `a flute item widens the piano step it sounds in the most`() {
+        val q = PianoTime.PER_QUARTER
+        val items = listOf(n(67, 12), n(69, 2), n(71, 1), n(72, 4), n(74, 12))
+        val tune = tune(TimeSignature.FOUR_FOUR, Duration.ZERO, items, listOf(pn(48, 0, 4 * q), pn(50, 4 * q, 4 * q)))
+        val plain = PianoWritingGeometry.of(tune)
+        val need = 60f
+        val grown = PianoWritingGeometry.of(tune) { if (it == NameAt.Flute(3)) need else 0f }
+        assertTrue("the quarter has its $need (${grown.flute[3].width})", grown.flute[3].width >= need - 0.01f)
+        val lack = need - plain.flute[3].width
+        val most = lack * 16 / 3
+        assertTrue("the row grows by ${grown.width - plain.width}, at most $most (lack $lack over its three sixteenths of the second whole note)",
+            grown.width - plain.width <= most + 0.01f)
+        assertEquals("the first whole note as it was", plain.steps[0].width, grown.steps[0].width, 0.01f)
     }
 
     @Test

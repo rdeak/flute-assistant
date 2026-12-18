@@ -200,8 +200,8 @@
     <string name="choose_notes_title">Quelles notes ?</string>
     <string name="practice_notes">Notes à travailler</string>
     <string name="note_sound">Son</string>
-    <!-- "Tap or hold": with "a note" it took three lines of the empty staff on a 640 dp phone on its side at 1.5 times the text, where two fit; the keys under it are the notes -->
-    <string name="flute_hint">👆 Touche ou tiens</string>
+    <!-- "Touche ou tiens une note": "maintiens une note" took three lines of the empty staff on a 640 dp phone on its side at 1.5 times the text, where two fit; without "une note" "Tiens" reads as "here, take it" (the final review, 2026-12-18) -->
+    <string name="flute_hint">👆 Touche ou tiens une note</string>
     <string name="flute_first_hint">✏️ Touche les lignes pour écrire une chanson</string>
     <!-- It says what a tap and a hold do, and leaves the choice to the child (the Croatian form "Dodirneš i mijenjaš"). Short, as the words show only where they fit whole on one line: a 360 dp phone upright has 264 dp for them (the Croatian is 246);
          "Toucher pour changer, maintenir pour choisir un passage" did not fit, so the part is left to the band that shows it. -->

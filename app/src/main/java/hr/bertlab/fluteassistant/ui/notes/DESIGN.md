@@ -1032,10 +1032,12 @@ fingering (205 to 340 dp) on the right, the balloon at 1.2, 1.1 and 0.84 of its 
     backpack-and-word row (`SidewaysPickWord`, in `NotesSideways.kt`) are the notes games' too, so a change to either changes theirs.
     Its face is as tall as its rows need, at least the 84 dp it had (with one thing chosen it is exactly that), and it spends 64 dp
     besides its rows: the word's row of 33, the 4 under it and 13.5 over the word and under the last row (`CORNER_EDGE`, the room the
-    word's top corners need inside the 30 dp curve). The word's row stands 9.5 dp in from the face's sides (`CORNER_WORD_SIDE`, since
-    2026-12-17; the notes games' Pick keeps 6): the word's box is as tall as its font, so a word that fills the row at nearly its full size
-    (Spanish "Elegir", Italian "Scegli", French "Choisir" on a 915 x 411 phone) brought its box's top corner up to 1.7 dp past the test's 1 dp
-    inside the curve at 6; a short word ("Pick") stands clear and a long one ("Odaberi", "Wählen") shrinks, its box shorter. The word's row is the backpack's text box, which on a phone is 1.37 times its 24 dp,
+    word's top corners need inside the 30 dp curve). The word's row stands 6 dp in from the face's sides, the notes games' Pick's
+    (`SidewaysGeometry.PICK_WORD_SIDE`). A word that fills the row at nearly its full size (Spanish "Elegir", Italian "Scegli", French
+    "Choisir") has a text box taller than its letters, whose top corners cross the curve by up to 1.2 dp; its letters stand 1.1 dp inside
+    the outline at the least (the emulator, 2026-12-18), so the test reads the ink (`NotesSidewaysTest`'s `inkOf`). From 2026-12-17 the corner
+    kept its word 9.5 dp in to clear the box, which drew Croatian "Odaberi" and German "Wählen" a tenth smaller than they shipped; the final
+    review of 2026-12-18 put it back. The word's row is the backpack's text box, which on a phone is 1.37 times its 24 dp,
     32.9 (the JVM's is 1.2): counted as 29 until 2026-12-08, with a 15.5 dp edge, the row held the box to 29 on the emulator, cut the
     backpack's foot and stood it 2 dp low against its word, which the notes games' button, whose row is the box, does not do; so the row is
     33 and the edge 13.5, and the 64 dp and the table of bead sizes are as they were (`NotesSidewaysTest`'s backpack case reads both buttons

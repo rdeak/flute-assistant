@@ -61,6 +61,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -98,6 +99,7 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
+import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
@@ -406,18 +408,47 @@ class FluteScreenTest {
         compose.onNodeWithText("Play").assertDoesNotExist()
     }
 
-    /** Upright, in Play with the flute alone, every name keeps its figure in every language: a step widens for its name (2026-12-17; Spanish's are the longest). */
+    /**
+     * Upright, in Play with the flute alone, every name keeps its figure in every language: a step widens for its name (2026-12-17;
+     * Spanish's are the longest). D, A and E major (the final review, 2026-12-18: Sol♯ and Re♯ from the key are the widest names).
+     */
     @Test
     fun in_play_every_languages_names_are_whole() {
-        val dMajor = score(listOf(62, 64, 66, 67, 69, 71, 73, 74, 86, 96).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2))
-        show(FluteUiState(score = dMajor, playing = Playing(0)), view = FluteView.FIRST)
+        show(FluteUiState(score = keyTunes.getValue("D"), playing = Playing(0)), view = FluteView.FIRST)
         val misses = mutableListOf<String>()
-        for (locale in APP_LOCALES) {
-            inLanguage(locale)
-            runCatching { compose.assertStaffNamesWhole("upright, Play, ${locale.language}") }.onFailure { misses += it.message ?: it.toString() }
+        for ((key, tune) in keyTunes) {
+            compose.runOnIdle { state.value = state.value.copy(score = tune) }
+            for (locale in APP_LOCALES) {
+                inLanguage(locale)
+                runCatching { compose.assertStaffNamesWhole("upright, Play, $key major, ${locale.language}") }
+                    .onFailure { misses += it.message ?: it.toString() }
+                // E major's D♯ is written as the key has it, never the app's E♭.
+                if (key == "E" && locale.language == "es") {
+                    runCatching {
+                        assertTrue("E major's D♯ named Re♯", compose.onAllNodes(hasText("Re♯", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+                        assertTrue("and no Mi♭", compose.onAllNodes(hasText("Mi♭", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+                    }.onFailure { misses += it.message ?: it.toString() }
+                }
+            }
         }
         assertNoMisses(misses)
     }
+
+    /**
+     * A tune a key: every note of the scale, written as the key has it, the key's signed notes first (upright, Play shows the first
+     * seven steps), an octave's leap and a high one drawn small.
+     */
+    private val keyTunes: Map<String, Score> = mapOf(
+        "D" to score(listOf(62, 64, 66, 67, 69, 71, 73, 74, 86, 96).map { note(it, HoldLength.QUARTER) }, key = KeySignature(2)),
+        "A" to score(listOf(68, 80, 73, 78, 69, 71, 74, 76, 81, 92).map { note(it, HoldLength.QUARTER) }, key = KeySignature(3)),
+        // D♯ written as the key has it: a sound alone is the app's one spelling, E♭ (`Pitch.of`).
+        "E" to score(
+            listOf(dSharp(4), dSharp(5)) + listOf(68, 66, 73, 64, 69, 71).map { note(it, HoldLength.QUARTER) } + dSharp(6) + note(76, HoldLength.QUARTER),
+            key = KeySignature(4),
+        ),
+    )
+
+    private fun dSharp(octave: Int) = Sounding(WrittenPitch(Letter.D, 1, octave), HoldLength.QUARTER.duration)
 
     @Test
     fun the_line_scrolls_to_the_newest_note() {

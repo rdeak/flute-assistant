@@ -1403,9 +1403,11 @@ internal fun rememberStaffRow(score: Score, scale: Float, names: Boolean): Staff
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.titleMedium.copy(fontSize = StaffGeometry.NAME_FLOOR.dp.asTextSize())
     val engraved = remember(score) { StaffLine.of(score) }
+    // A name's width stands while the density, the language and the style do: a held key grows its note several times a second,
+    // and each growth measured every name again (the final review, 2026-12-18).
+    val widths = remember(density, locales, style) { HashMap<WrittenPitch, Float>() }
     val line = remember(engraved, scale, density, locales, style, names) {
         if (!names) return@remember engraved
-        val widths = HashMap<WrittenPitch, Float>()
         nameRooms(engraved, score.line.items, scale) { pitch ->
             widths.getOrPut(pitch) {
                 with(density) { measurer.measure(noteText(resources, pitch), style, softWrap = false, maxLines = 1).size.width.toDp().value }

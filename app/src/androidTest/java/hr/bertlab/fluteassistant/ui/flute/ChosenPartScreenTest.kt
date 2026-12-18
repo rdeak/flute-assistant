@@ -98,6 +98,7 @@ import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
@@ -468,6 +469,44 @@ class ChosenPartScreenTest {
         val rightEdge = caretIn(image.width - edge until image.width)
         assertTrue("a cut band: its own right end has its edge ($rightEdge px)", rightEdge > 1_000)
         assertEquals("a cut band: no edge where the row cuts it", 0, leftEdge)
+    }
+
+    /**
+     * A step that widened for its name (Spanish "Sol♯³" on the narrowest phone on its side, 2026-12-17) carries the band and the
+     * running animal as any step does: the band from its left to its right, and in Play the animal over its head, as far into the
+     * step as in English and the name's room further (the final review, 2026-12-18: both read the widened row, untested until then).
+     */
+    @Test
+    fun on_a_widened_step_the_band_and_the_animal_stand_on_it() {
+        val tune = score(listOf(60, 62, 64, 65, 68, 69, 71, 72).map { note(it, HoldLength.QUARTER) })
+        val spanish = Locale.forLanguageTag("es")
+        fun sol(each: Locale) = bounds(compose.onNodeWithContentDescription(noteLabel(resources(each), 68) + ", ", substring = true))
+        show(FluteUiState(score = tune, chosenPart = ChosenPart(4, 4)))
+        on(Layout.SIDEWAYS_640)
+        val g = sol(Locale.ENGLISH)
+        inLanguage(spanish)
+        val widened = sol(spanish)
+        assertTrue("Sol's step (${widened.right - widened.left}) is wider than G's (${g.right - g.left})", widened.right - widened.left > g.right - g.left + 1.dp)
+        assertNear("the band starts at Sol's left", widened.left, band().left, 1f)
+        assertNear("the band ends at Sol's right", widened.right, band().right, 1f)
+        val into = mutableMapOf<Locale, Dp>()
+        val room = mutableMapOf<Locale, Dp>()
+        for (each in listOf(Locale.ENGLISH, spanish)) {
+            inLanguage(each)
+            set { copy(playing = Playing(4)) }
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+            val step = sol(each)
+            into[each] = animalMiddle() - step.left
+            room[each] = step.right - step.left
+            set { copy(playing = null) }
+        }
+        assertNear(
+            "the animal stands the name's room further into Sol's step than into G's",
+            into.getValue(Locale.ENGLISH) + (room.getValue(spanish) - room.getValue(Locale.ENGLISH)),
+            into.getValue(spanish),
+            1f,
+        )
     }
 
     @Test

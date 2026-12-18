@@ -31,8 +31,9 @@ change that part).
   `ScalePickTray.kt` upright, with `ScaleRowAndTray`, `ScalePickTray` and `ScalePickRows`; `SidewaysScaleCorner` on its side; and
   `ScalePickTrayGeometry`, which works out the rows of both), `ScalesSideways` and `ScalesSidewaysGeometry`, `ScaleUiState`.
   `SidewaysPickWord` (`NotesSideways.kt`) and `SidewaysGeometry.PICK_*` (`ui/common`) are the backpack and word, and the frame, of both
-  the corner and the notes games' sideways Pick: a change to them changes theirs. The one exception is the word's side room: the corner
-  keeps its own, `ScalePickTrayGeometry.CORNER_WORD_SIDE` (9.5 dp, since 2026-12-17), so a word near its full size clears the curve. Pick's tiles are the grid's (`PictureTile` and
+  the corner and the notes games' sideways Pick: a change to them changes theirs, the word's 6 dp side room too (the corner kept 9.5 of
+  its own from 2026-12-17 until the final review of 2026-12-18, which found Croatian "Odaberi" drawn a tenth smaller for it: the curve is
+  judged on the word's ink, not its box). Pick's tiles are the grid's (`PictureTile` and
   `MiniStaff`, `GameGrid.kt`), and a level of Pick and the grid share one double-tap guard (`DoubleTapWait.kt`): a change to them
   changes the grid too (it stayed the same to the byte when they were shared).
   The shared microphone card (`ui/common`'s `MicrophonePage`, the flute's too since 2026-12-03) is Hold's. How it works and
