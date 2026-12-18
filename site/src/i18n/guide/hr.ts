@@ -60,7 +60,7 @@ export const guideHr: Guide = {
     },
     notes: {
       title: 'Čitanje, slušanje i dugi tonovi, kao igre',
-      lead: 'Ekran Note ima tri kratke igre. Dvije se igraju prstom na crtovlju, treća flautom.',
+      lead: 'Ekran Note ima četiri kratke igre. Dvije se igraju prstom na crtovlju, a dvije flautom: Drži, ovdje ispod, i Ljestvice, u kojoj se napamet svira ljestvica ili akord.',
     },
     fingers: {
       title: 'Svaki grif, nacrtan kako ga crta nastavnik',

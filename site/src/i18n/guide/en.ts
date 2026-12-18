@@ -59,7 +59,7 @@ export const guideEn: Guide = {
     },
     notes: {
       title: 'Reading, listening and long notes, as games',
-      lead: 'The Notes screen has three short games. Two are played with a finger on the staff, the third with the flute.',
+      lead: 'The Notes screen has four short games. Two are played with a finger on the staff and two with the flute: Hold, below, and Scales, a scale or an arpeggio played from memory.',
     },
     fingers: {
       title: 'Every fingering, drawn as a teacher draws it',

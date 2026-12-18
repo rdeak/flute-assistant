@@ -11,7 +11,7 @@ import { hr } from '../src/i18n/hr.ts';
 import { inputPrints } from '../scripts/og-inputs.ts';
 import { jpegSize } from './jpeg.ts';
 
-// The languages in src/i18n/index.ts, which node cannot import (it imports the badges' pictures).
+// English and Croatian until the four's guide pictures and cards are drawn (Task 7 of the website plan turns this to langCodes).
 const strings = { en, hr };
 const folder = join(import.meta.dirname, '..', 'src', 'assets', 'og');
 

@@ -167,7 +167,7 @@ export const en: Strings = {
       },
       {
         q: 'Does it need a real flute?',
-        a: 'For some screens. Writing a tune and playing it back, the Find and Hear games, the metronome and the fingering chart work without one. The tuner, “Listen to me” and the Hold game listen to a real flute.',
+        a: 'For some screens. Writing a tune and playing it back, the Find and Hear games, the metronome and the fingering chart work without one. The tuner, “Listen to me” and the Hold and Scales games listen to a real flute.',
       },
       {
         q: 'Which flute does it work with?',
@@ -199,7 +199,7 @@ export const en: Strings = {
       },
       {
         q: 'Why does it ask for the microphone?',
-        a: 'The tuner, “Listen to me” and the Hold game need to hear the flute. The sound is analysed in the phone’s memory while your child plays, and it’s never recorded, saved or sent anywhere.',
+        a: 'The tuner, “Listen to me” and the Hold and Scales games need to hear the flute. The sound is analysed in the phone’s memory while your child plays, and it’s never recorded, saved or sent anywhere.',
       },
       {
         q: 'Is there a corner for grown-ups?',
@@ -292,7 +292,7 @@ export const en: Strings = {
       'Listen to me: listens on the beat to a tune played on a real flute, gives a star for every right note and says what to change',
       'Metronome with five animal speeds and two to six beats in a bar',
       'Flute tuner with tips, fingerings and a guide to tuning, without numbers',
-      'Three note games: Find (place the named note on the treble staff), Hear (write a short tune by ear) and Hold (hold one long note on the flute until a balloon pops)',
+      'Four note games: Find (place the named note on the treble staff), Hear (write a short tune by ear), Hold (hold one long note on the flute until a balloon pops) and Scales (play a scale or an arpeggio from memory)',
       'Tune library: free tunes on the website that open in the app; MusicXML files on the phone open too',
       'Flute fingering chart: every note from middle C up three octaves, with every key of the concert flute',
       'Colour is never the only clue: every note shows its name, for colour-blind children; partly ready for TalkBack (every button named, the lines on the Tunes, Tuner and Notes screens set to be read out)',

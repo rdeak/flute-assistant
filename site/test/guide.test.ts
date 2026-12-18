@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
-// The practice guide (/guide/): its structure, that both languages have every word of it, and that every card has its
+// The practice guide (/guide/): its structure, that every language has every word of it, and that every card has its
 // picture. Run from site/, as `npm test` does.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,11 +9,12 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { cardIds, skillIds, chapters, cardSkills, cardShot, cornerShot, routine } from '../src/data/guide.ts';
 import { captureFile } from '../src/data/shots.ts';
-import { guideEn } from '../src/i18n/guide/en.ts';
-import { guideHr } from '../src/i18n/guide/hr.ts';
+import { langCodes, words } from '../src/i18n/words.ts';
 
 const tabs = ['flute', 'metronome', 'tuner', 'notes', 'fingers'];
-const languages = { en: guideEn, hr: guideHr };
+const languages = Object.fromEntries(langCodes.map((lang) => [lang, words[lang].guide]));
+// The guide's own pictures in English and Croatian until the four's are taken (Task 7 of the website plan).
+const pictured = ['en', 'hr'];
 const sorted = (list: readonly string[]) => [...list].sort();
 
 test('the chapters are the five tabs in the app’s order, with fourteen cards, each once', () => {
@@ -54,10 +55,11 @@ for (const [lang, guide] of Object.entries(languages)) {
       assert.ok(card.shotAlt.trim().length >= 20, `${lang} ${id}.shotAlt`);
     }
     const everyWord = JSON.stringify(guide);
-    assert.ok(!/TODO|TBD|lorem/i.test(everyWord), `${lang}: a text is left unwritten`);
+    // Case-sensitive and whole words: Spanish "todo" and Italian "metodo" are words, a TODO is a gap.
+    assert.ok(!/\bTODO\b|\bTBD\b|[Ll]orem ipsum/.test(everyWord), `${lang}: a text is left unwritten`);
   });
 
-  test(`${lang}: every card has its picture`, () => {
+  test(`${lang}: every card has its picture`, { skip: !pictured.includes(lang) }, () => {
     for (const id of cardIds) {
       const shot = cardShot[id];
       const file =
@@ -77,13 +79,13 @@ for (const [lang, guide] of Object.entries(languages)) {
     for (const text of [corner.nav, corner.title, corner.lead, corner.card]) assert.ok(text.trim().length > 0, `${lang} corner`);
     assert.ok(corner.shotAlt.trim().length >= 20, `${lang} corner.shotAlt`);
     const file = join('src', 'assets', 'guide', lang, `${cornerShot}.jpg`);
-    assert.ok(existsSync(file), `${lang} corner: no picture at ${file}`);
+    if (pictured.includes(lang)) assert.ok(existsSync(file), `${lang} corner: no picture at ${file}`);
   });
 }
 
 // Low cognitive load (2026-12-02): a card's part is a couple of short sentences, so a parent reads a card at a glance.
-// Croatian runs about a tenth longer than English.
-const partLimit = { en: 300, hr: 340 };
+// Croatian runs about a tenth longer than English, and so do the other four.
+const partLimit = { en: 300, hr: 340, es: 340, it: 340, de: 340, fr: 340 };
 
 for (const [lang, g] of Object.entries(languages)) {
   test(`${lang}: a card's parts stay short`, () => {
@@ -98,5 +100,11 @@ for (const [lang, g] of Object.entries(languages)) {
       const words = g.corner[part];
       assert.ok(words.length <= limit, `${lang} corner.${part}: ${words.length} characters, at most ${limit}`);
     }
+  });
+}
+
+for (const [lang, g] of Object.entries(languages)) {
+  test(`${lang}: the guide's search line fits before Google's cut`, () => {
+    assert.ok(g.meta.description.length <= 155, `${lang}: ${g.meta.description.length} characters, at most 155`);
   });
 }

@@ -2,14 +2,16 @@
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
 // The privacy policy (docs/release/privacy-policy*.md, the page the Play Console links to) tells what the app does today
-// (the last pass of 2026-12-02 found it a version behind): the three features that listen, the credits' ways out, what is
-// kept on the phone.
+// (the last pass of 2026-12-02 found it a version behind): the four features that listen, the Load drawer's ways in, what
+// is kept on the phone. Every language but English is a translation that names the English text as binding (since
+// 2026-12-18, the user's pick "a").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const policy = (file: string) => readFileSync(join(import.meta.dirname, '..', '..', 'docs', 'release', file), 'utf8');
+const policyPath = (file: string) => join(import.meta.dirname, '..', '..', 'docs', 'release', file);
+const policy = (file: string) => (existsSync(policyPath(file)) ? readFileSync(policyPath(file), 'utf8') : '');
 const section = (text: string, heading: string) => text.split(`## ${heading}`)[1]?.split('\n## ')[0] ?? '';
 
 const languages = {
@@ -17,19 +19,61 @@ const languages = {
     text: policy('privacy-policy.md'),
     microphone: 'Microphone',
     stored: 'Data stored on your device',
-    listening: [/tuner/i, /Listen to me/, /\bHold\b/],
-    wrong: [/two features/i, /follows/i, /one button/i, /two games/i, /note reading game do not/i],
+    listening: [/tuner/i, /Listen to me/, /\bHold\b/, /\bScales\b/],
+    wrong: [/two features/i, /three features/i, /three games/i, /follows/i, /one button/i, /two games/i, /note reading game do not/i],
     credits: [/Tunes on the website/, /A file on the phone/],
-    kept: [/tick/i, /balloon/i, /three games/i],
+    kept: [/tick/i, /balloon/i, /\bScales\b/],
+    binding: undefined,
   },
   hr: {
     text: policy('privacy-policy.hr.md'),
     microphone: 'Mikrofon',
     stored: 'Podaci spremljeni na uređaju',
-    listening: [/štimer/i, /Poslušaj me/, /\bDrži\b/],
-    wrong: [/dvije mogućnosti/i, /prati/i, /jedna tipka/i, /dvije igre/i, /igra čitanja nota ne koriste/i, /hvatov/i, /knjižic/i],
+    listening: [/štimer/i, /Poslušaj me/, /\bDrži\b/, /Ljestvice/],
+    wrong: [/dvije mogućnosti/i, /tri mogućnosti/i, /tri igre/i, /prati/i, /jedna tipka/i, /dvije igre/i, /igra čitanja nota ne koriste/i, /hvatov/i, /knjižic/i],
     credits: [/Pjesmice na webu/, /Datoteka s mobitela/],
-    kept: [/otkucaj/i, /balon/i, /tri igre/i],
+    kept: [/otkucaj/i, /balon/i, /Ljestvice/],
+    binding: /Mjerodavna je \[engleska verzija\]\(\/privacy\/\)/,
+  },
+  es: {
+    text: policy('privacy-policy.es.md'),
+    microphone: 'Micrófono',
+    stored: 'Datos guardados en su dispositivo',
+    listening: [/afinador/i, /Escúchame/, /\bSostener\b/, /\bEscalas\b/],
+    wrong: [/tres funciones/i, /tres juegos/i, /\blibros?\b/i],
+    credits: [/Canciones en la web/, /Un archivo del teléfono/],
+    kept: [/clic/i, /globo/i, /\bEscalas\b/],
+    binding: /vinculante es la \[versión en inglés\]\(\/privacy\/\)/,
+  },
+  it: {
+    text: policy('privacy-policy.it.md'),
+    microphone: 'Microfono',
+    stored: 'Dati salvati sul dispositivo',
+    listening: [/accordatore/i, /Ascoltami/, /\bTieni\b/, /\bScale\b/],
+    wrong: [/tre funzioni/i, /tre giochi/i, /\blibr[oi]\b/i],
+    credits: [/Canzoni sul sito/, /Un file sul telefono/],
+    kept: [/clic/i, /palloncin/i, /\bScale\b/],
+    binding: /Fa fede la \[versione inglese\]\(\/privacy\/\)/,
+  },
+  de: {
+    text: policy('privacy-policy.de.md'),
+    microphone: 'Mikrofon',
+    stored: 'Auf Ihrem Gerät gespeicherte Daten',
+    listening: [/Stimmgerät/, /Hör mir zu/, /\bHalten\b/, /\bTonleitern\b/],
+    wrong: [/drei Funktionen/i, /drei Spiele/i, /\bBüch/i],
+    credits: [/Lieder auf der Website/, /Eine Datei auf dem Handy/],
+    kept: [/Klick/i, /Ballon/i, /\bTonleitern\b/],
+    binding: /Die \[englische Fassung\]\(\/privacy\/\) ist verbindlich/,
+  },
+  fr: {
+    text: policy('privacy-policy.fr.md'),
+    microphone: 'Microphone',
+    stored: 'Données conservées sur votre appareil',
+    listening: [/accordeur/i, /Écoute-moi/, /\bTenir\b/, /\bGammes\b/],
+    wrong: [/trois fonctions/i, /trois jeux/i, /\blivres?\b/i],
+    credits: [/Chansons sur le site/, /Un fichier du téléphone/],
+    kept: [/clic/i, /ballon/i, /\bGammes\b/],
+    binding: /Seule la \[version anglaise\]\(\/privacy\/\) fait foi/,
   },
 };
 
@@ -46,5 +90,17 @@ for (const [lang, l] of Object.entries(languages)) {
     const stored = section(l.text, l.stored);
     assert.ok(stored, `${lang}: the stored-data section`);
     for (const kept of l.kept) assert.match(stored, kept, `${lang}: ${kept}`);
+  });
+}
+
+for (const [lang, l] of Object.entries(languages)) {
+  test(`${lang}: a translation names the English text as binding, before its first section; English names none`, () => {
+    assert.ok(l.text, `${lang}: the policy file`);
+    if (!l.binding) {
+      assert.doesNotMatch(l.text, /\]\(\/privacy\/\)/, 'English does not point to itself');
+      return;
+    }
+    const head = l.text.split('\n## ')[0];
+    assert.match(head, l.binding, `${lang}: the binding line`);
   });
 }

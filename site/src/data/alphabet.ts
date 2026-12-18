@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Bertlab d.o.o. Additional terms: see NOTICE.
 
 // The tune library's letters, like a dictionary's: each language's own alphabet in its own order
-// (Croatian has Č Ć Dž Đ Lj Nj Š Ž and no Q W X Y), the letter a title is filed under, and the
+// (Croatian has Č Ć Dž Đ Lj Nj Š Ž and no Q W X Y, Spanish has Ñ), the letter a title is filed under, and the
 // titles sorted as that language sorts them (Intl.Collator; Node and browsers ship full ICU).
 
 import type { Lang } from '../i18n';
@@ -10,6 +10,11 @@ import type { Lang } from '../i18n';
 const ALPHABETS: Record<Lang, string[]> = {
   en: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
   hr: ['A', 'B', 'C', 'Č', 'Ć', 'D', 'Dž', 'Đ', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'Lj', 'M', 'N', 'Nj', 'O', 'P', 'R', 'S', 'Š', 'T', 'U', 'V', 'Z', 'Ž'],
+  // Spanish files Ñ as a letter of its own after N; German, Italian and French file Ä, É, Ü under A, E, U.
+  es: [...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'],
+  it: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
+  de: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
+  fr: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
 };
 
 /** The two-letter letters a Croatian title can start with. */

@@ -53,3 +53,17 @@ test('Đ files under D on the English page', () => {
 test('the Croatian letters keep their order with no extra letter', () => {
   assert.deepEqual(lettersFor('hr', []), CROATIAN);
 });
+
+test('Spanish files Ñ after N; the other three have A to Z and drop the marks', () => {
+  const es = lettersFor('es', []);
+  assert.equal(es.length, 27);
+  assert.equal(es.indexOf('Ñ'), es.indexOf('N') + 1);
+  for (const lang of ['de', 'it', 'fr'] as const) assert.equal(lettersFor(lang, []).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', lang);
+  assert.equal(initialOf('Ñandú', 'es'), 'Ñ');
+  assert.equal(initialOf('Ñandú', 'en'), 'N');
+  assert.equal(initialOf('Élan', 'fr'), 'E');
+  assert.equal(initialOf('Über', 'de'), 'U');
+  assert.equal(initialOf('Árbol', 'es'), 'A');
+  const titles = ['Oca', 'Ñu', 'Nube', 'Mar'].map((title) => ({ title }));
+  assert.deepEqual(sortTitles(titles, 'es').map((t) => t.title), ['Mar', 'Nube', 'Ñu', 'Oca']);
+});

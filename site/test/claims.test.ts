@@ -8,8 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { en } from '../src/i18n/en.ts';
-import { hr } from '../src/i18n/hr.ts';
+import { words as site } from '../src/i18n/words.ts';
 import { LISTING_LANGS } from '../scripts/listing-words.ts';
 
 const listing = join(import.meta.dirname, '..', '..', 'docs', 'release', 'play-listing', 'text');
@@ -34,6 +33,7 @@ const turnedDown = {
     [/only says .Soft and steady/i, 'a pushed note gets "Gentler air"'],
     [/a note reading game\b/i, 'there are three note games'],
     [/Open a tune file|Tune library button|choose a book|pick a book|sweet on its cover|lollipop|Flute screen|Flute shelf|English and Croatian|in the book you choose/i, 'the app before 2026-12-10: the Load drawer, numbered slots, the Tunes tab, six languages'],
+    [/Three note games|three short games|and the Hold game (listen|need)/i, 'four note games since 2026-12-03: Scales listens too'],
   ],
   hr: [
     [/prati u ritmu|ga prati|prati pjesmicu/i, 'aplikacija ne prati dijete: vodi ritam'],
@@ -48,8 +48,9 @@ const turnedDown = {
     [/roditelji koji sviraju/i, 'dijete vježba samo'],
     [/hvata note|Više note/i, 'riječi aplikacije'],
     [/Otvori datoteku s pjesmom|tipk[aeu] „Knjižnica pjesama“|šest knjiga|odaberite knjigu|knjiga čuvala|svaka knjiga|slatkiš|lizalic|ekran(a|u)? Flaut|\bpolic[aiu]\b|engleski i hrvatski|u knjigu koju odaberete/i, 'aplikacija prije 2026-12-10: ladica Učitaj, pjesmice s brojevima, kartica Pjesmice, šest jezika'],
+    [/Tri igre s notama|tri kratke igre|i igra Drži (slušaju|moraju)/i, 'četiri igre s notama od 2026-12-03: i Ljestvice slušaju'],
   ],
-  // The listing's four languages (2026-12-18): the same claims, in their words. Their site comes later.
+  // The listing's four languages (2026-12-18): the same claims, in their words, on the listing and the site.
   de: [
     [/folgt dem Kind|folgt dem Lied/i, 'die App folgt dem Kind nicht: der Takt führt'],
     [/werden vorgelesen|liest jede Zeile vor/i, 'TalkBack ist nicht geprüft (die Zeilen sind zum Vorlesen eingerichtet)'],
@@ -85,12 +86,12 @@ const turnedDown = {
 const policy = (file: string) => readFileSync(join(import.meta.dirname, '..', '..', 'docs', 'release', file), 'utf8');
 
 const words = {
-  en: JSON.stringify(en) + policy('privacy-policy.md') + listingText('en'),
-  hr: JSON.stringify(hr) + policy('privacy-policy.hr.md') + listingText('hr'),
-  de: listingText('de'),
-  es: listingText('es'),
-  it: listingText('it'),
-  fr: listingText('fr'),
+  en: JSON.stringify(site.en) + policy('privacy-policy.md') + listingText('en'),
+  hr: JSON.stringify(site.hr) + policy('privacy-policy.hr.md') + listingText('hr'),
+  de: JSON.stringify(site.de) + policy('privacy-policy.de.md') + listingText('de'),
+  es: JSON.stringify(site.es) + policy('privacy-policy.es.md') + listingText('es'),
+  it: JSON.stringify(site.it) + policy('privacy-policy.it.md') + listingText('it'),
+  fr: JSON.stringify(site.fr) + policy('privacy-policy.fr.md') + listingText('fr'),
 };
 
 test('every listing language has its turned-down claims and its words here', () => {

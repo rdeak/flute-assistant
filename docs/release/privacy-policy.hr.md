@@ -19,12 +19,14 @@ aplikacije u vašem pregledniku (stranicu učitava preglednik, a ne aplikacija),
 
 ## Mikrofon
 
-Tri mogućnosti koriste mikrofon, sve da prepoznaju visinu tona koji svirate na flauti: štimer;
+Četiri mogućnosti koriste mikrofon, sve da prepoznaju visinu tona koji svirate na flauti: štimer;
 tipka „Poslušaj me“ na digitalnoj flauti, koja sluša vašu pjesmicu notu po notu, u ritmu, dok je
-svirate; i Drži, igra s notama u kojoj balon raste dok držite jedan dugi ton. Zvuk se analizira u
+svirate; Drži, igra s notama u kojoj balon raste dok držite jedan dugi ton; i Ljestvice, igra s
+notama u kojoj napamet svirate ljestvicu ili akord. Zvuk se analizira u
 stvarnom vremenu, samo u memoriji uređaja. Nikad se ne snima, ne sprema i ne šalje nikamo. Mikrofon
 je uključen samo dok je otvorena kartica Štimer, dok digitalna flauta sluša nakon što ste
-pritisnuli „Poslušaj me“ ili dok je balon igre Drži na ekranu, i samo dok je aplikacija na ekranu.
+pritisnuli „Poslušaj me“ ili dok je na ekranu balon igre Drži ili crtovlje igre Ljestvice, i samo dok je aplikacija na
+ekranu.
 Android traži dopuštenje kad ga jedna od njih prvi put zatreba, a možete ga u svakom trenutku
 povući u postavkama Androida. Metronom i igre s notama Nađi i Slušaj ne koriste mikrofon; oni samo
 puštaju zvuk. Tablica grifova ne pušta zvuk i ne sluša.
@@ -33,9 +35,9 @@ puštaju zvuk. Tablica grifova ne pušta zvuk i ne sluša.
 
 Vaše se postavke spremaju lokalno, u privatnu pohranu aplikacije, da budu tu i sljedeći put kad
 otvorite aplikaciju: tempo metronoma i broj doba u taktu; način rada štimera i nota koju ste
-odabrali za ugađanje; u igrama s notama note koje ste odabrali za vježbu, koja je od tri igre
-otvorena, treba li pronađena nota zazvučati, koliko dobro znate svaku notu i kojih su nota baloni u
-igri Drži odletjeli; šest spremljenih pjesmica digitalne flaute, svaka sa svojim tempom i brojem doba
+odabrali za ugađanje; u igrama s notama note koje ste odabrali za vježbu, treba li pronađena nota zazvučati, koliko
+dobro znate svaku notu, kojih su nota baloni u igri Drži odletjeli te ljestvice i akorde koje ste
+odabrali za vježbu u igri Ljestvice i koliko dobro znate svaki; šest spremljenih pjesmica digitalne flaute, svaka sa svojim tempom i brojem doba
 u taktu, i koja je od njih otvorena; svira li „Poslušaj me“ otkucaje i koliko kasno ovaj uređaj svira
 otkucaj, što aplikacija mjeri da bi znala je li nota došla na dobu; dnevni ili noćni izgled te jezik
 koji ste odabrali. Zvjezdice koje daje „Poslušaj me“ ne

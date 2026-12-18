@@ -17,13 +17,13 @@ opens the app's website in your browser (the browser loads the page, not the app
 
 ## Microphone
 
-Three features use the microphone, all to detect the pitch of the note you are playing on your
+Four features use the microphone, all to detect the pitch of the note you are playing on your
 flute: the tuner; the digital flute's "Listen to me" button, which listens to your tune note by
-note, on the beat, while you play it; and Hold, the note game in which a balloon grows while you
-hold one long note. Audio is analysed in real time in the device's memory only. It is never
+note, on the beat, while you play it; Hold, the note game in which a balloon grows while you hold
+one long note; and Scales, the note game in which you play a scale or an arpeggio from memory. Audio is analysed in real time in the device's memory only. It is never
 recorded, saved to storage, or sent anywhere. The microphone is active only while the Tuner tab
 is open, while the digital flute is listening after you pressed "Listen to me", or while Hold's
-balloon is on screen, and only while the app is on screen. Android asks for the permission the
+balloon or the Scales game's staff is on screen, and only while the app is on screen. Android asks for the permission the
 first time one of them needs it, and you can revoke it at any time in Android Settings. The
 metronome and the note games Find and Hear do not use the microphone; they only play sound. The
 fingering chart neither plays nor listens.
@@ -32,9 +32,9 @@ fingering chart neither plays nor listens.
 
 Your settings are stored locally in the app's private storage so they are there the next time you
 open the app: the metronome's tempo and beats in a bar; the tuner's mode and the note you chose to
-tune to; in the note games, the notes you chose to practise, which of the three games is open,
-whether a found note is played, how well you know each note and which notes' balloons have flown in
-Hold; the tunes in the digital flute's six books, each with its tempo and beats in a bar, and which
+tune to; in the note games, the notes you chose to practise, whether a found note is played, how well you
+know each note, which notes' balloons have flown in Hold, and the scales and arpeggios you chose
+to practise in Scales and how well you know each; the tunes in the digital flute's six books, each with its tempo and beats in a bar, and which
 book is open; whether "Listen to me" plays its tick, and how late this device plays the tick, which
 the app measures so it can tell whether a note came on the beat; the day or night look; and the
 language you picked. The stars "Listen to me" gives are not saved. None of this identifies you

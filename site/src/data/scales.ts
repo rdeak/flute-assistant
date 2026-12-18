@@ -79,13 +79,31 @@ export function checkScales(files: string[], grades: ScaleGrade[]): string[] {
 }
 
 /**
+ * How a language names a key's note, as the app's `note_names_*` arrays do: English letters (C♯, B♭); Croatian and
+ * German the letters with H for B and B for B♭ (cis, es, as, des), a major's name capitalised and a minor's in lower
+ * case, joined to its word by a hyphen; Spanish, Italian and French fixed do (Do Re Mi Fa Sol La Si, French Ré, then ♯
+ * or ♭), always capitalised, joined by a space.
+ */
+export const noteStyle: Record<Lang, 'letters' | 'germanic' | 'fixedDo'> = {
+  en: 'letters',
+  hr: 'germanic',
+  de: 'germanic',
+  es: 'fixedDo',
+  it: 'fixedDo',
+  fr: 'fixedDo',
+};
+
+/**
  * "G major", "A minor, natural"; "Chromatic scale on C♯", "Dominant seventh in G", "Diminished seventh on E♭". In
  * Croatian "G-dur", "a-mol, prirodna", "Kromatska ljestvica od cis", "Dominantni septakord u G-duru", "Smanjeni septakord
- * od es" (H for B, B for B♭, fis, es, as). Every minor names its form: all three are on the page.
+ * od es" (H for B, B for B♭, fis, es, as), in German "G-Dur", "h-Moll, natürlich"; in fixed do "Sol mayor", "Fa♯
+ * mineur, mélodique". Every minor names its form: all three are on the page.
  */
 export function scaleName(row: Pick<ScaleRow, 'tonic' | 'mode' | 'kind'>, lang: Lang, words: ScaleWords): string {
-  const hr = lang === 'hr';
-  const lower = hr ? croatianNote(row.tonic.letter, row.tonic.alter) : englishNote(row.tonic.letter, row.tonic.alter);
+  const style = noteStyle[lang];
+  const { letter, alter } = row.tonic;
+  const lower =
+    style === 'germanic' ? germanicNote(letter, alter) : style === 'fixedDo' ? fixedDoNote(letter, alter, lang) : englishNote(letter, alter);
   const upper = lower.charAt(0).toUpperCase() + lower.slice(1);
   switch (row.kind) {
     case 'chromatic':
@@ -97,15 +115,23 @@ export function scaleName(row: Pick<ScaleRow, 'tonic' | 'mode' | 'kind'>, lang: 
     default: {
       const major = row.mode === 'major';
       const form = row.mode === null || major ? '' : `, ${words[row.mode]}`;
-      if (hr) return `${major ? upper : lower}-${major ? words.major : words.minor}${form}`;
+      if (style === 'germanic') return `${major ? upper : lower}-${major ? words.major : words.minor}${form}`;
       return `${upper} ${major ? words.major : words.minor}${form}`;
     }
   }
 }
 
+const accidental = (alter: number) => (alter === 1 ? '♯' : alter === -1 ? '♭' : '');
+
 /** A note's English name: the letter, ♯ or ♭. */
 function englishNote(letter: string, alter: number): string {
-  return `${letter}${alter === 1 ? '♯' : alter === -1 ? '♭' : ''}`;
+  return `${letter}${accidental(alter)}`;
+}
+
+/** A note's fixed-do name: Do Re Mi Fa Sol La Si (French Ré), ♯ or ♭. */
+function fixedDoNote(letter: string, alter: number, lang: Lang): string {
+  const names: Record<string, string> = { C: 'Do', D: lang === 'fr' ? 'Ré' : 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
+  return `${names[letter]}${accidental(alter)}`;
 }
 
 /**
@@ -121,8 +147,8 @@ export function scaleLinkLabel(
   return `${grade}, ${link.name}, ${words[link.span]}, ${kind}${link.slurred ? words.slurred : words.tongued}`;
 }
 
-/** A note's Croatian name in lower case: c d e f g a h, cis fis, b (B♭), es as (E♭ A♭), des ges. */
-function croatianNote(letter: string, alter: number): string {
+/** A note's Croatian or German name in lower case: c d e f g a h, cis fis, b (B♭), es as (E♭ A♭), des ges. */
+function germanicNote(letter: string, alter: number): string {
   const base = letter === 'B' ? 'h' : letter.toLowerCase();
   if (alter === 1) return `${base}is`;
   if (alter === -1) {

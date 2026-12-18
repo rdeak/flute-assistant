@@ -167,7 +167,7 @@ export const hr: Strings = {
       },
       {
         q: 'Treba li djetetu prava flauta?',
-        a: 'Za neke ekrane. Pisanje i slušanje pjesmice, igre Nađi i Slušaj, metronom i grifovi rade i bez nje. Štimer, „Poslušaj me“ i igra Drži slušaju pravu flautu.',
+        a: 'Za neke ekrane. Pisanje i slušanje pjesmice, igre Nađi i Slušaj, metronom i grifovi rade i bez nje. Štimer, „Poslušaj me“ i igre Drži i Ljestvice slušaju pravu flautu.',
       },
       {
         q: 'S kojom flautom radi?',
@@ -199,7 +199,7 @@ export const hr: Strings = {
       },
       {
         q: 'Zašto traži mikrofon?',
-        a: 'Štimer, „Poslušaj me“ i igra Drži moraju čuti flautu. Zvuk se analizira u memoriji mobitela dok dijete svira i nikad se ne snima, ne sprema i ne šalje.',
+        a: 'Štimer, „Poslušaj me“ i igre Drži i Ljestvice moraju čuti flautu. Zvuk se analizira u memoriji mobitela dok dijete svira i nikad se ne snima, ne sprema i ne šalje.',
       },
       {
         q: 'Postoji li kutak za roditelje?',
@@ -292,7 +292,7 @@ export const hr: Strings = {
       'Poslušaj me: u ritmu sluša pjesmicu odsviranu na pravoj flauti, daje zvjezdicu za svaku pogođenu notu i kaže što popraviti',
       'Metronom s pet životinja za brzinu i od dvije do šest doba u taktu',
       'Štimer za flautu sa savjetima, grifovima i uputama za ugađanje, bez brojeva',
-      'Tri igre s notama: Nađi (smjesti notu po imenu na crtovlje s violinskim ključem), Slušaj (zapiši kratku melodiju po sluhu) i Drži (drži jedan dug ton na flauti dok balon ne pukne)',
+      'Četiri igre s notama: Nađi (smjesti notu po imenu na crtovlje s violinskim ključem), Slušaj (zapiši kratku melodiju po sluhu), Drži (drži jedan dug ton na flauti dok balon ne pukne) i Ljestvice (napamet odsviraj ljestvicu ili akord)',
       'Knjižnica pjesama: besplatne pjesme na stranici koje se otvaraju u aplikaciji; otvaraju se i MusicXML datoteke s mobitela',
       'Grifovi za flautu: svaka nota od c1 tri oktave naviše, sa svim tipkama koncertne flaute',
       'Boja nikad nije jedini trag: svaka nota ima svoje ime, za djecu s daltonizmom; djelomično prilagođen TalkBacku (svaka tipka ima ime, retci na ekranima Pjesmice, Štimer i Note postavljeni su da se pročitaju naglas)',

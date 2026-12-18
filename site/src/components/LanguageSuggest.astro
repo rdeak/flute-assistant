@@ -29,6 +29,8 @@ const offers = Object.fromEntries(
 </div>
 
 <script>
+  import { suggestedLanguage } from '../i18n/suggest';
+
   type Offer = { text: string; open: string; dismiss: string; href: string };
   const KEY = 'fa-lang-chosen';
   const box = document.querySelector<HTMLElement>('[data-lang-suggest]');
@@ -50,10 +52,8 @@ const offers = Object.fromEntries(
     }
     const pageLang = box.dataset.pageLang ?? '';
     const offers: Record<string, Offer> = JSON.parse(box.dataset.offers ?? '{}');
-    const wanted = (navigator.languages ?? [navigator.language])
-      .map((l) => l.toLowerCase().split('-')[0])
-      .find((code) => code === pageLang || code in offers);
-    const offer = wanted && wanted !== pageLang ? offers[wanted] : undefined;
+    const wanted = suggestedLanguage(navigator.languages ?? [navigator.language], pageLang, Object.keys(offers));
+    const offer = wanted ? offers[wanted] : undefined;
 
     if (!chosen && wanted && offer) {
       const text = box.querySelector<HTMLElement>('[data-text]')!;

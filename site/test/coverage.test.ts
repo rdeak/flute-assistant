@@ -8,8 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { en } from '../src/i18n/en.ts';
-import { hr } from '../src/i18n/hr.ts';
+import { words } from '../src/i18n/words.ts';
 import { LISTING_LANGS, type ListingLang } from '../scripts/listing-words.ts';
 
 const full = (lang: string) =>
@@ -228,8 +227,12 @@ for (const lang of LISTING_LANGS) {
 
 test('the home page tells the three a parent should meet', () => {
   const home = [
-    [en, /names any note/i, /awake/i, /key signature[\s\S]*pickup[\s\S]*repeat/i],
-    [hr, /imenuje/i, /ne gasi|ostaje upaljen/i, /predzna[kc][\s\S]*predtakt[\s\S]*ponavlj/i],
+    [words.en, /names any note/i, /awake/i, /key signature[\s\S]*pickup[\s\S]*repeat/i],
+    [words.hr, /imenuje/i, /ne gasi|ostaje upaljen/i, /predzna[kc][\s\S]*predtakt[\s\S]*ponavlj/i],
+    [words.es, /nombra cualquier nota/i, /no se apaga/i, /armadura[\s\S]*anacrusa[\s\S]*repetici/i],
+    [words.it, /nomina ogni nota/i, /resta acceso/i, /armatura[\s\S]*levare[\s\S]*ritornell/i],
+    [words.de, /benennt jeden Ton/i, /bleibt an/i, /Vorzeichen[\s\S]*Auftakt[\s\S]*Wiederholung/i],
+    [words.fr, /nomme chaque note/i, /reste allumé/i, /armure[\s\S]*anacrouse[\s\S]*reprise/i],
   ] as const;
   for (const [t, tuner, awake, musicxml] of home) {
     assert.match(t.screens.cards.tuner.text, tuner, 'the tuner card: it names any note');
@@ -241,8 +244,12 @@ test('the home page tells the three a parent should meet', () => {
 
 test('search engines and AI tools hear the main message: the app listens, colour-blind and TalkBack, the screen awake', () => {
   const summary = [
-    [en, /listens/i, /colour/i, /TalkBack/, /awake/i],
-    [hr, /sluša/i, /daltoniz/i, /TalkBack/, /ne gasi/i],
+    [words.en, /listens/i, /colour/i, /TalkBack/, /awake/i],
+    [words.hr, /sluša/i, /daltoniz/i, /TalkBack/, /ne gasi/i],
+    [words.es, /escucha/i, /daltonismo/i, /TalkBack/, /no se apaga/i],
+    [words.it, /ascolta/i, /daltonic/i, /TalkBack/, /resta acceso/i],
+    [words.de, /hört zu|zuhört/i, /farbenblind/i, /TalkBack/, /bleibt an/i],
+    [words.fr, /écoute/i, /daltonien/i, /TalkBack/, /reste allumé/i],
   ] as const;
   for (const [t, listens, colour, talkback, awake] of summary) {
     assert.match(t.meta.description, listens, 'the home page search line');

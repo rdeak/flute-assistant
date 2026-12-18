@@ -8,6 +8,10 @@ import { hrefFor } from '../src/data/library.ts';
 import { checkScales, loadScales, scaleLinkLabel, scaleName, type ScaleGrade, type ScaleRow } from '../src/data/scales.ts';
 import { en } from '../src/i18n/en.ts';
 import { hr } from '../src/i18n/hr.ts';
+import { de } from '../src/i18n/de.ts';
+import { es } from '../src/i18n/es.ts';
+import { it } from '../src/i18n/it.ts';
+import { fr } from '../src/i18n/fr.ts';
 
 const files = (name: string) => ({ tongued: `${name} - tongued.musicxml`, slurred: `${name} - slurred.musicxml` });
 const row = (letter: string, alter: number, mode: ScaleRow['mode'], kind: ScaleRow['kind'] = 'scale'): Pick<ScaleRow, 'tonic' | 'mode' | 'kind'> => ({ tonic: { letter, alter }, mode, kind });
@@ -81,4 +85,46 @@ test('the chromatic scales and the sevenths are named', () => {
   assert.equal(scaleName(row('G', 0, 'major', 'dominantSeventh'), 'hr', hrw), 'Dominantni septakord u G-duru');
   assert.equal(scaleName(row('B', -1, 'major', 'dominantSeventh'), 'hr', hrw), 'Dominantni septakord u B-duru');
   assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'hr', hrw), 'Smanjeni septakord od es');
+});
+
+test('scaleName in German: the letters as Croatian names them, Dur and Moll', () => {
+  const words = de.tunes.scales;
+  assert.equal(scaleName(row('G', 0, 'major'), 'de', words), 'G-Dur');
+  assert.equal(scaleName(row('A', 0, 'harmonic'), 'de', words), 'a-Moll, harmonisch');
+  assert.equal(scaleName(row('B', 0, 'natural'), 'de', words), 'h-Moll, natürlich');
+  assert.equal(scaleName(row('F', 1, 'melodic'), 'de', words), 'fis-Moll, melodisch');
+  assert.equal(scaleName(row('E', -1, 'major'), 'de', words), 'Es-Dur');
+  assert.equal(scaleName(row('B', -1, 'major'), 'de', words), 'B-Dur');
+  assert.equal(scaleName(row('C', 1, null, 'chromatic'), 'de', words), 'Chromatische Tonleiter ab cis');
+  assert.equal(scaleName(row('G', 0, 'major', 'dominantSeventh'), 'de', words), 'Dominantseptakkord in G-Dur');
+  assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'de', words), 'Verminderter Septakkord ab es');
+});
+
+test('scaleName in Spanish, Italian and French: fixed do, always capitalised', () => {
+  const e = es.tunes.scales;
+  assert.equal(scaleName(row('G', 0, 'major'), 'es', e), 'Sol mayor');
+  assert.equal(scaleName(row('A', 0, 'harmonic'), 'es', e), 'La menor, armónica');
+  assert.equal(scaleName(row('B', -1, 'major'), 'es', e), 'Si♭ mayor');
+  assert.equal(scaleName(row('F', 1, 'melodic'), 'es', e), 'Fa♯ menor, melódica');
+  assert.equal(scaleName(row('C', 1, null, 'chromatic'), 'es', e), 'Escala cromática desde Do♯');
+  assert.equal(scaleName(row('G', 0, 'major', 'dominantSeventh'), 'es', e), 'Séptima de dominante en Sol mayor');
+  assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'es', e), 'Séptima disminuida desde Mi♭');
+  const i = it.tunes.scales;
+  assert.equal(scaleName(row('G', 0, 'major'), 'it', i), 'Sol maggiore');
+  assert.equal(scaleName(row('A', 0, 'harmonic'), 'it', i), 'La minore, armonica');
+  assert.equal(scaleName(row('B', -1, 'major'), 'it', i), 'Si♭ maggiore');
+  assert.equal(scaleName(row('F', 1, 'melodic'), 'it', i), 'Fa♯ minore, melodica');
+  assert.equal(scaleName(row('E', 0, 'natural'), 'it', i), 'Mi minore, naturale');
+  assert.equal(scaleName(row('C', 1, null, 'chromatic'), 'it', i), 'Scala cromatica da Do♯');
+  assert.equal(scaleName(row('G', 0, 'major', 'dominantSeventh'), 'it', i), 'Settima di dominante in Sol maggiore');
+  assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'it', i), 'Settima diminuita da Mi♭');
+  const f = fr.tunes.scales;
+  assert.equal(scaleName(row('G', 0, 'major'), 'fr', f), 'Sol majeur');
+  assert.equal(scaleName(row('A', 0, 'harmonic'), 'fr', f), 'La mineur, harmonique');
+  assert.equal(scaleName(row('B', -1, 'major'), 'fr', f), 'Si♭ majeur');
+  assert.equal(scaleName(row('F', 1, 'melodic'), 'fr', f), 'Fa♯ mineur, mélodique');
+  assert.equal(scaleName(row('D', 0, 'major'), 'fr', f), 'Ré majeur');
+  assert.equal(scaleName(row('C', 1, null, 'chromatic'), 'fr', f), 'Gamme chromatique sur Do♯');
+  assert.equal(scaleName(row('G', 0, 'major', 'dominantSeventh'), 'fr', f), 'Septième de dominante en Sol majeur');
+  assert.equal(scaleName(row('E', -1, null, 'diminishedSeventh'), 'fr', f), 'Septième diminuée sur Mi♭');
 });

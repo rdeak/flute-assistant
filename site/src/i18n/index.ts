@@ -3,20 +3,25 @@
 
 // The languages the site is in, and the links every page builds from them.
 //
-// To add a language (say German): write ./de.ts satisfying Strings, add `de` below, add it to the
-// sitemap's locales in astro.config.mjs, write docs/release/privacy-policy.de.md and, if Google has
-// a German badge, add src/assets/badges/google-play-de.png. The pages need no change.
+// To add a language: write its words file satisfying Strings and add it to ./words.ts, give it a line in each table
+// below (TypeScript names a missing one), add it to the sitemap's locales in astro.config.mjs, write its
+// docs/release/privacy-policy.<code>.md and add Google's badge in it as src/assets/badges/google-play-<code>.png
+// (site/README.md, "Adding a language"). The pages need no change.
 import type { ImageMetadata } from 'astro';
-import { en } from './en';
-import { hr } from './hr';
+import { extendedLatin, langCodes, words, type Lang } from './words';
 import type { Strings } from './types';
 import badgeEn from '../assets/badges/google-play-en.png';
 import badgeHr from '../assets/badges/google-play-hr.png';
+import badgeEs from '../assets/badges/google-play-es.png';
+import badgeIt from '../assets/badges/google-play-it.png';
+import badgeDe from '../assets/badges/google-play-de.png';
+import badgeFr from '../assets/badges/google-play-fr.png';
 
 export type { Strings, FeatureId, Guide, GuideCard } from './types';
+export type { Lang } from './words';
 
 export interface Language {
-  code: string;
+  code: Lang;
   /** The language's own name, as the language menu shows it. */
   name: string;
   /** Open Graph locale. */
@@ -28,13 +33,28 @@ export interface Language {
   extendedLatin: boolean;
 }
 
-/** In menu order. The first is the default: its pages have no prefix and it is x-default. */
-export const languages = [
-  { code: 'en', name: 'English', ogLocale: 'en_GB', strings: en, badge: badgeEn, extendedLatin: false },
-  { code: 'hr', name: 'Hrvatski', ogLocale: 'hr_HR', strings: hr, badge: badgeHr, extendedLatin: true },
-] as const satisfies readonly Language[];
+const names: Record<Lang, string> = {
+  en: 'English',
+  hr: 'Hrvatski',
+  es: 'Español',
+  it: 'Italiano',
+  de: 'Deutsch',
+  fr: 'Français',
+};
 
-export type Lang = (typeof languages)[number]['code'];
+const ogLocales: Record<Lang, string> = { en: 'en_GB', hr: 'hr_HR', es: 'es_ES', it: 'it_IT', de: 'de_DE', fr: 'fr_FR' };
+
+const badges: Record<Lang, ImageMetadata> = { en: badgeEn, hr: badgeHr, es: badgeEs, it: badgeIt, de: badgeDe, fr: badgeFr };
+
+/** In menu order (./words.ts). The first is the default: its pages have no prefix and it is x-default. */
+export const languages: readonly Language[] = langCodes.map((code) => ({
+  code,
+  name: names[code],
+  ogLocale: ogLocales[code],
+  strings: words[code],
+  badge: badges[code],
+  extendedLatin: extendedLatin[code],
+}));
 
 export const defaultLang: Lang = 'en';
 

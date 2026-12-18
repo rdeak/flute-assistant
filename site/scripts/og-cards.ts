@@ -13,14 +13,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { OG_HEIGHT, OG_WIDTH, ogCards, ogPages, ogText, type OgPage } from '../src/data/og.ts';
-import { en } from '../src/i18n/en.ts';
-import { hr } from '../src/i18n/hr.ts';
+import { words } from '../src/i18n/words.ts';
 import type { Strings } from '../src/i18n/types.ts';
 import { icon as iconFile, inputPrints, picture, site } from './og-inputs.ts';
 import { dataUrl, escapeHtml as escape, fontFaces, shoot } from './chrome.ts';
 
-// The languages in src/i18n/index.ts, which node cannot import (it imports the badges' pictures).
-const strings: Record<string, Strings> = { en, hr };
+// English and Croatian until the four's guide pictures are taken (Task 7 of the website plan draws every language).
+const strings: Record<string, Strings> = { en: words.en, hr: words.hr };
 
 const out = join(site, 'src', 'assets', 'og');
 const faces = fontFaces();

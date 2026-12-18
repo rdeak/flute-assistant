@@ -81,7 +81,7 @@ export default defineConfig({
       filter: (page) => !page.includes('/release/') && !page.includes('/404'),
       i18n: {
         defaultLocale: 'en',
-        locales: { en: 'en', hr: 'hr' },
+        locales: { en: 'en', hr: 'hr', es: 'es', it: 'it', de: 'de', fr: 'fr' },
       },
     }),
   ],
