@@ -22,9 +22,11 @@ sealed interface LineMark {
      * (tied, for a note) with a [BarLine] between two of them where it runs into the next bar. [sign]:
      * what is drawn before its first piece (since 2026-11-16): a black note's own sharp or flat, or a
      * natural on a white note whose place had a sharp or a flat earlier in the bar; null for none. A tied note is one
-     * step (since 2026-11-26), its pieces the score's written notes.
+     * step (since 2026-11-26), its pieces the score's written notes. [nameRoom]: the extra room, in staff units, the screen
+     * gives the step's name before its first head where the name is wider than the step's own room (since 2026-12-17, four
+     * more languages: "Sol⁴", "cis³"); the engraver writes 0, and no rule reads it.
      */
-    data class Step(val index: Int, val parts: List<StepPart>, val sign: Accidental? = null) : LineMark
+    data class Step(val index: Int, val parts: List<StepPart>, val sign: Accidental? = null, val nameRoom: Float = 0f) : LineMark
 
     /** Step [index] of the tune, a breath: no time, so it never moves a bar line. */
     data class Breath(val index: Int) : LineMark

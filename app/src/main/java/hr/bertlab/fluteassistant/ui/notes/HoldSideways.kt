@@ -22,8 +22,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
+import hr.bertlab.fluteassistant.ui.common.FingeringGeometry
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
+import hr.bertlab.fluteassistant.ui.common.SidewaysWords
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.quietKeys
@@ -35,8 +37,8 @@ import hr.bertlab.fluteassistant.ui.theme.FluteTheme
  * (the mockup's card: the shared 16 dp would make the balloon a tenth smaller than the user was shown). In it the balloon
  * stands on the left in a box its full size wide, at [HoldGeometry.sidewaysScale] of the card's inside, and on the right
  * the line of words over the fingering chart, [LineToChart] apart and centred as one block; the chart is at most
- * [ChartMost] wide and, by the scale's rule, never under the tuner's least, 205. The line has the tuner's sideways sizes:
- * two lines at 40 sp where the room is wide, three at 28 where it is narrow.
+ * [ChartMost] wide and, by the scale's rule, never under the tuner's least, 205. The line has the tuner's sideways sizes
+ * ([SidewaysWords]): two lines at 40 sp where the room is wide, three at 28 where it is narrow.
  */
 @Composable
 internal fun HoldSideways(hold: HoldUiState, column: @Composable ColumnScope.() -> Unit, modifier: Modifier = Modifier) {
@@ -52,7 +54,7 @@ internal fun HoldSideways(hold: HoldUiState, column: @Composable ColumnScope.() 
                 val box = (2 * HoldGeometry.RX_FULL * scale + BoxRoom).dp
                 val room = maxWidth - box - Gap
                 val chart = min(ChartMost, room)
-                val wide = room >= WideRoom
+                val words = SidewaysWords.of(room)
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Gap)) {
                     HoldStage(
                         round = round,
@@ -72,9 +74,9 @@ internal fun HoldSideways(hold: HoldUiState, column: @Composable ColumnScope.() 
                         HoldLineText(
                             hold = hold,
                             modifier = Modifier.width(chart),
-                            maxFont = if (wide) 40.sp else 28.sp,
-                            maxLines = if (wide) 2 else 3,
-                            height = if (wide) 108.dp else 124.dp,
+                            maxFont = words.font,
+                            maxLines = words.lines,
+                            height = words.height,
                             style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 1.2.em),
                         )
                         FingeringDiagram(
@@ -98,11 +100,8 @@ private const val BoxRoom = 16f
 /** Between the balloon's box and the words and chart. */
 private val Gap = 16.dp
 
-/** Between the line and the chart. */
-private val LineToChart = 18.dp
+/** Between the line and the chart; the scales game keeps it between its line and its scale's name. */
+internal val LineToChart = 18.dp
 
-/** The chart at most: the tuner's sideways chart. */
-private val ChartMost = 340.dp
-
-/** From this room on, the line is the tuner's wide one (two lines at 40 sp); under it the narrow one (three at 28). */
-private val WideRoom = 300.dp
+/** The chart at most: its own full width, the tuner's sideways chart. */
+private val ChartMost = FingeringGeometry.WIDTH.dp

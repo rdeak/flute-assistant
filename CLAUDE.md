@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Flute Assistant: a single-module Android app (metronome, chromatic tuner, a note reading
-game with a long-note game, Hold, beside it, a digital flute and a fingering chart) for primary-school children learning the flute. Package and applicationId are `hr.bertlab.fluteassistant`; the
-project folder keeps the old name FluteTempo. Shipped languages: English (default resources) and
-Croatian (`values-hr`).
+game with two listening games beside it, Hold (a long note) and Scales (a scale from memory), a digital flute and a fingering chart) for primary-school children learning the flute. Package and applicationId are `hr.bertlab.fluteassistant`; the
+project folder keeps the old name FluteTempo. Shipped languages: English (default resources), Croatian
+(`values-hr`) and, since 2026-12-17, German, Spanish, Italian and French (`values-de`, `-es`, `-it`, `-fr`).
 
 ## Git rules
 
@@ -89,10 +89,18 @@ rules moved out of the ViewModels):
   there and nowhere else. A rule goes here and is tested here, on the JVM, with no dispatcher.
   Since 2026-11-26 the flute's tune is a score, MusicXML's structure, with packages by ability: `domain/score` (the
   score, its line of what sounds and `Duration`), `domain/engrave` (the book's rules), `domain/perform` (Play's
-  timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook).
+  timing) and `domain/edit` (the keys); `domain/flute` keeps the flute's own rules (Your turn, the songbook). Since
+  2026-12-02 `domain/scales` spells a scale or arpeggio by letters (the website's scale files are written from it, and since
+  2026-12-03 the notes tab's scales game plays from it, every shape it writes since 2026-12-04: the chromatic scales and the
+  sevenths too, which `domain/notes/ScaleItem` lists beside the keys). Since 2026-12-08 a score can carry a piano part,
+  heard in Play only (spec `docs/superpowers/specs/2026-12-08-flute-piano-design.md`): `domain/score/PianoPart` (its own
+  time, 48 ticks a quarter), `domain/perform/Performance` (one timetable for both parts) and `domain/engrave/PianoPage`
+  (what its card draws); its sound is `audio/flute/PianoSynth`, in the flute's stream. Since 2026-12-09 (stage 2) the child
+  writes it with the flute's keys under two instrument tabs, 🪈 and 🎹 (a 🪈 | 🎹 toggle until 2026-12-11): `domain/edit/PianoWriter` (beside `ScoreWriter`, which stays the
+  tune's one owner) and the writing stage `ui/flute/PianoWriting`.
 - `audio/`, `data/` and `playback/` implement the interfaces the rules and the screens use (`data/musicxml` the file,
   a book's and, since stage 2 of 2026-11-26, one opened with the app from elsewhere, checked by
-  `domain/flute/OpenedFile` and waiting in the `TuneInbox` for the flute's shelf; spec
+  `domain/flute/OpenedFile` and handed by the `TuneInbox` to the flute, which puts it into the open slot (since 2026-12-10); spec
   `docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`; `data/books` the books on the phone); the logger and the session recorder differ by build type (`SessionModule`).
 - `ui/` shows it: one ViewModel per tab, which gives the rules the clock, the sound, the storage
   and the log and holds no rule of its own, and stateless `*Content` composables that take the
@@ -103,18 +111,26 @@ two tabs share has one owner below them. The one import that stands is the flute
 metronome's own stage (a composable and its state) as its speed panel.
 
 Each folder's CLAUDE.md loads when you work there and holds what must not be broken; a short one in
-`audio/` or `domain/` points to its tab's. For `ui/`, `ui/flute/` and
-`ui/notes/` the long text (how it works, the reasons, who decided what) is `DESIGN.md` beside the
+`audio/` or `domain/` points to its tab's. For `ui/`, `ui/flute/`,
+`ui/notes/` and, in part, `ui/tuner/` the long text (how it works, the reasons, who decided what) is `DESIGN.md` beside the
 CLAUDE.md, and the songbook's is `ui/flute/SONGBOOK.md`: these are not loaded by themselves, so
 read the part the CLAUDE.md names before you change that part.
 
 ### Strings
 
-Every user-visible string is a resource in both `values/strings.xml` and
-`values-hr/strings.xml`. Domain enums stay language-free; `ui/common/Labels.kt` maps them to
-string resources and builds note names from the `note_names` array (Croatian uses the German
-H / B convention). One spelling everywhere since 2026-11-16 (`domain/tuner/NoteSpelling`): C♯ E♭ F♯ G♯ B♭
-(cis es fis gis b), a sharp on the letter below and a flat on the letter above, in that letter's colour. Croatian copy addresses the child in the informal singular.
+Every user-visible string is a resource in `values/strings.xml` and in each of the five other languages' files
+(`values-hr`, `-de`, `-es`, `-it`, `-fr`; since 2026-12-17 the four new ones, spec
+`docs/superpowers/specs/2026-12-17-four-more-languages-design.md`, their okayed words in the `-glossaries.md` beside it). A
+new string goes into all six. Domain enums stay language-free; `ui/common/Labels.kt` maps them to
+string resources and builds note names from the `note_names_natural`/`_sharp`/`_flat` arrays, a name per letter, as long as
+the language makes it: Croatian and German the letters with the H / B convention (cis, es), Spanish, Italian and French fixed
+do (Do Re Mi Fa Sol La Si, French Ré). The octave figure follows one of three systems (`note_octave_system`): scientific in
+English (middle C is C4), Helmholtz in Croatian and German (c¹), Franco-Belgian in the fixed-do three (Do³). A step, bubble or
+bead too narrow for a long name widens for it (the user's pick B, 2026-12-17; `ui/flute/CLAUDE.md`). One spelling for what the app makes since 2026-11-16 (`domain/tuner/NoteSpelling`: its keys, the
+tuner, the games, the Fingers tab): C♯ E♭ F♯ G♯ B♭ (cis es fis gis b), a sharp on the letter below and a flat on the
+letter above, in that letter's colour. A written note from a file keeps its own spelling (since 2026-12-02, the user's
+yes to rewording this rule; spec `docs/superpowers/specs/2026-12-02-file-spelling-reading-design.md`): D♯ is "D♯" /
+"dis" in D's colour, named from the same arrays (`Labels.kt`'s `Pitch` functions; a sound is named through them too, as its one spelling writes it). Every language addresses the child in the informal singular (ti, du, tú, tu).
 
 ### Kid-friendly UI constraint
 
@@ -125,39 +141,55 @@ tab's CLAUDE.md; these rules hold on all of them:
 
 - Do not reintroduce numbers or jargon (BPM, Hz, cents, Italian markings) or extra controls on the
   main screens; an "advanced mode" is the intended home for those features.
-- Two numbers are meant to be there, keep them: the metronome's tempo figure (also in the flute's
-  speed panel) and the time signature's figures on the flute's staff, the one number the user asked
-  for on a main screen. The notes game's summary and Your turn show no number, and Your turn has no
+- Three numbers are meant to be there, keep them: the metronome's tempo figure (also in the flute's
+  speed panel), the time signature's figures on the flute's staff, the first number the user asked
+  for on a main screen (and on the piano's lines, under it in Play since 2026-12-08 and on its writing stage since
+  2026-12-09, the same figures: the piano spec, "The stage while 🎹 is chosen"), and since 2026-12-12 the flute's slots'
+  numbers, 1 to 6, on the tune's tab, the slot drawer's covers and the Load drawer's line, where a sweet each stood (the
+  user: "I don't like sweets as marks of save slots, convert them to numbers"; of #1 to #6 and 1 to 6 drawn on the app, the
+  user's pick B: a bare figure, as a # beside the key signature's ♯ reads as a sharp; `ui/flute/SONGBOOK.md`). The notes game's summary and Your turn show no number, and Your turn has no
   summary, but for the ended run's one line when a third of its notes were missed, late or early ("🐢 Try a
   slower speed", "➡️ Often late. Try a slower speed", "⬅️ Often early. Wait for the tick"; since 2026-11-27,
   when the beat began to lead Your turn, `ui/flute/CLAUDE.md`; it took the place of the line about speed,
   "🐢 Slower than the 🐇", of 2026-11-14).
+- The score's own marks are not jargon (since 2026-12-09; spec `docs/superpowers/specs/2026-12-09-flute-marks-and-dynamics-design.md`,
+  okayed by the user): the loudness letters pp to ff, the hairpins, staccato, accent, tenuto and the fermata stand on the
+  flute's staff and its sticker key as a printed page draws them, in the music font. They are the okayed letters, as the
+  time signature's figures are the okayed number: no word or other marking comes with them (a screen reader says their names).
 - The user rejected a wider layout (−/+ beside the ring, a ten-button signature scroller, flags in
   the content area) as too packed: keep the screens this sparse. The one agreed exception is the
   sideways layout (a phone on its side, 2026-11-05; spec
   `docs/superpowers/specs/2026-11-05-landscape-design.md`, `ui/DESIGN.md`): its width goes to size and
   air, not to more things, and the turned-down list below holds there too. A tablet's room goes the
   same way (2026-11-06, `ui/DESIGN.md`, "Tablets"): the tab grows, and nothing is added.
-- Added at the user's request, each told in full, with what must not change, in its file: the day/night switch
-  (`ui/DESIGN.md`), the tuner's picture cards (`ui/tuner/CLAUDE.md`), the flute's ⌒ and ♯♭ keys, its octave pills
-  and choosing a step to change (`ui/flute/CLAUDE.md`: never hide the octave figure, work the octave out for the
-  child or move the notes over rows; both were withdrawn), the bell in the flute's speed panel that turns Listen to me's
-  tick on and off (2026-11-27, `ui/flute/CLAUDE.md`: no word on it, no other setting, no volume of its own), the stepping stones of
-  Listen to me's count-in (2026-11-28, `ui/flute/CLAUDE.md`: a stone a tick before the tune, a breath's face on the last
-  one, no number, and nothing that says "play" before beat one), the
-  Fingers tab (`ui/fingers/CLAUDE.md`), and Hold, the notes tab's third game (2026-11-28, `ui/notes/CLAUDE.md`: a
-  balloon that grows while the child holds one note on her flute for a full bar at 60 and then pops, her own idea at
-  her first test; it listens, only while its balloon is on screen; a dropped balloon never pops, and loudness is never
-  judged).
+- Added at the user's request, so they stay. Each is told in full, with what must not change, in its file; read that
+  before proposing a change to it: the day/night switch (`ui/DESIGN.md`), the tuner's picture cards
+  (`ui/tuner/CLAUDE.md`), the Fingers tab (`ui/fingers/CLAUDE.md`); on the flute (`ui/flute/CLAUDE.md`) the ⌒ and ♯♭
+  keys, the caret and choosing a step to change, the octave pills (never hide the octave figure, work the octave out for the child or
+  move the notes over rows), the speed panel's bell (no word, no other setting, no volume), the count-in's stepping
+  stones (no number, nothing that says "play" before beat one), the first screen's two 🗑️ keys (since 2026-12-17: the
+  whole tune and the piano, each asking first; no word, no undo), the instrument tabs 🪈 🎹 on the writing card (two
+  pictures, no word; the 🪈 | 🎹 toggle until 2026-12-11; the piano's writing stage under them) and the sticker key (since 2026-12-09: pictures only, its second face on the pills and the letter keys,
+  no key moving); on the notes tab (`ui/notes/CLAUDE.md`) the grid of games
+  (no pills in a game, no game remembered), Hold (a dropped balloon never pops, loudness is never judged) and the scales
+  game (judges only which note: no timing, tick, sound or number; a range is words; no "More" chip, no fifth tile); both
+  listen only while their balloon or staff is on screen.
 - Turned down, do not add: tempo −/+ buttons (again on 2026-10-24), a volume control (the phone's
   buttons set loudness), a visible About or credits entry (2026-11-05: the credits stay behind a long
-  press on the logo; since stage 2 they hold the app's ways to the web, a button to the website's tunes page and, since
-  2026-11-28, the address as a link, `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a clear-all, a tempo control other than
+  press on the logo; they hold the address as a link, since 2026-11-28; the website's tunes page and the file picker are the
+  flute's Load drawer since 2026-12-11, `ui/CLAUDE.md`), words in the language list and, on the flute, a record button, a tempo control other than
   the speed knob and the metronome stage it opens in place, and note lengths as a control (lengths
-  come only from how long a key is held; the user drew this on 2026-10-24). On 2026-11-17, after a parent
+  come only from how long a key is held; the user drew this on 2026-10-24). A clear-all stood in this list until
+  2026-12-17, when the user asked for the first screen's two 🗑️ keys ("I want to clear everything - clear on flute lines",
+  "I want to remove piano - clear on piano"; each asks first in a drawer, and no key clears the flute alone:
+  `ui/flute/CLAUDE.md`, "Clearing"). On 2026-11-17, after a parent
   found the tab packed and could not tell the two levels apart, the user took out Listen to me's levels
   (Practice and Exam: one set of rules, Practice's) and the black keys' scrolling piano rows, and turned down
   any view, badge or switch that only explains a control: when a screen is too much, take things out.
+  One such view stands at the user's ask since 2026-12-15: the flute's "👆 Tap to change, hold to pick a part" (since
+  2026-12-17; "👆 Hold a note to choose a part" before; at the page's top since the same day, in the knob's row on its side,
+  none beside an open piano upright), the one view on a main screen that only explains gestures (spec `2026-12-15-flute-play-a-part-design.md`, "The words"; `ui/flute/CLAUDE.md`,
+  "A part of the tune").
 - Tap tempo, subdivisions, the beep and bell click sounds, the volume setting, presets (with their
   Room database) and the A4 reference are gone from the code since 2026-11-09, at the user's
   decision: no screen could reach them. Git keeps the old code (the preset sheet is in commit `6a20374`).
@@ -178,8 +210,8 @@ Each subsystem's events are listed beside its code: `ui/tuner/CLAUDE.md` (`FA.Tu
 `audio/metronome/CLAUDE.md` (`FA.Metronome`, `FA.Playback`), `ui/flute/DESIGN.md` (`FA.Flute`),
 `ui/notes/DESIGN.md` (`FA.Notes`) and `ui/fingers/CLAUDE.md` (`FA.Fingers`). A debug build also
 keeps every "Your turn" run on the phone (the audio, a per-frame table and the run's log lines
-aligned to it), and since 2026-11-28 every Hold round in a `-hold` folder of its own, twenty of each kind, for replay on
-the laptop: the `sessions` skill.
+aligned to it), and since 2026-11-28 every Hold round in a `-hold` folder of its own and since 2026-12-03 every scales
+round in a `-scale` one, twenty of each kind, for replay on the laptop: the `sessions` skill.
 
 ```sh
 adb logcat -s FA.Tuner FA.Metronome FA.Playback FA.Flute FA.Notes FA.Fingers   # everything structured, debug build

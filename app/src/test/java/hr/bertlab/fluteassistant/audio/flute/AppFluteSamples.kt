@@ -92,3 +92,21 @@ fun FloatArray.rms(from: Int = 0, until: Int = size): Double {
     for (i in from until until) sum += this[i].toDouble() * this[i]
     return kotlin.math.sqrt(sum / (until - from))
 }
+
+/** The app's own piano, read from `src/main/assets/piano`; read once. */
+val appPianoSamples: PianoSamples by lazy {
+    PianoSamples { name -> File("src/main/assets/${PianoSamples.FOLDER}", name).inputStream() }.also { it.load() }
+}
+
+/** Renders [ms] of the piano in 256-sample blocks, each added to silence, the way the flute's stream adds it. */
+fun PianoSynth.renderMs(sampleRate: Int, ms: Int): FloatArray {
+    val out = FloatArray(sampleRate * ms / 1000)
+    var offset = 0
+    while (offset < out.size) {
+        val block = FloatArray(minOf(256, out.size - offset))
+        addTo(block)
+        block.copyInto(out, offset)
+        offset += block.size
+    }
+    return out
+}

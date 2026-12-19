@@ -11,13 +11,13 @@ export const cardIds = [
   'write', 'play', 'listen', 'speed', 'books',
   'ring',
   'which', 'tune', 'howtotune',
-  'find', 'hear', 'hold', 'pick',
+  'find', 'hear', 'hold', 'scales', 'pick',
   'chart',
 ] as const;
 export type GuideCardId = (typeof cardIds)[number];
 
 /** What a view practises: the one list every card picks from. */
-export const skillIds = ['beat', 'lengths', 'reading', 'ear', 'intune', 'tone', 'fingerings', 'slurs', 'piece'] as const;
+export const skillIds = ['beat', 'lengths', 'reading', 'ear', 'intune', 'tone', 'fingerings', 'slurs', 'piece', 'memory'] as const;
 export type GuideSkill = (typeof skillIds)[number];
 
 /** The chapters, in the app's tab order. */
@@ -25,7 +25,7 @@ export const chapters: { id: FeatureId; cards: GuideCardId[] }[] = [
   { id: 'flute', cards: ['write', 'play', 'listen', 'speed', 'books'] },
   { id: 'metronome', cards: ['ring'] },
   { id: 'tuner', cards: ['which', 'tune', 'howtotune'] },
-  { id: 'notes', cards: ['find', 'hear', 'hold', 'pick'] },
+  { id: 'notes', cards: ['find', 'hear', 'hold', 'scales', 'pick'] },
   { id: 'fingers', cards: ['chart'] },
 ];
 
@@ -43,6 +43,7 @@ export const cardSkills: Record<GuideCardId, GuideSkill[]> = {
   find: ['reading'],
   hear: ['ear', 'reading'],
   hold: ['tone'],
+  scales: ['memory', 'fingerings'],
   pick: ['reading'],
   chart: ['fingerings'],
 };
@@ -64,6 +65,7 @@ export const cardShot: Record<GuideCardId, { store: FeatureId } | { guide: strin
   find: { store: 'notes' },
   hear: { guide: 'hear' },
   hold: { guide: 'hold' },
+  scales: { guide: 'scales' },
   pick: { guide: 'pick' },
   chart: { store: 'fingers' },
 };

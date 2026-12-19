@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,9 +48,11 @@ import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SPARKLES_EMOJI
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
+import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteText
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InTuneGreen
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
@@ -290,7 +291,7 @@ private fun NoteName(midi: Int, fontSize: TextUnit, color: Color) {
         color = color,
         textAlign = TextAlign.Center,
         maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = fontSize),
+        autoSize = shrinkTo(WordFloor, fontSize),
         modifier = Modifier.padding(horizontal = 10.dp),
     )
 }

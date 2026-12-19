@@ -17,7 +17,9 @@ data class Measure(val notes: List<Note>) {
  * minute as the metronome counts them (a click is the time signature's beat), and its [measures]. Since stage 2
  * (2026-11-26) also its [key] signature and its [pickup]: how long its first bar is when that bar is short (an upbeat,
  * MusicXML's `implicit` measure), [Duration.ZERO] for none; both are facts of the whole tune. Facts only: the rules
- * that write one are `engrave`'s, the ones that play it `perform`'s. An empty tune has no measure.
+ * that write one are `engrave`'s, the ones that play it `perform`'s. Since 2026-12-08 also its [piano] part, empty by
+ * default (spec `2026-12-08-flute-piano-design.md`): every change to the flute's line carries it over. An empty tune
+ * has no measure and no piano.
  */
 data class Score(
     val time: TimeSignature = TimeSignature.FOUR_FOUR,
@@ -25,9 +27,10 @@ data class Score(
     val measures: List<Measure> = emptyList(),
     val key: KeySignature = KeySignature.NONE,
     val pickup: Duration = Duration.ZERO,
+    val piano: PianoPart = PianoPart.EMPTY,
 ) {
-    /** True when it has no note at all. */
-    val isEmpty: Boolean get() = measures.isEmpty()
+    /** True when it has no note at all: neither the flute nor the piano. The flute's own line is [line]. */
+    val isEmpty: Boolean get() = measures.isEmpty() && piano.isEmpty
 
     /**
      * Where the tune's first note stands in its bar: the bar less the [pickup], zero with none. The engraver writes the

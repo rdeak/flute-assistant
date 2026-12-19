@@ -70,9 +70,7 @@ internal data class SummaryOf(
     val grew: Set<Int>,
     val flown: Set<Int>,
     val flew: Set<Int>,
-) {
-    val perfect: Boolean get() = score == of
-}
+)
 
 /** Find's or Hear's round as its summary shows it, with the notes that keep a balloon from Hold ([flown]). */
 internal fun NotesRound.summary(flown: Set<Int>): SummaryOf =
@@ -95,19 +93,7 @@ internal fun RoundSummary(state: SummaryOf, onPlayAgain: () -> Unit, modifier: M
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            if (state.perfect) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.testTag("trophy_sparkles"),
-                ) {
-                    Emoji(SPARKLES_EMOJI, size = TrophySparkles)
-                    Trophy(state, fontSize = fit.trophySize)
-                    Emoji(SPARKLES_EMOJI, size = TrophySparkles)
-                }
-            } else {
-                Trophy(state, fontSize = fit.trophySize)
-            }
+            SummaryTrophy(state.score, state.of, fontSize = fit.trophySize)
             if (rows.isNotEmpty()) SummaryKeyRows(state, rows, key)
             BigActionButton(
                 icon = AppIcons.Again,
@@ -131,7 +117,8 @@ internal data class SummaryFit(val trophySize: Int, val minHeight: Dp)
  * summary scrolls ([fitOrScroll]) at its least height rather than squeeze Again, since a child must
  * always reach it. [emojiHeight] is the height an [Emoji] of a size takes, measured: the phone's emoji
  * font draws a line taller than the 1.2 times the size [Emoji] asks of it. On a 411 dp phone nothing
- * scrolls down to the tab's minimum (623 dp, a stage of 352 dp inside), with two rows of the largest keys.
+ * scrolls down to the tab's minimum (602 dp since the notes grid, 623 before it: a stage of 352 dp inside), with two rows
+ * of the largest keys.
  */
 internal fun fitSummary(room: Dp, rows: Int, keyHeight: Dp, emojiHeight: (emoji: String, fontSize: Int) -> Dp): SummaryFit {
     fun minHeight(trophy: Int) = summaryMinHeight(emojiHeight(TROPHY_EMOJI, trophy), rows, keyHeight)
@@ -149,7 +136,7 @@ internal fun fitSummary(room: Dp, rows: Int, keyHeight: Dp, emojiHeight: (emoji:
 
 /** [fitSummary] with this phone's emoji font, measured as [Emoji] draws it. */
 @Composable
-private fun rememberSummaryFit(room: Dp, rows: Int, keyHeight: Dp): SummaryFit {
+internal fun rememberSummaryFit(room: Dp, rows: Int, keyHeight: Dp): SummaryFit {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.titleLarge
@@ -175,15 +162,36 @@ private fun summaryKeysHeight(rows: Int, keyHeight: Dp): Dp =
     if (rows == 0) 0.dp else NoteKeyOverhang + (keyHeight + NoteKeyDepth) * rows + KeyRowGap * (rows - 1)
 
 /**
+ * The trophy of an upright summary, the notes games' and the scales game's: [Trophy], with a sparkle either side after a
+ * round with every note right first time (the row tagged `trophy_sparkles`).
+ */
+@Composable
+internal fun SummaryTrophy(score: Int, of: Int, fontSize: Int) {
+    if (score != of) {
+        Trophy(score, of, fontSize)
+        return
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.testTag("trophy_sparkles"),
+    ) {
+        Emoji(SPARKLES_EMOJI, size = TrophySparkles)
+        Trophy(score, of, fontSize)
+        Emoji(SPARKLES_EMOJI, size = TrophySparkles)
+    }
+}
+
+/**
  * The hopping trophy, higher after a perfect round. It stands in a box of its own because an [Emoji]
  * carries no semantics: the box is what a test finds and what tells a screen reader the score, "Right
  * first time: 8 of 10", which no other part of the summary says since the card's stars went.
  */
 @Composable
-internal fun Trophy(state: SummaryOf, fontSize: Int, modifier: Modifier = Modifier) {
-    val description = stringResource(R.string.summary_stars, state.score, state.of)
+internal fun Trophy(score: Int, of: Int, fontSize: Int, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.summary_stars, score, of)
     Box(modifier.testTag("trophy").clearAndSetSemantics { contentDescription = description }) {
-        Emoji(TROPHY_EMOJI, fontSize = fontSize, modifier = Modifier.trophyHop(big = state.perfect))
+        Emoji(TROPHY_EMOJI, fontSize = fontSize, modifier = Modifier.trophyHop(big = score == of))
     }
 }
 
@@ -318,7 +326,7 @@ private const val TROPHY_FLOOR = 36
 private val TrophySparkles = 28.dp
 
 /** The room under Again, over [BigActionHeight] (`ui/common/Chunky.kt`), its height. */
-private val AgainPadding = 8.dp
+internal val AgainPadding = 8.dp
 
 /** The least room between two parts of the summary, when the stage is as short as it fits. */
 private val SummaryGap = 2.dp

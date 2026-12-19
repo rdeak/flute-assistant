@@ -16,7 +16,7 @@ class HoldUiStateTest {
 
     @Test
     fun `a balloon waiting in silence lets the phone sleep`() {
-        assertFalse(HoldUiState(waiting, permissionGranted = true, listening = true).isBusy)
+        assertFalse(HoldUiState(waiting, listening = true).isBusy)
     }
 
     @Test

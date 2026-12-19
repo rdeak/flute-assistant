@@ -30,18 +30,26 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.listen.Hearing
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.A55Tab
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isNear
+import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
+import hr.bertlab.fluteassistant.ui.common.spokenWords
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
 import java.util.Locale
@@ -94,7 +102,7 @@ class TunerScreenTest {
 
     @Test
     fun the_card_asks_without_a_way_out_of_the_app() {
-        show(TunerUiState(permissionGranted = false))
+        show(TunerUiState())
         compose.onNodeWithText("Can I listen?").assertIsDisplayed()
         compose.onNodeWithText("Yes").assertIsDisplayed()
         compose.onNodeWithText("Settings").assertDoesNotExist()
@@ -102,7 +110,7 @@ class TunerScreenTest {
 
     @Test
     fun the_card_offers_settings_once_the_phone_will_not_ask_again() {
-        show(TunerUiState(permissionGranted = false, micBlocked = true))
+        show(TunerUiState(mic = MicAccess(blocked = true)))
         compose.onNodeWithText("Yes").assertIsDisplayed()
         compose.onNodeWithText("Settings").assertIsDisplayed()
     }
@@ -173,14 +181,14 @@ class TunerScreenTest {
 
     @Test
     fun croatian_identify_mode_uses_the_school_names() {
-        show(identifying(493.88), Locale("hr")) // B4 is h1 in Croatia
+        show(identifying(493.88), Locale.forLanguageTag("hr")) // B4 is h1 in Croatia
         compose.onNodeWithContentDescription("Tvoj ton je h1, u svojoj kućici. Savršeno").assertIsDisplayed()
         compose.onNodeWithText("Koji?").assertIsDisplayed()
     }
 
     @Test
     fun asks_for_the_microphone_until_permission_is_granted() {
-        show(TunerUiState(permissionGranted = false))
+        show(TunerUiState())
         compose.onNodeWithText("Can I listen?").assertIsDisplayed()
         compose.onNodeWithText("Tune").assertDoesNotExist()
         compose.onNodeWithText("Yes").performClick()
@@ -273,29 +281,34 @@ class TunerScreenTest {
 
     /**
      * The head joint's lines are longer than the rolling ones they replace on A4: on a narrow phone, at
-     * normal, large and the largest text, in both languages, they shrink rather than get cut (Review Focus 1). Since
-     * 2026-11-18 they are the one line's words, in its headline look, so its floor is in dp.
+     * normal, large and the largest text, in every language, they shrink rather than get cut (Review Focus 1). Since
+     * 2026-11-18 they are the one line's words, in its headline look, so its floor is in dp. English and Croatian are typed
+     * (the Croatian is the exact one); the other four are read from their own resources.
      */
     @Test
-    fun the_head_joint_advice_stays_whole_on_a_narrow_phone() {
+    fun the_head_joint_advice_stays_whole_on_a_narrow_phone_in_every_language() {
         show(listening(430.0), size = DpSize(360.dp, 653.dp))
-        val lines = mapOf(
-            Locale.ENGLISH to listOf("🔧 Push the head joint in a little", "🔧 Pull the head joint out a little"),
-            Locale("hr") to listOf("🔧 Gurni glavu flaute malo unutra", "🔧 Izvuci glavu flaute malo van"),
+        val typed = mapOf(
+            "en" to listOf("🔧 Push the head joint in a little", "🔧 Pull the head joint out a little"),
+            "hr" to listOf("🔧 Gurni glavu flaute malo unutra", "🔧 Izvuci glavu flaute malo van"),
         )
-        for ((language, texts) in lines) {
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            val texts = typed[language.language]
+                ?: listOf(TunerAdvice.HEAD_JOINT_IN, TunerAdvice.HEAD_JOINT_OUT).map { resourcesIn(language).getString(it.labelRes()!!) }
             for (scale in listOf(1f, 1.5f, 2f)) {
                 listOf(430.0, 443.0).zip(texts).forEach { (frequency, text) ->
-                    compose.runOnIdle {
+                    compose.change {
                         locale = language
                         fontScale = scale
                         state = listening(frequency)
                     }
-                    compose.waitForIdle()
-                    assertWhole("$language at $scale", compose.onNodeWithText(text).assertIsDisplayed(), scale)
+                    runCatching { assertWhole("${language.language} at $scale", compose.onNodeWithText(text).assertIsDisplayed(), scale) }
+                        .onFailure { misses += it.message ?: it.toString() }
                 }
             }
         }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     @Test
@@ -313,7 +326,7 @@ class TunerScreenTest {
 
     @Test
     fun croatian_advice_uses_the_informal_form() {
-        show(listening(430.0), Locale("hr"))
+        show(listening(430.0), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("🔧 Gurni glavu flaute malo unutra").assertIsDisplayed()
     }
 
@@ -342,14 +355,14 @@ class TunerScreenTest {
 
     @Test
     fun croatian_names_the_target_note_the_school_way() {
-        show(listening(493.88, targetMidi = 71), Locale("hr")) // B4, called h1 in Croatia
+        show(listening(493.88, targetMidi = 71), Locale.forLanguageTag("hr")) // B4, called h1 in Croatia
         compose.onNodeWithContentDescription("Tvoj ton je h1, u svojoj kućici. Savršeno").assertIsDisplayed()
         compose.onNodeWithText("🎉 Savršeno!").assertIsDisplayed()
     }
 
     @Test
     fun croatian_silence_names_the_note_to_play() {
-        show(listening(null, targetMidi = 69), Locale("hr"))
+        show(listening(null, targetMidi = 69), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("👂 Odsviraj a1").assertIsDisplayed()
     }
 
@@ -411,15 +424,24 @@ class TunerScreenTest {
         assertEquals(listOf(GuideCard.HEAD_JOINT), opened)
     }
 
-    /** A screen reader hears the line's action as words, with no emoji to read out ("wrench", the final review). */
+    /**
+     * A screen reader hears the line's action as words, with no emoji to read out ("wrench", the final review), in every
+     * language: English and Croatian are typed, the other four read from their resources.
+     */
     @Test
-    fun the_line_says_how_to_tune_to_a_screen_reader_in_words() {
+    fun the_line_says_how_to_tune_to_a_screen_reader_in_words_in_every_language() {
         show(listening(430.0))
-        compose.onNodeWithText("🔧 Push the head joint in a little")
-            .assert(SemanticsMatcher("its action is named How to tune") { it.config[SemanticsActions.OnClick].label == "How to tune" })
-        compose.runOnIdle { locale = Locale("hr") }
-        compose.onNodeWithText("🔧 Gurni glavu flaute malo unutra")
-            .assert(SemanticsMatcher("its action is named Kako ugoditi flautu") { it.config[SemanticsActions.OnClick].label == "Kako ugoditi flautu" })
+        val typed = mapOf(
+            "en" to ("🔧 Push the head joint in a little" to "How to tune"),
+            "hr" to ("🔧 Gurni glavu flaute malo unutra" to "Kako ugoditi flautu"),
+        )
+        for (language in APP_LOCALES) {
+            val (line, how) = typed[language.language]
+                ?: resourcesIn(language).let { it.getString(R.string.advice_head_joint_in) to it.getString(R.string.tune_line_how) }
+            compose.runOnIdle { locale = language }
+            compose.onNodeWithText(line)
+                .assert(SemanticsMatcher("${language.language}: its action is named $how") { it.config[SemanticsActions.OnClick].label == how })
+        }
     }
 
     @Test
@@ -442,13 +464,21 @@ class TunerScreenTest {
         compose.onNodeWithText("👂 Play A4").assertDoesNotExist()
     }
 
-    /** With a screen reader the line speaks up by itself, in words without its emoji (2026-12-02). */
+    /**
+     * With a screen reader the line speaks up by itself, in words without its emoji (2026-12-02), in every language: English and
+     * Croatian are typed, the other four's line is read from their resources and said as [spokenWords] makes it (Spanish
+     * drops its "¡" with the emoji).
+     */
     @Test
-    fun the_line_is_said_to_a_screen_reader_without_its_emoji() {
+    fun the_line_is_said_to_a_screen_reader_without_its_emoji_in_every_language() {
         show(listening(440.0))
-        compose.assertAnnounced("🎉 Perfect!", said = "Perfect!")
-        compose.runOnIdle { locale = Locale("hr") } // the same line: its words change at once
-        compose.assertAnnounced("🎉 Savršeno!", said = "Savršeno!")
+        val typed = mapOf("en" to ("🎉 Perfect!" to "Perfect!"), "hr" to ("🎉 Savršeno!" to "Savršeno!"))
+        for (language in APP_LOCALES) {
+            val (visible, said) = typed[language.language]
+                ?: resourcesIn(language).getString(R.string.in_tune).let { it to spokenWords(it) }
+            compose.runOnIdle { locale = language } // the same line: its words change at once
+            compose.assertAnnounced(visible, said)
+        }
     }
 
     /** A new line is said once it has held a second, so a note wobbling round "in tune" is not read out at every flip. */
@@ -627,22 +657,32 @@ class TunerScreenTest {
     }
 
     /**
-     * From the top: the mode pills, the one line ("👂 Odsviraj a1", on top since 2026-11-17: "move ... label to top so it
+     * From the top: the mode pills, the one line ("👂 Odsviraj a1" in Croatian, on top since 2026-11-17: "move ... label to top so it
      * does not overlap with flute"), then the card with the window over the flute (2026-11-18: one order on every tab, and
-     * no Hear or How? buttons).
+     * no Hear or How? buttons), in every language: each one's words are read from its resources.
      */
     @Test
-    fun the_line_stands_over_the_card_and_the_flute_under_the_window() {
-        show(listening(null), Locale("hr"), size = A55Tab)
-        val pill = compose.onNodeWithText("Ugodi").getUnclippedBoundsInRoot()
-        val prompt = compose.onNodeWithText("👂 Odsviraj a1").getUnclippedBoundsInRoot()
-        val card = compose.onNodeWithTag(TUNER_STAGE_TAG).getUnclippedBoundsInRoot()
-        val window = compose.onNodeWithContentDescription("Kućica za a1, još ništa ne čujem").getUnclippedBoundsInRoot()
-        val flute = compose.onNodeWithContentDescription("Grif za a1").getUnclippedBoundsInRoot()
-        assertTrue("the pill ends at ${pill.bottom}, the prompt starts at ${prompt.top}", pill.bottom <= prompt.top)
-        assertTrue("the prompt ends at ${prompt.bottom}, the card starts at ${card.top}", prompt.bottom <= card.top)
-        assertTrue("the card starts at ${card.top}, the window at ${window.top}", card.top <= window.top)
-        assertTrue("the window ends at ${window.bottom}, the flute starts at ${flute.top}", window.bottom <= flute.top)
-        assertTrue("the flute ends at ${flute.bottom}, the card at ${card.bottom}", flute.bottom <= card.bottom)
+    fun the_line_stands_over_the_card_and_the_flute_under_the_window_in_every_language() {
+        show(listening(null), size = A55Tab)
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            compose.change { locale = language }
+            val words = resourcesIn(language)
+            val a4 = noteLabel(words, 69)
+            val case = language.language
+            runCatching {
+                val pill = compose.onNodeWithText(words.getString(TunerMode.TARGET.labelRes())).getUnclippedBoundsInRoot()
+                val prompt = compose.onNodeWithText(words.getString(R.string.play_note_prompt, a4)).getUnclippedBoundsInRoot()
+                val card = compose.onNodeWithTag(TUNER_STAGE_TAG).getUnclippedBoundsInRoot()
+                val window = compose.onNodeWithContentDescription(words.getString(R.string.pitch_home, a4)).getUnclippedBoundsInRoot()
+                val flute = compose.onNodeWithContentDescription(words.getString(R.string.fingering_for, a4)).getUnclippedBoundsInRoot()
+                assertTrue("the pill ends at ${pill.bottom}, the prompt starts at ${prompt.top}", pill.bottom <= prompt.top)
+                assertTrue("the prompt ends at ${prompt.bottom}, the card starts at ${card.top}", prompt.bottom <= card.top)
+                assertTrue("the card starts at ${card.top}, the window at ${window.top}", card.top <= window.top)
+                assertTrue("the window ends at ${window.bottom}, the flute starts at ${flute.top}", window.bottom <= flute.top)
+                assertTrue("the flute ends at ${flute.bottom}, the card at ${card.bottom}", flute.bottom <= card.bottom)
+            }.onFailure { misses += "$case: ${it.message ?: it}" }
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 }

@@ -22,7 +22,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.fingers.FingerPick
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.KeyDepth
 import hr.bertlab.fluteassistant.ui.common.KeyRingReach
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
@@ -30,7 +32,10 @@ import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isInside
+import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,6 +52,9 @@ class FingersSidewaysTest {
 
     private var phone by mutableStateOf(Phone(640, 360))
     private var pick by mutableStateOf(FingerPick())
+
+    /** The words' language on the screen: [show]'s until a test changes it. */
+    private var shown by mutableStateOf(Locale.ENGLISH)
     private val tuned = mutableListOf<Int>()
 
     /** On its side the whole row is the button too (the user, 2026-11-24): its pill at the left end, and its staff. */
@@ -70,8 +78,9 @@ class FingersSidewaysTest {
     private fun show(state: FingerPick, at: Phone = Phone(640, 360), locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
         pick = state
         phone = at
+        shown = locale
         compose.setContent {
-            LocaleProvider(locale) {
+            LocaleProvider(shown) {
                 SidewaysHost(width = phone.width, height = phone.height, fontScale = fontScale) {
                     FingersContent(pick, onLetter = {}, onSign = {}, onTune = { tuned += it })
                 }
@@ -79,10 +88,7 @@ class FingersSidewaysTest {
         }
     }
 
-    private fun on(each: Phone) {
-        compose.runOnIdle { phone = each }
-        compose.waitForIdle()
-    }
+    private fun on(each: Phone) = compose.change { phone = each }
 
     /** The chart itself, not its row: the whole row is a button since 2026-11-24 and merges its parts. */
     private fun bounds(description: String) =
@@ -190,19 +196,27 @@ class FingersSidewaysTest {
     fun three_rows_are_as_tall_as_four_would_be() {
         show(FingerPick())
         val four = bounds("Fingering for C4")
-        compose.runOnIdle { pick = FingerPick(9) }
-        compose.waitForIdle()
+        compose.change { pick = FingerPick(9) }
         val three = bounds("Fingering for A4")
         assertEquals((four.bottom - four.top).value, (three.bottom - three.top).value, 1f)
     }
 
+    /** The notes' names are the longest words of a row's pill (Croatian's gis1, and the fixed do's Sol♯3): whole, and the flute inside the card. */
     @Test
-    fun croatian_at_the_largest_text_fits() {
-        show(FingerPick(8), locale = Locale("hr"), fontScale = 2f)
-        listOf("gis1", "gis2", "gis3").forEach { name ->
-            assertWhole(name, compose.onNodeWithText(name, useUnmergedTree = true), 2f)
-            assertTrue("$name's flute is inside the card", bounds("Grif za $name").isInside(card()))
+    fun in_every_language_the_names_fit_at_the_largest_text() {
+        show(FingerPick(8), fontScale = 2f)
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            compose.change { shown = language }
+            val words = resourcesIn(language)
+            listOf(68, 80, 92).map { noteLabel(words, it) }.forEach { name ->
+                runCatching {
+                    assertWhole("${language.language}: $name", compose.onNodeWithText(name, useUnmergedTree = true), 2f)
+                    assertTrue("${language.language}: $name's flute is inside the card", bounds(words.getString(R.string.fingering_for, name)).isInside(card()))
+                }.onFailure { misses += it.message ?: it.toString() }
+            }
         }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     private companion object {

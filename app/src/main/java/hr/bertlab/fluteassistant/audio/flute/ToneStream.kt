@@ -11,6 +11,7 @@ import hr.bertlab.fluteassistant.core.log.Logger
 import java.io.IOException
 import java.util.Queue
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Where a [ToneStream] plays: a streaming track on a phone ([TrackToneOutput]), a counter in the tests. */
 internal interface ToneOutput {
@@ -88,10 +89,14 @@ internal class TrackToneOutput private constructor(private val stream: LowLatenc
  * next note opens it again (the tuner's note and the notes game's: they come now and then, and an open output that
  * writes silence keeps the phone's audio awake).
  *
+ * With a [piano] (the flute's stream, since 2026-12-08) a piano plays beside the flute ([PianoSynth], in
+ * [ToneRenderLoop]): its files are read by [preparePiano] on a thread of their own, and until they are its keys are
+ * silent. The flute never waits for them, and a piano that cannot be read leaves the flute as it is.
+ *
  * Logs under [tag], its events named after [event]: `<event>.track_open` (rate, block, buffer and capacity frames: the
  * buffer is the part of the track's in use, `audio/BufferTuner`), `<event>.track_closed` (underruns, and the buffer
  * frames it ended with) and every failure as `<event>.error` (`load_failed` when the flute's notes cannot
- * be read, `track_uninitialised`, `write_failed`, `exception`).
+ * be read, `piano_load_failed` when the piano's cannot, `track_uninitialised`, `write_failed`, `exception`).
  */
 internal class ToneStream(
     private val logger: Logger,
@@ -101,6 +106,7 @@ internal class ToneStream(
     private val threadName: String,
     private val idleCloseMs: Int? = null,
     private val steadyNotes: Boolean = false,
+    private val piano: PianoSamples? = null,
     private val newQueue: () -> Queue<ToneCommand> = { ConcurrentLinkedQueue() },
     private val openOutput: () -> ToneOutput = TrackToneOutput::open,
 ) {
@@ -122,6 +128,25 @@ internal class ToneStream(
         Thread({ runCatching { samples.loadAll(steadyNotes) } }, "$threadName-load").apply { isDaemon = true }.start()
     }
 
+    /** Set by the first [preparePiano]: the piano's files are read once, or tried once. */
+    private val pianoAsked = AtomicBoolean(false)
+
+    /**
+     * Reads the piano's files on a thread of its own, once for the app (some 5 MB): until then its keys are silent. Files
+     * that cannot be read are told once (`piano_load_failed`) and not tried again; the flute plays on. It opens nothing.
+     */
+    fun preparePiano() {
+        val samples = piano ?: return
+        if (samples.isLoaded || !pianoAsked.compareAndSet(false, true)) return
+        Thread({
+            try {
+                samples.load()
+            } catch (e: Throwable) { // IOException, a file the reader cannot take, or no memory for 5 MB: never the app's end
+                logger.w(tag, "$event.error", "reason" to "piano_load_failed", "message" to e.message, error = e)
+            }
+        }, "$threadName-piano").apply { isDaemon = true }.start()
+    }
+
     /** Starts the output, silent; idempotent. */
     @Synchronized
     fun open() {
@@ -136,7 +161,7 @@ internal class ToneStream(
      */
     @Synchronized
     fun send(command: ToneCommand) {
-        if (command is ToneCommand.On || command is ToneCommand.Glide) open()
+        if (command.starts) open()
         thread?.commands?.add(command) // no thread: an end of a sound where nothing sounds
     }
 
@@ -196,6 +221,7 @@ internal class ToneStream(
                 // The silent tail is as long as the buffer can come to: it may have grown by the time the stream closes.
                 val loop = ToneRenderLoop(
                     SustainedToneSynth(sampleRate, samples), commands, sampleRate, output.blockFrames, output.capacityFrames,
+                    piano?.let { PianoSynth(sampleRate, it) },
                 )
 
                 output.play()

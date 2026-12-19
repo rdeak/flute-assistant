@@ -11,21 +11,37 @@ class AppLanguageTest {
 
     @Test
     fun `croatian locales map to croatian`() {
-        assertEquals(AppLanguage.CROATIAN, AppLanguage.fromLocale(Locale("hr")))
-        assertEquals(AppLanguage.CROATIAN, AppLanguage.fromLocale(Locale("hr", "HR")))
+        assertEquals(AppLanguage.CROATIAN, AppLanguage.fromLocale(Locale.forLanguageTag("hr")))
+        assertEquals(AppLanguage.CROATIAN, AppLanguage.fromLocale(Locale.forLanguageTag("hr-HR")))
+    }
+
+    /** Since 2026-12-17, four more languages: each country's own locales map to its language. */
+    @Test
+    fun `spanish italian german and french locales map to theirs`() {
+        val cases = mapOf(
+            "es" to AppLanguage.SPANISH,
+            "es-MX" to AppLanguage.SPANISH,
+            "it" to AppLanguage.ITALIAN,
+            "it-CH" to AppLanguage.ITALIAN,
+            "de" to AppLanguage.GERMAN,
+            "de-AT" to AppLanguage.GERMAN,
+            "fr" to AppLanguage.FRENCH,
+            "fr-CA" to AppLanguage.FRENCH,
+        )
+        cases.forEach { (tag, language) -> assertEquals(tag, language, AppLanguage.fromLocale(Locale.forLanguageTag(tag))) }
     }
 
     @Test
     fun `english and every unsupported language fall back to english`() {
         assertEquals(AppLanguage.ENGLISH, AppLanguage.fromLocale(Locale.ENGLISH))
         assertEquals(AppLanguage.ENGLISH, AppLanguage.fromLocale(Locale.UK))
-        assertEquals(AppLanguage.ENGLISH, AppLanguage.fromLocale(Locale.GERMAN))
+        assertEquals(AppLanguage.ENGLISH, AppLanguage.fromLocale(Locale.forLanguageTag("pt")))
         assertEquals(AppLanguage.ENGLISH, AppLanguage.fromLocale(Locale.ROOT))
     }
 
+    /** The tags the platform takes, in the flags' order: 🇺🇸 🇭🇷 / 🇪🇸 🇮🇹 / 🇩🇪 🇫🇷 (the user's pick, 2026-12-17). */
     @Test
     fun `language tags are what the platform expects`() {
-        assertEquals("en", AppLanguage.ENGLISH.tag)
-        assertEquals("hr", AppLanguage.CROATIAN.tag)
+        assertEquals(listOf("en", "hr", "es", "it", "de", "fr"), AppLanguage.entries.map { it.tag })
     }
 }

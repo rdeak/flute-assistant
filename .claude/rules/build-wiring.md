@@ -20,7 +20,8 @@ AGP 9 (9.5.3 in `gradle/libs.versions.toml`) uses built-in Kotlin: there is no `
 bundled Kotlin to the catalog's `kotlin` version, and the Compose compiler plugin shares that
 same version ref; keep the two equal. KSP is the standalone 2.3.x line and runs for Hilt alone
 (Room went with the presets on 2026-11-09); Hilt must stay >= 2.59. `localeFilters` strips every
-library locale except en and hr.
+library locale except the app's six (en, hr, de, es, it, fr; four added on 2026-12-17): a language added to the app is
+added there and to `res/xml/locales_config.xml`.
 
 The build types differ in source: `app/src/debug` holds the "Your turn" session recorder
 (`debug/session`, the `RecordingLogger` and the `di/SessionModule` that binds them, plus backup
@@ -40,6 +41,10 @@ the `--add-exports=java.base/jdk.internal.access=ALL-UNNAMED` JVM argument (Robo
 `@RunWith(AndroidJUnit4::class)`, which picks Robolectric on the JVM and the device runner on the
 emulator. Android Studio lists a folder under one source set only, so it shows these files as
 instrumented tests; Gradle runs them both ways.
+
+The unit test task takes the website's tune library and scales as inputs (`site/public/musicxml`, `site/public/scales`,
+`site/src/data/tunes.ts` and `scales.json`, and the `WRITE_SCALES` variable; since 2026-12-02): `LibraryTunesTest` reads
+them, and without them a changed file left the task "up to date" and unchecked.
 
 `kxml2` (2.3.0) is a test dependency only (since 2026-11-26, MusicXML): the plain JVM tests of `data/musicxml` read
 with `XmlPullParserFactory`, which Android has built in and the JVM lacks (android.jar's copy is a stub). The app adds

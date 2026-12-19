@@ -3,12 +3,16 @@
 
 package hr.bertlab.fluteassistant.data.musicxml
 
+import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TempoBand
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.Letter
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.randomKey
 import hr.bertlab.fluteassistant.domain.score.randomPickup
@@ -88,7 +92,38 @@ class MusicXmlTest {
 
     @Test
     fun `a key signature the app does not write is read as none`() =
-        assertEquals(KeySignature.NONE, MusicXmlReader.read(MusicXmlWriter.write(score(n(67, 4))).replace("<fifths>0</fifths>", "<fifths>5</fifths>")).key)
+        assertEquals(KeySignature.NONE, MusicXmlReader.read(MusicXmlWriter.write(score(n(67, 4))).replace("<fifths>0</fifths>", "<fifths>8</fifths>")).key)
+
+    /** Random tunes of spelled notes (any single sign on any letter) under any key to seven signs read back as written. */
+    @Test
+    fun `random spelled tunes under any key read back as themselves`() {
+        val random = Random(1202)
+        repeat(300) {
+            val key = KeySignature(random.nextInt(-7, 8))
+            val items = List(random.nextInt(1, 24)) {
+                var pitch: Pitch
+                do {
+                    pitch = Pitch(Letter.entries[random.nextInt(7)], random.nextInt(-1, 2), random.nextInt(4, 7))
+                } while (pitch.midi !in 60..96 || pitch.place < 0)
+                Sounding(pitch, Duration(random.nextInt(1, 17)), slurred = random.nextBoolean())
+            }
+            val tune = Engraver.write(items, TimeSignature.entries[random.nextInt(TimeSignature.entries.size)], 100, key)
+            assertEquals(tune, MusicXmlReader.read(MusicXmlWriter.write(tune)))
+        }
+    }
+
+    /** Since 2026-12-02 a book keeps any key to seven signs, and a note's own spelling (a file's E♭ major with its A♭). */
+    @Test
+    fun `a book keeps a key to seven signs and its notes' own spelling`() {
+        for (fifths in listOf(-7, -5, 4, 7)) {
+            assertEquals(KeySignature(fifths), MusicXmlReader.read(MusicXmlWriter.write(score(n(67, 4), key = KeySignature(fifths)))).key)
+        }
+        val spelled = Engraver.write(
+            listOf(Sounding(Pitch(Letter.A, -1, 4), Duration.QUARTER), Sounding(Pitch(Letter.D, 1, 5), Duration.QUARTER)),
+            TimeSignature.FOUR_FOUR, 100, KeySignature(-3),
+        )
+        assertEquals(spelled, MusicXmlReader.read(MusicXmlWriter.write(spelled)))
+    }
 
     /** A file from elsewhere may not mark its pickup: a short first bar with a bar after it is one all the same. */
     @Test

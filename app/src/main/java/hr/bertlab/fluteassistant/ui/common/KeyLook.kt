@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,9 +56,11 @@ import hr.bertlab.fluteassistant.ui.theme.Sun
 
 /**
  * A key's numbers in dp, the flute's and the Fingers tab's, written once: plain for the geometry that the unit tests
- * pin (`SidewaysGeometry`, `TabletGeometry`), and as [Dp] below for the screens. The height is a sure target for a
- * small finger and the canvas's 58 at every screen height (the user, 2026-11-02: keys as on the canvas; they used to
- * stretch to 72 dp to fill the space); the depth is the key's solid shadow ([chunky]); the gap is the room between
+ * pin (`SidewaysGeometry`, the flute's `WritingKeysGeometry`), and as [Dp] below for the screens. The height is a sure
+ * target for a small finger, the canvas's 58 (the user, 2026-11-02: keys as on the canvas; they used to stretch to 72 dp to
+ * fill the space): every key's on the Fingers tab and the flute's tools' on a phone, and since 2026-12-11 the least of the
+ * flute's upright letter keys, which take the room the writing screen's box leaves (the redesign's stage 4); the depth is
+ * the key's solid shadow ([chunky]); the gap is the room between
  * two keys side by side.
  */
 internal const val KEY_HEIGHT = 58f
@@ -166,8 +167,11 @@ internal fun ChunkyKey(
     }
 }
 
-/** How much of an off key's emoji or picture shows, inside its crisp grey key: the old fade's 45 percent. */
-private const val OFF_CONTENT_ALPHA = 0.45f
+/**
+ * How much of an off key's emoji or picture shows, inside its crisp grey key: the old fade's 45 percent. A key that looks off
+ * and still takes its tap (the flute's nap key, asleep) draws its picture at this too.
+ */
+internal const val OFF_CONTENT_ALPHA = 0.45f
 
 /**
  * The colour of a key's name ([KeyName], and a letter key's own plain name): ink on a bright fill, and the theme's muted
@@ -236,7 +240,7 @@ internal fun KeyName(name: AnnotatedString, maxSize: TextUnit) {
         style = MaterialTheme.typography.titleLarge,
         color = LocalKeyNameColor.current,
         maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = KeyNameFloor.asTextSize(), maxFontSize = maxSize),
+        autoSize = shrinkTo(KeyNameFloor, maxSize),
         modifier = Modifier.padding(horizontal = OutlineWidth),
     )
 }

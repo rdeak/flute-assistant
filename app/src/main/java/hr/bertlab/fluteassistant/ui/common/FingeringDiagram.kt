@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.tuner.FluteFingerings
 import hr.bertlab.fluteassistant.ui.common.FingeringGeometry.Shape
 import hr.bertlab.fluteassistant.ui.common.FingeringGeometry.Spot
@@ -44,10 +45,11 @@ fun FingeringDiagram(
     midi: Int?,
     modifier: Modifier = Modifier,
     color: Color = if (midi != null) noteColor(midi) else Color.Unspecified,
+    name: String? = midi?.let { noteLabel(it) },
 ) {
     val colors = FluteTheme.colors
     val keys = midi?.let(FluteFingerings::keysFor)
-    val description = midi?.let { stringResource(R.string.fingering_for, noteLabel(it)) }
+    val description = name?.let { stringResource(R.string.fingering_for, it) }
 
     Canvas(
         modifier = modifier
@@ -66,6 +68,14 @@ fun FingeringDiagram(
         }
     }
 }
+
+/**
+ * [FingeringDiagram] for a written note (since 2026-12-02): the keys its sound presses, filled in its letter's colour and
+ * named as written, so Listen to me's "Check your fingers" under a file's D♯ says "Fingering for D♯5", not E♭5.
+ */
+@Composable
+fun FingeringDiagram(pitch: Pitch, modifier: Modifier = Modifier) =
+    FingeringDiagram(pitch.midi, modifier, color = noteColor(pitch), name = noteLabel(pitch))
 
 /** One key in its [Spot.shape], turned about its centre: filled, then outlined [line] wide. */
 private fun DrawScope.spot(place: Spot, unit: Float, fill: Color, outline: Color, line: Float) {

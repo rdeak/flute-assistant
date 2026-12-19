@@ -24,7 +24,7 @@ import javax.inject.Singleton
 /**
  * A file Android handed the app (a "view" of a MusicXML file, since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`,
  * "The file's way in"): read at once, off the main thread, while the app may still read the address; checked
- * ([OpenedFile.check]) and offered to the shelf through the [TuneInbox]. Nothing is copied to storage. It logs how the file
+ * ([OpenedFile.check]) and offered to the flute through the [TuneInbox] (into the open slot since 2026-12-10; to the shelf before). Nothing is copied to storage. It logs how the file
  * was labelled and how many bytes it had (`flute.file_open`) and, for a refusal, why (`flute.file_refused`), never its
  * name or address.
  */
@@ -78,12 +78,26 @@ class FileOpener @Inject constructor(
             } catch (e: Exception) {
                 Opened.Refused(Refusal.NOT_A_TUNE)
             }
-            if (opened is Opened.Refused) logger.i(LogTags.FLUTE, "flute.file_refused", "reason" to opened.reason.name.lowercase())
+            if (opened is Opened.Refused) {
+                // Why, never what (since 2026-12-02): which gaps, an out-of-range key, double signs, notes under c¹, an
+                // uneven bar, the steps written out. No word or note of the file.
+                val cause = opened.cause
+                logger.i(
+                    LogTags.FLUTE, "flute.file_refused",
+                    "reason" to opened.reason.name.lowercase(),
+                    "gaps" to cause.gaps.takeIf { it.isNotEmpty() }?.joinToString(",") { it.name.lowercase() },
+                    "key" to cause.key,
+                    "doubles" to cause.doubles,
+                    "below" to cause.belowStaff,
+                    "uneven" to cause.uneven,
+                    "steps" to cause.steps,
+                )
+            }
             synchronized(lock) { if (mine == newest) inbox.offer(opened) }
         }
     }
 
-    /** The app was put away: a read still going offers nothing, and a tune waiting is let go. */
+    /** The app was put away: a read still going offers nothing, and a tune the flute has not yet taken is let go. */
     fun forget() = synchronized(lock) {
         newest++
         inbox.clear()

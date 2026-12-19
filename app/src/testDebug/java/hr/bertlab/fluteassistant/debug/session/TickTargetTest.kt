@@ -22,11 +22,12 @@ import kotlin.math.abs
  * A tool that happens to be a test, run by hand as [SessionReplayTest] is (skipped with no `-Psession=`): the spec's
  * target for the tick (Listen to me on the beat, "The tick"), on the recorded sessions under the folder `-Psession=`
  * names: the old run's, recorded with no tick until 2026-11-27 ([Session]; a beat run's folder already holds the tick and
- * is skipped, as [Session.load] refuses it). In each it hears where the beat run finds notes beginning, mixes `ClickSynth`'s click on each of those starts at
- * four times the recording's level (the 99th percentile of |sample|), and hears it again with the clicks heard; it fails
- * when more than one note start in a hundred is lost or any moves by more than a frame. The run's clicks are put where
- * they were mixed: a pulse of one click a minute, each click told to the run, at its own moment, before its frame.
- * The numbers go to `build/reports/tick-target.txt`.
+ * is skipped, as [Session.load] refuses it, and so is a Hold or a scales round's: neither is a run). In each it hears
+ * where the beat run finds notes beginning, mixes `ClickSynth`'s click on each of those starts at four times the
+ * recording's level (the 99th percentile of |sample|), and hears it again with the clicks heard; it fails when more than
+ * one note start in a hundred is lost or any moves by more than a frame. The run's clicks are put where they were mixed:
+ * a pulse of one click a minute, each click told to the run, at its own moment, before its frame. The numbers go to
+ * `build/reports/tick-target.txt`.
  */
 class TickTargetTest {
 
@@ -34,7 +35,9 @@ class TickTargetTest {
     fun `clicks on the note starts lose no more than one in a hundred and move none by more than a frame`() {
         val path = System.getProperty("fa.session").orEmpty()
         assumeTrue("no -Psession=<folder of sessions> given", path.isNotBlank())
-        val all = File(path).listFiles { f -> f.isDirectory && File(f, "audio.wav").isFile && File(f, "session.log").isFile }!!.sortedBy { it.name }
+        val all = File(path).listFiles { f ->
+            f.isDirectory && File(f, "audio.wav").isFile && File(f, "session.log").isFile && !HoldSession.isHold(f) && !ScaleSession.isScale(f)
+        }!!.sortedBy { it.name }
         // -Psweep=<count> takes that many sessions spread over the folder; -Psweep=<rule>=<v1>,<v2> sweeps a run rule.
         val sweep = System.getProperty("fa.sweep").orEmpty()
         val want = sweep.toIntOrNull() ?: all.size

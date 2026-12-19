@@ -8,7 +8,7 @@ package hr.bertlab.fluteassistant.domain.listen
  * when the sound is unclear, roll the flute out for a flat note and in for a sharp one, faster air
  * for the octave below and gentler air for the octave above the chosen note, or check the fingers
  * for any other note. On the tuning note the tuner names the head joint instead of rolling (since
- * 2026-11-14). The tuner says it on its one line, the flute's listening room on its advice line.
+ * 2026-11-14). The tuner says it on its one line, the flute's Listen to me on its words.
  */
 enum class TunerAdvice {
     NONE, COME_CLOSER, CLEAR_NOTE, ROLL_OUT, ROLL_IN, FASTER_AIR, GENTLER_AIR, CHECK_FINGERS,

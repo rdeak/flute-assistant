@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.edit.Held
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
+import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
@@ -13,10 +14,18 @@ import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.perform.Performance
+import hr.bertlab.fluteassistant.domain.engrave.StaffLine
 import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hand
+import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
+import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.score
@@ -24,6 +33,7 @@ import hr.bertlab.fluteassistant.domain.score.sixteenths
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,6 +50,54 @@ class FluteUiStateTest {
         assertEquals(1, held.litIndex)
         assertNull(FluteUiState().litLetter)
         assertNull(FluteUiState().litIndex)
+    }
+
+    /**
+     * The first screen's page lays the piano's lines along the flute's row, so at rest, as in Play, it draws the flute's line
+     * with a rest to the piano's end where the piano goes on past it (since 2026-12-16: a tune of only a piano drew its piano's
+     * lines empty at rest, and an outro's notes stood at the flute's end). The rest is the page's alone: the shown score, the
+     * tune and the flags writing and the keys read stay the child's line.
+     */
+    @Test
+    fun `the first screen's page draws Play's line, at rest too, and nothing else does`() {
+        val piano = PianoPart.of((0 until 12).map { PianoNote(Pitch.of(60), PianoTime(it * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.UPPER) })
+        val pianoOnly = Score(piano = piano)
+        val outro = score(List(4) { note(72, HoldLength.QUARTER) }).copy(piano = piano)
+        for (tune in listOf(pianoOnly, outro)) {
+            val rest = FluteUiState(score = tune)
+            val page = rest.pageScore()
+            assertEquals("Play's line", Performance.scoreToPlay(tune), page)
+            assertEquals("the child's line and a rest", tune.line.items, page.line.items.dropLast(1))
+            assertEquals(Silence(Duration.WHOLE * 3 - tune.line.items.fold(Duration.ZERO) { sum, item -> sum + item.duration }), page.line.items.last())
+            assertSame("the shown score is the child's", tune, rest.shownScore)
+            assertEquals(tune.line.items, rest.tune)
+        }
+        // The page lays the piano along its row (`PianoGeometry.RowTimes`): on the page's line each of the outro's notes stands at
+        // a place of its own, on and on past the flute's last note, where on the child's line the eight past it all stood at its
+        // end (the bug of 2026-12-16).
+        fun xs(tune: Score): List<Float> {
+            val marks = StaffLine.of(tune).marks
+            val times = PianoGeometry.RowTimes(tune.line.items, marks, StaffGeometry.itemStarts(marks, 1f, 1f))
+            return piano.notes.map { times.x(it.start) }
+        }
+        assertTrue("each note its own place, in order", xs(FluteUiState(score = outro).pageScore()).zipWithNext().all { (a, b) -> b > a })
+        assertEquals("the child's line piles them at its end", 1, xs(outro).drop(4).distinct().size)
+        // A child's line that ends with a rest: Play's rest joins it, so the page has the same steps, its last one longer.
+        val resting = score(List(4) { note(72, HoldLength.QUARTER) } + rest(HoldLength.QUARTER)).copy(piano = piano)
+        val restingPage = FluteUiState(score = resting).pageScore()
+        assertEquals(Performance.scoreToPlay(resting), restingPage)
+        assertEquals("no step more", resting.line.items.size, restingPage.line.items.size)
+        assertEquals(resting.line.items.dropLast(1), restingPage.line.items.dropLast(1))
+        assertEquals("the child's rest, to the piano's end", Silence(Duration.WHOLE * 2), restingPage.line.items.last())
+        assertTrue("a tune of only a piano is empty to writing", FluteUiState(score = pianoOnly).isEmpty)
+        assertFalse(FluteUiState(score = pianoOnly).hasNote)
+        // Any other tune at rest is the child's score itself: the flute alone, a piano that ends with the flute, the empty slot.
+        val flute = score(List(12) { note(72, HoldLength.QUARTER) })
+        for (tune in listOf(flute, flute.copy(piano = piano), Score())) assertSame(tune, FluteUiState(score = tune).pageScore())
+        // Listen to me's page is the flute alone, the child's line; Play's is the line it plays.
+        assertSame(outro, FluteUiState(score = outro, listening = Listening(index = 0)).pageScore())
+        val played = Performance.scoreToPlay(outro)
+        assertSame(played, FluteUiState(score = outro, playing = Playing(0), playScore = played).pageScore())
     }
 
     @Test
@@ -81,6 +139,15 @@ class FluteUiStateTest {
         assertEquals(4, FluteUiState(score = score(tune), playing = Playing(0, at = Duration(4))).animalAt.sixteenths)
         // Your turn with no place of the tick's: the step's head.
         assertEquals(0, FluteUiState(score = score(tune), listening = Listening(index = 0)).animalAt.sixteenths)
+    }
+
+    @Test
+    fun `the flute's line has a note only with a sounding step, a piano's notes not counted`() {
+        assertFalse("the empty slot", FluteUiState().hasNote)
+        assertFalse("rests and a breath", FluteUiState(score = score(listOf(rest(HoldLength.QUARTER), Breath))).hasNote)
+        assertTrue(FluteUiState(score = score(listOf(rest(HoldLength.QUARTER), note(60, HoldLength.QUARTER)))).hasNote)
+        val piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime(0), PianoTime(PianoTime.PER_QUARTER), Hand.LOWER)))
+        assertFalse("a piano alone", FluteUiState(score = Score(piano = piano)).hasNote)
     }
 
     @Test
@@ -139,23 +206,58 @@ class FluteUiStateTest {
     @Test
     fun `the note to start with is asked for through the count-in`() {
         val countIn = FluteUiState(score = score(lamb), listening = Listening(index = 1, countIn = true))
-        assertEquals(71, countIn.promptMidi)
-        assertNull("the tune has begun", countIn.copy(listening = Listening(index = 1)).promptMidi)
-        assertNull("a wrong note has its own line", countIn.copy(listening = Listening(index = 1, countIn = true, wrong = WrongNote(1, 62))).promptMidi)
-        assertNull("advice has the line", countIn.copy(listening = Listening(index = 1, countIn = true, hearing = Hearing.QUIET_UNCLEAR)).promptMidi)
-        assertNull("playing back asks for nothing", FluteUiState(score = score(lamb), playing = Playing(1)).promptMidi)
-        assertNull(FluteUiState(score = score(lamb)).promptMidi)
+        assertEquals(71, countIn.promptPitch?.midi)
+        assertNull("the tune has begun", countIn.copy(listening = Listening(index = 1)).promptPitch?.midi)
+        assertNull("a wrong note has its own line", countIn.copy(listening = Listening(index = 1, countIn = true, wrong = WrongNote(1, 62))).promptPitch?.midi)
+        assertNull("advice has the line", countIn.copy(listening = Listening(index = 1, countIn = true, hearing = Hearing.QUIET_UNCLEAR)).promptPitch?.midi)
+        assertNull("playing back asks for nothing", FluteUiState(score = score(lamb), playing = Playing(1)).promptPitch?.midi)
+        assertNull(FluteUiState(score = score(lamb)).promptPitch?.midi)
     }
 
-    /** While a wrong note stands, the room shows how the note that was wanted is fingered. */
+    /** A piano note that ends after the child's line (`lamb`), so Play's line goes on past it with a rest. */
+    private val longPiano = score(lamb).copy(
+        piano = PianoPart.of(listOf(PianoNote(Pitch.of(48), PianoTime.ZERO, PianoTime(PianoTime.PER_QUARTER * 64), Hand.LOWER))),
+    )
+
+    /**
+     * The piano is folded at rest unless opened (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`): the
+     * page still draws Play's line, the flute's rest to the piano's end (the spec's call 10), but not the piano's lines.
+     */
     @Test
-    fun `a wrong note brings the fingering of the note that was wanted`() {
+    fun `a folded piano's page draws Play's line but not the piano`() {
+        val s = FluteUiState(score = longPiano)
+        assertTrue(s.pianoFolded)
+        assertFalse(s.showsPiano)
+        assertTrue(s.pageHasPiano)
+        assertEquals(Performance.scoreToPlay(s.score), s.pageScore())
+    }
+
+    /** Open, the piano is on the page at rest and in Play, never in Listen to me, which plays the flute alone (2026-12-11). */
+    @Test
+    fun `an open piano is on the page at rest and in Play, never in Listen to me`() {
+        val open = FluteUiState(score = longPiano, pianoOpen = true)
+        assertTrue(open.showsPiano)
+        assertFalse(open.pianoFolded)
+        assertTrue(open.copy(playing = Playing(0)).showsPiano)
+        val heard = open.copy(listening = Listening(index = 0))
+        assertFalse(heard.showsPiano)
+        assertFalse(heard.pianoFolded)
+        assertSame(heard.score, heard.pageScore())
+    }
+
+    @Test
+    fun `with no piano nothing is folded or open`() {
+        val s = FluteUiState(score = score(lamb), pianoOpen = true)
+        assertFalse(s.pageHasPiano)
+        assertFalse(s.showsPiano)
+        assertFalse(s.pianoFolded)
+    }
+
+    /** A wrong note asks to check the fingers (its fingering is on no running screen since 2026-12-11). */
+    @Test
+    fun `a wrong note asks to check the fingers`() {
         val missed = FluteUiState(score = score(lamb), listening = Listening(index = 2, wrong = hr.bertlab.fluteassistant.domain.flute.WrongNote(2, 62)))
-        assertEquals(69, missed.fingeringMidi)
         assertEquals(TunerAdvice.CHECK_FINGERS, missed.advice)
-        assertNull(FluteUiState(score = score(lamb), listening = Listening(index = 2)).fingeringMidi)
-        assertNull(FluteUiState(score = score(lamb), playing = Playing(1)).fingeringMidi)
-        assertNull(FluteUiState(score = score(lamb)).fingeringMidi)
     }
 
     // ---- The animal in Your turn: where the tick is (the run's own walk, 2026-11-11, went on 2026-11-28) ----
@@ -193,22 +295,30 @@ class FluteUiStateTest {
     }
 
     @Test
-    fun `a note let go too early asks to hold it longer with no fingering`() {
+    fun `a note let go too early asks to hold it longer`() {
         val listening = Listening(index = 1, remark = StepMark.SHORT)
         val short = FluteUiState(score = score(lamb), listening = listening, beatPlace = Place(1, Duration(0)))
         assertEquals(TunerAdvice.HOLD_LONGER, short.advice)
-        assertNull(short.fingeringMidi)
-        assertNull(short.promptMidi)
+        assertNull(short.promptPitch?.midi)
         assertEquals(1, short.animalIndex)
     }
 
     @Test
     fun `an ended run rings nothing`() {
         // A run whose last rest was walked: without its one line its animal's step would be ringed.
-        val listening = Listening(index = 3, often = Often.LATE)
+        val listening = Listening(index = 3, often = Often.LATE, ended = true)
         val ended = FluteUiState(score = score(lamb), listening = listening, beatPlace = Place(3, Duration(0)))
         assertNull(ended.litIndex)
         assertEquals(Often.LATE, ended.often)
+        val noLine = FluteUiState(score = score(lamb), listening = Listening(index = 3, ended = true), beatPlace = Place(3, Duration(0)))
+        assertNull("with no line too (since 2026-12-11)", noLine.litIndex)
+    }
+
+    @Test
+    fun `an ended run's screen keeps no line of a note but its own one line`() {
+        // Its screen stands until Stop with or without a line (since 2026-12-11): the last remark's words would stand stale.
+        assertEquals(TunerAdvice.TOO_LONG, FluteUiState(listening = Listening(index = 3, remark = StepMark.LONG)).advice)
+        assertEquals(TunerAdvice.NONE, FluteUiState(listening = Listening(index = 3, remark = StepMark.LONG, ended = true)).advice)
     }
 
     @Test
@@ -241,14 +351,76 @@ class FluteUiStateTest {
         assertTrue("a key held at the end joins its note to the next", FluteUiState(score = score(tune), held = Held(64, index = 2)).canJoin)
     }
 
-    // ---- Your turn on the beat (since 2026-11-27) ----
+    @Test
+    fun `the join key and the sponge read the caret`() {
+        val tune = listOf(rest(HoldLength.QUARTER), note(62, HoldLength.QUARTER), note(64, HoldLength.QUARTER))
+        assertEquals("no caret: the end", 3, FluteUiState(score = score(tune)).caretAt)
+        assertFalse("after the rest", FluteUiState(score = score(tune), caret = 1).canJoin)
+        assertTrue("after D", FluteUiState(score = score(tune), caret = 2).canJoin)
+        assertTrue(FluteUiState(score = score(tune), caret = 1).eraseEnabled)
+        assertFalse("nothing before the caret", FluteUiState(score = score(tune), caret = 0).eraseEnabled)
+        assertTrue("a ♯♭ waiting at the start: the sponge drops it", FluteUiState(score = score(tune), caret = 0, signWaiting = true).eraseEnabled)
+        assertTrue("a chosen step", FluteUiState(score = score(tune), caret = 1, selected = 0).eraseEnabled)
+        assertFalse(FluteUiState(score = score(emptyList())).eraseEnabled)
+        assertFalse("nothing before the caret to stick on", FluteUiState(score = score(tune), caret = 0).stickerKeyOn)
+        assertTrue(FluteUiState(score = score(tune), caret = 1).stickerKeyOn)
+    }
+
+    /**
+     * A state with [size] steps in each part ([chosen] writes: its [caret], its step [selected] and the ♯♭ [sign] are read), the
+     * part that is not chosen given the opposite caret and choice, so a sponge that read it would say something else.
+     */
+    private fun twoParts(chosen: Part, size: Int, caret: Int?, selected: Int?, sign: Boolean): FluteUiState {
+        val flute = List(size) { note(60 + it, HoldLength.QUARTER) }
+        val piano = PianoPart.of(List(size) { PianoNote(Pitch.of(48 + it), PianoTime(it * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.LOWER) })
+        val otherCaret = if (caret == 0) null else 0
+        val otherSelected = if (selected == null) 0 else null
+        val state = FluteUiState(score = score(flute).copy(piano = piano), writing = chosen, signWaiting = sign)
+        return when (chosen) {
+            Part.FLUTE -> state.copy(caret = caret, selected = selected, pianoCaret = otherCaret, pianoSelected = otherSelected)
+            Part.PIANO -> state.copy(pianoCaret = caret, pianoSelected = selected, caret = otherCaret, selected = otherSelected)
+        }
+    }
 
     @Test
-    fun `the fingering is the note wanted where another was heard`() {
-        val tune = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
-        val state = FluteUiState(score = score(tune), listening = Listening(index = 1, wrong = WrongNote(1, 65)))
-        assertEquals(62, state.fingeringMidi)
+    fun `the sponge reads the chosen part's caret, chosen step and waiting sign, whichever part it is`() {
+        // size, caret, chosen step, ♯♭ waiting -> on, "the chosen note", "the note before where the next note goes"
+        data class Case(val what: String, val size: Int, val caret: Int?, val selected: Int?, val sign: Boolean, val on: Boolean, val chosen: Boolean, val before: Boolean)
+        val cases = listOf(
+            Case("the caret at the end", 3, null, null, false, on = true, chosen = false, before = false),
+            Case("the caret after the last step, given", 3, 3, null, false, on = true, chosen = false, before = false),
+            Case("the caret in the middle", 3, 2, null, false, on = true, chosen = false, before = true),
+            Case("the caret at the start: nothing before it", 3, 0, null, false, on = false, chosen = false, before = true),
+            Case("the caret at the start, a ♯♭ waiting: it drops it", 3, 0, null, true, on = true, chosen = false, before = true),
+            Case("a chosen step, its caret after it", 3, 2, 1, false, on = true, chosen = true, before = false),
+            Case("the first step chosen", 3, 1, 0, false, on = true, chosen = true, before = false),
+            Case("nothing in the part", 0, null, null, false, on = false, chosen = false, before = false),
+            Case("nothing in the part, a ♯♭ waiting", 0, null, null, true, on = false, chosen = false, before = false),
+        )
+        for (part in Part.entries) {
+            for (case in cases) {
+                val state = twoParts(part, case.size, case.caret, case.selected, case.sign)
+                val what = "$part, ${case.what}"
+                assertEquals("$what: on", case.on, state.eraseEnabled)
+                assertEquals("$what: chosen", case.chosen, state.eraseChosen)
+                assertEquals("$what: before the caret", case.before, state.eraseBeforeCaret)
+            }
+        }
     }
+
+    @Test
+    fun `the piano's caret is in range, and the end when it is not given`() {
+        val piano = PianoPart.of(List(3) { PianoNote(Pitch.of(48 + it), PianoTime(it * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.LOWER) })
+        val state = FluteUiState(score = Score(piano = piano))
+        assertEquals("no caret: the end", 3, state.pianoCaretAt)
+        assertEquals(0, state.copy(pianoCaret = 0).pianoCaretAt)
+        assertEquals(2, state.copy(pianoCaret = 2).pianoCaretAt)
+        assertEquals("kept in the part", 3, state.copy(pianoCaret = 9).pianoCaretAt)
+        assertEquals("an empty piano has only its end", 0, FluteUiState().pianoCaretAt)
+        assertEquals("the flute's own caret is not it", 3, state.copy(caret = 0).pianoCaretAt)
+    }
+
+    // ---- Your turn on the beat (since 2026-11-27) ----
 
     @Test
     fun `on the beat the animal stands at the tick's place, not the run's`() {
@@ -266,11 +438,11 @@ class FluteUiStateTest {
     fun `on the beat the prompt names the first note through the count-in only`() {
         val tune = listOf(note(60, HoldLength.QUARTER), note(62, HoldLength.QUARTER))
         val countIn = Listening(index = 0, countIn = true)
-        assertEquals(60, FluteUiState(score = score(tune), listening = countIn).promptMidi)
-        assertNull("the tune has begun", FluteUiState(score = score(tune), listening = countIn.copy(countIn = false)).promptMidi)
+        assertEquals(60, FluteUiState(score = score(tune), listening = countIn).promptPitch?.midi)
+        assertNull("the tune has begun", FluteUiState(score = score(tune), listening = countIn.copy(countIn = false)).promptPitch?.midi)
         assertNull(
             "the sound is unclear: the line is the advice's",
-            FluteUiState(score = score(tune), listening = countIn.copy(hearing = Hearing.QUIET_UNCLEAR)).promptMidi,
+            FluteUiState(score = score(tune), listening = countIn.copy(hearing = Hearing.QUIET_UNCLEAR)).promptPitch?.midi,
         )
     }
 
@@ -295,7 +467,7 @@ class FluteUiStateTest {
         assertEquals("the first slot's, the rest lamb opens with", 0, onStone.animalIndex)
         assertEquals(2, onStone.animalStone)
         assertEquals(4, onStone.stones)
-        assertEquals(71, onStone.promptMidi)
+        assertEquals(71, onStone.promptPitch?.midi)
         val landed = onStone.copy(beatPlace = Place(0, Duration.ZERO))
         assertEquals("beat 1 lights the ring", 0, landed.litIndex)
         assertNull(landed.animalStone)
@@ -318,12 +490,12 @@ class FluteUiStateTest {
         assertEquals(2, onStone.animalStone)
         assertEquals(0, onStone.animalIndex)
         assertEquals(4, onStone.stones)
-        assertEquals(71, onStone.promptMidi)
+        assertEquals(71, onStone.promptPitch?.midi)
         val landed = onStone.copy(playing = Playing(0))
         assertEquals(0, landed.litIndex)
         assertTrue(landed.restLit)
         assertNull(landed.animalStone)
-        assertNull("the tune has begun", landed.promptMidi)
+        assertNull("the tune has begun", landed.promptPitch?.midi)
         assertEquals("the room stays while Play is on", 4, landed.stones)
         assertEquals("none once Play is over", 0, landed.copy(playing = null).stones)
     }

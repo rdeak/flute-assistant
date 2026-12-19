@@ -14,6 +14,7 @@ import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Measure
 import hr.bertlab.fluteassistant.domain.score.Note
 import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Pitched
 import hr.bertlab.fluteassistant.domain.score.Rest
@@ -23,6 +24,7 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.bar
 import hr.bertlab.fluteassistant.domain.score.click
 import hr.bertlab.fluteassistant.domain.score.sum
+import hr.bertlab.fluteassistant.domain.score.withMarks
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
 /**
@@ -56,7 +58,8 @@ object Engraver {
      * [items] put in order ([Line.order]) and written in [time]'s bars, at [tempo], under [key] and after a [pickup]: a
      * first bar that long (since stage 2). A pickup is more than nothing and less than a bar; any other is none. It is
      * how long the first bar is, so a line that ends inside it has as pickup what it holds, and an empty one none: a
-     * file can say no more ([Score.pickup] is read back from the first bar), and a book reads back as it was saved.
+     * file can say no more ([Score.pickup] is read back from the first bar), and a book reads back as it was saved. Its
+     * piano part is [piano], as it stands: a caller rewriting a score hands it that score's.
      */
     fun write(
         items: List<LineItem>,
@@ -64,11 +67,12 @@ object Engraver {
         tempo: Int,
         key: KeySignature = KeySignature.NONE,
         pickup: Duration = Duration.ZERO,
+        piano: PianoPart = PianoPart.EMPTY,
     ): Score {
         val line = Line.order(items).items
         val held = line.map { it.duration }.sum()
         val kept = pickup.takeIf { it > Duration.ZERO && it < bar(time) }?.let { minOf(it, held) } ?: Duration.ZERO
-        val score = Score(time, tempo, key = key, pickup = kept)
+        val score = Score(time, tempo, key = key, pickup = kept, piano = piano)
         return score.copy(measures = measures(line, time, key, score.startAt))
     }
 
@@ -85,7 +89,9 @@ object Engraver {
         val changed = (0 until common).firstOrNull { old.items[it] != items[it] } ?: common
         if (changed == old.items.size && changed == items.size) return score
         // A line that now ends inside the pickup's bar makes it that short ([write]): the whole tune, one bar, again.
-        if (items.map { it.duration }.sum() < score.pickup) return write(items, score.time, score.tempo, score.key, score.pickup)
+        if (items.map { it.duration }.sum() < score.pickup) {
+            return write(items, score.time, score.tempo, score.key, score.pickup, score.piano)
+        }
         var measure = old.startMeasure.getOrElse(maxOf(changed - 1, 0)) { 0 }
         while (measure > 0 && old.cuts[measure] == null) measure--
         val cut = old.cuts.getOrNull(measure) ?: 0
@@ -102,16 +108,18 @@ object Engraver {
      * note is split there, one left open over a rest ends. The slur marks, the signs (under the key signature) and the
      * beams are then written as [measures] writes them, the pickup's bar counted from its place; breath marks stay. A
      * pickup that is not the first bar's length, or not shorter than a bar, is none. What it gives is regular when the
-     * bars are full but the first and the last.
+     * bars are full but the first and the last. The marks (since 2026-12-09) are each item's, as [Line.of] reads them from
+     * the file's pieces, put where [measures] puts them ([Marks.onPiece]).
      */
     fun adopt(score: Score): Score {
         val bar = bar(score.time)
         val pickup = score.pickup.takeIf { it > Duration.ZERO && it < bar && score.measures.firstOrNull()?.duration == it } ?: Duration.ZERO
-        val adopted = Score(score.time, score.tempo, key = score.key, pickup = pickup)
+        val adopted = Score(score.time, score.tempo, key = score.key, pickup = pickup, piano = score.piano)
         val notes = score.measures.flatMap { it.notes }
         val tieStart = notes.indices.map { i ->
             val note = notes[i]
-            note is Pitched && note.tieStart && !note.breath && (notes.getOrNull(i + 1) as? Pitched)?.pitch == note.pitch
+            // By the sound: a file's G♯ tied to A♭ is one note (since 2026-12-02, when a file began to keep its spelling).
+            note is Pitched && note.tieStart && !note.breath && (notes.getOrNull(i + 1) as? Pitched)?.pitch?.midi == note.pitch.midi
         }
         // Which written notes begin a sounding item (not tied on), and whether that item is slurred to the one before.
         val begins = notes.indices.map { i -> notes[i] is Pitched && !(i > 0 && tieStart[i - 1]) }
@@ -128,13 +136,17 @@ object Engraver {
             }
             if (note.breath) slurOpen = false
         }
+        // A note tied on is written as the note it goes on from, its head: one note, one spelling.
+        var head: Pitch? = null
         val written = notes.indices.map { i ->
             when (val note = notes[i]) {
                 is Rest -> note
                 is Pitched -> {
+                    if (begins[i]) head = note.pitch
                     val next = (i + 1 until notes.size).firstOrNull { begins[it] || notes[it] is Rest }
                     val slurredOn = next != null && begins[next] && slurred[next]
                     note.copy(
+                        pitch = if (begins[i]) note.pitch else head ?: note.pitch,
                         tieStop = i > 0 && tieStart[i - 1],
                         tieStart = tieStart[i],
                         slurStop = begins[i] && slurred[i] && !slurredOn,
@@ -145,19 +157,33 @@ object Engraver {
                 }
             }
         }
+        // Each item's marks, as the line reads them from the file's pieces, put where the engraver puts them.
+        val sizes = score.measures.map { it.notes.size }
+        val (line, itemOf) = Line.withPieces(adopted.copy(measures = inBars(written, sizes)))
+        val placed = written.indices.map { i ->
+            val item = itemOf[i]
+            val marks = line.items[item].marks.onPiece(first = i == 0 || itemOf[i - 1] != item, last = i == written.lastIndex || itemOf[i + 1] != item)
+            written[i].let { note -> if (note.marks == marks) note else note.withMarks(marks) }
+        }
         // Back into the file's bars, each with its signs (a place's sign holds to the bar's end) and its beams.
         var at = 0
         val measures = score.measures.mapIndexed { m, measure ->
             val placeSigns = mutableMapOf<Int, Int>()
             val inBar = measure.notes.indices.map { k ->
                 val i = at + k
-                val note = written[i]
+                val note = placed[i]
                 if (note is Pitched && begins[i]) note.copy(accidental = signFor(note.pitch, score.key, placeSigns)) else note
             }
             at += measure.notes.size
             Measure(beamed(inBar, score.time, if (m == 0) adopted.startAt else Duration.ZERO))
         }
         return adopted.copy(measures = measures)
+    }
+
+    /** [notes] cut into bars of [sizes] notes each. */
+    private fun inBars(notes: List<Note>, sizes: List<Int>): List<Measure> {
+        var at = 0
+        return sizes.map { size -> Measure(notes.subList(at, at + size)).also { at += size } }
     }
 
     /**
@@ -172,12 +198,13 @@ object Engraver {
      * what was read is kept, the writing is the app's.
      */
     fun regular(score: Score): Score =
-        if (isRegular(score)) score else write(score.line.items, score.time, score.tempo, score.key, score.pickup)
+        if (isRegular(score)) score else write(score.line.items, score.time, score.tempo, score.key, score.pickup, score.piano)
 
     /**
      * [items], in order, written [startAt] into a bar (none: from its start): each item's pieces per bar, a note's tied in
      * order over bar lines too, its sign on its first piece ([signFor], under [key]), a slur's start and stop on the first
-     * piece of its first and last note, a breath on the last piece of the item before it, and the beams of each bar.
+     * piece of its first and last note, a breath on the last piece of the item before it, the item's marks where a book
+     * prints them ([Marks.onPiece]: the fermata on its last piece, the rest on its first), and the beams of each bar.
      */
     private fun measures(items: List<LineItem>, time: TimeSignature, key: KeySignature, startAt: Duration): List<Measure> {
         val bar = bar(time)
@@ -216,14 +243,15 @@ object Engraver {
                 val first = k == 0
                 val last = k == pieces.lastIndex
                 val breath = last && next == Breath
+                val marks = item.marks.onPiece(first, last)
                 notes += if (sound == null) {
-                    Rest(pieces[k], breath)
+                    Rest(pieces[k], breath, marks)
                 } else {
                     Pitched(
                         sound.pitch, pieces[k],
                         tieStop = !first, tieStart = !last,
                         slurStop = first && sound.slurred && !slurredOn, slurStart = first && !sound.slurred && slurredOn,
-                        accidental = sign.takeIf { first }, breath = breath,
+                        accidental = sign.takeIf { first }, breath = breath, marks = marks,
                     )
                 }
                 if (endsBar[k]) {
@@ -310,6 +338,17 @@ object Engraver {
             }
         }
         return beamed
+    }
+
+    /**
+     * The signs of [pitches] under [key] as if they were one bar (since 2026-12-03, for the notes tab's scales game,
+     * whose running staff has no bar lines): [signFor]'s rule over one fresh bar, so a natural follows a sign on the
+     * same place (the melodic minor coming down: G natural after G sharp) and a note that is not the key's is signed
+     * every time. Whatever order and however many are drawn at once, a note's sign is the round's, never the window's.
+     */
+    fun signsInOneBar(pitches: List<Pitch>, key: KeySignature): List<Accidental?> {
+        val placeSigns = mutableMapOf<Int, Int>()
+        return pitches.map { signFor(it, key, placeSigns) }
     }
 
     /**

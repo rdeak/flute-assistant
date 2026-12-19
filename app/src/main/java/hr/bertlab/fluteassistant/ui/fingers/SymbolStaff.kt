@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.ui.fingers
 
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols.WHOLE_WIDTH
+import hr.bertlab.fluteassistant.ui.common.staffY
 import kotlin.math.min
 
 /**
@@ -55,7 +56,7 @@ internal object SymbolStaff {
     fun bottomLine(height: Float, gap: Float): Float = (height - SPAN_GAPS * gap) / 2 + BOTTOM_LINE_GAPS * gap
 
     /** Where [place] stands (`NoteSpelling.placeOf`: c1 = 0, e1 = 2, f2 = 10, c4 = 21): two places to a line gap. */
-    fun yOf(place: Int, bottomLine: Float, gap: Float): Float = bottomLine - (place - 2) * gap / 2
+    fun yOf(place: Int, bottomLine: Float, gap: Float): Float = staffY(place, bottomLine, gap)
 
     /** The note's centre across a staff [width] wide. */
     fun noteX(width: Float, gap: Float): Float = width - NOTE_FROM_END * gap

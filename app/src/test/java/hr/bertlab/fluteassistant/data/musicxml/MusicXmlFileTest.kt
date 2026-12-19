@@ -11,7 +11,9 @@ import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Repeats
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
@@ -46,6 +48,32 @@ class MusicXmlFileTest {
     private fun read(name: String): FileReading.Read = fixture(name) as FileReading.Read
 
     private fun stream(text: String): InputStream = ByteArrayInputStream(text.toByteArray(Charsets.UTF_8))
+
+    /** Since 2026-12-02 (spec `2026-12-02-file-spelling-reading-design.md`): a file keeps its own spelling and its key. */
+    @Test
+    fun `a file keeps its own spelling and a key to seven signs`() {
+        fun tune(name: String) = (OpenedFile.check(read(name)) as Opened.Tune).score
+        fun pitches(name: String) = tune(name).line.items.filterIsInstance<Sounding>().map { it.pitch }
+        assertEquals(KeySignature(4), tune("e-major").key)
+        assertTrue(Pitch(Letter.D, 1, 5) in pitches("e-major"))
+        assertEquals(KeySignature(1), tune("e-minor-harmonic").key)
+        assertTrue(Pitch(Letter.D, 1, 5) in pitches("e-minor-harmonic"))
+        assertEquals(KeySignature(-3), tune("e-flat-major").key)
+        assertTrue(Pitch(Letter.A, -1, 4) in pitches("e-flat-major"))
+        assertTrue(Pitch(Letter.E, 1, 5) in pitches("f-sharp-minor-harmonic"))
+        assertEquals(KeySignature(-7), tune("seven-flats").key)
+        assertEquals(listOf(Pitch(Letter.C, -1, 5), Pitch(Letter.D, -1, 5), Pitch(Letter.E, -1, 5), Pitch(Letter.F, -1, 5)), pitches("seven-flats"))
+    }
+
+    @Test
+    fun `a double sharp and a note under c1 cannot be written yet, and say so`() {
+        val double = OpenedFile.check(read("double-sharp")) as Opened.Refused
+        assertEquals(Refusal.NOT_WRITTEN_YET, double.reason)
+        assertEquals(1, double.cause.doubles)
+        val low = OpenedFile.check(read("b-sharp-3")) as Opened.Refused
+        assertEquals(Refusal.NOT_WRITTEN_YET, low.reason)
+        assertEquals(1, low.cause.belowStaff)
+    }
 
     /**
      * A plain file of one part in [beats]/[beatType] at four divisions to the quarter, its first measure holding [notes]

@@ -18,7 +18,8 @@ committed).
 
 - The chosen note in every octave the flute plays (`domain/fingers/FingerChart.notesOf`: four for C, three for the
   rest, c1 to c4), low to high. Each row upright: the note on a small staff in Bravura's symbols (`NoteOnStaff`, its
-  sizes in `SymbolStaff`), and beside it the note's name in a pill over the chart (`ui/common/FingeringDiagram`, the
+  sizes in `SymbolStaff`), and beside it the note's name in a pill (its corners every name pill's, `ui/common/NamePill`,
+  since 2026-12-12; round ends before) over the chart (`ui/common/FingeringDiagram`, the
   one the tuner and Listen to me show), with two brackets under the chart and "Left hand" and "Right hand" under them
   (`NoteRow`'s `ChartWithHands`, which measures its lines and estimates none). The hand names are the row's own text
   in dp, never drawn into the picture, so a 360 dp phone or large text cannot push them into the keys. Each is centred
@@ -39,7 +40,7 @@ committed).
   the keys are 58 to 72 dp tall on every phone; a window shorter than any phone (a pane of a split screen, under
   about 312 dp) shrinks them to 46 at the least, and under about 264 their column scrolls, as the flute's keys do.
   The small staff counts places as every staff in the app does (`NoteSpelling.placeOf`: c1 = 0) and draws its ledger
-  lines with `StaffNotes.ledgerLinesFor`. The flute tab's staff draws from the same font (since the same day), and so does
+  lines with `StaffNotes.ledgerLinesFor` (through `ui/common/StaffLines.kt` since 2026-12-04, as every staff does). The flute tab's staff draws from the same font (since the same day), and so does
   the notes game's (its faint clef and filled heads, `ui/notes/NoteStaffSymbols`, the same evening).
 
 ## Rules that must not break
@@ -84,4 +85,5 @@ it closed the guide).
 `FingersScreenTest`, `FingersSidewaysTest` and the two Fingers cases of `TabletFitTest` (screen tests, JVM and
 emulator); `FingeringDiagramTest` and `FingeringGeometryTest` for the chart; `SymbolStaffTest` (JVM) and
 `NoteOnStaffTest` (on a device the night ink, the text size, the sharp, the flat and the whole note's hollow) for the
-staff; `ui/common/MusicSymbolsTest` for the font's sixteen symbols (the sixteenth's flag and rest since 2026-11-25) and their measured sizes.
+staff; `ui/common/MusicSymbolsTest` for the font's eighteen symbols (the sixteenth's flag and rest since 2026-11-25, the piano's bass clef and
+flag on a stem down since 2026-12-09) and their measured sizes.

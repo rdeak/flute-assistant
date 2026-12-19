@@ -3,7 +3,7 @@
     <string name="tab_metronome">Metronom</string>
     <string name="tab_tuner">Štimer</string>
     <string name="tab_notes">Note</string>
-    <string name="tab_flute">Flauta</string>
+    <string name="tab_flute">Pjesmice</string>
     <string name="tab_fingers">Grifovi</string>
     <!-- The metronome tab's state for a screen reader while the drum beats -->
     <string name="tab_metronome_playing">Svira</string>
@@ -29,11 +29,9 @@
     <string name="credits_website_link">https://flute-assistant.bertlab.hr/hr/</string>
     <string name="credits_copyright">Autorska prava © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">Android robot preuzet je ili izmijenjen iz djela koje je stvorio i podijelio Google te se koristi u skladu s uvjetima licencije Creative Commons 3.0 Attribution.</string>
-    <string name="credits_flute_sound">Zvuk flaute je flauta iz zbirke zvukova MuseScore General, čiji su autori Frank Wen, Michael Cowgill i S. Christian Collins, korištena u skladu s uvjetima licencije MIT.</string>
+    <string name="credits_flute_sound">Zvukovi flaute i klavira su iz zbirke zvukova MuseScore General, čiji su autori Frank Wen, Michael Cowgill i S. Christian Collins, korišteni u skladu s uvjetima licencije MIT.</string>
     <string name="credits_done">U redu</string>
-    <string name="credits_library">Knjižnica pjesama</string>
     <string name="credits_library_url">https://flute-assistant.bertlab.hr/hr/tunes/</string>
-    <string name="credits_open_file">Otvori datoteku s pjesmom</string>
 
     <string name="band_snail">Puž</string>
     <string name="band_turtle">Kornjača</string>
@@ -123,12 +121,57 @@
     <string name="find_note">🔎 Nađi</string>
     <string name="hear_game">👂 Slušaj</string>
     <string name="hold_game">🎈 Drži</string>
+    <string name="scales_game">🪜 Ljestvice</string>
+    <string name="scale_staff">Tvoja ljestvica</string>
+    <string name="scale_staff_arpeggio">Tvoj akord</string>
+    <string name="scale_start">🪈 Kreni od %1$s</string>
+    <string name="scale_next">❓ Odsviraj sljedeću notu</string>
+    <string name="scale_try_again">👀 Pokušaj ponovno</string>
+    <string name="scale_this_one">👀 Ova: %1$s</string>
+    <string name="scale_done">🎉 To je to!</string>
+    <string name="scale_title_major">%1$s-dur</string>
+    <string name="scale_title_minor">%1$s-mol</string>
+    <string name="scale_title_minor_form">%1$s-mol, %2$s</string>
+    <string name="scale_title_chromatic">Kromatska od %1$s</string>
+    <string name="scale_title_dominant">Septakord u %1$s-duru</string>
+    <string name="scale_title_diminished">Septakord od %1$s</string>
+    <string name="scale_form_natural">prirodna</string>
+    <string name="scale_form_harmonic">harmonijska</string>
+    <string name="scale_form_melodic">melodijska</string>
+    <string name="scale_span_octave">jedna oktava</string>
+    <string name="scale_span_twelfth">duodecima</string>
+    <string name="scale_span_two_octaves">dvije oktave</string>
+    <string name="scale_seventh_dominant">dominantni</string>
+    <string name="scale_seventh_diminished">smanjeni</string>
+    <string name="scale_name_parts">%1$s, %2$s</string>
+    <string name="scale_further">Idi dalje</string>
+    <string name="scale_spoken_arpeggio">%1$s, akord</string>
+    <string name="scale_row_major">Dur</string>
+    <string name="scale_row_minor">Mol</string>
+    <string name="scale_row_forms">Mol kao</string>
+    <string name="choose_scales">Odaberi ljestvice</string>
+    <string name="scales_pick_title">🎒 Što sviramo?</string>
+    <string name="scale_kind_scales">🪜 Ljestvice</string>
+    <string name="scale_kind_arpeggios">🔺 Akordi</string>
+    <string name="scale_kind_chromatic">🌈 Kromatske</string>
+    <string name="scale_kind_sevenths">🔻 Septakordi</string>
+    <string name="scale_row_start_on">Kreni od</string>
+    <string name="scale_row_dominant_in">Dominantni, u</string>
+    <string name="scale_row_diminished_on">Smanjeni, kreni od</string>
+    <string name="scale_tile_spoken">%1$s: %2$s</string>
+    <!-- Croatian names a key the same way on a sticker and in a title: a minor in small letters (the note names give B for B♭, H for B, Es, As) -->
+    <bool name="scale_minor_small_in_title">true</bool>
+    <!-- A note in a title is small too: "Kromatska od cis", "Septakord od es" (a key, "u G-duru", is not) -->
+    <bool name="scale_note_small_in_title">true</bool>
     <string name="hold_play">🎈 Sviraj i drži</string>
     <string name="hold_steady">🍃 Nježno i mirno</string>
     <string name="hold_breathe">😮‍💨 Udahni</string>
     <string name="hold_balloon">Balon za %1$s</string>
     <string name="note_flown">%1$s, balon je puknuo</string>
     <string name="notes_game">Igra</string>
+    <string name="back_to_games">Natrag na igre</string>
+    <string name="back_to_game">Natrag na igru</string>
+    <string name="back_to_pictures">Natrag na slike</string>
     <string name="hear_again">Poslušaj opet</string>
     <string name="notes_listening">👂 Slušaj</string>
     <string name="hear_prompt">❓ Nađi sljedeću notu</string>
@@ -157,6 +200,16 @@
     <string name="note_sound">Zvuk</string>
     <!-- Digital flute -->
     <string name="flute_hint">👆 Dodirni ili drži notu</string>
+    <!-- The first screen's empty slot (since 2026-12-10): a tap on the lines opens writing. -->
+    <string name="flute_first_hint">✏️ Dodirni crte i napiši pjesmu</string>
+    <string name="flute_part_hint">👆 Dodirneš i mijenjaš, držiš i biraš dio</string>
+    <string name="flute_part_clear">Makni odabrani dio</string>
+    <string name="flute_part_from">Odaberi dio odavde</string>
+    <string name="flute_part_to">Završi dio ovdje</string>
+    <string name="flute_part_in">u odabranom dijelu</string>
+    <!-- The writing screen's way back to the first screen (since 2026-12-10), and what a screen reader hears of it. -->
+    <string name="flute_write_ok">U redu</string>
+    <string name="flute_write_ok_spoken">Gotovo s pisanjem</string>
     <!-- The flute's two big buttons are the child speaking to the phone: "play it" (the phone
          plays the tune), "listen to me" (it listens to the child's flute). Not "Sviraj" /
          "Ti sviraj", which read as the app telling the child to play; not "Prati me", since
@@ -165,19 +218,29 @@
     <string name="flute_your_turn">Poslušaj me</string>
     <string name="flute_erase">Obriši zadnju notu</string>
     <string name="flute_erase_chosen">Obriši odabranu notu</string>
+    <!-- The sponge key's name for a screen reader while the caret stands before the end of the tune: it erases the note before the caret, "the next note's place" (flute_caret), not the last note (since 2026-12-13) -->
+    <string name="flute_erase_before_caret">Obriši notu ispred mjesta za sljedeću notu</string>
     <string name="flute_step_change">Promijeni ovu notu</string>
+    <!-- The action a screen reader offers on a step of the writing staff the caret is not after: a tap puts the caret after it (since 2026-12-12) -->
+    <string name="flute_step_write_after">Piši iza ove note</string>
+    <!-- The writing staff's clef, key signature and time figures as one place to tap, for a screen reader: the caret before the first step (since 2026-12-12) -->
+    <string name="flute_clef_write_before">Piši ispred prve note</string>
+    <!-- Accessibility name of the writing staff's caret, the blue bar where the next note goes (since 2026-12-12) -->
+    <string name="flute_caret">Ovdje ide sljedeća nota</string>
     <string name="flute_keys">Tipke flaute</string>
     <string name="flute_speed_knob">Brzina: %1$s, dodirni za promjenu</string>
     <string name="speed_done">U redu</string>
-    <string name="flute_book_button">Pjesmica: %1$s, dodirni za promjenu</string>
-    <string name="book_lollipop">Lizalica</string>
-    <string name="book_cookie">Keks</string>
-    <string name="book_cupcake">Muffin</string>
-    <string name="book_donut">Krafna</string>
-    <string name="book_ice_cream">Sladoled</string>
-    <string name="book_candy">Bombon</string>
-    <string name="flute_book_open">%1$s, otvorena pjesmica</string>
-    <string name="flute_book_empty">%1$s, prazna pjesmica</string>
+    <string name="flute_slot_button">%1$s, dodirni za drugu</string>
+    <string name="flute_load_button">Učitaj pjesmicu</string>
+    <string name="flute_load_line">🎵 Nova pjesmica ide ovdje:</string>
+    <string name="flute_load_line_spoken">Nova pjesmica ide u pjesmicu %1$d</string>
+    <string name="flute_load_web">Pjesmice na webu</string>
+    <string name="flute_load_file">Datoteka s mobitela</string>
+    <string name="flute_slots_title">Spremljene pjesmice</string>
+    <string name="flute_slot_name">Pjesmica %1$d</string>
+    <string name="flute_book_open">%1$s, otvorena</string>
+    <string name="flute_book_empty">%1$s, prazna</string>
+    <string name="flute_book_piano">%1$s, klavir</string>
     <plurals name="flute_book_notes">
         <item quantity="one">%1$s, %2$d nota</item>
         <item quantity="few">%1$s, %2$d note</item>
@@ -189,10 +252,12 @@
     <string name="flute_sign">Povisilica ili snizilica za sljedeću notu</string>
     <!-- An octave pill (2026-11-18), for a screen reader, with its octave's figure; the pill shows its notes (c1-h1) -->
     <string name="flute_octave">Oktava %1$s</string>
+    <!-- The piano's first two octave pills, whose names have no figure in Croatian (C–H, c–h): a screen reader hears these (since stage 2 of the piano). -->
+    <string name="flute_octave_great">Velika oktava</string>
+    <string name="flute_octave_small">Mala oktava</string>
     <string name="flute_breath">Udahni</string>
     <string name="flute_breath_here">Ovdje udahni</string>
     <string name="flute_time_signature">Mjera %1$d/%2$d</string>
-    <string name="flute_file_waiting">🎵 Dodirni knjigu za novu pjesmu</string>
     <string name="flute_file_not_a_tune">🙈 Aplikacija ne može pročitati ovu datoteku</string>
     <string name="flute_file_not_written">🙈 Aplikacija još ne zna zapisati ovu pjesmu</string>
     <string name="flute_file_off_the_flute">🙈 Ova pjesma ima note koje flauta nema</string>
@@ -211,6 +276,11 @@
         <item quantity="one">Tvoja pjesmica, %1$d nota</item>
         <item quantity="few">Tvoja pjesmica, %1$d note</item>
         <item quantity="other">Tvoja pjesmica, %1$d nota</item>
+    </plurals>
+    <plurals name="flute_piano_line">
+        <item quantity="one">Tvoj klavir, %1$d nota</item>
+        <item quantity="few">Tvoj klavir, %1$d note</item>
+        <item quantity="other">Tvoj klavir, %1$d nota</item>
     </plurals>
     <!-- Accessibility name of one note on the staff: the note (e.g. "C4") and its length in beats -->
     <plurals name="flute_note_beats">
@@ -248,28 +318,77 @@
     <string name="flute_mark_other">druga nota</string>
     <string name="flute_mark_nothing">nije se čulo</string>
     <string name="flute_note_joined">%1$s, spojeno s notom prije</string>
+    <!-- A mark on a note or rest, as a screen reader says it after the step's name and length (and the sticker's own name) -->
+    <string name="flute_sticker_staccato">staccato</string>
+    <string name="flute_sticker_accent">naglasak</string>
+    <string name="flute_sticker_tenuto">tenuto</string>
+    <string name="flute_sticker_fermata">korona</string>
+    <string name="flute_sticker_pp">pianissimo</string>
+    <string name="flute_sticker_p">piano</string>
+    <string name="flute_sticker_mp">mezzopiano</string>
+    <string name="flute_sticker_mf">mezzoforte</string>
+    <string name="flute_sticker_f">forte</string>
+    <string name="flute_sticker_ff">fortissimo</string>
+    <!-- Said after a step's name where a hairpin begins under it -->
+    <string name="flute_hairpin_cresc_begins">počinje crescendo</string>
+    <string name="flute_hairpin_dim_begins">počinje decrescendo</string>
+    <string name="flute_stickers">Oznake, glasno i tiho</string>
+    <string name="flute_stickers_on_note">Na noti</string>
+    <string name="flute_stickers_loud">Glasno i tiho</string>
+    <string name="flute_sticker_hairpin">Crescendo ili decrescendo</string>
     <string name="flute_mark_heard">čujem %1$s</string>
     <string name="flute_ready_prompt">🪈 Pripremi se: %1$s</string>
     <string name="flute_often_late">➡️ Često kasniš. Probaj sporije</string>
     <string name="flute_often_early">⬅️ Često žuriš. Pričekaj otkucaj</string>
     <string name="flute_often_missed">🐢 Probaj sporije</string>
     <string name="flute_tick">Otkucaji dok sviraš</string>
+    <!-- Play of a tune with a piano: each part's picture, a switch that puts it to sleep (spoken only). -->
+    <string name="flute_part_flute">Flauta</string>
+    <string name="flute_part_piano">Klavir</string>
+    <string name="flute_write_flute">Piši za flautu</string>
+    <string name="flute_write_piano">Piši za klavir</string>
+    <string name="flute_piano_show">Prikaži klavir</string>
+    <string name="flute_piano_fold">Sakrij klavir</string>
+    <string name="flute_clear_all">Obriši cijelu pjesmicu</string>
+    <string name="flute_clear_piano">Obriši klavir</string>
+    <string name="flute_clear_all_ask">🗑️ Obrisati cijelu pjesmicu?</string>
+    <string name="flute_clear_piano_ask">🗑️ Obrisati klavir?</string>
+    <string name="flute_clear_erase">Obriši</string>
+    <string name="flute_clear_keep">Ostavi</string>
+    <string name="flute_clear_all_note">🪈 i 🎹</string>
+    <string name="flute_clear_piano_note">🪈 ostaje</string>
+    <string name="flute_clear_all_note_spoken">Flauta i klavir</string>
+    <string name="flute_clear_piano_note_spoken">Flauta ostaje</string>
     <!-- Croatian music schools name octaves c1, c2, c3 (jednocrtna, dvocrtna, trocrtna), with
          the one-lined octave starting at middle C -->
-    <bool name="note_octaves_helmholtz">true</bool>
-    <!-- German note names as taught in Croatia: H is B natural, B is B flat -->
-    <string-array name="note_names">
+    <integer name="note_octave_system">1</integer>
+    <!-- A note's name by its letter, C to B (since 2026-12-02), the German names as taught in Croatia: H is B natural, B is B flat;
+         Es and As are one syllable -->
+    <string-array name="note_names_natural">
         <item>C</item>
-        <item>Cis</item>
         <item>D</item>
-        <item>Es</item>
         <item>E</item>
         <item>F</item>
-        <item>Fis</item>
         <item>G</item>
-        <item>Gis</item>
         <item>A</item>
-        <item>B</item>
         <item>H</item>
+    </string-array>
+    <string-array name="note_names_sharp">
+        <item>Cis</item>
+        <item>Dis</item>
+        <item>Eis</item>
+        <item>Fis</item>
+        <item>Gis</item>
+        <item>Ais</item>
+        <item>His</item>
+    </string-array>
+    <string-array name="note_names_flat">
+        <item>Ces</item>
+        <item>Des</item>
+        <item>Es</item>
+        <item>Fes</item>
+        <item>Ges</item>
+        <item>As</item>
+        <item>B</item>
     </string-array>
 </resources>

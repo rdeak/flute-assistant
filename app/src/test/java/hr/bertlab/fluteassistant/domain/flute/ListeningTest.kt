@@ -6,11 +6,9 @@ package hr.bertlab.fluteassistant.domain.flute
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [Listening]: the one line under the staff, and when a run's ended screen stands. */
+/** [Listening]: the one line under the staff. */
 class ListeningTest {
 
     @Test
@@ -22,12 +20,6 @@ class ListeningTest {
     @Test
     fun `a line about length outranks the time's`() {
         assertEquals(TunerAdvice.TOO_LONG, Listening(index = 0, remark = StepMark.LONG).advice)
-    }
-
-    @Test
-    fun `the ended line stands the ended screen`() {
-        assertTrue(Listening(index = 0, often = Often.LATE).ended)
-        assertFalse(Listening(index = 0).ended)
     }
 
     /** The order both runs kept (pinned with the old run's tests until they went in Task 12 of 2026-11-27). */

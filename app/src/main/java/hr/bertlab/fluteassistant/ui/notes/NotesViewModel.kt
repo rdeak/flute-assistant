@@ -11,9 +11,11 @@ import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
 import hr.bertlab.fluteassistant.audio.tuner.TunerEngine
+import hr.bertlab.fluteassistant.audio.tuner.listenIn
 import hr.bertlab.fluteassistant.core.MonotonicClock
 import hr.bertlab.fluteassistant.core.log.LogTags
 import hr.bertlab.fluteassistant.core.log.Logger
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
@@ -27,10 +29,21 @@ import hr.bertlab.fluteassistant.domain.notes.endedFrom
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
+import hr.bertlab.fluteassistant.domain.notes.PlayedNote
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleItem
+import hr.bertlab.fluteassistant.domain.notes.ScaleMark
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.domain.notes.ScaleRecorder
+import hr.bertlab.fluteassistant.domain.notes.ScaleState
+import hr.bertlab.fluteassistant.domain.notes.ScaleTurn
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.scales.Mode
+import hr.bertlab.fluteassistant.domain.scales.Scale
+import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,13 +58,20 @@ import kotlin.random.Random
  * The notes tab: it keeps the current [NotesRound], whose rules are the round's own
  * ([NotesRound.tapped], [NotesRound.next], [NotesRound.open]), and does what a round cannot:
  * it sounds what is found, plays Hear's phrase, waits out the feedback, and after the tenth
- * note waits for [resetRound]. The chosen notes and the game are remembered through
- * [SettingsStore], and so is the sticker book ([NotesRound.progress]), which Find and Hear feed.
+ * note waits for [resetRound]. The tab opens on its grid of games every time ([NotesRound.gameOpen] false): a tile
+ * opens a game with a fresh round ([openGame]), and the way back, or leaving the tab, closes it ([closeGame],
+ * [leaveTab]). The chosen notes are remembered through [SettingsStore], and so is the sticker book
+ * ([NotesRound.progress]), which Find and Hear feed; the game is not (since 2026-12-03 `notes_game` is read and
+ * written by nothing).
  *
  * Since 2026-11-28 it also keeps Hold's round ([hold], the rules [HoldGame]'s own) and gives it the microphone
  * ([engine], only while Hold's balloon is on screen and the microphone is allowed), the tick (a session of [player] for
  * [MetronomePlayer.Owner.RUN] from the note's start until the click after its last beat has sounded), the storage (the
  * length, the notes that keep their balloon) and the log.
+ *
+ * Since 2026-12-03 it keeps the scales game's round too ([scales], the rules [ScaleGame]'s own): the turn drawn from what
+ * Pick chose ([ScaleChoice]), the microphone as Hold's (only while the scales staff is on screen, with the phone's one word
+ * on the microphone for both games), a tracker of its own, the recording, the stickers ([ScaleProgress]) and the log.
  */
 @HiltViewModel
 class NotesViewModel internal constructor(
@@ -62,6 +82,7 @@ class NotesViewModel internal constructor(
     private val engine: TunerEngine,
     private val player: MetronomePlayer,
     private val recorder: HoldRecorder,
+    private val scaleRecorder: ScaleRecorder,
     private val random: Random,
 ) : ViewModel() {
 
@@ -74,7 +95,8 @@ class NotesViewModel internal constructor(
         engine: TunerEngine,
         player: MetronomePlayer,
         recorder: HoldRecorder,
-    ) : this(settings, tonePlayer, clock, logger, engine, player, recorder, Random.Default)
+        scaleRecorder: ScaleRecorder,
+    ) : this(settings, tonePlayer, clock, logger, engine, player, recorder, scaleRecorder, Random.Default)
 
     /** The wait after a note found in Find: its green second, after which the next note comes. */
     private var feedbackJob: Job? = null
@@ -92,13 +114,15 @@ class NotesViewModel internal constructor(
      */
     private var tonePending = false
 
+    // The first round is Find's notes, on the grid: no game is open until a tile is tapped.
     private val _state = MutableStateFlow(
         open(
             StaffNotes.sanitize(settings.loadPracticeNotes()),
-            settings.loadNotesGame(),
+            NotesGame.FIND,
             settings.loadNoteSound(),
             settings.loadNoteProgress(),
             previous = null,
+            gameOpen = false,
         ),
     )
     val state: StateFlow<NotesRound> = _state.asStateFlow()
@@ -111,18 +135,21 @@ class NotesViewModel internal constructor(
 
     /**
      * What drew the round's notes ([HoldRecorder.start]): the seed of its own random, drawn from the view model's, and the
-     * note on screen before it; and whether the round is being recorded (from its first listening to its end).
+     * note on screen before it.
      */
     private var holdSeed = 0L
     private var holdPrevious: Int? = null
-    private var recording = false
 
-    // A Hold remembered was stored only once the microphone was allowed: so it starts, until the phone says otherwise.
-    private val _hold = MutableStateFlow(HoldUiState(round = idleHoldRound(), permissionGranted = _state.value.game == NotesGame.HOLD))
+    /** Hold's microphone: its balloon on screen, the frames reaching [holdGame], the round's recording ([Ear]). */
+    private val holdEar = Ear()
+
+    private val _hold = MutableStateFlow(HoldUiState(round = idleHoldRound()))
     val hold: StateFlow<HoldUiState> = _hold.asStateFlow()
 
-    /** The microphone's frames reaching [holdGame]; null while it is closed. */
-    private var listenJob: Job? = null
+    // What the phone says of the microphone, for Hold and the scales game both: not allowed until the phone says so,
+    // which the screen asks as it opens either ([onHoldPermission]).
+    private val _mic = MutableStateFlow(MicAccess())
+    val mic: StateFlow<MicAccess> = _mic.asStateFlow()
 
     /** The tick's session while one is kept, the beats its stretch asked, and its clicks counted so far. */
     private var tickSession: Long? = null
@@ -133,7 +160,6 @@ class NotesViewModel internal constructor(
     private var tickStopJob: Job? = null
 
     init {
-        if (_state.value.game == NotesGame.HOLD) newHoldRound(previous = null)
         // Always listening for the tick's clicks, so not one of a session just started is missed.
         viewModelScope.launch { player.beatEvents.collect(::onClick) }
     }
@@ -258,15 +284,25 @@ class NotesViewModel internal constructor(
     }
 
     /**
-     * Throws the round away: score, streak and any feedback in progress go, the chosen
-     * notes and the game stay, and a new note or phrase is drawn. Called when the child leaves
-     * the tab, so coming back always starts from zero, and by Again on the summary; the new round
-     * does not open with the note just answered.
+     * Throws the round away: score, streak and any feedback in progress go, the chosen notes, the game and its being
+     * open stay, and a new note or phrase is drawn. Called by Again on the summary; the new round does not open with
+     * the note just answered. Leaving the tab is [leaveTab], which closes the game as well.
      */
     fun resetRound() {
         val current = _state.value
-        // Hold not allowed: leaving goes back to the game remembered, so the card does not greet her on the next visit.
-        if (current.game == NotesGame.HOLD && !_hold.value.permissionGranted) onHoldNotNow() else startRound(current.practiceNotes, current.game)
+        startRound(current.practiceNotes, current.game, current.gameOpen)
+    }
+
+    /**
+     * The tab was left (`MainScreen`'s `onLeaveTab`, from the tab bar and the rail): the round is
+     * thrown away and the game closed, so the next visit opens on the grid. Hold's microphone closes as `left`, and the
+     * scales game's with it. The grid
+     * does not come back by a way the child chose, so nothing is logged as `notes.grid`. The game left is kept as
+     * [closeGame] keeps it ([lastSeen]), so the next game a tile opens avoids what the child saw in it; a tab left again
+     * over the grid (a switch to another tab and on) keeps what is kept.
+     */
+    fun leaveTab() {
+        startRound(_state.value.practiceNotes, NotesGame.FIND, gameOpen = false)
     }
 
     /**
@@ -279,39 +315,109 @@ class NotesViewModel internal constructor(
         val notes = StaffNotes.toggled(current.practiceNotes, midi)
         if (notes == current.practiceNotes) return
         settings.savePracticeNotes(notes)
-        startRound(notes, current.game)
+        startRound(notes, current.game, current.gameOpen)
     }
 
     /**
-     * Switches to [game], remembered, and starts a fresh round of it over the same notes. The
-     * game already open is left alone: a tap on its pill must not throw the round away. Hold is
-     * shown at once and remembered only once the microphone is allowed ([rememberHold]), so after
-     * a "no" the tab opens the game remembered before and the card does not greet her every time.
+     * A tile of the grid was tapped: [game] opens with a fresh round over the chosen notes, also when it is the game
+     * that was open last (a tile always opens a new round). Nothing is remembered: the next visit opens on the grid.
+     * Hold is shown at once, its microphone card first if the phone has not allowed the microphone ([onHoldPermission]).
      */
-    fun setGame(game: NotesGame) {
-        if (game == _state.value.game) return
-        if (game != NotesGame.HOLD) settings.saveNotesGame(game)
-        startRound(_state.value.practiceNotes, game)
-        rememberHold()
+    fun openGame(game: NotesGame) {
+        // First, so the log reads in the order it happened: the tile, then the phrase a Hear round draws as it opens.
+        logger.i(LogTags.NOTES, "notes.game", "game" to game.name.lowercase())
+        startRound(_state.value.practiceNotes, game, gameOpen = true)
+    }
+
+    /**
+     * The way back to the grid ([via]: `back_key`, `back_button` or `not_now`, logged as `notes.grid`): the round is
+     * thrown away and Hold's microphone closes as `grid`, before anything else can close it as another reason (the scales
+     * game's closes too, unlogged). The
+     * closed tab holds Find's notes again ([NotesRound.game] is only shown while [NotesRound.gameOpen]), so a game
+     * left, Hear's phrase or Hold's balloon, is never drawn, played or listened to on the grid. The game left is kept
+     * ([lastSeen]) for the next game to avoid. Nothing if the grid is already up.
+     */
+    fun closeGame(via: String) {
+        if (!_state.value.gameOpen) return
+        closeHold("grid")
+        startRound(_state.value.practiceNotes, NotesGame.FIND, gameOpen = false)
+        logger.i(LogTags.NOTES, "notes.grid", "via" to via)
+    }
+
+    /**
+     * The game the child last saw, kept while the grid has replaced it, as the round the next game avoids ([shown]): its
+     * [NotesRound.currentMidi] is the note on screen in it (Hold's balloon, where the round's own is a hidden Find note;
+     * Find's note; Hear's note asked), and a Hear phrase's first note is its own. The grid's round is a hidden Find round
+     * nobody saw, so the game opened from it avoids this one instead ([startRound]). Null while a game is open, before any
+     * game was left (the first game of a visit to a fresh tab avoids nothing: nobody saw the grid's round) and after the
+     * scales game, which had no one note on screen.
+     */
+    private var lastSeen: NotesRound? = null
+
+    /**
+     * [round] as the child sees it, for the next round to avoid: Hold's own state has the balloon, so a Hold round's note is
+     * the balloon's; the scales game's staff runs a whole scale with no one note on screen, so it has none to avoid (null),
+     * and not the hidden Find round the tab keeps under it.
+     */
+    private fun shown(round: NotesRound): NotesRound? = when (round.game) {
+        NotesGame.HOLD -> round.copy(currentMidi = _hold.value.round.midi)
+        NotesGame.SCALES -> null
+        NotesGame.FIND, NotesGame.HEAR -> round
     }
 
     /**
      * A fresh round of [game] over [notes], not opening with what is on screen; any feedback or playback in progress is
-     * cut, and Hold's microphone closed (the screen opens it again for a balloon on screen).
+     * cut, and Hold's and the scales game's microphones closed and their recordings ended (the screen opens a microphone
+     * again for a balloon or a scales staff on screen); the scales game draws its next turn ([newScaleRound]). [gameOpen] is the new
+     * round's: every caller says it, so a round replaced never closes the game by default. Where the round replaced is the
+     * grid, what is on screen is the game the grid replaced ([lastSeen]); only what the new round avoids comes from it, the
+     * phrase counter, the sound and the book are the grid's, which has them as they were left. After the scales game the new
+     * round avoids nothing ([shown]). A summary still waiting to come up is dropped with the round. [scaleTurn] is the scales game's
+     * next turn where it is not drawn (the name button's, [scaleFurther]).
      */
-    private fun startRound(notes: Set<Int>, game: NotesGame) {
+    private fun startRound(notes: Set<Int>, game: NotesGame, gameOpen: Boolean, scaleTurn: ScaleTurn? = null) {
+        endRound()
+        val replaced = _state.value
+        val seen = if (replaced.gameOpen) shown(replaced) else lastSeen
+        _state.value = open(notes, game, replaced.soundOn, replaced.progress, replaced, gameOpen, avoid = seen)
+        // A game replaced by the grid is remembered; a game opened forgets it; the grid replaced by the grid keeps it.
+        when {
+            gameOpen -> lastSeen = null
+            replaced.gameOpen -> lastSeen = seen
+        }
+        if (game == NotesGame.HOLD) newHoldRound(previous = seen?.currentMidi)
+        // The turn the scales game drew last, which is on its state from its first round on (before it, [idleScales]' is no turn played).
+        if (game == NotesGame.SCALES) newScaleRound(previous = _scales.value.turn.takeIf { scaleGame != null }, given = scaleTurn)
+    }
+
+    /**
+     * Everything a round has going ends: the sound cut, both microphones closed (Hold's logged as `left`), both recordings
+     * ended as they stand, and a scales summary still waiting to come up dropped. A round replaced and the view model
+     * cleared both end so.
+     */
+    private fun endRound() {
         cutSound()
         closeHold("left")
         endRecording()
-        val previous = _state.value
-        val onScreen = if (previous.game == NotesGame.HOLD) _hold.value.round.midi else previous.currentMidi
-        _state.value = open(notes, game, previous.soundOn, previous.progress, previous)
-        if (game == NotesGame.HOLD) newHoldRound(previous = onScreen)
+        closeScales()
+        scaleSummaryJob?.cancel()
+        endScaleRecording()
     }
 
-    /** A fresh round ([NotesRound.open]), nothing sounding yet; Hear's first phrase is logged. */
-    private fun open(notes: Set<Int>, game: NotesGame, soundOn: Boolean, progress: NoteProgress, previous: NotesRound?): NotesRound =
-        NotesRound.open(notes, game, soundOn, progress, random, previous).also { if (it.hearing) logPhrase(it) }
+    /**
+     * A fresh round ([NotesRound.open]), nothing sounding yet; Hear's first phrase is logged. [previous] is the round it
+     * replaces, whose phrase counter it goes on from; [avoid] the round it does not open with again (null: nothing).
+     */
+    private fun open(
+        notes: Set<Int>,
+        game: NotesGame,
+        soundOn: Boolean,
+        progress: NoteProgress,
+        previous: NotesRound?,
+        gameOpen: Boolean,
+        avoid: NotesRound? = previous,
+    ): NotesRound =
+        NotesRound.open(notes, game, soundOn, progress, random, previous, gameOpen, avoid).also { if (it.hearing) logPhrase(it) }
 
     /**
      * The phrase [round] drew, with the id it goes on screen with: every reset and every note switched in the
@@ -343,6 +449,7 @@ class NotesViewModel internal constructor(
      */
     fun stopSound() {
         closeHold("left")
+        closeScales()
         val cut = playbackJob?.isActive == true
         playbackJob?.cancel()
         silence()
@@ -374,103 +481,146 @@ class NotesViewModel internal constructor(
         if (tonePending) silence()
     }
 
-    override fun onCleared() {
-        cutSound()
-        closeHold("left")
-        endRecording()
-    }
+    override fun onCleared() = endRound()
 
     /** The round being recorded ends as it stands. */
-    private fun endRecording() {
-        if (!recording) return
-        recording = false
-        holdGame?.let { recorder.end(it.state) }
-    }
+    private fun endRecording() = holdEar.endRecording { holdGame?.let { recorder.end(it.state) } }
 
     // ---- Hold ----
 
-    /** The phone's word on the microphone now, asked whenever Hold shows; taken away, the microphone closes. */
+    /**
+     * The phone's word on the microphone now ([mic]), asked whenever Hold or the scales game shows; taken away, the
+     * microphone closes. One phone, one word: it is Hold's and the scales game's both (the names stay Hold's, which had
+     * them first).
+     */
     fun onHoldPermission(granted: Boolean) {
-        _hold.update { it.copy(permissionGranted = granted, micBlocked = it.micBlocked && !granted) }
-        if (granted) rememberHold() else closeHold("left")
+        _mic.update { it.seen(granted) }
+        if (!granted) {
+            closeHold("left")
+            closeScales()
+        }
     }
 
-    /** The child's answer to the phone's question; [canAskAgain] false after a no: the card offers Settings. */
+    /** The child's answer to the phone's question, for both games; [canAskAgain] false after a no: the card offers Settings. */
     fun onHoldPermissionAnswer(granted: Boolean, canAskAgain: Boolean) {
-        _hold.update { it.copy(permissionGranted = granted, micBlocked = !granted && !canAskAgain) }
-        if (granted) rememberHold()
+        _mic.value = MicAccess.answered(granted, canAskAgain)
     }
 
-    /** Hold is remembered as the tab's game once it is the game and the microphone is allowed. */
-    private fun rememberHold() {
-        if (_state.value.game == NotesGame.HOLD && _hold.value.permissionGranted && settings.loadNotesGame() != NotesGame.HOLD) {
-            settings.saveNotesGame(NotesGame.HOLD)
+    /** Not now on the microphone card, Hold's or the scales game's: back to the grid ([closeGame], `not_now`). */
+    fun onHoldNotNow() = closeGame("not_now")
+
+    /**
+     * Hold's balloon came on screen ([shown]), and the microphone opens for it when the phone allows it ([startHolding]),
+     * or it left the screen, for the picker or the summary, and the microphone closes. The screen's lifecycle effect opens
+     * it too as the app comes back or the phone says yes ([startHolding]); opening it twice opens one. The scales game's
+     * way ([onScaleOnScreen]), and Hold's too since 2026-12-03: until then only the screen's effect opened Hold's, keyed
+     * on this as well.
+     */
+    fun onHoldOnScreen(shown: Boolean) {
+        holdEar.onScreen = shown
+        if (shown) startHolding() else closeHold(if (_hold.value.round.roundOver) "summary" else "picker")
+    }
+
+    /**
+     * Opens the microphone for Hold's balloon: only in Hold, with its balloon on screen and the phone's yes, before the
+     * round's end; nothing if it is open.
+     */
+    fun startHolding() {
+        val hold = _hold.value
+        if (_state.value.game != NotesGame.HOLD || !holdEar.onScreen || !_mic.value.granted || hold.round.roundOver) return
+        if (holdEar.isOpen) return
+        holdGame?.let { game ->
+            holdEar.record { recorder.start(_state.value.practiceNotes, game.rules, tracker.rules, tracker.floor, holdSeed, holdPrevious) }
+        }
+        _hold.update { it.copy(listening = true, micFailed = false) }
+        logger.i(LogTags.NOTES, "notes.hold", "action" to "open")
+        holdEar.open(::onHoldFrame, onEnd = { closeHold("left") }) { e ->
+            logger.w(LogTags.NOTES, "notes.hold_error", "message" to e.message, error = e)
+            stopTick()
+            _hold.update { it.copy(listening = false, micFailed = true) }
+            logger.i(LogTags.NOTES, "notes.hold", "action" to "close", "reason" to "error")
         }
     }
 
     /**
-     * Not now on the microphone card: back to the game remembered, a fresh round of it. A Hold remembered whose
-     * microphone was taken away since goes to Find, remembered, so the card does not greet her on every visit.
+     * One listening game's microphone, Hold's and the scales game's alike (one class since 2026-12-03; each game had these
+     * three as fields of its own, and the failing path twice): whether its picture is [onScreen] (the balloon, the staff:
+     * not the picker, the summary, the microphone card or the grid; the view model's alone to know, no screen reads it), the
+     * job that hears the frames while it is open, and whether the round is being recorded, from its first listening to its
+     * end. Never two open: one game is open at a time.
      */
-    fun onHoldNotNow() {
-        val remembered = settings.loadNotesGame()
-        val back = if (remembered == NotesGame.HOLD) NotesGame.FIND.also(settings::saveNotesGame) else remembered
-        startRound(_state.value.practiceNotes, back)
-    }
+    private inner class Ear {
+        var onScreen = false
+        var recording = false
+            private set
+        private var job: Job? = null
 
-    /** Hold's balloon came on screen ([shown]) or left it, for the picker or the summary: the microphone closes. */
-    fun onHoldOnScreen(shown: Boolean) {
-        _hold.update { it.copy(onScreen = shown) }
-        if (!shown) closeHold(if (_hold.value.round.roundOver) "summary" else "picker")
-    }
+        val isOpen: Boolean get() = job?.isActive == true
 
-    /** Opens the microphone for Hold's balloon; nothing if it is open, without the permission, or once the round is over. */
-    fun startHolding() {
-        val hold = _hold.value
-        if (_state.value.game != NotesGame.HOLD || !hold.permissionGranted || hold.round.roundOver) return
-        if (listenJob?.isActive == true) return
-        holdGame?.let { game ->
-            if (!recording) {
-                recording = true
-                recorder.start(_state.value.practiceNotes, game.rules, tracker.rules, tracker.floor, holdSeed, holdPrevious)
-            }
+        /**
+         * Opens the microphone ([listenIn]): its frames to [onFrame] until the flow ends ([onEnd]) or fails ([onFailed]). A
+         * flow that fails before its first suspension (a microphone that would not open) has run [onFailed] before there is
+         * a job to keep, so the ear is closed here and not by [close], which would not find it open.
+         */
+        fun open(onFrame: (PitchFrame) -> Unit, onEnd: () -> Unit, onFailed: (Exception) -> Unit) {
+            job = engine.listenIn(viewModelScope, onFrame = onFrame, onEnd = onEnd) { e ->
+                job = null
+                onFailed(e)
+            }.takeIf { it.isActive }
         }
-        _hold.update { it.copy(listening = true, micFailed = false) }
-        logger.i(LogTags.NOTES, "notes.hold", "action" to "open")
-        listenJob = viewModelScope.launch {
-            try {
-                engine.pitchFrames().collect(::onHoldFrame)
-                closeHold("left")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.w(LogTags.NOTES, "notes.hold_error", "message" to e.message, error = e)
-                // Closed here and not by closeHold: a flow that fails before its first suspension gets here before listenJob is set.
-                listenJob = null
-                stopTick()
-                _hold.update { it.copy(listening = false, micFailed = true) }
-                logger.i(LogTags.NOTES, "notes.hold", "action" to "close", "reason" to "error")
-            }
-        }.takeIf { it.isActive }
+
+        /** Closes the microphone; false, with nothing done, if it was closed. */
+        fun close(): Boolean {
+            val open = job ?: return false
+            job = null
+            open.cancel()
+            return true
+        }
+
+        /** The round's recording starts ([start]), once a round. */
+        fun record(start: () -> Unit) {
+            if (recording) return
+            recording = true
+            start()
+        }
+
+        /** The round being recorded ends as it stands ([end]); nothing if none is. */
+        fun endRecording(end: () -> Unit) {
+            if (!recording) return
+            recording = false
+            end()
+        }
     }
 
-    /** Closes the microphone, and the tick with it: the tab was left or the app went away. */
-    fun stopHolding() = closeHold("left")
+    /**
+     * The app came back, or the phone said yes to the microphone: opens it for the listening game whose picture is on screen
+     * ([startHolding], [startScaleListening]; each asks its own game, so at most one opens).
+     */
+    fun startListening() {
+        startHolding()
+        startScaleListening()
+    }
 
-    /** Closes the microphone for [reason] (`left`, `picker`, `summary`, `error`), logged once; nothing if it is closed. */
+    /** The tab was left or the app went away: closes the listening games' microphone, and Hold's tick with it. */
+    fun stopListening() {
+        closeHold("left")
+        closeScales()
+    }
+
+    /** Closes the microphone for [reason] (`left`, `picker`, `summary`, `grid`, `error`), logged once; nothing if it is closed. */
     private fun closeHold(reason: String) {
-        val job = listenJob ?: return
-        listenJob = null
-        job.cancel()
+        if (!holdEar.close()) return
         stopTick()
         _hold.update { it.copy(listening = false) }
         logger.i(LogTags.NOTES, "notes.hold", "action" to "close", "reason" to reason)
     }
 
-    /** A fresh Hold round over the chosen notes, not opening with [previous]; the tracker forgets the last note. */
+    /**
+     * A fresh Hold round over the chosen notes, not opening with [previous]; the tracker forgets the last note.
+     * [startRound], its one caller, has ended the round before it and its recording.
+     */
     private fun newHoldRound(previous: Int?) {
         stopTick()
-        endRecording()
         tracker.reset()
         holdSeed = random.nextLong()
         holdPrevious = previous
@@ -493,7 +643,7 @@ class NotesViewModel internal constructor(
         val game = holdGame ?: return
         val before = game.state
         val after = game.onFrame(frame)
-        if (recording) game.result?.let { recorder.frame(frame, it, tracker.sounding, tracker.floor, after) }
+        if (holdEar.recording) game.result?.let { recorder.frame(frame, it, tracker.sounding, tracker.floor, after) }
         if (after === before) return
         _hold.update { it.copy(round = after) }
         if (after.phase != before.phase) {
@@ -565,6 +715,208 @@ class NotesViewModel internal constructor(
         val session = tickSession ?: return
         tickSession = null
         if (player.playback.value?.sessionId == session) player.stop()
+    }
+
+    // ---- Scales ----
+
+    /**
+     * The scales game's own tracker ([ScaleGame.newTracker], under [ScaleGame.TRACKER_RULES]: a three-frame median, where
+     * Hold's [tracker] keeps the shared five, with which a slurred scale 40 cents flat stalled), reset at each new round;
+     * the room's floor it learned goes from one round to the next.
+     */
+    private val scaleTracker = ScaleGame.newTracker()
+
+    /** The scales round while the scales game is the game ([newScaleRound]); null before it was first opened. */
+    private var scaleGame: ScaleGame? = null
+
+    /**
+     * What drew the round ([ScaleRecorder.start]): the seed of its own random, drawn from the view model's, and the scale
+     * before it.
+     */
+    private var scaleSeed = 0L
+    private var scalePrevious: Scale? = null
+
+    /** The scales game's microphone: its staff on screen, the frames reaching [scaleGame], the round's recording ([Ear]). */
+    private val scaleEar = Ear()
+
+    /** The green second after the last note ([FEEDBACK_MS]), at whose end the summary comes up. */
+    private var scaleSummaryJob: Job? = null
+
+    private val _scales = MutableStateFlow(idleScales())
+    val scales: StateFlow<ScaleUiState> = _scales.asStateFlow()
+
+    /**
+     * What the scales game holds before it was first opened: the stored choice, its first turn and the stored stickers.
+     * Nothing is drawn from the view model's random and nothing is logged: a round is drawn when the tile opens the game.
+     */
+    private fun idleScales(): ScaleUiState {
+        val choice = settings.loadScaleChoice()
+        val turn = choice.turns().first()
+        val progress = settings.loadScaleProgress()
+        return ScaleUiState(turn, ScaleState(ScaleNotes.of(turn.scale)), choice, progress, startProgress = progress)
+    }
+
+    /**
+     * A thing switched on or off in Pick ([ScaleChoice.toggled]: the last thing chosen, of any kind, stays on); a change is saved
+     * and starts a fresh round.
+     */
+    fun toggleScaleItem(item: ScaleItem) = choose(_scales.value.choice.toggled(item))
+
+    /** A form of the minor switched on or off in Pick (the last stays on); a change is saved and starts a fresh round. */
+    fun toggleScaleForm(mode: Mode) = choose(_scales.value.choice.toggledForm(mode))
+
+    /**
+     * The name button (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "How far"): the round's thing one range further,
+     * round again after its furthest ([ScaleChoice.further]), saved, and the round afresh on the same thing in the same form at the
+     * new range, not drawn ([ScaleChoice.again]: a minor's harmonic round stays the harmonic). Only in the open scales game, also in the green second
+     * after the last note. The round before is ended as any replaced round is ([startRound]: its recording, a summary still
+     * waiting), and as the staff is still on screen the microphone opens again for the new round ([startScaleListening]): no
+     * screen change reports it, as the summary's going does for Again. Logged as `notes.scale_far`, then the round's `notes.scale`.
+     */
+    fun scaleFurther() {
+        val current = _state.value
+        if (current.game != NotesGame.SCALES || !current.gameOpen || scaleGame == null) return
+        val turn = _scales.value.turn
+        val choice = _scales.value.choice.further(turn.item)
+        settings.saveScaleChoice(choice)
+        _scales.update { it.copy(choice = choice) }
+        logger.d(
+            LogTags.NOTES, "notes.scale_far",
+            "key" to turn.item.storedName,
+            "shape" to turn.scale.shape.name,
+            "span" to choice.rangeOf(turn.item).name,
+        )
+        startRound(current.practiceNotes, NotesGame.SCALES, gameOpen = true, scaleTurn = choice.again(turn))
+        startScaleListening()
+    }
+
+    /**
+     * What Pick chose, saved at once; a change starts a fresh round of the scales game (as a note switched in the notes picker
+     * does), and one that changes nothing (the last thing, the last form) does nothing and logs nothing.
+     */
+    private fun choose(choice: ScaleChoice) {
+        if (choice == _scales.value.choice) return
+        settings.saveScaleChoice(choice)
+        _scales.update { it.copy(choice = choice) }
+        val current = _state.value
+        if (current.game == NotesGame.SCALES) startRound(current.practiceNotes, NotesGame.SCALES, current.gameOpen)
+    }
+
+    /**
+     * The scales staff came on screen ([shown]), and the microphone opens for it when the phone allows it ([startScaleListening]),
+     * or it left the screen, for the picker, the summary or the grid, and the microphone closes. The screen's lifecycle
+     * effect opens it too as the app comes back ([startScaleListening]); opening it twice opens one. Hold's balloon opens
+     * its microphone the same way ([onHoldOnScreen]).
+     */
+    fun onScaleOnScreen(shown: Boolean) {
+        scaleEar.onScreen = shown
+        if (shown) startScaleListening() else closeScales()
+    }
+
+    /**
+     * Opens the microphone for the scales staff: only in the open scales game, with its staff on screen and the phone's yes,
+     * before the round's end; nothing if it is open. Not logged (the spec names four events). The round's recording starts
+     * at its first listening.
+     */
+    fun startScaleListening() {
+        val scales = _scales.value
+        val current = _state.value
+        if (current.game != NotesGame.SCALES || !current.gameOpen) return
+        if (!scaleEar.onScreen || !_mic.value.granted || scales.round.roundOver) return
+        if (scaleEar.isOpen) return
+        val game = scaleGame ?: return
+        scaleEar.record { scaleRecorder.start(scales.turn.scale, game.rules, scaleTracker.rules, scaleTracker.floor, scaleSeed, scalePrevious) }
+        _scales.update { it.copy(listening = true, micFailed = false) }
+        scaleEar.open(::onScaleFrame, onEnd = ::closeScales) { e ->
+            logger.w(LogTags.NOTES, "notes.scale_error", "message" to e.message, error = e)
+            _scales.update { it.copy(listening = false, micFailed = true) }
+        }
+    }
+
+    /** Closes the scales microphone; nothing if it is closed. Not logged. */
+    private fun closeScales() {
+        if (!scaleEar.close()) return
+        _scales.update { it.copy(listening = false) }
+    }
+
+    /** The scales round being recorded ends as it stands. */
+    private fun endScaleRecording() = scaleEar.endRecording { scaleGame?.let { scaleRecorder.end(it.state) } }
+
+    /**
+     * A fresh scales round: the next turn of the choice, drawn with a seed of its own (so a recorded round replays), not
+     * [previous] when there is a choice, or the [given] turn (the name button's: the same thing, further, not drawn; its seed is
+     * drawn and recorded all the same, and [previous] named as the round it replaced); its tracker forgets the note it heard last.
+     * [startRound], its one caller, has ended the round before it (its recording, and a summary still waiting to come up). Logged
+     * as `notes.scale`.
+     */
+    private fun newScaleRound(previous: ScaleTurn?, given: ScaleTurn? = null) {
+        scaleTracker.reset()
+        scaleSeed = random.nextLong()
+        scalePrevious = previous?.scale
+        val turn = given ?: _scales.value.choice.next(previous, Random(scaleSeed))
+        val game = ScaleGame(ScaleNotes.of(turn.scale), tracker = scaleTracker)
+        scaleGame = game
+        _scales.update { it.copy(turn = turn, round = game.state, startProgress = it.progress, summaryUp = false) }
+        logger.d(
+            LogTags.NOTES, "notes.scale",
+            "key" to turn.item.storedName,
+            "mode" to turn.scale.mode.name,
+            "shape" to turn.scale.shape.name,
+            "span" to turn.scale.span.name,
+            "notes" to game.state.notes.joinToString(" ") { it.midi.toString() },
+        )
+    }
+
+    /** One frame of the microphone to the scales round, and what follows from it: the recording, each note's log line, the end. */
+    private fun onScaleFrame(frame: PitchFrame) {
+        val game = scaleGame ?: return
+        val before = game.state
+        // After the last note frames change nothing: the game's state and its tracker's result stay where the last frame left them.
+        if (before.roundOver) return
+        val after = game.onFrame(frame)
+        if (scaleEar.recording) game.result?.let { scaleRecorder.frame(frame, it, scaleTracker.sounding, scaleTracker.floor, after) }
+        _scales.update { it.copy(round = after) }
+        // One frame can credit two notes: a note the phone did not hear, then the one she played after it.
+        for ((index, note) in after.playedSince(before.played.size)) logNote(index, note)
+        if (after.roundOver) endScaleRound(after)
+    }
+
+    /** The note credited at [index] of the round: wanted, heard (`none` when the phone did not hear it) and its mark. */
+    private fun logNote(index: Int, note: PlayedNote) {
+        logger.d(
+            LogTags.NOTES, "notes.scale_note",
+            "index" to index,
+            "wanted" to note.pitch.midi,
+            "heard" to note.heard,
+            "mark" to note.mark.word,
+        )
+    }
+
+    /**
+     * The last note played: the sticker of the thing played saved ([ScaleProgress.afterRound]: a fifth more, one back if a note was shown,
+     * none either way if a note went unheard), the round logged and its recording ended, the microphone closed, and the summary up a green second
+     * ([FEEDBACK_MS]) later, so "🎉 That's it!" is seen first. The notes' sticker book is not touched.
+     */
+    private fun endScaleRound(round: ScaleState) {
+        val scales = _scales.value
+        val progress = scales.progress.afterRound(scales.turn.item, shown = round.anyShown, unheard = round.anyUnheard)
+        if (progress != scales.progress) {
+            settings.saveScaleProgress(progress)
+            _scales.update { it.copy(progress = progress) }
+        }
+        logger.i(
+            LogTags.NOTES, "notes.scale_round",
+            "first" to round.score,
+            "shown" to round.played.count { it.mark == ScaleMark.SHOWN },
+            "notes" to round.notes.size,
+        )
+        endScaleRecording()
+        closeScales()
+        scaleSummaryJob?.cancel()
+        scaleSummaryJob = viewModelScope.launch {
+            delay(FEEDBACK_MS.toLong())
+            _scales.update { it.copy(summaryUp = true) }
+        }
     }
 
     companion object {

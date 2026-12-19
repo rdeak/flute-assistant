@@ -10,6 +10,7 @@ import hr.bertlab.fluteassistant.ui.common.NEIGHBOUR_ALPHA
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -36,6 +37,10 @@ class ThemeContrastTest {
         assertTrue("$what is $ratio:1, needs $least:1", ratio >= least)
     }
 
+    /** Each channel within one step of 255 of [other]'s. */
+    private fun Color.isNearly(other: Color) =
+        abs(red - other.red) <= 1f / 255 && abs(green - other.green) <= 1f / 255 && abs(blue - other.blue) <= 1f / 255
+
     @Test
     fun `the note colours are the user's pick, Rainbow`() {
         // The user, 2026-12-01: "go with a" (spec 2026-12-01-note-colours-rainbow-design.md). The pastels before: git 72de4ef5.
@@ -60,15 +65,18 @@ class ThemeContrastTest {
     }
 
     @Test
-    fun `a note held under its key reads on the held step's band in both themes`() {
-        // Rainbow (2026-12-01): 2.90 to 1 at worst by day, 2.99 at night on the night's 0.15 (2.61 at its 0.2 before); the
-        // pastels read 1.22 by day (E, the band's own Sun). A hundredth of slack under 2.5, the floor of the emulator's
-        // held-E test.
+    fun `the current note reads on the lit rectangle and the staff's lines stand out on it in both themes`() {
+        // Rainbow (2026-12-01) on the lit rectangle (2026-12-12): 2.90 to 1 at worst by day, 3.00 at night on the dark gold
+        // (2.99 on the grey the night's translucent band made). The pastels read 1.22 by day (E, the band's own Sun). A
+        // hundredth of slack under 2.5, the floor of the emulator's lit-E test. The lines, drawn again over it: 9 to 1 at night.
         for (theme in themes) {
-            val band = theme.colors.heldBand.compositeOver(theme.colors.card)
+            val band = theme.colors.litBand
+            assertEquals("${theme.name}: the rectangle is solid", 1f, band.alpha)
             NoteLetterColors.forEachIndexed { letter, colour ->
-                assertContrast("${theme.name} letter $letter on the held band", contrast(colour, band), 2.49f)
+                assertContrast("${theme.name} letter $letter on the lit rectangle", contrast(colour, band), 2.49f)
             }
+            assertContrast("${theme.name}: the lines on the rectangle", contrast(theme.colors.text, band), 9f)
+            assertContrast("${theme.name}: the rectangle shows on the card", contrast(band, theme.colors.card), 1.1f)
         }
     }
 
@@ -139,10 +147,45 @@ class ThemeContrastTest {
     }
 
     @Test
-    fun `the held band is the sun at the strengths the user picked`() {
-        assertEquals(Sun.copy(alpha = 0.35f), LightFluteColors.heldBand)
-        // 0.15 at night since 2026-12-01 (the user's "sounds good"): Rainbow's held notes read 2.99 to 1 on it, 2.61 at 0.2.
-        assertEquals(Sun.copy(alpha = 0.15f), DarkFluteColors.heldBand)
+    fun `the lit rectangle is the colours the user picked`() {
+        // By day the held band's soft yellow, Sun at 0.35 on the white card, made solid (the user's pick A, 2026-12-12).
+        assertEquals(Color(0xFFFFF2BB), LightFluteColors.litBand)
+        assertTrue(Sun.copy(alpha = 0.35f).compositeOver(LightFluteColors.card).isNearly(LightFluteColors.litBand))
+        // At night a dark gold, Sun's hue (the user's "looks good, go", 2026-12-12), where Sun at 0.15 on the navy was grey.
+        assertEquals(Color(0xFF504200), DarkFluteColors.litBand)
+    }
+
+    /**
+     * The writing staff's caret (since 2026-12-12, spec `2026-12-12-flute-writing-caret-and-length-round-design.md`): Listen
+     * to me's blue by day and a light blue at night, at least 3 to 1 on the card as a thin line must be, and never the
+     * staff's ink, so it is not read as a bar line.
+     */
+    @Test
+    fun `the caret reads on the card and is not the staff's ink in both themes`() {
+        assertEquals(ActionListen, LightFluteColors.caret)
+        assertEquals(Color(0xFF8DB6FF), DarkFluteColors.caret)
+        for (theme in themes) {
+            assertContrast("${theme.name}: the caret on the card", contrast(theme.colors.caret, theme.colors.card), 3f)
+            assertTrue("${theme.name}: the caret is not the ink", !theme.colors.caret.isNearly(theme.colors.text))
+        }
+    }
+
+    /**
+     * The chosen part's band (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "The part and its band"): the
+     * chosen sky by day and a deep blue at night (the page's #3A5A9A at 0.75 over the card), under the staff's ink, which
+     * must read on it as text does; its ✕ is the caret on the card's colour, white by day.
+     */
+    @Test
+    fun `the band's night fill keeps the ink readable`() {
+        assertEquals(Color(0xFFC1D8FF), LightFluteColors.partBand)
+        assertEquals(Color(0xFF344E86), DarkFluteColors.partBand)
+        assertTrue(Color(0xFF3A5A9A).copy(alpha = 0.75f).compositeOver(DarkFluteColors.card).isNearly(DarkFluteColors.partBand))
+        assertEquals(Color.White, LightFluteColors.card)
+        for (theme in themes) {
+            assertContrast("${theme.name}: the ink on the band", contrast(theme.colors.text, theme.colors.partBand), 4.5f)
+            assertContrast("${theme.name}: the band's edge on the band", contrast(theme.colors.caret, theme.colors.partBand), 3f)
+            assertContrast("${theme.name}: the ✕ on its fill", contrast(theme.colors.caret, theme.colors.card), 3f)
+        }
     }
 
     @Test

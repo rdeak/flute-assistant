@@ -3,6 +3,9 @@
 Application id `hr.bertlab.fluteassistant`. Play requires an Android App Bundle (AAB) signed
 with the upload key; Google holds the app signing key (Play App Signing).
 
+Before a release, work through `next-release.md` (what the release must change outside the app: the website, the policy,
+Play's notes, pictures), then empty it.
+
 ## 1. Version
 
 Edit `gradle.properties`:
@@ -230,26 +233,27 @@ java -Djava.awt.headless=true tools/IconGen.java /tmp/icons
 ```
 
 Phone screenshots are drawn from the app's own captures (since 2026-12-02). With the AVD running
-(`-no-audio`, see CLAUDE.md) and a debug APK built, `tools/play-screenshots.sh` drives the five tabs in
-English and Croatian and writes one raw 1080x1920 JPEG per tab into `docs/release/play-listing/captures/`:
-these are not uploaded. The store pictures, captioned and coloured, are drawn from them by
+(`-no-audio`, see CLAUDE.md) and a debug APK built, `tools/play-screenshots.sh` drives the five tabs and the Load
+drawer in the six listing languages (English, Croatian, German, Spanish, Italian, French) and writes one raw 1080x1920
+JPEG per shot into `docs/release/play-listing/captures/<lang>/`: these are not uploaded. The store pictures, captioned and coloured, are drawn from them by
 `cd site && npm run store-shots` into `docs/release/play-listing/screenshots/` (see below). Re-run both after
 any visible change before uploading. What is uploaded is exactly `screenshots/`, `screenshots-tablet/` and
 the feature graphic.
 
 The store pictures and the feature graphic are the user's pick of 2026-12-02 (spec
-`docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`). There are eight phone pictures, Listen to me first and the tune books (the tune library and MusicXML files) last, each
+`docs/superpowers/specs/2026-12-02-store-and-site-refresh-design.md`). There are eight phone pictures, Listen to me first and the Load drawer (the website's tunes and a file on the phone) last, each
 a two-line caption, the app's screen in a plain outline and a round magnifier on one thing, on its own note colour
-(`site/src/data/store.ts`), and a 1024x500 graphic per language with the icon, a headline and the seven note keys.
+(`site/src/data/store.ts`), and a 1024x500 graphic per language with the icon, a headline and the seven note keys. The
+words drawn in them, captions, headline and keys, are `play-listing/text/<lang>/pictures.json`, beside the listing's text.
 `cd site && npm run store-shots` draws them with headless Chrome into `play-listing/screenshots/<lang>/` and
 `play-listing/feature-graphic/<lang>.jpg` and records what it drew in `play-listing/store.json`; `npm test` fails when
 a caption or a capture changed since. The captions follow Play's preview-asset rules: at most two short lines (under
 20% of the picture), no "free", "best", "#1", "new" or call to action, no emoji (`site/test/store.test.ts`). The
 website's home page shows the same pictures.
 
-When to upload: the 2.1.0 listing (these pictures, the feature graphic and `text/<lang>/` with `whats-new-2.1.0.txt`)
-shows Listen to me on the beat, Hold and the Rainbow keys, which 2.0.2 does not have. Upload it by hand when 2.1.0 is
-promoted to production, not before. The website goes live with the merge to `main` (the user's call, 2026-12-02), so
+When to upload: the six listings (`play-console.md`, "Six listings": which files go to which of Play's nine languages,
+the AI labels and the release notes box) go up by hand with the release that carries the four new languages, when it is
+promoted to production, not before, and only once the website speaks the four. The website goes live with the merge to `main` (the user's call, 2026-12-02), so
 it is a step ahead of production for the days of Google's review.
 
 Tablet screenshots come from the same script: `tools/play-screenshots.sh tablet` fakes a tablet on the

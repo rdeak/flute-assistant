@@ -12,22 +12,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -35,25 +31,23 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
-import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.FINGERING_ASPECT_RATIO
 import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
+import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.MicrophonePermissionCard
 import hr.bertlab.fluteassistant.ui.common.ModeChoice
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabGap
+import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabSide
 import hr.bertlab.fluteassistant.ui.common.WordFloor
-import hr.bertlab.fluteassistant.ui.common.asTextSize
-import hr.bertlab.fluteassistant.ui.common.bounce
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
-import hr.bertlab.fluteassistant.ui.common.rememberBounce
 import hr.bertlab.fluteassistant.ui.common.rememberMicrophonePermission
 import hr.bertlab.fluteassistant.ui.common.quietKeys
 import hr.bertlab.fluteassistant.ui.common.rememberSteady
@@ -88,9 +82,9 @@ fun TunerScreen(
     // after the app starts) changes this effect's key, so the effect ends and runs again, and
     // that run opens the microphone. Hence the `else`: opening it in this run too opened it
     // twice, the first time only for the key change to close it again (TunerScreenMicrophoneTest).
-    LifecycleStartEffect(state.permissionGranted) {
+    LifecycleStartEffect(state.mic.granted) {
         val granted = mic.isGranted()
-        if (granted != state.permissionGranted) viewModel.onPermissionResult(granted)
+        if (granted != state.mic.granted) viewModel.onPermissionResult(granted)
         else if (granted) viewModel.startListening()
         onStopOrDispose { viewModel.stopListening() }
     }
@@ -151,14 +145,14 @@ fun TunerContent(state: TunerUiState, actions: TunerActions, modifier: Modifier 
     // The guide to tuning the flute takes the tab's place; it branches on the turn itself, so this one
     // call keeps its card when the phone turns.
     val guideCard = state.guideCard
-    if (state.permissionGranted && guideCard != null) {
+    if (state.mic.granted && guideCard != null) {
         TuningGuide(card = guideCard, onCard = actions.onGuideCard, onClose = actions.onCloseGuide, modifier = modifier)
         return
     }
     // A phone on its side has its own layout ([TunerSideways]), and its own place for the microphone
     // card, which brings its own page there.
     if (LocalSideways.current) {
-        if (state.permissionGranted) {
+        if (state.mic.granted) {
             TunerSideways(state, actions, modifier)
         } else {
             TunerMicrophoneCard(state, actions, modifier.fillMaxSize())
@@ -175,7 +169,7 @@ fun TunerContent(state: TunerUiState, actions: TunerActions, modifier: Modifier 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TabGap),
         ) {
-            if (!state.permissionGranted) {
+            if (!state.mic.granted) {
                 TunerMicrophoneCard(state, actions, Modifier.fillMaxWidth().weight(1f))
                 return@Column
             }
@@ -217,7 +211,7 @@ fun TunerContent(state: TunerUiState, actions: TunerActions, modifier: Modifier 
 private fun TunerMicrophoneCard(state: TunerUiState, actions: TunerActions, modifier: Modifier) {
     MicrophonePermissionCard(
         onRequestPermission = actions.onRequestPermission,
-        onOpenSettings = actions.onOpenSettings.takeIf { state.micBlocked },
+        onOpenSettings = actions.onOpenSettings.takeIf { state.mic.blocked },
         modifier = modifier,
     )
 }
@@ -295,48 +289,32 @@ internal fun StatusLine(
     maxLines: Int = 1,
     style: TextStyle = MaterialTheme.typography.headlineMedium,
 ) {
-    val scale = rememberBounce(on = line == TunerLine.InTune)
     val guideCard = (line as? TunerLine.Advice)?.advice?.guideCard
     val howToTune = stringResource(R.string.tune_line_how)
-    val words = line.words()
     // A screen reader hears the line by itself once it has held a second (since 2026-12-02), and opens the guide from
     // it: the held line gives both, its words and its card, so what it hears and what it presses change together.
     val said = rememberSteady(line, LINE_SAID_AFTER_MS)
     val saidCard = (said as? TunerLine.Advice)?.advice?.guideCard
-    AnnouncedLine(
-        text = said.words(),
+    TabLine(
+        shown = AnnotatedString(line.words()),
+        spoken = said.words(),
+        bounces = line == TunerLine.InTune,
+        look = LineLook(maxFont, WordFloor, maxLines, height, style),
         modifier = modifier,
+        error = line == TunerLine.MicFailed,
         onClick = saidCard?.let { card -> { onOpenGuide(card) } },
         onClickLabel = howToTune.takeIf { saidCard != null },
-    ) { hidden ->
-        Text(
-            text = words,
-            color = if (line == TunerLine.MicFailed) MaterialTheme.colorScheme.error else Color.Unspecified,
-            style = style,
-            textAlign = TextAlign.Center,
-            maxLines = maxLines,
-            autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = maxFont),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
-                .then(
-                    if (guideCard != null) {
-                        Modifier.clickable(
-                            interactionSource = null,
-                            indication = null,
-                            onClickLabel = howToTune,
-                            role = Role.Button,
-                        ) { onOpenGuide(guideCard) }
-                    } else {
-                        Modifier
-                    },
-                )
-                // Two lines sit in the middle of their box, as one line would at the top of it.
-                .then(if (maxLines > 1) Modifier.wrapContentHeight(Alignment.CenterVertically) else Modifier)
-                .bounce(scale)
-                .then(hidden),
-        )
-    }
+        tap = if (guideCard != null) {
+            Modifier.clickable(
+                interactionSource = null,
+                indication = null,
+                onClickLabel = howToTune,
+                role = Role.Button,
+            ) { onOpenGuide(guideCard) }
+        } else {
+            Modifier
+        },
+    )
 }
 
 /**

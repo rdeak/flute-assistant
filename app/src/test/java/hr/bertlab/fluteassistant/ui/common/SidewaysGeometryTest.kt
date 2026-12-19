@@ -3,8 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
-import hr.bertlab.fluteassistant.ui.flute.FluteKeysMinHeight
-import hr.bertlab.fluteassistant.ui.flute.StaffGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -84,33 +82,6 @@ class SidewaysGeometryTest {
         assertDp(4f, SidewaysGeometry.keyGap(556f))
         assertDp(6f, SidewaysGeometry.keyGap(630f))
         assertDp(4f, SidewaysGeometry.keyGap(629f))
-    }
-
-    @Test
-    fun `a key is half of what the height leaves under the pills, its shadow less, from 58 to 88`() {
-        // Two rows and the octave pills since 2026-11-18 (three rows before): every phone on its side gives its keys the most.
-        assertDp(88f, SidewaysGeometry.keyHeight(411f))
-        assertDp(85.5f, SidewaysGeometry.keyHeight(360f))
-        assertDp(60.5f, SidewaysGeometry.keyHeight(310f))
-        assertDp(58f, SidewaysGeometry.keyHeight(305f))
-        assertDp(88f, SidewaysGeometry.keyHeight(800f))
-    }
-
-    @Test
-    fun `a staff with room for c4 is drawn as large as the card's height lets it`() {
-        // 2026-11-18: a tune above c³ has up to 63 dp of room over the released 257.
-        val tall = StaffGeometry.TOTAL_HEIGHT + StaffGeometry.HIGH_ROOM
-        assertScale(1f, SidewaysGeometry.restingStaffScale(360f, StaffGeometry.TOTAL_HEIGHT))
-        assertScale(0.956f, SidewaysGeometry.restingStaffScale(360f, tall))
-        assertScale(1f, SidewaysGeometry.restingStaffScale(411f, tall))
-        assertScale(0.956f, SidewaysGeometry.runningStaffScale(360f, tall))
-        assertScale(1.116f, SidewaysGeometry.runningStaffScale(411f, tall))
-    }
-
-    @Test
-    fun `the running staff is 4 over 3 where it fits and the largest that fits below`() {
-        assertScale(4f / 3f, SidewaysGeometry.runningStaffScale(411f, StaffGeometry.TOTAL_HEIGHT))
-        assertScale(1.19f, SidewaysGeometry.runningStaffScale(360f, StaffGeometry.TOTAL_HEIGHT))
     }
 
     @Test
@@ -219,21 +190,6 @@ class SidewaysGeometryTest {
         assertDp(20f, SidewaysGeometry.FINGERING_GAP)
     }
 
-    /** The page needs its two margins, the keys at their least, the gap, and Play with its shadow: 16 + 189 + 8 + 92. */
-    @Test
-    fun `writing needs 305 dp, which is the keys' least height and the buttons`() {
-        assertDp(305f, SidewaysGeometry.WRITING_MIN_HEIGHT)
-        assertDp(2 * SidewaysGeometry.MARGIN + FluteKeysMinHeight.value + 8f + 92f, SidewaysGeometry.WRITING_MIN_HEIGHT)
-        assertDp(289f, SidewaysGeometry.WRITING_MIN_HEIGHT - 2 * SidewaysGeometry.MARGIN)
-    }
-
-    /** Where the keys fit the formula's own height is the least a key has, so nothing is lost by the scroll below it. */
-    @Test
-    fun `a key is its least at the height where writing stops fitting`() {
-        assertDp(58f, SidewaysGeometry.keyHeight(SidewaysGeometry.WRITING_MIN_HEIGHT))
-        assertTrue(SidewaysGeometry.keyHeight(SidewaysGeometry.WRITING_MIN_HEIGHT + 30f) > 58f)
-    }
-
     /**
      * Pick's beads (dots with their letters since 2026-12-01), 2 dp apart, keep 9 dp from each side of the column. The
      * usual five are 12 dp on both columns; seven letters (all fifteen notes) are 12 on the 116 column and 10 on the 100 one.
@@ -250,6 +206,20 @@ class SidewaysGeometryTest {
         assertEquals(12f, SidewaysGeometry.pickDotSize(100f, 5), 0f)
         assertEquals(12f, SidewaysGeometry.pickDotSize(116f, 1), 0f)
         assertEquals(12f, SidewaysGeometry.pickDotSize(100f, 1), 0f)
+    }
+
+    /**
+     * Pick's button in the column has one frame, which the notes games' button and the scales game's both read (2026-12-08): the numbers
+     * the notes games' button has always been drawn with, 84 dp tall at the least, 30 dp round, a 5 dp shadow, and its word 6 dp from its
+     * sides and 4 dp over what is under it. The notes games' and Hold's pictures are compared to the byte for them.
+     */
+    @Test
+    fun `Pick's frame in the column is 84 dp, 30 round, a 5 dp shadow, its word 6 from the sides and 4 over what is under it`() {
+        assertEquals(84f, SidewaysGeometry.PICK_FACE, 0f)
+        assertEquals(30f, SidewaysGeometry.PICK_ROUND, 0f)
+        assertEquals(5f, SidewaysGeometry.PICK_DEPTH, 0f)
+        assertEquals(6f, SidewaysGeometry.PICK_WORD_SIDE, 0f)
+        assertEquals(4f, SidewaysGeometry.PICK_WORD_GAP, 0f)
     }
 
     /** Whatever the size, the dots and their gaps leave 9 dp either side of the column. */

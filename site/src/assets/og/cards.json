@@ -8,8 +8,8 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/listen.jpg": "f9c0a0dd900bb1e2",
-        "docs/release/play-listing/captures/en/1-flute.jpg": "b0f1d33d608c8c3d",
+        "site/src/assets/guide/en/listen.jpg": "ae1fd63ed3a8f2ae",
+        "docs/release/play-listing/captures/en/1-flute.jpg": "7dedce6baabc3721",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -21,8 +21,8 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/listen.jpg": "f9c0a0dd900bb1e2",
-        "site/src/assets/guide/en/hold.jpg": "dca2ee34219b7e49",
+        "site/src/assets/guide/en/listen.jpg": "ae1fd63ed3a8f2ae",
+        "site/src/assets/guide/en/hold.jpg": "afc7c0c043fff623",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -34,8 +34,8 @@
         "Works offline"
       ],
       "inputs": {
-        "site/src/assets/guide/en/books.jpg": "80b7cd010e24488f",
-        "docs/release/play-listing/captures/en/1-flute.jpg": "b0f1d33d608c8c3d",
+        "site/src/assets/guide/en/books.jpg": "fa60b1f6dbb9c7b1",
+        "docs/release/play-listing/captures/en/1-flute.jpg": "7dedce6baabc3721",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }
@@ -49,8 +49,8 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/listen.jpg": "107f13211bbb2c6f",
-        "docs/release/play-listing/captures/hr/1-flute.jpg": "bfd005b3319a59b7",
+        "site/src/assets/guide/hr/listen.jpg": "07794a5052761357",
+        "docs/release/play-listing/captures/hr/1-flute.jpg": "b4128c29aa05c364",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -62,8 +62,8 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/listen.jpg": "107f13211bbb2c6f",
-        "site/src/assets/guide/hr/hold.jpg": "778c91f73aaf164f",
+        "site/src/assets/guide/hr/listen.jpg": "07794a5052761357",
+        "site/src/assets/guide/hr/hold.jpg": "2d5a1afec1c6771d",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     },
@@ -75,8 +75,172 @@
         "Radi bez interneta"
       ],
       "inputs": {
-        "site/src/assets/guide/hr/books.jpg": "8d062ffc4f071c37",
-        "docs/release/play-listing/captures/hr/1-flute.jpg": "bfd005b3319a59b7",
+        "site/src/assets/guide/hr/books.jpg": "0e002767e106d251",
+        "docs/release/play-listing/captures/hr/1-flute.jpg": "b4128c29aa05c364",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    }
+  },
+  "es": {
+    "home": {
+      "headline": "La app de flauta que escucha a los niños mientras tocan",
+      "chips": [
+        "Gratis",
+        "Sin anuncios",
+        "Funciona sin conexión"
+      ],
+      "inputs": {
+        "site/src/assets/guide/es/listen.jpg": "eb1b77de599b52c8",
+        "docs/release/play-listing/captures/es/1-flute.jpg": "72c65badd46bc3c7",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    },
+    "guide": {
+      "headline": "Cómo ayuda Flute Assistant a practicar",
+      "chips": [
+        "Gratis",
+        "Sin anuncios",
+        "Funciona sin conexión"
+      ],
+      "inputs": {
+        "site/src/assets/guide/es/listen.jpg": "eb1b77de599b52c8",
+        "site/src/assets/guide/es/hold.jpg": "90240a2566c142b7",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    },
+    "tunes": {
+      "headline": "Partituras de flauta gratis para principiantes",
+      "chips": [
+        "Gratis",
+        "Sin anuncios",
+        "Funciona sin conexión"
+      ],
+      "inputs": {
+        "site/src/assets/guide/es/books.jpg": "68e99395243361cb",
+        "docs/release/play-listing/captures/es/1-flute.jpg": "72c65badd46bc3c7",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    }
+  },
+  "it": {
+    "home": {
+      "headline": "L’app di flauto che ascolta i bambini mentre suonano",
+      "chips": [
+        "Gratis",
+        "Senza pubblicità",
+        "Funziona offline"
+      ],
+      "inputs": {
+        "site/src/assets/guide/it/listen.jpg": "bf4d247ac04e51bc",
+        "docs/release/play-listing/captures/it/1-flute.jpg": "5b1c08f06d834845",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    },
+    "guide": {
+      "headline": "Come Flute Assistant aiuta a studiare",
+      "chips": [
+        "Gratis",
+        "Senza pubblicità",
+        "Funziona offline"
+      ],
+      "inputs": {
+        "site/src/assets/guide/it/listen.jpg": "bf4d247ac04e51bc",
+        "site/src/assets/guide/it/hold.jpg": "8f0448f4953d48fa",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    },
+    "tunes": {
+      "headline": "Spartiti per flauto gratis per principianti",
+      "chips": [
+        "Gratis",
+        "Senza pubblicità",
+        "Funziona offline"
+      ],
+      "inputs": {
+        "site/src/assets/guide/it/books.jpg": "a9fb4d70dacc831e",
+        "docs/release/play-listing/captures/it/1-flute.jpg": "5b1c08f06d834845",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    }
+  },
+  "de": {
+    "home": {
+      "headline": "Die App, die Ihrem Kind beim Flötespielen zuhört",
+      "chips": [
+        "Kostenlos",
+        "Ohne Werbung",
+        "Funktioniert offline"
+      ],
+      "inputs": {
+        "site/src/assets/guide/de/listen.jpg": "e1d0714034612a70",
+        "docs/release/play-listing/captures/de/1-flute.jpg": "ba6b6a5b320be337",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    },
+    "guide": {
+      "headline": "Wie Flute Assistant Ihrem Kind beim Üben hilft",
+      "chips": [
+        "Kostenlos",
+        "Ohne Werbung",
+        "Funktioniert offline"
+      ],
+      "inputs": {
+        "site/src/assets/guide/de/listen.jpg": "e1d0714034612a70",
+        "site/src/assets/guide/de/hold.jpg": "77c4f5737e69e6c7",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    },
+    "tunes": {
+      "headline": "Kostenlose Flötennoten für Anfänger",
+      "chips": [
+        "Kostenlos",
+        "Ohne Werbung",
+        "Funktioniert offline"
+      ],
+      "inputs": {
+        "site/src/assets/guide/de/books.jpg": "841703302d3313d5",
+        "docs/release/play-listing/captures/de/1-flute.jpg": "ba6b6a5b320be337",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    }
+  },
+  "fr": {
+    "home": {
+      "headline": "L’appli de flûte qui écoute votre enfant jouer",
+      "chips": [
+        "Gratuite",
+        "Sans pub",
+        "Hors ligne"
+      ],
+      "inputs": {
+        "site/src/assets/guide/fr/listen.jpg": "e849d609c6dc9d89",
+        "docs/release/play-listing/captures/fr/1-flute.jpg": "8932895538b7bf76",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    },
+    "guide": {
+      "headline": "Comment Flute Assistant aide à s’entraîner",
+      "chips": [
+        "Gratuite",
+        "Sans pub",
+        "Hors ligne"
+      ],
+      "inputs": {
+        "site/src/assets/guide/fr/listen.jpg": "e849d609c6dc9d89",
+        "site/src/assets/guide/fr/hold.jpg": "848a4c6b17b9d170",
+        "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
+      }
+    },
+    "tunes": {
+      "headline": "Partitions de flûte gratuites pour débutants",
+      "chips": [
+        "Gratuite",
+        "Sans pub",
+        "Hors ligne"
+      ],
+      "inputs": {
+        "site/src/assets/guide/fr/books.jpg": "17cde8cb036d8c4a",
+        "docs/release/play-listing/captures/fr/1-flute.jpg": "8932895538b7bf76",
         "docs/release/play-listing/icon-512.png": "dd13503b9830b2c4"
       }
     }

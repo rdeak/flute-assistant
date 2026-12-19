@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,8 +51,8 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysPage
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.WordFloor
-import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.OnAction
@@ -105,7 +104,7 @@ private fun TuningGuideUpright(card: GuideCard, onCard: (GuideCard) -> Unit, onC
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 1.25.em),
                 color = FluteTheme.colors.text,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = 26.sp),
+                autoSize = shrinkTo(WordFloor, 26.sp),
                 modifier = Modifier
                     .weight(1f)
                     .testTag("guide_heading"),
@@ -249,7 +248,6 @@ private fun CardWords(card: GuideCard, center: Boolean, modifier: Modifier) {
         GuideCard.ONE_NOTE_OFF -> stringResource(R.string.tune_guide_one_note_off_title) to stringResource(R.string.tune_guide_one_note_off_text)
     }
     val align = if (center) TextAlign.Center else TextAlign.Start
-    val floor = WordFloor.asTextSize()
     BoxWithConstraints(modifier) {
         // The title is measured first; capped at 40% of the room, so at a large text size on a short tab it
         // cannot take the room the words, which are the instruction, need.
@@ -264,7 +262,7 @@ private fun CardWords(card: GuideCard, center: Boolean, modifier: Modifier) {
                 color = FluteTheme.colors.text,
                 textAlign = align,
                 maxLines = 2,
-                autoSize = TextAutoSize.StepBased(minFontSize = floor, maxFontSize = 28.sp),
+                autoSize = shrinkTo(WordFloor, 28.sp),
                 modifier = Modifier
                     .heightIn(max = titleRoom)
                     .testTag("guide_title"),
@@ -274,7 +272,7 @@ private fun CardWords(card: GuideCard, center: Boolean, modifier: Modifier) {
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = (28f / 21f).em),
                 color = FluteTheme.colors.mutedText,
                 textAlign = align,
-                autoSize = TextAutoSize.StepBased(minFontSize = floor, maxFontSize = 21.sp),
+                autoSize = shrinkTo(WordFloor, 21.sp),
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .testTag("guide_words"),

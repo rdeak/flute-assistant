@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.ActionStop
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -228,7 +228,7 @@ private fun TempoFigure(bpm: Int) {
             maxLines = 1,
             softWrap = false,
             // 40 sp, but a bigger text size must not push "200" out of the well.
-            autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 40.sp),
+            autoSize = shrinkTo(20.dp, 40.sp),
             modifier = Modifier.padding(horizontal = 8.dp),
         )
     }

@@ -29,8 +29,7 @@ data class NoteProgress(val counts: Map<Int, Int> = emptyMap()) {
     }
 
     /** `"$midi:$count"` for every count above 0: the shape stored in the settings. */
-    fun encode(): Set<String> =
-        counts.filterValues { it > 0 }.map { (midi, count) -> "$midi:$count" }.toSet()
+    fun encode(): Set<String> = StoredCounts.encode(counts) { it.toString() }
 
     companion object {
         /** The count at which a note is known. */
@@ -44,16 +43,7 @@ data class NoteProgress(val counts: Map<Int, Int> = emptyMap()) {
          * [EMPTY], an entry that is not `midi:count` or whose midi is not in [StaffNotes.ALL] is
          * dropped, a count is clamped to `0..KNOWN_AT`, and a zero is not kept.
          */
-        fun decode(entries: Set<String>?): NoteProgress {
-            if (entries.isNullOrEmpty()) return EMPTY
-            val counts = entries.mapNotNull { entry ->
-                val parts = entry.split(':')
-                if (parts.size != 2) return@mapNotNull null
-                val midi = parts[0].toIntOrNull()?.takeIf { it in StaffNotes.ALL } ?: return@mapNotNull null
-                val count = parts[1].toIntOrNull()?.coerceIn(0, KNOWN_AT) ?: return@mapNotNull null
-                if (count > 0) midi to count else null
-            }.toMap()
-            return NoteProgress(counts)
-        }
+        fun decode(entries: Set<String>?): NoteProgress =
+            NoteProgress(StoredCounts.decode(entries, KNOWN_AT) { name -> name.toIntOrNull()?.takeIf { it in StaffNotes.ALL } })
     }
 }

@@ -73,9 +73,9 @@ android {
         compose = true
     }
     androidResources {
-        // Shipped languages: English (default resources) and Croatian. Other library locales are
-        // stripped, and Play lists exactly these two.
-        localeFilters += listOf("en", "hr")
+        // Shipped languages: English (default resources), Croatian, German, Spanish, Italian and French
+        // (the four since 2026-12-17). Other library locales are stripped, and Play lists exactly these.
+        localeFilters += listOf("en", "hr", "de", "es", "it", "fr")
     }
     sourceSets {
         // The screen tests (src/androidTest) are compiled a second time as JVM tests and run under
@@ -104,6 +104,20 @@ android {
             test.systemProperty("fa.session", session)
             test.systemProperty("fa.sweep", providers.gradleProperty("sweep").getOrElse(""))
             if (session.isNotEmpty()) test.outputs.upToDateWhen { false }
+            // -Pgate=1 lets ScalesGatePictures save its pictures (build/reports/scales-gate); it is never up to date then.
+            val gate = providers.gradleProperty("gate").getOrElse("")
+            test.systemProperty("fa.gate", gate)
+            if (gate.isNotEmpty()) test.outputs.upToDateWhen { false }
+            // The website's tune library and scales, which LibraryTunesTest checks against the app's reader (and whose
+            // scales it writes again with WRITE_SCALES=1): inputs, so a changed file or the flag runs the tests again
+            // rather than leaving them "up to date" over a file nobody checked (the review of 2026-12-02).
+            for (dir in listOf("site/public/musicxml", "site/public/scales")) {
+                test.inputs.dir(rootDir.resolve(dir)).withPropertyName(dir).withPathSensitivity(PathSensitivity.RELATIVE).optional()
+            }
+            for (file in listOf("site/src/data/tunes.ts", "site/src/data/scales.json")) {
+                test.inputs.file(rootDir.resolve(file)).withPropertyName(file).withPathSensitivity(PathSensitivity.RELATIVE).optional()
+            }
+            test.inputs.property("writeScales", providers.environmentVariable("WRITE_SCALES").orElse(""))
         }
     }
 }

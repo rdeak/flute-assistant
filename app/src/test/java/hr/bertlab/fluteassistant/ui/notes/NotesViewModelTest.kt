@@ -7,28 +7,53 @@ import hr.bertlab.fluteassistant.audio.TONE_VOLUME
 import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
 import hr.bertlab.fluteassistant.audio.metronome.ClickEvent
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
+import hr.bertlab.fluteassistant.core.log.LogLine
 import hr.bertlab.fluteassistant.core.log.LogTags
+import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.metronome.BeatStrength
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.HoldFrames.quiet
 import hr.bertlab.fluteassistant.domain.notes.HoldFrames.tone
 import hr.bertlab.fluteassistant.domain.notes.HoldPhase
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
+import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
+import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.domain.notes.Phrases
+import hr.bertlab.fluteassistant.domain.notes.PlayedNote
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleFrames.G4
+import hr.bertlab.fluteassistant.domain.notes.ScaleFrames.G_MAJOR
+import hr.bertlab.fluteassistant.domain.notes.ScaleFrames.tongued
+import hr.bertlab.fluteassistant.domain.notes.ScaleGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.notes.ScaleMark
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.domain.notes.ScaleRules
+import hr.bertlab.fluteassistant.domain.notes.ScaleState
+import hr.bertlab.fluteassistant.domain.notes.SeventhChord
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.scales.Mode
+import hr.bertlab.fluteassistant.domain.scales.Scale
+import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
+import hr.bertlab.fluteassistant.domain.scales.Shape
+import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.fakes.FakeClock
 import hr.bertlab.fluteassistant.fakes.FakeHoldRecorder
 import hr.bertlab.fluteassistant.fakes.FakeLogger
 import hr.bertlab.fluteassistant.fakes.FakeMetronomePlayer
 import hr.bertlab.fluteassistant.fakes.FakeReferenceTonePlayer
+import hr.bertlab.fluteassistant.fakes.FakeScaleRecorder
 import hr.bertlab.fluteassistant.fakes.FakeSettingsStore
 import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
+import hr.bertlab.fluteassistant.ui.flute.FluteSound
+import hr.bertlab.fluteassistant.ui.flute.ListenPath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
@@ -62,6 +87,7 @@ class NotesViewModelTest {
     private val engine = FakeTunerEngine()
     private val player = FakeMetronomePlayer()
     private val recorder = FakeHoldRecorder()
+    private val scaleRecorder = FakeScaleRecorder()
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -69,10 +95,11 @@ class NotesViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(seed: Int = 1) = NotesViewModel(settings, tonePlayer, clock, logger, engine, player, recorder, Random(seed))
+    private fun viewModel(seed: Int = 1) =
+        NotesViewModel(settings, tonePlayer, clock, logger, engine, player, recorder, scaleRecorder, Random(seed))
 
     /** A view model on the Hear game, its first phrase on the staff. */
-    private fun hearing(seed: Int = 1) = viewModel(seed).also { it.setGame(NotesGame.HEAR) }
+    private fun hearing(seed: Int = 1) = viewModel(seed).also { it.openGame(NotesGame.HEAR) }
 
     private val NotesViewModel.current: Int get() = state.value.currentMidi
 
@@ -389,6 +416,7 @@ class NotesViewModelTest {
     fun `play again never opens with the note just answered`() = runTest(dispatcher) {
         val vm = viewModel()
         (StaffNotes.DEFAULT_PRACTICE - setOf(60, 62)).forEach(vm::togglePracticeNote)
+        vm.openGame(NotesGame.FIND) // Again is the summary's, in an open game
         repeat(10) {
             repeat(NotesRound.ROUND_LENGTH) { answerRight(vm) }
             assertTrue(vm.state.value.roundOver)
@@ -399,9 +427,10 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun `the stored game is restored and a change is saved and resets the round`() = runTest(dispatcher) {
-        settings.notesGame = NotesGame.HEAR
+    fun `a tile opens its game and another tile resets the round`() = runTest(dispatcher) {
         val vm = viewModel()
+        vm.openGame(NotesGame.HEAR)
+        assertTrue(vm.state.value.gameOpen)
         assertTrue(vm.state.value.hearing)
         assertEquals(2, vm.state.value.phrase.size)
         assertEquals(1, vm.state.value.placed)
@@ -409,8 +438,8 @@ class NotesViewModelTest {
         answerPhrase(vm)
         assertEquals(1, vm.state.value.results.size)
 
-        vm.setGame(NotesGame.FIND)
-        assertEquals(NotesGame.FIND, settings.notesGame)
+        vm.openGame(NotesGame.FIND)
+        assertTrue(vm.state.value.gameOpen)
         assertFalse(vm.state.value.hearing)
         assertTrue(vm.state.value.phrase.isEmpty())
         assertTrue(vm.state.value.results.isEmpty())
@@ -421,7 +450,8 @@ class NotesViewModelTest {
     fun `a hear round opens with two notes, the first given`() {
         val vm = hearing()
         val state = vm.state.value
-        assertEquals(NotesGame.HEAR, settings.notesGame)
+        assertEquals(NotesGame.HEAR, state.game)
+        assertTrue(state.gameOpen)
         assertEquals(2, state.phrase.size)
         assertEquals(1, state.placed)
         assertEquals(state.phrase[1], vm.current)
@@ -601,7 +631,7 @@ class NotesViewModelTest {
     fun `a phrase never opens with the note the last one opened with`() = runTest(dispatcher) {
         val vm = viewModel()
         (StaffNotes.DEFAULT_PRACTICE - setOf(60, 62, 64)).forEach(vm::togglePracticeNote) // three notes left, C D E: a repeat would show
-        vm.setGame(NotesGame.HEAR)
+        vm.openGame(NotesGame.HEAR)
         repeat(12) {
             val opened = vm.state.value.phrase.first()
             answerPhrase(vm)
@@ -617,10 +647,10 @@ class NotesViewModelTest {
         assertEquals(4, vm.state.value.phrase.size)
         val phraseId = vm.state.value.phraseId
 
-        vm.resetRound() // what the tab bar does when the tab is left
+        vm.resetRound() // Again, on the summary
         var state = vm.state.value
         assertTrue(state.hearing)
-        assertEquals(NotesGame.HEAR, settings.notesGame)
+        assertTrue(state.gameOpen)
         assertEquals(2, state.phrase.size)
         assertEquals(Phrases.MIN_LENGTH, state.phraseLength)
         assertTrue(state.phraseClean)
@@ -647,7 +677,7 @@ class NotesViewModelTest {
         advanceTimeBy(1)
         assertTrue(vm.state.value.phrasePlaying)
 
-        vm.setGame(NotesGame.FIND)
+        vm.openGame(NotesGame.FIND)
         assertFalse(vm.state.value.phrasePlaying)
         assertFalse(vm.state.value.solved)
         val fresh = vm.state.value
@@ -657,28 +687,287 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun `choosing the game already open keeps the round`() = runTest(dispatcher) {
+    fun `a tile opens its game with a fresh round`() = runTest(dispatcher) {
         val find = viewModel()
+        find.openGame(NotesGame.FIND)
         answerRight(find)
-        val findBefore = find.state.value
-        find.setGame(NotesGame.FIND)
-        assertEquals(findBefore, find.state.value)
+        assertEquals(1, find.state.value.results.size)
+        find.openGame(NotesGame.FIND)
+        assertTrue(find.state.value.gameOpen)
+        assertTrue(find.state.value.results.isEmpty())
+        assertEquals(0, find.state.value.streak)
 
         val hear = hearing()
         answerPhrase(hear)
-        val hearBefore = hear.state.value
-        hear.setGame(NotesGame.HEAR)
-        assertEquals(hearBefore, hear.state.value)
+        assertEquals(1, hear.state.value.results.size)
+        val heard = hear.state.value.phraseId
+        hear.openGame(NotesGame.HEAR)
+        assertTrue(hear.state.value.hearing)
+        assertTrue(hear.state.value.results.isEmpty())
+        assertEquals(2, hear.state.value.phrase.size)
+        assertTrue("a new phrase", hear.state.value.phraseId > heard)
     }
 
     @Test
     fun `the phrase counter goes on across a change of game`() = runTest(dispatcher) {
         val vm = hearing()
         val hear = vm.state.value.phraseId
-        vm.setGame(NotesGame.FIND)
+        vm.openGame(NotesGame.FIND)
         assertEquals(hear, vm.state.value.phraseId)
-        vm.setGame(NotesGame.HEAR)
+        vm.openGame(NotesGame.HEAR)
         assertEquals(hear + 1, vm.state.value.phraseId)
+    }
+
+    // ---- The grid of games (2026-12-03): a tile opens a game, the way back closes it ----
+
+    @Test
+    fun `the tab starts on the grid`() {
+        val vm = viewModel()
+        assertFalse(vm.state.value.gameOpen)
+        assertEquals("the closed tab holds Find's notes", NotesGame.FIND, vm.state.value.game)
+        assertTrue(vm.current in vm.state.value.practiceNotes)
+        assertFalse("Hold is unallowed until the phone says otherwise", vm.mic.value.granted)
+    }
+
+    @Test
+    fun `a tile logs the game it opens`() {
+        val vm = viewModel()
+        vm.openGame(NotesGame.FIND)
+        vm.openGame(NotesGame.HEAR)
+        vm.openGame(NotesGame.HOLD)
+        assertEquals(listOf("find", "hear", "hold"), logger.events("notes.game").map { it["game"] })
+        assertEquals(setOf('i'), logger.events("notes.game").map { it.level }.toSet())
+        assertEquals(setOf(LogTags.NOTES), logger.events("notes.game").map { it.tag }.toSet())
+    }
+
+    @Test
+    fun `closing goes back to the grid and logs notes_grid with its via`() = runTest(dispatcher) {
+        for (via in listOf("back_key", "back_button")) {
+            val vm = hearing()
+            answerPhrase(vm)
+            assertEquals(1, vm.state.value.results.size)
+            vm.closeGame(via)
+            val after = vm.state.value
+            assertFalse(via, after.gameOpen)
+            assertTrue("the round is thrown away", after.results.isEmpty())
+            assertFalse(after.roundOver)
+            assertEquals("the closed tab holds Find's notes again", NotesGame.FIND, after.game)
+            assertTrue(after.phrase.isEmpty())
+            assertEquals(via, logger.events("notes.grid").last()["via"])
+        }
+        assertEquals(listOf("back_key", "back_button"), logger.events("notes.grid").map { it["via"] })
+        assertEquals(setOf('i'), logger.events("notes.grid").map { it.level }.toSet())
+        assertEquals(setOf(LogTags.NOTES), logger.events("notes.grid").map { it.tag }.toSet())
+    }
+
+    @Test
+    fun `closing the grid again says nothing`() {
+        val vm = viewModel()
+        vm.closeGame("back_key")
+        assertTrue(logger.events("notes.grid").isEmpty())
+        vm.openGame(NotesGame.FIND)
+        vm.closeGame("back_key")
+        vm.closeGame("back_button")
+        assertEquals(listOf("back_key"), logger.events("notes.grid").map { it["via"] })
+    }
+
+    @Test
+    fun `the sticker book and the notes chosen survive the way back`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.openGame(NotesGame.FIND)
+        vm.togglePracticeNote(72)
+        answerRight(vm)
+        val book = vm.state.value.progress
+        val notes = vm.state.value.practiceNotes
+        vm.closeGame("back_key")
+        assertEquals(book, vm.state.value.progress)
+        assertEquals(notes, vm.state.value.practiceNotes)
+        assertTrue(vm.current in notes)
+    }
+
+    @Test
+    fun `leaving the tab closes the game`() = runTest(dispatcher) {
+        val vm = hearing()
+        answerPhrase(vm)
+        vm.leaveTab()
+        val after = vm.state.value
+        assertFalse(after.gameOpen)
+        assertTrue(after.results.isEmpty())
+        assertEquals(NotesGame.FIND, after.game)
+        assertTrue("leaving is not the grid coming back: nothing logged", logger.events("notes.grid").isEmpty())
+    }
+
+    @Test
+    fun `leaving the tab cuts what plays`() = runTest(dispatcher) {
+        val vm = soundingFirstNote()
+        vm.leaveTab()
+        assertNull(vm.state.value.sounding)
+        assertFalse(vm.state.value.phrasePlaying)
+        advanceTimeBy(5_000)
+        assertNull(vm.state.value.sounding)
+    }
+
+    @Test
+    fun `again and a note switched in the picker keep the game open`() = runTest(dispatcher) {
+        val vm = hearing()
+        repeat(NotesRound.ROUND_LENGTH) { if (!vm.state.value.roundOver) answerPhrase(vm) }
+        assertTrue(vm.state.value.roundOver)
+        vm.resetRound() // Again, on the summary
+        assertTrue(vm.state.value.gameOpen)
+        assertTrue(vm.state.value.hearing)
+        assertFalse(vm.state.value.roundOver)
+
+        vm.togglePracticeNote(84)
+        assertTrue(vm.state.value.gameOpen)
+        assertTrue(vm.state.value.hearing)
+        assertTrue(logger.events("notes.grid").isEmpty())
+    }
+
+    @Test
+    fun `the grid plays no phrase`() = runTest(dispatcher) {
+        val vm = hearing()
+        vm.closeGame("back_key")
+        vm.onPhraseShown() // the screen asks for a phrase as the game comes on screen: none, the tab shows the grid
+        advanceUntilIdle()
+        assertTrue(tonePlayer.played.isEmpty())
+        assertFalse(vm.state.value.phrasePlaying)
+    }
+
+    @Test
+    fun `the grid closes Hold's microphone with reason grid`() = runTest(dispatcher) {
+        val vm = holding()
+        vm.onHoldOnScreen(true)
+        assertTrue(vm.hold.value.listening)
+        vm.closeGame("back_key")
+        runCurrent()
+        assertFalse(vm.hold.value.listening)
+        val close = logger.events("notes.hold").last()
+        assertEquals("close", close["action"])
+        assertEquals("grid", close["reason"])
+
+        vm.onHoldOnScreen(false) // the balloon leaves the screen after it: nothing closes twice, nothing says picker
+        vm.stopSound()
+        runCurrent()
+        assertEquals(listOf("open", "close"), logger.events("notes.hold").map { it["action"] })
+        assertEquals("grid", logger.events("notes.hold").last()["reason"])
+
+        vm.startHolding() // and the grid never opens it again
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+    }
+
+    @Test
+    fun `leaving the tab closes Hold's microphone as left`() = runTest(dispatcher) {
+        val vm = holding()
+        vm.leaveTab()
+        runCurrent()
+        assertFalse(vm.hold.value.listening)
+        assertEquals("left", logger.events("notes.hold").last()["reason"])
+    }
+
+    // ---- The next game never repeats what the child last saw (the grid's final review, 2026-12-03) ----
+
+    /** The ways the grid replaces a game: the way back, the tab left, and the tab left again over the grid (a switch to a tab and on). */
+    private val ways = listOf<Pair<String, (NotesViewModel) -> Unit>>(
+        "the way back" to { it.closeGame("back_key") },
+        "the tab left" to { it.leaveTab() },
+        "the way back, then the tab left" to { it.closeGame("back_key"); it.leaveTab() },
+    )
+
+    /**
+     * A view model asking only [notes], so a note that comes round again shows at once. The notes are stored before it starts: the
+     * settings are the test's one, so a loop that made its view models by toggling would find the last one's set.
+     */
+    private fun askingOnly(vararg notes: Int, seed: Int = 1): NotesViewModel {
+        settings.practiceNotes = notes.toSet()
+        return viewModel(seed)
+    }
+
+    /** The note on screen in the open game: Hold's balloon, or the note Find asks. */
+    private val NotesViewModel.shown: Int get() = if (state.value.game == NotesGame.HOLD) hold.value.round.midi else current
+
+    @Test
+    fun `a game opened from the grid never starts on the note just left`() = runTest(dispatcher) {
+        val games = listOf(NotesGame.FIND, NotesGame.HOLD)
+        for (from in games) for (to in games) for ((how, leave) in ways) {
+            val vm = askingOnly(60, 62) // two notes: the grid's own hidden round must not be what the next game avoids
+            repeat(4) {
+                vm.openGame(from)
+                val seen = vm.shown
+                leave(vm)
+                vm.openGame(to)
+                assertNotEquals("$from, $how, $to: the note $seen is on screen again", seen, vm.shown)
+            }
+        }
+    }
+
+    /**
+     * Three notes and a sweep of seeds, so the round the grid holds (a hidden Find round, or Hold's tab round, whose own note is
+     * not the balloon on screen) would show if the next game avoided that and not what the child saw: Hold's balloon X, then
+     * Find never asks X first; and the other way, Find's X, then Hold's first balloon is not X.
+     */
+    @Test
+    fun `a game opened from the grid never starts on the balloon or the note the last game showed`() = runTest(dispatcher) {
+        val games = listOf(NotesGame.FIND, NotesGame.HOLD)
+        for (from in games) for (to in games) for ((how, leave) in ways) for (seed in 1..20) {
+            val vm = askingOnly(60, 62, 64, seed = seed)
+            vm.openGame(from)
+            val seen = vm.shown
+            leave(vm)
+            vm.openGame(to)
+            assertNotEquals("$from, $how, $to, seed $seed: the note $seen is on screen again", seen, vm.shown)
+        }
+    }
+
+    @Test
+    fun `hear opened from the grid never starts on the note the last phrase started on`() = runTest(dispatcher) {
+        for ((how, leave) in ways) for (seed in 1..20) {
+            val vm = askingOnly(60, 62, 64, seed = seed) // a repeat is likely enough to show over the seeds
+            vm.openGame(NotesGame.HEAR)
+            val opened = vm.state.value.phrase.first()
+            leave(vm)
+            vm.openGame(NotesGame.HEAR)
+            assertNotEquals("$how, seed $seed: the phrase opens on $opened again", opened, vm.state.value.phrase.first())
+        }
+    }
+
+    @Test
+    fun `the recording of a balloon after the grid names the balloon that was left`() = runTest(dispatcher) {
+        val vm = askingOnly(60, 62)
+        vm.openGame(NotesGame.HOLD)
+        vm.onHoldPermission(true)
+        vm.onHoldOnScreen(true)
+        runCurrent()
+        val left = vm.balloon.midi
+        vm.closeGame("back_key")
+        vm.onHoldOnScreen(false) // the game leaves the screen with the grid
+        vm.openGame(NotesGame.HOLD)
+        vm.onHoldOnScreen(true)
+        runCurrent()
+        assertEquals(2, recorder.started.size)
+        assertEquals("the note the child saw before, not the hidden Find note", left, recorder.started.last().previous)
+        assertNotEquals(left, vm.balloon.midi)
+    }
+
+    @Test
+    fun `the sound and the book the grid holds are the ones the next game opens with`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.openGame(NotesGame.FIND)
+        answerRight(vm)
+        vm.toggleSound()
+        val book = vm.state.value.progress
+        vm.closeGame("back_key")
+        vm.openGame(NotesGame.HEAR)
+        assertEquals(book, vm.state.value.progress)
+        assertFalse("the sound stayed off", vm.state.value.soundOn)
+    }
+
+    @Test
+    fun `a tile logs the game before the phrase it draws`() {
+        val vm = viewModel()
+        vm.openGame(NotesGame.HEAR)
+        val order = logger.events.map { it.event }.filter { it == "notes.game" || it == "notes.phrase" }
+        assertEquals(listOf("notes.game", "notes.phrase"), order)
     }
 
     /** How long the phrase on screen takes to play when it starts at once (hear again, or after the last note), in milliseconds. */
@@ -979,9 +1268,9 @@ class NotesViewModelTest {
         val vm = viewModel()
         answerRight(vm) // Find's note is over, its room rings
         assertEquals(0, tonePlayer.stopCount)
-        vm.setGame(NotesGame.HEAR)
+        vm.openGame(NotesGame.HEAR)
         assertEquals(1, tonePlayer.stopCount)
-        vm.setGame(NotesGame.FIND) // nothing of this game's sounds now: the shared player is left alone
+        vm.openGame(NotesGame.FIND) // nothing of this game's sounds now: the shared player is left alone
         assertEquals(1, tonePlayer.stopCount)
     }
 
@@ -991,7 +1280,7 @@ class NotesViewModelTest {
         vm.onPhraseShown()
         advanceTimeBy(vm.shownMillis + 1) // the phrase is over, its last note's room rings
         assertEquals(0, tonePlayer.stopCount)
-        vm.setGame(NotesGame.HOLD) // its microphone must not hear the room
+        vm.openGame(NotesGame.HOLD) // its microphone must not hear the room
         assertEquals(1, tonePlayer.stopCount)
     }
 
@@ -1149,7 +1438,7 @@ class NotesViewModelTest {
     @Test
     fun `a cut playback leaves no note lit`() = runTest(dispatcher) {
         val cuts = listOf<Pair<String, (NotesViewModel) -> Unit>>(
-            "the tab left" to { it.resetRound() },
+            "the tab left" to { it.leaveTab() },
             "the screen gone" to { it.stopSound() },
             "other notes picked" to { it.togglePracticeNote(69) },
         )
@@ -1210,7 +1499,7 @@ class NotesViewModelTest {
     private fun asking(midi: Int, count: Int, game: NotesGame = NotesGame.FIND): NotesViewModel {
         settings.practiceNotes = setOf(midi)
         settings.noteProgress = NoteProgress(mapOf(midi to count))
-        return viewModel().also { if (game == NotesGame.HEAR) it.setGame(game) }
+        return viewModel().also { if (game == NotesGame.HEAR) it.openGame(game) }
     }
 
     @Test
@@ -1319,7 +1608,7 @@ class NotesViewModelTest {
 
         repeat(2) { answerRight(vm) }
         val later = vm.state.value.progress
-        vm.setGame(NotesGame.HEAR)
+        vm.openGame(NotesGame.HEAR)
         assertEquals(later, vm.state.value.progress)
         assertTrue(vm.state.value.grewThisRound.isEmpty())
         assertTrue(vm.state.value.askedThisRound.isEmpty())
@@ -1399,12 +1688,12 @@ class NotesViewModelTest {
 
     // ---- Hold (2026-11-28): the microphone, the tick, the saving and the log ----
 
-    /** A view model on Hold, the microphone allowed and open. */
+    /** A view model on Hold, the microphone allowed and open: the balloon on screen opened it. */
     private fun TestScope.holding(): NotesViewModel {
         return viewModel().apply {
-            setGame(NotesGame.HOLD)
+            openGame(NotesGame.HOLD)
             onHoldPermission(true)
-            startHolding()
+            onHoldOnScreen(true)
             runCurrent()
         }
     }
@@ -1442,82 +1731,109 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun `hold is shown at once and saved only once the microphone is allowed`() = runTest(dispatcher) {
+    fun `hold is shown at once, the card or the balloon by what the phone says`() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.setGame(NotesGame.HOLD)
+        vm.openGame(NotesGame.HOLD)
         assertEquals(NotesGame.HOLD, vm.state.value.game)
-        assertEquals(NotesGame.FIND, settings.notesGame)
+        assertTrue(vm.state.value.gameOpen)
+        assertFalse("no microphone yet: the card", vm.mic.value.granted)
         vm.onHoldPermission(true)
-        assertEquals(NotesGame.HOLD, settings.notesGame)
+        assertTrue(vm.mic.value.granted)
+        assertEquals(NotesGame.HOLD, vm.state.value.game)
     }
 
     @Test
-    fun `a yes to the phone's question saves hold`() = runTest(dispatcher) {
+    fun `a yes to the phone's question allows the microphone`() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.setGame(NotesGame.HOLD)
+        vm.openGame(NotesGame.HOLD)
         vm.onHoldPermissionAnswer(granted = true, canAskAgain = true)
-        assertTrue(vm.hold.value.permissionGranted)
-        assertEquals(NotesGame.HOLD, settings.notesGame)
+        assertTrue(vm.mic.value.granted)
+        assertFalse(vm.mic.value.blocked)
+        assertTrue("Hold stays open", vm.state.value.gameOpen)
     }
 
     @Test
-    fun `a no leaves the game remembered as it was`() = runTest(dispatcher) {
+    fun `a no keeps the card and Hold open`() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.setGame(NotesGame.HOLD)
+        vm.openGame(NotesGame.HOLD)
         vm.onHoldPermissionAnswer(granted = false, canAskAgain = true)
-        assertEquals(NotesGame.FIND, settings.notesGame)
-        assertFalse(vm.hold.value.micBlocked)
-        assertFalse(vm.hold.value.permissionGranted)
+        assertFalse(vm.mic.value.blocked)
+        assertFalse(vm.mic.value.granted)
+        assertEquals(NotesGame.HOLD, vm.state.value.game)
+        assertTrue(vm.state.value.gameOpen)
     }
 
     @Test
     fun `a phone that will not ask again is blocked`() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.setGame(NotesGame.HOLD)
+        vm.openGame(NotesGame.HOLD)
         vm.onHoldPermissionAnswer(granted = false, canAskAgain = false)
-        assertTrue(vm.hold.value.micBlocked)
+        assertTrue(vm.mic.value.blocked)
         vm.onHoldPermission(true)
-        assertFalse("allowed in Settings, it is no longer blocked", vm.hold.value.micBlocked)
+        assertFalse("allowed in Settings, it is no longer blocked", vm.mic.value.blocked)
     }
 
     @Test
-    fun `not now goes back to the game remembered`() = runTest(dispatcher) {
-        settings.notesGame = NotesGame.HEAR
+    fun `not now on Hold's card goes to the grid`() = runTest(dispatcher) {
         val vm = viewModel()
-        val heard = vm.state.value.phraseId
-        vm.setGame(NotesGame.HOLD)
-        vm.onHoldNotNow()
-        assertEquals(NotesGame.HEAR, vm.state.value.game)
-        assertTrue("a fresh round", vm.state.value.phraseId > heard)
-        assertEquals(NotesGame.HEAR, settings.notesGame)
-    }
-
-    @Test
-    fun `not now on a hold remembered whose microphone was taken away goes to find, remembered`() = runTest(dispatcher) {
-        settings.notesGame = NotesGame.HOLD
-        val vm = viewModel()
-        assertEquals(NotesGame.HOLD, vm.state.value.game)
+        vm.openGame(NotesGame.HOLD)
         vm.onHoldPermission(false)
+        assertTrue(vm.state.value.gameOpen)
         vm.onHoldNotNow()
-        assertEquals(NotesGame.FIND, vm.state.value.game)
-        assertEquals(NotesGame.FIND, settings.notesGame)
+        assertFalse(vm.state.value.gameOpen)
+        assertNotEquals("Hold is not what the closed tab holds", NotesGame.HOLD, vm.state.value.game)
+        val grid = logger.events("notes.grid").single()
+        assertEquals("not_now", grid["via"])
+        assertEquals('i', grid.level)
+        assertEquals(LogTags.NOTES, grid.tag)
     }
 
     @Test
     fun `the microphone opens only with the permission`() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.setGame(NotesGame.HOLD)
-        vm.startHolding()
+        vm.openGame(NotesGame.HOLD)
+        vm.onHoldOnScreen(true) // told of a balloon while the phone has not said yes: nothing opens
         runCurrent()
         assertEquals(0, engine.subscriptions)
         vm.onHoldPermission(true)
-        vm.startHolding()
+        vm.startHolding() // the screen's effect, as the phone says yes
         runCurrent()
         assertEquals(1, engine.subscriptions)
         assertTrue(vm.hold.value.listening)
         vm.startHolding()
         runCurrent()
         assertEquals(1, engine.subscriptions)
+    }
+
+    /**
+     * Hold opens its microphone as the scales game does (since 2026-12-03): the balloon coming on screen opens it in the view
+     * model, and the screen's own effect (`startHolding`: the app comes back, or the phone says yes) opens it only while the
+     * balloon is on screen.
+     */
+    @Test
+    fun `the balloon coming on screen opens the microphone, and off screen nothing opens it`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.openGame(NotesGame.HOLD)
+        vm.onHoldPermission(true)
+        vm.startHolding() // the app is there and the phone says yes, but no balloon is on screen yet
+        runCurrent()
+        assertEquals("not while the balloon is off screen", 0, engine.subscriptions)
+
+        vm.onHoldOnScreen(true)
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+        assertTrue(vm.hold.value.listening)
+        vm.onHoldOnScreen(true)
+        vm.startHolding() // the screen's own effect asks too: still one microphone
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+        assertEquals(listOf("open"), logger.events("notes.hold").map { it["action"] })
+
+        vm.onHoldOnScreen(false) // the picker
+        vm.startHolding() // the app coming back under the picker opens nothing
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+        assertFalse(vm.hold.value.listening)
     }
 
     @Test
@@ -1527,7 +1843,6 @@ class NotesViewModelTest {
         vm.onHoldOnScreen(false)
         runCurrent()
         assertFalse(vm.hold.value.listening)
-        assertFalse(vm.hold.value.onScreen)
         val close = logger.events("notes.hold").last()
         assertEquals("close", close["action"])
         assertEquals("picker", close["reason"])
@@ -1536,7 +1851,7 @@ class NotesViewModelTest {
     @Test
     fun `it closes when the tab is left or the app goes away`() = runTest(dispatcher) {
         val vm = holding()
-        vm.stopHolding()
+        vm.stopListening()
         runCurrent()
         assertFalse(vm.hold.value.listening)
         assertEquals(listOf("open", "close"), logger.events("notes.hold").map { it["action"] })
@@ -1654,9 +1969,9 @@ class NotesViewModelTest {
     fun `a failing microphone says so and stops`() = runTest(dispatcher) {
         engine.flowOverride = flow { throw SecurityException("no microphone") }
         val vm = viewModel()
-        vm.setGame(NotesGame.HOLD)
+        vm.openGame(NotesGame.HOLD)
         vm.onHoldPermission(true)
-        vm.startHolding()
+        vm.onHoldOnScreen(true)
         runCurrent()
         assertTrue(vm.hold.value.micFailed)
         assertFalse(vm.hold.value.listening)
@@ -1690,9 +2005,9 @@ class NotesViewModelTest {
     fun `find and hear never open the microphone`() = runTest(dispatcher) {
         val vm = viewModel()
         vm.onHoldPermission(true)
-        vm.startHolding()
+        vm.onHoldOnScreen(true) // even told a balloon is on screen, which no screen says of these games
         answerRight(vm)
-        vm.setGame(NotesGame.HEAR)
+        vm.openGame(NotesGame.HEAR)
         vm.onPhraseShown()
         advanceUntilIdle()
         vm.startHolding()
@@ -1715,7 +2030,7 @@ class NotesViewModelTest {
         vm.onHoldPermission(false)
         runCurrent()
         assertFalse(vm.hold.value.listening)
-        assertFalse(vm.hold.value.permissionGranted)
+        assertFalse(vm.mic.value.granted)
     }
 
     @Test
@@ -1733,8 +2048,8 @@ class NotesViewModelTest {
     fun `a round is recorded from its first listening to its end`() = runTest(dispatcher) {
         val vm = holding()
         val started = recorder.started.single()
-        assertEquals(vm.state.value.practiceNotes, started.notes)
-        vm.stopHolding()
+        assertEquals(vm.state.value.practiceNotes, started.round)
+        vm.stopListening()
         vm.startHolding()
         runCurrent()
         assertEquals("one round, one recording: opening again goes on with it", 1, recorder.started.size)
@@ -1760,7 +2075,7 @@ class NotesViewModelTest {
         val vm = holding()
         val first = vm.balloon.midi
         val started = recorder.started.single()
-        val again = hr.bertlab.fluteassistant.domain.notes.HoldGame(started.notes, emptySet(), Random(started.seed), previous = started.previous)
+        val again = hr.bertlab.fluteassistant.domain.notes.HoldGame(started.round, emptySet(), Random(started.seed), previous = started.previous)
         assertEquals(first, again.state.midi)
     }
 
@@ -1770,18 +2085,18 @@ class NotesViewModelTest {
     fun `a round left for another game is ended`() = runTest(dispatcher) {
         val vm = holding()
         hear(tone(vm.balloon.midi, 600.0))
-        vm.setGame(NotesGame.FIND)
+        vm.openGame(NotesGame.FIND)
         assertEquals(1, recorder.ended.size)
     }
 
     @Test
-    fun `leaving the tab with hold not allowed goes back to the game remembered`() = runTest(dispatcher) {
-        settings.notesGame = NotesGame.HEAR
+    fun `leaving the tab with hold not allowed shows the grid on the next visit`() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.setGame(NotesGame.HOLD)
+        vm.openGame(NotesGame.HOLD)
         vm.onHoldPermissionAnswer(granted = false, canAskAgain = true)
-        vm.resetRound()
-        assertEquals(NotesGame.HEAR, vm.state.value.game)
+        vm.leaveTab()
+        assertFalse(vm.state.value.gameOpen)
+        assertNotEquals(NotesGame.HOLD, vm.state.value.game)
     }
 
     @Test
@@ -1794,22 +2109,807 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun `a hold remembered starts allowed until the phone says otherwise`() = runTest(dispatcher) {
-        settings.notesGame = NotesGame.HOLD
-        assertTrue("Hold is stored only once the microphone was allowed", viewModel().hold.value.permissionGranted)
-        settings.notesGame = NotesGame.FIND
-        assertFalse(viewModel().hold.value.permissionGranted)
-    }
-
-    @Test
     fun `a microphone that fails at once is closed`() = runTest {
         Dispatchers.setMain(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler))
         engine.flowOverride = flow { throw SecurityException("no microphone") }
         val vm = viewModel()
-        vm.setGame(NotesGame.HOLD)
+        vm.openGame(NotesGame.HOLD)
         vm.onHoldPermission(true)
-        vm.startHolding()
+        vm.onHoldOnScreen(true)
         assertTrue(vm.hold.value.micFailed)
         assertFalse(vm.hold.value.listening)
+    }
+
+    // ---- The scales game (2026-12-03): the microphone as Hold's, the turns, the saving and the log ----
+
+    /** G major from G4 over one octave, a fresh install's scale: G A B C D E F♯ G F♯ E D C B A G. */
+    private val gMajor = ScaleNotes.of(G_MAJOR)
+
+    /** A view model on the scales game, the microphone allowed and its staff on screen: listening. */
+    private fun TestScope.scaling(seed: Int = 1): NotesViewModel = viewModel(seed).apply {
+        openGame(NotesGame.SCALES)
+        onHoldPermission(true)
+        onScaleOnScreen(true)
+        runCurrent()
+    }
+
+    private val NotesViewModel.scaleRound: ScaleState get() = scales.value.round
+
+    /** The line [event] makes in the log, as `LogLine` writes it (null as `none`, text with a space quoted). */
+    private fun line(event: FakeLogger.Event): String = LogLine.format(event.event, *event.fields.toList().toTypedArray())
+
+    /** G major's scale, a fresh install's, and its arpeggio: a thing each, with stickers of their own. */
+    private val gScale = KeyScale(ScaleKey.G_MAJOR)
+    private val gArpeggio = KeyArpeggio(ScaleKey.G_MAJOR)
+
+    /** G major and D major chosen: two turns, so a draw that avoids the one just played shows. */
+    private val twoKeys = ScaleChoice.DEFAULT.toggled(KeyScale(ScaleKey.D_MAJOR))
+
+    @Test
+    fun `the scales tile opens a round of the chosen scale`() {
+        val vm = viewModel()
+        vm.openGame(NotesGame.SCALES)
+        val scale = Scale(G4, Mode.MAJOR, Span.OCTAVE, Shape.SCALE)
+        assertEquals(NotesGame.SCALES, vm.state.value.game)
+        assertTrue(vm.state.value.gameOpen)
+        assertEquals(scale, vm.scales.value.turn.scale)
+        assertEquals(gScale, vm.scales.value.turn.item)
+        assertEquals(ScaleNotes.of(scale), vm.scaleRound.notes)
+        assertTrue(vm.scaleRound.played.isEmpty())
+        assertFalse(vm.scales.value.summaryUp)
+
+        val game = logger.events("notes.game").single()
+        assertEquals("scales", game["game"])
+        assertEquals('i', game.level)
+        val drawn = logger.events("notes.scale").single()
+        assertEquals('d', drawn.level)
+        assertEquals(LogTags.NOTES, drawn.tag)
+        assertEquals("notes.scale key=G_MAJOR mode=MAJOR shape=SCALE span=OCTAVE notes=\"67 69 71 72 74 76 78 79 78 76 74 72 71 69 67\"", line(drawn))
+        val order = logger.events.map { it.event }.filter { it == "notes.game" || it == "notes.scale" }
+        assertEquals("the tile, then the scale it draws", listOf("notes.game", "notes.scale"), order)
+    }
+
+    @Test
+    fun `nothing is drawn or logged for the scales game until its tile opens it`() {
+        val vm = viewModel()
+        vm.openGame(NotesGame.FIND)
+        vm.openGame(NotesGame.HOLD)
+        assertTrue(logger.events("notes.scale").isEmpty())
+        assertEquals("the stored choice is what the game shows", ScaleChoice.DEFAULT, vm.scales.value.choice)
+        assertEquals(gScale, vm.scales.value.turn.item)
+    }
+
+    @Test
+    fun `the microphone opens only while the scales staff is on screen`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.openGame(NotesGame.SCALES)
+        vm.onScaleOnScreen(true) // without the permission
+        vm.startScaleListening()
+        runCurrent()
+        assertEquals("never without the permission", 0, engine.subscriptions)
+        assertFalse(vm.scales.value.listening)
+
+        vm.onScaleOnScreen(false)
+        vm.onHoldPermission(true)
+        vm.startScaleListening() // allowed, but the staff is not on screen (the picker or the summary)
+        runCurrent()
+        assertEquals("not while the staff is off screen", 0, engine.subscriptions)
+
+        vm.onScaleOnScreen(true)
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+        assertTrue(vm.scales.value.listening)
+        vm.onScaleOnScreen(true)
+        vm.startScaleListening() // the screen's own effect asks too: still one microphone
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+
+        vm.stopListening() // the app went away
+        runCurrent()
+        assertFalse(vm.scales.value.listening)
+        vm.startScaleListening() // and came back, the staff still on screen
+        runCurrent()
+        assertEquals(2, engine.subscriptions)
+        assertTrue(vm.scales.value.listening)
+
+        val closers = listOf<Pair<String, (NotesViewModel) -> Unit>>(
+            "the staff off screen" to { it.onScaleOnScreen(false) },
+            "the way back" to { it.closeGame("back_key") },
+            "the tab left" to { it.leaveTab() },
+            "the screen gone" to { it.stopSound() },
+        )
+        for ((how, close) in closers) {
+            val open = scaling()
+            assertTrue(how, open.scales.value.listening)
+            close(open)
+            runCurrent()
+            assertFalse("$how closes it", open.scales.value.listening)
+            val opened = engine.subscriptions
+            open.startScaleListening()
+            runCurrent()
+            // The screen gone and back, its staff still on screen, opens it again; the others leave nothing to open it for.
+            if (how != "the screen gone") assertEquals("$how: it stays closed", opened, engine.subscriptions)
+        }
+        assertEquals(
+            "its opening and closing are not logged",
+            setOf("notes.game", "notes.scale", "notes.grid"),
+            logger.events.map { it.event }.toSet(),
+        )
+    }
+
+    @Test
+    fun `no other game opens the scales microphone`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.onHoldPermission(true)
+        for (game in listOf(NotesGame.FIND, NotesGame.HEAR, NotesGame.HOLD)) {
+            vm.openGame(game)
+            vm.onScaleOnScreen(true)
+            vm.startScaleListening()
+            runCurrent()
+            assertFalse("$game", vm.scales.value.listening)
+        }
+        assertEquals(0, engine.subscriptions)
+        assertTrue(logger.events("notes.scale").isEmpty())
+    }
+
+    @Test
+    fun `opening the scales game closes hold's microphone`() = runTest(dispatcher) {
+        val vm = holding()
+        assertTrue(vm.hold.value.listening)
+        vm.openGame(NotesGame.SCALES)
+        runCurrent()
+        assertFalse(vm.hold.value.listening)
+    }
+
+    @Test
+    fun `opening Pick keeps the round and its recording`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor.take(2)))
+        val played = vm.scaleRound.played
+        assertEquals(2, played.size)
+        vm.onScaleOnScreen(false) // Pick opened over the staff
+        runCurrent()
+        assertFalse(vm.scales.value.listening)
+        vm.onScaleOnScreen(true) // OK: the staff is back
+        runCurrent()
+        assertTrue(vm.scales.value.listening)
+        assertEquals(played, vm.scaleRound.played)
+        assertEquals(1, scaleRecorder.started.size)
+        assertTrue(scaleRecorder.ended.isEmpty())
+        hear(tongued(gMajor.drop(2).take(1)))
+        assertEquals("the round goes on where it was", 3, vm.scaleRound.played.size)
+    }
+
+    @Test
+    fun `a change in Pick starts a fresh round and is saved at once`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor.take(2)))
+        vm.onScaleOnScreen(false) // Pick is open
+        val drawn = logger.events("notes.scale").size
+
+        vm.toggleScaleItem(KeyScale(ScaleKey.D_MAJOR))
+        assertEquals(setOf(gScale, KeyScale(ScaleKey.D_MAJOR)), settings.scaleChoice.items)
+        assertEquals(settings.scaleChoice, vm.scales.value.choice)
+        assertEquals(drawn + 1, logger.events("notes.scale").size)
+        assertTrue(vm.scaleRound.played.isEmpty())
+        assertTrue(vm.state.value.gameOpen)
+        assertEquals(NotesGame.SCALES, vm.state.value.game)
+        assertEquals("the round thrown away is ended", 1, scaleRecorder.ended.size)
+
+        vm.toggleScaleItem(SeventhChord.DOMINANT_IN_A)
+        assertEquals(setOf(gScale, KeyScale(ScaleKey.D_MAJOR), SeventhChord.DOMINANT_IN_A), settings.scaleChoice.items)
+        vm.toggleScaleForm(Mode.HARMONIC_MINOR)
+        assertEquals(setOf(Mode.NATURAL_MINOR, Mode.HARMONIC_MINOR), settings.scaleChoice.forms)
+        assertEquals(drawn + 3, logger.events("notes.scale").size)
+
+        // Of any kind, the last thing stays on: nothing changes, nothing is drawn or logged; so does the last form.
+        vm.toggleScaleItem(gScale)
+        vm.toggleScaleItem(KeyScale(ScaleKey.D_MAJOR))
+        vm.toggleScaleForm(Mode.NATURAL_MINOR)
+        assertEquals(drawn + 6, logger.events("notes.scale").size)
+        val before = vm.scales.value
+        val lines = logger.events.size
+        vm.toggleScaleItem(SeventhChord.DOMINANT_IN_A) // the last thing
+        vm.toggleScaleForm(Mode.HARMONIC_MINOR) // the last form
+        assertEquals(before, vm.scales.value)
+        assertEquals(lines, logger.events.size)
+        assertEquals(setOf(SeventhChord.DOMINANT_IN_A), settings.scaleChoice.items)
+        assertEquals(setOf(Mode.HARMONIC_MINOR), settings.scaleChoice.forms)
+        assertEquals(SeventhChord.DOMINANT_IN_A, vm.scales.value.turn.item)
+    }
+
+    @Test
+    fun `a thing switched on in Pick is saved, and so is its page left empty`() = runTest(dispatcher) {
+        val vm = scaling()
+        vm.toggleScaleItem(ChromaticScale.FROM_C_SHARP)
+        vm.toggleScaleItem(gScale)
+        assertEquals("the scales' page is empty, the chromatic scale chosen", setOf(ChromaticScale.FROM_C_SHARP), settings.scaleChoice.items)
+        assertEquals(ChromaticScale.FROM_C_SHARP, vm.scales.value.turn.item)
+        assertEquals(Shape.CHROMATIC, vm.scales.value.turn.scale.shape)
+    }
+
+    @Test
+    fun `the stored choice is the one the game draws from`() {
+        val eMinor = KeyScale(ScaleKey.E_MINOR)
+        settings.scaleChoice = ScaleChoice(setOf(eMinor), setOf(Mode.HARMONIC_MINOR), mapOf(eMinor to Span.TWELFTH))
+        val vm = viewModel()
+        vm.openGame(NotesGame.SCALES)
+        assertEquals(eMinor, vm.scales.value.turn.item)
+        assertEquals(Mode.HARMONIC_MINOR, vm.scales.value.turn.scale.mode)
+        assertEquals(Span.TWELFTH, vm.scales.value.turn.scale.span)
+    }
+
+    @Test
+    fun `a round of a chromatic scale is logged by its stored name and its shape`() {
+        settings.scaleChoice = ScaleChoice(setOf(ChromaticScale.FROM_G), setOf(Mode.NATURAL_MINOR))
+        val vm = viewModel()
+        vm.openGame(NotesGame.SCALES)
+        val notes = ScaleNotes.of(ChromaticScale.FROM_G.scale(Span.OCTAVE)).joinToString(" ") { it.midi.toString() }
+        assertEquals("67 68 69 70 71 72 73 74 75 76 77 78 79 78 77 76 75 74 73 72 71 70 69 68 67", notes)
+        assertEquals(
+            "notes.scale key=FROM_G mode=MAJOR shape=CHROMATIC span=OCTAVE notes=\"$notes\"",
+            line(logger.events("notes.scale").single()),
+        )
+    }
+
+    @Test
+    fun `a round of a seventh is logged by its stored name, its shape and its range`() {
+        val dominant = SeventhChord.DOMINANT_IN_G
+        settings.scaleChoice = ScaleChoice(setOf(dominant), setOf(Mode.NATURAL_MINOR), mapOf(dominant to Span.TWO_OCTAVES))
+        val vm = viewModel()
+        vm.openGame(NotesGame.SCALES)
+        val drawn = logger.events("notes.scale").single()
+        assertEquals("DOMINANT_IN_G", drawn["key"])
+        assertEquals("DOMINANT_SEVENTH", drawn["shape"])
+        assertEquals("TWO_OCTAVES", drawn["span"])
+        assertEquals(62, vm.scaleRound.notes.first().midi)
+    }
+
+    @Test
+    fun `each credited note is logged`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(listOf(G4)))
+        val first = logger.events("notes.scale_note").single()
+        assertEquals('d', first.level)
+        assertEquals(LogTags.NOTES, first.tag)
+        assertEquals("notes.scale_note index=0 wanted=67 heard=67 mark=first", line(first))
+
+        // A4 the phone did not hear: B4 held past the window takes it as played, and one frame credits two notes.
+        hear(tone(71, 400.0))
+        val (unheard, next) = logger.events("notes.scale_note").drop(1)
+        assertEquals("notes.scale_note index=1 wanted=69 heard=none mark=second", line(unheard))
+        assertTrue("heard is there, and empty", "heard" in unheard.fields && unheard["heard"] == null)
+        assertEquals("notes.scale_note index=2 wanted=71 heard=71 mark=first", line(next))
+        assertEquals(3, logger.events("notes.scale_note").size)
+    }
+
+    @Test
+    fun `a shown note is logged as shown`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(listOf(G4)) + tone(76, 400.0) + quiet(200.0) + tone(76, 400.0) + quiet(200.0) + tone(69, 300.0))
+        assertEquals(ScaleMark.SHOWN, vm.scaleRound.played[1].mark)
+        assertEquals("notes.scale_note index=1 wanted=69 heard=69 mark=shown", line(logger.events("notes.scale_note")[1]))
+    }
+
+    @Test
+    fun `the round's end saves the sticker, logs the round and comes to the summary a green second later`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor))
+        assertTrue(vm.scaleRound.roundOver)
+        assertEquals(1, settings.scaleProgress.fifthsOf(gScale))
+        assertEquals("the arpeggio's sticker is its own", 0, settings.scaleProgress.fifthsOf(gArpeggio))
+        assertEquals(settings.scaleProgress, vm.scales.value.progress)
+        assertEquals("where the round began", ScaleProgress.EMPTY, vm.scales.value.startProgress)
+        val round = logger.events("notes.scale_round").single()
+        assertEquals('i', round.level)
+        assertEquals(LogTags.NOTES, round.tag)
+        assertEquals("notes.scale_round first=15 shown=0 notes=15", line(round))
+        assertEquals(15, logger.events("notes.scale_note").size)
+        assertFalse("the microphone closes", vm.scales.value.listening)
+        assertFalse("That's it! stands a green second first", vm.scales.value.summaryUp)
+
+        advanceTimeBy(NotesViewModel.FEEDBACK_MS - 1L)
+        assertFalse(vm.scales.value.summaryUp)
+        advanceTimeBy(2)
+        assertTrue(vm.scales.value.summaryUp)
+
+        vm.startScaleListening() // the summary is up; a round that is over never opens the microphone again
+        vm.onScaleOnScreen(true)
+        runCurrent()
+        assertEquals(1, engine.subscriptions)
+    }
+
+    @Test
+    fun `a round with a shown note takes a fifth back`() = runTest(dispatcher) {
+        settings.scaleProgress = ScaleProgress(mapOf(gScale to 3))
+        val vm = scaling()
+        assertEquals(ScaleProgress(mapOf(gScale to 3)), vm.scales.value.startProgress)
+        hear(tongued(listOf(G4)) + tone(76, 400.0) + quiet(200.0) + tone(76, 400.0) + quiet(200.0) + tongued(gMajor.drop(1)))
+        assertTrue(vm.scaleRound.roundOver)
+        assertTrue(vm.scaleRound.anyShown)
+        assertEquals(2, settings.scaleProgress.fifthsOf(gScale))
+        assertEquals("notes.scale_round first=14 shown=1 notes=15", line(logger.events("notes.scale_round").single()))
+        assertEquals("the start is kept for the summary's sticker", 3, vm.scales.value.startProgress.fifthsOf(gScale))
+    }
+
+    @Test
+    fun `a note the phone did not hear blocks the fifth and takes nothing back`() = runTest(dispatcher) {
+        settings.scaleProgress = ScaleProgress(mapOf(gScale to 2))
+        val vm = scaling()
+        hear(tongued(listOf(G4)) + tone(71, 400.0) + quiet(100.0) + tongued(gMajor.drop(3)))
+        assertTrue(vm.scaleRound.roundOver)
+        assertEquals(PlayedNote(gMajor[1], null, ScaleMark.SECOND), vm.scaleRound.played[1])
+        assertEquals("the user's ruling of 2026-12-03: no fifth more, none back", 2, settings.scaleProgress.fifthsOf(gScale))
+        assertEquals(2, vm.scales.value.progress.fifthsOf(gScale))
+        assertEquals("notes.scale_round first=14 shown=0 notes=15", line(logger.events("notes.scale_round").single()))
+    }
+
+    @Test
+    fun `a learned key stays learned`() = runTest(dispatcher) {
+        settings.scaleProgress = ScaleProgress(mapOf(gScale to ScaleProgress.LEARNED_AT))
+        val vm = scaling()
+        hear(tongued(listOf(G4)) + tone(76, 400.0) + quiet(200.0) + tone(76, 400.0) + quiet(200.0) + tongued(gMajor.drop(1)))
+        assertTrue(vm.scaleRound.anyShown)
+        assertEquals(ScaleProgress.LEARNED_AT, settings.scaleProgress.fifthsOf(gScale))
+    }
+
+    @Test
+    fun `a finished arpeggio round fills the arpeggio's sticker and leaves the scale's`() = runTest(dispatcher) {
+        settings.scaleChoice = ScaleChoice(setOf(gArpeggio), setOf(Mode.NATURAL_MINOR))
+        settings.scaleProgress = ScaleProgress(mapOf(gScale to 2, gArpeggio to 1))
+        val vm = scaling()
+        assertEquals(gArpeggio, vm.scales.value.turn.item)
+        hear(tongued(ScaleNotes.of(gArpeggio.scale(Span.OCTAVE))))
+        assertTrue(vm.scaleRound.roundOver)
+        assertEquals(2, settings.scaleProgress.fifthsOf(gArpeggio))
+        assertEquals("the scale's sticker is not the arpeggio's", 2, settings.scaleProgress.fifthsOf(gScale))
+        assertEquals(settings.scaleProgress, vm.scales.value.progress)
+    }
+
+    @Test
+    fun `again never draws the scale just played when there is a choice`() = runTest(dispatcher) {
+        for (seed in 1..20) {
+            settings.scaleChoice = twoKeys
+            val vm = viewModel(seed)
+            vm.openGame(NotesGame.SCALES)
+            repeat(4) {
+                val last = vm.scales.value.turn
+                vm.resetRound() // Again, on the summary
+                assertNotEquals("seed $seed: Again drew $last again", last, vm.scales.value.turn)
+            }
+            val left = vm.scales.value.turn
+            vm.closeGame("back_key")
+            vm.openGame(NotesGame.SCALES)
+            assertNotEquals("seed $seed: the tile drew $left, the scale just left", left, vm.scales.value.turn)
+        }
+    }
+
+    @Test
+    fun `again on a single scale plays it again, a fresh round`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor))
+        vm.resetRound()
+        assertEquals(G_MAJOR, vm.scales.value.turn.scale)
+        assertTrue(vm.scaleRound.played.isEmpty())
+        assertFalse(vm.scaleRound.roundOver)
+        assertFalse(vm.scales.value.summaryUp)
+        assertEquals(settings.scaleProgress, vm.scales.value.startProgress)
+    }
+
+    @Test
+    fun `again inside the green second never brings the summary up over the new round`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor))
+        advanceTimeBy(NotesViewModel.FEEDBACK_MS / 2L)
+        vm.resetRound()
+        advanceTimeBy(NotesViewModel.FEEDBACK_MS.toLong())
+        assertFalse(vm.scales.value.summaryUp)
+        assertFalse(vm.scaleRound.roundOver)
+    }
+
+    @Test
+    fun `a scales round adds nothing to the notes' sticker book`() = runTest(dispatcher) {
+        settings.noteProgress = NoteProgress(mapOf(67 to 2))
+        val vm = scaling()
+        val book = vm.state.value.progress
+        hear(tongued(gMajor))
+        assertTrue(vm.scaleRound.roundOver)
+        assertEquals(NoteProgress(mapOf(67 to 2)), settings.noteProgress)
+        assertEquals(book, vm.state.value.progress)
+    }
+
+    @Test
+    fun `a scales round is recorded from its first listening to its end`() = runTest(dispatcher) {
+        settings.scaleChoice = twoKeys
+        val vm = scaling()
+        val started = scaleRecorder.started.single()
+        assertEquals(vm.scales.value.turn.scale, started.round)
+        assertEquals(ScaleRules(), started.rules)
+        assertEquals("the seed replays the draw", vm.scales.value.turn, twoKeys.next(null, Random(started.seed)))
+        assertNull(started.previous)
+
+        vm.stopListening()
+        vm.startScaleListening()
+        runCurrent()
+        assertEquals("one round, one recording: opening again goes on with it", 1, scaleRecorder.started.size)
+        hear(tongued(ScaleNotes.of(started.round)))
+        assertTrue(scaleRecorder.frames.isNotEmpty())
+        assertEquals(vm.scaleRound, scaleRecorder.frames.last())
+        assertTrue(scaleRecorder.ended.single().roundOver)
+
+        vm.resetRound()
+        vm.startScaleListening()
+        runCurrent()
+        assertEquals(2, scaleRecorder.started.size)
+        assertEquals("the scale before is named", started.round, scaleRecorder.started.last().previous)
+        val before = twoKeys.turns().single { it.scale == started.round }
+        assertEquals("the seed and the scale before replay the draw", vm.scales.value.turn, twoKeys.next(before, Random(scaleRecorder.started.last().seed)))
+    }
+
+    @Test
+    fun `a scales round thrown away is ended, one never listened to is not recorded`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor.take(2)))
+        vm.resetRound()
+        assertEquals(1, scaleRecorder.ended.size)
+        assertEquals(2, scaleRecorder.ended.single().played.size)
+        vm.resetRound()
+        assertEquals("a round never listened to is not recorded", 1, scaleRecorder.ended.size)
+        vm.onScaleOnScreen(true)
+        runCurrent()
+        vm.closeGame("back_key")
+        assertEquals(2, scaleRecorder.ended.size)
+        assertEquals(2, scaleRecorder.started.size)
+    }
+
+    @Test
+    fun `the scales game hears with a tracker of its own`() = runTest(dispatcher) {
+        // D major slurred 40 cents flat through the real detector: with Hold's tracker (a five-frame median) it stalled at
+        // the seventh of fifteen notes (ScalePathTest); with the scales game's own (three) every note is a first try.
+        settings.scaleChoice = ScaleChoice(setOf(KeyScale(ScaleKey.D_MAJOR)), setOf(Mode.NATURAL_MINOR))
+        val vm = scaling()
+        val notes = vm.scaleRound.notes
+        assertEquals(62, notes.first().midi)
+        val samples = FluteSound.render(FluteSound.line(notes.map { it.midi to 350 }, cents = -40.0))
+        hear(ListenPath.frames(samples, FluteSound.RATE).frames)
+        val round = vm.scaleRound
+        assertEquals(round.played.toString(), notes, round.played.map { it.pitch })
+        assertTrue(round.played.toString(), round.played.all { it.mark == ScaleMark.FIRST })
+        assertEquals(0, round.missCount)
+        assertTrue(round.roundOver)
+
+        val rules = scaleRecorder.started.single().trackerRules
+        assertEquals(ScaleGame.TRACKER_RULES, rules)
+        assertNotEquals("not Hold's tracker", NoteOnsetTracker.Rules(), rules)
+    }
+
+    @Test
+    fun `a fresh round forgets the note still sounding`() = runTest(dispatcher) {
+        val vm = scaling()
+        // The round ends on G4, held: the tracker still hears it sounding when the microphone closes.
+        hear(tongued(gMajor.dropLast(1)) + tone(67, 300.0))
+        assertTrue(vm.scaleRound.roundOver)
+        assertEquals(67, vm.scaleRound.sounding)
+        vm.resetRound() // Again
+        vm.startScaleListening()
+        runCurrent()
+        // Her G4 straight on, with no silence the tracker heard: a new start for a tracker reset with the round, so it is the
+        // tonic. A tracker that kept the old G4 sounding would credit nothing until she stopped and began it again.
+        hear(tone(67, 400.0))
+        assertEquals(listOf(PlayedNote(G4, 67, ScaleMark.FIRST)), vm.scaleRound.played)
+    }
+
+    @Test
+    fun `a failing microphone says so`() = runTest(dispatcher) {
+        engine.flowOverride = flow { throw SecurityException("no microphone") }
+        val vm = scaling()
+        assertTrue(vm.scales.value.micFailed)
+        assertFalse(vm.scales.value.listening)
+        val error = logger.events("notes.scale_error").single()
+        assertEquals('w', error.level)
+        assertEquals(LogTags.NOTES, error.tag)
+        assertEquals("no microphone", error["message"])
+        assertTrue(error.error is SecurityException)
+
+        engine.flowOverride = null
+        vm.startScaleListening() // tried again: it opens, and the failure is forgotten
+        runCurrent()
+        assertTrue(vm.scales.value.listening)
+        assertFalse(vm.scales.value.micFailed)
+    }
+
+    @Test
+    fun `a scales microphone that fails at once is closed`() = runTest {
+        Dispatchers.setMain(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler))
+        engine.flowOverride = flow { throw SecurityException("no microphone") }
+        val vm = viewModel()
+        vm.openGame(NotesGame.SCALES)
+        vm.onHoldPermission(true)
+        vm.onScaleOnScreen(true)
+        assertTrue(vm.scales.value.micFailed)
+        assertFalse(vm.scales.value.listening)
+        engine.flowOverride = null
+        vm.startScaleListening()
+        assertTrue("a failed job is not taken for an open one", vm.scales.value.listening)
+    }
+
+    @Test
+    fun `the phone stays awake only while a note sounds`() = runTest(dispatcher) {
+        val vm = scaling()
+        assertTrue(vm.scales.value.listening)
+        assertFalse("listening in silence", vm.scales.value.isBusy)
+        hear(quiet(300.0))
+        assertFalse(vm.scales.value.isBusy)
+        hear(tone(67, 300.0))
+        assertTrue("a tone sounds", vm.scales.value.isBusy)
+        hear(quiet(300.0))
+        assertFalse(vm.scales.value.isBusy)
+
+        // After the last note the round's sounding stays where its last frame left it: the wake lock asks the round too.
+        hear(tongued(gMajor.drop(1).dropLast(1)) + tone(67, 300.0))
+        assertTrue(vm.scaleRound.roundOver)
+        assertEquals(67, vm.scaleRound.sounding)
+        assertFalse(vm.scales.value.isBusy)
+        assertFalse("a round that is over keeps no phone awake, listening or not", vm.scales.value.copy(listening = true).isBusy)
+    }
+
+    @Test
+    fun `the permission is one word for both games`() = runTest(dispatcher) {
+        val vm = viewModel()
+        assertFalse(vm.mic.value.granted)
+        vm.onHoldPermission(true)
+        assertTrue(vm.mic.value.granted)
+        vm.onHoldPermissionAnswer(granted = false, canAskAgain = false)
+        assertTrue(vm.mic.value.blocked)
+        assertFalse(vm.mic.value.granted)
+        vm.onHoldPermission(true)
+        assertFalse("allowed in Settings, it is no longer blocked", vm.mic.value.blocked)
+        assertTrue(vm.mic.value.granted)
+        vm.onHoldPermissionAnswer(granted = true, canAskAgain = true)
+        assertTrue(vm.mic.value.granted)
+
+        val open = scaling()
+        open.onHoldPermission(false) // taken away in Settings
+        runCurrent()
+        assertFalse(open.scales.value.listening)
+        assertFalse(open.mic.value.granted)
+    }
+
+    // ---- Fix round 1 of the scales game's review (2026-12-03) ----
+
+    @Test
+    fun `the way back inside the green second leaves no summary waiting`() = runTest(dispatcher) {
+        val leaves = listOf<Pair<String, (NotesViewModel) -> Unit>>(
+            "the way back" to { it.closeGame("back_key") },
+            "the tab left" to { it.leaveTab() },
+        )
+        for ((how, leave) in leaves) {
+            val vm = scaling()
+            hear(tongued(gMajor))
+            assertTrue(how, vm.scaleRound.roundOver)
+            advanceTimeBy(NotesViewModel.FEEDBACK_MS / 2L)
+            leave(vm)
+            advanceTimeBy(NotesViewModel.FEEDBACK_MS.toLong())
+            assertFalse("$how: the summary came up on the grid", vm.scales.value.summaryUp)
+        }
+    }
+
+    /**
+     * The scales staff runs a whole scale, with no one note on screen, so the game opened after it avoids nothing: not the
+     * hidden Find round the tab keeps under it. Hold's recording names no note before, and over the seeds Find opens on that
+     * hidden note too. The phrase counter still goes on.
+     */
+    @Test
+    fun `after the scales game the next round avoids nothing`() = runTest(dispatcher) {
+        for ((how, leave) in ways) {
+            val vm = askingOnly(60, 62)
+            vm.openGame(NotesGame.SCALES)
+            leave(vm)
+            vm.openGame(NotesGame.HOLD)
+            vm.onHoldPermission(true)
+            vm.onHoldOnScreen(true)
+            runCurrent()
+            assertNull("$how: Hold's round avoided ${recorder.started.last().previous}", recorder.started.last().previous)
+        }
+        for ((how, leave) in ways) {
+            var met = false
+            for (seed in 1..20) {
+                val vm = askingOnly(60, 62, seed = seed)
+                vm.openGame(NotesGame.SCALES)
+                val hidden = vm.current
+                leave(vm)
+                vm.openGame(NotesGame.FIND)
+                if (vm.current == hidden) met = true
+            }
+            assertTrue("$how: Find never opened on the scales game's hidden note: it was avoided", met)
+        }
+        for ((how, leave) in ways) {
+            val vm = askingOnly(60, 62)
+            vm.openGame(NotesGame.HEAR)
+            val heard = vm.state.value.phraseId
+            leave(vm)
+            vm.openGame(NotesGame.SCALES)
+            leave(vm)
+            vm.openGame(NotesGame.HEAR)
+            assertEquals("$how: the phrase counter goes on across the scales game", heard + 1, vm.state.value.phraseId)
+        }
+    }
+
+    @Test
+    fun `not now on the scales game's card goes to the grid`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.openGame(NotesGame.SCALES)
+        vm.onHoldNotNow()
+        assertFalse(vm.state.value.gameOpen)
+        assertEquals("not_now", logger.events("notes.grid").single()["via"])
+    }
+
+    // ---- The name button (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "How far"): a tap takes the thing one step
+    // further, saves it and starts the round afresh on the same thing ----
+
+    @Test
+    fun `the name button takes this scale one step further and starts it again`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor.take(3)))
+        assertEquals(3, vm.scaleRound.played.size)
+        val before = logger.events.size
+
+        vm.scaleFurther()
+        val turn = vm.scales.value.turn
+        assertEquals("the same thing", gScale, turn.item)
+        assertEquals("in the same form", Mode.MAJOR, turn.scale.mode)
+        assertEquals("at the next range", Span.TWELFTH, turn.scale.span)
+        assertEquals(ScaleNotes.of(G_MAJOR.copy(span = Span.TWELFTH)), vm.scaleRound.notes)
+        assertTrue("nothing played", vm.scaleRound.played.isEmpty())
+        assertFalse(vm.scaleRound.roundOver)
+        assertEquals("saved with its range", Span.TWELFTH, settings.scaleChoice.rangeOf(gScale))
+        assertEquals(setOf(gScale), settings.scaleChoice.items)
+        assertEquals(settings.scaleChoice, vm.scales.value.choice)
+        assertTrue(vm.state.value.gameOpen)
+        assertEquals(NotesGame.SCALES, vm.state.value.game)
+
+        // Logged: the step, then the fresh round.
+        val logged = logger.events.drop(before)
+        assertEquals(listOf("notes.scale_far", "notes.scale"), logged.map { it.event })
+        val far = logged.first()
+        assertEquals('d', far.level)
+        assertEquals(LogTags.NOTES, far.tag)
+        assertEquals("notes.scale_far key=G_MAJOR shape=SCALE span=TWELFTH", line(far))
+        assertEquals("G_MAJOR", logged[1]["key"])
+        assertEquals("TWELFTH", logged[1]["span"])
+
+        // The round it replaced is ended as any replaced round is, and the staff, still on screen, hears the new one.
+        assertEquals("the round thrown away is ended", 1, scaleRecorder.ended.size)
+        assertEquals(3, scaleRecorder.ended.single().played.size)
+        runCurrent()
+        assertTrue("the microphone is open again", vm.scales.value.listening)
+        assertEquals(2, engine.subscriptions)
+        assertEquals("a new recording", 2, scaleRecorder.started.size)
+        assertEquals(G_MAJOR.copy(span = Span.TWELFTH), scaleRecorder.started.last().round)
+        assertEquals("the round it replaced is named", G_MAJOR, scaleRecorder.started.last().previous)
+        hear(tongued(listOf(G4)))
+        assertEquals(listOf(PlayedNote(G4, 67, ScaleMark.FIRST)), vm.scaleRound.played)
+    }
+
+    @Test
+    fun `after the furthest it goes round again`() = runTest(dispatcher) {
+        val vm = scaling()
+        vm.scaleFurther()
+        vm.scaleFurther()
+        assertEquals(Span.TWO_OCTAVES, vm.scales.value.turn.scale.span)
+        assertEquals(Span.TWO_OCTAVES, settings.scaleChoice.rangeOf(gScale))
+        vm.scaleFurther()
+        assertEquals(Span.OCTAVE, vm.scales.value.turn.scale.span)
+        assertEquals(gScale, vm.scales.value.turn.item)
+        assertEquals("back at its first, as a fresh install's", ScaleChoice.DEFAULT, settings.scaleChoice)
+        assertEquals(listOf("TWELFTH", "TWO_OCTAVES", "OCTAVE"), logger.events("notes.scale_far").map { it["span"] })
+        assertEquals(listOf("OCTAVE", "TWELFTH", "TWO_OCTAVES", "OCTAVE"), logger.events("notes.scale").map { it["span"] })
+    }
+
+    @Test
+    fun `a seventh has two steps`() = runTest(dispatcher) {
+        val dominant = SeventhChord.DOMINANT_IN_G
+        settings.scaleChoice = ScaleChoice(setOf(dominant), setOf(Mode.NATURAL_MINOR))
+        val vm = scaling()
+        vm.scaleFurther()
+        assertEquals(dominant, vm.scales.value.turn.item)
+        assertEquals(Span.TWO_OCTAVES, vm.scales.value.turn.scale.span)
+        assertEquals("notes.scale_far key=DOMINANT_IN_G shape=DOMINANT_SEVENTH span=TWO_OCTAVES", line(logger.events("notes.scale_far").single()))
+        vm.scaleFurther()
+        assertEquals("no twelfth for a seventh: round again", Span.OCTAVE, vm.scales.value.turn.scale.span)
+        assertEquals(Span.OCTAVE, settings.scaleChoice.rangeOf(dominant))
+        assertEquals(listOf("TWO_OCTAVES", "OCTAVE"), logger.events("notes.scale_far").map { it["span"] })
+    }
+
+    /** A minor key's arpeggio is one turn, the natural minor's, whatever the forms: the next round is that arpeggio a step further. */
+    @Test
+    fun `a minor key's arpeggio goes further as itself`() = runTest(dispatcher) {
+        val eArpeggio = KeyArpeggio(ScaleKey.E_MINOR)
+        settings.scaleChoice = ScaleChoice(setOf(eArpeggio), ScaleChoice.FORMS.toSet())
+        val vm = scaling()
+        vm.scaleFurther()
+        val turn = vm.scales.value.turn
+        assertEquals(eArpeggio, turn.item)
+        assertEquals(eArpeggio.scale(Span.TWELFTH), turn.scale)
+        assertEquals(ScaleNotes.of(eArpeggio.scale(Span.TWELFTH)), vm.scaleRound.notes)
+        assertEquals(Span.TWELFTH, settings.scaleChoice.rangeOf(eArpeggio))
+        assertEquals("notes.scale_far key=E_MINOR shape=ARPEGGIO span=TWELFTH", line(logger.events("notes.scale_far").single()))
+    }
+
+    /** A chromatic scale steps as a scale does: one octave, a twelfth, two octaves. */
+    @Test
+    fun `a chromatic scale goes further as itself`() = runTest(dispatcher) {
+        val chromatic = ChromaticScale.FROM_G
+        settings.scaleChoice = ScaleChoice(setOf(chromatic), setOf(Mode.NATURAL_MINOR))
+        val vm = scaling()
+        vm.scaleFurther()
+        assertEquals(chromatic, vm.scales.value.turn.item)
+        assertEquals(chromatic.scale(Span.TWELFTH), vm.scales.value.turn.scale)
+        vm.scaleFurther()
+        assertEquals(chromatic.scale(Span.TWO_OCTAVES), vm.scales.value.turn.scale)
+        assertEquals(ScaleNotes.of(chromatic.scale(Span.TWO_OCTAVES)), vm.scaleRound.notes)
+        assertEquals(Span.TWO_OCTAVES, settings.scaleChoice.rangeOf(chromatic))
+        assertEquals(
+            listOf("notes.scale_far key=FROM_G shape=CHROMATIC span=TWELFTH", "notes.scale_far key=FROM_G shape=CHROMATIC span=TWO_OCTAVES"),
+            logger.events("notes.scale_far").map(::line),
+        )
+    }
+
+    @Test
+    fun `tapped in the green second after the last note, no summary comes up over the fresh round`() = runTest(dispatcher) {
+        val vm = scaling()
+        hear(tongued(gMajor))
+        assertTrue(vm.scaleRound.roundOver)
+        assertFalse(vm.scales.value.listening)
+        advanceTimeBy(NotesViewModel.FEEDBACK_MS / 2L)
+
+        vm.scaleFurther()
+        advanceTimeBy(NotesViewModel.FEEDBACK_MS.toLong())
+        assertFalse("the summary that was waiting stays down", vm.scales.value.summaryUp)
+        assertFalse(vm.scaleRound.roundOver)
+        assertTrue(vm.scaleRound.played.isEmpty())
+        assertEquals(Span.TWELFTH, vm.scales.value.turn.scale.span)
+        assertEquals("the new round starts from the sticker the last one saved", settings.scaleProgress, vm.scales.value.startProgress)
+        // A round that was over opens the microphone again for the new one, as Again does, with a new recording.
+        assertTrue(vm.scales.value.listening)
+        assertEquals(2, scaleRecorder.started.size)
+        assertEquals("the round that ended was ended once", 1, scaleRecorder.ended.size)
+    }
+
+    @Test
+    fun `tapped on a minor's harmonic round, the next round is its harmonic again`() = runTest(dispatcher) {
+        val eMinor = KeyScale(ScaleKey.E_MINOR)
+        settings.scaleChoice = ScaleChoice(setOf(eMinor), ScaleChoice.FORMS.toSet())
+        val vm = scaling()
+        // Again draws another form each time (never the one just played): on to the harmonic.
+        repeat(20) { if (vm.scales.value.turn.scale.mode != Mode.HARMONIC_MINOR) vm.resetRound() }
+        assertEquals(Mode.HARMONIC_MINOR, vm.scales.value.turn.scale.mode)
+        repeat(3) { step ->
+            vm.scaleFurther()
+            assertEquals("step $step: the same form, not drawn", Mode.HARMONIC_MINOR, vm.scales.value.turn.scale.mode)
+            assertEquals(eMinor, vm.scales.value.turn.item)
+        }
+        assertEquals(listOf(Span.TWELFTH, Span.TWO_OCTAVES, Span.OCTAVE), logger.events("notes.scale_far").map { Span.valueOf(it["span"] as String) })
+        assertEquals("one range for all its forms", Span.OCTAVE, settings.scaleChoice.rangeOf(eMinor))
+        assertEquals(ScaleChoice.FORMS.toSet(), settings.scaleChoice.forms)
+    }
+
+    @Test
+    fun `outside the scales game it does nothing`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.scaleFurther() // the grid, before any game
+        for (game in listOf(NotesGame.FIND, NotesGame.HEAR, NotesGame.HOLD)) {
+            vm.openGame(game)
+            val round = vm.state.value
+            vm.scaleFurther()
+            assertEquals("$game: its round goes on", round, vm.state.value)
+        }
+        vm.openGame(NotesGame.SCALES)
+        vm.closeGame("back_key")
+        vm.scaleFurther() // the grid the scales game went back to
+        assertEquals(ScaleChoice.DEFAULT, settings.scaleChoice)
+        assertEquals(ScaleChoice.DEFAULT, vm.scales.value.choice)
+        assertTrue(logger.events("notes.scale_far").isEmpty())
+        assertEquals("only the tile drew a round", 1, logger.events("notes.scale").size)
     }
 }

@@ -14,8 +14,12 @@ import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.perform.TimedHold
 import hr.bertlab.fluteassistant.domain.perform.Timetable
+import hr.bertlab.fluteassistant.domain.score.Articulation
+import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.s
 import org.junit.Assert.assertEquals
@@ -83,6 +87,8 @@ class BeatRunTest {
         val play = BeatPlay(*Array(12) { n(60 + it % 5, 4) })
         val run = play.play()
         assertTrue(run.isOver)
+        assertTrue("its screen stands, with no line (since 2026-12-11)", run.listening.ended)
+        assertNull(run.listening.often)
         val last = play.steps.last()
         assertTrue(last.done && last.silent)
         assertEquals(8.0, play.clicksAt(last), BeatPlay.HOP / 1000)
@@ -92,6 +98,7 @@ class BeatRunTest {
     fun `a note in the second bar keeps it going`() {
         val run = BeatPlay(*Array(12) { n(60 + it % 5, 4) }).sound(64, 6.0, 7.0).play(until = 8.0)
         assertFalse(run.isOver)
+        assertFalse(run.listening.ended)
     }
 
     @Test
@@ -1049,6 +1056,127 @@ class BeatRunTest {
         val noise = PitchFrame(null, 0.0, level = 0.6f)
         val run = byHand(n(60, 8), n(62, 8), frames = List(ListenRules.LOCK_FRAMES) { pitched(60) } + List(ListenRules.HOLD_FRAMES) { noise })
         assertEquals(StepMark.SHORT, run.marks[0])
+    }
+
+    // ---- A part of the tune (stage 2 of 2026-12-15's part, plan Task 9): the run over the part's own timetable ----
+
+    /** c d e f g a b c', two bars of quarters. */
+    private val eight = arrayOf(n(60, 4), n(62, 4), n(64, 4), n(65, 4), n(67, 4), n(69, 4), n(71, 4), n(72, 4))
+
+    @Test
+    fun `a run over a part marks only its steps and ends after its last note`() {
+        // e f g, from beat three: a bar and two clicks of count-in, each sound in clicks from the part's bar. The child plays
+        // the tune on from the part's start: e f g, then a and b after the part.
+        val play = BeatPlay(*eight, part = 2..4)
+            .sound(64, 2.0, 2.85).sound(65, 3.0, 3.85).sound(67, 4.0, 4.85).sound(69, 5.0, 5.85).sound(71, 6.0, 6.85)
+        assertEquals(6, play.timetable.leadIn)
+        val run = play.play()
+        assertEquals(mapOf(2 to StepMark.FIRST_TRY, 3 to StepMark.FIRST_TRY, 4 to StepMark.FIRST_TRY), run.marks)
+        // Through the count-in it stands at the part's first note, never the tune's.
+        val countIn = play.steps.filter { it.listening.countIn }
+        assertTrue("most of a bar and two clicks", countIn.size > 130)
+        assertTrue(countIn.all { it.listening.index == 2 })
+        // It ends after g's sound, before anything of a is judged.
+        assertTrue(run.isOver)
+        val last = play.steps.last()
+        assertTrue(last.done)
+        assertFalse(last.silent)
+        assertTrue(run.listening.ended)
+        val endsAt = play.clicksAt(last)
+        assertTrue("ended at $endsAt clicks", endsAt >= 5.0 && endsAt <= 5.0 + BeatRun.FINISH_FRAMES * BeatPlay.HOP / 1000)
+        assertTrue("no frame's row names a step outside the part", play.steps.mapNotNull { it.row.slot }.all { it in 2..4 })
+    }
+
+    @Test
+    fun `a run over a part counts its ended line from the part's notes`() {
+        // c d e f g a b c' d' e' f' g', the part d to e' (nine notes, from beat two): three missed are a third of the part
+        // (and a quarter of the tune), so the run that ends after e' says "Try a slower speed".
+        val twelve = listOf(60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79).map { n(it, 4) }.toTypedArray()
+        val play = BeatPlay(*twelve, part = 1..9)
+        for (k in listOf(1, 3, 5, 7, 8, 9)) play.sound(twelve[k].midi, k.toDouble(), k + 0.85)
+        val run = play.play()
+        assertEquals((1..9).associateWith { if (it in setOf(2, 4, 6)) StepMark.NOTHING else StepMark.FIRST_TRY }, run.marks)
+        assertTrue(run.listening.ended)
+        assertEquals(Often.MISSED, run.listening.often)
+    }
+
+    @Test
+    fun `a run over a part ends after two silent bars inside the part's time`() {
+        // The stage 2 gate (M2): the spec's other end of a run over a part, "or two silent bars, as today". c to g' at 60 a
+        // minute, the part d to f'' (steps 1 to 10, from beat two of its bar); the child plays d and stops. Silence is counted
+        // from the later of the part's first slot and the last note shown, d's end near 1.85 clicks, so two bars (8 clicks)
+        // end the run near 9.85: before the part's last slot (step 10, from 10.0 to 11.0) begins, and before the frames that
+        // finish a run after its last slot would.
+        val twelve = listOf(60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79).map { n(it, 4) }.toTypedArray()
+        val play = BeatPlay(*twelve, part = 1..10).sound(62, 1.0, 1.85)
+        assertEquals(1.0, play.timetable.slots.first().start, 0.0)
+        assertEquals(11.0, play.timetable.slots.last().end, 0.0)
+        val run = play.play()
+        assertTrue(run.isOver)
+        val last = play.steps.last()
+        assertTrue("ended by silence", last.silent)
+        assertTrue(run.listening.ended)
+        val endsAt = play.clicksAt(last)
+        assertTrue("ended at $endsAt clicks, two bars after d's end", endsAt > 9.8 && endsAt < 10.0)
+        // A silent end has no line, and only the part's begun steps are marked: d a star, e to e'' nothing heard, f'' (step
+        // 10, not begun) nothing at all, nor any step outside the part.
+        assertNull(run.listening.often)
+        assertEquals(mapOf(1 to StepMark.FIRST_TRY) + (2..9).associateWith { StepMark.NOTHING }, run.marks)
+    }
+
+    @Test
+    fun `a run over a part with a fermata waits through its hold`() {
+        // A fermata over d, before the part, and over f, inside it: the part e f g a, from beat three, waits at f's alone.
+        val held = eight.mapIndexed { i, item -> if (i == 1 || i == 3) item.copy(marks = Marks(fermata = true)) else item }.toTypedArray()
+        val play = BeatPlay(*held, holds = true, part = 2..5)
+        assertEquals("f's hold, where f ends, a quarter", listOf(TimedHold(4.0, 1000.0)), play.timetable.holds)
+        // e on its beat, f held through its hold, g when the tick comes back, a on its beat: each in its time.
+        play.sound(64, 2.0, 2.85).sound(65, 3.0, 4.0).sound(67, 4.0, 4.85).sound(69, 5.0, 5.85)
+        val run = play.play()
+        assertEquals((2..5).associateWith { StepMark.FIRST_TRY }, run.marks)
+        assertTrue(run.listening.ended)
+        // g's time is the hold's end: a second later than written.
+        assertEquals(play.timetable.msAt(4.0), Timetable.ofPart(held.toList(), 2..5, Pulse(60), Duration.ZERO).msAt(4.0) + 1000.0, 1e-9)
+    }
+
+    @Test
+    fun `a part's first note, joined to the step before it, is struck and never tongued`() {
+        // c d e, f slurred to e, g: the part f g starts on a joined note, which Play strikes (`Performance.window`), so the
+        // child who starts it fresh earns a star. In the whole tune the same f, tongued after e, is ✂️.
+        val joined = arrayOf(n(60, 4), n(62, 4), n(64, 4), n(65, 4, slurred = true), n(67, 4))
+        val part = BeatPlay(*joined, part = 3..4).sound(65, 3.0, 3.85).sound(67, 4.0, 4.85).play()
+        assertEquals(mapOf(3 to StepMark.FIRST_TRY, 4 to StepMark.FIRST_TRY), part.marks)
+        val whole = BeatPlay(*joined).sound(60, 0.0, 0.85).sound(62, 1.0, 1.85).sound(64, 2.0, 2.85).sound(65, 3.0, 3.85).sound(67, 4.0, 4.85).play()
+        assertEquals(StepMark.TONGUED, whole.marks[3])
+    }
+
+    @Test
+    fun `a run over a part of rests alone walks them and ends after them`() {
+        // c, a half rest, d: the part is the rest (a hold on a rest chooses it). A domain pin only: the screen never starts such
+        // a run, as Listen to me is off for a part with no note (`FluteUiState.canListen`, the review of Task 9), while Play
+        // counts in to it and plays its silence (ruled 2026-12-16). Run anyway, no note is named through the count-in, nothing
+        // is marked, and it ends after the rest, with no line.
+        val play = BeatPlay(n(60, 4), s(8), n(62, 4), part = 1..1)
+        val run = play.play()
+        assertTrue(play.steps.filter { it.listening.countIn }.all { it.listening.index == null })
+        assertTrue(run.marks.isEmpty())
+        assertTrue(run.isOver)
+        assertTrue(run.listening.ended)
+        assertNull(run.listening.often)
+        val endsAt = play.clicksAt(play.steps.last())
+        assertTrue("ended at $endsAt clicks, after the rest's end at 3", endsAt >= 3.0 && endsAt < 3.5)
+    }
+
+    @Test
+    fun `a part's last note is judged by its own marks, never a note joined on after the part`() {
+        // A half d, then d' slurred to it with a staccato (heard as one with d in the whole tune), e: the part is d alone,
+        // which the child plays far too short. The staccato is d''s, outside the part, so d is ⏳ there; in the whole tune
+        // the two are one slot and its staccato forgives it.
+        val line = arrayOf(n(62, 8), n(74, 4, slurred = true).copy(marks = Marks(setOf(Articulation.STACCATO))), n(64, 4))
+        val part = BeatPlay(*line, part = 0..0).sound(62, 0.0, 0.3).play()
+        assertEquals(mapOf(0 to StepMark.SHORT), part.marks)
+        val whole = BeatPlay(*line).sound(62, 0.0, 0.3).sound(64, 3.0, 3.85).play()
+        assertEquals(StepMark.FIRST_TRY, whole.marks[0])
     }
 
     @Test

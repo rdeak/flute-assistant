@@ -7,10 +7,16 @@ import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature.FOUR_FOUR
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature.THREE_FOUR
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature.TWO_FOUR
+import hr.bertlab.fluteassistant.domain.scales.Mode
+import hr.bertlab.fluteassistant.domain.scales.Scale
+import hr.bertlab.fluteassistant.domain.scales.ScaleNotes
+import hr.bertlab.fluteassistant.domain.scales.Shape
+import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.score.BeamValue
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Line
 import hr.bertlab.fluteassistant.domain.score.Measure
 import hr.bertlab.fluteassistant.domain.score.Note
@@ -231,6 +237,55 @@ class EngraverTest {
     @Test
     fun `signs are the app's`() =
         assertEquals(NATURAL, (Engraver.adopt(bar(Pitched(Pitch.of(65), WHOLE), key = KeySignature(1))).measures[0].notes[0] as Pitched).accidental)
+
+    // ---- the scales game's staff has no bar lines: its signs follow the rule as if the whole round were one bar ----
+
+    private fun p(letter: Letter, alter: Int, octave: Int) = Pitch(letter, alter, octave)
+
+    @Test
+    fun `as one bar, the melodic minor coming down gets a natural after its sharp`() {
+        val up = listOf(p(Letter.A, 0, 4), p(Letter.B, 0, 4), p(Letter.C, 0, 5), p(Letter.D, 0, 5), p(Letter.E, 0, 5), p(Letter.F, 1, 5), p(Letter.G, 1, 5), p(Letter.A, 0, 5))
+        val down = listOf(p(Letter.G, 0, 5), p(Letter.F, 0, 5), p(Letter.E, 0, 5), p(Letter.D, 0, 5), p(Letter.C, 0, 5), p(Letter.B, 0, 4), p(Letter.A, 0, 4))
+        assertEquals(
+            listOf(null, null, null, null, null, SHARP, SHARP, null, NATURAL, NATURAL, null, null, null, null, null),
+            Engraver.signsInOneBar(up + down, KeySignature.NONE),
+        )
+    }
+
+    /** Over two octaves a place is a place: F sharp5 and F sharp6 are two, and a natural follows only a sign on its own. */
+    @Test
+    fun `as one bar, a place an octave apart is its own place`() {
+        val pitches = listOf(p(Letter.F, 1, 5), p(Letter.F, 0, 6), p(Letter.F, 1, 6), p(Letter.F, 0, 5), p(Letter.F, 0, 6))
+        // F5's sharp does not sign the higher F, which has no sign of its own yet; F6's later sharp signs the natural after it.
+        assertEquals(listOf(SHARP, null, SHARP, NATURAL, NATURAL), Engraver.signsInOneBar(pitches, KeySignature.NONE))
+    }
+
+    @Test
+    fun `as one bar, the melodic minor over two octaves gets its naturals coming down in both octaves`() {
+        val notes = ScaleNotes.of(Scale(p(Letter.A, 0, 4), Mode.MELODIC_MINOR, Span.TWO_OCTAVES, Shape.SCALE))
+        assertEquals(29, notes.size)
+        val up = listOf(null, null, null, null, null, SHARP, SHARP, null, null, null, null, null, SHARP, SHARP, null)
+        // Down from A6: G6 and F6 after the second octave's sharps, then A5 to C... untouched, G5 and F5 after the first octave's.
+        val down = listOf(NATURAL, NATURAL, null, null, null, null, null, NATURAL, NATURAL, null, null, null, null, null)
+        assertEquals(up + down, Engraver.signsInOneBar(notes, KeySignature.NONE))
+    }
+
+    @Test
+    fun `as one bar, D major's F sharp and C sharp take no sign`() {
+        val up = listOf(p(Letter.D, 0, 4), p(Letter.E, 0, 4), p(Letter.F, 1, 4), p(Letter.G, 0, 4), p(Letter.A, 0, 4), p(Letter.B, 0, 4), p(Letter.C, 1, 5), p(Letter.D, 0, 5))
+        val down = listOf(p(Letter.C, 1, 5), p(Letter.B, 0, 4), p(Letter.A, 0, 4), p(Letter.G, 0, 4), p(Letter.F, 1, 4), p(Letter.E, 0, 4), p(Letter.D, 0, 4))
+        assertEquals(List(15) { null }, Engraver.signsInOneBar(up + down, KeySignature(2)))
+    }
+
+    @Test
+    fun `as one bar, E minor's harmonic D sharp is signed every time`() {
+        val up = listOf(p(Letter.E, 0, 4), p(Letter.F, 1, 4), p(Letter.G, 0, 4), p(Letter.A, 0, 4), p(Letter.B, 0, 4), p(Letter.C, 0, 5), p(Letter.D, 1, 5), p(Letter.E, 0, 5))
+        val down = listOf(p(Letter.D, 1, 5), p(Letter.C, 0, 5), p(Letter.B, 0, 4), p(Letter.A, 0, 4), p(Letter.G, 0, 4), p(Letter.F, 1, 4), p(Letter.E, 0, 4))
+        assertEquals(
+            listOf(null, null, null, null, null, null, SHARP, null, SHARP, null, null, null, null, null, null),
+            Engraver.signsInOneBar(up + down, KeySignature(1)),
+        )
+    }
 
     @Test
     fun `beams are the app's`() {

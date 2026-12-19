@@ -38,4 +38,17 @@ class PitchTest {
             assertEquals(NoteSpelling.signOf(midi), Pitch.of(midi).sign)
         }
     }
+
+    /** A heard sound named the way its written note is spelled (since 2026-12-02): D♯ for a written D♯, in the heard octave. */
+    @Test
+    fun `a heard sound takes the written note's spelling when it is that note`() {
+        val dSharp5 = Pitch(Letter.D, 1, 5)
+        assertEquals(Pitch(Letter.D, 1, 4), Pitch.spelledLike(63, dSharp5))
+        assertEquals(dSharp5, Pitch.spelledLike(75, dSharp5))
+        assertEquals(Pitch(Letter.D, 1, 6), Pitch.spelledLike(87, dSharp5))
+        assertEquals(Pitch.of(76), Pitch.spelledLike(76, dSharp5)) // another note: the app's own spelling
+        assertEquals(Pitch.of(70), Pitch.spelledLike(70, null))
+        assertEquals(Pitch(Letter.B, 1, 4), Pitch.spelledLike(72, Pitch(Letter.B, 1, 4))) // B♯4 is C5's sound
+        assertEquals(Pitch(Letter.B, 1, 5), Pitch.spelledLike(84, Pitch(Letter.B, 1, 4)))
+    }
 }

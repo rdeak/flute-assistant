@@ -15,6 +15,7 @@ import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.Pulse
+import hr.bertlab.fluteassistant.domain.perform.Holds
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
@@ -22,9 +23,9 @@ import java.io.File
 
 /**
  * A beat run (Listen to me on the beat, since 2026-11-27) as the debug build kept it, read back: what it ran under
- * ([setup], rebuilt from its header), its [audio], the clicks told to it in order ([clicks], each with the rows written
- * before it), the phone's own rows, the other log lines ([events]), the marks it ended with ([ended]) and a [pin] when
- * one was added by hand. [BeatReplay] hears it again.
+ * ([setup], rebuilt from its header, over the part it ran over when it says one, since 2026-12-16), its [audio], the clicks
+ * told to it in order ([clicks], each with the rows written before it), the phone's own rows, the other log lines
+ * ([events]), the marks it ended with ([ended]) and a [pin] when one was added by hand. [BeatReplay] hears it again.
  */
 class BeatSession(
     val dir: File,
@@ -51,6 +52,8 @@ class BeatSession(
             var rules = emptyMap<String, String>()
             var pulse = Pulse(60)
             var startAt = Duration.ZERO
+            var held = false
+            var part: IntRange? = null
             val clicks = mutableListOf<Told>()
             val events = mutableListOf<String>()
             var ended: Map<Int, StepMark>? = null
@@ -63,7 +66,9 @@ class BeatSession(
                     "session.pulse" -> {
                         pulse = Pulse(f.getValue("bpm").toInt(), TimeSignature.entries.first { it.label == f.getValue("time") })
                         startAt = Session.startAt(f)
+                        held = f["holds"] != null
                     }
+                    "session.part" -> part = f.getValue("from").toInt()..f.getValue("to").toInt()
                     "session.tune" -> tune[f.getValue("index").toInt()] = Session.tuneItem(f)
                     "session.click" -> clicks += Told(
                         f.getValue("click").toInt(), f.getValue("clock").takeUnless { it == "none" }?.toDouble(), f.getValue("frame").toInt(),
@@ -74,20 +79,19 @@ class BeatSession(
                 }
             }
             val items = tune.values.toList()
+            // A run whose tick waited at its fermatas says so (since 2026-12-10); one of the test build wrote its fermatas
+            // with a tick that did not wait, and replays on written time, as it ran.
+            val holds = if (held) Holds.of(items, pulse.timeSignature) else emptyList()
+            // A run over a chosen part says so (since 2026-12-16): its timetable is the part's own, from the tune's start and
+            // with the holds of the part's own fermatas; a session with no part line is the whole tune's, as before.
+            val timetable = Timetable.of(items, part, pulse, startAt, holds)
             // The rules recorded, the tracker's and the run's, each set on today's defaults: what is written down is what ran.
-            var tracker = NoteOnsetTracker.Rules()
-            var run = BeatRun.Rules()
-            for ((name, value) in rules) {
-                val number = value.toDouble()
-                when (name) {
-                    in NoteOnsetTracker.Rules.NAMES -> tracker = tracker.with(name, number)
-                    in BeatRun.Rules.NAMES -> run = run.with(name, number)
-                }
-            }
+            val recorded = RecordedRules.read(rules, BeatRun.Rules(), BeatRun.Rules.NAMES, BeatRun.Rules::with)
             val setup = BeatRun.Setup(
-                items, Timetable.of(items, pulse, startAt), tracker, start["floor"]?.takeUnless { it == "none" }?.toFloat(), run,
+                items, timetable, recorded.tracker, start["floor"]?.takeUnless { it == "none" }?.toFloat(), recorded.game,
                 tickHeard = start["tick"] != "false",
                 tickLagMs = start["tickLag"]?.takeUnless { it == "none" }?.toDouble(),
+                part = part,
             )
             val audio = WavFile.read(File(dir, FileSessionRecorder.AUDIO))
             return BeatSession(dir, setup, audio, clicks, rows(File(dir, FileSessionRecorder.FRAMES), audio.sampleRate), events, ended, pin)

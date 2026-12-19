@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.ui.tuner
 import androidx.compose.runtime.Immutable
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
@@ -15,11 +16,13 @@ import kotlin.math.abs
 
 /** Immutable snapshot of everything the tuner screen renders. */
 data class TunerUiState(
-    val permissionGranted: Boolean = false,
+    /**
+     * What the phone says of the microphone ([MicAccess], the rule the flute and the notes tab keep too): whether it is
+     * allowed, and whether the phone has said no and will not ask again, as only then does the card offer Settings.
+     */
+    val mic: MicAccess = MicAccess(),
     /** True once the system permission dialog has been shown, so it is not re-shown on every visit. */
     val permissionRequested: Boolean = false,
-    /** True once the phone has said no and will not ask again: only then does the card offer Settings. */
-    val micBlocked: Boolean = false,
     val isListening: Boolean = false,
     /** Smoothed reading of the note being played, or null during silence. */
     val reading: NoteReading? = null,

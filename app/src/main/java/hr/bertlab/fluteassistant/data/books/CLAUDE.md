@@ -1,8 +1,8 @@
 # The books on the phone
 
-`FileBookStore` keeps the shelf's six books as `files/books/book_0.musicxml` to `book_5.musicxml`, and `LegacyBooks`
+`FileBookStore` keeps the six books as `files/books/book_0.musicxml` to `book_5.musicxml`, and `LegacyBooks`
 reads, once, what the builds before kept in the settings (spec `2026-11-26-musicxml-score-model-design.md`, "Storage
-and the one-time conversion"; the shelf itself is `../../ui/flute/SONGBOOK.md`).
+and the one-time conversion"; the books on screen, the tune's tab and the slot drawer, are `../../ui/flute/SONGBOOK.md`).
 
 What must not be broken:
 
@@ -24,12 +24,16 @@ What must not be broken:
   and a file found unreadable make it forget, so the next save is written.
 - A file that cannot be read is an empty book (`flute.book_unreadable`), left in place until that book is written to:
   an empty save (a new beat, the book left) is no write. The other five are not affected. Whatever the reader trips on
-  is a `MusicXmlException` (`../musicxml/CLAUDE.md`), so no book's content can stop the shelf loading.
+  is a `MusicXmlException` (`../musicxml/CLAUDE.md`), so no book's content can stop the books loading.
 - All disk work runs on one thread in the order asked, so a load follows every save asked before it; a save outlives
   the screen (`@ApplicationScope`).
 - `LegacyBooks` is a frozen copy of the old decoders (8dcec48): change it only to read old strings better, never to
   follow the app. Off-flute notes in an old string are dropped there, and only there.
 - A book's file keeps the tune's key signature (`<key><fifths>`) and pickup (the first measure `implicit="yes"`) since
-  stage 2: a tune placed from a file is saved like any other, over what the book held (the shelf asks no more, the
+  stage 2: a tune placed from a file is saved like any other, over what the book held (nothing asks, the
   user's call), and reads back the same (`FileBookStoreTest`).
+- **A book's file carries the tune's piano** (since 2026-12-08) as a second part, `P2` (`../musicxml/CLAUDE.md`), only
+  when there is one, and reads it back the same (`PianoBookTest`, `FileBookStoreTest`); a book with no piano is the bytes
+  of before. A piano that cannot be read costs the book only its piano, never the flute's tune. A book that holds only a
+  piano is not empty (`Score.isEmpty`), so its file stays.
 - Never commit a phone's books or settings: they are a child's tunes (root `CLAUDE.md`, "Git rules").

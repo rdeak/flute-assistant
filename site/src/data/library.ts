@@ -34,12 +34,13 @@ const FOLDER = 'public/musicxml';
 const ENTRIES = 'src/data/tunes.ts';
 
 /** A name the Mac may have stored decomposed (Finder), compared as the entries spell it. */
-const same = (name: string) => name.normalize('NFC');
+export const same = (name: string) => name.normalize('NFC');
 
 export const isTuneFile = (name: string) => !name.startsWith('.') && name.endsWith('.musicxml');
 
-export function hrefFor(file: string): string {
-  return `/musicxml/${encodeURIComponent(file)}`;
+/** A file's address on the site: in [folder] of `public/`, the tunes' unless told (the scales are in `scales`). */
+export function hrefFor(file: string, folder = 'musicxml'): string {
+  return `/${folder}/${encodeURIComponent(file)}`;
 }
 
 export function fits(tune: Pick<ListedTune, 'level' | 'length'>, level: Choice, length: Choice): boolean {

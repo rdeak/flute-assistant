@@ -39,14 +39,14 @@ class HoldReplayTest {
         val tracker = NoteOnsetTracker()
         val game = HoldGame(setOf(67), emptySet(), Random(seed), TWO, tracker)
         val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
-        recorder.start(setOf(67), game.rules, tracker.rules, tracker.floor, seed, previous = null)
+        recorder.hold.start(setOf(67), game.rules, tracker.rules, tracker.floor, seed, previous = null)
         recorder.opened(rate, "MIC")
         recorder.samples(samples, samples.size)
         for (frame in ListenPath.frames(samples, rate).frames) {
             val state = game.onFrame(frame)
-            recorder.frame(frame, checkNotNull(game.result), tracker.sounding, tracker.floor, state)
+            recorder.hold.frame(frame, checkNotNull(game.result), tracker.sounding, tracker.floor, state)
         }
-        recorder.end(game.state)
+        recorder.hold.end(game.state)
 
         val session = HoldSession.load(File(folder.root, "sessions").listFiles()!!.single())
         val replayed = HoldReplay.replay(session)
@@ -61,14 +61,14 @@ class HoldReplayTest {
         val tracker = NoteOnsetTracker()
         val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
         val game = HoldGame(setOf(67), emptySet(), Random(3L), TWO, tracker)
-        recorder.start(setOf(67), game.rules, tracker.rules, tracker.floor, 3L, previous = null)
+        recorder.hold.start(setOf(67), game.rules, tracker.rules, tracker.floor, 3L, previous = null)
         recorder.opened(FluteSound.RATE, "MIC")
         recorder.samples(samples, samples.size)
         for (frame in ListenPath.frames(samples, FluteSound.RATE).frames) {
             val state = game.onFrame(frame)
-            recorder.frame(frame, checkNotNull(game.result), tracker.sounding, tracker.floor, state)
+            recorder.hold.frame(frame, checkNotNull(game.result), tracker.sounding, tracker.floor, state)
         }
-        recorder.end(game.state)
+        recorder.hold.end(game.state)
         val session = HoldSession.load(File(folder.root, "sessions").listFiles()!!.single())
         assertEquals("flown", HoldReplay.replay(session).single().end)
         assertTrue("three beats asked of 2.6 s: it drops", HoldReplay.replay(session, TWO.copy(beats = 3)).single().end != "flown")
@@ -114,7 +114,7 @@ class HoldReplayTest {
         )
         val session = HoldSession.load(dir)
         assertEquals(listOf(HoldSession.Balloon(67, 2, "flown", null)), session.balloons)
-        assertEquals(listOf(HoldSession.Reopened(40, null)), session.reopened)
+        assertEquals(listOf(Reopened(40, null)), session.reopened)
         assertTrue(HoldReplay.report(session).isNotBlank())
     }
 
@@ -130,18 +130,18 @@ class HoldReplayTest {
         val tracker = NoteOnsetTracker()
         val game = HoldGame(setOf(67), emptySet(), Random(9L), TWO, tracker)
         val recorder = FileSessionRecorder(folder.root, facts, FakeLogger())
-        recorder.start(setOf(67), game.rules, tracker.rules, tracker.floor, 9L, previous = null)
+        recorder.hold.start(setOf(67), game.rules, tracker.rules, tracker.floor, 9L, previous = null)
         fun hear(samples: FloatArray, frames: Int) {
             recorder.opened(rate, "MIC")
             recorder.samples(samples, samples.size)
             for (frame in ListenPath.frames(samples, rate).frames.take(frames)) {
                 val state = game.onFrame(frame)
-                recorder.frame(frame, checkNotNull(game.result), tracker.sounding, tracker.floor, state)
+                recorder.hold.frame(frame, checkNotNull(game.result), tracker.sounding, tracker.floor, state)
             }
         }
         hear(first, frames = 40) // Pick opened 1.7 s in, the note still sounding, its last hops never heard
         hear(second, frames = Int.MAX_VALUE)
-        recorder.end(game.state)
+        recorder.hold.end(game.state)
         val session = HoldSession.load(File(folder.root, "sessions").listFiles()!!.single())
         assertEquals(listOf("short", "flown"), session.balloons.map { it.end })
         assertEquals(session.balloons, HoldReplay.replay(session))

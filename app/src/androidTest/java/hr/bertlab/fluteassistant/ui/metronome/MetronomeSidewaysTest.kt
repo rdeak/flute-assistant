@@ -3,6 +3,9 @@
 
 package hr.bertlab.fluteassistant.ui.metronome
 
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -23,7 +26,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,8 +37,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.AppTab
 import hr.bertlab.fluteassistant.ui.SideRail
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -44,6 +49,12 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
+import hr.bertlab.fluteassistant.ui.common.assertNear
+import hr.bertlab.fluteassistant.ui.common.assertNearBySize
+import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
+import hr.bertlab.fluteassistant.ui.common.height
+import hr.bertlab.fluteassistant.ui.common.width
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -51,7 +62,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
-import kotlin.math.abs
 
 /**
  * The metronome on a phone on its side: beats and ring side by side at rest, and while it plays the
@@ -67,6 +77,9 @@ class MetronomeSidewaysTest {
     private var phone by mutableStateOf(Phone(915, 411))
     private var toggles = 0
 
+    /** The words' language on the screen: [show]'s until a test changes it. */
+    private var shown by mutableStateOf(Locale.ENGLISH)
+
     private fun show(
         initial: MetronomeUiState = MetronomeUiState(),
         sideways: Boolean = true,
@@ -74,8 +87,9 @@ class MetronomeSidewaysTest {
         fontScale: Float = 1f,
     ) {
         state = mutableStateOf(initial)
+        shown = locale
         compose.setContent {
-            LocaleProvider(locale) {
+            LocaleProvider(shown) {
                 SidewaysHost(width = phone.width, height = phone.height, fontScale = fontScale, sideways = sideways) {
                     content()
                 }
@@ -97,25 +111,6 @@ class MetronomeSidewaysTest {
     private fun beats(count: Int = 4) = compose.onNodeWithContentDescription("Beats in a bar: $count")
     private fun fewer() = compose.onNodeWithContentDescription("Fewer beats")
     private fun more() = compose.onNodeWithContentDescription("More beats")
-
-    private fun bounds(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot()
-
-    private fun width(node: SemanticsNodeInteraction) = bounds(node).let { it.right - it.left }
-
-    private fun height(node: SemanticsNodeInteraction) = bounds(node).let { it.bottom - it.top }
-
-    /** The forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
-    private fun assertNear(what: String, expected: Dp, actual: Dp, tolerance: Float = TOLERANCE) =
-        assertTrue("$what: expected about $expected, got $actual", abs((expected - actual).value) <= tolerance)
-
-    /**
-     * A size that follows the width grows or shrinks with the rounding of the density (one percent
-     * was seen), so the tolerance is a share of the size, not a dp or two. For 6/8 the geometry's unit
-     * is also a little over what is drawn: it counts only the first bubble as bigger, and the
-     * row counts the fourth's medium accent too.
-     */
-    private fun assertNearBySize(what: String, expected: Dp, actual: Dp) =
-        assertNear(what, expected, actual, tolerance = TOLERANCE + expected.value * RELATIVE_TOLERANCE)
 
     /**
      * The first bubble's size, read off the beats' height: its column is the animal's room, a 6 dp gap,
@@ -208,8 +203,7 @@ class MetronomeSidewaysTest {
     fun the_figure_stays_whole_in_its_well_at_200_bpm_and_large_text() {
         show(MetronomeUiState(isPlaying = true, config = MetronomeConfig(bpm = 200)), fontScale = 1.5f)
         listOf(Phone(915, 411), Phone(640, 360)).forEach { each ->
-            compose.runOnIdle { phone = each }
-            compose.waitForIdle()
+            compose.change { phone = each }
             val well = bounds(well().assertIsDisplayed())
             val figure = bounds(compose.onNodeWithText("200").assertIsDisplayed())
             assertWholeWord("200")
@@ -274,6 +268,8 @@ class MetronomeSidewaysTest {
     @Test
     fun the_takeover_bubbles_are_144_dp_with_four_beats_and_97_with_six_on_the_emulators_phone() {
         show(MetronomeUiState(isPlaying = true))
+        // By size: for 6/8 the geometry's unit is also a little over what is drawn, as it counts only the first bubble as
+        // bigger, and the row counts the fourth's medium accent too.
         assertNearBySize("four beats", 144.dp, bubbleOf(beats(4), animalRoom = 72.dp))
         compose.runOnIdle {
             state.value = state.value.copy(config = MetronomeConfig(timeSignature = TimeSignature.SIX_EIGHT))
@@ -293,29 +289,61 @@ class MetronomeSidewaysTest {
         }
     }
 
+    /** Everything on the screen that the layout is judged by in one language: the words on the buttons and what a screen reader hears. */
+    private class Words(
+        val play: String,
+        val stop: String,
+        val ring: String,
+        val beats: (Int) -> String,
+        val fewer: String,
+        val more: String,
+    )
+
+    private val english = Words("Play", "Stop", RING, { "Beats in a bar: $it" }, "Fewer beats", "More beats")
+
+    /** [language]'s words, read from its resources. */
+    private fun wordsIn(language: Locale): Words {
+        val base = InstrumentationRegistry.getInstrumentation().targetContext
+        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
+        val res: Resources = base.createConfigurationContext(configuration).resources
+        return Words(
+            play = res.getString(R.string.play),
+            stop = res.getString(R.string.stop),
+            ring = res.getString(R.string.tempo_dial),
+            beats = { count -> res.getString(R.string.beats_in_bar, count) },
+            fewer = res.getString(R.string.fewer_beats),
+            more = res.getString(R.string.more_beats),
+        )
+    }
+
+    /** At large text the words of every language stay in their room, on the phones the screen was drawn for. */
     @Test
-    fun fits_at_large_text_in_croatian() {
-        show(locale = Locale("hr"), fontScale = 1.5f)
-        listOf(Phone(915, 411), Phone(640, 360)).forEach { each ->
-            listOf(false, true).forEach { playing ->
-                assertFits(each, TimeSignature.SIX_EIGHT, playing, play = "Sviraj", stop = "Stani", ring = "Prsten tempa, povuci po njemu za promjenu brzine")
+    fun fits_at_large_text_in_every_language() {
+        show(fontScale = 1.5f)
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            compose.change { shown = language }
+            val words = wordsIn(language)
+            listOf(Phone(915, 411), Phone(640, 360)).forEach { each ->
+                listOf(false, true).forEach { playing ->
+                    runCatching { assertFits(each, TimeSignature.SIX_EIGHT, playing, words) }
+                        .onFailure { misses += "${language.language}: ${it.message ?: it}" }
+                }
             }
         }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     private fun assertFits(
         each: Phone,
         signature: TimeSignature,
         playing: Boolean,
-        play: String = "Play",
-        stop: String = "Stop",
-        ring: String = RING,
+        words: Words = english,
     ) {
-        compose.runOnIdle {
+        compose.change {
             phone = each
             state.value = MetronomeUiState(config = MetronomeConfig(timeSignature = signature), isPlaying = playing)
         }
-        compose.waitForIdle()
         val label = "$each, ${signature.beatsPerBar} beats, ${if (playing) "playing" else "at rest"}"
         val right = each.contentWidth.dp + SLACK
         val bottom = each.height.dp + SLACK
@@ -326,11 +354,12 @@ class MetronomeSidewaysTest {
             assertTrue("$label: $what ends at ${b.right} x ${b.bottom + shadow}, the room is $right x $bottom", b.right <= right && b.bottom + shadow <= bottom)
         }
 
-        val main = compose.onNodeWithText(if (playing) stop else play).assertIsDisplayed()
+        val mainWord = if (playing) words.stop else words.play
+        val main = compose.onNodeWithText(mainWord).assertIsDisplayed()
         inside("the main button", main, shadow = 8.dp)
-        assertWholeWord(if (playing) stop else play)
-        inside("the beats", compose.onNodeWithContentDescription(beatsDescription(signature.beatsPerBar, play)))
-        val beats = compose.onNodeWithContentDescription(beatsDescription(signature.beatsPerBar, play))
+        assertWholeWord(mainWord)
+        inside("the beats", compose.onNodeWithContentDescription(words.beats(signature.beatsPerBar)))
+        val beats = compose.onNodeWithContentDescription(words.beats(signature.beatsPerBar))
         if (playing) {
             inside("the figure", compose.onNodeWithText("120"))
             val innerWidth = each.cardWidth - SidewaysGeometry.CARD_CHROME
@@ -339,22 +368,16 @@ class MetronomeSidewaysTest {
             assertNearBySize("$label: the takeover's bubbles", expected.dp, unit)
             assertTrue("$label: the bubbles are $unit, not past upright's 52", unit > 52.dp)
         } else {
-            inside("the ring", compose.onNodeWithContentDescription(ring))
+            inside("the ring", compose.onNodeWithContentDescription(words.ring))
             val expected = SidewaysGeometry.ringSize(each.cardWidth, each.height.toFloat())
-            assertNearBySize("$label: the ring", expected.dp, width(compose.onNodeWithContentDescription(ring)))
-            val steps = listOf("Fewer beats", "More beats").map { compose.onNodeWithContentDescription(stepDescription(it, play)) }
+            assertNearBySize("$label: the ring", expected.dp, width(compose.onNodeWithContentDescription(words.ring)))
+            val steps = listOf(words.fewer, words.more).map { compose.onNodeWithContentDescription(it) }
             steps.forEach { inside("a step", it, shadow = 4.dp) }
-            val ringBounds = bounds(compose.onNodeWithContentDescription(ring))
+            val ringBounds = bounds(compose.onNodeWithContentDescription(words.ring))
             assertTrue("$label: the beats overlap the ring", bounds(beats).right <= ringBounds.left + SLACK)
             assertTrue("$label: the ring overlaps Play", ringBounds.right <= bounds(main).left + SLACK)
         }
     }
-
-    /** The descriptions are English or Croatian by the caller's word for Play. */
-    private fun beatsDescription(count: Int, play: String) = if (play == "Play") "Beats in a bar: $count" else "Dobe u taktu: $count"
-
-    private fun stepDescription(english: String, play: String) =
-        if (play == "Play") english else if (english.startsWith("Fewer")) "Manje doba" else "Više doba"
 
     /** A word cut short still reads as displayed, so this asks the word's own layout. */
     private fun assertWholeWord(word: String) {
@@ -397,8 +420,6 @@ class MetronomeSidewaysTest {
 
     private companion object {
         const val RING = "Tempo ring, drag around it to change the speed"
-        const val TOLERANCE = 2f
-        const val RELATIVE_TOLERANCE = 0.02f
 
         /** Rounding of the forced density, in dp. */
         val SLACK = 1.dp

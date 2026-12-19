@@ -39,5 +39,15 @@ data class Pitch(val letter: Letter, val alter: Int, val octave: Int) {
             val natural = NoteSpelling.naturalOf(midi)
             return Pitch(Letter.entries[NoteSpelling.letterOf(midi)], midi - natural, natural.floorDiv(SEMITONES_PER_OCTAVE) - 1)
         }
+
+        /**
+         * A [heard] sound named as the [written] note is spelled when it is that note in any octave (since 2026-12-02: a
+         * written D♯ played right is "D♯", never "E♭" under its "D♯" name); any other sound, or none written, the app's
+         * one way ([of]).
+         */
+        fun spelledLike(heard: Int, written: Pitch?): Pitch {
+            if (written == null || (heard - written.midi).mod(SEMITONES_PER_OCTAVE) != 0) return of(heard)
+            return written.copy(octave = written.octave + (heard - written.midi) / SEMITONES_PER_OCTAVE)
+        }
     }
 }

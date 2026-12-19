@@ -32,15 +32,16 @@ class MainActivity : AppCompatActivity() {
     /** Goes up on every touch, key and return to the front: the screen stays on for five minutes after the last (`KeepScreenAwake`). */
     private val interactions = mutableIntStateOf(0)
 
-    /** Reads a file Android hands the app and offers it to the shelf (since stage 2). */
+    /** Reads a file Android hands the app and offers it to the flute, which puts it into the open slot (since stage 2; the shelf until 2026-12-10). */
     @Inject
     lateinit var fileOpener: FileOpener
 
     /**
-     * Android's own file picker, for the credits' Open a tune file (after stage 2's last gate): every type is offered, as
+     * Android's own file picker, for the flute's Load drawer's 📂 (since 2026-12-11; the credits' Open a tune file from stage
+     * 2's last gate until then, so it is handed to the flute through `MainScreen`): every type is offered, as
      * a phone may label a MusicXML file anything, and the check says what is not a tune. The chosen file goes the way a
      * file opened with the app goes; its label is asked of its provider there, off this thread ([FileOpener.openPicked]).
-     * Opened through [pickAnyFile]: on a phone with no picker the button does nothing.
+     * Opened through [pickAnyFile]: on a phone with no picker the tile does nothing.
      */
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let(fileOpener::openPicked)
@@ -75,8 +76,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Put away (Home, another app, a re-creation): a file still being read offers nothing and a tune waiting is let go,
-     * so the next person to open the app finds no tune on the shelf (the final review, M1).
+     * Put away (Home, another app, a re-creation): a file still being read offers nothing and a tune the flute has not yet
+     * taken is let go, so no tune comes in for the next person to open the app (the final review, M1).
      */
     override fun onStop() {
         super.onStop()

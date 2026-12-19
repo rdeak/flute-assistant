@@ -80,16 +80,13 @@ export interface Strings {
   };
   badgeAlt: string;
   /**
-   * The words in the Play listing's pictures (src/data/store.ts, drawn by scripts/store-shots.ts), which the home page
-   * shows too. No "free", "best", "new" or call to action in a picture (Google Play's rules), and no emoji.
+   * What the Play listing's pictures say to a screen reader on the home page, which shows them (src/data/store.ts, drawn
+   * by scripts/store-shots.ts). The words drawn in them are the listing's own since 2026-12-18
+   * (docs/release/play-listing/text/<lang>/pictures.json, scripts/listing-words.ts).
    */
   store: {
-    /** Each picture's caption, one or two lines. */
-    captions: Record<StoreShotId, string[]>;
     /** For screen readers: the caption's words, then what the picture shows. */
     alts: Record<StoreShotId, string>;
-    /** The feature graphic's headline, two lines. */
-    graphic: string[];
     graphicAlt: string;
   };
   /** Each tab's name in the app, in this language. */
@@ -160,6 +157,35 @@ export interface Strings {
     jump: string;
     /** When no tune fits the filters chosen. */
     empty: string;
+    /** The scales and arpeggios after the tunes (public/scales, src/data/scales.ts): no exam board is ever named. */
+    scales: {
+      /** The link to the section under the page's lead. */
+      jump: string;
+      title: string;
+      lead: string;
+      /** A grade's heading, {n} its number. */
+      grade: string;
+      scale: string;
+      arpeggio: string;
+      tongued: string;
+      /** After ⌒, which is drawn before it and hidden from screen readers. */
+      slurred: string;
+      /** A row's range, under its key. */
+      octave: string;
+      twelfth: string;
+      twoOctaves: string;
+      /** In a key's name: "G major", "G-dur". */
+      major: string;
+      minor: string;
+      natural: string;
+      harmonic: string;
+      melodic: string;
+      /** Rows of their own (since 2026-12-03): {note} the first note, lower case in Croatian ("cis"). */
+      chromatic: string;
+      /** {Note} the key's tonic, capitalised ("G", "B"). */
+      dominantSeventh: string;
+      diminishedSeventh: string;
+    };
   };
   guide: Guide;
   /** The banner a visitor whose browser asks for this language sees on another language's page. */

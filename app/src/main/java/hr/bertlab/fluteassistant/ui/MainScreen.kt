@@ -34,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,7 +46,6 @@ import hr.bertlab.fluteassistant.ui.common.LocalTabZoom
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SystemBarsFollowTheme
 import hr.bertlab.fluteassistant.ui.common.TabletGeometry
-import hr.bertlab.fluteassistant.ui.common.openInBrowser
 import hr.bertlab.fluteassistant.ui.common.zoomedBy
 import hr.bertlab.fluteassistant.ui.fingers.FingersScreen
 import hr.bertlab.fluteassistant.ui.fingers.FingersViewModel
@@ -69,12 +67,14 @@ import hr.bertlab.fluteassistant.ui.tuner.TunerViewModel
  * flute comes first and is where the app opens: it is where a child practises (the songbook, Play,
  * Your turn, the metronome behind the speed knob). The drum sits beside it, the tab its knob opens.
  * The fingering chart comes last (since 2026-11-17, a teacher's ask), so the four a child knew stay put.
+ * [drawnBlack]: the phone draws the emoji black, so at night a tab that is not open draws it white
+ * (`FluteColors.blackEmoji`, since 2026-12-04); the other four are in colour.
  */
-enum class AppTab(@StringRes val labelRes: Int, val emoji: String) {
+enum class AppTab(@StringRes val labelRes: Int, val emoji: String, val drawnBlack: Boolean = false) {
     FLUTE(R.string.tab_flute, "\uD83E\uDE88"), // flute
     METRONOME(R.string.tab_metronome, "\uD83E\uDD41"), // drum
     TUNER(R.string.tab_tuner, "\uD83D\uDC42"), // ear
-    NOTES(R.string.tab_notes, "\uD83C\uDFBC"), // musical score
+    NOTES(R.string.tab_notes, "\uD83C\uDFBC", drawnBlack = true), // musical score
     FINGERS(R.string.tab_fingers, "\uD83D\uDD90\uFE0F"), // raised hand with fingers splayed
 }
 
@@ -120,6 +120,8 @@ fun MainScreen(
     val tunerState by tunerViewModel.state.collectAsStateWithLifecycle()
     val notesState by notesViewModel.state.collectAsStateWithLifecycle()
     val holdState by notesViewModel.hold.collectAsStateWithLifecycle()
+    val scalesState by notesViewModel.scales.collectAsStateWithLifecycle()
+    val gameMic by notesViewModel.mic.collectAsStateWithLifecycle()
     val fluteState by fluteViewModel.state.collectAsStateWithLifecycle()
     val fingersState by fingersViewModel.state.collectAsStateWithLifecycle()
     val themeChoice by themeViewModel.choice.collectAsStateWithLifecycle()
@@ -128,7 +130,9 @@ fun MainScreen(
 
     // The phone stays awake while it sounds or hears a note, and for five minutes after that or after the last touch.
     // Derived, so the frame is drawn again when the answer changes and not on every frame the tuner hears.
-    val busy by remember { derivedStateOf { metronomeState.isPlaying || fluteState.isBusy || tunerState.isBusy || holdState.isBusy } }
+    val busy by remember {
+        derivedStateOf { metronomeState.isPlaying || fluteState.isBusy || tunerState.isBusy || holdState.isBusy || scalesState.isBusy }
+    }
     KeepScreenAwake(busy = busy, interactions = interactions)
 
     // One-shot messages (audio unavailable) as a snackbar.
@@ -162,10 +166,14 @@ fun MainScreen(
     // tab's own `DisposableEffect`: the language switch re-creates the Activity and would drop it too.
     val onLeaveTab: (AppTab) -> Unit = { left ->
         when (left) {
-            AppTab.NOTES -> notesViewModel.resetRound()
+            AppTab.NOTES -> notesViewModel.leaveTab()
             AppTab.FINGERS -> fingersViewModel.leave()
-            // These keep everything: the flute stops its own tune when it leaves the screen (`FluteScreen`).
-            AppTab.FLUTE, AppTab.METRONOME, AppTab.TUNER -> Unit
+            // The flute stops a running tune first, then clears a chosen part, and shows its first screen on the way back
+            // (`FluteViewModel.leftTab`; since 2026-12-10, the part since 2026-12-15). Its screen's own stop when it leaves, a
+            // frame later (`FluteScreen`), then finds nothing running.
+            AppTab.FLUTE -> fluteViewModel.leftTab()
+            // These keep everything.
+            AppTab.METRONOME, AppTab.TUNER -> Unit
         }
     }
     // Every way to another tab: the tab that is left is told, then the new one shows.
@@ -182,19 +190,15 @@ fun MainScreen(
         tunerViewModel.tune(midi)
         go(route.openFromHere(AppTab.TUNER))
     }
-    // A file opened with the app was read (since stage 2): its tune or its refusal shows on the flute's shelf, so the flute
-    // tab opens the way a tab opens another, and the credits and the language list close over it.
-    val incoming by remember { derivedStateOf { fluteState.incoming != null } }
-    LaunchedEffect(incoming) {
-        if (!incoming) return@LaunchedEffect
-        barPanels.creditsOpen = false
-        barPanels.languageOpen = false
-        go(route.select(AppTab.FLUTE))
-    }
-    // The credits' Tune library (since stage 2): the website's tunes page in the phone's browser, logged by the flute,
-    // as the frame has no log tag of its own. The credits stay open under the browser.
-    val context = LocalContext.current
-    val onLibrary: (String) -> Unit = { url -> fluteViewModel.logLibraryOpen(opened = context.openInBrowser(url)) }
+    // A file opened with the app was read (since stage 2): since 2026-12-10 its tune is in the flute's open slot at once, or
+    // its refusal's words stand over the first screen's page, so the flute tab opens on its first screen the way a tab opens another.
+    val fileCame by remember { derivedStateOf { fluteState.fileCame } }
+    FileCameEffect(
+        came = fileCame,
+        panels = barPanels,
+        showFlute = { go(route.select(AppTab.FLUTE)) },
+        seen = fluteViewModel::fileSeen,
+    )
     // Before the tab, so a panel the tab opens over itself (the tuner's guide) takes Back first.
     BackToTab(tab = route.back, onBack = onSelectTab)
 
@@ -213,8 +217,6 @@ fun MainScreen(
                             dark = dark,
                             onDarkChange = themeViewModel::setDark,
                             panels = barPanels,
-                            onLibrary = onLibrary,
-                            onOpenFile = onOpenFile,
                         )
                     },
                     tabBar = {
@@ -232,8 +234,6 @@ fun MainScreen(
                             drumBeating = metronomeState.isPlaying,
                             beatPulse = metronomeState.beatPulse,
                             panels = barPanels,
-                            onLibrary = onLibrary,
-                            onOpenFile = onOpenFile,
                         )
                     },
                     tablet = tablet,
@@ -242,17 +242,36 @@ fun MainScreen(
                     when (selectedTab) {
                         AppTab.METRONOME -> MetronomeScreen(state = metronomeState, viewModel = metronomeViewModel)
                         AppTab.TUNER -> TunerScreen(state = tunerState, viewModel = tunerViewModel)
-                        AppTab.NOTES -> NotesScreen(state = notesState, hold = holdState, viewModel = notesViewModel)
+                        AppTab.NOTES -> NotesScreen(
+                            state = notesState, hold = holdState, scales = scalesState, microphone = gameMic, viewModel = notesViewModel,
+                        )
                         AppTab.FLUTE -> FluteScreen(
                             state = fluteState,
                             viewModel = fluteViewModel,
                             metronome = metronomeState,
+                            onOpenFile = onOpenFile,
                         )
                         AppTab.FINGERS -> FingersScreen(state = fingersState, viewModel = fingersViewModel, onTune = onTuneNote)
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * A file opened with the app has been dealt with by the flute ([came], `FluteUiState.fileCame`; its tune in the open slot or
+ * its refusal's line, since 2026-12-10): the credits and the language list close over it, the flute tab shows
+ * ([showFlute]) and the flute is told it was shown ([seen]), so the next file does it again (`FileCameTest`).
+ */
+@Composable
+internal fun FileCameEffect(came: Boolean, panels: BarPanels, showFlute: () -> Unit, seen: () -> Unit) {
+    LaunchedEffect(came) {
+        if (!came) return@LaunchedEffect
+        panels.creditsOpen = false
+        panels.languageOpen = false
+        showFlute()
+        seen()
     }
 }
 

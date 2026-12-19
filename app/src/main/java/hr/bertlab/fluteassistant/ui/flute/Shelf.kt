@@ -3,7 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,19 +12,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,273 +30,76 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Songbook
-import hr.bertlab.fluteassistant.ui.common.AnnouncedLine
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
-import hr.bertlab.fluteassistant.ui.common.Emoji
-import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.NoteBubble
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
-import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
-import hr.bertlab.fluteassistant.ui.common.TabPaddingHeight
-import hr.bertlab.fluteassistant.ui.common.WordFloor
 import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.dashedBorder
-import hr.bertlab.fluteassistant.ui.common.fadedUnless
+import hr.bertlab.fluteassistant.ui.common.rememberNoteMarkWidths
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
+import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 
-/**
- * The picture and name of each of the shelf's six books, in the shelf's order, so that
- * `Sweet.entries[book]` names a book. A book keeps its sweet for good: the child finds a tune by
- * its sweet, never by a number, and a screen reader says the [nameRes] ("Cookie").
- */
-enum class Sweet(val emoji: String, @StringRes val nameRes: Int) {
-    LOLLIPOP("🍭", R.string.book_lollipop),
-    COOKIE("🍪", R.string.book_cookie),
-    CUPCAKE("🧁", R.string.book_cupcake),
-    DONUT("🍩", R.string.book_donut),
-    ICE_CREAM("🍦", R.string.book_ice_cream),
-    CANDY("🍬", R.string.book_candy),
-}
+/** Slot [slot]'s number as the child reads it, 1 to [Songbook.SIZE]: the slots are 0 to 5 in the code and the files. */
+internal fun slotNumber(slot: Int): Int = slot + 1
 
-/**
- * The open book in the staff's left corner, under the treble clef and beside the names row: the
- * shelf's little book at about half its size ([CornerBook]: spine, page edges, the [sweet] on the
- * cover, no label, since the tune is on the staff beside it), in the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01) as the open book is on the
- * shelf, so the child sees on the staff the very book they picked, and the speed knob's
- * twin one corner down. It is [StaffGeometry.CORNER_BUTTON] wide with its page edges and
- * [StaffGeometry.BOOK_BUTTON_HEIGHT] tall, always shown. A tap on the cover is [onClick] and
- * opens the shelf. While the tune is [running] (Play or Your turn) the book stays, faded as one
- * and not pressable, as the knob does. A screen reader hears the sweet's name ("Tune: Cookie,
- * tap to change"), never a number.
- */
+/** What a screen reader calls slot [slot]: "Book 3" / "Pjesmica 3" (`flute_slot_name`). */
 @Composable
-fun BookButton(
-    sweet: Sweet,
-    running: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val description = stringResource(R.string.flute_book_button, stringResource(sweet.nameRes))
-    LittleBook(
-        look = CornerBook,
-        color = FluteTheme.colors.chosen,
-        onClick = onClick,
-        enabled = !running,
-        coverModifier = Modifier.semantics { contentDescription = description },
-        modifier = modifier.size(StaffGeometry.CORNER_BUTTON.dp, StaffGeometry.BOOK_BUTTON_HEIGHT.dp),
-    ) {
-        // In dp, not sp, as on the shelf: a large font scale cannot push the sweet off the narrow cover.
-        Emoji(sweet.emoji, size = CornerSweetSize, modifier = Modifier.align(Alignment.Center))
-    }
-}
+internal fun slotName(slot: Int): String = stringResource(R.string.flute_slot_name, slotNumber(slot))
 
-/** The sweet on the book button: the round button's 26, which fits the room between the spine and the cover's edge. */
-internal val CornerSweetSize = 26.dp
-
-/** The least a row of books may take; on a taller screen the three rows share the height. */
-private val BookMinHeight = 116.dp
-
-/** Between two rows of books, and between the two books of a row. */
-private val ShelfGap = 16.dp
+/** The number's text size, as a share of the [SlotNumber]'s size: the drawing the user picked (2026-12-12). */
+private const val SLOT_NUMBER_FONT = 1.1f
 
 /**
- * Below this height the shelf cannot hold its three rows of books ([BookMinHeight] each, with the
- * gaps between them, and the 4 dp over and the 16 dp under that [FluteContent]'s column adds), so
- * it scrolls; above it the rows share whatever height there is.
- */
-val ShelfMinHeight: Dp = BookMinHeight * 3 + ShelfGap * 2 + TabPaddingHeight
-
-/**
- * The line over the shelf after a file was opened with the app (since stage 2, spec "The shelf"): one line, or two for
- * the longest refusal, in [ShelfLineHeight], [ShelfLineGap] over the books ([ShelfLineGapTight] in a tab shorter than
- * [ShelfLineTightTab]). While it shows a row of books may be as low as [BookMinHeightWithLine], so the six and the line
- * fit a 360 by 640 dp phone.
- */
-internal val ShelfLineHeight = 48.dp
-internal val ShelfLineGap = 16.dp
-internal val ShelfLineGapTight = 12.dp
-internal val ShelfLineTightTab = 500.dp
-private val BookMinHeightWithLine = 110.dp
-
-/** Below this height the shelf with its line (and [gap] under it) cannot hold its three rows, so it scrolls. */
-internal fun shelfWithLineMinHeight(gap: Dp): Dp = ShelfLineHeight + gap + BookMinHeightWithLine * 3 + ShelfGap * 2 + TabPaddingHeight
-
-/** The air the sideways line keeps over the row of books. */
-private val SidewaysLineAir = 4.dp
-
-/**
- * The least height of the sideways line: one line of words at the floor size ([WordFloor] at 1.15 lines and a little).
- * Where the air over the row is less (a window about 316 dp tall or less: a zoomed display, a split screen), the books
- * give it the room (the final review, M8); a taller window keeps the books at their full height.
- */
-private val SidewaysLineMinHeight = 18.dp
-
-/** Between the books of the sideways shelf, the margin the other sideways screens leave around their cards. */
-private val SidewaysShelfGap = SidewaysGeometry.MARGIN.dp
-
-/** The tallest a sideways book grows (the mockup's 128 x 300): a taller window centres the row and leaves air over and under it. */
-private val SidewaysBookMaxHeight = 300.dp
-
-/**
- * The child's shelf of tunes, which takes the flute tab's stage, keys and Play row in place while
- * it is open: the [Songbook.SIZE] [books] as little books in two columns and three rows, always in
- * the sweets' order (🍭 🍪 / 🧁 🍩 / 🍦 🍬), each a [Sweet] on its cover over the tune's first
- * notes, the [openBook]'s cover in the chosen colour. One tap on a book is [onChoose] with its index, the open
- * book's too (which only closes the shelf). There is no number and no word on it; a screen
- * reader hears each book as "Cookie, 3 notes", "Cupcake, empty" or "Lollipop, open now".
+ * The mark of slot [slot]: its number ([slotNumber], 1 to 6) in the app's font, bold, in [color] (the text's, or [InkOnFill] on
+ * a bright fill: at night the chosen colour is as light as the text), at [SLOT_NUMBER_FONT] times [size], the room a sweet of
+ * that size took, in dp, so large text grows nothing. Silent: its caller says [slotName].
  *
- * On a phone on its side ([LocalSideways]) the six stand in one row, like a real shelf, 8 dp apart
- * and equally wide, as tall as the room allows up to [SidewaysBookMaxHeight] and centred in it. The
- * caller gives the shelf the whole room and no more than the margins around it: nothing scrolls and
- * no column stands beside it, since choosing a book is the only thing to do.
- *
- * A [line] (since stage 2: a tune from a file waits, or why the file is not taken) stands over the books, in the look of
- * the tabs' line of words, shrunk to fit, and a screen reader hears it as it appears: upright [lineGap] over the rows,
- * which may then be lower ([shelfWithLineMinHeight]); on its side on one line in the air over the row, the books keeping
- * their height. With no line the shelf is as it always was.
+ * Since 2026-12-12 the slots are numbered, a bare figure with no #, where a sweet stood from 2026-11-04 (`SONGBOOK.md`,
+ * "The slots' numbers"; root CLAUDE.md, "Kid-friendly UI constraint", for the numbers a main screen may show).
  */
 @Composable
-fun TuneShelf(
-    books: List<Book>,
-    openBook: Int,
-    onChoose: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    line: String? = null,
-    lineGap: Dp = ShelfLineGap,
-) {
-    val cover: @Composable (Sweet, Modifier) -> Unit = { sweet, coverModifier ->
-        val index = sweet.ordinal
-        BookCover(
-            sweet = sweet,
-            book = books.getOrElse(index) { Book() },
-            open = index == openBook,
-            onClick = { onChoose(index) },
-            modifier = coverModifier,
-        )
-    }
-    if (LocalSideways.current) {
-        BoxWithConstraints(modifier.selectableGroup(), contentAlignment = Alignment.Center) {
-            // The line stands in the air over the centred row: the half of the room the books leave, less a little air
-            // over them, and never less than a line; the books give way where the air is less.
-            val lineHeight = if (line == null) 0.dp else maxOf((maxHeight - minOf(maxHeight, SidewaysBookMaxHeight)) / 2 - SidewaysLineAir, SidewaysLineMinHeight)
-            val booksMaxHeight = if (line == null) SidewaysBookMaxHeight else minOf(SidewaysBookMaxHeight, maxHeight - (lineHeight + SidewaysLineAir) * 2)
-            if (line != null) {
-                ShelfLine(
-                    line,
-                    maxLines = 1,
-                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(lineHeight),
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(SidewaysShelfGap),
-                // The cap goes first, so the row is as tall as the room up to the cap, not past it.
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = booksMaxHeight.coerceAtLeast(0.dp))
-                    .fillMaxHeight(),
-            ) {
-                Sweet.entries.forEach { sweet ->
-                    cover(sweet, Modifier.weight(1f).fillMaxHeight())
-                }
-            }
-        }
-        return
-    }
-    Column(modifier = modifier.selectableGroup()) {
-        if (line != null) {
-            ShelfLine(line, maxLines = 2, modifier = Modifier.fillMaxWidth().height(ShelfLineHeight))
-            Spacer(Modifier.height(lineGap))
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(ShelfGap), modifier = Modifier.weight(1f)) {
-            Sweet.entries.chunked(BOOKS_IN_A_ROW).forEach { row ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(ShelfGap),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .heightIn(min = if (line == null) BookMinHeight else BookMinHeightWithLine),
-                ) {
-                    row.forEach { sweet ->
-                        cover(sweet, Modifier.weight(1f).fillMaxHeight())
-                    }
-                }
-            }
-        }
-    }
+internal fun SlotNumber(slot: Int, size: Dp, modifier: Modifier = Modifier, color: Color = FluteTheme.colors.text) {
+    val font = (size * SLOT_NUMBER_FONT).asTextSize()
+    Text(
+        text = slotNumber(slot).toString(),
+        style = MaterialTheme.typography.titleLarge.copy(fontSize = font, lineHeight = font),
+        fontWeight = FontWeight.Bold,
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+        modifier = modifier.clearAndSetSemantics { },
+    )
 }
 
-/**
- * The shelf's line ([TuneShelf]): the tabs' line of words (`AdviceLine`'s type), centred, shrunk to fit its box on at
- * most [maxLines] lines, never under the words' floor in dp; a screen reader hears it by itself, without its emoji, as
- * it comes with the shelf and as it changes ([AnnouncedLine], since 2026-12-02; a polite live region on the text before,
- * whose coming Compose did not report to a screen reader).
- */
-@Composable
-private fun ShelfLine(text: String, maxLines: Int, modifier: Modifier) {
-    AnnouncedLine(text = text, modifier = modifier, sayOnArrival = true) { hidden ->
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.15.em),
-            color = FluteTheme.colors.mutedText,
-            textAlign = TextAlign.Center,
-            maxLines = maxLines,
-            autoSize = TextAutoSize.StepBased(minFontSize = WordFloor.asTextSize(), maxFontSize = 22.sp),
-            modifier = Modifier.wrapContentHeight().then(hidden),
-        )
-    }
-}
+/** A book in the slot drawer, as on the shelf it replaced (`sweets-shelf-v2.html`): the dark spine down its start edge. */
+private val BookSpine = 12.dp
 
-private const val BOOKS_IN_A_ROW = 2
+/** How far the page edges stand out past the cover's open edge; they reach [PagesHidden] further in, behind it. */
+private val PagesShow = 8.dp
+private val PagesHidden = 12.dp
 
-/**
- * The sizes of a little book. The shelf's covers ([ShelfBook]) and the staff's book button
- * ([CornerBook]) are the same book drawn at two sizes by [LittleBook].
- */
-private class BookLook(
-    val spine: Dp,
-    /** How far the page edges stand out past the cover's open edge; they reach [pagesHidden] further in, behind it. */
-    val pagesShow: Dp,
-    val pagesHidden: Dp,
-    /** The page edges stand this much in from the cover's top, and [pagesBottom] from its bottom. */
-    val pagesTop: Dp,
-    val pagesBottom: Dp,
-    spineCorner: Dp,
-    edgeCorner: Dp,
-    pagesCorner: Dp,
-    val depth: Dp,
-) {
-    /** The cover: square at the spine, round at the edge that opens. */
-    val shape = RoundedCornerShape(topStart = spineCorner, bottomStart = spineCorner, topEnd = edgeCorner, bottomEnd = edgeCorner)
-    val pagesShape = RoundedCornerShape(topEnd = pagesCorner, bottomEnd = pagesCorner)
-}
+/** The page edges stand this much in from the cover's top, and [PagesBottom] from its bottom. */
+private val PagesTop = 6.dp
+private val PagesBottom = 3.dp
 
-/** A book on the shelf (`sweets-shelf-v2.html`). */
-private val ShelfBook = BookLook(
-    spine = 12.dp, pagesShow = 8.dp, pagesHidden = 12.dp, pagesTop = 6.dp, pagesBottom = 3.dp,
-    spineCorner = 6.dp, edgeCorner = 18.dp, pagesCorner = 8.dp, depth = 4.dp,
-)
-
-/**
- * The book button under the staff's clef, about half a shelf book (`book-button-shape.html`, the
- * user's pick of 2026-11-04), with the speed knob's shadow.
- */
-private val CornerBook = BookLook(
-    spine = 7.dp, pagesShow = 6.dp, pagesHidden = 8.dp, pagesTop = 4.dp, pagesBottom = 2.dp,
-    spineCorner = 4.dp, edgeCorner = 12.dp, pagesCorner = 6.dp, depth = StaffGeometry.CORNER_SHADOW.dp,
-)
+/** The cover: square at the spine, round at the edge that opens. */
+private val BookShape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp)
+private val PagesShape = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp)
 
 private val PagesOutline = 2.dp
 
@@ -311,33 +108,30 @@ private val PageEdge = 3.dp
 private val PageLine = 1.dp
 
 /**
- * A little book drawn at [look]'s sizes: the page edges (thin lines on paper, the way a closed
+ * A little book: the page edges (thin lines on paper, the way a closed
  * book's pages show) standing out past the cover's open edge, and over them the cover, a
  * [ChunkyButton] in [color] with a dark spine down its start edge, [content] in the room between
  * the spine and the cover's outline at its other edge. [coverModifier] goes on the cover, the
- * pressable part. A disabled book fades once, page edges and cover together as one layer, so the
- * page edges never show through a faded cover.
+ * pressable part.
  */
 @Composable
 private fun LittleBook(
-    look: BookLook,
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     coverModifier: Modifier = Modifier,
-    enabled: Boolean = true,
     selected: Boolean? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = FluteTheme.colors
-    Box(modifier.fadedUnless(enabled, look.depth)) {
+    Box(modifier) {
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .padding(top = look.pagesTop, bottom = look.pagesBottom)
-                .width(look.pagesShow + look.pagesHidden)
-                .clip(look.pagesShape)
+                .padding(top = PagesTop, bottom = PagesBottom)
+                .width(PagesShow + PagesHidden)
+                .clip(PagesShape)
                 .background(colors.raised)
                 .drawBehind {
                     val step = PageEdge.toPx()
@@ -348,79 +142,64 @@ private fun LittleBook(
                         x += step
                     }
                 }
-                .border(PagesOutline, colors.outline, look.pagesShape),
+                .border(PagesOutline, colors.outline, PagesShape),
         )
         ChunkyButton(
             onClick = onClick,
-            shape = look.shape,
+            shape = BookShape,
             color = color,
-            depth = look.depth,
-            enabled = enabled,
             selected = selected,
-            fade = false,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(end = look.pagesShow)
+                .padding(end = PagesShow)
                 .then(coverModifier),
         ) {
             Box(
                 Modifier
                     .align(Alignment.CenterStart)
                     .fillMaxHeight()
-                    .width(look.spine)
+                    .width(BookSpine)
                     .background(colors.outline),
             )
-            Box(Modifier.fillMaxSize().padding(start = look.spine, end = OutlineWidth), content = content)
+            Box(Modifier.fillMaxSize().padding(start = BookSpine, end = OutlineWidth), content = content)
         }
     }
 }
 
-/** The sweet's share of its cover's height: the mockup's 36 px sweet on a 112 px cover. */
-private const val SWEET_SHARE = 0.32f
+/** The mark's share of its cover's height: the mockup's 36 px sweet on a 112 px cover. */
+private const val MARK_SHARE = 0.32f
 
-/** The sweet on the shortest cover ([BookMinHeight]), where a third would be smaller. */
-private val SweetMinSize = 40.dp
-
-/** The most of the cover's width (between the spine and the other edge) the sweet may take. */
-private const val SWEET_WIDTH_SHARE = 0.5f
+/** The mark on a short cover, where a third would be smaller. */
+private val MarkMinSize = 40.dp
 
 /**
- * How big a cover's sweet is drawn, in dp, on a cover whose room between the spine and the other
- * edge is [width] wide and [height] tall: about a third of the height, as the mockup draws it, so
- * it stays large in the middle when the rows grow on a tall phone, at least [SweetMinSize], and
- * never more than half the [width], so it never crowds the spine or the label. A third leaves the
- * label and the gap under the sweet their room at every height from [BookMinHeight] up.
+ * The share of the label room the mark may take: the tiles are narrow (and the sideways shelf's books were, until
+ * 2026-12-10, 300 dp tall), so half the width left the sweet at 46 dp on the 915 dp phone where the mockup draws 58
+ * ([width] 92.8 dp times this is 58), and the mark is a child's only cue for "my school tune".
  */
-internal fun sweetSize(width: Dp, height: Dp): Dp =
-    minOf(maxOf(height * SWEET_SHARE, SweetMinSize), width * SWEET_WIDTH_SHARE)
+private const val MARK_WIDTH_SHARE = 0.625f
 
 /**
- * The sideways shelf's share of the label room the sweet may take: its books are narrow and 300 dp
- * tall, so half the width left the sweet at 46 dp on the 915 dp phone where the mockup draws 58
- * ([width] 92.8 dp times this is 58) and the sweet is the only cue a child who cannot read has
- * for a tune.
+ * The most of the room the mark may take where the cover is too narrow to reach [MarkMinSize] by [MARK_WIDTH_SHARE]: a
+ * sweet was about 1.05 times as wide as its size, so 0.85 left it a little air in the room, which already stands 6 dp clear
+ * of the spine and the edge; a number ([SlotNumber]) is narrower than the sweet was.
  */
-private const val SIDEWAYS_SWEET_WIDTH_SHARE = 0.625f
+private const val MARK_FITS_SHARE = 0.85f
 
 /**
- * The most of the room the sweet may take where the cover is too narrow to reach [SweetMinSize]
- * by [SIDEWAYS_SWEET_WIDTH_SHARE]: the emoji is about 1.05 times as wide as its size, so 0.85
- * leaves it a little air in the room, which already stands 6 dp clear of the spine and the edge.
+ * How big a cover's mark is drawn, in dp, on a cover whose room between the spine and the other edge is [width] wide and
+ * [height] tall: the size a sweet was drawn at, and the number takes it as it stands ([SlotNumber]: the drawing the user
+ * picked on 2026-12-12). About a third of the height ([MARK_SHARE], as the mockup draws it), at least [MarkMinSize], across
+ * at most [MARK_WIDTH_SHARE] of the [width] (58 dp at 915 x 411, 47 at 800 x 360, on the sideways shelf's 300 dp books;
+ * the slot drawer's tiles are lower, and the third of their height is then the less: about 45 dp on a 412 dp phone),
+ * and where the books are narrowest (640 x 360, 44 to 48 dp of room, a label of one bubble; a 360 dp phone upright, 64) not
+ * less than [MarkMinSize], or as near it as [MARK_FITS_SHARE] of the room lets it. Every tile's since 2026-12-10, the
+ * drawer's tiles being narrow both ways (the final review of stage 2; upright's half of the width, `sweetSize`, gave
+ * the 360 dp phone's tiles 32 dp, under the mockup's 40).
  */
-private const val SIDEWAYS_SWEET_FITS_SHARE = 0.85f
-
-/**
- * [sweetSize] for the sideways shelf: the same third of the cover's [height], but across a
- * larger share of the [width] ([SIDEWAYS_SWEET_WIDTH_SHARE]: 58 dp at 915 x 411, 47 at 800 x 360),
- * and where the books are narrowest (640 x 360, 48 dp of room, a label of one bubble) not less
- * than [SweetMinSize], or as near it as [SIDEWAYS_SWEET_FITS_SHARE] of the room lets it. That
- * keeps it over the book button's [CornerSweetSize] for every sideways window: it holds for any
- * [width] of 31 dp or more (0.85 of it is 26), and the narrowest sideways window, 600 dp wide,
- * still leaves 41.7.
- */
-internal fun sidewaysSweetSize(width: Dp, height: Dp): Dp {
-    val tall = maxOf(height * SWEET_SHARE, SweetMinSize)
-    val wide = maxOf(width * SIDEWAYS_SWEET_WIDTH_SHARE, minOf(SweetMinSize, width * SIDEWAYS_SWEET_FITS_SHARE))
+internal fun coverMarkSize(width: Dp, height: Dp): Dp {
+    val tall = maxOf(height * MARK_SHARE, MarkMinSize)
+    val wide = maxOf(width * MARK_WIDTH_SHARE, minOf(MarkMinSize, width * MARK_FITS_SHARE))
     return minOf(tall, wide)
 }
 
@@ -442,7 +221,7 @@ private val LabelInset = (LabelPadding + LabelOutline) * 2
 
 /**
  * How many [CoverNoteSize] bubbles, [CoverNoteGap] apart, fit on a label whose room is
- * [labelWidth] wide after its padding and outline: the sideways shelf's books are narrower than
+ * [labelWidth] wide after its padding and outline: a phone on its side has narrower books than
  * upright's and show that many of the tune's first notes instead of shrinking five. At least one,
  * so a book is never without a label, and at most [Songbook.COVER_NOTES], all a [Book] has to show.
  */
@@ -452,32 +231,31 @@ internal fun coverNotesThatFit(labelWidth: Dp): Int =
         .coerceIn(1, Songbook.COVER_NOTES)
 
 /**
- * One book of the shelf, drawn as a little book (`sweets-shelf-v2.html`): a cover with a dark
- * spine down its start edge and the page edges showing past its other edge, its [sweet] large in
- * the middle ([sweetSize]: about a third of the cover's height) and under it a label with the tune's first notes ([Book.coverNotes]) in their
- * letters' colours. An empty book has its sweet whole, as every book, and a blank label with a dashed, pale
+ * One slot's book in the slot drawer ([SlotDrawer], since 2026-12-10; a book of the shelf before), drawn as a little book (`sweets-shelf-v2.html`): a cover with a dark
+ * spine down its start edge and the page edges showing past its other edge, its [slot]'s number large in
+ * the middle ([SlotNumber] at [coverMarkSize]: about a third of the cover's height; a sweet until 2026-12-12) and under it a label with the tune's first notes ([Book.coverNotes]) in their
+ * letters' colours, or for a book with only a piano ([Book.pianoOnly], since 2026-12-10) the piano's picture. An empty book has its number whole, as every book, and a blank label with a dashed, pale
  * outline, the app's sign for an empty place (since 2026-11-10; its sweet was faded before, and faded is
  * what a button that cannot be pressed looks like, where an empty book is the one to tap for a new tune);
- * the [open] one's cover is the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01). The book is one radio button whose description says it all, so the bubbles stay silent.
+ * the [open] one's cover is the chosen colour (`FluteColors.chosen`, yellow until 2026-12-01), its number in [InkOnFill]. The book is one radio button whose description says it all ("Book 2, 3 notes"), so the number and the bubbles stay silent.
  */
 @Composable
-private fun BookCover(
-    sweet: Sweet,
+internal fun BookCover(
+    slot: Int,
     book: Book,
     open: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = FluteTheme.colors
-    val sideways = LocalSideways.current
-    val name = stringResource(sweet.nameRes)
+    val name = slotName(slot)
     val description = when {
         open -> stringResource(R.string.flute_book_open, name)
         book.isEmpty -> stringResource(R.string.flute_book_empty, name)
+        book.pianoOnly -> stringResource(R.string.flute_book_piano, name)
         else -> pluralStringResource(R.plurals.flute_book_notes, book.noteCount, name, book.noteCount)
     }
     LittleBook(
-        look = ShelfBook,
         color = if (open) colors.chosen else colors.raised,
         onClick = onClick,
         selected = open,
@@ -491,35 +269,63 @@ private fun BookCover(
                 .padding(horizontal = LabelMargin)
                 .clearAndSetSemantics { },
         ) {
-            // In dp, not sp: the sweet grows with its cover, and a large font scale cannot push it out.
-            val picture = if (sideways) sidewaysSweetSize(maxWidth, maxHeight) else sweetSize(maxWidth, maxHeight)
+            // In dp, not sp: the number grows with its cover, and a large font scale cannot push it out.
+            val mark = coverMarkSize(maxWidth, maxHeight)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                Emoji(sweet.emoji, size = picture)
-                CoverLabel(book.coverNotes, empty = book.isEmpty)
+                SlotNumber(slot, size = mark, color = if (open) InkOnFill else colors.text)
+                CoverLabel(book.coverNotes, empty = book.isEmpty, piano = book.pianoOnly)
             }
         }
     }
 }
 
+/** A cover note's mark, for a test: its bubble, its pill or its colour alone ([coverMarks]). */
+internal const val COVER_MARK_TAG = "cover_mark"
+
+/** How a cover's note stands on its label: [width] dp across (a bubble's size, or a pill's), [named] or its colour alone. */
+internal data class CoverMark(val width: Float, val named: Boolean)
+
+/**
+ * The marks a label [room] dp across shows of its first notes, which need [needs] dp each (a [bubble]'s size where the name stands
+ * inside the circle, more for a pill: `rememberNoteMarkWidths`): the first that fit, in order, [gap] apart; where not even the first
+ * fits, that note's bubble with its colour alone (since 2026-12-17, four more languages, the user's yes: a 22 dp bubble holds no
+ * "Sol³", and the 18 dp label of a 640 dp phone on its side no pill).
+ */
+internal fun coverMarks(needs: List<Float>, bubble: Float, room: Float, gap: Float): List<CoverMark> {
+    val marks = mutableListOf<CoverMark>()
+    var used = 0f
+    for (need in needs) {
+        val across = if (marks.isEmpty()) need else used + gap + need
+        if (across > room + ROOM_SLACK) break
+        marks += CoverMark(need, named = true)
+        used = across
+    }
+    if (marks.isEmpty() && needs.isNotEmpty()) marks += CoverMark(bubble, named = false)
+    return marks
+}
+
+/** What a sum of dp may be over its room by, from whole pixels. */
+private const val ROOM_SLACK = 0.01f
+
 /**
  * The cover's white label: the [notes] as small bubbles in a solid ink outline, and for an [empty] book
- * blank in a dashed, pale one ([dashedBorder], as the staff's hint and every other empty place). Upright it is as
- * wide as [Songbook.COVER_NOTES] bubbles, so every book's label is the same size, an empty one
- * too; where the cover is too narrow for five [CoverNoteSize] bubbles (a 360 dp phone) the bubbles
- * shrink to fit. On a phone on its side ([LocalSideways]) the books are narrower, and the label is
- * as wide as the [coverNotesThatFit] full-size bubbles the cover has room for, and shows that many
- * of the notes, every book's label again the same size.
+ * blank in a dashed, pale one ([dashedBorder], as the staff's hint and every other empty place). For a book with only a
+ * [piano] (since 2026-12-10, the user's pick A) the outline is solid and the instrument tabs' own piano picture stands where the
+ * bubbles go, a bubble tall, and smaller where the label is narrower than it (one bubble, a phone on its side at 640 dp).
+ * The label is as wide as the [coverNotesThatFit] full-size bubbles the cover has room for, and shows that many of the
+ * notes, so every tile's label is the same size, an empty one too: three on a 412 dp phone, two at 360, three on its side
+ * at 915 and one at 640. Since 2026-12-10 upright too (the final review of stage 2): the shelf's wide books showed five,
+ * and five squeezed onto a drawer tile were 9 to 13 dp across, their letters too small to read.
  */
 @Composable
-private fun CoverLabel(notes: List<Int>, empty: Boolean) {
+private fun CoverLabel(notes: List<WrittenPitch>, empty: Boolean, piano: Boolean = false) {
     val colors = FluteTheme.colors
-    val sideways = LocalSideways.current
     BoxWithConstraints {
-        val slots = if (sideways) coverNotesThatFit(maxWidth) else Songbook.COVER_NOTES
+        val slots = coverNotesThatFit(maxWidth)
         val gaps = CoverNoteGap * (slots - 1)
         val bubble = minOf(CoverNoteSize, (maxWidth - LabelInset - gaps) / slots)
         // In dp, not sp: a name must stay inside its little bubble whatever the font scale.
@@ -535,7 +341,25 @@ private fun CoverLabel(notes: List<Int>, empty: Boolean) {
                 .then(if (empty) Modifier.dashedBorder(LabelOutline, colors.border, LabelShape) else Modifier.border(LabelOutline, colors.outline, LabelShape))
                 .padding(LabelPadding + LabelOutline),
         ) {
-            notes.take(slots).forEach { midi -> NoteBubble(midi = midi, size = bubble, fontSize = fontSize, depth = 0.dp) }
+            if (piano) {
+                // Fitted into the label's room: a bubble tall at its own shape, or the room's width where that is less.
+                Image(painterResource(R.drawable.ic_part_piano), contentDescription = null, modifier = Modifier.fillMaxSize())
+            } else {
+                // A name too long for its bubble widens it into a pill, so fewer may fit ([coverMarks]).
+                val widths = rememberNoteMarkWidths(notes.take(slots), bubble, fontSize)
+                val marks = coverMarks(widths.map { it.value }, bubble.value, (bubble * slots + gaps).value, CoverNoteGap.value)
+                marks.forEachIndexed { index, mark ->
+                    NoteBubble(
+                        pitch = notes[index],
+                        size = bubble,
+                        fontSize = fontSize,
+                        modifier = Modifier.testTag(COVER_MARK_TAG),
+                        depth = 0.dp,
+                        width = mark.width.dp,
+                        named = mark.named,
+                    )
+                }
+            }
         }
     }
 }

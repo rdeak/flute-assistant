@@ -3,7 +3,8 @@
     <string name="tab_metronome">Metronome</string>
     <string name="tab_tuner">Tuner</string>
     <string name="tab_notes">Notes</string>
-    <string name="tab_flute">Flute</string>
+    <!-- The flute's tab (2026-12-17, the user's yes: it holds the tunes, written, loaded, played and played along with; "Flute" until then) -->
+    <string name="tab_flute">Tunes</string>
     <!-- The fifth tab (2026-11-17): a fingering chart, the chosen note in every octave -->
     <string name="tab_fingers">Fingers</string>
     <!-- The metronome tab's state for a screen reader while the drum beats -->
@@ -34,13 +35,10 @@
     <string name="credits_website_link">https://flute-assistant.bertlab.hr/</string>
     <string name="credits_copyright">Copyright © 2026 Bertlab d.o.o.</string>
     <string name="credits_android_robot">The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.</string>
-    <string name="credits_flute_sound">The flute\'s sound is the flute of MuseScore General, a soundfont by Frank Wen, Michael Cowgill and S. Christian Collins, used under the MIT License.</string>
+    <string name="credits_flute_sound">The flute\'s and the piano\'s sounds are from MuseScore General, a soundfont by Frank Wen, Michael Cowgill and S. Christian Collins, used under the MIT License.</string>
     <string name="credits_done">OK</string>
-    <!-- The credits' one button (since stage 2): it opens the website's tune library in the phone's browser -->
-    <string name="credits_library">Tune library</string>
+    <!-- The website's tunes page in the app's language, opened in the browser by the flute's Load drawer's 🌍 (since 2026-12-11; the credits' Tune library button from stage 2 until then, so the name stays) -->
     <string name="credits_library_url">https://flute-assistant.bertlab.hr/tunes/</string>
-    <!-- The credits' second button (after stage 2's last gate): Android's own file picker, for a MusicXML file on the phone -->
-    <string name="credits_open_file">Open a tune file</string>
 
     <!-- The tempo ring's five speeds, slowest first, each with an animal emoji (ui/metronome/MetronomeUiState.kt) -->
     <string name="band_snail">Snail</string>
@@ -147,10 +145,75 @@
     <string name="notes_wrong">🙈 Try again</string>
     <!-- Feedback line while the child slides a finger over the staff, before letting go -->
     <string name="notes_placing">👆 Slide, let go</string>
-    <!-- The two games, as the pills on top of the notes tab (the emoji is in the word) -->
+    <!-- The four games, as the tiles of the notes tab's grid say them (the emoji is in the word; the first three were the pills' words) -->
     <string name="find_note">🔎 Find</string>
     <string name="hear_game">👂 Hear</string>
     <string name="hold_game">🎈 Hold</string>
+    <!-- The scales game (2026-12-03): a scale or an arpeggio played from memory on the flute -->
+    <string name="scales_game">🪜 Scales</string>
+    <!-- What a screen reader calls the scales game's staff; it never says the notes (no number, and the dots say the progress) -->
+    <string name="scale_staff">Your scale</string>
+    <!-- The same staff when the round is an arpeggio or (since 2026-12-04) a seventh -->
+    <string name="scale_staff_arpeggio">Your arpeggio</string>
+    <!-- The scales game's one line (2026-12-03): the %1$s of start and this_one is the note, its octave figure raised on screen -->
+    <string name="scale_start">🪈 Start on %1$s</string>
+    <string name="scale_next">❓ Play the next note</string>
+    <string name="scale_try_again">👀 Try again</string>
+    <string name="scale_this_one">👀 This one: %1$s</string>
+    <string name="scale_done">🎉 That\'s it!</string>
+    <!-- The hero row's name of the scale: %1$s is the key (its tonic's note name), %2$s the minor's form -->
+    <string name="scale_title_major">%1$s major</string>
+    <string name="scale_title_minor">%1$s minor</string>
+    <string name="scale_title_minor_form">%1$s minor, %2$s</string>
+    <!-- Since 2026-12-04, a chromatic scale's and a seventh's names: %1$s is the note it starts on (a dominant seventh's, the key it
+         is in, a major's), small in Croatian but for the key (scale_note_small_in_title) -->
+    <string name="scale_title_chromatic">Chromatic from %1$s</string>
+    <string name="scale_title_dominant">Seventh in %1$s</string>
+    <string name="scale_title_diminished">Seventh from %1$s</string>
+    <string name="scale_form_natural">natural</string>
+    <string name="scale_form_harmonic">harmonic</string>
+    <string name="scale_form_melodic">melodic</string>
+    <!-- How far the scale climbs, in words: the tab shows no figure -->
+    <string name="scale_span_octave">one octave</string>
+    <string name="scale_span_twelfth">a twelfth</string>
+    <string name="scale_span_two_octaves">two octaves</string>
+    <!-- The name button (2026-12-04): a seventh's second line says its kind before the range, the two joined by scale_name_parts
+         ("dominant, two octaves"), which also joins the thing's spoken name and that line into the button's name for a screen reader;
+         a screen reader hears its click as scale_further. -->
+    <string name="scale_seventh_dominant">dominant</string>
+    <string name="scale_seventh_diminished">diminished</string>
+    <string name="scale_name_parts">%1$s, %2$s</string>
+    <string name="scale_further">Go further</string>
+    <!-- A key's arpeggio as a screen reader hears it on its sticker, a tile and the name button (2026-12-04), never shown: %1$s is its
+         title ("G major arpeggio"), so it is not taken for the key's scale, whose sticker is read by its title alone -->
+    <string name="scale_spoken_arpeggio">%1$s arpeggio</string>
+    <!-- The scales game's Pick (2026-12-03): the row labels beside the stickers and the forms' chips (the chips are scale_form_*),
+         and the Pick button's accessibility name (its word is pick_notes, as the notes game's). The rows Play and How far went on
+         2026-12-04, with their words, and the title "Which scales?" with them. -->
+    <string name="scale_row_major">Major</string>
+    <string name="scale_row_minor">Minor</string>
+    <string name="scale_row_forms">Minor as</string>
+    <string name="choose_scales">Choose scales</string>
+    <!-- Since 2026-12-04 Pick opens on four pictures (spec 2026-12-04-scales-lighter-pick-design.md, "Pick"): its title in the hero
+         row, then each tile's emoji and word, which is its page's title too (the emoji is drawn as a picture before the words). -->
+    <string name="scales_pick_title">🎒 What shall we play?</string>
+    <string name="scale_kind_scales">🪜 Scales</string>
+    <string name="scale_kind_arpeggios">🔺 Arpeggios</string>
+    <string name="scale_kind_chromatic">🌈 Chromatic</string>
+    <string name="scale_kind_sevenths">🔻 Sevenths</string>
+    <!-- The labels over the short pages' lines: the chromatic scales' and the sevenths' two -->
+    <string name="scale_row_start_on">Start on</string>
+    <string name="scale_row_dominant_in">Dominant, in</string>
+    <string name="scale_row_diminished_on">Diminished, start on</string>
+    <!-- A tile as a screen reader hears it, never shown: %1$s is its word, %2$s what is chosen in it, each by its spoken name,
+         joined by scale_name_parts ("Arpeggios: G major arpeggio, E minor arpeggio"); with nothing chosen its word alone -->
+    <string name="scale_tile_spoken">%1$s: %2$s</string>
+    <!-- A key's name is its tonic's note name (note_names_natural, _sharp, _flat), small for a minor on a sticker; in a title
+         or a spoken name English keeps the capital ("F♯ minor") and Croatian writes it small ("fis-mol"). -->
+    <bool name="scale_minor_small_in_title">false</bool>
+    <!-- A note a chromatic scale or the diminished seventh starts on, in its title: English keeps the capital ("Chromatic from C♯"),
+         Croatian writes it small ("Kromatska od cis"). -->
+    <bool name="scale_note_small_in_title">false</bool>
     <!-- Hold's line (2026-11-28): waiting, while she holds (never 💨, the sign for faster air), between two balloons. -->
     <string name="hold_play">🎈 Play and hold</string>
     <string name="hold_steady">🍃 Soft and steady</string>
@@ -158,8 +221,14 @@
     <!-- What a screen reader hears of the balloon, and of a key in Pick whose note filled a balloon, a full bar, and popped it. -->
     <string name="hold_balloon">Balloon for %1$s</string>
     <string name="note_flown">%1$s, balloon popped</string>
-    <!-- Accessibility name of the game pills -->
+    <!-- Accessibility name of the grid of game tiles -->
     <string name="notes_game">Game</string>
+    <!-- The round key beside the line on every game screen: accessibility name only (on the picker it is named back_to_game) -->
+    <string name="back_to_games">Back to the games</string>
+    <!-- The same key on the picker, where it closes the picker (as OK does) and not the game: named for what it does -->
+    <string name="back_to_game">Back to the game</string>
+    <!-- The same key on a page of the scales game's Pick (2026-12-04), where it goes back to Pick's four pictures: spoken only -->
+    <string name="back_to_pictures">Back to the pictures</string>
     <!-- The speaker bubble that plays the phrase again; accessibility name only -->
     <string name="hear_again">Hear it again</string>
     <!-- Feedback line while the phrase sounds and the staff takes no answer -->
@@ -196,6 +265,18 @@
     <string name="note_sound">Sound</string>
     <!-- Digital flute (ui/flute): keys that sound while held, a line of the notes played, one Play button -->
     <string name="flute_hint">👆 Tap or hold a note</string>
+    <!-- The first screen's empty slot (since 2026-12-10): a tap on the lines opens writing. -->
+    <string name="flute_first_hint">✏️ Tap the lines to write a tune</string>
+    <!-- The first screen at rest with notes and no part (since 2026-12-15): what a tap and a hold on the page do (the words name the tap since 2026-12-17); and the part's ✕, to a screen reader. -->
+    <string name="flute_part_hint">👆 Tap to change, hold to pick a part</string>
+    <string name="flute_part_clear">Clear the chosen part</string>
+    <!-- A step at rest, to a screen reader (since 2026-12-15): its two actions, and what a step in the chosen part says after its name and length. -->
+    <string name="flute_part_from">Choose a part from here</string>
+    <string name="flute_part_to">End the part here</string>
+    <string name="flute_part_in">in the chosen part</string>
+    <!-- The writing screen's way back to the first screen (since 2026-12-10), and what a screen reader hears of it. -->
+    <string name="flute_write_ok">OK</string>
+    <string name="flute_write_ok_spoken">Done writing</string>
     <string name="flute_play">Play</string>
     <!-- The second big button (the feature called "Your turn" in code and docs): the phone listens to the child
          playing the tune on a real flute and marks each note. Worded as the child speaking to the phone, like
@@ -203,22 +284,38 @@
     <string name="flute_your_turn">Listen to me</string>
     <string name="flute_erase">Erase the last note</string>
     <string name="flute_erase_chosen">Erase the chosen note</string>
+    <!-- The sponge key's name for a screen reader while the caret stands before the end of the tune: it erases the note before the caret, "the next note's place" (flute_caret), not the last note (since 2026-12-13) -->
+    <string name="flute_erase_before_caret">Erase the note before where the next note goes</string>
     <string name="flute_step_change">Change this note</string>
+    <!-- The action a screen reader offers on a step of the writing staff the caret is not after: a tap puts the caret after it (since 2026-12-12) -->
+    <string name="flute_step_write_after">Write after this note</string>
+    <!-- The writing staff's clef, key signature and time figures as one place to tap, for a screen reader: the caret before the first step (since 2026-12-12) -->
+    <string name="flute_clef_write_before">Write before the first note</string>
+    <!-- Accessibility name of the writing staff's caret, the blue bar where the next note goes (since 2026-12-12) -->
+    <string name="flute_caret">Next note goes here</string>
     <string name="flute_keys">Flute keys</string>
     <!-- The yellow animal knob at the staff's top left (its content description; the argument is the speed's animal, e.g. "Rabbit"): a tap opens the metronome's ring in place -->
     <string name="flute_speed_knob">Speed: %1$s, tap to change</string>
-    <!-- The white sweet button under the staff's clef (its content description; the argument is the open book's sweet, e.g. "Cookie"): a tap opens the shelf of tunes -->
-    <string name="flute_book_button">Tune: %1$s, tap to change</string>
-    <!-- The screen reader's names for the six books on the flute's shelf, each the sweet that marks its book (the book button shows the open one's) -->
-    <string name="book_lollipop">Lollipop</string>
-    <string name="book_cookie">Cookie</string>
-    <string name="book_cupcake">Cupcake</string>
-    <string name="book_donut">Donut</string>
-    <string name="book_ice_cream">Ice cream</string>
-    <string name="book_candy">Candy</string>
-    <!-- The shelf's books (each one's content description; the argument is its sweet, e.g. "Cookie"): the open one, an empty one, and one holding notes -->
+    <!-- The number's half of the tab on the top edge of the flute's page (its content description; the argument is the open slot's name, flute_slot_name, e.g. "Book 3"): a tap opens the drawer of the six slots (since 2026-12-10; the book button under the staff's clef had the same name until it went, 2026-12-11) -->
+    <string name="flute_slot_button">%1$s, tap to choose another</string>
+    <!-- The 📂 half of the same tab (its content description, and the Load drawer's name, said by a screen reader as it opens and never drawn): a tap opens the drawer with the website's tunes and a file on the phone (since 2026-12-11) -->
+    <string name="flute_load_button">Bring in a tune</string>
+    <!-- The Load drawer's one line, drawn with the open slot's number after it (since 2026-12-11) -->
+    <string name="flute_load_line">🎵 The new tune goes into</string>
+    <!-- The same line as a screen reader says it, the slot by its number (the argument, 1 to 6); its own words, so a language that declines the slot's name can -->
+    <string name="flute_load_line_spoken">The new tune goes into Book %1$d</string>
+    <!-- The Load drawer's 🌍 tile: a tap opens the website's tunes page in the browser -->
+    <string name="flute_load_web">Tunes on the website</string>
+    <!-- The Load drawer's 📂 tile: a tap opens Android's file picker -->
+    <string name="flute_load_file">A file on the phone</string>
+    <!-- The slot drawer's name, said by a screen reader as the drawer opens (its pane title); never drawn on the screen (since 2026-12-10; "Books" until 2026-12-17, the user's words) -->
+    <string name="flute_slots_title">Saved tunes</string>
+    <!-- The screen reader's name for one of the six books (slots) of the flute's tunes, by the number that marks it, 1 to 6 (the tab shows the open one's; a sweet each until 2026-12-12) -->
+    <string name="flute_slot_name">Book %1$d</string>
+    <!-- The drawer's books (each one's content description; the argument is its name, flute_slot_name, e.g. "Book 2"): the open one, an empty one, one holding only a piano (no flute note), and one holding notes -->
     <string name="flute_book_open">%1$s, open now</string>
     <string name="flute_book_empty">%1$s, empty</string>
+    <string name="flute_book_piano">%1$s, piano</string>
     <plurals name="flute_book_notes">
         <item quantity="one">%1$s, %2$d note</item>
         <item quantity="other">%1$s, %2$d notes</item>
@@ -233,14 +330,16 @@
     <string name="flute_sign">Sharp or flat for the next note</string>
     <!-- An octave pill (2026-11-18), for a screen reader, with its octave's figure; the pill shows its notes (c1-h1) -->
     <string name="flute_octave">Octave %1$s</string>
+    <!-- The piano's first two octave pills, whose names have no figure in Croatian (C–H, c–h): a screen reader hears these (since stage 2 of the piano). -->
+    <string name="flute_octave_great">Great octave</string>
+    <string name="flute_octave_small">Small octave</string>
     <!-- The breath key (😮‍💨): a sign for the player to breathe, no sound and no time -->
     <string name="flute_breath">Breathe</string>
     <!-- Accessibility name of a breath sign on the staff -->
     <string name="flute_breath_here">Breathe here</string>
     <!-- Accessibility name of the time signature after the clef on the staff, e.g. "Time signature 4/4" -->
     <string name="flute_time_signature">Time signature %1$d/%2$d</string>
-    <!-- The line over the shelf after a MusicXML file was opened with the app (since stage 2): a tune waits for a book, or why the file is not taken -->
-    <string name="flute_file_waiting">🎵 Tap a book for the new tune</string>
+    <!-- The line under the flute page's tab (on its side, in the column) when a MusicXML file opened with the app is not taken, until the next tap (since 2026-12-10) -->
     <string name="flute_file_not_a_tune">🙈 The app can\'t read this file</string>
     <string name="flute_file_not_written">🙈 The app can\'t write this tune yet</string>
     <string name="flute_file_off_the_flute">🙈 This tune has notes the flute doesn\'t have</string>
@@ -258,6 +357,11 @@
     <plurals name="flute_tune_line">
         <item quantity="one">Your tune, %1$d note</item>
         <item quantity="other">Your tune, %1$d notes</item>
+    </plurals>
+    <!-- Accessibility name of the piano's line on the flute tab's writing stage, with 🎹 chosen; the argument is how many of its steps sound (a chord is one) -->
+    <plurals name="flute_piano_line">
+        <item quantity="one">Your piano, %1$d note</item>
+        <item quantity="other">Your piano, %1$d notes</item>
     </plurals>
     <!-- Accessibility name of one note on the staff: the note (e.g. "C4") and its length in beats -->
     <plurals name="flute_note_beats">
@@ -293,6 +397,24 @@
     <string name="flute_mark_other">another note</string>
     <string name="flute_mark_nothing">not heard</string>
     <string name="flute_note_joined">%1$s, joined to the note before</string>
+    <!-- A mark on a note or rest, as a screen reader says it after the step's name and length (and the sticker's own name) -->
+    <string name="flute_sticker_staccato">staccato</string>
+    <string name="flute_sticker_accent">accent</string>
+    <string name="flute_sticker_tenuto">tenuto</string>
+    <string name="flute_sticker_fermata">pause</string>
+    <string name="flute_sticker_pp">pianissimo</string>
+    <string name="flute_sticker_p">piano</string>
+    <string name="flute_sticker_mp">mezzo-piano</string>
+    <string name="flute_sticker_mf">mezzo-forte</string>
+    <string name="flute_sticker_f">forte</string>
+    <string name="flute_sticker_ff">fortissimo</string>
+    <!-- Said after a step's name where a hairpin begins under it -->
+    <string name="flute_hairpin_cresc_begins">crescendo begins</string>
+    <string name="flute_hairpin_dim_begins">decrescendo begins</string>
+    <string name="flute_stickers">Marks, loud and soft</string>
+    <string name="flute_stickers_on_note">On a note</string>
+    <string name="flute_stickers_loud">Loud and soft</string>
+    <string name="flute_sticker_hairpin">Hairpin</string>
     <!-- The wrong note heard for the step; the argument is its name, e.g. "A4" -->
     <string name="flute_mark_heard">heard %1$s</string>
     <!-- The line under the staff through "Listen to me"'s count-in, before the first note: it says to get ready, never to play (since 2026-11-28). The argument is the tune's first note, e.g. "B4". The flute shows what the child does. -->
@@ -303,22 +425,60 @@
     <string name="flute_often_missed">🐢 Try a slower speed</string>
     <!-- The speed panel's bell, for a screen reader: Listen to me's tick on or off. -->
     <string name="flute_tick">Tick while you play</string>
-    <!-- Octave naming for noteLabel(): false = scientific pitch notation (C4 is middle C), true = the
-         Helmholtz-style names Croatian music schools use (c1 is middle C, c2 above it). -->
-    <bool name="note_octaves_helmholtz">false</bool>
-    <!-- Note names for the 12 pitch classes from C, in the app's one spelling (NoteSpelling, since 2026-11-16): C♯ E♭ F♯ G♯ B♭. Localised: Croatian uses H and B. -->
-    <string-array name="note_names">
+    <!-- Play of a tune with a piano: each part's picture, a switch that puts it to sleep (spoken only). -->
+    <string name="flute_part_flute">Flute</string>
+    <string name="flute_part_piano">Piano</string>
+    <!-- The 🪈 | 🎹 toggle over the writing staff, to a screen reader: whose notes the keys write (stage 2 of the piano). -->
+    <string name="flute_write_flute">Write the flute</string>
+    <string name="flute_write_piano">Write the piano</string>
+    <!-- The first screen's folded piano strip, to a screen reader, and the ▴ that folds the open piano (since 2026-12-17). -->
+    <string name="flute_piano_show">Show the piano</string>
+    <string name="flute_piano_fold">Fold the piano</string>
+    <!-- The first screen's two 🗑️ keys (since 2026-12-17): the flute's erases the whole tune, the open piano's the piano; each asks first in a drawer, whose line, tiles and note under them these are. -->
+    <string name="flute_clear_all">Erase the whole tune</string>
+    <string name="flute_clear_piano">Erase the piano</string>
+    <string name="flute_clear_all_ask">🗑️ Erase the whole tune?</string>
+    <string name="flute_clear_piano_ask">🗑️ Erase the piano?</string>
+    <string name="flute_clear_erase">Erase</string>
+    <string name="flute_clear_keep">Keep</string>
+    <string name="flute_clear_all_note">🪈 and 🎹</string>
+    <string name="flute_clear_piano_note">🪈 stays</string>
+    <!-- The two notes under the tiles as a screen reader says them, never drawn (an older phone has no name for 🪈) -->
+    <string name="flute_clear_all_note_spoken">The flute and the piano</string>
+    <string name="flute_clear_piano_note_spoken">The flute stays</string>
+    <!-- Octave naming for noteLabel() (since 2026-12-17 three systems, was a bool): 0 = scientific pitch notation (C4 is
+         middle C), 1 = the Helmholtz-style names Croatian and German music schools use (c1 is middle C, c2 above it, small
+         letters from c up), 2 = Franco-Belgian, as Spain, Italy and France number fixed do (Do3 is middle C, no octave 0:
+         Do1, then Do−1). -->
+    <integer name="note_octave_system">0</integer>
+    <!-- A note's name by its letter, C to B (since 2026-12-02): a note from a file keeps its own spelling, D♯ or A♭, and a
+         sound the app names itself takes its one spelling's (NoteSpelling, since 2026-11-16: C♯ E♭ F♯ G♯ B♭) from the same
+         three lists. Localised: Croatian uses H and B. -->
+    <string-array name="note_names_natural">
         <item>C</item>
-        <item>C♯</item>
         <item>D</item>
-        <item>E♭</item>
         <item>E</item>
         <item>F</item>
-        <item>F♯</item>
         <item>G</item>
-        <item>G♯</item>
         <item>A</item>
-        <item>B♭</item>
         <item>B</item>
+    </string-array>
+    <string-array name="note_names_sharp">
+        <item>C♯</item>
+        <item>D♯</item>
+        <item>E♯</item>
+        <item>F♯</item>
+        <item>G♯</item>
+        <item>A♯</item>
+        <item>B♯</item>
+    </string-array>
+    <string-array name="note_names_flat">
+        <item>C♭</item>
+        <item>D♭</item>
+        <item>E♭</item>
+        <item>F♭</item>
+        <item>G♭</item>
+        <item>A♭</item>
+        <item>B♭</item>
     </string-array>
 </resources>

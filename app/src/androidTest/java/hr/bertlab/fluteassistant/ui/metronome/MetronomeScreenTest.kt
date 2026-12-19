@@ -227,7 +227,7 @@ class MetronomeScreenTest {
 
     @Test
     fun croatian_system_language_shows_croatian_labels() {
-        show(MetronomeUiState(), Locale("hr"))
+        show(MetronomeUiState(), Locale.forLanguageTag("hr"))
         compose.onNodeWithText("Sviraj").assertIsDisplayed()
         compose.onNodeWithText("Zec").assertDoesNotExist()
         compose.onNodeWithContentDescription("Zec").assertExists()

@@ -66,10 +66,18 @@ interface MetronomePlayer {
      * [sounding]: how many of the session's clicks are heard, counted from its first; the rest are scheduled and reported
      * as any other and are silent (the count-in before Play, since 2026-11-28, whose tick ends where the tune begins).
      * Every click, when nothing is said.
+     * [holds] (since 2026-12-10, a run's tick at its tune's fermatas): the tick is silent through each and every later
+     * click comes that much later, numbered as without it ([ClickScheduler]); none, when nothing is said.
      * @return the session id tagged on every [BeatEvent] of this run, or [NO_SESSION] if the
      * engine could not start (for example, audio focus was refused during a phone call).
      */
-    fun start(config: MetronomeConfig, owner: Owner = Owner.METRONOME, audible: Boolean = true, sounding: Int = Int.MAX_VALUE): Long
+    fun start(
+        config: MetronomeConfig,
+        owner: Owner = Owner.METRONOME,
+        audible: Boolean = true,
+        sounding: Int = Int.MAX_VALUE,
+        holds: List<ClickHold> = emptyList(),
+    ): Long
 
     /** Applies new settings without interrupting playback; the next click is re-timed if needed. */
     fun update(config: MetronomeConfig)

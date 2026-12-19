@@ -1,7 +1,8 @@
 # Flute Assistant
 
 An Android app for primary-school children learning the flute. It has a digital flute, a
-metronome, a chromatic tuner, note reading games and a fingering chart, in English and Croatian.
+metronome, a chromatic tuner, note reading games and a fingering chart, in English, Croatian, German,
+Spanish, Italian and French.
 
 <p align="center">
   <img src="docs/release/play-listing/screenshots/en/1-listen.jpg" width="120" alt="Play your flute. It listens! (Listen to me)">
@@ -36,7 +37,7 @@ audio is analysed in memory and discarded. Settings and the child's tunes stay o
 [privacy policy](docs/release/privacy-policy.md) says the same in full.
 
 The app's website, [flute-assistant.bertlab.hr](https://flute-assistant.bertlab.hr), is in `site/`
-(Astro, in English and Croatian, published to GitHub Pages by `.github/workflows/site.yml`); how it
+(Astro, in the app's six languages, published to GitHub Pages by `.github/workflows/site.yml`); how it
 is built and how to add a language is in `site/README.md`.
 
 ## At a glance
@@ -49,7 +50,7 @@ is built and how to add a language is in `site/README.md`.
 | Audio           | Own DSP on `AudioTrack` and `AudioRecord`: click synthesis, YIN pitch detection, a sustained-tone synth            |
 | Dependencies    | AndroidX, plus Hilt and kotlinx.coroutines. No audio, networking or image libraries                                |
 | Size            | About 21,000 lines of app code and 25,000 lines of tests (about 970 rule and view-model tests, about 560 screen tests) |
-| Languages       | English and Croatian, switchable in the app                                                                        |
+| Languages       | English, Croatian, German, Spanish, Italian and French, switchable in the app                                      |
 | Status          | 2.0.0 is in production on Google Play and a GitHub Release, with the store listing in both languages               |
 
 ## Architecture
@@ -183,9 +184,10 @@ adb shell setprop log.tag.FA.Tuner VERBOSE
 
 `AppCompatDelegate.setApplicationLocales` provides per-app language back to minSdk 24, with the
 platform storing the choice on Android 13 and later. `localeFilters` strips every library locale
-except English and Croatian. Domain enums stay language-free, and `ui/common/Labels.kt` maps them to
+except the app's six languages. Domain enums stay language-free, and `ui/common/Labels.kt` maps them to
 string resources. Note naming follows the locale: scientific notation (C4) in English, the
-music-school convention (c1) and German H and B in Croatian.
+music-school convention (c1) with H and B in Croatian and German, and fixed do with Franco-Belgian
+octaves (Do3 for middle C) in Spanish, Italian and French.
 
 ## Build and release
 

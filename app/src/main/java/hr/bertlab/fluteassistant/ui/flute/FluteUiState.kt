@@ -4,18 +4,26 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.edit.Held
+import hr.bertlab.fluteassistant.domain.edit.Part
+import hr.bertlab.fluteassistant.domain.edit.PianoHeld
+import hr.bertlab.fluteassistant.domain.edit.PianoKeys
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
+import hr.bertlab.fluteassistant.domain.edit.Sticker
+import hr.bertlab.fluteassistant.domain.edit.StickerGroup
 import hr.bertlab.fluteassistant.domain.flute.Book
+import hr.bertlab.fluteassistant.domain.flute.ChosenPart
 import hr.bertlab.fluteassistant.domain.flute.FluteNotes
 import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.flute.Often
-import hr.bertlab.fluteassistant.domain.flute.Opened
+import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
+import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.perform.Place
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Pitch as WrittenPitch
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
@@ -30,6 +38,42 @@ import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 data class Playing(val index: Int, val at: Duration = Duration.ZERO, val stone: Int? = null)
 
 /**
+ * The screen the flute tab shows upright (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`; plan, call 1):
+ * the first screen, to read the tune and start it; writing, opened by a tap on the lines; the speed panel, opened by the
+ * knob. Kept in the view model so OK, a file's arrival and a tab switch can each close a screen, and so it survives a turn.
+ */
+enum class FluteView { FIRST, WRITING, SPEED }
+
+/**
+ * A drawer over the flute tab's screen (since 2026-12-10, plan call 1): the slot drawer, the six books' tiles, opened by the
+ * tune's tab's number, since 2026-12-11 (stage 6) the Load drawer, opened by its 📂, and since 2026-12-17 the two that ask
+ * before a 🗑️ erases ([ClearWhat]): the whole tune, or the piano.
+ */
+enum class FluteDrawer { SLOTS, LOAD, CLEAR_ALL, CLEAR_PIANO }
+
+/**
+ * What a 🗑️ of the first screen erases (since 2026-12-17, spec `2026-12-17-flute-first-screen-focus-design.md`, "Clearing"):
+ * the whole tune, the flute's 🗑️ ("I want to clear everything"), or the piano, the open piano's ("I want to remove piano");
+ * each asks first in its [drawer].
+ */
+enum class ClearWhat(val drawer: FluteDrawer) {
+    ALL(FluteDrawer.CLEAR_ALL),
+    PIANO(FluteDrawer.CLEAR_PIANO),
+    ;
+
+    companion object {
+        /** What [drawer] asks about; null for a drawer that asks about no clear, and for none. */
+        fun of(drawer: FluteDrawer?): ClearWhat? = entries.firstOrNull { it.drawer == drawer }
+    }
+}
+
+/** What the Load drawer's tile picked (since 2026-12-11): the website's tunes page, or a file on the phone. */
+enum class LoadPick { WEB, FILE }
+
+/** How writing was left: ✓ OK, or the phone's Back. */
+enum class WriteDone { OK, BACK }
+
+/**
  * Immutable snapshot of everything the flute tab renders. The tab is in one of four ways at a
  * time, and each has its own part of the state: a key under a finger ([held]), the tune playing
  * back ([playing]), "Your turn" listening ([listening]), or none of them, the tune at rest.
@@ -39,6 +83,8 @@ data class FluteUiState(
     val score: Score = Score(),
     /** The key under a finger right now, a note key sounding or the rest key, its step growing; null when none. */
     val held: Held? = null,
+    /** Whose notes the keys write, chosen with the instrument tabs (since stage 2 of the piano; the 🪈 | 🎹 toggle until 2026-12-11); the flute as the app starts, never stored. */
+    val writing: Part = Part.FLUTE,
     /** The step playing back; null when the tune does not play. */
     val playing: Playing? = null,
     /** What "Your turn" shows while the microphone is open and the child plays the tune; null otherwise. */
@@ -49,7 +95,11 @@ data class FluteUiState(
      * only its changes key the animal's hop (like `MetronomeUiState.beatPulse`).
      */
     val beatPulse: Long = 0L,
-    /** What each step earned in the last "Your turn", by its index in [tune]; cleared by a new run and by any change to the tune. */
+    /**
+     * What each step earned in the "Your turn" whose screen stands, by its index in [tune]: while it runs and on its ended
+     * screen, cleared when that screen closes (since 2026-12-11: never shown at rest, in Play or in writing), by a new run
+     * and by any change to the tune.
+     */
     val marks: Map<Int, StepMark> = emptyMap(),
     /** The note heard in place of each step marked [StepMark.OTHER] in the last "Your turn" (`BeatRun.heardInstead`), kept with the [marks]. */
     val heardInstead: Map<Int, Int> = emptyMap(),
@@ -62,7 +112,8 @@ data class FluteUiState(
     val beatPlace: Place? = null,
     /**
      * The clicks before the tune's first note or rest (`Timetable.leadIn`) in the run on the beat or the Play last begun,
-     * set as it begins and never cleared: the screens read [stones], which is this only while the tune runs.
+     * a chosen part's first step's with a part (since 2026-12-16), set as it begins and never cleared: the screens read
+     * [stones], which is this only while the tune runs.
      */
     val beatLead: Int = 0,
     /**
@@ -83,7 +134,10 @@ data class FluteUiState(
     val openBook: Int = 0,
     /** The shelf as last stored; the open entry may lag behind [score], so the shelf draws [shelf]. */
     val books: List<Book> = List(Songbook.SIZE) { Book() },
-    /** The ⌒ key was tapped: the next note pressed will be joined to the last one (since 2026-11-16). */
+    /**
+     * The ⌒ key was tapped: the next note pressed will be joined to the step before the caret (since 2026-11-16; the last
+     * one until 2026-12-12).
+     */
     val joinWaiting: Boolean = false,
     /** The ♯♭ key was tapped: the next note key pressed writes its letter's sharp or flat (since 2026-11-17). */
     val signWaiting: Boolean = false,
@@ -92,68 +146,270 @@ data class FluteUiState(
     /** The step chosen on the staff for the keys to change (since 2026-11-24); null when none. Never saved. */
     val selected: Int? = null,
     /**
-     * What came in from a file and waits on the shelf (since stage 2): its tune, for the book a tap gives it, or its
-     * refusal, said in a line; null for nothing. Never saved.
+     * Where the flute's keys write (since 2026-12-12, `ScoreWriter.caret`), a place between steps; null at the end, so a
+     * state built with only a score has its caret there ([caretAt]). Never saved.
      */
-    val incoming: Opened? = null,
+    val caret: Int? = null,
+    /** The octave the letter keys write the piano in, 2 to 5 (C2–B2 to C5–B5), C3–B3 first; kept apart from the flute's [octave]. Not stored. */
+    val pianoOctave: Int = PianoKeys.FIRST_OCTAVE,
+    /** The piano's key under a finger, its note sounding (since stage 2 of the piano); null when none. */
+    val pianoHeld: PianoHeld? = null,
+    /** The piano's step chosen for the keys to change, an index into its steps; null when none. Never saved. */
+    val pianoSelected: Int? = null,
+    /**
+     * Where the piano's keys write (since 2026-12-15, `PianoWriter.caret`, spec `2026-12-15-piano-caret-design.md`), a place
+     * between its steps; null at the end, so a state built with only a score has its caret there ([pianoCaretAt]). Never saved.
+     */
+    val pianoCaret: Int? = null,
+    /**
+     * The sticker key's second face is open (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "The
+     * keys"): the pills show the two groups and the letter keys the group's stickers. The writer's state; never saved.
+     */
+    val stickersOpen: Boolean = false,
+    /** The group the face shows: the one used last, kept until the app ends and never stored. */
+    val stickerGroup: StickerGroup = StickerGroup.NOTE,
+    /**
+     * Why the last file opened with the app was not taken (since 2026-12-10; a tune from a file goes into the open slot at
+     * once): its words stand where the run's do, upright in the row over the page in place of the knob and the tab (since
+     * 2026-12-11), until the next tap anywhere ([FluteViewModel.dismissRefused]), another
+     * tune comes or another tab is chosen. Null for none. Never saved.
+     */
+    val refused: Refusal? = null,
+    /**
+     * A file opened with the app was dealt with (placed or refused) and the frame has not shown the flute tab for it yet
+     * (`MainScreen`, then [FluteViewModel.fileSeen]). Never saved.
+     */
+    val fileCame: Boolean = false,
+    /**
+     * The tune as Play plays it, while it plays one whose piano goes on past the flute's line: the flute's line with a
+     * rest to the piano's end (`Performance.scoreToPlay`, since 2026-12-08); null otherwise. Never saved. The first screen's
+     * page draws the same line at rest too, since 2026-12-16 ([pageScore]).
+     */
+    val playScore: Score? = null,
+    /** The piano's step sounding in Play now (an index into its `steps`); null when Play is not in one. */
+    val pianoStep: Int? = null,
+    /**
+     * The parts whose picture in Play was tapped asleep: Play leaves their notes out (since 2026-12-08). Until that Play ends
+     * (since 2026-12-12; until another tune came before): never at rest.
+     */
+    val asleep: Set<Part> = emptySet(),
+    /**
+     * The screen shown (since 2026-12-10): the first screen as the tab opens and after OK, Play, Listen to me, a file's
+     * arrival or another tab chosen; writing after a tap on the lines; the speed panel after the knob. Never stored.
+     */
+    val view: FluteView = FluteView.FIRST,
+    /** The drawer open over the screen (since 2026-12-10): the slot drawer, or none. Never stored. */
+    val drawer: FluteDrawer? = null,
+    /**
+     * The part of the tune the child chose on the first screen (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`),
+     * a run of the flute line's steps; null for none. Play plays only it, and Listen to me listens to it alone (since
+     * 2026-12-16, the spec's stage 2). Never stored: the view model moves it with the notes as writing changes the line,
+     * and clears it with another slot, a file or another tab.
+     */
+    val chosenPart: ChosenPart? = null,
+    /**
+     * Whether the first screen shows the tune's piano open, its lines under the flute's (since 2026-12-17, spec
+     * `2026-12-17-flute-first-screen-focus-design.md`, "The piano folded"): false, folded into the strip at the page's foot,
+     * every time the screen opens (the app's start, another slot, a file, another tab); opened by the strip, folded by ▴, kept
+     * through Play, Listen to me, writing and the speed panel. Never stored. It matters only while the tune has a piano.
+     */
+    val pianoOpen: Boolean = false,
 ) {
-    /** What sounds, in order: the score's line, read once per score. A step is an index into it. */
-    val tune: List<LineItem> get() = score.line.items
+    /**
+     * The score the flags here read and writing draws: Play's while it plays one ([playScore]), else the child's [score]. The
+     * first screen's page draws [pageScore], which at rest goes on with Play's rest to the piano's end.
+     */
+    val shownScore: Score get() = playScore ?: score
 
     /**
-     * Whether the ⌒ key has a note to join the next one to: the last step is a note and the tune is not full, or, with a
-     * step [selected], the step before it is a note; never while the key [held] is changing the chosen step
+     * The score the first screen's page draws (since 2026-12-16): Play's line while it plays one ([playScore]), and at rest,
+     * with a piano ([pageHasPiano], open or folded since 2026-12-17), the line Play will play, the flute's with a rest to
+     * the piano's end where the piano goes on past it (`Performance.scoreToPlay`), as the page lays the piano's lines along
+     * the flute's row: until then a tune of only a piano drew them empty at rest, and an outro's notes stood at the flute's
+     * end. Else the child's [score], the very instance, Listen to me's page too. The rest is never saved and the page's
+     * alone: writing, the keys and every flag here read the child's line ([shownScore], [tune]). Worked out at each call:
+     * the page remembers it a score ([rememberPageScore]).
+     */
+    fun pageScore(): Score = playScore ?: if (pageHasPiano) Performance.scoreToPlay(score) else score
+
+    /** What sounds, in order: the shown score's line, read once per score. A step is an index into it. */
+    val tune: List<LineItem> get() = shownScore.line.items
+
+    /** The octave the keys show and write in: the chosen part's ([pianoOctave] with 🎹, else [octave]). */
+    val keysOctave: Int get() = if (writing == Part.PIANO) pianoOctave else octave
+
+    /** Where the flute's keys write: [caret], or the end of the line. */
+    val caretAt: Int get() = caret?.coerceIn(0, score.line.items.size) ?: score.line.items.size
+
+    /** Where the piano's keys write: [pianoCaret], or the end of its steps. */
+    val pianoCaretAt: Int get() = pianoCaret?.coerceIn(0, score.piano.steps.size) ?: score.piano.steps.size
+
+    /** How many steps the chosen part has: the sponge's reach. */
+    private val chosenSteps: Int get() = if (writing == Part.PIANO) score.piano.steps.size else score.line.items.size
+
+    /** Where the chosen part's keys write: its caret, a place between its steps. */
+    private val chosenCaret: Int get() = if (writing == Part.PIANO) pianoCaretAt else caretAt
+
+    /** The step chosen on the chosen part's staff for the keys to change; null when none. */
+    private val chosenStep: Int? get() = if (writing == Part.PIANO) pianoSelected else selected
+
+    /**
+     * Whether the sponge has something to take, one rule over both parts (since 2026-12-15, the piano's caret): the chosen
+     * part's chosen step, the step before its caret (since 2026-12-12; off with the caret before the first step) or a ♯♭
+     * waiting, which it drops (at the start too, the stage gate's review of 2026-12-13). Nothing in the part: off.
+     */
+    val eraseEnabled: Boolean
+        get() = chosenSteps > 0 && (chosenStep != null || chosenCaret > 0 || signWaiting)
+
+    /** Whether a step is chosen for the sponge to erase: the chosen part's. */
+    val eraseChosen: Boolean get() = chosenStep != null
+
+    /**
+     * Whether the sponge erases the step before a caret that stands before the end of the chosen part (since the stage gate's
+     * review of 2026-12-13, and the piano's since 2026-12-15): it then says so, and not "the last note".
+     */
+    val eraseBeforeCaret: Boolean get() = chosenStep == null && chosenCaret < chosenSteps
+
+    /** Whether the tune has a piano with a note in it (since 2026-12-08). */
+    val hasPiano: Boolean get() = score.piano.hasNotes
+
+    /** Whether Play has something to play: a step of the flute's, or a piano note. */
+    val canPlay: Boolean get() = !isEmpty || hasPiano
+
+    /**
+     * Whether the flute's 🗑️ stands on the first screen (since 2026-12-17): the slot holds something to erase, nothing runs
+     * and no part is chosen (the part's ✕ is the clear key then, the spec's calls 6 and 13).
+     */
+    val showsClearAll: Boolean get() = canPlay && !isRunning && chosenPart == null
+
+    /** Whether the piano's 🗑️ stands on the open piano's band (since 2026-12-17): as [showsClearAll], the piano open. */
+    val showsClearPiano: Boolean get() = showsPiano && !isRunning && chosenPart == null
+
+    /**
+     * Whether the words that say how to choose a part ("Tap to change, hold to pick a part") stand on the first screen (since
+     * 2026-12-15): the flute's line has a note, no part is chosen and nothing runs. A tune of only a piano, or of rests
+     * alone, has no part to choose.
+     */
+    val showsPartWords: Boolean get() = chosenPart == null && !isRunning && hasNote
+
+    /**
+     * Whether the flute's line has a note (since 2026-12-16, the one owner of it): the empty slot, and rests and breaths
+     * alone, have none, so no part to choose, no words that say how, and nothing for "Your turn" to check. Read on the shown
+     * line, which while Play plays past the flute's end is the child's line with a rest after it ([playScore]): the same notes.
+     */
+    val hasNote: Boolean get() = tune.any { it is Sounding }
+
+    /**
+     * Whether the first screen's page belongs to a tune with a piano: at rest and in Play, never in Listen to me, which plays
+     * the flute alone (since 2026-12-11; the user: "listen to me does not have piano, only flute is on that view", "piano would
+     * make listen checks very hard"), so its screen is a flute-only tune's. The page then draws Play's line ([pageScore]),
+     * the piano open ([showsPiano]) or folded ([pianoFolded]).
+     */
+    val pageHasPiano: Boolean get() = hasPiano && !isListening
+
+    /**
+     * Whether the page shows the piano's lines under the flute's: a tune with a piano ([pageHasPiano]) whose piano is open
+     * ([pianoOpen], since 2026-12-17; before, whenever the tune had one).
+     */
+    val showsPiano: Boolean get() = pageHasPiano && pianoOpen
+
+    /**
+     * Whether the piano stands folded into the strip at the page's foot (since 2026-12-17): its picture, a glimpse of its
+     * lines and ▾, at rest; in Play its picture is its nap key.
+     */
+    val pianoFolded: Boolean get() = pageHasPiano && !pianoOpen
+
+    /**
+     * Whether the ⌒ key has a note to join the next one to: the step before the caret is a note and the tune is not full,
+     * or, with a step [selected], the step before it is a note; never while the key [held] is changing the chosen step
      * ([ScoreWriter.canJoin]).
      */
-    val canJoin: Boolean get() = ScoreWriter.canJoin(tune, selected, held)
+    val canJoin: Boolean get() = ScoreWriter.canJoin(tune, selected, caretAt, held)
+
+    /**
+     * The sticker key is on: the child's tune has a step to put a sticker on ([ScoreWriter.stickerTarget], the writer's
+     * own rule, read from the score so that no way the score comes leaves it stale).
+     */
+    val stickerKeyOn: Boolean get() = ScoreWriter.stickerTarget(score.line.items, selected, caretAt) != null
+
+    /** The stickers that would write nothing on the face now, grey keys: staccato, accent and tenuto on a rest. */
+    val stickersOff: Set<Sticker>
+        get() = if (!stickersOpen) emptySet() else Sticker.entries.filterNotTo(mutableSetOf()) { ScoreWriter.canStick(score.line.items, selected, caretAt, it) }
 
     /** [books] with the open entry's score replaced by [score], the tune as the child sees it now. */
     val shelf: List<Book>
         get() = books.mapIndexed { index, book -> if (index == openBook) Book(score) else book }
 
     /**
-     * The note the room under the stage names, "Get ready: B4" (since 2026-11-28; "Play B4" before, which said play while
-     * a note played then counted for nothing): in "Your turn" on the beat (since 2026-11-27) the first note, through the
-     * count-in, while nothing else has the line. (The run that waited for each note asked for it until its first note
-     * was judged; that branch went with it, Task 12 of 2026-11-27.)
+     * The note the run's words name, "Get ready: B4" (since 2026-11-28; "Play B4" before, which said play while
+     * a note played then counted for nothing): in "Your turn" on the beat (since 2026-11-27) the first note the run listens
+     * for (the part's first, with a part, since 2026-12-16: its timetable is the part's), through the count-in, while nothing
+     * else has the line; in Play the first note of the part chosen (since 2026-12-15), else of the tune. (The run that
+     * waited for each note asked for it until its first note was judged; that branch went with it, Task 12 of
+     * 2026-11-27.) The note as written (since 2026-12-02: "Get ready: D♯5" for a file's D♯, never E♭).
      */
-    val promptMidi: Int?
+    val promptPitch: WrittenPitch?
         get() = if (playing != null) {
-            // Play's count-in names the tune's first note too (since 2026-11-28), whatever the tune opens with.
-            playing.stone?.let { tune.firstNotNullOfOrNull { item -> (item as? Sounding)?.midi } }
+            // Play's count-in names the tune's first note too (since 2026-11-28), whatever the tune opens with; with a part
+            // chosen (since 2026-12-15) its first note, never one before it, so none for a part of rests. The part is read
+            // live and is the one Play began with: choosing is blocked while a tune runs, and whatever clears or moves it
+            // (another slot, a file, another tab, writing) ends the run first.
+            playing.stone?.let {
+                val named = chosenPart?.items(tune) ?: tune
+                named.firstNotNullOfOrNull { item -> (item as? Sounding)?.pitch }
+            }
         } else {
-            listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::noteAt) }
+            listening?.let { run -> run.index?.takeIf { run.countIn && run.advice == TunerAdvice.NONE }?.let(::pitchAt) }
         }
 
-    /**
-     * The note whose fingering the room under the stage shows: the one that was wanted, while a wrong note
-     * stands (until the right one is played). Nothing is added while things go right.
-     */
-    val fingeringMidi: Int? get() = listening?.wrong?.let { noteAt(it.index) }
-
-    private fun noteAt(index: Int): Int? = (tune.getOrNull(index) as? Sounding)?.midi
+    private fun pitchAt(index: Int): WrittenPitch? = (tune.getOrNull(index) as? Sounding)?.pitch
 
     val isPlaying: Boolean get() = playing != null
     val isListening: Boolean get() = listening != null
     val isEmpty: Boolean get() = tune.isEmpty()
 
-    /** Whether the tune is running, by the phone (Play) or by the child (Your turn): the keys hide and the staff grows. */
+    /**
+     * Whether the tune is running, by the phone (Play) or by the child (Your turn, its ended screen too until Stop): the keys
+     * hide and the staff grows.
+     */
     val isRunning: Boolean get() = isPlaying || isListening
 
-    /** Whether there is a note to check: rests and breaths alone give "Your turn" nothing to do. */
-    val canListen: Boolean get() = tune.any { it is Sounding }
+    /** The flute, or the piano, is asleep in Play ([asleep]). */
+    val fluteAsleep: Boolean get() = Part.FLUTE in asleep
+    val pianoAsleep: Boolean get() = Part.PIANO in asleep
+
+    /**
+     * Whether there is a note to check: rests and breaths alone give "Your turn" nothing to do ([hasNote]), and so does a
+     * [chosenPart] of rests alone (since 2026-12-16, the review of Task 9), as Listen to me listens to the part alone: its
+     * button is then off, while Play still counts in to such a part and plays its silence.
+     */
+    val canListen: Boolean
+        get() = chosenPart?.items(tune)?.any { it is Sounding } ?: hasNote
 
     /**
      * The letter key drawn pressed: the playing note's letter while the keys show its octave (E's for an E♭; none while
-     * the pills are elsewhere), else the held key, which stays down under its finger when the octave changes.
+     * the pills are elsewhere), else the held key, which stays down under its finger when the octave changes. With 🎹
+     * chosen at rest, the piano's held key.
      */
     val litLetter: Int?
-        get() = sounding?.let { noteAt(it.index) }
-            ?.let { midi -> NoteSpelling.letterOf(midi).takeIf { FluteNotes.octaveOf(midi) == octave } }
-            ?: held?.key
+        get() = if (pianoKeys) {
+            pianoHeld?.key
+        } else {
+            sounding?.let { pitchAt(it.index)?.midi } // the key that writes that sound: a sound, not a spelling
+                ?.let { midi -> NoteSpelling.letterOf(midi).takeIf { FluteNotes.octaveOf(midi) == octave } }
+                ?: held?.key
+        }
 
-    /** Whether the rest key is drawn pressed: held, or its rest playing. */
-    val restLit: Boolean get() = held?.isRest == true || sounding?.let { tune.getOrNull(it.index) is Silence } == true
+    /** Whether the rest key is drawn pressed: held, or its rest playing; with 🎹 chosen at rest, the piano's held. */
+    val restLit: Boolean
+        get() = if (pianoKeys) {
+            pianoHeld?.isRest == true
+        } else {
+            held?.isRest == true || sounding?.let { tune.getOrNull(it.index) is Silence } == true
+        }
+
+    /** The keys write the piano and nothing runs: they show the piano's key under a finger. */
+    private val pianoKeys: Boolean get() = writing == Part.PIANO && !isRunning
 
     /** Play once its tune sounds: null through its count-in, on a stone, where no step is lit and no key is down. */
     private val sounding: Playing? get() = playing?.takeIf { it.stone == null }
@@ -197,6 +453,16 @@ data class FluteUiState(
      * The stone of the lead-in the animal stands on (the first is 0) through the count-in, a run's or, since 2026-11-28,
      * Play's; null on the tune and while the child writes.
      */
+    /** The piano's step that holds the held key's start, as [heldIndex] is the flute's (a chosen step too); null with no key held. */
+    val pianoHeldIndex: Int?
+        get() = pianoHeld?.start?.let { at -> score.piano.steps.indexOfFirst { it.start <= at && at < it.end }.takeIf { it >= 0 } }
+
+    /**
+     * The piano's step on the lit rectangle of its writing stage: the chosen one, else the one a held key grows (not one it writes
+     * over, which is the chosen one).
+     */
+    val pianoLitIndex: Int? get() = pianoSelected ?: pianoHeldIndex?.takeIf { pianoHeld?.replaces == false }
+
     val animalStone: Int? get() = if (playing != null) playing.stone else tickPlace?.stone
 
     /**
@@ -208,6 +474,10 @@ data class FluteUiState(
     /** What went wrong often in the run on the beat that ended, its screen's one line ([Listening.often]); null otherwise. */
     val often: Often? get() = listening?.often
 
-    /** The one line under the staff while listening ([Listening.advice]); nothing otherwise. */
-    val advice: TunerAdvice get() = listening?.advice ?: TunerAdvice.NONE
+    /**
+     * The run's one line while listening ([Listening.advice]; upright over the page since 2026-12-11); nothing otherwise, nor
+     * on an ended run's screen, which keeps only its own one line ([often]): it stands until Stop, with no line too since
+     * 2026-12-11, and the last note's words would stand there stale.
+     */
+    val advice: TunerAdvice get() = listening?.takeUnless { it.ended }?.advice ?: TunerAdvice.NONE
 }

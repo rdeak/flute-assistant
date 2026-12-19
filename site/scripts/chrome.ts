@@ -65,6 +65,12 @@ export function shoot(html: string, target: string, width: number, height: numbe
 }
 
 /** The page's <title> once its scripts have run: how a page tells this script something went wrong. */
+/** The sizes a page's fit script wrote in its title ("OK 76 29"), when it wrote all `count` of them; else null. */
+export function fitSizes(title: string, count: number): number[] | null {
+  const match = new RegExp(`^OK${' (\\d+)'.repeat(count)}$`).exec(title);
+  return match ? match.slice(1).map(Number) : null;
+}
+
 export function renderedTitle(html: string, width: number, height: number, scale = 1): string {
   const dom = run(html, width, height, scale, ['--dump-dom']);
   return dom.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';

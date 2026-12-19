@@ -1,0 +1,605 @@
+{
+  "grades": [
+    {
+      "grade": 1,
+      "rows": [
+        {
+          "kind": "scale",
+          "tonic": { "letter": "F", "alter": 0 },
+          "mode": "major",
+          "span": "octave",
+          "scale": { "tongued": "Grade 1 - F major scale - tongued.musicxml", "slurred": "Grade 1 - F major scale - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 1 - F major arpeggio - tongued.musicxml", "slurred": "Grade 1 - F major arpeggio - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "major",
+          "span": "octave",
+          "scale": { "tongued": "Grade 1 - G major scale - tongued.musicxml", "slurred": "Grade 1 - G major scale - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 1 - G major arpeggio - tongued.musicxml", "slurred": "Grade 1 - G major arpeggio - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "natural",
+          "span": "octave",
+          "scale": { "tongued": "Grade 1 - E minor natural scale - tongued.musicxml", "slurred": "Grade 1 - E minor natural scale - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 1 - E minor arpeggio - tongued.musicxml", "slurred": "Grade 1 - E minor arpeggio - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "harmonic",
+          "span": "octave",
+          "scale": { "tongued": "Grade 1 - E minor harmonic scale - tongued.musicxml", "slurred": "Grade 1 - E minor harmonic scale - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "melodic",
+          "span": "octave",
+          "scale": { "tongued": "Grade 1 - E minor melodic scale - tongued.musicxml", "slurred": "Grade 1 - E minor melodic scale - slurred.musicxml" },
+          "arpeggio": null
+        }
+      ]
+    },
+    {
+      "grade": 2,
+      "rows": [
+        {
+          "kind": "scale",
+          "tonic": { "letter": "C", "alter": 0 },
+          "mode": "major",
+          "span": "octave",
+          "scale": { "tongued": "Grade 2 - C major scale - tongued.musicxml", "slurred": "Grade 2 - C major scale - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 2 - C major arpeggio - tongued.musicxml", "slurred": "Grade 2 - C major arpeggio - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "natural",
+          "span": "octave",
+          "scale": { "tongued": "Grade 2 - A minor natural scale - tongued.musicxml", "slurred": "Grade 2 - A minor natural scale - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 2 - A minor arpeggio - tongued.musicxml", "slurred": "Grade 2 - A minor arpeggio - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "harmonic",
+          "span": "octave",
+          "scale": { "tongued": "Grade 2 - A minor harmonic scale - tongued.musicxml", "slurred": "Grade 2 - A minor harmonic scale - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "melodic",
+          "span": "octave",
+          "scale": { "tongued": "Grade 2 - A minor melodic scale - tongued.musicxml", "slurred": "Grade 2 - A minor melodic scale - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "F", "alter": 0 },
+          "mode": "major",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 2 - F major scale, twelfth - tongued.musicxml", "slurred": "Grade 2 - F major scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 2 - F major arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 2 - F major arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "major",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 2 - G major scale, twelfth - tongued.musicxml", "slurred": "Grade 2 - G major scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 2 - G major arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 2 - G major arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "natural",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 2 - E minor natural scale, twelfth - tongued.musicxml", "slurred": "Grade 2 - E minor natural scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 2 - E minor arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 2 - E minor arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 2 - E minor harmonic scale, twelfth - tongued.musicxml", "slurred": "Grade 2 - E minor harmonic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "melodic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 2 - E minor melodic scale, twelfth - tongued.musicxml", "slurred": "Grade 2 - E minor melodic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        }
+      ]
+    },
+    {
+      "grade": 3,
+      "rows": [
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "major",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 3 - G major scale, twelfth - tongued.musicxml", "slurred": "Grade 3 - G major scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 3 - G major arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 3 - G major arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "B", "alter": -1 },
+          "mode": "major",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 3 - B flat major scale, twelfth - tongued.musicxml", "slurred": "Grade 3 - B flat major scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 3 - B flat major arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 3 - B flat major arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "natural",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 3 - E minor natural scale, twelfth - tongued.musicxml", "slurred": "Grade 3 - E minor natural scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 3 - E minor arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 3 - E minor arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 3 - E minor harmonic scale, twelfth - tongued.musicxml", "slurred": "Grade 3 - E minor harmonic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "melodic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 3 - E minor melodic scale, twelfth - tongued.musicxml", "slurred": "Grade 3 - E minor melodic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "natural",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 3 - G minor natural scale, twelfth - tongued.musicxml", "slurred": "Grade 3 - G minor natural scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 3 - G minor arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 3 - G minor arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 3 - G minor harmonic scale, twelfth - tongued.musicxml", "slurred": "Grade 3 - G minor harmonic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "melodic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 3 - G minor melodic scale, twelfth - tongued.musicxml", "slurred": "Grade 3 - G minor melodic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "D", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 3 - D major scale, two octaves - tongued.musicxml", "slurred": "Grade 3 - D major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 3 - D major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 3 - D major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "F", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 3 - F major scale, two octaves - tongued.musicxml", "slurred": "Grade 3 - F major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 3 - F major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 3 - F major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "D", "alter": 0 },
+          "mode": "natural",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 3 - D minor natural scale, two octaves - tongued.musicxml", "slurred": "Grade 3 - D minor natural scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 3 - D minor arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 3 - D minor arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "D", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 3 - D minor harmonic scale, two octaves - tongued.musicxml", "slurred": "Grade 3 - D minor harmonic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "D", "alter": 0 },
+          "mode": "melodic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 3 - D minor melodic scale, two octaves - tongued.musicxml", "slurred": "Grade 3 - D minor melodic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "chromatic",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": null,
+          "span": "octave",
+          "scale": { "tongued": "Grade 3 - chromatic scale on G - tongued.musicxml", "slurred": "Grade 3 - chromatic scale on G - slurred.musicxml" },
+          "arpeggio": null
+        }
+      ]
+    },
+    {
+      "grade": 4,
+      "rows": [
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "major",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 4 - A major scale, twelfth - tongued.musicxml", "slurred": "Grade 4 - A major scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 4 - A major arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 4 - A major arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "B", "alter": -1 },
+          "mode": "major",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 4 - B flat major scale, twelfth - tongued.musicxml", "slurred": "Grade 4 - B flat major scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 4 - B flat major arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 4 - B flat major arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "natural",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 4 - A minor natural scale, twelfth - tongued.musicxml", "slurred": "Grade 4 - A minor natural scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 4 - A minor arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 4 - A minor arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 4 - A minor harmonic scale, twelfth - tongued.musicxml", "slurred": "Grade 4 - A minor harmonic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "melodic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 4 - A minor melodic scale, twelfth - tongued.musicxml", "slurred": "Grade 4 - A minor melodic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "B", "alter": 0 },
+          "mode": "natural",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 4 - B minor natural scale, twelfth - tongued.musicxml", "slurred": "Grade 4 - B minor natural scale, twelfth - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 4 - B minor arpeggio, twelfth - tongued.musicxml", "slurred": "Grade 4 - B minor arpeggio, twelfth - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "B", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 4 - B minor harmonic scale, twelfth - tongued.musicxml", "slurred": "Grade 4 - B minor harmonic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "B", "alter": 0 },
+          "mode": "melodic",
+          "span": "twelfth",
+          "scale": { "tongued": "Grade 4 - B minor melodic scale, twelfth - tongued.musicxml", "slurred": "Grade 4 - B minor melodic scale, twelfth - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "C", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - C major scale, two octaves - tongued.musicxml", "slurred": "Grade 4 - C major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 4 - C major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 4 - C major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": -1 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - E flat major scale, two octaves - tongued.musicxml", "slurred": "Grade 4 - E flat major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 4 - E flat major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 4 - E flat major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - G major scale, two octaves - tongued.musicxml", "slurred": "Grade 4 - G major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 4 - G major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 4 - G major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "C", "alter": 0 },
+          "mode": "natural",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - C minor natural scale, two octaves - tongued.musicxml", "slurred": "Grade 4 - C minor natural scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 4 - C minor arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 4 - C minor arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "C", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - C minor harmonic scale, two octaves - tongued.musicxml", "slurred": "Grade 4 - C minor harmonic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "C", "alter": 0 },
+          "mode": "melodic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - C minor melodic scale, two octaves - tongued.musicxml", "slurred": "Grade 4 - C minor melodic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "natural",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - G minor natural scale, two octaves - tongued.musicxml", "slurred": "Grade 4 - G minor natural scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 4 - G minor arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 4 - G minor arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - G minor harmonic scale, two octaves - tongued.musicxml", "slurred": "Grade 4 - G minor harmonic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "melodic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - G minor melodic scale, two octaves - tongued.musicxml", "slurred": "Grade 4 - G minor melodic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "chromatic",
+          "tonic": { "letter": "D", "alter": 0 },
+          "mode": null,
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - chromatic scale on D, two octaves - tongued.musicxml", "slurred": "Grade 4 - chromatic scale on D, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "dominantSeventh",
+          "tonic": { "letter": "G", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 4 - dominant seventh in G, two octaves - tongued.musicxml", "slurred": "Grade 4 - dominant seventh in G, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        }
+      ]
+    },
+    {
+      "grade": 5,
+      "rows": [
+        {
+          "kind": "scale",
+          "tonic": { "letter": "C", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - C major scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - C major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - C major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - C major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "D", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - D major scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - D major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - D major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - D major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - E major scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - E major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - E major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - E major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": -1 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - A flat major scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - A flat major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - A flat major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - A flat major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - A major scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - A major scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - A major arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - A major arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "C", "alter": 0 },
+          "mode": "natural",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - C minor natural scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - C minor natural scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - C minor arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - C minor arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "C", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - C minor harmonic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - C minor harmonic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "C", "alter": 0 },
+          "mode": "melodic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - C minor melodic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - C minor melodic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "natural",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - E minor natural scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - E minor natural scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - E minor arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - E minor arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - E minor harmonic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - E minor harmonic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "E", "alter": 0 },
+          "mode": "melodic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - E minor melodic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - E minor melodic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "F", "alter": 0 },
+          "mode": "natural",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - F minor natural scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - F minor natural scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - F minor arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - F minor arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "F", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - F minor harmonic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - F minor harmonic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "F", "alter": 0 },
+          "mode": "melodic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - F minor melodic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - F minor melodic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "F", "alter": 1 },
+          "mode": "natural",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - F sharp minor natural scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - F sharp minor natural scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - F sharp minor arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - F sharp minor arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "F", "alter": 1 },
+          "mode": "harmonic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - F sharp minor harmonic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - F sharp minor harmonic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "F", "alter": 1 },
+          "mode": "melodic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - F sharp minor melodic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - F sharp minor melodic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "natural",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - A minor natural scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - A minor natural scale, two octaves - slurred.musicxml" },
+          "arpeggio": { "tongued": "Grade 5 - A minor arpeggio, two octaves - tongued.musicxml", "slurred": "Grade 5 - A minor arpeggio, two octaves - slurred.musicxml" }
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "harmonic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - A minor harmonic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - A minor harmonic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "scale",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "melodic",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - A minor melodic scale, two octaves - tongued.musicxml", "slurred": "Grade 5 - A minor melodic scale, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "chromatic",
+          "tonic": { "letter": "C", "alter": 1 },
+          "mode": null,
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - chromatic scale on C sharp, two octaves - tongued.musicxml", "slurred": "Grade 5 - chromatic scale on C sharp, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "chromatic",
+          "tonic": { "letter": "F", "alter": 0 },
+          "mode": null,
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - chromatic scale on F, two octaves - tongued.musicxml", "slurred": "Grade 5 - chromatic scale on F, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "dominantSeventh",
+          "tonic": { "letter": "A", "alter": 0 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - dominant seventh in A, two octaves - tongued.musicxml", "slurred": "Grade 5 - dominant seventh in A, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "dominantSeventh",
+          "tonic": { "letter": "B", "alter": -1 },
+          "mode": "major",
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - dominant seventh in B flat, two octaves - tongued.musicxml", "slurred": "Grade 5 - dominant seventh in B flat, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        },
+        {
+          "kind": "diminishedSeventh",
+          "tonic": { "letter": "E", "alter": -1 },
+          "mode": null,
+          "span": "twoOctaves",
+          "scale": { "tongued": "Grade 5 - diminished seventh on E flat, two octaves - tongued.musicxml", "slurred": "Grade 5 - diminished seventh on E flat, two octaves - slurred.musicxml" },
+          "arpeggio": null
+        }
+      ]
+    }
+  ]
+}

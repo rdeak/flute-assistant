@@ -26,21 +26,11 @@ export const en: Strings = {
   },
   badgeAlt: 'Get it on Google Play',
   store: {
-    captions: {
-      listen: ['Play your flute.', 'It listens!'],
-      write: ['Write a tune.', 'Hear it back.'],
-      tuner: ['Bring the note', 'home'],
-      hold: ['Hold it long.', 'Pop the balloon!'],
-      metronome: ['From snail', 'to cheetah'],
-      find: ['Find the note', 'on the staff'],
-      fingers: ['Every note’s', 'fingering'],
-      tunes: ['More tunes', 'to play'],
-    },
     alts: {
       listen:
         'Play your flute. It listens! Listen to me near the end of a tune: stars under the right notes, an arrow under a note that came late and one under a note that was too high, and the line “A little lower”.',
       write:
-        'Write a tune. Hear it back. The Flute screen: a short tune on a staff with its note names, the seven colourful letter keys, and the Play and Listen to me buttons.',
+        'Write a tune. Hear it back. The Tunes screen while writing: a short tune on a staff with its note names, the newest note lit in yellow, the seven colourful letter keys and an OK button.',
       tuner:
         'Bring the note home. The tuner hearing an A that is a little low: the note under its ring, an arrow pointing up and the line “Roll the flute out a little”.',
       hold: 'Hold it long. Pop the balloon! The Hold game: a balloon marked G growing towards its full size, with G’s fingering above it.',
@@ -50,12 +40,11 @@ export const en: Strings = {
       fingers:
         'Every note’s fingering. The Fingers screen: G in three octaves, each on a small staff beside the flute’s keys, with the keys to press filled in.',
       tunes:
-        'More tunes to play. The shelf of six books under the words “Tap a book for the new tune”: a tune from the tune library waits for its book, and the first book shows the notes of the tune it holds.',
+        'More tunes to play. The drawer the folder key opens on the Tunes screen: the line naming the slot the tune goes into, over two buttons, “Tunes on the website” and “A file on the phone”.',
     },
-    graphic: ['Flute practice', 'that listens'],
     graphicAlt: 'Flute Assistant: the robot playing the flute, the words Flute practice that listens, and the seven note keys C to B.',
   },
-  tabs: { flute: 'Flute', metronome: 'Metronome', tuner: 'Tuner', notes: 'Notes', fingers: 'Fingers' },
+  tabs: { flute: 'Tunes', metronome: 'Metronome', tuner: 'Tuner', notes: 'Notes', fingers: 'Fingers' },
   listen: {
     title: 'How “Listen to me” works',
     steps: [
@@ -140,7 +129,7 @@ export const en: Strings = {
       {
         icon: '🔊',
         title: 'Partly ready for TalkBack',
-        text: 'Every button has a name, and the lines on the Flute, Tuner and Notes screens are set to be read out when they change. Reading the staff and the fingering pictures still needs sight.',
+        text: 'Every button has a name, and the lines on the Tunes, Tuner and Notes screens are set to be read out when they change. Reading the staff and the fingering pictures still needs sight.',
       },
       {
         icon: '🌙',
@@ -178,7 +167,7 @@ export const en: Strings = {
       },
       {
         q: 'Does it need a real flute?',
-        a: 'For some screens. Writing a tune and playing it back, the Find and Hear games, the metronome and the fingering chart work without one. The tuner, “Listen to me” and the Hold game listen to a real flute.',
+        a: 'For some screens. Writing a tune and playing it back, the Find and Hear games, the metronome and the fingering chart work without one. The tuner, “Listen to me” and the Hold and Scales games listen to a real flute.',
       },
       {
         q: 'Which flute does it work with?',
@@ -194,7 +183,7 @@ export const en: Strings = {
       },
       {
         q: 'Can a blind child use it?',
-        a: 'Partly. With TalkBack, Android’s screen reader, every button has a name, the metronome works by ear, and the lines on the Flute, Tuner and Notes screens are set to be read out when they change. Reading the staff and the fingering pictures needs sight, so the note games and the fingering chart are hard to use without it.',
+        a: 'Partly. With TalkBack, Android’s screen reader, every button has a name, the metronome works by ear, and the lines on the Tunes, Tuner and Notes screens are set to be read out when they change. Reading the staff and the fingering pictures needs sight, so the note games and the fingering chart are hard to use without it.',
       },
       {
         q: 'How do I tune a flute with it?',
@@ -202,7 +191,7 @@ export const en: Strings = {
       },
       {
         q: 'Can I add my own tunes?',
-        a: 'Yes, as MusicXML files (.musicxml or .mxl). The easiest way is the [[tune library]] on this website: tap a tune on the phone, open the download with Flute Assistant and choose a book for it. For a file from a teacher, press and hold the robot at the top of the app, tap “Open a tune file” and pick the file. The app takes one-line tunes, with their key signature, pickup bar and repeats, and says so when a file holds something it can’t write yet. A new tune replaces what its book held, so pick an empty one.',
+        a: 'Yes, as MusicXML files (.musicxml or .mxl). The easiest way is the [[tune library]] on this website: in the app, tap 📂 on the tune’s tab, then “Tunes on the website”, tap a tune and open the download with Flute Assistant. For a file from a teacher, tap “A file on the phone” instead. The app takes one-line tunes, with their key signature, pickup bar and repeats, and says so when a file holds something it can’t write yet. The new tune goes into the book that is open and replaces what it held, so open an empty one first.',
       },
       {
         q: 'Does it need the internet?',
@@ -210,11 +199,11 @@ export const en: Strings = {
       },
       {
         q: 'Why does it ask for the microphone?',
-        a: 'The tuner, “Listen to me” and the Hold game need to hear the flute. The sound is analysed in the phone’s memory while your child plays, and it’s never recorded, saved or sent anywhere.',
+        a: 'The tuner, “Listen to me” and the Hold and Scales games need to hear the flute. The sound is analysed in the phone’s memory while your child plays, and it’s never recorded, saved or sent anywhere.',
       },
       {
         q: 'Is there a corner for grown-ups?',
-        a: 'Yes, hidden on purpose so that nothing on a child’s screens leads out of the app: press and hold the robot at the top of the app. The credits open, with the app’s version, a link to this website, a button to the tune library and one to open a tune file.',
+        a: 'Yes: press and hold the robot at the top of the app. The credits open, with the app’s version and a link to this website. New tunes come in on the Tunes screen, through 📂 on the tune’s tab.',
       },
       {
         q: 'Is there an iPhone or iPad version?',
@@ -222,7 +211,7 @@ export const en: Strings = {
       },
       {
         q: 'Which languages does it speak?',
-        a: 'English and Croatian. It follows the phone’s language, and the flag at the top of the screen switches it.',
+        a: 'English, Croatian, Spanish, Italian, German and French. It follows the phone’s language, and the flag at the top of the screen switches it.',
       },
     ],
   },
@@ -252,8 +241,8 @@ export const en: Strings = {
     metaTitle: 'Free flute sheet music for beginners',
     description:
       'Easy flute songs for beginners, {count} in all: nursery rhymes, Ode to Joy and other famous themes, Christmas carols and hymns, by level and length.',
-    lead: 'Free flute sheet music for beginners: nursery rhymes, folk songs, famous classical themes and Christmas carols, as MusicXML files. Tap one, open it with the app and pick a book for it to live in.',
-    how: 'If the phone doesn’t offer Flute Assistant for a tune, press and hold the robot in the app, tap “Open a tune file” and pick the tune from Downloads. “Tune library” in the same place brings you back here.',
+    lead: 'Free flute sheet music for beginners: nursery rhymes, folk songs, famous classical themes and Christmas carols, as MusicXML files. Tap one and open it with the app: it takes the place of the tune in the open book.',
+    how: 'If the phone doesn’t offer Flute Assistant for a tune, tap 📂 on the tune’s tab in the app, then “A file on the phone”, and pick the tune from Downloads. “Tunes on the website” in the same drawer brings you back here.',
     levelLabel: 'Level',
     lengthLabel: 'Length',
     all: 'All',
@@ -266,6 +255,27 @@ export const en: Strings = {
     countSome: '{n} of {total} {noun}',
     jump: 'Jump to a letter',
     empty: 'No tune fits this choice. Try “All”.',
+    scales: {
+      jump: 'Scales and arpeggios ↓',
+      title: 'Scales and arpeggios',
+      lead: 'Open one in the app and press “Listen to me”. Each is set to the speed graded exams suggest for its grade.',
+      grade: 'Grade {n}',
+      scale: 'Scale',
+      arpeggio: 'Arpeggio',
+      tongued: 'tongued',
+      slurred: 'slurred',
+      octave: 'one octave',
+      twelfth: 'a twelfth',
+      twoOctaves: 'two octaves',
+      major: 'major',
+      minor: 'minor',
+      natural: 'natural',
+      harmonic: 'harmonic',
+      melodic: 'melodic',
+      chromatic: 'Chromatic scale on {note}',
+      dominantSeventh: 'Dominant seventh in {Note}',
+      diminishedSeventh: 'Diminished seventh on {note}',
+    },
   },
   guide: guideEn,
   suggest: { text: 'This page is also in English.', open: 'Read it in English', dismiss: 'No, thanks' },
@@ -282,14 +292,14 @@ export const en: Strings = {
       'Listen to me: listens on the beat to a tune played on a real flute, gives a star for every right note and says what to change',
       'Metronome with five animal speeds and two to six beats in a bar',
       'Flute tuner with tips, fingerings and a guide to tuning, without numbers',
-      'Three note games: Find (place the named note on the treble staff), Hear (write a short tune by ear) and Hold (hold one long note on the flute until a balloon pops)',
+      'Four note games: Find (place the named note on the treble staff), Hear (write a short tune by ear), Hold (hold one long note on the flute until a balloon pops) and Scales (play a scale or an arpeggio from memory)',
       'Tune library: free tunes on the website that open in the app; MusicXML files on the phone open too',
       'Flute fingering chart: every note from middle C up three octaves, with every key of the concert flute',
-      'Colour is never the only clue: every note shows its name, for colour-blind children; partly ready for TalkBack (every button named, the lines on the Flute, Tuner and Notes screens set to be read out)',
+      'Colour is never the only clue: every note shows its name, for colour-blind children; partly ready for TalkBack (every button named, the lines on the Tunes, Tuner and Notes screens set to be read out)',
       'The screen stays awake while the child plays',
       'No ads, no account, no data collected, works offline',
     ],
     accessibility:
-      'Every note shows its name, so colour is never the only clue for colour-blind children. With TalkBack every button has a name and the lines on the Flute, Tuner and Notes screens are set to be read out; reading the staff and the fingering pictures needs sight.',
+      'Every note shows its name, so colour is never the only clue for colour-blind children. With TalkBack every button has a name and the lines on the Tunes, Tuner and Notes screens are set to be read out; reading the staff and the fingering pictures needs sight.',
   },
 };

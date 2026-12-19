@@ -17,8 +17,11 @@ import hr.bertlab.fluteassistant.domain.listen.countRule
 import hr.bertlab.fluteassistant.domain.listen.levelRule
 import hr.bertlab.fluteassistant.domain.listen.numberRule
 import hr.bertlab.fluteassistant.domain.perform.Timed
+import hr.bertlab.fluteassistant.domain.perform.TimedHold
 import hr.bertlab.fluteassistant.domain.perform.Timetable
+import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.LineItem
+import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.tuner.NoteMath
@@ -44,6 +47,13 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
      * run's tick sounds (the bell on), so a click found in the run's sound may be the tick's; off, none is. [tickLagMs]:
      * how long after the clocks' time this phone's microphone hears the tick, as an earlier run measured it
      * ([BeatRun.heardLagMs]); null when none has. It is the run's only once its own count-in hears the tick there.
+     *
+     * [part]: the steps of [tune] the run is over (since 2026-12-16, stage 2 of the chosen part, plan Task 9: Listen to me
+     * with a part chosen), null for the whole tune. [timetable] is then the part's own (`Timetable.ofPart`, its own holds),
+     * which alone says which steps are judged, so the run marks the part's steps only, counts its ended line from them and
+     * ends after the part's last note (or two silent bars). [tune] stays the whole line, at its own indexes: the part says
+     * only where it is cut, so a note joined on after the part lends the part's last note no mark of its own, and the part's
+     * first note, which Play strikes, is never ✂️.
      */
     data class Setup(
         val tune: List<LineItem>,
@@ -53,6 +63,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         val run: Rules = Rules(),
         val tickHeard: Boolean = true,
         val tickLagMs: Double? = null,
+        val part: IntRange? = null,
     )
 
     /**
@@ -178,6 +189,9 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     /** The written rests: their time is not the child's silence ([silentLongEnough]). */
     private val rests: List<Timed> = timetable.slots.filter { it.item is Silence }
 
+    /** The holds on notes: a rest's hold is in the rest's time, which is never the child's silence. Found once, read every frame. */
+    private val noteHolds: List<TimedHold> = timetable.holds.filter { hold -> rests.none { hold.within(it.start, it.end) } }
+
     /** The run's own clock: the frames' hops added up, in ms. */
     var nowMs = 0.0
         private set
@@ -280,6 +294,18 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     /** The written repeats a note held on stood for ([heldRepeat]), by their index. */
     private val heldFor = mutableMapOf<Int, Heard>()
 
+    /**
+     * The holds the child cut short, each by the heard note that began the note after one before its time ([cutShort]): the
+     * child's time runs that far ahead of the tick's from it on ([heardAt]), until the child is back on the tick
+     * ([backOnTick]). Empty with no hold.
+     */
+    private val cuts = mutableListOf<Cut>()
+
+    /** [heard] cut a hold short by [ms]; the child's time ran ahead until [untilMs], when a start was back on the tick. */
+    private class Cut(val heard: Heard, val ms: Double) {
+        var untilMs = Double.POSITIVE_INFINITY
+    }
+
     /** The newest frame's hop, for the detector's own delay. */
     private var hopMs = PitchFrame.DEFAULT_HOP_MS
 
@@ -323,7 +349,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     fun onClick(click: Int, clockMs: Double?) {
         told += click to nowMs
         if (clockMs == null) return
-        clockMeasures.addLast(clockMs - click * pulse.clickMs)
+        clockMeasures.addLast(clockMs - clickMs(click))
         while (clockMeasures.size > CLOCK_MEASURES) clockMeasures.removeFirst()
         clockAnchorMs = median(clockMeasures.toList())
         settle()
@@ -404,9 +430,15 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
 
     /** Each of [finds] with its click by the clocks (click 0 at [clock]) and how long after that click it is, where a phone can be that late. */
     private fun afterClicks(clock: Double, finds: List<Double>): List<Pair<Int, Double>> = finds.map { at ->
-        val click = floor((at - clock - TICK_LAG_MIN_MS) / pulse.clickMs).toInt()
-        click to at - clock - click * pulse.clickMs
+        val click = timetable.clickBefore(at - clock - TICK_LAG_MIN_MS)
+        click to at - clock - clickMs(click)
     }.filter { it.second <= TICK_LAG_MAX_MS }
+
+    /**
+     * When click [click] of the run comes (the count-in's first is 0), in ms after the first: a click's time each, after
+     * every hold before it, as the tick waits through each (since 2026-12-10).
+     */
+    private fun clickMs(click: Int): Double = timetable.msAt((click - timetable.countIn).toDouble())
 
     /**
      * Where click 0 is heard, by the clicks found in [group]: each numbered by the click told last before it (a click is
@@ -462,6 +494,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         }
         val wasOver = isOver
         val clicks = clicksAt(nowMs)
+        val holding = holdingAt(nowMs)
         decideDue(changes)
         // A line stays until the next or for its beats.
         if (listening.remark != null && nowMs + EPSILON >= lineMs + run.lineBeats * pulse.clickMs) {
@@ -477,24 +510,29 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         if (silent) isOver = true
         // The run's end decides every note whose time has begun; ended by itself after its last note, it may have a line.
         if (isOver && !wasOver) {
-            finer?.decideBegun(clicks, mutableListOf())
-            decideBegun(clicks, changes)
+            finer?.decideBegun(clicks, holding, mutableListOf())
+            decideBegun(clicks, holding, changes)
             if (!silent) often()?.let { listening = listening.withoutLine().copy(often = it) }
         }
-        place(clicks)
-        // An ended run hears nothing more: its screen keeps its line and no note heard (nor the screen awake for one).
-        if (isOver) listening = listening.copy(heardNow = null, pitch = null)
+        val slot = slotNow(clicks, holding)
+        place(clicks, holding, slot)
+        // An ended run hears nothing more: its screen keeps its line and no note heard (nor the screen awake for one), and
+        // stands until it is stopped.
+        if (isOver) listening = listening.copy(heardNow = null, pitch = null, ended = true)
         val row = BeatFrame(
             frame = frame, decision = result.decision, sounding = tracker.sounding, onset = result.onset, floor = tracker.floor,
-            slot = timetable.slotAt(clicks)?.index, heardNow = listening.heardNow,
+            slot = slot?.index, heardNow = listening.heardNow,
             advice = listening.advice, hearing = listening.hearing, given = changes.map { MarkChange(it.index, it.mark) },
         )
         return Step(row, listening, changes, done = isOver && !wasOver, silent = silent, hearingMean = hearingMean, began = began)
     }
 
-    /** Every note whose time has begun by [clicks] and has no mark yet gets one now: the run's end. */
-    private fun decideBegun(clicks: Double, changes: MutableList<Given>) {
-        notes.filter { it.start <= clicks + EPSILON && it.index !in given }.forEach { decide(it, changes) }
+    /**
+     * Every note whose time has begun by [clicks] and has no mark yet gets one now: the run's end. In a hold ([holding],
+     * [clicks] its place) the note after it has not begun.
+     */
+    private fun decideBegun(clicks: Double, holding: Boolean, changes: MutableList<Given>) {
+        for (note in notes) if (begun(note, clicks, holding, slack = EPSILON) && note.index !in given) decide(note, changes)
     }
 
     /** The beat of the run this one listens finer for: this run is told no click and finds none. */
@@ -587,9 +625,9 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         return next.index in fine.taken
     }
 
-    /** Whether [heard] has sounded too long for [note] (see [tooLong]). */
+    /** Whether [heard] has sounded too long for [note] (see [tooLong]); never a fermata's note, held as long as the child likes. */
     private fun isTooLong(note: Timed, heard: Heard): Boolean {
-        if (note === notes.last()) return false
+        if (note === notes.last() || marked(note) { it.fermata }) return false
         val next = beside(note, 1)
         if (next?.item is Sounding && TuneCheck.samePitchClass(tune.midiAt(next.index), tune.midiAt(note.index))) return false
         val ends = maxOf(msOf(note.end), heard.startMs + (note.end - note.start) * pulse.clickMs)
@@ -602,13 +640,15 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
      * time it began (never for a rest's, nor in the count-in). The right note after another in its time is a correction.
      */
     private fun match(heard: Heard) {
-        val at = clicksAt(heard.startMs)
+        backOnTick(heard)
+        val at = heardAt(heard.startMs)
         val note = nearest(heard.midi, heard.lockHz, at)
         if (note != null) {
             taken[note.index]?.let(::release) // a note taken early gives way to one begun nearer its time
             heard.written = note.index
             taken[note.index] = heard
             if (note.index in others) corrected += note.index
+            cutShort(note, heard)
             return
         }
         val slot = timeOf(at) ?: return
@@ -640,7 +680,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     private fun takesOver(note: Timed, at: Double): Boolean {
         if (note.index in given) return false
         val early = taken[note.index] ?: return false
-        return isEarly(note, early) && abs(note.start - at) + EPSILON < abs(note.start - clicksAt(early.startMs))
+        return isEarly(note, early) && abs(note.start - at) + EPSILON < abs(note.start - heardAt(early.startMs))
     }
 
     /** Whether [heard] began before [note]'s on-time window opened. */
@@ -654,7 +694,8 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         val index = early.written ?: return
         taken.remove(index)
         early.written = null
-        val slot = timeOf(clicksAt(early.startMs)) ?: return
+        cuts.removeAll { it.heard === early }
+        val slot = timeOf(heardAt(early.startMs)) ?: return
         if (slot.item is Sounding && slot.index != index && isOpen(slot.index)) others.putIfAbsent(slot.index, early.midi)
     }
 
@@ -686,7 +727,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         val written = now.written?.let(tune::midiAt)
         val alike = TuneCheck.samePitchClass(onset.midi, now.midi) || (written != null && isNote(onset.midi, lockHz, written))
         if (!alike) return false
-        val at = clicksAt(startMs)
+        val at = heardAt(startMs)
         // No written note it can be: a note of the tune goes on; a wrong note goes on unless the tongue started it again (each
         // time is another note for the step it falls in, never "not heard": Task 12's finding, 2026-11-27).
         val next = nearest(onset.midi, lockHz, at) ?: return now.written != null || !onset.fresh
@@ -765,14 +806,15 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
 
     /**
      * What the right note [heard] for [note] earns, the strongest first (the spec's order): ⏳ or ✋, then ⬅️ or ➡️ (never for
-     * a correction), then ✂️, then ⬆️ or ⬇️, then the faint star for a correction, else the star.
+     * a correction, and never ➡️ right after a fermata's hold, whose end the child cannot hear), then ✂️, then ⬆️ or ⬇️, then
+     * the faint star for a correction, else the star.
      */
     private fun heardMark(note: Timed, heard: Heard): StepMark {
         val corrects = note.index in corrected
         return when {
             isTooShort(note, heard) -> StepMark.SHORT
             (heard.long || isTooLong(note, heard)) && !endedByFiner(note) -> StepMark.LONG
-            else -> timeMark(offMs(note, heard).takeUnless { corrects })
+            else -> timeMark(offMs(note, heard).takeUnless { corrects })?.takeUnless { it == StepMark.LATE && afterHold(note) }
                 ?: StepMark.TONGUED.takeIf { isTongued(note, heard, corrects) }
                 ?: pitchMark(heard)
                 ?: if (corrects) StepMark.RETRY else StepMark.FIRST_TRY
@@ -780,14 +822,18 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     }
 
     /**
-     * Rule 1 (with the ledger's ruling): [heard] ended more than [Rules.lengthSlack] half beats before [note]'s time ends,
-     * and sounded less than a note of its length needs (its length less the slack, at most [Rules.maxNeedMs]).
+     * Rule 1 (with the ledger's ruling): [heard] ended more than [Rules.lengthSlack] half beats before [note]'s time ends
+     * (its written end, a hold in it aside), and sounded less than a note of its length needs (its length less the slack,
+     * at most [Rules.maxNeedMs]). Never a staccato note, played short on purpose.
      */
     private fun isTooShort(note: Timed, heard: Heard): Boolean {
+        if (marked(note) { Articulation.STACCATO in it.articulations }) return false
         val end = heard.endMs ?: return false
         val halfBeats = (note.end - note.start) * pulse.click.halfBeats
         val needMs = minOf(maxOf(0.0, halfBeats - run.lengthSlack) * pulse.halfBeatMs, run.maxNeedMs)
-        return end + EPSILON < msOf(note.end) - run.lengthSlack * pulse.halfBeatMs && end - heard.startMs + EPSILON < needMs
+        // The time's end less the holds in it (since 2026-12-10): a hold moves the slot's end and never makes a note too short.
+        val endMs = msOf(note.end) - heldIn(note)
+        return end + EPSILON < endMs - run.lengthSlack * pulse.halfBeatMs && end - heard.startMs + EPSILON < needMs
     }
 
     /**
@@ -797,8 +843,12 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
      */
     private fun isTongued(note: Timed, heard: Heard, corrects: Boolean): Boolean {
         if (corrects || !HeardAsOne.fromOtherLetter(tune, note.index) || !heard.fresh) return false
+        // A staccato note is let go and the next struck, slurred or not, as Play plays it (`Playback.steps`; since 2026-12-09).
+        if (tune.getOrNull(note.index - 1)?.let { Articulation.STACCATO in it.marks.articulations } == true) return false
         if (heard.stopDrop != null && heard.stopDrop < run.slurStopDrop) return false
-        val before = beside(note, -1)?.let { given[it.index] }
+        // A part's first note is struck, as Play of the part strikes it (`Performance.window`): nothing before it to join to.
+        val slotBefore = beside(note, -1) ?: return false
+        val before = given[slotBefore.index]
         return before != StepMark.OTHER && before != StepMark.NOTHING
     }
 
@@ -813,8 +863,8 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         Given(note.index, mark, heard.midi, offMs(note, heard), (heard.endMs ?: heard.sureMs) - heard.startMs, heard.cents())
 
     /**
-     * The line under the staff after [mark] was given to the step at [index]: a remark stays until the next one or for
-     * [Rules.lineBeats] beats, with the fingering's wrong note after another note and the out-of-air guess after a note
+     * The run's line after [mark] was given to the step at [index]: a remark stays until the next one or for
+     * [Rules.lineBeats] beats, with the wrong note ("Check your fingers") after another note and the out-of-air guess after a note
      * that faded as it stopped too early ([Rules.fadeRatio]); a star leaves the line as it is.
      */
     private fun speak(index: Int, mark: StepMark, heard: Heard?) {
@@ -861,7 +911,7 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         val before = beside(note, -1)?.takeIf { it.item is Sounding } ?: return false
         if (!TuneCheck.samePitchClass(tune.midiAt(before.index), tune.midiAt(note.index))) return false
         val held = taken[before.index] ?: heldFor[before.index] ?: return false
-        if (held.sureMs + EPSILON < msOf(note.start + run.repeatHeldBeats)) return false
+        if (held.sureMs + EPSILON < repeatHeardMs(note)) return false
         heldFor[note.index] = held
         return true
     }
@@ -869,31 +919,59 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
     /** The slot [by] places after [slot] in the timetable (before it, for a negative [by]); null past either end. */
     private fun beside(slot: Timed, by: Int): Timed? = timetable.slots.getOrNull(slotPlace.getValue(slot.index) + by)
 
+    /**
+     * Rule 7, mark by mark (since 2026-12-09, spec `2026-12-09-flute-marks-and-dynamics-design.md`, "Your turn"; the test
+     * build's approach 3): whether any item of [slot] has marks that [has] says yes to. Notes heard as one are one slot,
+     * so a mark on any of them counts for it, up to a part's last step (the slot stops there, `Timetable.ofPart`). Written
+     * time stays; only staccato and a fermata change the judging.
+     */
+    private fun marked(slot: Timed, has: (Marks) -> Boolean): Boolean {
+        val last = HeardAsOne.last(tune, slot.index).let { end -> setup.part?.let { minOf(end, it.last) } ?: end }
+        return (slot.index..last).any { has(tune[it].marks) }
+    }
+
+    /**
+     * Whether [note] comes after a fermata's hold, a note's or a rest's, with only rests (and breaths, which have no slot)
+     * between: the hold eats the rest after it, so the note after the rest comes late too (the final review of 2026-12-09).
+     */
+    private fun afterHold(note: Timed): Boolean {
+        var before = beside(note, -1)
+        while (before != null) {
+            if (marked(before) { it.fermata }) return true
+            if (before.item !is Silence) return false
+            before = beside(before, -1)
+        }
+        return false
+    }
+
     /** Where [clicks] into the tune's first bar is heard on the run's clock. */
     private fun msOf(clicks: Double): Double = (anchorMs ?: 0.0) + timetable.msAt(clicks)
 
-    /** Where the run's time is [clicks] into the tune: the note whose time it is, the note heard now, and the tune's end. */
-    private fun place(clicks: Double) {
+    /**
+     * Where the run's time is [clicks] into the tune: the note whose time it is, the note heard now, and the tune's end.
+     * Through a hold ([holding]) it is still the held slot's time, the last note's too: the tune ends after its hold.
+     */
+    private fun place(clicks: Double, holding: Boolean, slot: Timed?) {
         val first = timetable.slots.firstOrNull()
         val heard = current
         val sounding = tracker.sounding
         val written = heard?.written?.let(tune::midiAt)
         listening = listening.copy(
-            index = noteAt(clicks),
+            index = noteAt(clicks, holding, slot),
             countIn = first != null && clicks < first.start,
             // The note heard now; the right note blown off its pitch shows its written letter, never its neighbour's.
             heardNow = if (sounding != null && written != null && !TuneCheck.samePitchClass(sounding, written)) written else sounding,
             pitch = heard?.takeIf { sounding != null && written != null }?.shown,
-            finishing = listening.finishing || clicks >= (timetable.slots.lastOrNull()?.end ?: 0.0),
+            finishing = listening.finishing || (!holding && clicks >= (timetable.slots.lastOrNull()?.end ?: 0.0)),
         )
     }
 
     /** The note whose time [clicks] is: through the count-in the first, in a rest the one before it (the first when none is), after the tune the last. */
-    private fun noteAt(clicks: Double): Int? {
-        val slot = timetable.slotAt(clicks)
+    private fun noteAt(clicks: Double, holding: Boolean, slot: Timed?): Int? {
         return when {
             slot?.item is Sounding -> slot.index
-            else -> notes.lastOrNull { it.start <= clicks }?.index ?: notes.firstOrNull()?.index
+            // In a rest's hold the note after it, at the hold's place, has not begun.
+            else -> notes.lastOrNull { begun(it, clicks, holding) }?.index ?: notes.firstOrNull()?.index
         }
     }
 
@@ -906,13 +984,103 @@ class BeatRun private constructor(val setup: Setup, listensFiner: Boolean) {
         if (clicks < first.start) return false
         val countInEndMs = msOf(first.start)
         val since = maxOf(countInEndMs, lastShownMs ?: countInEndMs)
-        // A written rest is not the child's silence (the final review of 2026-11-27: a rest of two bars ended the run).
+        // A written rest is not the child's silence (the final review of 2026-11-27: a rest of two bars ended the run), nor a
+        // note's hold (since 2026-12-10; a rest's is in the rest's time).
         val restMs = rests.sumOf { maxOf(0.0, minOf(nowMs, msOf(it.end)) - maxOf(since, msOf(it.start))) }
-        return nowMs - since - restMs + EPSILON >= run.silentBars * pulse.timeSignature.beatsPerBar * pulse.clickMs
+        val heldMs = noteHolds.sumOf { hold -> maxOf(0.0, minOf(nowMs, msOf(hold.at)) - maxOf(since, msOf(hold.at) - hold.ms)) }
+        return nowMs - since - restMs - heldMs + EPSILON >= run.silentBars * pulse.timeSignature.beatsPerBar * pulse.clickMs
     }
 
-    /** The run's clock at [ms] in clicks into the tune's first bar (negative through the count-in). */
-    private fun clicksAt(ms: Double): Double = (ms - (anchorMs ?: 0.0)) / pulse.clickMs - timetable.countIn
+    /** The run's clock at [ms] in clicks into the tune's first bar (negative through the count-in; in a hold, its place). */
+    private fun clicksAt(ms: Double): Double = timetable.clicksAt(ms - (anchorMs ?: 0.0))
+
+    /** Whether the run's clock at [ms] is in a hold (since 2026-12-10): written time stands still, with no click. */
+    private fun holdingAt(ms: Double): Boolean = timetable.holdAt(ms - (anchorMs ?: 0.0)) != null
+
+    /**
+     * Where a note begun at [ms] on the run's clock began, in clicks into the tune: [clicksAt], and in a hold as far
+     * before the hold's end as it began (since 2026-12-10). The next note's time is the hold's end, so a start a moment
+     * before the tick comes back is that near the next note, and one early in the hold is in the held note's time.
+     */
+    private fun startedAt(ms: Double): Double {
+        val clock = ms - (anchorMs ?: 0.0)
+        val hold = timetable.holdAt(clock) ?: return timetable.clicksAt(clock)
+        // Never before the held slot: a hold longer than its note (a click's for a sixteenth) is all that note's time.
+        val held = timetable.slots.lastBefore(hold.at)?.start ?: Double.NEGATIVE_INFINITY
+        return maxOf(held, hold.at - (timetable.msAt(hold.at) - clock) / pulse.clickMs)
+    }
+
+    /**
+     * Where a note begun at [ms] began on the child's time: [startedAt], and after a hold the child cut short ([cuts]) that
+     * much later (the final review of Task 11, 2026-12-10), so a child who plays on through a pause has each later note found
+     * where they played it, and marked on the tick's time. With no cut, [startedAt].
+     */
+    private fun heardAt(ms: Double): Double {
+        if (cuts.isEmpty()) return startedAt(ms)
+        return startedAt(ms + cuts.sumOf { if (it.heard.startMs + EPSILON < ms && ms < it.untilMs) it.ms else 0.0 })
+    }
+
+    /**
+     * Whether [heard], begun while the child's time runs ahead ([cuts]), is on time on the tick's for an open written note of
+     * its pitch: the child came in early after a hold and then followed the tick, so from [heard] on the cuts end (the
+     * advisor's check of the final review's fix, 2026-12-10: a repeat played on the tick was ➡️ and ⬅️ on the child's time).
+     */
+    private fun backOnTick(heard: Heard) {
+        val running = cuts.filter { it.untilMs == Double.POSITIVE_INFINITY }
+        if (running.isEmpty()) return
+        val onTick = notes.any {
+            isOpen(it.index) && abs(heard.startMs - msOf(it.start)) <= onTimeMs() + EPSILON &&
+                isNote(heard.midi, heard.lockHz, tune.midiAt(it.index))
+        }
+        if (onTick) running.forEach { it.untilMs = heard.startMs }
+    }
+
+    /**
+     * [heard] began [note] before its on-time window, and holds lie between the note before and [note]: the child cut them
+     * short, or played on through them, by that much, at most their length. Only a start from where the first of them
+     * begins (less the on-time window) cuts one: earlier, the child was not holding on, and the sound is no sign of the
+     * child's own time. Kept in [cuts] while [heard] is [note]'s.
+     */
+    private fun cutShort(note: Timed, heard: Heard) {
+        if (timetable.holds.isEmpty() || !isEarly(note, heard)) return
+        val before = notes.lastBefore(note.start)?.start ?: return
+        val between = timetable.holds.filter { it.within(before, note.start) }
+        val first = between.firstOrNull() ?: return
+        if (heard.startMs + onTimeMs() + EPSILON < msOf(first.at) - first.ms) return
+        cuts += Cut(heard, minOf(between.sumOf { it.ms }, msOf(note.start) - heard.startMs))
+    }
+
+    /** The slot whose time [clicks] is; in a hold ([holding], [clicks] its place) the held one, whose time goes on through it. */
+    private fun slotNow(clicks: Double, holding: Boolean): Timed? =
+        if (holding) timetable.slots.lastBefore(clicks) else timetable.slotAt(clicks)
+
+    /** The last of these, in the tune's order, that starts before [clicks]. */
+    private fun List<Timed>.lastBefore(clicks: Double): Timed? = lastOrNull { it.start + EPSILON < clicks }
+
+    /** Whether this hold's place is after [from] and at [to] or before it: a hold at a slot's end is that slot's (since 2026-12-10). */
+    private fun TimedHold.within(from: Double, to: Double): Boolean = at > from + EPSILON && at <= to + EPSILON
+
+    /**
+     * Whether [note]'s time has begun by [clicks]; in a hold ([holding], [clicks] its place) the note at the hold's place
+     * has not. A start up to [slack] after [clicks] has begun too.
+     */
+    private fun begun(note: Timed, clicks: Double, holding: Boolean, slack: Double = 0.0): Boolean =
+        if (holding) note.start + EPSILON < clicks else note.start <= clicks + slack
+
+    /**
+     * When the run's time is [Rules.repeatHeldBeats] into [note]'s time, on its clock (rule 6). With a hold in that span
+     * (a note shorter than a quarter beat, its own or the next one's), a quarter beat's ms after its start (since
+     * 2026-12-10): the tune waits there, so the sound need last no longer than unmarked.
+     */
+    private fun repeatHeardMs(note: Timed): Double {
+        val place = note.start + run.repeatHeldBeats
+        val held = timetable.holds.any { it.within(note.start, place) }
+        return if (held) msOf(note.start) + run.repeatHeldBeats * pulse.clickMs else msOf(place)
+    }
+
+    /** The ms of the holds inside [slot]'s time, its end's included (since 2026-12-10); 0 with none. */
+    private fun heldIn(slot: Timed): Double =
+        timetable.holds.sumOf { if (it.within(slot.start, slot.end)) it.ms else 0.0 }
 
     /**
      * What the microphone makes of sound that yields no note ([Listening.hearing]), after this frame at [level]; the

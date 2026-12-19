@@ -28,7 +28,7 @@ export const ogCards: Record<OgPage, OgCard> = {
   home: { headline: (t) => t.hero.title, shots: ['listen', 'write'] },
   // Listen to me's stars and Hold's balloon: the two views where a child's own playing is heard.
   guide: { headline: (t) => t.guide.title, shots: ['listen', 'hold'] },
-  // The shelf where a downloaded tune waits for its book, and a tune on the staff.
+  // The slot drawer's six numbered books, a downloaded tune in the open one, and a tune on the staff.
   tunes: { headline: (t) => t.tunes.metaTitle, shots: ['books', 'write'] },
 };
 

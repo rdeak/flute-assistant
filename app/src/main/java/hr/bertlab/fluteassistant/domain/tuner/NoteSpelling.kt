@@ -9,7 +9,7 @@ enum class Accidental { SHARP, FLAT, NATURAL }
 /**
  * One spelling for the whole app (since 2026-11-16, sharps and flats on the flute): every note is written on a letter
  * (C = 0 to B = 6), and a black note carries a sign, as beginners' flute music writes them: C♯, E♭, F♯, G♯ and B♭. A
- * sharp sits on the letter below, a flat on the letter above. The names (`note_names`), the colours (`noteColor`, the
+ * sharp sits on the letter below, a flat on the letter above. The names (`noteName`), the colours (`noteColor`, the
  * letter's) and the staff place (the letter's, [placeOf]) all follow it, and so does which black note a letter's key
  * writes under a ♯♭ key ([blackOf]: the flute's and the Fingers tab's). Pure Kotlin.
  */
@@ -45,6 +45,16 @@ object NoteSpelling {
 
     /** The pitch class of the black note written on [letter] with a sign (C♯ E♭ F♯ G♯ B♭), or null for D and A, which have none. */
     fun blackOf(letter: Int): Int? = BLACK[letter]
+
+    /**
+     * The pitch class the letter key [letter] (0 = C to 6 = B) writes, the flute's keys and the piano's alike: its white
+     * note's, or while the ♯♭ key waits ([signed]) its black note's ([blackOf]: none for D and A). Null for no such letter.
+     */
+    fun keyPitchClass(letter: Int, signed: Boolean): Int? = when {
+        letter !in 0..6 -> null
+        signed -> blackOf(letter)
+        else -> whiteOf(letter)
+    }
 
     /**
      * Where [midi] is written on the treble staff, one place a line or a space, on its letter: c1 (MIDI 60) is 0, on

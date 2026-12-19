@@ -35,9 +35,12 @@ object StaffNotes {
 
     fun midiAt(position: Int): Int = ALL[position]
 
-    /** The ledger lines a note at [position] needs, nearest the staff first; empty inside it. */
+    /**
+     * The ledger lines a note at [position] needs, nearest the staff first; empty inside it. Under c1, where only the piano's
+     * staves go, a line for every second place down to the note's.
+     */
     fun ledgerLinesFor(position: Int): List<Int> = when {
-        position <= 0 -> listOf(0) // c1's own line; d1, the space over it, needs none
+        position <= 0 -> (0 downTo position step 2).toList() // c1's own line first; d1, the space over it, needs none
         position > LINE_POSITIONS.last() -> (LINE_POSITIONS.last() + 2..position step 2).toList()
         else -> emptyList()
     }
@@ -47,22 +50,17 @@ object StaffNotes {
      * or up through the ledger-line notes only as far as a chosen note needs, so a child who has
      * not met those notes never sees their ledger lines.
      */
-    fun visiblePositions(practice: Set<Int>): IntRange {
-        val chosen = practice.map(::positionOf).filter { it >= 0 }
-        val lowest = minOf(STAFF_POSITIONS.first, chosen.minOrNull() ?: STAFF_POSITIONS.first)
-        val highest = maxOf(STAFF_POSITIONS.last, chosen.maxOrNull() ?: STAFF_POSITIONS.last)
-        return lowest..highest
-    }
+    fun visiblePositions(practice: Set<Int>): IntRange = visibleAround(practice.map(::positionOf).filter { it >= 0 })
+
+    /** [STAFF_POSITIONS] stretched down and up only as far as [places] reach (0 is c1): the scales game's staff takes its round's notes' places. */
+    fun visibleAround(places: Collection<Int>): IntRange =
+        minOf(STAFF_POSITIONS.first, places.minOrNull() ?: STAFF_POSITIONS.first)..maxOf(STAFF_POSITIONS.last, places.maxOrNull() ?: STAFF_POSITIONS.last)
 
     /**
      * [practice] with [midi] switched in the picker: added, or taken out unless it is the last note left. Only an
      * offered note switches; a switch that is refused gives [practice] itself.
      */
-    fun toggled(practice: Set<Int>, midi: Int): Set<Int> {
-        if (midi !in ALL) return practice
-        val switched = if (midi in practice) practice - midi else practice + midi
-        return switched.ifEmpty { practice }
-    }
+    fun toggled(practice: Set<Int>, midi: Int): Set<Int> = if (midi in ALL) practice.toggledKeepingOne(midi) else practice
 
     /** Keeps only offered notes; a set with none left (an old build, corrupt storage) becomes the default. */
     fun sanitize(notes: Set<Int>): Set<Int> = notes.filter { it in ALL }.toSet().ifEmpty { DEFAULT_PRACTICE }

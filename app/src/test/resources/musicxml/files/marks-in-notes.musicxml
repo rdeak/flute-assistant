@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+  <work>
+    <work-title>Marks in notes</work-title>
+  </work>
+  <identification>
+    <encoding>
+      <software>Finale v27.4</software>
+      <encoding-date>2026-12-09</encoding-date>
+    </encoding>
+  </identification>
+  <part-list>
+    <score-part id="P1">
+      <part-name>Flute</part-name>
+    </score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>4</divisions>
+        <key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+        <clef><sign>G</sign><line>2</line></clef>
+      </attributes>
+      <!-- A direction placed by its own offset, its sound's offset a playback detail: f goes on the second note. -->
+      <direction placement="below">
+        <direction-type><dynamics><f/></dynamics></direction-type>
+        <offset>4</offset>
+        <sound dynamics="106.67"><offset>12</offset></sound>
+      </direction>
+      <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+      <note><pitch><step>D</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+      <note><pitch><step>E</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+      <note><pitch><step>F</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type></note>
+    </measure>
+    <measure number="2">
+      <!-- Dynamics written on the notes, as Finale writes them: p, sf (an accent), fp (f); on a rest its loudness stays, sfz nothing. -->
+      <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type>
+        <notations><dynamics placement="below"><p/></dynamics></notations></note>
+      <note><pitch><step>D</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type>
+        <notations><dynamics placement="below"><sf/></dynamics></notations></note>
+      <note><rest/><duration>4</duration><voice>1</voice><type>quarter</type>
+        <notations><dynamics placement="below"><mp/><sfz/></dynamics></notations></note>
+      <note><pitch><step>F</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type>
+        <notations><dynamics placement="below"><fp/></dynamics><articulations><staccato/></articulations></notations></note>
+    </measure>
+  </part>
+</score-partwise>

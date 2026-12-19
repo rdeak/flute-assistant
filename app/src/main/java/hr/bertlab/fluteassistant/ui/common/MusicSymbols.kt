@@ -14,9 +14,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.res.ResourcesCompat
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
 /**
- * The music symbols the staves draw from the bundled font, `res/font/flute_music.otf`: a cut of Steinberg's Bravura
+ * The music symbols the staves draw from the bundled font (the piano's bass clef and down flag since 2026-12-09, and the
+ * same day the marks under and over a head and the loudness marks, [MARKS]), `res/font/flute_music.otf`: a cut of Steinberg's Bravura
  * (SIL OFL 1.1, renamed "Flute Assistant Music"; `tools/cut-music-font.py`, `NOTICE`), since 2026-11-24 (specs
  * `2026-11-24-fingers-music-symbols-and-book-chart-design.md`, `2026-11-24-flute-staff-music-symbols-design.md`,
  * `2026-11-24-notes-staff-music-symbols-design.md`). The Fingers tab's staff (`ui/fingers/SymbolStaff`), the flute
@@ -29,10 +32,12 @@ import hr.bertlab.fluteassistant.R
 object MusicSymbols {
     /** The symbols, by their SMuFL names. */
     const val G_CLEF = "\uE050"
+    const val F_CLEF = "\uE062"
     const val NOTE_BLACK = "\uE0A4"
     const val NOTE_HALF = "\uE0A3"
     const val NOTE_WHOLE = "\uE0A2"
     const val FLAG_EIGHTH = "\uE240"
+    const val FLAG_EIGHTH_DOWN = "\uE241"
     const val FLAG_SIXTEENTH = "\uE242"
     const val REST_WHOLE = "\uE4E3"
     const val REST_HALF = "\uE4E4"
@@ -45,10 +50,27 @@ object MusicSymbols {
     const val DOT = "\uE1E7"
     const val BREATH = "\uE4CE"
 
-    /** Every symbol the font must hold: what `tools/cut-music-font.py` keeps. */
+    /** The marks under a head (stems are up), the fermata over it, and the loudness marks (since 2026-12-09). */
+    const val STACCATO_BELOW = "\uE4A3"
+    const val ACCENT_BELOW = "\uE4A1"
+    const val TENUTO_BELOW = "\uE4A5"
+    const val FERMATA_ABOVE = "\uE4C0"
+    const val DYNAMIC_P = "\uE520"
+    const val DYNAMIC_F = "\uE522"
+    const val DYNAMIC_PP = "\uE52B"
+    const val DYNAMIC_MP = "\uE52C"
+    const val DYNAMIC_MF = "\uE52D"
+    const val DYNAMIC_FF = "\uE52F"
+
+    /** The notes' symbols the font must hold: what `tools/cut-music-font.py` keeps, with [MARKS]. */
     val ALL: List<String> = listOf(
         G_CLEF, NOTE_BLACK, NOTE_HALF, NOTE_WHOLE, FLAG_EIGHTH, FLAG_SIXTEENTH, REST_WHOLE, REST_HALF, REST_QUARTER,
-        REST_EIGHTH, REST_SIXTEENTH, SHARP, FLAT, NATURAL, DOT, BREATH,
+        REST_EIGHTH, REST_SIXTEENTH, SHARP, FLAT, NATURAL, DOT, BREATH, F_CLEF, FLAG_EIGHTH_DOWN,
+    )
+
+    /** The marks' symbols the font must hold (since 2026-12-09): twenty-eight with [ALL]. */
+    val MARKS: List<String> = listOf(
+        STACCATO_BELOW, ACCENT_BELOW, TENUTO_BELOW, FERMATA_ABOVE, DYNAMIC_PP, DYNAMIC_P, DYNAMIC_MP, DYNAMIC_MF, DYNAMIC_F, DYNAMIC_FF,
     )
 
     /** The treble clef: its width, its reach over and under its G line, and where along it its highest point stands. */
@@ -56,6 +78,14 @@ object MusicSymbols {
     const val CLEF_RISE = 4.392f
     const val CLEF_DROP = 2.632f
     const val CLEF_TOP_X = 1.82f
+
+    /**
+     * The bass clef (since 2026-12-09, the piano's lower staff): its width and its reach over and under its F line, the
+     * staff's second from the top.
+     */
+    const val F_CLEF_WIDTH = 2.736f
+    const val F_CLEF_RISE = 1.048f
+    const val F_CLEF_DROP = 2.54f
 
     /** The heads: a black or half head's width, a whole head's, and half a head's height. */
     const val NOTE_WIDTH = 1.18f
@@ -65,6 +95,10 @@ object MusicSymbols {
     /** An eighth's flag, hanging from its stem's top: its width and how far it hangs. */
     const val FLAG_WIDTH = 1.056f
     const val FLAG_DROP = 3.24f
+
+    /** An eighth's flag on a stem down (since 2026-12-09, the piano's), rising from its stem's foot: its width and how far it rises. */
+    const val FLAG_DOWN_WIDTH = 1.224f
+    const val FLAG_DOWN_RISE = 3.232f
 
     /** A sixteenth's two flags (since 2026-11-25), hanging from its stem's top: their width, their reach over it and how far they hang. */
     const val FLAG_SIXTEENTH_WIDTH = 1.116f
@@ -78,9 +112,13 @@ object MusicSymbols {
     const val REST_HALF_RISE = 0.568f
     const val REST_HALF_DROP = 0.008f
 
-    /** The quarter rest's reach over and under the middle line. */
+    /** The quarter rest's width, and its reach over and under the middle line. */
+    const val REST_QUARTER_WIDTH = 1.08f
     const val REST_QUARTER_RISE = 1.492f
     const val REST_QUARTER_DROP = 1.5f
+
+    /** The eighth rest's width (since 2026-12-15: the piano's lit rectangle holds the rests it covers). */
+    const val REST_EIGHTH_WIDTH = 1.0f
 
     /** The sixteenth rest (since 2026-11-25): its width and its reach over and under the middle line. */
     const val REST_SIXTEENTH_WIDTH = 1.28f
@@ -104,6 +142,51 @@ object MusicSymbols {
     const val BREATH_RISE = 1.004f
 
     /**
+     * The marks under a head (since 2026-12-09): each one's width and how far it hangs under its baseline, its top (none
+     * reaches over it).
+     */
+    const val STACCATO_WIDTH = 0.336f
+    const val STACCATO_DROP = 0.336f
+    const val ACCENT_WIDTH = 1.356f
+    const val ACCENT_DROP = 0.976f
+    const val TENUTO_WIDTH = 1.352f
+    const val TENUTO_DROP = 0.192f
+
+    /** The fermata over a head: its width and its reach over its baseline, its foot (it hangs 0.012 under it). */
+    const val FERMATA_WIDTH = 2.42f
+    const val FERMATA_RISE = 1.316f
+    const val FERMATA_DROP = 0.012f
+
+    /**
+     * The loudness marks: each one's width (its advance), its reach over and under its baseline, and where its ink starts
+     * and ends from its origin ([LoudInk]): the italic letters lean past their advance on the left.
+     */
+    const val P_WIDTH = 1.46f
+    const val F_WIDTH = 1.456f
+    const val PP_WIDTH = 2.908f
+    const val MP_WIDTH = 3.304f
+    const val MF_WIDTH = 3.188f
+    const val FF_WIDTH = 2.436f
+    const val P_RISE = 1.096f
+    const val P_DROP = 0.568f
+    const val F_RISE = 1.776f
+    const val F_DROP = 0.608f
+    const val MF_RISE = 1.724f
+    const val MF_DROP = 0.66f
+
+    /** Where a loudness mark's ink starts ([left]) and ends ([right]) from its origin, in staff spaces. */
+    data class LoudInk(val left: Float, val right: Float) {
+        val middle: Float get() = (left + right) / 2
+    }
+
+    val P_INK = LoudInk(-0.356f, 1.464f)
+    val F_INK = LoudInk(-0.564f, 1.456f)
+    val PP_INK = LoudInk(-0.328f, 2.912f)
+    val MP_INK = LoudInk(-0.08f, 3.3f)
+    val MF_INK = LoudInk(-0.08f, 3.272f)
+    val FF_INK = LoudInk(-0.54f, 2.44f)
+
+    /**
      * What fills the whole note's hollow with the letter's colour on the Fingers tab's staff, its radii in staff spaces: a
      * round oval midway in the ring where the ring is thinnest, measured on the font's outline.
      */
@@ -112,6 +195,37 @@ object MusicSymbols {
 
     /** A SMuFL em: four line gaps of [gap]. */
     fun em(gap: Float): Float = 4 * gap
+
+    /** The font's symbol for a rest [value] long: a dotted one's is its plain one's, the dot drawn beside it. */
+    fun restOf(value: NoteValue): String = when (value) {
+        NoteValue.WHOLE -> REST_WHOLE
+        NoteValue.HALF, NoteValue.DOTTED_HALF -> REST_HALF
+        NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> REST_QUARTER
+        NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> REST_EIGHTH
+        NoteValue.SIXTEENTH -> REST_SIXTEENTH
+    }
+
+    /** [restOf]'s width in staff spaces: a whole and a half rest are the block's, the others each their own. */
+    fun restWidthOf(value: NoteValue): Float = when (value) {
+        NoteValue.WHOLE, NoteValue.HALF, NoteValue.DOTTED_HALF -> REST_BLOCK_WIDTH
+        NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> REST_QUARTER_WIDTH
+        NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> REST_EIGHTH_WIDTH
+        NoteValue.SIXTEENTH -> REST_SIXTEENTH_WIDTH
+    }
+
+    /** The font's symbol for [sign]. */
+    fun of(sign: Accidental): String = when (sign) {
+        Accidental.SHARP -> SHARP
+        Accidental.FLAT -> FLAT
+        Accidental.NATURAL -> NATURAL
+    }
+
+    /** [sign]'s width in staff spaces: the sharp is the widest, the natural the narrowest. */
+    fun widthOf(sign: Accidental): Float = when (sign) {
+        Accidental.SHARP -> SHARP_WIDTH
+        Accidental.FLAT -> FLAT_WIDTH
+        Accidental.NATURAL -> NATURAL_WIDTH
+    }
 }
 
 /** A paint that draws the music font, anti-aliased: one per context, handed to [drawMusicSymbol]. */

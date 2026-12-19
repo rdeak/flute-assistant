@@ -17,15 +17,22 @@ import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
  *
  * Pure Kotlin: the Android-specific [AudioTrackMetronomePlayer] only moves blocks into an
  * AudioTrack and turns the returned [ClickEvent]s into UI events.
+ *
+ * [holds] (a run's tick, since 2026-12-10): the scheduler's ([ClickScheduler]); the tick is silent through each.
  */
-class MetronomeRenderer(sampleRate: Int, private val audible: Boolean = true, private val sounding: Int = Int.MAX_VALUE) {
+class MetronomeRenderer(
+    sampleRate: Int,
+    private val audible: Boolean = true,
+    private val sounding: Int = Int.MAX_VALUE,
+    holds: List<ClickHold> = emptyList(),
+) {
 
     private class Voice(val samples: FloatArray, val gain: Float, val startFrame: Long) {
         var cursor = 0
         val finished: Boolean get() = cursor >= samples.size
     }
 
-    private val scheduler = ClickScheduler(sampleRate)
+    private val scheduler = ClickScheduler(sampleRate, holds)
 
     // Synthesised here, when the renderer is built, so the first beat finds them ready.
     private val accent = ClickSynth.render(ClickVariant.ACCENT, sampleRate)

@@ -38,17 +38,24 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.fingers.FingerPick
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.FingeringGeometry
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.noteName
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import java.util.Locale
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,15 +74,32 @@ class FingersScreenTest {
     private val tuned = mutableListOf<Int>()
     private var scale by mutableStateOf(1f)
 
+    /** The words' language on the screen: [show]'s until a test changes it ([forEveryLanguage]). */
+    private var shown by mutableStateOf(Locale.ENGLISH)
+
     private fun show(state: FingerPick, locale: Locale = Locale.ENGLISH, width: Int = 411, height: Int = 653, fontScale: Float = 1f) {
         scale = fontScale
+        shown = locale
         compose.setContent {
-            LocaleProvider(locale) {
+            LocaleProvider(shown) {
                 UprightHost(DpSize(width.dp, height.dp), scale) {
                     FingersContent(state, onLetter = { letters += it }, onSign = { signs++ }, onTune = { tuned += it })
                 }
             }
         }
+    }
+
+    /**
+     * Runs [check] on what is shown once for each of the app's languages, the words moved to that language through state (a rule
+     * allows one `setContent` a test), and fails at the end with every language that missed.
+     */
+    private fun forEveryLanguage(check: (Locale) -> Unit) {
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
+            compose.change { shown = language }
+            runCatching { check(language) }.onFailure { misses += "${language.language}: ${it.message ?: it}" }
+        }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     /**
@@ -130,6 +154,26 @@ class FingersScreenTest {
         compose.onNodeWithContentDescription("Fingering for C♯5").assertHasClickAction().performClick()
         compose.onNodeWithContentDescription("Fingering for C♯4").performClick()
         assertEquals(listOf(73, 61), tuned)
+    }
+
+    /**
+     * The pill's corners are every name pill's, nearly square (`NamePill`, since 2026-12-12; round ends before): a little in from
+     * its corner, along the diagonal, is its ink outline, where a round end leaves nothing. The pill is captured alone (a capture of
+     * the whole screen came out blank now and then when the class ran together), so beside its shape is the capture's own ground.
+     * A device's pixels: on the JVM the pill's own capture still came out blank in two of three full runs (2026-12-12).
+     */
+    @Test
+    fun the_pill_has_the_square_corners_of_every_name_pill() {
+        needsDevice()
+        show(FingerPick(6))
+        val pill = compose.onAllNodesWithTag("fingers_pill", useUnmergedTree = true)[0].captureToImage().toPixelMap()
+        // A dp, measured off the pill's 24. Along the diagonal its outline stands from about 1.4 to 2.8 dp in (the border rounds its
+        // width up to whole pixels), so 2 dp in is inside it at every common density; a round end's arc crosses at 3.5 dp.
+        val dp = pill.height / 24f
+        val edge = pill[dp.roundToInt(), pill.height / 2]
+        val corner = pill[(2f * dp).roundToInt(), (2f * dp).roundToInt()]
+        assertTrue("the capture holds the pill: a dp in at its left is its outline ($edge)", edge.isNear(LightFluteColors.outline, 0.1f))
+        assertTrue("in from the corner is the outline too, not the ground: $corner", corner.isNear(LightFluteColors.outline, 0.1f))
     }
 
     @Test
@@ -238,35 +282,36 @@ class FingersScreenTest {
     }
 
     /**
-     * The hands' names stand under the chart, each inside its hand's bracket, whatever the row's width (spec
+     * The hands' names stand under the chart, each inside its hand's bracket, whatever the row's width, in every language (spec
      * 2026-11-24, part 3; the brackets of the teacher's way, spec 2026-11-25): "Left hand" from the thumb key to the G
      * sharp lever, "Right hand" from the side B flat lever to the rollers, the two apart. They used to be pinned to the
      * row's ends and stood by the wrong keys on a tablet's wider row (the review of 2026-11-17).
      */
-    private fun assertTheHandNamesStandByTheirKeys(width: Int, height: Int = 653, locale: Locale = Locale.ENGLISH) {
-        show(FingerPick(7), locale, width = width, height = height)
-        val croatian = locale.language == "hr"
-        val chart = bounds(if (croatian) "Grif za g1" else "Fingering for G4")
-        val unit = (chart.right - chart.left) / FingeringGeometry.WIDTH
-        val leftName = compose.onAllNodesWithText(if (croatian) "Lijeva ruka" else "Left hand", useUnmergedTree = true)[0]
-        val rightName = compose.onAllNodesWithText(if (croatian) "Desna ruka" else "Right hand", useUnmergedTree = true)[0]
-        val left = leftName.getUnclippedBoundsInRoot()
-        val right = rightName.getUnclippedBoundsInRoot()
-        fun inside(name: String, at: DpRect, span: ClosedFloatingPointRange<Float>) {
-            val from = chart.left + unit * span.start
-            val to = chart.left + unit * span.endInclusive
-            assertTrue("$width wide: $name is at ${at.left} to ${at.right}, its bracket at $from to $to", at.left >= from - SLACK && at.right <= to + SLACK)
-            assertTrue("$width wide: $name starts at ${at.top}, the chart ends at ${chart.bottom}", at.top >= chart.bottom - SLACK)
-        }
-        inside("the left hand's name", left, FingeringGeometry.LEFT_HAND_SPAN)
-        inside("the right hand's name", right, FingeringGeometry.RIGHT_HAND_SPAN)
-        assertTrue("the two names are apart: ${left.right} and ${right.left}", left.right <= right.left)
-        if (croatian) {
-            assertWhole("Lijeva ruka", leftName)
-            assertWhole("Desna ruka", rightName)
+    private fun assertTheHandNamesStandByTheirKeys(width: Int, height: Int = 653) {
+        show(FingerPick(7), width = width, height = height)
+        forEveryLanguage { language ->
+            val words = resourcesIn(language)
+            val chart = bounds(words.getString(R.string.fingering_for, noteLabel(words, 67)))
+            val unit = (chart.right - chart.left) / FingeringGeometry.WIDTH
+            val leftName = compose.onAllNodesWithText(words.getString(R.string.hand_left), useUnmergedTree = true)[0]
+            val rightName = compose.onAllNodesWithText(words.getString(R.string.hand_right), useUnmergedTree = true)[0]
+            val left = leftName.getUnclippedBoundsInRoot()
+            val right = rightName.getUnclippedBoundsInRoot()
+            fun inside(name: String, at: DpRect, span: ClosedFloatingPointRange<Float>) {
+                val from = chart.left + unit * span.start
+                val to = chart.left + unit * span.endInclusive
+                assertTrue("$width wide: $name is at ${at.left} to ${at.right}, its bracket at $from to $to", at.left >= from - SLACK && at.right <= to + SLACK)
+                assertTrue("$width wide: $name starts at ${at.top}, the chart ends at ${chart.bottom}", at.top >= chart.bottom - SLACK)
+            }
+            inside("the left hand's name", left, FingeringGeometry.LEFT_HAND_SPAN)
+            inside("the right hand's name", right, FingeringGeometry.RIGHT_HAND_SPAN)
+            assertTrue("the two names are apart: ${left.right} and ${right.left}", left.right <= right.left)
+            assertWhole(words.getString(R.string.hand_left), leftName)
+            assertWhole(words.getString(R.string.hand_right), rightName)
         }
     }
 
+    /** The narrow phone is where the longer names (Croatian's, and the four languages added on 2026-12-17) are tightest. */
     @Test
     fun the_hand_names_stand_by_their_keys_on_a_narrow_phone() = assertTheHandNamesStandByTheirKeys(width = 360)
 
@@ -276,11 +321,6 @@ class FingersScreenTest {
     /** The 7-inch tablet's upright tab, as it is laid out before the zoom (`TabletSize.EIGHT_UPRIGHT`: 560 x 708). */
     @Test
     fun the_hand_names_stand_by_their_keys_on_a_tablets_wide_row() = assertTheHandNamesStandByTheirKeys(width = 560, height = 708)
-
-    /** The Croatian names are the longer ones. */
-    @Test
-    fun in_croatian_on_a_narrow_phone_the_hand_names_stand_under_their_keys() =
-        assertTheHandNamesStandByTheirKeys(width = 360, locale = Locale("hr"))
 
     /**
      * In a pane narrower than any phone (a third of a foldable) the names cannot keep to their brackets, but they stay
@@ -332,39 +372,50 @@ class FingersScreenTest {
 
     @Test
     fun croatian_writes_h_and_names_the_hands() {
-        show(FingerPick(11), Locale("hr"))
+        show(FingerPick(11), Locale.forLanguageTag("hr"))
         compose.onNodeWithContentDescription("H").assertIsSelected()
         compose.onAllNodesWithText("Lijeva ruka", useUnmergedTree = true)[0].assertIsDisplayed()
         compose.onAllNodesWithText("Desna ruka", useUnmergedTree = true)[0].assertIsDisplayed()
         compose.onNodeWithContentDescription("Grif za h1").assertExists()
     }
 
-    /** The pill has its own line over the chart since the names went under it (2026-11-24). */
+    /** The pill has its own line over the chart since the names went under it (2026-11-24), in every language. */
     @Test
-    fun on_a_narrow_phone_in_croatian_the_pill_stands_over_the_chart() {
-        show(FingerPick(8), Locale("hr"), width = 360)
-        listOf("gis1", "gis2", "gis3").forEachIndexed { i, name ->
-            val pill = compose.onNodeWithText(name, useUnmergedTree = true)
-            val chart = bounds("Grif za $name")
-            assertTrue("$name ends at ${pill.getUnclippedBoundsInRoot().bottom}, its chart starts at ${chart.top}",
-                pill.getUnclippedBoundsInRoot().bottom <= chart.top + SLACK)
-            assertWhole("$name", pill)
-            assertWhole("Lijeva ruka $i", compose.onAllNodesWithText("Lijeva ruka", useUnmergedTree = true)[i])
-            assertWhole("Desna ruka $i", compose.onAllNodesWithText("Desna ruka", useUnmergedTree = true)[i])
-            val row = compose.onAllNodesWithTag("fingers_row")[i].getUnclippedBoundsInRoot()
-            assertTrue("$name's chart is inside its row", chart.isInside(row))
+    fun on_a_narrow_phone_the_pill_stands_over_the_chart_in_every_language() {
+        show(FingerPick(8), width = 360)
+        forEveryLanguage { language ->
+            val words = resourcesIn(language)
+            listOf(68, 80, 92).forEachIndexed { i, midi ->
+                val name = noteLabel(words, midi)
+                val pill = compose.onNodeWithText(name, useUnmergedTree = true)
+                val chart = bounds(words.getString(R.string.fingering_for, name))
+                assertTrue("$name ends at ${pill.getUnclippedBoundsInRoot().bottom}, its chart starts at ${chart.top}",
+                    pill.getUnclippedBoundsInRoot().bottom <= chart.top + SLACK)
+                assertWhole("$name", pill)
+                assertWhole("${words.getString(R.string.hand_left)} $i", compose.onAllNodesWithText(words.getString(R.string.hand_left), useUnmergedTree = true)[i])
+                assertWhole("${words.getString(R.string.hand_right)} $i", compose.onAllNodesWithText(words.getString(R.string.hand_right), useUnmergedTree = true)[i])
+                val row = compose.onAllNodesWithTag("fingers_row")[i].getUnclippedBoundsInRoot()
+                assertTrue("$name's chart is inside its row", chart.isInside(row))
+            }
         }
     }
 
+    /** The signed names, the longest a key writes, whole and inside the keys' row at the largest text, in every language. */
     @Test
-    fun signed_names_stay_whole_on_the_narrowest_keys_at_the_largest_text() {
-        show(FingerPick(0, true), Locale("hr"), width = 360, fontScale = 2f)
-        listOf("Cis", "Es", "Fis", "Gis", "B").forEach {
-            assertWhole(it, compose.onNodeWithText(it, useUnmergedTree = true), 2f)
-        }
-        val keyRow = compose.onNodeWithTag("fingers_keys").getUnclippedBoundsInRoot()
-        listOf("Cis", "D", "Es", "Fis", "Gis", "A", "B", SIGN_HR).forEach {
-            assertTrue("$it is inside the keys' row", bounds(it).isInside(keyRow))
+    fun signed_names_stay_whole_on_the_narrowest_keys_at_the_largest_text_in_every_language() {
+        show(FingerPick(0, true), width = 360, fontScale = 2f)
+        forEveryLanguage { language ->
+            val words = resourcesIn(language)
+            // With the sign waiting the keys read C♯ D E♭ F♯ G♯ A B♭ (Cis D Es Fis Gis A B in Croatian), as the app spells a sound.
+            val keys = listOf(1, 2, 3, 6, 8, 9, 10).map { noteName(words, it) }
+            val signed = listOf(1, 3, 6, 8, 10).map { noteName(words, it) }
+            signed.forEach {
+                assertWhole(it, compose.onNodeWithText(it, useUnmergedTree = true), 2f)
+            }
+            val keyRow = compose.onNodeWithTag("fingers_keys").getUnclippedBoundsInRoot()
+            (keys + words.getString(R.string.flute_sign)).forEach {
+                assertTrue("$it is inside the keys' row", bounds(it).isInside(keyRow))
+            }
         }
     }
 
@@ -381,15 +432,13 @@ class FingersScreenTest {
     fun the_words_do_not_grow_with_the_text_size() {
         show(FingerPick(9))
         val before = compose.onAllNodesWithText("Left hand", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
-        compose.runOnIdle { scale = 2f }
-        compose.waitForIdle()
+        compose.change { scale = 2f }
         val after = compose.onAllNodesWithText("Left hand", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
         assertEquals((before.right - before.left).value, (after.right - after.left).value, 1f)
         assertEquals((before.bottom - before.top).value, (after.bottom - after.top).value, 1f)
     }
 
     private companion object {
-        const val SIGN_HR = "Povisilica ili snizilica za sljedeću notu"
         val SLACK = 1.dp
     }
 }

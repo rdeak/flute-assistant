@@ -17,11 +17,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescriptionExactly
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -34,13 +32,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.tuner.FluteRange
+import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Sun
@@ -77,29 +82,36 @@ class TuningGuideTest {
                 }
             }
         }
-        for (language in listOf(Locale.ENGLISH, Locale("hr"))) {
+        val misses = mutableListOf<String>()
+        for (language in APP_LOCALES) {
             for (night in listOf(false, true)) {
                 for (each in GuideCard.entries) {
-                    compose.runOnIdle {
+                    compose.change {
                         card = each
                         locale = language
                         dark = night
                     }
-                    compose.waitForIdle()
-                    val case = "$each in $language${if (night) " at night" else ""}"
-                    val picture = compose.onNodeWithTag("guide_picture").fetchSemanticsNode()
-                    assertTrue("$case: the picture has a size", picture.size.width > 0 && picture.size.height > 0)
-                    assertFalse("$case: the picture has a description", SemanticsProperties.ContentDescription in picture.config)
-                    assertTrue(
-                        "$case: words in the picture reach a screen reader",
-                        compose.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().isEmpty(),
-                    )
+                    val case = "$each in ${language.language}${if (night) " at night" else ""}"
+                    runCatching {
+                        val picture = compose.onNodeWithTag("guide_picture").fetchSemanticsNode()
+                        assertTrue("$case: the picture has a size", picture.size.width > 0 && picture.size.height > 0)
+                        assertFalse("$case: the picture has a description", SemanticsProperties.ContentDescription in picture.config)
+                        assertTrue(
+                            "$case: words in the picture reach a screen reader",
+                            compose.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes().isEmpty(),
+                        )
+                    }.onFailure { misses += missWith(case, it) }
                 }
             }
         }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
-    /** Card 3's ring writes its note as every other ring in the app does: the octave figure small and raised (C⁵, c²). */
+    /**
+     * Card 3's ring writes its note as every other ring in the app does: the octave figure small and raised (C⁵, c², and the fixed
+     * do's Do⁴), in every language. English and Croatian are typed (c² is the Croatian one, exactly); the four others' name is
+     * read from their resources.
+     */
     @Test
     fun the_note_ring_raises_the_octave() {
         var locale by mutableStateOf(Locale.ENGLISH)
@@ -108,9 +120,10 @@ class TuningGuideTest {
                 FluteAssistantTheme { NoteRing(72, filled = false) }
             }
         }
-        for ((language, label) in listOf(Locale.ENGLISH to "C5", Locale("hr") to "c2")) {
-            compose.runOnIdle { locale = language }
-            compose.waitForIdle()
+        val typed = mapOf("en" to "C5", "hr" to "c2")
+        for (language in APP_LOCALES) {
+            val label = typed[language.language] ?: noteLabel(resourcesIn(language), 72)
+            compose.change { locale = language }
             val text = compose.onNodeWithText(label).fetchSemanticsNode().config[SemanticsProperties.Text].single()
             val raised = text.spanStyles.filter { it.item.baselineShift != null }.map { text.text.substring(it.start, it.end) }
             assertEquals("$language: the raised part of $label", listOf(label.takeLast(1)), raised)
@@ -135,8 +148,7 @@ class TuningGuideTest {
             }
         }
         for (night in listOf(true, false)) {
-            compose.runOnIdle { dark = night }
-            compose.waitForIdle()
+            compose.change { dark = night }
             val pixels = compose.onNodeWithTag("flute").captureToImage().toPixelMap()
             val unit = pixels.width / 340f
             // Inside the tube, clear of its outlines (59 and 81) and of the lip plate's (44 to 82, outlined to 83.5):
@@ -172,6 +184,9 @@ class TuningGuideTest {
     private var phone by mutableStateOf(Phone(915, 411))
 
     private fun guide(card: GuideCard?) = listening(null).copy(guideCard = card)
+
+    /** The languages added on 2026-12-17: a test that asserts English and Croatian words exactly checks these against their resources. */
+    private val newLanguages = APP_LOCALES.filter { it.language != "en" && it.language != "hr" }
 
     @Composable
     private fun Tuner() = TunerContent(state, TunerActions(onGuideCard = { cards += it }, onCloseGuide = { exits += it }))
@@ -262,12 +277,19 @@ class TuningGuideTest {
     fun card_two_names_the_tuning_note_in_each_language() {
         showOnItsSide()
         set { state = guide(GuideCard.HEAD_JOINT) }
-        compose.onNodeWithText("🎯 Tune on A4").assertIsDisplayed()
-        set { locale = Locale("hr") }
-        compose.onNodeWithText("🎯 Ugodi na a1").assertIsDisplayed()
+        val typed = mapOf("en" to "🎯 Tune on A4", "hr" to "🎯 Ugodi na a1")
+        for (language in APP_LOCALES) {
+            val title = typed[language.language]
+                ?: resourcesIn(language).let { it.getString(R.string.tune_guide_head_joint_title, noteLabel(it, FluteRange.TUNING_NOTE)) }
+            set { locale = language }
+            compose.onNodeWithText(title).assertIsDisplayed()
+        }
     }
 
-    /** Since 2026-11-18 the tuner has no Hear button: the card says to tap the note, in both languages. */
+    /**
+     * Since 2026-11-18 the tuner has no Hear button: the card says to tap the note, in every language. English and Croatian are
+     * asserted by their words; the other four's card shows its own text from its resources.
+     */
     @Test
     fun check_each_note_says_to_tap_the_note() {
         showOnItsSide()
@@ -276,10 +298,14 @@ class TuningGuideTest {
             compose.onNodeWithText("tap it to hear it", substring = true).assertIsDisplayed()
             assertEquals("$how: Hear", 0, compose.onAllNodes(hasText("tap 🔊 Hear", substring = true)).fetchSemanticsNodes().size)
         }
-        set { locale = Locale("hr") }
+        set { locale = Locale.forLanguageTag("hr") }
         both { how ->
             compose.onNodeWithText("dodirni ga da ga čuješ", substring = true).assertIsDisplayed()
             assertEquals("$how: Slušaj", 0, compose.onAllNodes(hasText("dodirni 🔊 Slušaj", substring = true)).fetchSemanticsNodes().size)
+        }
+        for (language in newLanguages) {
+            set { locale = language }
+            both { compose.onNodeWithText(resourcesIn(language).getString(R.string.tune_guide_each_note_text), substring = true).assertIsDisplayed() }
         }
     }
 
@@ -292,10 +318,14 @@ class TuningGuideTest {
             compose.onNodeWithText("the way the tuner says", substring = true).assertIsDisplayed()
             assertEquals("$how: the old line", 0, compose.onAllNodes(hasText("line under the tuner", substring = true)).fetchSemanticsNodes().size)
         }
-        set { locale = Locale("hr") }
+        set { locale = Locale.forLanguageTag("hr") }
         both { how ->
             compose.onNodeWithText("kako kaže štimer", substring = true).assertIsDisplayed()
             assertEquals("$how: mali redak", 0, compose.onAllNodes(hasText("mali redak", substring = true)).fetchSemanticsNodes().size)
+        }
+        for (language in newLanguages) {
+            set { locale = language }
+            both { compose.onNodeWithText(resourcesIn(language).getString(R.string.tune_guide_one_note_off_text), substring = true).assertIsDisplayed() }
         }
     }
 
@@ -312,14 +342,16 @@ class TuningGuideTest {
         assertTrue(exits.isEmpty())
     }
 
-    /** Review Focus 4: the buttons are named in both languages; the picture says nothing. */
+    /** Review Focus 4: the buttons are named in every language (English and Croatian typed, the rest read from their resources); the picture says nothing. */
     @Test
     fun screen_readers_hear_the_buttons_not_the_pictures() {
         showOnItsSide()
         set { state = guide(GuideCard.EACH_NOTE) }
-        mapOf(Locale.ENGLISH to listOf("Back", "Next", "Close"), Locale("hr") to listOf("Natrag", "Dalje", "Zatvori")).forEach { (language, names) ->
+        val typed = mapOf("en" to listOf("Back", "Next", "Close"), "hr" to listOf("Natrag", "Dalje", "Zatvori"))
+        for (language in APP_LOCALES) {
+            val words = typed[language.language] ?: names(language).let { listOf(it.back, it.next, it.close) }
             set { locale = language }
-            both { how -> names.forEach { compose.onNodeWithContentDescription(it).assertExists("$how in $language: $it") } }
+            both { how -> words.forEach { compose.onNodeWithContentDescription(it).assertExists("$how in $language: $it") } }
         }
         set {
             locale = Locale.ENGLISH
@@ -334,16 +366,15 @@ class TuningGuideTest {
 
     // ---- Fit ----
 
-    private fun bounds(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot()
-
     /** The Stage's 20 dp padding and 3 dp border, each side. */
     private val stageChrome = 46.dp
 
     /** The guide's button names in [language]: Back, Next, Close, OK. */
     private class Names(val back: String, val next: String, val close: String, val ok: String)
 
-    private fun names(language: Locale) =
-        if (language.language == "hr") Names("Natrag", "Dalje", "Zatvori", "U redu") else Names("Back", "Next", "Close", "OK")
+    private fun names(language: Locale) = resourcesIn(language).let {
+        Names(it.getString(R.string.tune_guide_back), it.getString(R.string.tune_guide_next), it.getString(R.string.tune_guide_close), it.getString(R.string.tune_guide_done))
+    }
 
     private fun nextOrOk(card: GuideCard, onItsSide: Boolean, language: Locale) = names(language).let { name ->
         when {
@@ -353,56 +384,66 @@ class TuningGuideTest {
         }
     }
 
-    private val languages = listOf(Locale.ENGLISH, Locale("hr"))
     private val scales = listOf(1f, 1.5f, 2f)
+
+    /** A failure's message with its case in front, unless it names the case already: what a loop reports at the end. */
+    private fun missWith(case: String, failure: Throwable): String = (failure.message ?: failure.toString()).let { if (case in it) it else "$case: $it" }
 
     @Test
     fun every_card_fits_upright() {
         showUpright()
-        for (room in listOf(DpSize(412.dp, 653.dp), DpSize(360.dp, 653.dp), DpSize(360.dp, 480.dp))) for (language in languages) for (textScale in scales) for (card in GuideCard.entries) {
+        val misses = mutableListOf<String>()
+        for (room in listOf(DpSize(412.dp, 653.dp), DpSize(360.dp, 653.dp), DpSize(360.dp, 480.dp))) for (language in APP_LOCALES) for (textScale in scales) for (card in GuideCard.entries) {
             set {
                 upright = room
                 locale = language
                 scale = textScale
                 state = guide(card)
             }
-            val case = "$card at ${room.width} x ${room.height}, $language, ${textScale}x"
-            assertWhole(case, compose.onNodeWithTag("guide_title", useUnmergedTree = true), textScale)
-            assertWhole(case, compose.onNodeWithTag("guide_words", useUnmergedTree = true), textScale)
-            val stage = bounds(compose.onNodeWithTag("guide_stage"))
-            val picture = bounds(compose.onNodeWithTag("guide_picture"))
-            val inside = stage.bottom - stage.top - stageChrome
-            assertTrue("$case: the picture is ${picture.bottom - picture.top} of $inside", picture.bottom - picture.top >= inside * 0.4f - 1.dp)
-            val next = bounds(nextOrOk(card, onItsSide = false, language))
-            assertTrue("$case: the last button ends at ${next.bottom}", next.bottom <= room.height + 1.dp && next.right <= room.width + 1.dp)
-            assertWhole(case, compose.onNodeWithTag("guide_heading", useUnmergedTree = true), textScale)
-            if (card == GuideCard.ONE_NOTE_OFF) assertWhole(case, compose.onNodeWithText(names(language).ok, useUnmergedTree = true), textScale)
+            val case = "$card at ${room.width} x ${room.height}, ${language.language}, ${textScale}x"
+            runCatching {
+                assertWhole(case, compose.onNodeWithTag("guide_title", useUnmergedTree = true), textScale)
+                assertWhole(case, compose.onNodeWithTag("guide_words", useUnmergedTree = true), textScale)
+                val stage = bounds(compose.onNodeWithTag("guide_stage"))
+                val picture = bounds(compose.onNodeWithTag("guide_picture"))
+                val inside = stage.bottom - stage.top - stageChrome
+                assertTrue("$case: the picture is ${picture.bottom - picture.top} of $inside", picture.bottom - picture.top >= inside * 0.4f - 1.dp)
+                val next = bounds(nextOrOk(card, onItsSide = false, language))
+                assertTrue("$case: the last button ends at ${next.bottom}", next.bottom <= room.height + 1.dp && next.right <= room.width + 1.dp)
+                assertWhole(case, compose.onNodeWithTag("guide_heading", useUnmergedTree = true), textScale)
+                if (card == GuideCard.ONE_NOTE_OFF) assertWhole(case, compose.onNodeWithText(names(language).ok, useUnmergedTree = true), textScale)
+            }.onFailure { misses += missWith(case, it) }
         }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     @Test
     fun every_card_fits_sideways() {
         showOnItsSide()
-        for (each in listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360))) for (language in languages) for (textScale in scales) for (card in GuideCard.entries) {
+        val misses = mutableListOf<String>()
+        for (each in listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360))) for (language in APP_LOCALES) for (textScale in scales) for (card in GuideCard.entries) {
             set {
                 phone = each
                 locale = language
                 scale = textScale
                 state = guide(card)
             }
-            val case = "$card on $each, $language, ${textScale}x"
-            assertWhole(case, compose.onNodeWithTag("guide_title", useUnmergedTree = true), textScale)
-            assertWhole(case, compose.onNodeWithTag("guide_words", useUnmergedTree = true), textScale)
-            val stage = bounds(compose.onNodeWithTag("guide_stage"))
-            val picture = bounds(compose.onNodeWithTag("guide_picture"))
-            val inside = stage.right - stage.left - stageChrome
-            assertTrue("$case: the picture is ${picture.right - picture.left} of $inside", picture.right - picture.left >= inside * 0.4f - 1.dp)
-            val name = names(language)
-            listOf(compose.onNodeWithContentDescription(name.close), compose.onNodeWithContentDescription(name.back), nextOrOk(card, onItsSide = true, language)).forEach { node ->
-                val b = bounds(node)
-                assertTrue("$case: a button ends at ${b.right} x ${b.bottom}", b.right <= each.contentWidth.dp + 1.dp && b.bottom + 5.dp <= each.height.dp + 1.dp)
-            }
+            val case = "$card on $each, ${language.language}, ${textScale}x"
+            runCatching {
+                assertWhole(case, compose.onNodeWithTag("guide_title", useUnmergedTree = true), textScale)
+                assertWhole(case, compose.onNodeWithTag("guide_words", useUnmergedTree = true), textScale)
+                val stage = bounds(compose.onNodeWithTag("guide_stage"))
+                val picture = bounds(compose.onNodeWithTag("guide_picture"))
+                val inside = stage.right - stage.left - stageChrome
+                assertTrue("$case: the picture is ${picture.right - picture.left} of $inside", picture.right - picture.left >= inside * 0.4f - 1.dp)
+                val name = names(language)
+                listOf(compose.onNodeWithContentDescription(name.close), compose.onNodeWithContentDescription(name.back), nextOrOk(card, onItsSide = true, language)).forEach { node ->
+                    val b = bounds(node)
+                    assertTrue("$case: a button ends at ${b.right} x ${b.bottom}", b.right <= each.contentWidth.dp + 1.dp && b.bottom + 5.dp <= each.height.dp + 1.dp)
+                }
+            }.onFailure { misses += missWith(case, it) }
         }
+        assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
     private operator fun Dp.times(share: Float): Dp = (value * share).dp

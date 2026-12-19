@@ -1,0 +1,41 @@
+Suoni il flauto? Ti ascolto! 🎶
+
+Flute Assistant è un allegro compagno di studio per bambini e bambine che imparano il flauto traverso. Premi «Ascoltami» e suona una canzone con il tuo flauto: l'app ascolta a tempo, con una stella per ogni nota giusta e un segno per le altre. Scrivere e riascoltare canzoni, i giochi Trova e Ascolta, il metronomo e le posizioni funzionano anche senza flauto.
+
+🎤 ASCOLTAMI
+Dei sassi contano l'attacco, poi la canzone va avanti alla tua velocità, errori o no. Una stella vuol dire che la nota era giusta; una freccia dice se è arrivata presto o tardi, se era troppo acuta o troppo grave, e una riga dice cosa correggere. Se molte note sono andate storte, il giro finisce con un consiglio come «Prova più lento». Quando il ritmo è sicuro, la campanella nel pannello della velocità spegne il clic.
+
+🎼 CANZONI
+Tieni premuto un tasto colorato per una nota lunga, toccalo per una corta, e la tua canzone appare su un vero pentagramma. Dei bottoni scelgono l'ottava, e altri tasti aggiungono diesis e bemolle, legature, una pausa o un respiro. Una nota lunga oltre la stanghetta viene legata. Una linea blu mostra dove va la prossima nota, anche a metà canzone, e puoi cambiare o cancellare una nota scritta. Un tasto aggiunge forte e piano (da pp a ff), staccato e accenti. Con gli stessi tasti scrivi una parte di pianoforte nella sua scheda, e «Suona» le fa sentire insieme. Tieni premuta una nota per scegliere una parte della canzone: «Suona» e «Ascoltami» prendono solo quella parte. Salvi fino a sei canzoni, ognuna col suo numero.
+
+🎶 ALTRE CANZONI DA SUONARE
+Il nostro sito ha una raccolta di canzoni, e il tuo insegnante può mandarti un brano come file MusicXML, con armatura di chiave, levare e ritornelli. La cartella della schermata Canzoni lo carica, dalla raccolta o da un file sul telefono.
+
+🥁 METRONOMO: DALLA LUMACA AL GHEPARDO
+Trascina l'animale lungo l'anello per cambiare velocità e scegli da due a sei tempi per battuta; il primo tempo suona più acuto. Il clic continua con lo spartito aperto in un'altra app, e si ferma dalla notifica.
+
+🎯 ACCORDATORE
+L'accordatore dice il nome di ogni nota che suoni. Oppure scegli una nota, toccala per sentirla, suonala e porta la bolla nel suo anello: una riga dice cosa cambiare, e «Perfetto!» arriva quando è intonata.
+
+🎵 NOTE: QUATTRO GIOCHI
+Trova: appare il nome di una nota; trascinala al suo posto sul pentagramma.
+Ascolta: l'app suona qualche nota; scrivile a orecchio.
+Tieni: suona una nota lunga e un palloncino cresce finché scoppia!
+Scale: suona a memoria una scala o un arpeggio; l'app aspetta ogni nota.
+Raccogli fiammelle per le note giuste di fila e una coppa a ogni giro, e scegli le note e le scale da studiare.
+
+🖐️ POSIZIONI
+Scegli una nota e guarda la sua posizione in ogni ottava, con le chiavi da premere annerite: tutte quelle del flauto traverso, anche le chiavi dei trilli, per la mano sinistra e la destra.
+
+✨ FATTA PER MANI PICCOLE
+• Lo schermo resta acceso sul leggio mentre suoni
+• Telefoni e tablet, in verticale o in orizzontale
+• Adatta ai bambini daltonici: ogni nota mostra il suo nome, il colore non è mai l'unico indizio
+• In parte pronta per TalkBack: ogni pulsante ha un nome, e le righe di Canzoni, Accordatore e Note sono impostate per la lettura ad alta voce (pentagramma e disegni delle posizioni richiedono ancora la vista)
+• Italiano, inglese, croato, tedesco, spagnolo e francese, ogni lingua con i suoi nomi delle note
+• Funziona offline, senza pubblicità, senza account e senza acquisti in-app
+• Il microfono ascolta soltanto: nulla viene raccolto, salvato o inviato
+
+Per genitori e insegnanti, la nostra guida allo studio mostra come aiuta ogni schermata: flute-assistant.bertlab.hr/it/guide/
+
+Il robot Android è riprodotto o modificato a partire da un'opera creata e condivisa da Google ed è utilizzato secondo i termini descritti nella licenza Creative Commons 3.0 Attribution.

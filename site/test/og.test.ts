@@ -8,11 +8,11 @@ import { join } from 'node:path';
 import { OG_HEIGHT, OG_WIDTH, ogAlt, ogPageOf, ogPages, ogText } from '../src/data/og.ts';
 import { en } from '../src/i18n/en.ts';
 import { hr } from '../src/i18n/hr.ts';
+import { langCodes, words } from '../src/i18n/words.ts';
 import { inputPrints } from '../scripts/og-inputs.ts';
 import { jpegSize } from './jpeg.ts';
 
-// The languages in src/i18n/index.ts, which node cannot import (it imports the badges' pictures).
-const strings = { en, hr };
+const strings = Object.fromEntries(langCodes.map((lang) => [lang, words[lang]]));
 const folder = join(import.meta.dirname, '..', 'src', 'assets', 'og');
 
 test('every page in every language has its card, 1200 × 630', () => {

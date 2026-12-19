@@ -12,9 +12,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Base from '../../../layouts/Base.astro';
+import PlayBadge from '../../../components/PlayBadge.astro';
 import { language, langPaths, APP_NAME, type Lang } from '../../../i18n';
 import { lettersFor } from '../../../data/alphabet';
-import { CHOICES, alphabetLayout, comboTokens, countText, describeLibrary, filterCss, fits, isTuneFile, listTunes } from '../../../data/library';
+import { CHOICES, alphabetLayout, comboTokens, countText, describeLibrary, filterCss, fits, hrefFor, isTuneFile, listTunes } from '../../../data/library';
+import { checkScales, loadScales, scaleLinkLabel, scaleName } from '../../../data/scales';
 import { entries } from '../../../data/tunes';
 
 export function getStaticPaths() {
@@ -29,7 +31,12 @@ const files = readdirSync(folder).map((name) => ({
   name,
   xml: isTuneFile(name) ? readFileSync(join(folder, name), 'utf8') : '',
 }));
-const { tunes, problems } = listTunes(files, entries, lang);
+const listed = listTunes(files, entries, lang);
+const tunes = listed.tunes;
+// The scales (src/data/scales.ts): written by the app's tool, held to the same gate as the tunes.
+const scaleGrades = loadScales();
+const s = t.scales;
+const problems = [...listed.problems, ...checkScales(readdirSync(join(process.cwd(), 'public', 'scales')), scaleGrades)];
 if (problems.length > 0) {
   const message = `The tune library cannot be published (${problems.length}):\n- ${problems.join('\n- ')}`;
   if (!(import.meta.env.DEV || process.env.TUNES_DRAFT === '1')) throw new Error(message);
@@ -66,7 +73,9 @@ const lengthPills = [t.all, ...t.lengths];
   <div class="wrap wrap--narrow tunes" style={layout}>
     <h1>{t.title}</h1>
     <p class="lead">{t.lead}</p>
+    <p class="tunes__get"><PlayBadge lang={lang} placement="tunes" /></p>
     <p class="tunes__how">{t.how}</p>
+    <p class="tunes__jump"><a href="#scales">{s.jump}</a></p>
 
     <div class="filters">
       <fieldset class="filter">
@@ -155,5 +164,46 @@ const lengthPills = [t.all, ...t.lengths];
       ))
     }
     <p class="tunes__empty">{t.empty}</p>
+
+    <section class="scales" id="scales">
+      <h2>{s.title}</h2>
+      <p class="scales__lead">{s.lead}</p>
+      {
+        scaleGrades.map((g) => (
+          <>
+            <h3 class="scales__grade">{s.grade.replace('{n}', String(g.grade))}</h3>
+            <ul class="scale-list">
+              {g.rows.map((row) => {
+                const name = scaleName(row, lang, s);
+                // A chromatic scale or a seventh: its name says what it is, so no word over its two downloads.
+                const kinds =
+                  row.kind === 'scale'
+                    ? [{ kind: s.scale, files: row.scale }, ...(row.arpeggio ? [{ kind: s.arpeggio, files: row.arpeggio }] : [])]
+                    : [{ kind: '', files: row.scale }];
+                return (
+                  <li class="scale">
+                    <span class="scale__name">
+                      {name}
+                      <small>{s[row.span]}</small>
+                    </span>
+                    {kinds.map(({ kind, files }) => (
+                      <span class="scale__group">
+                        {kind && <span class="scale__kind">{kind}</span>}
+                        {[false, true].map((slurred) => (
+                          <a class="scale__get" href={hrefFor(slurred ? files.slurred : files.tongued, 'scales')} download aria-label={scaleLinkLabel({ grade: g.grade, name, span: row.span, kind, slurred }, s)}>
+                            {slurred && <span aria-hidden="true">⌒&nbsp;</span>}
+                            {slurred ? s.slurred : s.tongued}
+                          </a>
+                        ))}
+                      </span>
+                    ))}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ))
+      }
+    </section>
   </div>
 </Base>

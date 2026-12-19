@@ -10,50 +10,20 @@ import hr.bertlab.fluteassistant.domain.listen.HearingTracker
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
-import hr.bertlab.fluteassistant.fakes.FakeLogger
-import hr.bertlab.fluteassistant.fakes.FakeReferenceTonePlayer
-import hr.bertlab.fluteassistant.fakes.FakeSettingsStore
-import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
 /** What the tuner writes to the log, so a session on a real phone can be read back frame by frame. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class TunerViewModelLoggingTest {
+class TunerViewModelLoggingTest : TunerVmTestBase() {
 
-    private val dispatcher = StandardTestDispatcher()
-    private val engine = FakeTunerEngine()
-    private val settings = FakeSettingsStore()
-    private val tonePlayer = FakeReferenceTonePlayer()
-    private val logger = FakeLogger()
-
-    @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
-    private fun pitched(freq: Double, probability: Double = 0.97) = PitchFrame(freq, probability, level = 0.4f)
     private val silence = PitchFrame(null, 0.0, level = 0.1f)
-
-    private fun listeningViewModel(): TunerViewModel = TunerViewModel(engine, settings, tonePlayer, logger).apply {
-        onPermissionResult(true)
-        startListening()
-    }
-
-    private fun steady(freq: Double) = repeat(ListenRules.LOCK_FRAMES) { engine.frames.tryEmit(pitched(freq)) }
 
     @Test
     fun `the guide logs opening, each card and closing`() = runTest(dispatcher) {

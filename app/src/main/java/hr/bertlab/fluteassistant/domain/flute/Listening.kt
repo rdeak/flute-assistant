@@ -34,8 +34,8 @@ enum class Often { MISSED, LATE, EARLY }
  * @property index the note whose time it is by the frames, under which the live bubble stands: through the count-in the
  * first note, in a rest the note before it (the first when none is), after the tune the last; nothing is judged against
  * it, as a heard note finds its written note by its own time.
- * @property wrong the note heard in place of the step just marked [StepMark.OTHER] ("Check your fingers" over the wanted
- * note's fingering), kept as the line is, until the next remark or [BeatRun.Rules.lineBeats] beats.
+ * @property wrong the note heard in place of the step just marked [StepMark.OTHER] ("Check your fingers"; over the wanted
+ * note's fingering until 2026-12-11), kept as the line is, until the next remark or [BeatRun.Rules.lineBeats] beats.
  * @property hearing what the microphone makes of sound that yields no note.
  * @property heardNow the note the phone hears right now, whichever step it is (the right note blown off its pitch shows
  * its written letter); null in silence, and once the run has ended (since the final review of 2026-11-27: the ended
@@ -53,6 +53,10 @@ enum class Often { MISSED, LATE, EARLY }
  * (since 2026-11-16): "✂️ Join them, no tongue", as the line stays.
  * @property countIn a beat run's bar before the tune.
  * @property often the ended beat run's one line, when a third of the notes went one way ([BeatRun.Rules.oftenShare]).
+ * @property ended the run is over by itself (after its last note's sound, or [BeatRun.Rules.silentBars] bars of nothing) and
+ * its screen stands, with its marks and its one line if it has one, until it is stopped. Until 2026-12-11 only a run with a
+ * line kept its screen (this was `often != null`); since then the marks are shown on Listen to me's screen alone, so every
+ * run that ends by itself keeps it.
  */
 data class Listening(
     val index: Int?,
@@ -66,9 +70,8 @@ data class Listening(
     val tongued: Boolean = false,
     val countIn: Boolean = false,
     val often: Often? = null,
+    val ended: Boolean = false,
 ) {
-    /** The run is over and its screen stands, with its one line ([often]), until it is stopped. */
-    val ended: Boolean get() = often != null
 
     /**
      * The one line under the staff: come closer or play one clear note when the sound stays unclear, else let go sooner

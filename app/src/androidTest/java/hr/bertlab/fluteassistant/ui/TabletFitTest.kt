@@ -22,6 +22,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,9 +30,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.fingers.FingerPick
+import hr.bertlab.fluteassistant.domain.listen.MicAccess
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
+import hr.bertlab.fluteassistant.domain.notes.NotesGame
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
-import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleItems
+import hr.bertlab.fluteassistant.domain.notes.ScaleKey
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.domain.scales.Mode
+import hr.bertlab.fluteassistant.domain.scales.Span
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.rest
 import hr.bertlab.fluteassistant.domain.score.score
@@ -40,15 +48,22 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.TabletHost
 import hr.bertlab.fluteassistant.ui.common.TabletSize
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.fingers.FingersContent
 import hr.bertlab.fluteassistant.ui.flute.FluteActions
 import hr.bertlab.fluteassistant.ui.flute.FluteContent
+import hr.bertlab.fluteassistant.ui.flute.FluteDrawer
 import hr.bertlab.fluteassistant.ui.flute.FluteUiState
+import hr.bertlab.fluteassistant.ui.flute.FluteView
 import hr.bertlab.fluteassistant.ui.flute.Playing
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeContent
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.notes.NotesActions
 import hr.bertlab.fluteassistant.ui.notes.NotesContent
+import hr.bertlab.fluteassistant.ui.notes.ScaleUiState
+import hr.bertlab.fluteassistant.ui.notes.asking
+import hr.bertlab.fluteassistant.ui.notes.grid
+import hr.bertlab.fluteassistant.ui.notes.scalesUiState
 import hr.bertlab.fluteassistant.ui.tuner.GuideCard
 import hr.bertlab.fluteassistant.ui.tuner.TunerActions
 import hr.bertlab.fluteassistant.ui.tuner.TunerContent
@@ -62,7 +77,7 @@ import java.util.Locale
 
 /**
  * Every tab and panel inside the logical areas a tablet lays them out in, which are sizes no phone
- * test has seen, at text scales 1 and 2 and in both languages (spec `2026-11-06-tablet-design.md`).
+ * test has seen, at text scales 1 and 2 and in every language ([APP_LOCALES]; spec `2026-11-06-tablet-design.md`).
  * `assertIsDisplayed` does not prove a fit, so every node's unclipped bounds are compared with the
  * room and every text is asked for its own layout.
  */
@@ -83,7 +98,7 @@ class TabletFitTest {
      * language. A panel's own words, [stays], must still be there each time, or the rest of the run
      * would be testing the screen under it.
      */
-    private fun assertFitsEverywhere(opens: () -> Unit = {}, @StringRes stays: Int? = null, screen: @Composable () -> Unit) {
+    private fun assertFitsEverywhere(opens: () -> Unit = {}, @StringRes stays: Int? = null, staysArgs: Array<Any> = emptyArray(), screen: @Composable () -> Unit) {
         compose.setContent {
             LocaleProvider(locale) {
                 TabletHost(size, textScale) {
@@ -94,25 +109,24 @@ class TabletFitTest {
         opens()
         for (each in TabletSize.entries) {
             for (scale in listOf(1f, 2f)) {
-                for (language in listOf(Locale.ENGLISH, Locale.forLanguageTag("hr"))) {
-                    compose.runOnIdle {
+                for (language in APP_LOCALES) {
+                    compose.change {
                         size = each
                         textScale = scale
                         locale = language
                     }
-                    compose.waitForIdle()
                     val case = "$each, text $scale, ${language.language}"
-                    if (stays != null) assertStillOpen(case, localized(language, stays))
+                    if (stays != null) assertStillOpen(case, localized(language, stays, *staysArgs))
                     assertFits(case)
                 }
             }
         }
     }
 
-    private fun localized(language: Locale, @StringRes id: Int): String {
+    private fun localized(language: Locale, @StringRes id: Int, vararg args: Any): String {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val configuration = Configuration(context.resources.configuration).apply { setLocale(language) }
-        return context.createConfigurationContext(configuration).getString(id)
+        return context.createConfigurationContext(configuration).getString(id, *args)
     }
 
     private fun assertStillOpen(case: String, words: String) {
@@ -166,30 +180,42 @@ class TabletFitTest {
         NotesContent(state = state, actions = NotesActions())
     }
 
+    /** The scales game open on the notes tab ([state] is the game's own, the tab's round only says which game). */
+    @Composable
+    private fun Scales(state: ScaleUiState) {
+        NotesContent(
+            state = asking().copy(game = NotesGame.SCALES),
+            actions = NotesActions(),
+            scales = state,
+        )
+    }
+
     @Composable
     private fun Fingers(state: FingerPick) {
         FingersContent(state, onLetter = {}, onSign = {}, onTune = {})
     }
 
-    private val asking = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 60)
+    private val asking = asking()
 
     @Test
-    fun flute_writing_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune))) }
+    fun the_flute_first_screen_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune))) }
+
+    @Test
+    fun flute_writing_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune), view = FluteView.WRITING)) } // its own screen since 2026-12-10
 
     @Test
     fun a_running_tune_fits() = assertFitsEverywhere { Flute(FluteUiState(score = score(tune), playing = Playing(0))) }
 
     @Test
     fun the_speed_panel_fits() = assertFitsEverywhere(
-        opens = { compose.onNodeWithContentDescription("Speed: Rabbit, tap to change").performClick() },
         stays = R.string.fewer_beats,
-    ) { Flute(FluteUiState(score = score(tune))) }
+    ) { Flute(FluteUiState(score = score(tune), view = FluteView.SPEED)) } // the knob's panel, a screen of the view model's since 2026-12-10
 
     @Test
-    fun the_shelf_fits() = assertFitsEverywhere(
-        opens = { compose.onNodeWithContentDescription("Tune: Lollipop, tap to change").performClick() },
-        stays = R.string.book_cookie,
-    ) { Flute(FluteUiState(score = score(tune))) }
+    fun the_slot_drawer_fits() = assertFitsEverywhere(
+        stays = R.string.flute_slot_name,
+        staysArgs = arrayOf(2), // a tile's "Book 2": the tab says the open book 1's
+    ) { Flute(FluteUiState(score = score(tune), drawer = FluteDrawer.SLOTS)) } // the view model's since 2026-12-10, the shelf's place
 
     @Test
     fun the_metronome_at_rest_fits() = assertFitsEverywhere { Metronome(MetronomeUiState()) }
@@ -214,7 +240,10 @@ class TabletFitTest {
     }
 
     @Test
-    fun the_microphone_card_fits() = assertFitsEverywhere { Tuner(TunerUiState(permissionGranted = false, micBlocked = true)) }
+    fun the_microphone_card_fits() = assertFitsEverywhere { Tuner(TunerUiState(mic = MicAccess(blocked = true))) }
+
+    @Test
+    fun the_notes_grid_fits() = assertFitsEverywhere { Notes(grid()) }
 
     @Test
     fun the_notes_question_fits() = assertFitsEverywhere { Notes(asking) }
@@ -239,6 +268,75 @@ class TabletFitTest {
                 results = List(NotesRound.ROUND_LENGTH) { true },
                 bestStreak = 5,
                 roundMillis = 83_000L,
+            ),
+        )
+    }
+
+    /** The longest title and line, and the key with the most notes of the three screens' fullest: F-sharp minor, harmonic, over two octaves. */
+    private val scalesRound = scalesUiState(key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, played = 9)
+
+    @Test
+    fun the_scales_question_fits() = assertFitsEverywhere { Scales(scalesRound) }
+
+    /** Every thing chosen and learned: the fullest Pick, its tiles' beads and its pages' stars. */
+    private val scalesPicking = scalesUiState(
+        key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, played = 9,
+        choice = ScaleChoice(ScaleItems.ALL.toSet(), ScaleChoice.FORMS.toSet()),
+        progress = ScaleProgress(ScaleItems.ALL.associateWith { ScaleProgress.LEARNED_AT }),
+    )
+
+    /**
+     * Pick's four pictures (since 2026-12-04): two by two upright, one row of four on its side. OK is the level's own word on every size,
+     * at the foot of the card upright and low in the column on its side.
+     */
+    @Test
+    fun the_scales_picker_fits() = assertFitsEverywhere(
+        opens = { compose.onNodeWithContentDescription("Choose scales").performClick() },
+        stays = R.string.choose_notes_done,
+    ) { Scales(scalesPicking) }
+
+    /** The scales' page of Pick, the fullest: seventeen stickers and the row Minor as. */
+    @Test
+    fun the_scales_picker_page_fits() = assertFitsEverywhere(
+        opens = {
+            compose.onNodeWithContentDescription("Choose scales").performClick()
+            // The four pictures take no touch for a double tap's time after they come up.
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.onNodeWithTag("scale_tile_SCALE").performClick()
+        },
+        stays = R.string.scale_row_forms,
+    ) { Scales(scalesPicking) }
+
+    /** The Sevenths' page of Pick, the taller of the two short pages: a line of three under its label and one under the other. */
+    @Test
+    fun the_scales_picker_sevenths_page_fits() = assertFitsEverywhere(
+        opens = {
+            compose.onNodeWithContentDescription("Choose scales").performClick()
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.onNodeWithTag("scale_tile_SEVENTH").performClick()
+        },
+        stays = R.string.scale_row_diminished_on,
+    ) { Scales(scalesPicking) }
+
+    @Test
+    fun the_scales_summary_fits() = assertFitsEverywhere {
+        Scales(scalesUiState(key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, over = true, summaryUp = true, firstTries = 12))
+    }
+
+    /**
+     * The fullest tray (2026-12-08, spec `2026-12-08-scales-bigger-staff-and-pick-tray-design.md`, "The tray"): every thing chosen and
+     * learned, under the question and the summary. Upright a tablet's tab is 560 dp wide, where the forty-two take three rows of 16 dp
+     * beads, the tray 13 dp taller than its own height, inside the room without a scroll.
+     */
+    @Test
+    fun the_scales_question_with_everything_chosen_fits() = assertFitsEverywhere { Scales(scalesPicking) }
+
+    @Test
+    fun the_scales_summary_with_everything_chosen_fits() = assertFitsEverywhere {
+        Scales(
+            scalesUiState(
+                key = ScaleKey.F_SHARP_MINOR, mode = Mode.HARMONIC_MINOR, span = Span.TWO_OCTAVES, over = true, summaryUp = true, firstTries = 12,
+                choice = scalesPicking.choice, progress = scalesPicking.progress,
             ),
         )
     }

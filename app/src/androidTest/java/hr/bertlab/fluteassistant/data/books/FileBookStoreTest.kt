@@ -13,7 +13,12 @@ import hr.bertlab.fluteassistant.data.musicxml.MusicXmlWriter
 import hr.bertlab.fluteassistant.data.settings.SharedPreferencesSettingsStore
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.KeySignature
+import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.n
@@ -127,6 +132,20 @@ class FileBookStoreTest {
         store.save(1, b)
         advanceUntilIdle()
         assertEquals("another tune is written", b, store().loadScores()[1])
+    }
+
+    /** A book that holds only a piano (a file of a piano alone, its tune wiped) is a book: its file stays, and it reads back. */
+    @Test
+    fun a_book_with_only_a_piano_is_kept_and_comes_back() = runTest {
+        val piano = PianoPart.of(
+            listOf(PianoNote(Pitch.of(60), PianoTime.ZERO, PianoTime(96), Hand.UPPER), PianoNote(Pitch.of(43), PianoTime(48), PianoTime(240), Hand.LOWER)),
+        )
+        val tune = Score(time = TimeSignature.THREE_FOUR, tempo = 88, piano = piano)
+        val store = store()
+        store.save(1, tune)
+        advanceUntilIdle()
+        assertTrue(file(1).exists())
+        assertEquals(tune, store().loadScores()[1])
     }
 
     /** A wiped book has no file, so the tune it held is written again when it comes back. */

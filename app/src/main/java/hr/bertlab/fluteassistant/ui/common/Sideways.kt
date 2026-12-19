@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.ui.common
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.math.floor
+import kotlin.math.round
 
 /**
  * Whether the screen is drawn for a phone on its side (spec `2026-11-05-landscape-design.md`).
@@ -48,36 +49,8 @@ internal object SidewaysGeometry {
     private const val KEYS_NARROW = 304f
     private const val KEY_GAP_NARROW = 4f
 
-    /** The button row under the keys: Play and Listen to me are big action buttons, and their shadow ends level with the page's margin. */
-    private const val KEYS_BUTTONS = BIG_ACTION_HEIGHT + BIG_ACTION_DEPTH
-
-    /** The room between the keys and the button row under them: the page's margin, as `FluteWritingSideways` spaces them. */
-    private const val KEYS_TO_BUTTONS = MARGIN
-
-    /** The flute's key rows: the letters and the tools (since 2026-11-18; three octave rows before). */
-    internal const val KEY_ROWS = 2
-
-    /** The two rows have one gap between them, which upright's keys take from here (`FluteKeys`' `KeyRowGap`). */
+    /** The two rows have one gap between them, which the writing keys take from here, upright and on its side (`FluteKeys`' `KeyRowGap`). */
     internal const val KEY_ROW_GAPS = 12f
-
-    /** The octave pills over the letters (since 2026-11-18): 43 dp and the 8 under them (`FluteKeys`' `PillsHeight`). */
-    private const val OCTAVE_PILLS = 51f
-
-    /**
-     * What the keys' column spends besides the two rows' keys: the two margins, the button row
-     * under the keys, its gap, the gap between the rows and the octave pills.
-     */
-    private const val KEYS_SPENT = MARGIN * 2 + KEYS_BUTTONS + KEYS_TO_BUTTONS + KEY_ROW_GAPS + OCTAVE_PILLS
-
-    /** A key is `KeyLook.kt`'s [KEY_HEIGHT] at the least, and every key row has its own shadow ([KEY_DEPTH]), which the mockup counted only once. */
-    private const val KEY_HEIGHT_MAX = 88f
-
-    /**
-     * The window height under which writing cannot give its keys their least (the pills and two rows of
-     * [KEY_HEIGHT] and their shadows) and still have the buttons under them: 305 (329 with three rows, until 2026-11-18). Under it the
-     * keys' column scrolls, as upright's tab does; the phones the layout was drawn for are all taller.
-     */
-    const val WRITING_MIN_HEIGHT = KEYS_SPENT + KEY_ROWS * (KEY_HEIGHT + KEY_DEPTH)
 
     private const val RING_MAX = 304f
 
@@ -119,7 +92,13 @@ internal object SidewaysGeometry {
      * (the emulator's) or a 780 wide one with 30 leave 210 or 205, and both must keep the full-size
      * ring. The edge is a window 750 wide at 360 tall.
      */
-    private const val FINGERING_MIN = 205f
+    const val FINGERING_MIN = 205f
+
+    /**
+     * The room from which a line of words beside a fingering is the wide one ([SidewaysWords.Wide]), under it the narrow
+     * one: the notes tab's Hold and scales game choose by it (the tuner's layout decides its own).
+     */
+    const val WORDS_WIDE_FROM = 300f
 
     /** Wider than tall, and at least [MIN_WIDTH] wide, in either sideways direction. */
     fun isSideways(windowWidth: Float, windowHeight: Float): Boolean =
@@ -143,9 +122,24 @@ internal object SidewaysGeometry {
 
     /**
      * What the Pick button keeps free of dots on each side: its outline, the curve of its corner beside
-     * the dots, and some air. The row of dots is then at most the column's width less twice this.
+     * the dots, and some air. The row of dots is then at most the column's width less twice this. The scales game's corner button keeps the same
+     * for its rows (`ScalePickTrayGeometry.cornerRowsRoom`).
      */
-    private const val PICK_DOT_INSET = 9f
+    const val PICK_DOT_INSET = 9f
+
+    /**
+     * The Pick button's frame in the column, which the notes games' button (`SidewaysPickShell`) and the scales game's (`SidewaysScaleCorner`)
+     * both read, so the two cannot drift apart (one home since 2026-12-08): 84 dp tall at the least, its corners [PICK_ROUND] dp round
+     * whatever its height, its shadow [PICK_DEPTH] dp, the word [PICK_WORD_SIDE] dp from its sides and [PICK_WORD_GAP] dp over what is under it.
+     * A word that fills the row near its full size (Spanish "Elegir") brings its text box over the 30 dp curve; its ink stays clear of it, by
+     * 1.1 dp at the least on the emulator, which is what the scales corner's test reads (the final review, 2026-12-18; a side room of 9.5 dp
+     * for the corner alone, from 2026-12-17, drew Croatian "Odaberi" a tenth smaller than it shipped).
+     */
+    const val PICK_FACE = 84f
+    const val PICK_ROUND = 30f
+    const val PICK_DEPTH = 5f
+    const val PICK_WORD_SIDE = 6f
+    const val PICK_WORD_GAP = 4f
 
     /**
      * The size of a dot on the Pick button, for [letters] dots in a column [columnWidth] wide: the
@@ -159,6 +153,12 @@ internal object SidewaysGeometry {
         return minOf(PICK_DOT_MAX, floor(room / count))
     }
 
+    /**
+     * The least a Pick bead's label shrinks to in a column [columnWidth] wide: 5 dp in the 100 dp column, where seven beads of 10 dp in
+     * fixed do ("Sol") would widen into pills past [PICK_DOT_INSET] at 6 (2026-12-17, four more languages); 6 dp, the beads' own, elsewhere.
+     */
+    fun pickLabelFloor(columnWidth: Float): Float = if (round(columnWidth) <= COLUMN_SHORT) 5f else 6f
+
     /** The card: the content less the right column and the margins left of it, between and right of it. */
     fun cardWidth(contentWidth: Float, height: Float): Float = contentWidth - columnWidth(height) - 3 * MARGIN
 
@@ -166,29 +166,11 @@ internal object SidewaysGeometry {
     private fun innerWidth(cardWidth: Float): Float = cardWidth - CARD_CHROME
 
     /** The height the card's content has: the window less the card's margins above and below and its chrome. */
-    private fun innerHeight(height: Float): Float = height - 2 * MARGIN - CARD_CHROME
+    internal fun innerHeight(height: Float): Float = height - 2 * MARGIN - CARD_CHROME
 
     fun keysWidth(contentWidth: Float): Float = if (contentWidth < NARROW_CONTENT) KEYS_NARROW else KEYS
 
     fun keyGap(contentWidth: Float): Float = if (contentWidth < NARROW_CONTENT) KEY_GAP_NARROW else KEY_GAP
-
-    /** Half what the height leaves for the two rows, less each row's shadow, at most [KEY_HEIGHT_MAX]: 85 at 360, 88 from 365. */
-    fun keyHeight(height: Float): Float =
-        ((height - KEYS_SPENT) / KEY_ROWS - KEY_DEPTH).coerceIn(KEY_HEIGHT, KEY_HEIGHT_MAX)
-
-    /**
-     * The resting staff's scale (since 2026-11-18): 1 where the card's height has room for a staff [staffHeight] tall at
-     * rest, below that the largest at which it fits. The released staff (257) fits every phone; one with room for c⁴
-     * (320) is drawn at about 0.96 at 360 dp tall.
-     */
-    fun restingStaffScale(height: Float, staffHeight: Float): Float = minOf(1f, innerHeight(height) / staffHeight)
-
-    /**
-     * The running staff's scale: the upright one's 4/3 where the card's height allows it, below that
-     * the largest at which a staff [staffHeight] tall at rest fits (about 1.19 at 360 dp tall).
-     */
-    fun runningStaffScale(height: Float, staffHeight: Float): Float =
-        minOf(4f / 3f, innerHeight(height) / staffHeight)
 
     /** The tempo ring, sideways: full size, or the card's height, or half its width where those are less. */
     fun ringSize(cardWidth: Float, height: Float): Float =

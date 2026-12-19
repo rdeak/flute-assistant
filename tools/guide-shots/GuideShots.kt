@@ -35,6 +35,7 @@ import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.notes.HoldUiState
 import hr.bertlab.fluteassistant.ui.notes.NotesActions
 import hr.bertlab.fluteassistant.ui.notes.NotesContent
+import hr.bertlab.fluteassistant.ui.notes.scalesUiState
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.tuner.GuideCard
 import hr.bertlab.fluteassistant.ui.tuner.TunerActions
@@ -49,7 +50,7 @@ import kotlin.math.pow
 /**
  * The website guide's pictures of the views that need a flute's sound, which the emulator has none of (since
  * 2026-11-30; `site/README.md`, "The guide's pictures"): Listen to me's signs, the tuner hearing a note, the guide to
- * tuning and Hold's balloon. Each test shows the app's own frame and tab in a state a child's playing gives, says
+ * tuning, Hold's balloon and, since 2026-12-18, a Scales round. Each test shows the app's own frame and tab in a state a child's playing gives, says
  * "ready" in the log and holds the screen while `draw.sh` beside it takes the phone's screenshot. Not part of the
  * app's tests: `draw.sh` copies it into `app/src/androidTest/.../ui/` for its run and removes it after. When a view
  * here changes, change its state below, run `draw.sh` and read the card in `site/src/i18n/guide/` beside the picture.
@@ -120,31 +121,85 @@ class GuideShots {
     /** Hold: G's balloon most of the way to full, a bar of four beats at 60. */
     private fun balloon(name: String, locale: Locale) {
         val round = HoldState(midi = 67, beats = 4, fullMs = 4000.0).copy(phase = HoldPhase.GROWING, heldMs = 2800.0, line = HoldLine.STEADY)
-        val notes = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 67).copy(game = NotesGame.HOLD)
+        val notes = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 67).copy(game = NotesGame.HOLD, gameOpen = true)
         hold(name, locale, AppTab.NOTES) {
             NotesContent(
                 state = notes,
                 actions = NotesActions(),
-                hold = HoldUiState(round, permissionGranted = true, onScreen = true, listening = true),
+                hold = HoldUiState(round, listening = true),
             )
         }
     }
 
+    /** Scales: G major over one octave, what a new install starts with, its first five notes played and the sixth asked. */
+    private fun scales(name: String, locale: Locale) {
+        val round = scalesUiState(played = 5).copy(listening = true)
+        val notes = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 67).copy(game = NotesGame.SCALES, gameOpen = true)
+        hold(name, locale, AppTab.NOTES) { NotesContent(state = notes, actions = NotesActions(), scales = round) }
+    }
+
     @Test fun listen_en() = listen("en-listen", Locale.ENGLISH)
 
-    @Test fun listen_hr() = listen("hr-listen", Locale("hr"))
+    @Test fun listen_hr() = listen("hr-listen", Locale.forLanguageTag("hr"))
 
     @Test fun which_en() = which("en-which", Locale.ENGLISH)
 
-    @Test fun which_hr() = which("hr-which", Locale("hr"))
+    @Test fun which_hr() = which("hr-which", Locale.forLanguageTag("hr"))
 
     @Test fun howtotune_en() = howToTune("en-howtotune", Locale.ENGLISH)
 
-    @Test fun howtotune_hr() = howToTune("hr-howtotune", Locale("hr"))
+    @Test fun howtotune_hr() = howToTune("hr-howtotune", Locale.forLanguageTag("hr"))
 
     @Test fun hold_en() = balloon("en-hold", Locale.ENGLISH)
 
-    @Test fun hold_hr() = balloon("hr-hold", Locale("hr"))
+    @Test fun hold_hr() = balloon("hr-hold", Locale.forLanguageTag("hr"))
+
+    // The four languages of 2026-12-18: Listen to me, Which? and Hold (the Play listing's pictures and the website's), and
+    // the guide to tuning (the website's own picture).
+    @Test fun listen_de() = listen("de-listen", Locale.forLanguageTag("de"))
+
+    @Test fun listen_es() = listen("es-listen", Locale.forLanguageTag("es"))
+
+    @Test fun listen_it() = listen("it-listen", Locale.forLanguageTag("it"))
+
+    @Test fun listen_fr() = listen("fr-listen", Locale.forLanguageTag("fr"))
+
+    @Test fun which_de() = which("de-which", Locale.forLanguageTag("de"))
+
+    @Test fun which_es() = which("es-which", Locale.forLanguageTag("es"))
+
+    @Test fun which_it() = which("it-which", Locale.forLanguageTag("it"))
+
+    @Test fun which_fr() = which("fr-which", Locale.forLanguageTag("fr"))
+
+    @Test fun hold_de() = balloon("de-hold", Locale.forLanguageTag("de"))
+
+    @Test fun hold_es() = balloon("es-hold", Locale.forLanguageTag("es"))
+
+    @Test fun hold_it() = balloon("it-hold", Locale.forLanguageTag("it"))
+
+    @Test fun hold_fr() = balloon("fr-hold", Locale.forLanguageTag("fr"))
+
+    @Test fun howtotune_de() = howToTune("de-howtotune", Locale.forLanguageTag("de"))
+
+    @Test fun howtotune_es() = howToTune("es-howtotune", Locale.forLanguageTag("es"))
+
+    @Test fun howtotune_it() = howToTune("it-howtotune", Locale.forLanguageTag("it"))
+
+    @Test fun howtotune_fr() = howToTune("fr-howtotune", Locale.forLanguageTag("fr"))
+
+    // The website guide's Scales card (2026-12-18), in all six.
+    @Test fun scales_en() = scales("en-scales", Locale.ENGLISH)
+
+    @Test fun scales_hr() = scales("hr-scales", Locale.forLanguageTag("hr"))
+
+    @Test fun scales_de() = scales("de-scales", Locale.forLanguageTag("de"))
+
+    @Test fun scales_es() = scales("es-scales", Locale.forLanguageTag("es"))
+
+    @Test fun scales_it() = scales("it-scales", Locale.forLanguageTag("it"))
+
+    @Test fun scales_fr() = scales("fr-scales", Locale.forLanguageTag("fr"))
 
     private companion object {
         /** How long a picture stands for the screenshot. */

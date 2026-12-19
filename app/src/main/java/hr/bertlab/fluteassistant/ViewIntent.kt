@@ -11,7 +11,7 @@ import android.net.Uri
  * way in"): a "view" of an address, once. Not an activity brought back with its saved state (the language switch, a
  * process brought back), and not a task picked from Recents after its activity was gone: Android then starts the task's
  * first intent again, marked [Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY] (after a reboot, an update, or Back on
- * Android 7 to 11), and the tune opened yesterday must not wait on the shelf again (the final review, C1).
+ * Android 7 to 11), and the tune opened yesterday must not come in again (the final review, C1; since 2026-12-10 it would write over the open slot).
  */
 internal object ViewIntent {
     /** The address to read and the type its sender gave it, none for none. */

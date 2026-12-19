@@ -33,12 +33,28 @@ sealed interface FileReading {
 /** Why an opened file is not taken, in the order they are checked: the first that holds is the one said. */
 enum class Refusal { NOT_A_TUNE, NOT_WRITTEN_YET, OFF_THE_FLUTE, TOO_LONG }
 
+/**
+ * Why a file was refused, for the log alone (since 2026-12-02: before, the log said only the [Refusal], so nobody could
+ * tell a triplet from a key): the reader's [gaps], the key's [key] fifths when out of range, how many notes carry a
+ * [doubles] sign, how many are written [belowStaff] (under c¹, B♯3), whether a bar is [uneven], the [steps] once the
+ * repeats are written out (null when the reader stopped first). Never a word or a note of the file.
+ */
+data class RefusalCause(
+    val gaps: Set<Gap> = emptySet(),
+    val key: Int? = null,
+    val doubles: Int = 0,
+    val belowStaff: Int = 0,
+    val uneven: Boolean = false,
+    val steps: Int? = null,
+)
+
 /** What became of an opened file: a [Tune] for a book, or [Refused] with its reason. */
 sealed interface Opened {
     /** The tune to put in a book: a regular score, the app's writing over the file's bars. */
     data class Tune(val score: Score) : Opened
 
-    data class Refused(val reason: Refusal) : Opened
+    /** The child's line says [reason]; the log says [cause] as well. */
+    data class Refused(val reason: Refusal, val cause: RefusalCause = RefusalCause()) : Opened
 }
 
 /**
@@ -52,22 +68,41 @@ object OpenedFile {
     fun check(reading: FileReading): Opened {
         val read = reading as? FileReading.Read ?: return Opened.Refused(Refusal.NOT_A_TUNE)
         val score = read.score
+        // What the reader could not take other than the file's length, which is told as too long.
+        val otherGaps = read.gaps - Gap.LONG
         val pitches = score.measures.flatMap { it.notes }.filterIsInstance<Pitched>().map { it.pitch }
-        // The app's writing over the file's bars: asked for only once the file's key and spelling are the app's.
+        val keyKept = score.key.fifths in KeySignature.WRITTEN
+        val doubles = pitches.count { it.alter !in SINGLE }
+        // A sound the flute has, written under c¹ (B♯3, C4's sound): the staff has no room there. A sound under the flute's
+        // range is off the flute, whatever its place.
+        val below = pitches.count { it.place < 0 && it.midi in FluteRange.midiRange }
+        // The app's writing over the file's bars: asked for only once the file's key and signs are ones it writes.
         val adopted by lazy { Engraver.adopt(score) }
+        val written = keyKept && doubles == 0
+        // The engraver is asked only for a file the app could write but for its bars or its length, as before the cause
+        // was logged: a file with a gap is not built at all (the final review of 2026-12-02).
+        val built = written && otherGaps.isEmpty()
+        val cause = RefusalCause(
+            gaps = read.gaps,
+            key = score.key.fifths.takeUnless { keyKept },
+            doubles = doubles,
+            belowStaff = below,
+            uneven = built && !Engraver.isRegular(adopted),
+            steps = if (Gap.LONG in read.gaps || !built) null else adopted.line.items.size,
+        )
         return when {
             // No note at all: not a tune, unless every note was one the app cannot write yet (a jig all in triplets).
             score.line.items.none { it is Sounding } ->
-                Opened.Refused(if ((read.gaps - Gap.LONG).isEmpty()) Refusal.NOT_A_TUNE else Refusal.NOT_WRITTEN_YET)
-            // The bars are the engraver's to judge: full but the first, which may be the pickup, and the last, which may be short.
-            (read.gaps - Gap.LONG).isNotEmpty() || score.key.fifths !in KeySignature.WRITTEN || !pitches.all(::spelled) || !Engraver.isRegular(adopted) ->
-                Opened.Refused(Refusal.NOT_WRITTEN_YET)
-            pitches.any { it.midi !in FluteRange.midiRange } -> Opened.Refused(Refusal.OFF_THE_FLUTE)
-            Gap.LONG in read.gaps || adopted.line.items.size > ScoreWriter.MAX_ITEMS -> Opened.Refused(Refusal.TOO_LONG)
+                Opened.Refused(if (otherGaps.isEmpty()) Refusal.NOT_A_TUNE else Refusal.NOT_WRITTEN_YET, cause)
+            // The bars are the engraver's to judge: full but the first, which may be the pickup, and the last, which may be
+            // short. A note keeps its own spelling (since 2026-12-02), with one sign at most, on a place the staff has.
+            otherGaps.isNotEmpty() || !written || below > 0 || cause.uneven -> Opened.Refused(Refusal.NOT_WRITTEN_YET, cause)
+            pitches.any { it.midi !in FluteRange.midiRange } -> Opened.Refused(Refusal.OFF_THE_FLUTE, cause)
+            Gap.LONG in read.gaps || adopted.line.items.size > ScoreWriter.MAX_ITEMS -> Opened.Refused(Refusal.TOO_LONG, cause)
             else -> Opened.Tune(adopted.copy(tempo = TempoBand.clamp(adopted.tempo)))
         }
     }
 
-    /** Spelled the app's one way: a white note, or one of its five black notes (C♯ E♭ F♯ G♯ B♭), as [Pitch.of] spells them. */
-    private fun spelled(pitch: Pitch): Boolean = Pitch.of(pitch.midi) == pitch
+    /** A sharp, a flat or none: the signs the staff writes (a double sharp or flat is past Grade 5). */
+    private val SINGLE = -1..1
 }

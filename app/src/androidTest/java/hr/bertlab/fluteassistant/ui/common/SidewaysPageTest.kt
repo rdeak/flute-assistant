@@ -29,12 +29,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
-import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class SidewaysPageTest {
@@ -58,9 +56,7 @@ class SidewaysPageTest {
 
     private fun bounds(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
-    /** The forced size rounds the density down, which leaves sizes a dp or two off the ones asked for. */
-    private fun assertNear(expected: Dp, actual: Dp) =
-        assertTrue("expected about $expected, got $actual", abs((expected - actual).value) <= TOLERANCE)
+    private fun assertNear(expected: Dp, actual: Dp) = assertNear("the page", expected, actual)
 
     @Test
     fun the_card_and_the_column_keep_their_margins() {
@@ -193,7 +189,6 @@ class SidewaysPageTest {
         const val CARD = "card"
         const val TOP = "top"
         const val BOTTOM = "bottom"
-        const val TOLERANCE = 2f
 
         /** The mockup's room above the column's first child and, below its last, the big button's shadow. */
         val COLUMN_TOP_ROOM = 6.dp

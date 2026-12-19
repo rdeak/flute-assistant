@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -137,10 +138,7 @@ class MainFrameTest {
         compose.waitForIdle()
     }
 
-    private fun turn() {
-        compose.runOnIdle { sideways = !sideways }
-        compose.waitForIdle()
-    }
+    private fun turn() = compose.change { sideways = !sideways }
 
     private fun assertUpright() {
         compose.onNodeWithTag(TITLE_BAR).assertIsDisplayed()
@@ -209,11 +207,9 @@ class MainFrameTest {
     fun the_tab_is_not_disposed_or_made_again_when_the_zoom_changes() {
         showOnATablet(isTablet = true)
         repeat(3) {
-            compose.runOnIdle { tablet = false }
-            compose.waitForIdle()
+            compose.change { tablet = false }
             assertEquals("not zoomed", frameDensity, tabDensity)
-            compose.runOnIdle { tablet = true }
-            compose.waitForIdle()
+            compose.change { tablet = true }
             assertTrue("zoomed again", tabDensity > frameDensity)
             turn()
             turn()

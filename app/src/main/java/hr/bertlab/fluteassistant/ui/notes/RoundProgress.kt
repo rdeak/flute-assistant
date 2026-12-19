@@ -4,8 +4,6 @@
 package hr.bertlab.fluteassistant.ui.notes
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,12 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -26,11 +23,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -40,15 +40,13 @@ import hr.bertlab.fluteassistant.domain.notes.Flight
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.ui.common.Emoji
-import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.RETRY_STAR_ALPHA
 import hr.bertlab.fluteassistant.ui.common.STAR_EMOJI
-import hr.bertlab.fluteassistant.ui.common.dashedBorder
+import hr.bertlab.fluteassistant.ui.common.drawTextCentred
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
-import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlin.math.roundToInt
 
 /**
@@ -56,7 +54,8 @@ import kotlin.math.roundToInt
  * took more, a yellow dot for the one being asked and a dashed circle for the rest. The
  * score and the accuracy at a glance, without a number. Upright they are one row under the
  * stage; with [twoColumns], in the right column of a phone on its side, two columns of five,
- * the first five down the left one, each [place] large and [gap] apart (23 and 4 on a short phone since 2026-11-28).
+ * the first five down the left one, each [place] large and [gap] apart (28 and 7 on every phone since 2026-12-03, when the
+ * ⬅️ took the game pills' place; 23 and 4 on a short phone before).
  */
 @Composable
 fun RoundProgress(
@@ -103,7 +102,6 @@ fun RoundProgress(
 /** One note's place, [size] large: its star, the yellow dot of the note being asked, or an empty dashed circle. */
 @Composable
 private fun Place(index: Int, results: List<Boolean>, roundOver: Boolean, size: Dp = PlaceSize) {
-    val colors = FluteTheme.colors
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(size)) {
         when {
             index < results.size -> Emoji(
@@ -111,18 +109,7 @@ private fun Place(index: Int, results: List<Boolean>, roundOver: Boolean, size: 
                 fontSize = (STAR_FONT * (size / PlaceSize)).roundToInt(),
                 modifier = Modifier.alpha(if (results[index]) 1f else RETRY_STAR_ALPHA),
             )
-            index == results.size && !roundOver -> Box(
-                Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .background(Sun)
-                    .border(OutlineWidth, colors.outline, CircleShape),
-            )
-            else -> Box(
-                Modifier
-                    .size(size)
-                    .dashedBorder(OutlineWidth / 2, colors.border, CircleShape),
-            )
+            else -> EmptyPlace(now = index == results.size && !roundOver, size)
         }
     }
 }
@@ -150,12 +137,16 @@ internal fun BalloonRow(
 ) {
     val length = HoldRules().roundLength
     val description = pluralStringResource(R.plurals.round_progress, length, flights.size, length)
+    val letters = rememberMiniLetters(flights, place)
     if (column) {
         Column(
             verticalArrangement = Arrangement.spacedBy(gap),
-            modifier = modifier.clearAndSetSemantics { contentDescription = description },
+            modifier = modifier.clearAndSetSemantics {
+                contentDescription = description
+                miniLetters = letters
+            },
         ) {
-            repeat(length) { BalloonPlace(it, flights, roundOver, place) }
+            repeat(length) { BalloonPlace(it, flights, letters, roundOver, place) }
         }
         return
     }
@@ -165,31 +156,60 @@ internal fun BalloonRow(
         modifier = modifier
             .fillMaxWidth()
             .height(32.dp)
-            .clearAndSetSemantics { contentDescription = description },
+            .clearAndSetSemantics {
+                contentDescription = description
+                miniLetters = letters
+            },
     ) {
-        repeat(length) { BalloonPlace(it, flights, roundOver, place) }
+        repeat(length) { BalloonPlace(it, flights, letters, roundOver, place) }
+    }
+}
+
+/**
+ * A flown balloon's letter as drawn, for a test ([MiniLettersKey]): its size and its width at that size, in the units of
+ * [MiniBalloon]'s 28-unit grid, so the share a balloon is drawn at does not change them.
+ */
+internal data class MiniLetter(val size: Float, val width: Float)
+
+internal val MiniLettersKey = SemanticsPropertyKey<List<MiniLetter>>("MiniLetters")
+private var SemanticsPropertyReceiver.miniLetters by MiniLettersKey
+
+/** The body of [MiniBalloon] on its grid: its half width and half height, and its outline. */
+private const val MINI_RX = 8.6f
+private const val MINI_RY = 10f
+private const val MINI_OUTLINE = 2.2f
+
+/** A letter's size on the grid where it fits the body ([HoldGeometry.nameFont]). */
+private const val MINI_LETTER = 12f
+
+/** Each of [flights]' letters fitted to its small balloon, a [place] across ([HoldGeometry.nameFont], as Hold's own balloon's name). */
+@Composable
+private fun rememberMiniLetters(flights: List<Flight>, place: Dp): List<MiniLetter> {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val resources = LocalResources.current
+    return remember(flights, place, density, resources) {
+        with(density) {
+            val unit = place.value / 28f
+            fun widthAt(letter: String, size: Float): Float =
+                measurer.measure(letter, TextStyle(fontSize = (size * unit).dp.toSp(), fontWeight = FontWeight.Black)).size.width.toDp().value / unit
+            flights.map { flight ->
+                val letter = noteName(resources, flight.midi)
+                val whole = widthAt(letter, MINI_LETTER)
+                val size = HoldGeometry.nameFont(MINI_LETTER, whole, MINI_RX, MINI_RY, MINI_OUTLINE)
+                MiniLetter(size, if (size == MINI_LETTER) whole else widthAt(letter, size))
+            }
+        }
     }
 }
 
 /** One balloon's place: its small balloon, the yellow dot of the balloon up now, or an empty dashed circle. */
 @Composable
-private fun BalloonPlace(index: Int, flights: List<Flight>, roundOver: Boolean, place: Dp) {
-    val colors = FluteTheme.colors
+private fun BalloonPlace(index: Int, flights: List<Flight>, letters: List<MiniLetter>, roundOver: Boolean, place: Dp) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(place)) {
         when {
-            index < flights.size -> MiniBalloon(flights[index], Modifier.size(place))
-            index == flights.size && !roundOver -> Box(
-                Modifier
-                    .size(place)
-                    .clip(CircleShape)
-                    .background(Sun)
-                    .border(OutlineWidth, colors.outline, CircleShape),
-            )
-            else -> Box(
-                Modifier
-                    .size(place)
-                    .dashedBorder(OutlineWidth / 2, colors.border, CircleShape),
-            )
+            index < flights.size -> MiniBalloon(flights[index], letters[index].size, Modifier.size(place))
+            else -> EmptyPlace(now = index == flights.size && !roundOver, place)
         }
     }
 }
@@ -201,7 +221,7 @@ private fun BalloonPlace(index: Int, flights: List<Flight>, roundOver: Boolean, 
  * shrinks with the balloon and not with the text size, and fades with a balloon flown at a second try.
  */
 @Composable
-private fun MiniBalloon(flight: Flight, modifier: Modifier) {
+private fun MiniBalloon(flight: Flight, letterSize: Float, modifier: Modifier) {
     val fill = noteColor(flight.midi)
     val ink = FluteTheme.colors.outline
     val share = HoldGeometry.placeShare(flight.beats)
@@ -226,9 +246,10 @@ private fun MiniBalloon(flight: Flight, modifier: Modifier) {
             val body = Offset((14 - 8.6f) * u, (11 - 10) * u)
             drawOval(fill, body, Size(17.2f * u, 20 * u))
             drawOval(ink, body, Size(17.2f * u, 20 * u), style = Stroke(2.2f * u))
-            // In px through sp, so the text size's scale cancels out: 12 units whatever the phone's text size.
-            val text = measurer.measure(letter, TextStyle(fontSize = (12 * u).toSp(), fontWeight = FontWeight.Black, color = InkOnFill))
-            drawText(text, topLeft = Offset(14 * u - text.size.width / 2f, 11 * u - text.size.height / 2f))
+            // In px through sp, so the text size's scale cancels out: 12 units whatever the phone's text size, or fewer where the
+            // letter is wider than the body ([rememberMiniLetters]).
+            val text = measurer.measure(letter, TextStyle(fontSize = (letterSize * u).toSp(), fontWeight = FontWeight.Black, color = InkOnFill))
+            drawTextCentred(text, Offset(14 * u, 11 * u))
         }
     }
 }

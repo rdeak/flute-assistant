@@ -11,6 +11,8 @@ import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.Measure
+import hr.bertlab.fluteassistant.domain.score.PianoPart
+import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Repeats
 import hr.bertlab.fluteassistant.domain.score.Score
 import org.xmlpull.v1.XmlPullParser
@@ -20,6 +22,7 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.Charset
+import java.util.IdentityHashMap
 import java.util.zip.ZipInputStream
 
 /**
@@ -117,11 +120,7 @@ object MusicXmlFile {
     /** The first `rootfile`'s `full-path` in a container's [bytes]. */
     private fun rootfileOf(bytes: ByteArray): String? {
         val parser = MusicXmlParser.newParser().apply { setInput(ByteArrayInputStream(bytes), null) }
-        while (parser.next() != XmlPullParser.END_DOCUMENT) {
-            if (parser.eventType != XmlPullParser.START_TAG) continue
-            MusicXmlParser.checkDepth(parser)
-            if (parser.name == "rootfile") return parser.getAttributeValue(null, "full-path")
-        }
+        MusicXmlParser.walk(parser, onStart = { if (parser.name == "rootfile") return parser.getAttributeValue(null, "full-path") })
         return null
     }
 
@@ -153,9 +152,27 @@ object MusicXmlFile {
     }
 
     private fun readXml(xml: ByteArray): FileReading {
-        val read = MusicXmlParser.parse(MusicXmlParser.newParser().apply { setInput(ByteArrayInputStream(xml), null) }, MAX_NOTES)
+        fun parser() = MusicXmlParser.newParser().apply { setInput(ByteArrayInputStream(xml), null) }
+        // A piano never makes a file refused (spec `2026-12-08-flute-piano-design.md`, "From a file"): whatever its
+        // reading trips on, the flute's tune is read as it would be with none.
+        val roles = try {
+            MusicXmlParts.roles(parser())
+        } catch (e: Exception) {
+            Roles.FLUTE_ALONE
+        }
+        val read = MusicXmlParser.parse(parser(), MAX_NOTES, roles.flute)
         if (read.root != "score-partwise" || read.parts == 0) return FileReading.Unreadable
+        val piano = if (roles.piano.isEmpty()) {
+            emptyList()
+        } else {
+            try {
+                PianoParser.bars(parser(), roles)
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
         val time = read.time ?: TimeSignature.FOUR_FOUR
+        val bar = Engraver.bar(time)
         val gaps = read.gaps.toMutableSet()
         // Repeats, endings and D.C. al Fine written out in full; a jump is not written yet, and the file is read straight.
         val order = Repeats.order(read.signs)
@@ -164,34 +181,70 @@ object MusicXmlFile {
             order.size > Repeats.MAX_BARS -> order.take(Repeats.MAX_BARS).also { gaps += Gap.LONG }
             else -> order
         }
+        // A bar where the flute has nothing and the piano plays is the flute's rest, as long as the piano's bar and at
+        // most a bar; written as the parser writes a silence, so that it is written again where it stands.
+        val silences = IdentityHashMap(read.silences)
+        val measures = read.measures.mapIndexed { at, measure ->
+            val length = minOf((piano.getOrNull(at)?.length ?: PianoTime.ZERO).durationNearest(), bar)
+            if (measure.notes.isNotEmpty() || length == Duration.ZERO) {
+                measure
+            } else {
+                val (silent, made) = MusicXmlParser.silent(length, time)
+                silences[silent] = made
+                silent
+            }
+        }
         // Empty bars at the file's two ends hold nothing of the tune (a first measure of only its attributes, say):
         // never played, however often a repeat or a D.C. comes back to one (the review of 2026-11-30: played again in
         // the middle, it made the tune one the app cannot write, and stood between the bar before a repeat and the
-        // pickup it joins). The walk above still reads their signs.
-        val tune = read.measures.indexOfFirst { it.notes.isNotEmpty() }..read.measures.indexOfLast { it.notes.isNotEmpty() }
-        val played = walked.filter { it in tune }.map { read.measures[it] }
+        // pickup it joins). The walk above still reads their signs. Beside a piano a bar is empty only when both parts are.
+        fun heard(at: Int) = read.measures[at].notes.isNotEmpty() || piano.getOrNull(at)?.notes.orEmpty().isNotEmpty()
+        val tune = (read.measures.indices.firstOrNull(::heard) ?: -1)..(read.measures.indices.lastOrNull(::heard) ?: -1)
+        val played = walked.filter { it in tune }
         // The notes' limit holds for the tune as it is played, not only for what the file holds (the review of
         // 2026-11-28): a bar of 1,999 notes played a thousand times is two million for the check to build. The bars
         // past the limit are not kept.
         var notes = 0
-        val kept = played.takeWhile { measure ->
-            notes += measure.notes.size
+        val keptAt = played.takeWhile { at ->
+            notes += measures[at].notes.size
             notes <= MAX_NOTES
         }
-        if (kept.size < played.size) gaps += Gap.LONG
+        if (keptAt.size < played.size) gaps += Gap.LONG
+        val kept = keptAt.map { measures[it] }
         // Where a measure stands in its bar is known only once the tune is laid out, a pickup at its bar's end and a
         // measure joined to the one before it where that one ends: the silences the parser itself wrote into one (a
         // whole-bar rest, a `forward`) are written again from there (`Parsed.silences`, by the measure itself).
-        val bar = Engraver.bar(time)
-        fun placed(measure: Measure, startAt: Duration) = read.silences[measure]?.let { MusicXmlParser.placed(measure, it, startAt, time) } ?: measure
+        fun placed(measure: Measure, startAt: Duration) = silences[measure]?.let { MusicXmlParser.placed(measure, it, startAt, time) } ?: measure
         // Nor is an empty bar kept at either end of what is played (one inside the file, where the walk or the limit ends).
         val laid = Repeats.laidOut(kept, bar, ::placed).dropLastWhile { it.notes.isEmpty() }
         val trimmed = laid.dropWhile { it.notes.isEmpty() }
         // `implicit` is said of the file's first measure: it is the tune's first only when none before it was left out.
         val pickup = MusicXmlParser.pickupOf(trimmed, read.firstImplicit && tune.first == 0 && trimmed.size == laid.size, bar)
-        val measures = if (pickup > Duration.ZERO && pickup < bar) listOf(placed(trimmed[0], bar - pickup)) + trimmed.drop(1) else trimmed
-        val score = Score(time, read.tempo ?: MetronomeConfig.DEFAULT_BPM, measures, KeySignature(read.fifths ?: 0), pickup)
+        val laidMeasures = if (pickup > Duration.ZERO && pickup < bar) listOf(placed(trimmed[0], bar - pickup)) + trimmed.drop(1) else trimmed
+        // The piano's bars are played as the flute's are, each where the flute's begins (an empty bar left out at an
+        // end takes no time); the speed is the flute's part's, else the first part's (MuseScore marks it over the top
+        // staff only, and a piano is often there).
+        var at = PianoTime.ZERO
+        val pianoPart = if (piano.isEmpty()) {
+            PianoPart.EMPTY
+        } else {
+            PianoParser.part(
+                keptAt.map { index ->
+                    val length = PianoTime.of(measures[index].duration)
+                    (at to (piano.getOrNull(index) ?: PianoBar.EMPTY).within(length)).also { at += length }
+                },
+            ).takeIf { it.hasNotes } ?: PianoPart.EMPTY // a piano that plays nothing is none
+        }
+        val tempo = read.tempo ?: if (roles.flute == 0) null else firstTempo(::parser)
+        val score = Score(time, tempo ?: MetronomeConfig.DEFAULT_BPM, laidMeasures, KeySignature(read.fifths ?: 0), pickup, pianoPart)
         return FileReading.Read(score, gaps)
+    }
+
+    /** The first part's speed, of a file whose flute is another part; none when it has none or cannot be read. */
+    private fun firstTempo(parser: () -> XmlPullParser): Int? = try {
+        MusicXmlParser.parse(parser(), MAX_NOTES).tempo
+    } catch (e: Exception) {
+        null
     }
 
     /** [input], counting the bytes taken from it ([count]) and refusing to give more than [max]: past them a read throws. */

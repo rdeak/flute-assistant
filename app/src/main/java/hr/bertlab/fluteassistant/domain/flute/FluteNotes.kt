@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.domain.flute
 
+import hr.bertlab.fluteassistant.domain.edit.KeyRange
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
@@ -15,32 +16,18 @@ import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
  * its black note while the ♯♭ key waits. The notes game keeps its fifteen white notes ([StaffNotes]); the flute's tune
  * and its staff use this list. A black note sits on its letter's staff place (`Pitch.place`).
  */
-object FluteNotes {
+object FluteNotes : KeyRange() {
     private const val LOWEST = FluteRange.LOWEST_MIDI
 
     /** The octaves the pills offer: 1 (c¹ to h¹) to 4, where only c⁴ is a note of the flute. */
-    val OCTAVES: IntRange = 1..4
+    override val octaves: IntRange = 1..4
 
-    /**
-     * The white note of the letter key [letter] (0 = C to 6 = B) in [octave], whether the flute has it or not: the name
-     * a key shows (d⁴ has a name and writes nothing).
-     */
-    fun whiteIn(letter: Int, octave: Int): Int = baseOf(octave) + NoteSpelling.whiteOf(letter)
-
-    /**
-     * The note the letter key [letter] writes in [octave]: its white note, or while the ♯♭ key waits ([signed]) its black
-     * note in the app's one spelling ([NoteSpelling.blackOf]: none for D and A). Null when it has none, when the note is
-     * past the flute's range (all of octave 4 but c⁴), and for a letter or an octave the keys do not have.
-     */
-    fun inOctave(letter: Int, signed: Boolean, octave: Int): Int? {
-        if (letter !in 0..6 || octave !in OCTAVES) return null
-        val pitchClass = if (signed) NoteSpelling.blackOf(letter) ?: return null else NoteSpelling.whiteOf(letter)
-        return (baseOf(octave) + pitchClass).takeIf { it in FluteRange.midiRange }
-    }
+    /** The flute's notes end inside its last octave: all of octave 4 but c⁴ is past its range. */
+    override fun has(midi: Int): Boolean = midi in FluteRange.midiRange
 
     /** The octave [midi] is written in, by its letter (B♭ with B): 1 for c¹ to h¹, 4 for c⁴. */
     fun octaveOf(midi: Int): Int = (NoteSpelling.naturalOf(midi) - LOWEST).floorDiv(12) + 1
 
     /** The C [octave] starts on: c¹ for 1. */
-    private fun baseOf(octave: Int): Int = LOWEST + 12 * (octave - 1)
+    override fun cOf(octave: Int): Int = LOWEST + 12 * (octave - 1)
 }

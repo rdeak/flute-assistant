@@ -8,9 +8,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * What came in from outside and waits for the shelf (since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`, "The
- * shelf"): an opened file's tune or its refusal, one at a time, in memory only. One for the whole app, below the screens:
- * the activity's file opener fills it, the flute's view model reads it and empties it once the shelf has dealt with it.
+ * What came in from outside, until the flute takes it (since stage 2, spec `2026-11-26-musicxml-tunes-in-design.md`; it
+ * waited here for the shelf until 2026-12-10, and since then the flute's view model takes it as it comes, once the books
+ * are read, into the open slot): an opened file's tune or its refusal, one at a time, in memory only. One for the whole
+ * app, below the screens: the activity's file opener fills it, the flute's view model reads it and empties it as it takes it.
  */
 class TuneInbox {
     private val waiting = MutableStateFlow<Opened?>(null)

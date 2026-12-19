@@ -1,0 +1,41 @@
+Tu joues de la flûte ? Je t'écoute ! 🎶
+
+Flute Assistant est le joyeux compagnon des enfants qui apprennent la flûte traversière. Appuie sur « Écoute-moi » et joue une chanson sur ta flûte : l'appli t'écoute en rythme, avec une étoile pour chaque bonne note et un signe pour les autres. Écrire et réécouter des chansons, les jeux Trouver et Écouter, le métronome et les doigtés marchent aussi sans flûte.
+
+🎤 ÉCOUTE-MOI
+Des pierres font le décompte, puis la chanson avance à ta vitesse, erreurs ou pas. Une étoile dit que la note était juste ; une flèche, qu'elle était en avance ou en retard, trop aiguë ou trop grave ; une ligne dit quoi corriger. Après beaucoup de fautes, un conseil comme « Essaie plus lentement » clôt le passage. Quand la pulsation est sûre, la cloche du panneau de vitesse coupe le clic.
+
+🎼 CHANSONS
+Maintiens une touche colorée pour une note longue, appuie brièvement pour une courte, et ta chanson s'écrit sur une vraie portée. Des boutons choisissent l'octave, et d'autres touches ajoutent dièses et bémols, liaisons, silences et respirations. Une note longue qui passe la barre de mesure est liée. Une ligne bleue montre où va la note suivante, même en pleine chanson, et tu peux changer ou effacer une note écrite. Une touche ajoute fort et doux (de pp à ff), staccato et accents. Les mêmes touches écrivent une partie de piano dans son onglet, et « Jouer » fait entendre les deux ensemble. Maintiens une note pour choisir une partie de la chanson : « Jouer » et « Écoute-moi » ne prennent qu'elle. Six places numérotées gardent tes chansons.
+
+🎶 ENCORE DES CHANSONS À JOUER
+Notre site a une bibliothèque de chansons, et ton prof peut t'envoyer un morceau en fichier MusicXML, avec armure, anacrouse et reprises. Le dossier de l'écran Chansons l'ajoute, depuis la bibliothèque ou un fichier du téléphone.
+
+🥁 MÉTRONOME : DE L'ESCARGOT AU GUÉPARD
+Fais glisser l'animal sur l'anneau pour choisir la vitesse, et prends de deux à six temps par mesure ; le premier temps sonne plus aigu. Le clic continue quand ta partition est ouverte dans une autre appli, et s'arrête depuis la notification.
+
+🎯 ACCORDEUR
+L'accordeur nomme chaque note que tu joues. Ou choisis une note, touche-la pour l'entendre, joue-la et guide la bulle dans son anneau : une ligne dit quoi changer, et « Parfait ! » arrive quand la note est juste.
+
+🎵 NOTES : QUATRE JEUX
+Trouver : le nom d'une note s'affiche ; fais-la glisser à sa place sur la portée.
+Écouter : l'appli joue quelques notes ; écris-les à l'oreille.
+Tenir : joue une note longue, et un ballon grossit jusqu'à éclater !
+Gammes : joue de mémoire une gamme ou un arpège ; l'appli attend chaque note.
+Gagne des flammes pour les bonnes notes d'affilée et une coupe par manche, et choisis tes notes et tes gammes.
+
+🖐️ DOIGTÉS
+Choisis une note et vois son doigté dans chaque octave, avec les clés à presser noircies : toutes les clés de la flûte traversière, celles des trilles aussi, main gauche et main droite.
+
+✨ PENSÉE POUR LES PETITES MAINS
+• L'écran reste allumé sur le pupitre quand tu joues
+• Téléphones et tablettes, à la verticale ou à l'horizontale
+• Adaptée aux enfants daltoniens : chaque note montre son nom, la couleur n'est jamais le seul indice
+• En partie prête pour TalkBack : chaque bouton a un nom, et les lignes de Chansons, Accordeur et Notes sont prévues pour être lues à voix haute (la portée et les doigtés demandent encore la vue)
+• Français, anglais, croate, allemand, espagnol et italien, chacun avec ses noms de notes
+• Hors ligne, sans publicité, compte ni achats intégrés
+• Le micro écoute seulement : rien n'est collecté, enregistré ni envoyé
+
+Notre guide d'entraînement pour parents et enseignants montre comment chaque écran aide : flute-assistant.bertlab.hr/fr/guide/
+
+Le robot Android est reproduit ou modifié à partir d'une œuvre créée et partagée par Google et utilisé selon les conditions décrites dans la licence Creative Commons 3.0 Attribution.

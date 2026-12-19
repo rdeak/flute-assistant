@@ -28,11 +28,14 @@ MuseScore_General.sf3, version 0.2 of 13 May 2020
 (https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/), a
 soundfont shared under the MIT license: rendered note by note by
 FluidSynth 2.6.3 with its reverb, then cut, looped and levelled by
-tools/FluteSamples.java. The app carries the soundfont's
-acknowledgements and license beside the sound, as
-assets/flute/LICENSE.txt, and its credits name the makers of the
-flute's sound. The acknowledgements and the license, all of them, as
-the soundfont asks of any work made from it (the flute is of FluidR3's
+tools/FluteSamples.java. The piano's sound (app/src/main/assets/piano)
+is made from the Grand Piano of the same soundfont: rendered key by key
+by FluidSynth 2.6.3, then cut and levelled by tools/PianoSamples.java.
+The app carries the soundfont's acknowledgements and license beside
+each sound, as assets/flute/LICENSE.txt and assets/piano/LICENSE.txt,
+and its credits name the makers of the flute's and the piano's sounds.
+The acknowledgements and the license, all of them, as the soundfont
+asks of any work made from it (the flute and the piano are of FluidR3's
 recordings; the temple blocks and the cymbals are named because the
 soundfont names them):
 

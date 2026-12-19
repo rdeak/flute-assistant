@@ -43,11 +43,12 @@ export const guideEn: Guide = {
     fingerings: 'Fingerings',
     slurs: 'Slurring and tonguing',
     piece: 'Playing a piece through',
+    memory: 'Playing from memory',
   },
   chapters: {
     flute: {
       title: 'The piece: on the page, in the ear, on the flute',
-      lead: 'The Flute screen is where a piece lives. Your child writes it down, listens to it, then plays it on the real flute while the phone listens.',
+      lead: 'The Tunes screen is where a piece lives. Your child writes it down, listens to it, then plays it on the real flute while the phone listens.',
     },
     metronome: {
       title: 'A beat a child can name',
@@ -58,8 +59,8 @@ export const guideEn: Guide = {
       lead: 'The Tuner screen answers two questions a beginner cannot answer alone: which note am I playing, and is it in tune?',
     },
     notes: {
-      title: 'Reading, listening and long notes, as games',
-      lead: 'The Notes screen has three short games. Two are played with a finger on the staff, the third with the flute.',
+      title: 'Reading, listening, long notes and scales, as games',
+      lead: 'The Notes screen has four short games. Two are played with a finger on the staff, and two with the flute.',
     },
     fingers: {
       title: 'Every fingering, drawn as a teacher draws it',
@@ -69,11 +70,11 @@ export const guideEn: Guide = {
   cards: {
     write: {
       title: 'Writing a tune',
-      does: 'Your child presses the letter keys and the tune appears on a real staff, with its note names. A key held longer writes a longer note, from a quick sixteenth to a whole note. The pills choose the octave, ♯♭ makes a sharp or a flat, ⌒ joins two notes, and a tap on a written note chooses it.',
+      does: 'Your child presses the letter keys and the tune appears on a real staff, with its note names. A key held longer writes a longer note, from a sixteenth to a full bar, then starts over. A blue line shows where the next note goes: a tap on a note writes after it, a second tap changes it.',
       why: 'The staff is written the way a printed book is, so it matches the method book. Length comes only from holding the key, with no buttons for note values to clutter the screen. Each key shows exactly the note it writes, octave and all: the app never works the octave out for your child.',
       how: 'Your child can copy a few bars of this week’s piece into a book, saying each note’s name as it goes down, then write a tune of their own. Making one up is a quick way to hear what a long note, a rest or a slur does.',
       shotAlt:
-        'The Flute screen: a tune of seven notes on a staff with their names underneath, the last one growing while its key is held, four octave pills, seven letter keys and the keys for sharps, slurs, rests and breaths.',
+        'The Tunes screen: a tune of seven notes on a staff with their names underneath, the last one growing while its key is held, four octave pills, seven letter keys and the keys for sharps, slurs, rests and breaths.',
     },
     play: {
       title: 'Play: hear how it goes',
@@ -81,13 +82,13 @@ export const guideEn: Guide = {
       why: 'The count-in is the same one Listen to me uses. The music slides while the animal stays put, so the note that’s sounding is easy to keep track of.',
       how: 'Listen once and point at each note as it sounds. Listen again with the flute in hand, fingering along without blowing. If the tune whizzes by too fast to follow, turn the speed down first.',
       shotAlt:
-        'Play in the middle of a tune: a rabbit above the sounding note, which is ringed in yellow on the staff and in the row of names, and a Stop button.',
+        'Play in the middle of a tune: a rabbit above the sounding note, a yellow rectangle behind that note and its name in the row of names, and a Stop button.',
     },
     listen: {
       title: 'Listen to me: play it on the real flute',
       does: 'Your child plays the tune on their own flute while the phone listens. Stepping stones count in one bar, then the tune sets off and doesn’t wait. Each note gets a sign: a star if right, an arrow for early, late, too high or too low, an hourglass or a hand for let go too soon or held too long.',
       why: 'A steady pulse, and carrying on after a mistake, are what a beginner most lacks, so the beat leads. The signs point the way, give no points and aren’t saved. When the app can’t tell exactly when the tick was heard, it leaves out early and late. Rests are never judged, and nothing is recorded.',
-      how: 'Start slower than seems necessary, with the snail or the turtle, and do what the line under the staff says. When a run comes back mostly stars, nudge the speed up; after “Try a slower speed”, slow down. Stand the phone near the flute. Once the beat is steady, try the bell that turns the tick off.',
+      how: 'Start slower than seems necessary, with the snail or the turtle, and do what the words over the music say. When a run comes back mostly stars, nudge the speed up; after “Try a slower speed”, slow down. Stand the phone near the flute. Once the beat is steady, try the bell that turns the tick off.',
       shotAlt:
         'Listen to me near the end of a tune: two stars, an arrow right under a note that came late, an arrow down under one that was too high, and the line “A little lower”.',
     },
@@ -101,11 +102,11 @@ export const guideEn: Guide = {
     },
     books: {
       title: 'Six books and the tune library',
-      does: 'Six little books keep six tunes, each with a sweet on its cover and its first notes underneath. More tunes wait in this website’s tune library: tap one on the phone, open it with Flute Assistant and pick a book. A file already on the phone opens from the robot’s long press, with “Open a tune file”.',
-      why: 'A child who can’t read file names can still find the lollipop book. The library and the file picker hide behind a long press on the robot, so nothing on a child’s screens leads out of the app.',
-      how: 'Keep the lesson’s pieces in the books. A teacher can save a piece as MusicXML from a notation program and send it home. The app takes simple one-line tunes and says when a file holds something it can’t write yet. A new tune replaces what its book held, so pick an empty one.',
+      does: 'Six little books keep six tunes, each with its number on the cover, 1 to 6, and its first notes underneath. 📂 on the tune’s tab brings in more, from this website’s tune library or a file on the phone, into the book that is open.',
+      why: 'A child finds a tune by its book’s number, never by a file name, and the drawer shows which book the new tune goes into before anything is chosen.',
+      how: 'Keep the lesson’s pieces in the books. A teacher can save a piece as MusicXML from a notation program and send it home. The app takes one-line tunes and says when a file holds something it can’t write yet. A new tune replaces what the open book held; 🗑️ under the clef empties a book first.',
       shotAlt:
-        'The shelf of six books under the words “Tap a book for the new tune”; the first book shows the notes of the tune it holds, the others are empty.',
+        'The six books in the drawer under the tune’s tab, each with its number; the first, open and blue, shows its first notes, the others are empty.',
     },
     ring: {
       title: 'The ring of animals',
@@ -163,11 +164,19 @@ export const guideEn: Guide = {
       shotAlt:
         'The Hold game: a balloon marked G most of the way to its full size, the line “Soft and steady” and G’s fingering above it.',
     },
+    scales: {
+      title: 'Scales: from memory, note by note',
+      does: 'Your child plays a scale or an arpeggio on the flute with only the first note given. Each right note appears on the staff, and the game waits for the next one. A wrong note gets “Try again”. After a second miss the game shows the note and its fingering, and the scale goes on from there.',
+      why: 'It trains one thing, the memory: which notes come, in what order, up and back down. So nothing ticks, and timing, loudness and tone aren’t judged. To play a scale on the beat with every note in view, open one from the tune library and press “Listen to me”.',
+      how: 'Begin with the scale the teacher set, over one octave. Scales has a Pick of its own, with a page each for scales, arpeggios, chromatic scales and sevenths. Tap the scale’s name to make it longer. A round with no note shown fills part of that scale’s sticker.',
+      shotAlt:
+        'The Scales game: G major over one octave, the first notes on the staff, a place with a question mark for the next one, and the line “Play the next note”.',
+    },
     pick: {
       title: 'Pick: choose the notes',
       does: 'Pick opens all fifteen notes the games can ask, from C4 up two octaves. A tap switches a note on or off, and one switch decides whether a note sounds when it’s found.',
       why: 'Which notes get practised is up to the child and the teacher, so the app never adds a note on its own.',
-      how: 'Switch on the notes your child has met in lessons, and nothing else. The same choice covers all three games, so Hear and Hold practise those notes too.',
+      how: 'Switch on the notes your child has met in lessons, and nothing else. The same choice covers Find, Hear and Hold, so all three practise those notes.',
       shotAlt: 'The note picker: fifteen note keys with C4 to G4 switched on, a switch for the sound and an OK button.',
     },
     chart: {
@@ -189,11 +198,11 @@ export const guideEn: Guide = {
       why: 'Why it’s hidden',
       how: 'How to use it',
     },
-    has: 'Press and hold the robot at the top of the app and the credits open, with the app’s version, this website’s address and two buttons. “Tune library” opens this website’s tunes in the browser; “Open a tune file” opens the phone’s file picker. Either way, the tune waits on the Flute shelf for a book.',
-    why: 'A long press is a grown-up’s way in, so nothing on a child’s screens leads out of the app. The Tune library button and the website’s address are the app’s only ways to the web, and both sit here.',
-    how: 'Use “Tune library” to find new pieces: tap a tune on the page, open it with Flute Assistant and choose a book. For a file from a teacher, save it on the phone first, then pick it with “Open a tune file”: tapping the file in a file manager may not offer Flute Assistant at all.',
+    has: 'Press and hold the robot at the top of the app and the credits open, with the app’s version, this website’s address as a link, and the names behind the app and its sounds.',
+    why: 'A long press is a grown-up’s way in: the credits are for you, and nothing in them is a control for your child.',
+    how: 'Check the version here when you report a problem, and tap the address to open this website. New pieces come in through 📂 on the Tunes screen.',
     shotAlt:
-      'The credits over the Flute screen: the app’s name and version, the Tune library and Open a tune file buttons, the website’s address, the copyright, the lines about the robot and the flute’s sound, and an OK button.',
+      'The credits over the Tunes screen: the app’s name and version, the website’s address, the copyright, the lines about the robot and the flute’s and the piano’s sounds, and an OK button.',
   },
   toChapters: 'All chapters',
   cta: {

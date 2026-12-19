@@ -16,7 +16,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The credits' Open a tune file asks Android's own picker for a file of any type; on a phone with no picker (the Files
+ * The flute's Load drawer's 📂 (since 2026-12-11; the credits' Open a tune file from stage 2 until then) asks Android's own
+ * picker for a file of any type; on a phone with no picker (the Files
  * app switched off) it does nothing, where it once closed the app (the review of 2026-11-27). A launcher that records
  * what it is asked stands in for the phone, so no picker opens during a test.
  */

@@ -1,6 +1,6 @@
 ---
 name: sessions
-description: Use when a child's "Your turn" run or Hold round on a debug phone did not do what was expected, when pulling, replaying, sweeping or pinning a recorded session (tools/pull-sessions.sh, SessionReplayTest, BeatReplay, TickTargetTest, HoldReplay, HoldReplayTest, session-report.py), or when changing the debug session recorder.
+description: Use when a child's "Your turn" run, Hold round or scales round on a debug phone did not do what was expected, when pulling, replaying, sweeping or pinning a recorded session (tools/pull-sessions.sh, SessionReplayTest, BeatReplay, TickTargetTest, HoldReplay, HoldReplayTest, ScaleReplay, ScaleReplayTest, StrayWindowSweepTest, session-report.py), or when changing the debug session recorder.
 ---
 
 # "Your turn" sessions (debug builds only)
@@ -28,9 +28,13 @@ phone actually did) and `session.log` (the app's log format:
 2026-11-17), `session.rules` with every threshold in force (the tracker's constants and the run's, `ListenRun.Rules`;
 a `wholeNote` on a line of 2026-11-16 is read and ignored), `session.pulse` (with `start=` since stage 2 of
 2026-11-26 when the tune has a pickup: how far into a bar it starts, in sixteenths, so a replay counts its clicks from
-the bar as the run did; a session with no `start=` starts at the bar's one, as every one recorded before), one
+the bar as the run did; a session with no `start=` starts at the bar's one, as every one recorded before; since
+2026-12-10 `holds=`, how many fermatas the run's tick waited at, only when it did: `BeatSession` then waits through the
+tune's holds as the run did, and a session without it replays on written time, as the test build of 2026-12-09 ran; since
+2026-12-16 a run over a chosen part writes a `session.part from= to=` line right after it, "A beat session" below), one
 `session.tune` per item (a line item since 2026-11-26: `note=` with `sixteenths=` and `joined=true` for a slur, `rest=`
-in sixteenths, or `breath=true`, a tie one item; one per press before, the length by its hold's name, `length=QUARTER`
+in sixteenths, or `breath=true`, a tie one item; since 2026-12-09 `staccato=true` on a note and `fermata=true` on a note
+or a rest, each only when set, the two marks the run judges by, which `Session.tuneItem` reads back; one per press before, the length by its hold's name, `length=QUARTER`
 and `rest=QUARTER`, which `Session` still reads), `session.audio` when the microphone opened, then every log line the app
 wrote while the run was open stamped `frame=<rows written before it> tag=<its tag> level=<d|i|w|e>`,
 so a line logged while frame 25 is processed says `frame=24`, and `session.end` with the marks; `flute.listen_stop` is
@@ -97,7 +101,8 @@ the beat"), and its session is of its own kind, in the same folder and the same 
   `lengthSlack`, `maxNeedMs`, `longSlack`, `tuneCents`, `tuneFrames`, `highCents`, `slurStopDrop`, `fadeRatio`,
   `lineBeats`, `silentBars`, `oftenShare`, `oftenMin`, `finishFrames`, `neighbourBeats`, `repeatHeldBeats`,
   `onsetLagMs`, and since 2026-12-02 `tickLagClicks` and `fineLock`); `session.pulse` has `bpm`, `time`, `countIn` (the count-in's clicks) and `start=` (a pickup's place
-  in sixteenths) only when not zero; `session.tune` as for the old run; `session.audio`; then
+  in sixteenths) only when not zero; `session.part from=<step> to=<step>` after it, only with a chosen part (below);
+  `session.tune` as for the old run; `session.audio`; then
   `session.click click=<n> clock=<ms|none> frame=<rows written before it>` for every click told to the run, in order
   with the frames (`clock` is where the clocks put it on the run's timeline, `none` when they could not: the hop had no
   time, it came before the first frame, or the sound went to Bluetooth with the tick on); `session.timing
@@ -105,6 +110,16 @@ the beat"), and its session is of its own kind, in the same folder and the same 
   the tick) on the first frame after the count-in, and again whenever the source changes (since the
   final review: the clocks may first give a time later); the app's log lines as for the old run (`flute.given`,
   `flute.timing`, `flute.listen_done` and the rest); `session.end` with the marks.
+- A run over a chosen part (since 2026-12-16, Listen to me with a part; `ui/flute/CLAUDE.md`, "A part of the tune") writes
+  one more line, `session.part from=<step> to=<step>`, the part's first and last step as indexes into the `session.tune`
+  lines, right after `session.pulse`, and only with a part: a whole tune's session has none and is written as before.
+  `session.tune` still holds the child's whole line. In `session.pulse`, `start=` stays the tune's own pickup, as
+  `tools/session-report.py` reads it ("N sixteenths into the bar"), though the run's timetable starts at the part's place
+  in its bar: the recorder works the tune's start back out (`Timetable.tuneStartOf`). `holds=` counts the part's own holds,
+  so it is absent when the part has no fermata of its own, even if the line has some outside it. The replay,
+  `BeatSession.load`, builds the timetable with `Timetable.ofPart` over the whole line, its holds and the tune's start
+  when `session.part` is there, and sets `BeatRun.Setup.part`, so the marks are the part's alone; a session with no `session.part` line takes the old path and
+  replays as before, to the bit (`BeatReplayTest`). The report lists the new line under "Events".
 - `frames.csv`: `frame,ms,f,p,level,minLevel,click,decision,sounding,onset,slot,heardNow,advice,hearing,floor,given`
   (`FileSessionRecorder.BEAT_HEADER`): `click` where the metronome's click begins in the hop (ms, empty for none,
   `PitchFrame.clickAtMs`), `slot` the step whose time the frame ends in, `given` the marks given or changed on the
@@ -127,7 +142,7 @@ the beat"), and its session is of its own kind, in the same folder and the same 
   clicks alike (four of the 14 with the tick on) stand some 69 ms later. `-Psweep=fineLock=0,5` and
   `-Psweep=tickLagClicks=0,3` show a run with and without each.
 - A session says which microphone source it was heard through: `session.audio source=`, `MIC` on the tested phone.
-  `VOICE_RECOGNITION` was tried there on 2026-12-02 and not taken (`ui/tuner/CLAUDE.md`, "The microphone's source": the
+  `VOICE_RECOGNITION` was tried there on 2026-12-02 and not taken (`ui/tuner/DESIGN.md`, "The microphone's source": the
   same sound 6 to 11 dB quieter). Should a source ever change, the two are not one loudness: do not sweep a level rule
   over sessions of both.
 
@@ -151,7 +166,8 @@ pinned under `app/src/testDebug/resources/sessions/` (gitignored but for its REA
 
 `TickTargetTest`, run by hand like `SessionReplayTest` and skipped with no `-Psession=`, is the spec's target for the
 tick, over the old run's recordings (`Session.load`, trimmed in Task 12 to their tune, floor, pickup and sound; a beat
-session's folder is refused and counted as skipped, as it already holds the tick) under the folder it names:
+session's folder is refused and counted as skipped, as it already holds the tick; the `-hold` and `-scale` folders are left out, since 2026-12-03,
+as neither is a run) under the folder it names:
 
 ```sh
 ./gradlew :app:testDebugUnitTest --tests '*TickTargetTest*' -Psession=sessions                     # every session there
@@ -181,8 +197,8 @@ not its name (no row carries the note heard; `flute.given` in the log does). An 
 
 ## A Hold round (since 2026-11-28)
 
-The notes tab's third game, Hold (`ui/notes/DESIGN.md`, "Hold"), is kept by the same `FileSessionRecorder` (it is the
-view model's `HoldRecorder` as well as Listen to me's `ListenRecorder`): one round a session, from its first listening to
+The notes tab's third game, Hold (`ui/notes/DESIGN.md`, "Hold"), is kept by the same `FileSessionRecorder` (its `hold`
+is the view model's `HoldRecorder`, as the recorder itself is Listen to me's `ListenRecorder`): one round a session, from its first listening to
 its end (the round over, a fresh round, the view model cleared), in `sessions/<yyyy-MM-dd_HH-mm-ss>-hold/`
 (`FileSessionRecorder.HOLD_SUFFIX`). The newest `KEEP` (20) are kept of each kind, so rounds never push out runs waiting
 to be pulled. The microphone closed for the picker and opened again goes on in the same session (`session.reopened`, with
@@ -216,3 +232,71 @@ lack `pushedMs` and say no `samples` where the microphone reopened, so their sea
 Until 2026-11-28 it ran over every pulled round in the default suite, which went red as soon as her rounds were pulled. To check the
 pushing numbers on the child's long notes, replay her rounds with `HoldRules().with("pushLevel", ...)` /
 `with("pushCents", ...)` (`HoldReplay.report(session, rules)`) and compare the balloons' `pushedMs`.
+
+## A scale round (since 2026-12-03)
+
+The notes tab's fourth game, scales (`ui/notes/DESIGN.md`, "Scales"), is kept by the same `FileSessionRecorder` (its `scales` is the view
+model's `ScaleRecorder`): one round a session, from its first listening to its end (the round over, a fresh round, the view
+model cleared), in `sessions/<yyyy-MM-dd_HH-mm-ss>-scale/` (`FileSessionRecorder.SCALE_SUFFIX`). The newest `KEEP` (20) are kept of each of
+the three kinds, so rounds never push out runs waiting to be pulled. The microphone closed for Pick (either of its levels) and opened again
+with nothing changed goes on in the same session (`session.reopened`, as Hold's: the replay frames each opening apart); a change in Pick is a
+fresh round. A tap on the scale's name (since 2026-12-04) is a fresh round too: its `notes.scale_far` (`key`, `shape`, `span`: the thing
+and its new range) is the last log line of the session it ends, before `session.end`, and the round it starts, the same thing further, is
+a session of its own. A round that was never listened to is not recorded.
+A recording of a round is a child's playing: it never goes into git (`/sessions/` is ignored), as every session.
+
+- `session.log`: `session.start` with `kind=scale`, the scale (`tonic=<LETTER>,<alter>,<octave>`, `mode`, `shape`, `span`), its `notes` (MIDI,
+  space-separated, as `ScaleNotes.of` wrote them then; since 2026-12-04 the game asks every shape, and the scale says it all with no new
+  field: a chromatic scale's or a seventh's `mode` is `MAJOR`, which it does not read, and a dominant seventh's `tonic` is its key, G4 for
+  the seventh that starts on D4; the thing's stored name, which `notes.scale key=` logs, is not recorded, as `notes.scale` comes before the
+  file opens, and a key's scale and its arpeggio are told apart by `shape`), the `seed` of the round's own random and the scale before it
+  (`previous`, spelled `G,0,4,MAJOR,SCALE,OCTAVE`), which draw the round again, and the room's `floor`; `session.rules` with the tracker's
+  rules and then `ScaleRules`' (`highCents`, `strayMs`, `lowestSlip`); then every log line written while it was open (`notes.scale_note`,
+  `notes.scale_round` and, when a tap on the scale's name ends the round, `notes.scale_far`: `notes.scale` is logged before the recorder
+  opens, so it is not in the file); one `session.note` for each note credited (`frame`: the row it was credited on, `index`, `wanted`: MIDI,
+  `heard`: MIDI or `none` where the phone did not hear it, `mark`: `first`, `second` or `shown`; one frame can credit two); `session.end`
+  with `frames` and `marks` (`first,second,shown,...`, a note each).
+- `frames.csv`: `frame,ms,f,p,level,minLevel,decision,sounding,onset,index,wanted,misses,line,floor` (`FileSessionRecorder.SCALE_HEADER`):
+  the tracker's answer, then the round after the frame: the place of the note wanted (`index`), that note (`wanted`, empty once the round
+  is over), the misses on it, the line (`ScaleLine`) and the room's floor.
+- `audio.wav` as for a run.
+
+`tools/pull-sessions.sh` pulls them with the rest (it copies the whole `sessions` folder). `tools/session-report.py` does not draw a
+Hold round or a scales round. `ScaleReplay` (testDebug) reads a round (`ScaleSession`), frames its audio the engine's way through the real
+detector, each opening of the microphone apart and only as far as the round got with it (`Openings`), seeds a tracker with the logged
+floor under the tracker rules the round ran with, and plays a `ScaleGame` over the round's scale under the logged `ScaleRules`, up to the
+round's last frame. `report` puts the phone's `session.note` lines beside the replay's, one a note, a `*` on each that differs, and says so
+when the round ran rules this build has not, or notes this build spells differently (`ScaleSession.NOTES`): that replay is today's game,
+not the phone's. By hand, as `SessionReplayTest`:
+
+```sh
+./gradlew :app:testDebugUnitTest --tests '*ScaleReplayTest*' -Psession=sessions/<folder>-scale   # one round: <folder>/replay.txt
+./gradlew :app:testDebugUnitTest --tests '*ScaleReplayTest*' -Psession=sessions                  # every -scale folder in it
+```
+
+It never fails on a difference. A replay can be run under other rules from a test (`ScaleReplay.report(session, ScaleRules().with("strayMs", 90.0))`),
+as Hold's.
+
+**The stray window's sweep.** `ScaleRules.strayMs`, how long another note must sound before it is a wrong note, was fixed from recordings,
+not guessed. `StrayWindowSweepTest` is the tool, run by hand and skipped with no `-Psession=`; it never fails on a value:
+
+```sh
+./gradlew :app:testDebugUnitTest --tests '*StrayWindowSweepTest*' -Psession=sessions                                   # strayMs 60, 90, 120, 150, 180, 240
+./gradlew :app:testDebugUnitTest --tests '*StrayWindowSweepTest*' -Psession=sessions -Psweep=strayMs=0,60,120,180,300  # the values named
+```
+
+It plays every beat run in the folder that has marks (the tune is the scale; the phone's own marks say which steps were right) and
+every Hold round through a `ScaleGame` at each value, under the scales game's tracker (smoothing 3) and the shared default's (5), and
+counts the game's misses against the steps the phone's clock says she was on: the misses on a step it marked as the right note (a false
+miss, which a longer window should forgive), those it could not place (the game two steps or more from where the clock had her),
+the wrong notes it caught (steps marked `OTHER`), the notes credited and, of them, those it took as unheard; for Hold it measures how long
+the attack strays last. The table goes to `app/build/reports/stray-window.txt`, the misses it counts to `stray-window-detail.txt` and the
+low onsets in sessions whose music never goes there (a voice, a hum) to `stray-window-voice.txt`. The recordings are read, never copied.
+
+The result of 2026-12-03, over 34 beat runs with marks (8 more had none) and 37 Hold rounds: **`strayMs` stays 120 and smoothing stays 3**
+(a ruling of the build: the synthetic tests pin the window's purpose and the recordings are flat across the values; the whole table and
+the reasons are in `ScaleRules`' KDoc).
+The sweep's own rule (the smallest value at or above the attack strays' 99th percentile, 0 ms, where the false misses stop falling and no
+wrong note is lost) gives 60, which would judge a stray of four or five hops slurred on to the right note a wrong note. The same sweep found
+the voices, breath and humming at C4 to D4 in 7 of 79 recordings that became `ScaleRules.lowestSlip`. The recordings hold no child who was
+waited for, so look at her first `-scale` rounds, pulled and replayed, before moving either number.

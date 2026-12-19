@@ -8,6 +8,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -36,6 +42,23 @@ private fun EmojiText(emoji: String, font: TextUnit, modifier: Modifier) {
         style = MaterialTheme.typography.titleLarge.copy(fontSize = font, lineHeight = font * 1.2f),
         modifier = modifier.clearAndSetSemantics { },
     )
+}
+
+/**
+ * Draws this, an emoji the phone draws black, all in [color]: its shape kept, every drawn pixel [color] (the notes
+ * tab's 🎼 at night, `FluteColors.blackEmoji`). In a layer of its own, so the tint takes nothing drawn under it, and as
+ * large again on every side, as an emoji's picture can stand past its text's box and a layer of the box's size cut it.
+ */
+fun Modifier.drawnIn(color: Color): Modifier = drawWithCache {
+    val paint = Paint().apply { colorFilter = ColorFilter.tint(color) }
+    val room = Rect(-size.width, -size.height, size.width * 2, size.height * 2)
+    onDrawWithContent {
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(room, paint)
+            drawContent()
+            canvas.restore()
+        }
+    }
 }
 
 /** The star a note earns, in the notes game's round and under a step of the flute's "Your turn". */

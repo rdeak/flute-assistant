@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
@@ -61,8 +61,10 @@ import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.HopDistance
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.asTextSize
+import hr.bertlab.fluteassistant.ui.common.drawnIn
 import hr.bertlab.fluteassistant.ui.common.hopOnBeat
 import hr.bertlab.fluteassistant.ui.common.rememberBeatFlash
+import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import kotlin.math.roundToInt
 
@@ -224,6 +226,8 @@ internal fun TabItem(
                     size = look.emoji,
                     modifier = Modifier
                         .drawnToFit(TabPillMargin)
+                        // A black emoji off the pill, white at night (on the pill, light then too, it keeps its black).
+                        .then(if (tab.drawnBlack && !selected && colors.blackEmoji.isSpecified) Modifier.drawnIn(colors.blackEmoji) else Modifier)
                         .then(if (tab == AppTab.METRONOME) Modifier.hopOnBeat(drumFlash, look.hop) else Modifier),
                 )
             }
@@ -232,7 +236,7 @@ internal fun TabItem(
                 style = wordStyle,
                 color = colors.text,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = look.wordFloor.asTextSize(), maxFontSize = wordSize),
+                autoSize = shrinkTo(look.wordFloor, wordSize),
                 modifier = Modifier.padding(horizontal = look.wordPadding),
             )
         },

@@ -6,6 +6,7 @@ package hr.bertlab.fluteassistant.fakes
 import hr.bertlab.fluteassistant.audio.OutputRoute
 import hr.bertlab.fluteassistant.audio.flute.FluteTonePlayer
 import hr.bertlab.fluteassistant.audio.metronome.BeatEvent
+import hr.bertlab.fluteassistant.audio.metronome.ClickHold
 import hr.bertlab.fluteassistant.audio.metronome.MetronomePlayer
 import hr.bertlab.fluteassistant.audio.metronome.PlaybackState
 import hr.bertlab.fluteassistant.audio.tuner.ReferenceTonePlayer
@@ -24,13 +25,21 @@ import hr.bertlab.fluteassistant.domain.notes.HoldRecorder
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
-import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.notes.RoundRecorder
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
+import hr.bertlab.fluteassistant.domain.notes.ScaleRecorder
+import hr.bertlab.fluteassistant.domain.notes.ScaleRules
+import hr.bertlab.fluteassistant.domain.notes.ScaleState
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
+import hr.bertlab.fluteassistant.domain.perform.PlayAsk
+import hr.bertlab.fluteassistant.domain.scales.Scale
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.settings.StoredTunes
 import hr.bertlab.fluteassistant.domain.settings.ThemeChoice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
+import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
 import hr.bertlab.fluteassistant.playback.BackgroundPlayback
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +65,7 @@ class FakeMetronomePlayer : MetronomePlayer {
         val owner: MetronomePlayer.Owner,
         val audible: Boolean = true,
         val sounding: Int = Int.MAX_VALUE,
+        val holds: List<ClickHold> = emptyList(),
     )
 
     /** Every start, in order. */
@@ -68,18 +78,18 @@ class FakeMetronomePlayer : MetronomePlayer {
     /** Every start asked for, a refused one too. */
     var attempts = 0
 
-    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean, sounding: Int): Long {
+    override fun start(config: MetronomeConfig, owner: MetronomePlayer.Owner, audible: Boolean, sounding: Int, holds: List<ClickHold>): Long {
         attempts++
         if (refuseStart) return MetronomePlayer.NO_SESSION
         val running = _playback.value
         // As the engine: the tab's start while the tab ticks keeps its session; anything else ends a running one first.
         if (running != null && owner == MetronomePlayer.Owner.METRONOME && running.owner == MetronomePlayer.Owner.METRONOME) {
-            started += Started(config, owner, audible, sounding)
+            started += Started(config, owner, audible, sounding, holds)
             update(config)
             return running.sessionId
         }
         if (running != null) stop()
-        started += Started(config, owner, audible, sounding)
+        started += Started(config, owner, audible, sounding, holds)
         playing = true
         _playback.value = PlaybackState(++lastSession, config, owner)
         return lastSession
@@ -161,6 +171,17 @@ class FakeFluteTonePlayer : FluteTonePlayer {
     /** Runs at each hush, before it is counted: for a test that needs to know what had happened by then. */
     var onHush: () -> Unit = {}
 
+    /** The piano's asks Play sent, in order, one list a moment that had any (since 2026-12-08). */
+    val pianoAsked = mutableListOf<List<PlayAsk>>()
+    var pianoOffCount = 0
+    var preparePianoCount = 0
+
+    /** The piano keys sounding now: struck and not let go, by Play, a held key or a tapped step (since stage 2 of the piano). */
+    val pianoSounding = mutableSetOf<Int>()
+
+    /** Every moment Play sent ([play]), as sent. */
+    val moments = mutableListOf<List<PlayAsk>>()
+
     override fun open() {
         openCount++
         isOpen = true
@@ -171,6 +192,7 @@ class FakeFluteTonePlayer : FluteTonePlayer {
         hushCount++
         asked += "hush"
         sounding = null
+        pianoSounding.clear()
     }
 
     override fun noteOn(frequencyHz: Double, volume: Float) {
@@ -195,6 +217,31 @@ class FakeFluteTonePlayer : FluteTonePlayer {
         closeCount++
         isOpen = false
         sounding = null
+        pianoSounding.clear()
+    }
+
+    /** The flute's asks go to [noteOn], [glide] and [noteOff], so a test of the flute alone reads as before. */
+    override fun play(asks: List<PlayAsk>, volume: Float) {
+        moments += asks
+        for (ask in asks) {
+            when (ask) {
+                is PlayAsk.FluteOn -> noteOn(NoteMath.midiToFrequency(ask.midi), volume)
+                is PlayAsk.FluteGlide -> glide(NoteMath.midiToFrequency(ask.midi), volume)
+                PlayAsk.FluteOff -> noteOff()
+                is PlayAsk.PianoOn -> pianoSounding += ask.midi
+                is PlayAsk.PianoOff -> pianoSounding -= ask.midi
+            }
+        }
+        asks.filter { it is PlayAsk.PianoOn || it is PlayAsk.PianoOff }.takeIf { it.isNotEmpty() }?.let { pianoAsked += it }
+    }
+
+    override fun pianoOff() {
+        pianoOffCount++
+        pianoSounding.clear()
+    }
+
+    override fun preparePiano() {
+        preparePianoCount++
     }
 }
 
@@ -211,8 +258,10 @@ class FakeSettingsStore(
     /** Which book is open; null: no shelf was ever stored. */
     var openBook: Int? = 0,
     var theme: ThemeChoice = ThemeChoice.SYSTEM,
-    var notesGame: NotesGame = NotesGame.FIND,
     var noteProgress: NoteProgress = NoteProgress.EMPTY,
+    /** The scales game's choice and each thing's sticker (since 2026-12-03; things, not keys, since 2026-12-04). */
+    var scaleChoice: ScaleChoice = ScaleChoice.DEFAULT,
+    var scaleProgress: ScaleProgress = ScaleProgress.EMPTY,
     /** Hold's length and the notes that keep their balloon (since 2026-11-28). */
     var holdFlown: Set<Int> = emptySet(),
     var storedTunes: StoredTunes = StoredTunes(List(Songbook.SIZE) { null }, null),
@@ -231,10 +280,12 @@ class FakeSettingsStore(
     override fun saveTickLag(ms: Double) { tickLag = ms }
     override fun loadNoteSound() = noteSound
     override fun saveNoteSound(enabled: Boolean) { noteSound = enabled }
-    override fun loadNotesGame() = notesGame
-    override fun saveNotesGame(game: NotesGame) { notesGame = game }
     override fun loadNoteProgress() = noteProgress
     override fun saveNoteProgress(progress: NoteProgress) { noteProgress = progress }
+    override fun loadScaleChoice() = scaleChoice
+    override fun saveScaleChoice(choice: ScaleChoice) { scaleChoice = choice }
+    override fun loadScaleProgress() = scaleProgress
+    override fun saveScaleProgress(progress: ScaleProgress) { scaleProgress = progress }
     override fun loadHoldFlown() = holdFlown
     override fun saveHoldFlown(notes: Set<Int>) { holdFlown = notes }
     override fun saveOpenBook(index: Int) { openBook = index }
@@ -295,23 +346,32 @@ class FakeListenRecorder : ListenRecorder {
     }
 }
 
-/** What a Hold round told the recorder: each start's notes, length, seed and the note before; every frame's state; each end. */
-class FakeHoldRecorder : HoldRecorder {
-    data class Started(val notes: Set<Int>, val seed: Long, val previous: Int?)
+/**
+ * What a listening round told the recorder: each start's round (Hold's notes, a scale), the rules and the tracker's rules it
+ * ran under, its seed and what was before it; every frame's state; each end.
+ */
+open class FakeRoundRecorder<Round, Before, Rules, State> : RoundRecorder<Round, Before, Rules, State> {
+    data class Started<Round, Before, Rules>(val round: Round, val rules: Rules, val trackerRules: NoteOnsetTracker.Rules, val seed: Long, val previous: Before?)
 
-    val started = mutableListOf<Started>()
-    val frames = mutableListOf<HoldState>()
-    val ended = mutableListOf<HoldState>()
+    val started = mutableListOf<Started<Round, Before, Rules>>()
+    val frames = mutableListOf<State>()
+    val ended = mutableListOf<State>()
 
-    override fun start(notes: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) {
-        started += Started(notes, seed, previous)
+    override fun start(round: Round, rules: Rules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Before?) {
+        started += Started(round, rules, trackerRules, seed, previous)
     }
 
-    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState) {
+    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: State) {
         frames += state
     }
 
-    override fun end(state: HoldState) {
+    override fun end(state: State) {
         ended += state
     }
 }
+
+/** What a Hold round told the recorder. */
+class FakeHoldRecorder : FakeRoundRecorder<Set<Int>, Int, HoldRules, HoldState>(), HoldRecorder
+
+/** What a scales round told the recorder (since 2026-12-03). */
+class FakeScaleRecorder : FakeRoundRecorder<Scale, Scale, ScaleRules, ScaleState>(), ScaleRecorder

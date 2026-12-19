@@ -13,8 +13,8 @@ import androidx.compose.ui.graphics.Color
  * note letter; what is chosen is `FluteColors.chosen` since 2026-12-01). Wallpaper-based dynamic colour is deliberately not used so the app looks the
  * same on every child's phone. Text on a bright fill is always [InkOnFill], in both themes.
  * A note on the flute's staff is the staff's ink, as paper prints it (since 2026-11-30), but the
- * current one, in the yellow ring, which is its letter's colour ([NoteLetterColors], Rainbow, the
- * name's own; since 2026-12-01, a stronger shade before): a letter's colour is its name's.
+ * current one, on the yellow rectangle ([FluteColors.litBand]), which is its letter's colour ([NoteLetterColors], Rainbow,
+ * the name's own; since 2026-12-01, a stronger shade before): a letter's colour is its name's.
  */
 
 // Bright fills, the same in both themes.
@@ -98,13 +98,16 @@ data class FluteColors(
      */
     val litNote: List<Color>,
     /**
-     * The soft band behind a step of the flute's staff still growing under its key: [Sun], weaker at night (0.15, where
-     * the day keeps 0.35). The night's was 0.2 from the evening of 2026-11-30 (the user's "ok"), picked so the stronger
-     * shades the current note had then read about 3 to 1 on it; 0.15 since 2026-12-01 (the user's "sounds good"), so
-     * Rainbow's letters read 2.99 to 1 on it (2.61 at 0.2), and the band stays 1.45 to 1 on the night card. By day they
-     * read 2.90 (`ThemeContrastTest`).
+     * The rectangle behind the current step of the flute's staff and its name (playing, the animal's, chosen or held; since
+     * 2026-12-12, the user's pick A, where a yellow ring and a yellow pill outline were, and a band behind a held step
+     * alone): solid, as the staff's lines are drawn again over it. By day the soft yellow the held band was, [Sun] at 0.35
+     * on the white card, made solid. At night a dark gold, [Sun]'s hue darkened (the user's "looks good, go" to the
+     * analysis of 2026-12-12): the held band's [Sun] at 0.15 there was grey, the navy card taking its colour, and this gold
+     * keeps its numbers, Rainbow's letters 3.0 to 1 on it and 1.44 to 1 on the night card. A lighter gold reads less: every
+     * letter is as light as the others, so a yellow light enough to look bright drops the playing note to 2.5 and under.
+     * By day the letters read 2.90 (`ThemeContrastTest`).
      */
-    val heldBand: Color,
+    val litBand: Color,
     /**
      * The pale tint of each letter, C to B, for a note not yet learned (the picker's and the summary's keys, Pick's pale
      * beads): a light, clean pastel of the letter's hue by day and a deep one at night, so each keeps its own hue (since
@@ -114,17 +117,39 @@ data class FluteColors(
      */
     val noteTints: List<Color>,
     /**
-     * What is chosen and stays: the open tab's pill, the game and tuner pills, the chosen octave, the open book. Sky by
+     * What is chosen and stays: the open tab's pill, the tuner's mode pills, the chosen octave, the open book. Sky by
      * day and a light pill at night, ink on both (since 2026-12-01, the user's "b light, a dark"; spec
      * `2026-12-01-tick-tints-chosen-design.md`), so [Sun] means what is happening now; until then the chosen things were
      * [Sun] too, six yellow things at once on the flute tab.
      */
     val chosen: Color,
     /**
+     * The writing staff's caret, where the next note goes (since 2026-12-12, the user's pick C; spec
+     * `2026-12-12-flute-writing-caret-and-length-round-design.md`): Listen to me's blue, [ActionListen], by day (6.1 to 1 on
+     * the white card) and a light blue at night (7.0 on the navy), as the drawing had them; at least 3 to 1 on the card, as a
+     * thin line must be, and never the staff's ink, so it is not read as a bar line (`ThemeContrastTest`).
+     */
+    val caret: Color,
+    /**
+     * The chosen part's band on the flute's first screen (since 2026-12-15, spec `2026-12-15-flute-play-a-part-design.md`, "The
+     * part and its band"), under the staff's ink: the [chosen] sky by day (10.5 to 1 for the ink) and at night a deep blue the
+     * white ink reads over (7.5 to 1), the page's #3A5A9A at 0.75 over the navy card made solid, as the lit rectangle is
+     * (`ThemeContrastTest`). Its end edges and its ✕ are the [caret].
+     */
+    val partBand: Color,
+    /**
      * A green drawn straight on the card, the tuning guide's push-in arrow: [InTuneGreen] by day (5.42 to 1) and the
      * Sound switch's light green, [Go], at night (8.6), where the deep green read 2.63 (the final review of 2026-12-01).
      */
     val goArrow: Color,
+    /**
+     * What an emoji the phone draws black is drawn in where it stands on the page or the bar, the notes tab's 🎼 when
+     * its tab is not open: [Color.Unspecified] by day, as the phone draws it, and the night's text, white, at night,
+     * where the black stood unseen on the navy (since 2026-12-04, the user: "on dark notes tab unselected is not
+     * visible, instead of black make it white when it's not selected, but when it's selected keep today styles"). On
+     * the open tab's pill, [chosen] and light at night too, it stays black.
+     */
+    val blackEmoji: Color,
 )
 
 val LightFluteColors = FluteColors(
@@ -145,7 +170,7 @@ val LightFluteColors = FluteColors(
         Color(0xFF6A9AEC),
     ),
     litNote = NoteLetterColors,
-    heldBand = Sun.copy(alpha = 0.35f),
+    litBand = Color(0xFFFFF2BB),
     noteTints = listOf(
         Color(0xFFFFE0DC), // C
         Color(0xFFFEE1D1), // D
@@ -156,7 +181,10 @@ val LightFluteColors = FluteColors(
         Color(0xFFFFDDEB), // B (H in Croatian)
     ),
     chosen = Color(0xFFC1D8FF),
+    caret = ActionListen,
+    partBand = Color(0xFFC1D8FF),
     goArrow = InTuneGreen,
+    blackEmoji = Color.Unspecified,
 )
 
 val DarkFluteColors = FluteColors(
@@ -177,7 +205,7 @@ val DarkFluteColors = FluteColors(
         Color(0xFF5470BE),
     ),
     litNote = NoteLetterColors,
-    heldBand = Sun.copy(alpha = 0.15f),
+    litBand = Color(0xFF504200),
     noteTints = listOf(
         Color(0xFF733A36), // C
         Color(0xFF6F3F20), // D
@@ -188,5 +216,8 @@ val DarkFluteColors = FluteColors(
         Color(0xFF6E3952), // B (H in Croatian)
     ),
     chosen = Color(0xFFF4F6FF),
+    caret = Color(0xFF8DB6FF),
+    partBand = Color(0xFF344E86),
     goArrow = Go,
+    blackEmoji = Color(0xFFF4F6FF),
 )

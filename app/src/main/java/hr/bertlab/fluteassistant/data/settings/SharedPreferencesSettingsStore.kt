@@ -10,7 +10,9 @@ import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
-import hr.bertlab.fluteassistant.domain.notes.NotesGame
+import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
+import hr.bertlab.fluteassistant.domain.notes.ScaleKind
+import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.settings.SettingsStore
 import hr.bertlab.fluteassistant.domain.settings.StoredTunes
@@ -67,12 +69,6 @@ class SharedPreferencesSettingsStore @Inject constructor(
 
     override fun saveTickLag(ms: Double) = prefs.edit { putFloat(KEY_TICK_LAG, ms.toFloat()) }
 
-    override fun loadNotesGame(): NotesGame =
-        enumOrDefault(prefs.getString(KEY_NOTES_GAME, null), NotesGame.FIND)
-
-    override fun saveNotesGame(game: NotesGame) = prefs.edit { putString(KEY_NOTES_GAME, game.name) }
-
-
     override fun loadHoldFlown(): Set<Int> =
         prefs.getStringSet(KEY_HOLD_FLOWN, null)?.mapNotNull { it.toIntOrNull() }?.filter { it in StaffNotes.ALL }?.toSet()
             ?: emptySet()
@@ -86,6 +82,28 @@ class SharedPreferencesSettingsStore @Inject constructor(
 
     override fun saveNoteProgress(progress: NoteProgress) =
         prefs.edit { putStringSet(KEY_NOTE_PROGRESS, progress.encode()) }
+
+    // The scales game's pick (since 2026-12-04): a string set for each kind's chosen things, the forms and the ranges, decoded
+    // leniently; the sets are only read, never touched. A save writes every set, an empty one too, in one edit: a page stored
+    // empty stays empty, where one never stored is its default.
+    override fun loadScaleChoice(): ScaleChoice = ScaleChoice.decode(
+        SCALE_CHOSEN.mapValues { (_, key) -> prefs.getStringSet(key, null) },
+        prefs.getStringSet(KEY_SCALE_FORMS, null),
+        prefs.getStringSet(KEY_SCALE_RANGES, null),
+    )
+
+    override fun saveScaleChoice(choice: ScaleChoice) = prefs.edit {
+        SCALE_CHOSEN.forEach { (kind, key) -> putStringSet(key, choice.encode(kind)) }
+        putStringSet(KEY_SCALE_FORMS, choice.encodeForms())
+        putStringSet(KEY_SCALE_RANGES, choice.encodeRanges())
+    }
+
+    override fun loadScaleProgress(): ScaleProgress =
+        ScaleProgress.decode(SCALE_PROGRESS.mapValues { (_, key) -> prefs.getStringSet(key, null) })
+
+    override fun saveScaleProgress(progress: ScaleProgress) = prefs.edit {
+        SCALE_PROGRESS.forEach { (kind, key) -> putStringSet(key, progress.encode(kind)) }
+    }
 
     override fun saveOpenBook(index: Int) = prefs.edit { putInt(KEY_OPEN_BOOK, index) }
 
@@ -119,13 +137,50 @@ class SharedPreferencesSettingsStore @Inject constructor(
         const val KEY_NOTE_SOUND = "note_sound"
         const val KEY_LISTEN_TICK = "listen_tick"
         const val KEY_TICK_LAG = "tick_lag_ms"
-        const val KEY_NOTES_GAME = "notes_game"
         const val KEY_NOTE_PROGRESS = "note_progress"
         const val KEY_HOLD_FLOWN = "hold_flown"
+        // The scales game's (2026-12-03; since 2026-12-04 a set of chosen things and of progress for each kind). `scale_keys` and
+        // `scale_progress` keep their meaning, the scales'.
+        const val KEY_SCALE_KEYS = "scale_keys"
+        const val KEY_SCALE_ARPEGGIOS = "scale_arpeggios"
+        const val KEY_SCALE_CHROMATIC = "scale_chromatic"
+        const val KEY_SCALE_SEVENTHS = "scale_sevenths"
+        const val KEY_SCALE_FORMS = "scale_forms"
+        const val KEY_SCALE_RANGES = "scale_ranges"
+        const val KEY_SCALE_PROGRESS = "scale_progress"
+        const val KEY_SCALE_ARPEGGIO_PROGRESS = "scale_arpeggio_progress"
+        const val KEY_SCALE_CHROMATIC_PROGRESS = "scale_chromatic_progress"
+        const val KEY_SCALE_SEVENTH_PROGRESS = "scale_seventh_progress"
         const val KEY_OPEN_BOOK = "open_book"
         const val KEY_THEME = "theme"
 
+        // Keys no code reads or writes any more; a phone may still hold their values. Never reuse a name:
+        //   "notes_game": the notes tab's game, remembered until 2026-12-03, when the tab began to open on its grid every time.
+        //   "hold_beats": Hold's climb of beats, until 2026-11-28.
+        //   "scale_play" and "scale_span": the scales game's scale and/or arpeggio and its one range for all, until 2026-12-04,
+        //   when each thing became a sticker of its own with its own range (`scale_ranges`).
+
         /** The single tune of builds before the shelf; read once to migrate it into book 0, then removed. */
         const val KEY_TUNE = "tune"
+
+        /** Where each kind's chosen things are stored: one key a kind, so a new kind has to name its own. */
+        val SCALE_CHOSEN: Map<ScaleKind, String> = ScaleKind.entries.associateWith { kind ->
+            when (kind) {
+                ScaleKind.SCALE -> KEY_SCALE_KEYS
+                ScaleKind.ARPEGGIO -> KEY_SCALE_ARPEGGIOS
+                ScaleKind.CHROMATIC -> KEY_SCALE_CHROMATIC
+                ScaleKind.SEVENTH -> KEY_SCALE_SEVENTHS
+            }
+        }
+
+        /** Where each kind's stickers are stored. */
+        val SCALE_PROGRESS: Map<ScaleKind, String> = ScaleKind.entries.associateWith { kind ->
+            when (kind) {
+                ScaleKind.SCALE -> KEY_SCALE_PROGRESS
+                ScaleKind.ARPEGGIO -> KEY_SCALE_ARPEGGIO_PROGRESS
+                ScaleKind.CHROMATIC -> KEY_SCALE_CHROMATIC_PROGRESS
+                ScaleKind.SEVENTH -> KEY_SCALE_SEVENTH_PROGRESS
+            }
+        }
     }
 }

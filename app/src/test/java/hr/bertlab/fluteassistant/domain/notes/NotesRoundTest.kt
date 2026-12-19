@@ -169,4 +169,68 @@ class NotesRoundTest {
         assertEquals(hear.phrase[1], hear.currentMidi)
         assertEquals("the phrase counter goes on across rounds", second.phraseId + 1, hear.phraseId)
     }
+
+    // ---- Which game is open, or none: the tab's grid ----
+
+    @Test
+    fun `a fresh tab is on the grid, with no game open`() {
+        assertFalse(find().gameOpen)
+        for (game in NotesGame.entries) {
+            val round = NotesRound.open(notes, game, soundOn = true, NoteProgress.EMPTY, Random(1), previous = null)
+            assertFalse(game.name, round.gameOpen)
+        }
+    }
+
+    /**
+     * What a new round avoids is told apart from the round it replaces (2026-12-03): after the scales game, whose staff shows
+     * no one note, the next round avoids nothing ([NotesRound.open]'s `avoid` null), and its phrase counter still goes on from
+     * the round it replaces. Unsaid, it avoids the round it replaces, as before.
+     */
+    @Test
+    fun `a round told to avoid nothing may open on the note before and keeps the phrase counter`() {
+        val two = setOf(60, 62)
+        val before = NotesRound.open(two, NotesGame.HEAR, soundOn = true, NoteProgress.EMPTY, Random(1), previous = null)
+        var findMet = false
+        var hearMet = false
+        for (seed in 1..20) {
+            val find = NotesRound.open(two, NotesGame.FIND, soundOn = true, NoteProgress.EMPTY, Random(seed), previous = before, avoid = null)
+            assertEquals(before.phraseId, find.phraseId)
+            if (find.currentMidi == before.currentMidi) findMet = true
+            val hear = NotesRound.open(two, NotesGame.HEAR, soundOn = true, NoteProgress.EMPTY, Random(seed), previous = before, avoid = null)
+            assertEquals("the phrase counter goes on", before.phraseId + 1, hear.phraseId)
+            if (hear.phrase.first() == before.phrase.first()) hearMet = true
+
+            val unsaid = NotesRound.open(two, NotesGame.FIND, soundOn = true, NoteProgress.EMPTY, Random(seed), previous = before)
+            assertNotEquals("unsaid, it avoids the round it replaces", before.currentMidi, unsaid.currentMidi)
+            val unsaidHear = NotesRound.open(two, NotesGame.HEAR, soundOn = true, NoteProgress.EMPTY, Random(seed), previous = before)
+            assertNotEquals(before.phrase.first(), unsaidHear.phrase.first())
+        }
+        assertTrue("Find avoided the note before", findMet)
+        assertTrue("Hear avoided the phrase's first note before", hearMet)
+    }
+
+    @Test
+    fun `a round is opened with the openness it is told, and never takes it from the round it replaces`() {
+        val random = Random(1)
+        for (game in NotesGame.entries) {
+            val open = NotesRound.open(notes, game, soundOn = true, NoteProgress.EMPTY, random, previous = null, gameOpen = true)
+            assertTrue(game.name, open.gameOpen)
+            val closed = NotesRound.open(notes, game, soundOn = true, NoteProgress.EMPTY, random, previous = open, gameOpen = false)
+            assertFalse("${game.name}: told closed", closed.gameOpen)
+            val unsaid = NotesRound.open(notes, game, soundOn = true, NoteProgress.EMPTY, random, previous = open)
+            assertFalse("${game.name}: unsaid, the grid (the view model owns what Again keeps)", unsaid.gameOpen)
+        }
+    }
+
+    @Test
+    fun `an answer never opens or closes the game`() {
+        val random = Random(1)
+        val asking = find(60).copy(gameOpen = true)
+        val found = asking.tapped(60, now = 0)
+        assertTrue(found.gameOpen)
+        assertTrue(found.next(random).gameOpen)
+        assertTrue(asking.tapped(62, now = 0).gameOpen)
+        assertTrue(hear(60, 62).copy(gameOpen = true).tapped(62, now = 0).next(random).gameOpen)
+        assertTrue(asking.copy(results = List(10) { true }, solved = true).next(random).gameOpen)
+    }
 }
