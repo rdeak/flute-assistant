@@ -15,11 +15,16 @@ const tabs = ['flute', 'metronome', 'tuner', 'notes', 'fingers'];
 const languages = Object.fromEntries(langCodes.map((lang) => [lang, words[lang].guide]));
 const sorted = (list: readonly string[]) => [...list].sort();
 
-test('the chapters are the five tabs in the app’s order, with fourteen cards, each once', () => {
+test('the chapters are the five tabs in the app’s order, with fifteen cards, each once', () => {
   assert.deepEqual(chapters.map((c) => c.id), tabs);
   const inChapters = chapters.flatMap((c) => c.cards);
-  assert.equal(inChapters.length, 14);
+  assert.equal(inChapters.length, 15);
   assert.deepEqual(sorted(inChapters), sorted(cardIds));
+});
+
+test('the Notes chapter follows the app’s grid of games, then Pick; Scales is the card for playing from memory', () => {
+  assert.deepEqual(chapters.find((c) => c.id === 'notes')?.cards, ['find', 'hear', 'hold', 'scales', 'pick']);
+  assert.deepEqual(cardIds.filter((id) => (cardSkills[id] as string[]).includes('memory')), ['scales']);
 });
 
 test('every card practises one to three skills, and every skill is practised somewhere', () => {
