@@ -290,5 +290,5 @@ release; the digital flute as a thing ("a digital flute", "digitalna flauta") st
 
 ## 5. When this list is done
 
-- [ ] `cd site && npm test && npm run build` passes.
+- [x] `cd site && npm test && npm run build` passes. (2026-12-19, with 2.2.0 in `gradle.properties`.)
 - [ ] Empty this file to its first heading and the line that says to work through it, for the next release.
