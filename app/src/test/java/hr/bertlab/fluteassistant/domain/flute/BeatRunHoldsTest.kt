@@ -19,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.security.MessageDigest
 import kotlin.math.abs
+import kotlin.math.round
 import kotlin.random.Random
 
 /**
@@ -291,6 +292,7 @@ class BeatRunHoldsTest {
     /**
      * Every step of random runs, to the bit: the marks given, where and how long each note sounded, where the beat stood,
      * and the note and slot of every frame. Random tunes, with marks when [marked], and random playing, at random speeds.
+     * Only the cents are rounded, to a millionth: they come from `pow` and `log2`, whose last bit differs by processor.
      */
     private fun digest(marked: Boolean): String {
         val random = Random(if (marked) 20261210 else 20261127)
@@ -324,7 +326,7 @@ class BeatRunHoldsTest {
             text.append(tune).append('|').append(run.marks).append('|').append(run.anchorMs).append(run.timing).append(run.heardLagMs).append('\n')
             for (step in play.steps) {
                 text.append(step.listening.index).append(',').append(step.row.slot).append(',').append(step.listening.finishing)
-                for (given in step.given) text.append(';').append(given)
+                for (given in step.given) text.append(';').append(given.copy(cents = given.cents?.let { round(it * 1e6) / 1e6 }))
                 text.append('\n')
             }
         }
@@ -333,9 +335,9 @@ class BeatRunHoldsTest {
 
     private companion object {
         /** [digest] of unmarked runs, taken from the run of the test build (2026-12-10), before the tick waited. */
-        const val UNMARKED = "c2a8592785afef2c446f96231ae38817f3d65bf106c515a1e40b8056e6a11464"
+        const val UNMARKED = "0c42a30ffc5674644419675884adce3250bf72b69e12ae2de28a8805c68db4a1"
 
         /** The same of marked runs with no holds in their timetable. */
-        const val MARKED = "89c8901aae72846facab13473c80b70c907262c95ba537d6d0b427e0fbe76cff"
+        const val MARKED = "80ed6252515a7b44834098359ff1aa7a6cdb7704600157104e5192cd011ac159"
     }
 }
