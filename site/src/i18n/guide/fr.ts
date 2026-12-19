@@ -45,6 +45,7 @@ export const guideFr: Guide = {
     fingerings: 'Les doigtés',
     slurs: 'Lié et détaché',
     piece: 'Jouer un morceau jusqu’au bout',
+    memory: 'Jouer de mémoire',
   },
   chapters: {
     flute: {
@@ -60,8 +61,8 @@ export const guideFr: Guide = {
       lead: 'L’écran Accordeur répond à deux questions auxquelles on ne sait pas répondre sans aide quand on débute : quelle note je joue, et est-elle juste ?',
     },
     notes: {
-      title: 'Lire, écouter et tenir des notes longues, en jouant',
-      lead: 'L’écran Notes propose quatre petits jeux. Deux se jouent du doigt sur la portée et deux à la flûte : Tenir, ci-dessous, et Gammes, une gamme ou un arpège joués de mémoire.',
+      title: 'Lecture, écoute, notes longues et gammes, en jouant',
+      lead: 'L’écran Notes propose quatre petits jeux. Deux se jouent du doigt sur la portée et deux à la flûte.',
     },
     fingers: {
       title: 'Chaque doigté, dessiné comme le dessine un enseignant',
@@ -163,6 +164,14 @@ export const guideFr: Guide = {
       why: 'Le volume, la justesse et le fait de tenir au-delà du plein ne sont jamais jugés, et chaque ballon demande la même mesure entière. Quand le son est forcé, le ballon tremble et la ligne dit « Souffle plus doux ».',
       how: 'Faire une manche en début d’entraînement, juste après l’accord. Inspirer quand la ligne dit « Inspire », puis jouer doux et égal. Avec « Choisir », on choisit les notes ; ajoutez les nouvelles.',
       shotAlt: 'Le jeu Tenir : un ballon marqué Sol³ presque à sa taille pleine, la ligne « Doux et régulier » et le doigté du Sol³ au-dessus.',
+    },
+    scales: {
+      title: 'Gammes : de mémoire, note après note',
+      does: 'On joue à la flûte une gamme ou un arpège, et seule la première note est donnée. Chaque note juste apparaît sur la portée, et le jeu attend la suivante. Si ce n’est pas la bonne, la ligne dit « Essaie encore ». Après la deuxième erreur, le jeu montre la note et son doigté, et la gamme reprend de là.',
+      why: 'On n’entraîne qu’une chose, la mémoire : quelles notes viennent et dans quel ordre, en montant et en descendant. Rien ne clique donc, et le rythme, le volume et le son ne sont pas jugés. Pour une gamme en mesure, toutes les notes sous les yeux, ouvrez-en une de la bibliothèque de chansons et appuyez sur « Écoute-moi ».',
+      how: 'Commencer par la gamme donnée par l’enseignant, sur une octave. Ce jeu a son propre « Choisir », avec une page pour les gammes, une pour les arpèges, une pour les chromatiques et une pour les septièmes. Toucher le nom de la gamme l’allonge. Une manche sans aucune note montrée remplit une partie de son autocollant.',
+      shotAlt:
+        'Le jeu Gammes : Sol majeur sur une octave, les premières notes sur la portée, une place avec un point d’interrogation pour la suivante et la ligne « Joue la note suivante ».',
     },
     pick: {
       title: 'Choisir : choisir les notes',

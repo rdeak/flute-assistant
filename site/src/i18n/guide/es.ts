@@ -45,6 +45,7 @@ export const guideEs: Guide = {
     fingerings: 'Las posiciones',
     slurs: 'Ligado y picado',
     piece: 'Tocar una pieza entera',
+    memory: 'Tocar de memoria',
   },
   chapters: {
     flute: {
@@ -60,8 +61,8 @@ export const guideEs: Guide = {
       lead: 'La pantalla Afinador responde dos preguntas que al empezar no se pueden responder por cuenta propia: ¿qué nota estoy tocando y está afinada?',
     },
     notes: {
-      title: 'Leer, escuchar y notas largas, como juegos',
-      lead: 'La pantalla Notas tiene cuatro juegos cortos. Dos se juegan con un dedo sobre el pentagrama y dos con la flauta: Sostener, aquí abajo, y Escalas, una escala o un arpegio tocados de memoria.',
+      title: 'Leer, escuchar, notas largas y escalas, como juegos',
+      lead: 'La pantalla Notas tiene cuatro juegos cortos. Dos se juegan con un dedo sobre el pentagrama y dos con la flauta.',
     },
     fingers: {
       title: 'Cada posición, dibujada como la dibuja un docente',
@@ -163,6 +164,14 @@ export const guideEs: Guide = {
       why: 'El volumen, la afinación y sostener más allá de lleno nunca se juzgan, y cada globo pide el mismo compás entero. Cuando el sonido se fuerza, el globo tiembla y la línea dice «Aire más suave».',
       how: 'Hacer una ronda al empezar la práctica, justo después de afinar. Respirar cuando la línea dice «Respira» y luego tocar suave y parejo. Con «Elegir» se escogen las notas; añada las nuevas.',
       shotAlt: 'El juego Sostener: un globo marcado con Sol³ casi en su tamaño completo, la línea «Suave y estable» y la posición del Sol³ encima.',
+    },
+    scales: {
+      title: 'Escalas: de memoria, nota a nota',
+      does: 'Se toca una escala o un arpegio con la flauta, y solo se da la primera nota. Cada nota correcta aparece en el pentagrama, y el juego espera la siguiente. Si la nota no es esa, la línea dice «Inténtalo otra vez». Tras el segundo fallo el juego muestra la nota y su posición, y la escala sigue desde ahí.',
+      why: 'Se practica una sola cosa, la memoria: qué notas vienen y en qué orden, subiendo y bajando. Por eso no hay clic, y el ritmo, el volumen y el sonido no se juzgan. Para una escala al compás, con todas las notas a la vista, abra una de la biblioteca de canciones y pulse «Escúchame».',
+      how: 'Empezar por la escala que puso el docente, en una octava. Este juego tiene su propio «Elegir», con una página para escalas, otra para arpegios, otra para cromáticas y otra para séptimas. Un toque en el nombre de la escala la alarga. Una ronda sin ninguna nota mostrada llena una parte de la pegatina de esa escala.',
+      shotAlt:
+        'El juego Escalas: Sol mayor en una octava, las primeras notas en el pentagrama, un hueco con un signo de interrogación para la siguiente y la línea «Toca la siguiente».',
     },
     pick: {
       title: 'Elegir: escoger las notas',

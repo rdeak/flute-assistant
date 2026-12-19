@@ -43,6 +43,7 @@ export const guideEn: Guide = {
     fingerings: 'Fingerings',
     slurs: 'Slurring and tonguing',
     piece: 'Playing a piece through',
+    memory: 'Playing from memory',
   },
   chapters: {
     flute: {
@@ -58,8 +59,8 @@ export const guideEn: Guide = {
       lead: 'The Tuner screen answers two questions a beginner cannot answer alone: which note am I playing, and is it in tune?',
     },
     notes: {
-      title: 'Reading, listening and long notes, as games',
-      lead: 'The Notes screen has four short games. Two are played with a finger on the staff and two with the flute: Hold, below, and Scales, a scale or an arpeggio played from memory.',
+      title: 'Reading, listening, long notes and scales, as games',
+      lead: 'The Notes screen has four short games. Two are played with a finger on the staff, and two with the flute.',
     },
     fingers: {
       title: 'Every fingering, drawn as a teacher draws it',
@@ -162,6 +163,14 @@ export const guideEn: Guide = {
       how: 'Play a round at the start of practice, right after tuning. Breathe in when the line says “Breathe in”, then play softly and evenly. Use Pick to choose the notes, and slip the new ones in.',
       shotAlt:
         'The Hold game: a balloon marked G most of the way to its full size, the line “Soft and steady” and G’s fingering above it.',
+    },
+    scales: {
+      title: 'Scales: from memory, note by note',
+      does: 'Your child plays a scale or an arpeggio on the flute with only the first note given. Each right note appears on the staff, and the game waits for the next one. A wrong note gets “Try again”. After a second miss the game shows the note and its fingering, and the scale goes on from there.',
+      why: 'It trains one thing, the memory: which notes come, in what order, up and back down. So nothing ticks, and timing, loudness and tone aren’t judged. To play a scale on the beat with every note in view, open one from the tune library and press “Listen to me”.',
+      how: 'Begin with the scale the teacher set, over one octave. Scales has a Pick of its own, with a page each for scales, arpeggios, chromatic scales and sevenths. Tap the scale’s name to make it longer. A round with no note shown fills part of that scale’s sticker.',
+      shotAlt:
+        'The Scales game: G major over one octave, the first notes on the staff, a place with a question mark for the next one, and the line “Play the next note”.',
     },
     pick: {
       title: 'Pick: choose the notes',

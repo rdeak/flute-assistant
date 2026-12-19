@@ -99,8 +99,8 @@ fetched: after a deploy that changes one, Facebook's Sharing Debugger fetches it
 ## The practice guide
 
 `/guide/` (since 2026-11-30) tells a parent or a flute teacher how each view of the app helps a child practise: a
-chapter per tab, a card per view, fourteen cards. A card is its picture and four parts, always in this order: what
-your child does, why it works this way, how to use it, what it practises (one to three of nine skills). The
+chapter per tab, a card per view, fifteen cards. A card is its picture and four parts, always in this order: what
+your child does, why it works this way, how to use it, what it practises (one to three of ten skills). The
 structure is language-free (`src/data/guide.ts`: the chapters, each card's skills and picture, the routine at the top
 of the page); the words are per language (`src/i18n/guide/<lang>.ts`, written to adults in the polite address; every
 language uses the app's own words for everything the app names). `test/guide.test.ts` holds that every card has its
@@ -130,7 +130,7 @@ senders work": a file manager may not offer the app, the Load drawer's 📂 is t
 
 ### The guide's pictures
 
-Five cards show the app's raw captures of a tab (`docs/release/play-listing/captures/`; `cardShot` in `src/data/guide.ts` says which). The other nine, and the
+Five cards show the app's raw captures of a tab (`docs/release/play-listing/captures/`; `cardShot` in `src/data/guide.ts` says which). The other ten, and the
 grown-ups' corner, have their own, in `src/assets/guide/<lang>/`, sized and padded as the phone shots are:
 
 - `tools/play-screenshots.sh guide` takes the six a tap or a long press reaches (the credits, Play, the speed panel,
@@ -139,11 +139,11 @@ grown-ups' corner, have their own, in `src/assets/guide/<lang>/`, sized and padd
   credits alone. It reads each language's words from that language's `strings.xml` (`guide_language_args`, checked by
   `tools/guide-shots/test-guide-args.sh`), so a renamed button needs no change there; a word not found stops that
   language's run, the run names it at the end and fails.
-- `tools/guide-shots/draw.sh` draws the four that need a flute's sound, which the emulator has none of (Listen to
-  me's signs, the tuner hearing a note, the guide to tuning, Hold's balloon): `GuideShots.kt` beside it hosts the
+- `tools/guide-shots/draw.sh` draws the five that need a flute's sound, which the emulator has none of (Listen to
+  me's signs, the tuner hearing a note, the guide to tuning, Hold's balloon, a Scales round): `GuideShots.kt` beside it hosts the
   app's own frame and tab in a state a child's playing gives, and the script takes the phone's screenshot. It copies
   the class into the app's androidTest for its run and removes it again. They are the app's own drawing of a real
-  state, never a mock-up: change a state there only to one the app can be in. All four in every language of `LANGS`.
+  state, never a mock-up: change a state there only to one the app can be in. All five in every language of `LANGS`.
 - Look at every picture before keeping it, in every language: a run that ends well can still have caught a moment too
   early (a drawer still sliding, a phrase still playing). Then `npm run og-cards`, as the cards draw from them.
 

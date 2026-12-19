@@ -44,6 +44,7 @@ export const guideHr: Guide = {
     fingerings: 'Grifovi',
     slurs: 'Legato i jezik',
     piece: 'Sviranje skladbe do kraja',
+    memory: 'Sviranje napamet',
   },
   chapters: {
     flute: {
@@ -59,8 +60,8 @@ export const guideHr: Guide = {
       lead: 'Ekran Štimer odgovara na dva pitanja na koja početnik ne može odgovoriti sam: koji ton sviram i je li čist?',
     },
     notes: {
-      title: 'Čitanje, slušanje i dugi tonovi, kao igre',
-      lead: 'Ekran Note ima četiri kratke igre. Dvije se igraju prstom na crtovlju, a dvije flautom: Drži, ovdje ispod, i Ljestvice, u kojoj se napamet svira ljestvica ili akord.',
+      title: 'Čitanje, slušanje, dugi tonovi i ljestvice, kao igre',
+      lead: 'Ekran Note ima četiri kratke igre. Dvije se igraju prstom na crtovlju, a dvije flautom.',
     },
     fingers: {
       title: 'Svaki grif, nacrtan kako ga crta nastavnik',
@@ -163,6 +164,14 @@ export const guideHr: Guide = {
       how: 'Odigrajte krug na početku vježbanja, odmah nakon ugađanja. Dijete neka udahne kad redak kaže „Udahni“, a zatim svira nježno i mirno. Tipkom Odaberi izaberite tonove i ubacite među njih one nove.',
       shotAlt:
         'Igra Drži: balon s oznakom g gotovo do pune veličine, redak „Nježno i mirno“ i grif za g iznad njega.',
+    },
+    scales: {
+      title: 'Ljestvice: napamet, nota po nota',
+      does: 'Dijete na flauti svira ljestvicu ili akord, a zadana je samo prva nota. Svaka točna nota pojavi se na crtovlju, a igra čeka sljedeću. Kad nota nije točna, redak kaže „Pokušaj ponovno“. Nakon drugog promašaja igra pokaže notu i njezin grif, a ljestvica se nastavlja odatle.',
+      why: 'Vježba se samo jedno, pamćenje: koje note dolaze i kojim redom, prema gore i natrag. Zato nema otkucaja, a ritam, glasnoća i ton se ne ocjenjuju. Za ljestvicu uz otkucaje, sa svim notama pred očima, otvorite jednu iz knjižnice pjesama i pritisnite „Poslušaj me“.',
+      how: 'Počnite s ljestvicom koju je zadao nastavnik, u jednoj oktavi. Ova igra ima svoj Odaberi, sa stranicom za ljestvice, akorde, kromatske ljestvice i septakorde. Dodir na ime ljestvice produljuje je. Krug u kojem nijednu notu nije trebalo pokazati ispuni dio naljepnice te ljestvice.',
+      shotAlt:
+        'Igra Ljestvice: G-dur u jednoj oktavi, prve note na crtovlju, mjesto s upitnikom za sljedeću i redak „Odsviraj sljedeću notu“.',
     },
     pick: {
       title: 'Odaberi: koje note',

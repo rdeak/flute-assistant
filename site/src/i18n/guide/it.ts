@@ -45,6 +45,7 @@ export const guideIt: Guide = {
     fingerings: 'Le posizioni',
     slurs: 'Legato e articolazione',
     piece: 'Suonare un brano fino in fondo',
+    memory: 'Suonare a memoria',
   },
   chapters: {
     flute: {
@@ -60,8 +61,8 @@ export const guideIt: Guide = {
       lead: 'La schermata Accordatore risponde a due domande a cui chi comincia non sa rispondere senza aiuto: che nota sto suonando, ed è intonata?',
     },
     notes: {
-      title: 'Lettura, ascolto e note lunghe, come giochi',
-      lead: 'La schermata Note ha quattro brevi giochi. Due si giocano con un dito sul pentagramma e due col flauto: Tieni, qui sotto, e Scale, una scala o un arpeggio suonati a memoria.',
+      title: 'Lettura, ascolto, note lunghe e scale, come giochi',
+      lead: 'La schermata Note ha quattro brevi giochi. Due si giocano con un dito sul pentagramma e due col flauto.',
     },
     fingers: {
       title: 'Ogni posizione, disegnata come la disegna un insegnante',
@@ -163,6 +164,14 @@ export const guideIt: Guide = {
       why: 'Volume, intonazione e tenere oltre il pieno non si giudicano mai, e ogni palloncino chiede la stessa battuta intera. Quando il suono è forzato, il palloncino trema e la riga dice «Aria più dolce».',
       how: 'Fare un giro all’inizio dello studio, subito dopo aver accordato. Respirare quando la riga dice «Respira», poi suonare piano e in modo uniforme. Con «Scegli» si scelgono le note; aggiunga quelle nuove.',
       shotAlt: 'Il gioco Tieni: un palloncino con Sol³ quasi alla sua grandezza piena, la riga «Dolce e fermo» e la posizione del Sol³ sopra.',
+    },
+    scales: {
+      title: 'Scale: a memoria, nota per nota',
+      does: 'Si suona sul flauto una scala o un arpeggio, e solo la prima nota è data. Ogni nota giusta appare sul pentagramma, e il gioco aspetta la successiva. Se la nota non è quella, la riga dice «Riprova». Dopo il secondo errore il gioco mostra la nota e la sua posizione, e la scala riprende da lì.',
+      why: 'Si allena una cosa sola, la memoria: quali note vengono e in che ordine, salendo e scendendo. Per questo non c’è nessun clic, e il ritmo, il volume e il suono non si giudicano. Per una scala a tempo, con tutte le note davanti, ne apra una dalla raccolta di canzoni e tocchi «Ascoltami».',
+      how: 'Cominciare dalla scala data dall’insegnante, su un’ottava. Questo gioco ha un suo «Scegli», con una pagina per le scale, una per gli arpeggi, una per le cromatiche e una per le settime. Un tocco sul nome della scala la allunga. Un giro senza nessuna nota mostrata riempie una parte dell’adesivo di quella scala.',
+      shotAlt:
+        'Il gioco Scale: Sol maggiore su un’ottava, le prime note sul pentagramma, un posto con un punto interrogativo per la successiva e la riga «Suona la nota dopo».',
     },
     pick: {
       title: 'Scegli: scegliere le note',
