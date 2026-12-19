@@ -740,7 +740,7 @@ tab's tempo and in its time signature, and the flute now shows and sets both. `S
 ring's knob moved to the staff, where printed music writes the tempo: a `ChunkyButton` in `Sun`,
 `CircleShape`, `SpeedKnobSize` (54 dp) across with a 5 dp shadow, laid by `FluteContent` over `TuneStaff`'s
 box at its top left, `KNOB_LIFT` (8 dp) above the box's top, in the stage's padding
-(`StaffGeometry.knobTop`), clear of the clef (its tip is `CLEF_TIP_Y`, 65.8 dp since the music font's clef of
+(`StaffGeometry.knobTop`), clear of the clef (its tip is 65.8 dp down since the music font's clef of
 2026-11-24; the drawn clef's stood a space over the top line, 57 dp,
 the signature stands lower still, and `NOTES_CLIP`, also 57 dp, keeps every note, stem, ring and band
 from running under the knob); nothing on the staff moved for it, and it shows on an empty tune too.
@@ -2703,7 +2703,7 @@ screen"): Play stands on the first screen's page, the flute's half over the pian
 the nap keys, the divider on the band between (the line stood there, and the knob and the tab faded, until 2026-12-11, when
 the words went over the page in their row); `PianoCard`, the picture keys' column, `duetScale`
 and `DuetRestHeight` went. The piano's lines are as below, at the page's size, their notes after the flute's clip. Until
-then, **two cards** (`TuneAndKeys` in `FluteScreen.kt`, while `isDuet`: Play, and a piano with a note). The flute's
+then, **two cards** (`TuneAndKeys` in `FluteScreen.kt`, while `isDuet`, a flag of the state gone since: Play, and a piano with a note). The flute's
 card, then the piano's (`PianoCard`, 150 dp), the line and Stop. Each card has its part's picture key in front of its
 lines (`InstrumentKey`, 56 by 70 dp, 3 dp left of the card's inner edge, `InstrumentKeyShift`; the flute's centred on its
 staff's middle line), and both cards' lines start at the same place right of it (`PianoGeometry.PICTURE_ROOM`). The speed
@@ -2789,7 +2789,7 @@ stage 5; on its side `InstrumentKey` before) is white in both themes, and stands
 2026-12-09, after Play on the phone: "maybe animation of instruments is distracting", and yes to still pictures; until then
 a yellow ring stood round the sounding part's picture, which hopped on the beat, and `fluteSounds` and `pianoSounds` said
 when; `FluteDuetTest` holds it still, on the page since stage 3). A tap puts its part to sleep
-(`onFluteNap`, `onPianoNap`; `fluteAsleep`, `pianoAsleep` in `FluteUiState`): the key turns grey, the picture at 0.45, with a 💤 at its top right, and its part is silent
+(`onNap(part)`; `asleep`, the parts asleep, in `FluteUiState`): the key turns grey, the picture at 0.45, with a 💤 at its top right, and its part is silent
 from that moment (the flute's note ends at once; the piano's keys are let go, `pianoOff()`). A second tap wakes it, and
 it plays from its next note. With 🪈 asleep the child plays their own flute with the piano. A sleeping piano's lines
 fade in Play; the flute's never do, as the child reads them, but for a chosen part's count-in, whose veil fades the steps

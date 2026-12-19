@@ -17,30 +17,24 @@ import hr.bertlab.fluteassistant.domain.edit.HoldLength.SIXTEENTH
 import hr.bertlab.fluteassistant.domain.edit.HoldLength.WHOLE
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter
-import hr.bertlab.fluteassistant.domain.edit.Sticker
-import hr.bertlab.fluteassistant.domain.edit.StickerGroup
 import hr.bertlab.fluteassistant.domain.flute.BeatRun
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.BookStore
 import hr.bertlab.fluteassistant.domain.flute.MarkChange
 import hr.bertlab.fluteassistant.domain.flute.Often
 import hr.bertlab.fluteassistant.domain.flute.Opened
-import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.domain.flute.StepMark
 import hr.bertlab.fluteassistant.domain.flute.TestTunes.q
 import hr.bertlab.fluteassistant.domain.flute.TuneInbox
-import hr.bertlab.fluteassistant.domain.flute.WrongNote
 import hr.bertlab.fluteassistant.domain.listen.FrameDecision
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.HearingTracker
 import hr.bertlab.fluteassistant.domain.listen.ListenRules
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
-import hr.bertlab.fluteassistant.domain.listen.TestFrames.framesFor
 import hr.bertlab.fluteassistant.domain.listen.TestFrames.pitched
 import hr.bertlab.fluteassistant.domain.listen.TestFrames.silent
-import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.BeatStrength
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
@@ -50,7 +44,6 @@ import hr.bertlab.fluteassistant.domain.perform.Pulse
 import hr.bertlab.fluteassistant.domain.perform.Timetable
 import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
-import hr.bertlab.fluteassistant.domain.score.KeySignature
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.PianoTime
@@ -507,12 +500,6 @@ class FluteViewModelTest {
             togglePlayback()
             runCurrent()
         }
-    }
-
-    /** [ms] of the test's time pass, and what was due at their end is done. */
-    private fun TestScope.after(ms: Long) {
-        advanceTimeBy(ms)
-        runCurrent()
     }
 
     @Test

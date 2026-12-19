@@ -32,14 +32,22 @@ sealed interface ScaleItem {
     /** The note on its sticker and bead, whose letter's colour they take: a key's tonic, a chromatic scale's first note, a seventh's key or root. */
     val note: Pitch
 
-    /** A minor key's scale or arpeggio: its label is small, and its scale (not its arpeggio) has forms. */
-    val minor: Boolean
+    /** A minor key's scale or arpeggio: its label is small, and its scale (not its arpeggio) has forms. None but a key's is. */
+    val minor: Boolean get() = false
 
-    /** The ranges it can take, nearest first: the first is where it goes until she changes it. */
-    val spans: List<Span>
+    /** The ranges it can take, nearest first: the first is where it goes until she changes it. Every one, but a seventh's. */
+    val spans: List<Span> get() = Span.entries
 
     /** The round over [span]; [form] is read by a minor key's scale only (an arpeggio is the natural minor's whatever the forms). */
     fun scale(span: Span, form: Mode = Mode.NATURAL_MINOR): Scale
+}
+
+/** A [key]'s scale or its arpeggio: stored by the key's name, on its tonic, a minor key's as [minor]. */
+sealed interface KeyItem : ScaleItem {
+    val key: ScaleKey
+    override val storedName: String get() = key.name
+    override val note: Pitch get() = key.tonic
+    override val minor: Boolean get() = key.minor
 }
 
 /**
@@ -48,12 +56,8 @@ sealed interface ScaleItem {
  * `2026-12-04-scales-lighter-pick-design.md`: a caller that hands no form gets the major's mode by default), never a major scale
  * under a minor's name.
  */
-data class KeyScale(val key: ScaleKey) : ScaleItem {
+data class KeyScale(override val key: ScaleKey) : KeyItem {
     override val kind: ScaleKind get() = ScaleKind.SCALE
-    override val storedName: String get() = key.name
-    override val note: Pitch get() = key.tonic
-    override val minor: Boolean get() = key.minor
-    override val spans: List<Span> get() = Span.entries
 
     override fun scale(span: Span, form: Mode): Scale = Scale(
         key.tonicFor(span),
@@ -68,12 +72,8 @@ data class KeyScale(val key: ScaleKey) : ScaleItem {
 }
 
 /** A key's arpeggio: from [ScaleKey.tonicFor] the span, a minor's the natural minor's (the form does not change an arpeggio). */
-data class KeyArpeggio(val key: ScaleKey) : ScaleItem {
+data class KeyArpeggio(override val key: ScaleKey) : KeyItem {
     override val kind: ScaleKind get() = ScaleKind.ARPEGGIO
-    override val storedName: String get() = key.name
-    override val note: Pitch get() = key.tonic
-    override val minor: Boolean get() = key.minor
-    override val spans: List<Span> get() = Span.entries
 
     override fun scale(span: Span, form: Mode): Scale =
         Scale(key.tonicFor(span), if (key.minor) Mode.NATURAL_MINOR else Mode.MAJOR, span, Shape.ARPEGGIO)
@@ -92,8 +92,6 @@ enum class ChromaticScale(override val note: Pitch) : ScaleItem {
 
     override val kind: ScaleKind get() = ScaleKind.CHROMATIC
     override val storedName: String get() = name
-    override val minor: Boolean get() = false
-    override val spans: List<Span> get() = Span.entries
 
     override fun scale(span: Span, form: Mode): Scale = Scale(note, Mode.MAJOR, span, Shape.CHROMATIC)
 }
@@ -111,7 +109,6 @@ enum class SeventhChord(override val note: Pitch, val shape: Shape) : ScaleItem 
 
     override val kind: ScaleKind get() = ScaleKind.SEVENTH
     override val storedName: String get() = name
-    override val minor: Boolean get() = false
     override val spans: List<Span> get() = SEVENTH_SPANS
 
     override fun scale(span: Span, form: Mode): Scale = Scale(note, Mode.MAJOR, span, shape)

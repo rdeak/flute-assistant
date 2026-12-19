@@ -116,8 +116,7 @@ class PageGeometryTest {
             val inner = PageGeometry.pageInner(tab) + 40f // room to spare
             val s = PageGeometry.scale(inner, needed, under, piano = PianoGeometry.CARD)
             val split = PageGeometry.split(inner, s, needed, under, PianoGeometry.CARD, namesRow = true)
-            assertEquals(inner, split.flute + split.divider + split.piano, 0.01f)
-            assertEquals(PageGeometry.BAND, split.divider, 0f)
+            assertEquals(inner, split.flute + PageGeometry.BAND + split.piano, 0.01f)
             val spare = inner - duetFlute(s, needed, under) - PageGeometry.BAND - PianoGeometry.CARD
             assertEquals(duetFlute(s, needed, under) + spare / 2, split.flute, 0.01f)
             assertEquals(PianoGeometry.CARD + spare / 2, split.piano, 0.01f)
@@ -276,11 +275,12 @@ class PageGeometryTest {
             val case = "${if (sideways) "on its side" else "upright"} $needed $under"
             val namesRow = PageGeometry.namesRow(piano, sideways)
             val s = PageGeometry.scale(inner, needed, under, piano, sideways)
-            // The page's content is a straight line in the scale: what it holds at no scale, and how much it grows by one.
-            fun grows(marksRow: Boolean) =
-                PageGeometry.content(1f, needed, under, piano, namesRow, marksRow) - PageGeometry.content(0f, needed, under, piano, namesRow, marksRow)
-            val fixed = PageGeometry.content(0f, needed, under, piano, namesRow, marksRow = true)
-            val withStrip = (inner - fixed) / grows(marksRow = true)
+            // The page's content is a straight line in the scale: what it holds at no scale, and how much it grows by one. With
+            // the marks row in it the flute's part is that much taller, and the rest of the page as it is.
+            fun withMarksRow(scale: Float) = PageGeometry.content(scale, needed, under, piano, namesRow) +
+                PageGeometry.flute(scale, needed, under, namesRow, marksRow = true) - PageGeometry.flute(scale, needed, under, namesRow, marksRow = false)
+            val fixed = withMarksRow(0f)
+            val withStrip = (inner - fixed) / (withMarksRow(1f) - fixed)
             assertTrue("$case: $s fits", PageGeometry.content(s, needed, under, piano, namesRow) <= inner + 0.01f)
             assertTrue("$case: $s is larger than $withStrip, the page with the marks row", s > withStrip + 0.01f)
         }
@@ -292,7 +292,7 @@ class PageGeometryTest {
         val least = PianoGeometry.LEAST_CARD
         val s = PageGeometry.scale(inner, 0f, 0f, least, sideways = true)
         val split = PageGeometry.split(inner, s, 0f, 0f, least, namesRow = false)
-        assertEquals(inner, split.flute + split.divider + split.piano, 0.01f)
+        assertEquals(inner, split.flute + PageGeometry.BAND + split.piano, 0.01f)
         assertEquals(least, split.piano, 0.01f)
         // A tablet's taller page shares its spare as upright does.
         val tall = inner + 40f
@@ -369,7 +369,7 @@ class PageGeometryTest {
         assertTrue(PageGeometry.binMiddle(partStart = 0f, clip = upright, least = 9f) != null)
         for (clip in listOf(30f, 40f, 45.6f, 48f, 57f, 97f, 127f)) {
             val middle = PageGeometry.binMiddle(partStart = 0f, clip = clip, least = -100f)!!
-            assertTrue("$clip: the touch box clear of the first step", middle + PageGeometry.BIN_TOUCH / 2 <= clip + 0.001f)
+            assertTrue("$clip: the touch box clear of the first step", middle + PageGeometry.TOUCH / 2 <= clip + 0.001f)
         }
     }
 
@@ -398,7 +398,7 @@ class PageGeometryTest {
                 val case = "$scale, $needed over, $under under, marks row $marksRow"
                 if (scale >= PageGeometry.LEAST_SCALE) assertTrue("$case: upright it always stands", middle != null)
                 if (middle == null) continue
-                assertTrue("$case: inside the part", middle + PageGeometry.BIN_TOUCH / 2 <= foot + 0.001f)
+                assertTrue("$case: inside the part", middle + PageGeometry.TOUCH / 2 <= foot + 0.001f)
                 assertTrue(
                     "$case: clear of the clef's foot",
                     middle - PageGeometry.BIN_FACE / 2 >= (needed + StaffGeometry.CLEF_FOOT_Y) * scale + PageGeometry.BIN_AIR - 0.001f,

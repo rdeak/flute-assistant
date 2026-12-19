@@ -5,8 +5,6 @@ package hr.bertlab.fluteassistant.ui
 
 import android.app.UiAutomation
 import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Row
@@ -54,7 +52,9 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertTabFits
 import hr.bertlab.fluteassistant.ui.common.assertTabsStandAlike
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -115,13 +115,6 @@ class SideRailTest {
         assertTrue("the flag ends at $bottom", bottom <= height.dp)
     }
 
-    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
-    private fun resources(language: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
-        return base.createConfigurationContext(configuration).resources
-    }
-
     /**
      * Runs [check] on the rail once for each of the app's languages ([APP_LOCALES]), the words moved to that language through state (a
      * rule allows one `setContent` a test), and fails at the end with every language that missed.
@@ -148,7 +141,7 @@ class SideRailTest {
             compose.waitForIdle()
             forEveryLanguage { language ->
                 AppTab.entries.zip(tabWords(language)).forEach { (tab, word) -> compose.assertTabFits(tab, word, case = "text $scale: ") }
-                if (withFlag) assertTheFlagAndItsShadowEndInside(height, button = resources(language).getString(R.string.language))
+                if (withFlag) assertTheFlagAndItsShadowEndInside(height, button = resourcesIn(language).getString(R.string.language))
             }
         }
     }
@@ -254,10 +247,7 @@ class SideRailTest {
 
     private fun emojiHeight(word: String) = emojiBox(word).let { (it.bottom - it.top).value }
 
-    private fun railIs(height: Int) {
-        compose.runOnIdle { railHeight = height }
-        compose.waitForIdle()
-    }
+    private fun railIs(height: Int) = compose.change { railHeight = height }
 
     /**
      * Each tab fits its emoji to its own cell (since 2026-11-17: the rail used to work the cell out by hand and guess
@@ -457,7 +447,7 @@ class SideRailTest {
         val typed = mapOf("en" to "English", "hr" to "Hrvatski")
         forEveryLanguage { language ->
             val endonym = typed[language.language] ?: AppLanguage.entries.single { it.tag == language.language }.endonym
-            compose.onNodeWithContentDescription(resources(language).getString(R.string.language))
+            compose.onNodeWithContentDescription(resourcesIn(language).getString(R.string.language))
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, endonym))
         }
     }
@@ -552,10 +542,7 @@ class SideRailTest {
         }
     }
 
-    private fun turn() {
-        compose.runOnIdle { sideways = !sideways }
-        compose.waitForIdle()
-    }
+    private fun turn() = compose.change { sideways = !sideways }
 
     private fun holder() = compose.onNodeWithText("Bertlab d.o.o.", substring = true)
 

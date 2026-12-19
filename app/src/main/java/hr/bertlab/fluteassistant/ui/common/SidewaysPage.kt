@@ -80,7 +80,10 @@ private object TopAndBottom : Arrangement.Vertical {
     }
 }
 
-/** A column's main button: a stacked [BigActionButton], as wide as the column. */
+/**
+ * A column's main button: a stacked [BigActionButton], as wide as the column, [height] tall (104 dp unless the column
+ * shares its height out, as the flute's Play and Listen to me do), its word at [wordSize] where buttons share one.
+ */
 @Composable
 fun SidewaysActionButton(
     icon: ImageVector,
@@ -89,6 +92,8 @@ fun SidewaysActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    height: Dp = 104.dp,
+    wordSize: TextUnit? = null,
 ) {
     BigActionButton(
         icon = icon,
@@ -98,8 +103,9 @@ fun SidewaysActionButton(
         modifier = modifier,
         enabled = enabled,
         stacked = true,
-        height = 104.dp,
+        height = height,
         shape = RoundedCornerShape(34.dp),
+        wordSize = wordSize,
     )
 }
 

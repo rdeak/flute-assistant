@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -17,16 +16,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.ChosenPart
-import hr.bertlab.fluteassistant.domain.flute.Listening
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
-import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.KeySignature
@@ -138,15 +134,6 @@ class ClearKeysTest {
 
     private fun node(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
 
-    private fun playing(rest: FluteUiState) = rest.copy(
-        playing = Playing(0),
-        playScore = Performance.scoreToPlay(rest.score).takeIf { it != rest.score },
-        pianoStep = 0.takeIf { rest.hasPiano },
-        beatLead = rest.score.time.beatsPerBar,
-    )
-
-    private fun listening(score: Score) = FluteUiState(score = score, listening = Listening(index = 0), beatLead = score.time.beatsPerBar)
-
     /**
      * The flute's row's clip, where its notes start after the clef, the key and the time figures, and where a hold begins to
      * choose a part: `notesClip` at the scale the flute's part is drawn at, read off its height (as `ChosenPartScreenTest`).
@@ -159,16 +146,6 @@ class ClearKeysTest {
         val items = score.line.items
         return (flute.bottom - flute.top).value /
             tuneStaffHeight(1f, StaffGeometry.roomOver(items), MarkGeometry.under(items), namesRow = true, marksRow = marksRow).value
-    }
-
-    /** A finger held on [tag]'s node at [at] (its own place, in px) past the long press's time, then lifted. */
-    private fun holdOn(tag: String, at: TouchInjectionScope.() -> Offset) {
-        node(tag).performTouchInput {
-            down(at())
-            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
-            up()
-        }
-        compose.waitForIdle()
     }
 
     @Test
@@ -320,7 +297,7 @@ class ClearKeysTest {
             for ((name, y) in listOf("top" to 4f, "middle" to 24f, "foot" to 44f)) {
                 clearAsks.clear()
                 calls.clear()
-                holdOn(tag) { Offset(center.x, y * density) }
+                compose.holdOn(node(tag)) { Offset(center.x, y * density) }
                 assertEquals("a hold on $what's bin, $name", listOf(what), clearAsks)
                 assertEquals("$what's bin, $name: nothing else", emptyList<String>(), calls)
             }

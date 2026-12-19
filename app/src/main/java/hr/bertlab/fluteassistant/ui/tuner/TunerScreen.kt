@@ -44,7 +44,6 @@ import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabSide
 import hr.bertlab.fluteassistant.ui.common.WordFloor
-import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
@@ -300,7 +299,7 @@ internal fun StatusLine(
         shown = AnnotatedString(line.words()),
         spoken = said.words(),
         bounces = line == TunerLine.InTune,
-        look = LineLook(maxFont, WordFloor.asTextSize(), maxLines, height, style),
+        look = LineLook(maxFont, WordFloor, maxLines, height, style),
         modifier = modifier,
         error = line == TunerLine.MicFailed,
         onClick = saidCard?.let { card -> { onOpenGuide(card) } },

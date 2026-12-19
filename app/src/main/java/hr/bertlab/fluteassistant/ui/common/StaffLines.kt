@@ -30,9 +30,16 @@ fun DrawScope.drawStaffLines(color: Color, left: Float, right: Float, width: Flo
  * The ledger lines a note at [place] needs ([StaffNotes.ledgerLinesFor]), [width] thick, from [left] before its head's
  * middle [cx] to [right] after it (the flute's stops short of a sign on the left), each at the height [yOf] gives its place.
  */
-fun DrawScope.drawLedgerLines(color: Color, place: Int, cx: Float, left: Float, right: Float = left, width: Float, yOf: (Int) -> Float) {
+fun DrawScope.drawLedgerLines(color: Color, place: Int, cx: Float, left: Float, right: Float = left, width: Float, yOf: (Int) -> Float) =
+    drawLedgerLinesBetween(color, place, from = cx - left, to = cx + right, width, yOf)
+
+/**
+ * The same lines [from] one x [to] another: a chord's, which reach from its leftmost head to its rightmost. Its own name, not
+ * an overload: a call of [drawLedgerLines] that leaves `right` out would be read as this one.
+ */
+fun DrawScope.drawLedgerLinesBetween(color: Color, place: Int, from: Float, to: Float, width: Float, yOf: (Int) -> Float) {
     for (ledger in StaffNotes.ledgerLinesFor(place)) {
         val y = yOf(ledger)
-        drawLine(color, Offset(cx - left, y), Offset(cx + right, y), width)
+        drawLine(color, Offset(from, y), Offset(to, y), width)
     }
 }

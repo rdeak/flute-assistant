@@ -14,7 +14,6 @@ import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.score
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
@@ -39,23 +38,6 @@ class FluteClearTest : FluteVmTestBase() {
         .copy(piano = PianoPart.of(listOf(key(48, 0, 192, Hand.LOWER), key(64, 0, 96))))
 
     private val fileTune = score(n(67, 4), n(69, 8))
-
-    /** Taps Play and waits out its count-in. */
-    private fun TestScope.play(vm: FluteViewModel) {
-        vm.togglePlayback()
-        runCurrent()
-        var waited = 0
-        while (vm.state.value.playing?.stone != null) {
-            advanceTimeBy(1)
-            runCurrent()
-            check(++waited < 60_000) { "Play's count-in never ended" }
-        }
-    }
-
-    private fun TestScope.fileComes(opened: Opened) {
-        inbox.offer(opened)
-        runCurrent()
-    }
 
     @Test
     fun `the flute's bin asks before it erases`() = runTest(dispatcher) {

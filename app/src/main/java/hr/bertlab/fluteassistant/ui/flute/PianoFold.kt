@@ -22,9 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
@@ -57,10 +55,10 @@ internal const val FOLD_CHIP_TAG = "flute_fold_chip"
 internal const val GLIMPSE_HEIGHT = 36f
 internal const val GLIMPSE_ALPHA = 0.7f
 
-/** The ▾ and ▴ chips: drawn, and to the touch. */
-private const val CHIP = 28f
-private const val CHIP_TOUCH = 48f
-private val ChipRing = 2.5.dp
+/** The ▾ and ▴ chips, drawn and to the touch: the page's sizes. */
+private const val CHIP = PageGeometry.CHIP
+private const val CHIP_TOUCH = PageGeometry.TOUCH
+private val ChipRing = PageGeometry.CHIP_RING.dp
 private val ChipSign = 15.dp
 
 /** How far in from the strip's ends the picture's slot and the chip stand. */
@@ -87,7 +85,7 @@ internal fun PianoFoldStrip(
     scale: Float,
     listState: LazyListState,
     onOpen: (reader: Boolean) -> Unit,
-    onNap: () -> Unit,
+    onNap: (Part) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = FluteTheme.colors
@@ -112,9 +110,7 @@ internal fun PianoFoldStrip(
                         .pointerInput(Unit) { detectTapGestures(onTap = { open(false) }) }
                 },
             )
-            .drawBehind {
-                drawRoundRect(colors.border, cornerRadius = CornerRadius(StripRadius.toPx()), style = Stroke(StripStroke.toPx()))
-            },
+            .drawBehind { drawPlaceOutline(colors.border, StripRadius.toPx(), dashed = false) },
     ) {
         // The picture's slot, a nap key wide: the key in Play stands round the picture's middle, as on the duet's band.
         Box(Modifier.padding(start = StripInset).size(CORNER_KEY.dp), contentAlignment = Alignment.Center) {

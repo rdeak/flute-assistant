@@ -35,6 +35,7 @@ import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.notes.HoldUiState
 import hr.bertlab.fluteassistant.ui.notes.NotesActions
 import hr.bertlab.fluteassistant.ui.notes.NotesContent
+import hr.bertlab.fluteassistant.ui.notes.scalesUiState
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.tuner.GuideCard
 import hr.bertlab.fluteassistant.ui.tuner.TunerActions
@@ -49,7 +50,7 @@ import kotlin.math.pow
 /**
  * The website guide's pictures of the views that need a flute's sound, which the emulator has none of (since
  * 2026-11-30; `site/README.md`, "The guide's pictures"): Listen to me's signs, the tuner hearing a note, the guide to
- * tuning and Hold's balloon. Each test shows the app's own frame and tab in a state a child's playing gives, says
+ * tuning, Hold's balloon and, since 2026-12-18, a Scales round. Each test shows the app's own frame and tab in a state a child's playing gives, says
  * "ready" in the log and holds the screen while `draw.sh` beside it takes the phone's screenshot. Not part of the
  * app's tests: `draw.sh` copies it into `app/src/androidTest/.../ui/` for its run and removes it after. When a view
  * here changes, change its state below, run `draw.sh` and read the card in `site/src/i18n/guide/` beside the picture.
@@ -130,6 +131,13 @@ class GuideShots {
         }
     }
 
+    /** Scales: G major over one octave, what a new install starts with, its first five notes played and the sixth asked. */
+    private fun scales(name: String, locale: Locale) {
+        val round = scalesUiState(played = 5).copy(listening = true)
+        val notes = NotesRound(practiceNotes = StaffNotes.DEFAULT_PRACTICE, currentMidi = 67).copy(game = NotesGame.SCALES, gameOpen = true)
+        hold(name, locale, AppTab.NOTES) { NotesContent(state = notes, actions = NotesActions(), scales = round) }
+    }
+
     @Test fun listen_en() = listen("en-listen", Locale.ENGLISH)
 
     @Test fun listen_hr() = listen("hr-listen", Locale.forLanguageTag("hr"))
@@ -179,6 +187,19 @@ class GuideShots {
     @Test fun howtotune_it() = howToTune("it-howtotune", Locale.forLanguageTag("it"))
 
     @Test fun howtotune_fr() = howToTune("fr-howtotune", Locale.forLanguageTag("fr"))
+
+    // The website guide's Scales card (2026-12-18), in all six.
+    @Test fun scales_en() = scales("en-scales", Locale.ENGLISH)
+
+    @Test fun scales_hr() = scales("hr-scales", Locale.forLanguageTag("hr"))
+
+    @Test fun scales_de() = scales("de-scales", Locale.forLanguageTag("de"))
+
+    @Test fun scales_es() = scales("es-scales", Locale.forLanguageTag("es"))
+
+    @Test fun scales_it() = scales("it-scales", Locale.forLanguageTag("it"))
+
+    @Test fun scales_fr() = scales("fr-scales", Locale.forLanguageTag("fr"))
 
     private companion object {
         /** How long a picture stands for the screenshot. */

@@ -20,9 +20,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.domain.engrave.LineMark
@@ -30,21 +27,21 @@ import hr.bertlab.fluteassistant.domain.engrave.PianoChord
 import hr.bertlab.fluteassistant.domain.engrave.PianoPage
 import hr.bertlab.fluteassistant.domain.engrave.PianoRest
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
-import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.NoteValue
-import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoStep
+import hr.bertlab.fluteassistant.domain.score.PianoBars
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
-import hr.bertlab.fluteassistant.domain.score.bar
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.drawLedgerLinesBetween
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
+import hr.bertlab.fluteassistant.ui.common.drawStaffLines
+import hr.bertlab.fluteassistant.ui.common.drawTextOnBaseline
 import hr.bertlab.fluteassistant.ui.common.fadedUnless
 import hr.bertlab.fluteassistant.ui.common.rememberMusicPaint
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
-import hr.bertlab.fluteassistant.ui.theme.Nunito
 
 /** The piano's lines, for the tests. */
 internal const val PIANO_STAFF_TAG = "flute_piano_staff"
@@ -64,7 +61,7 @@ private const val STEM_WIDTH = 1.3f
 /**
  * The piano's two lines under the flute's, one canvas that reads the flute row's place ([listState], through `rowPx`) and is
  * no row of its own: [score]'s piano as [PianoPage] keeps it, each moment under the flute's place for it
- * ([PianoGeometry.xOf]), the lines as [PianoGeometry.fit] spaces them in [height] (Play's card; on a phone on its side,
+ * ([PianoGeometry.RowTimes]), the lines as [PianoGeometry.fit] spaces them in [height] (Play's card; on a phone on its side,
  * since stage 5 of the redesign, what they need, [PianoGeometry.sidewaysHeight]). Its clefs and time figures stand at the
  * flute's places at [scale], its notes after the flute's clip, its bar lines on the flute's; no key signature, so a black
  * note carries its own sign. In the staff's ink, a book's way: a hollow head for a half or longer, a flag under a quarter, a
@@ -174,13 +171,13 @@ internal class PianoLit(
          */
         fun of(step: PianoStep, drawing: PianoDrawing, times: PianoGeometry.RowTimes, lines: PianoGeometry.Lines, height: Float): PianoLit? {
             val page = drawing.page
-            val chords = page.chords.indices.filter { page.chords[it].start == step.start }
+            val chords = page.chordsAt(step.start)
             if (step.notes.isNotEmpty() && chords.none { drawing.shapes[it].struck.any { struck -> struck } }) return null
             val reach = chords.map { drawing.shapes[it].reach(lines.gap) }.takeIf { it.isNotEmpty() }
                 ?.let { reaches -> reaches.minOf { it.start }..reaches.maxOf { it.endInclusive } }
             // The rests drawn while it lasts, each where it stands (a silence of several rests, the later ones off its start; a
             // whole bar's, in its bar's middle, is no moment's).
-            val rests = page.rests.indices.filter { page.rests[it].at >= step.start && page.rests[it].at < step.end && !page.rests[it].wholeBar }
+            val rests = page.restsIn(step.start, step.end).filter { !page.rests[it].wholeBar }
                 .map { HeldRest(drawing.restsX[it], page.rests[it].reach(lines.gap)) }
             val heads = PianoGeometry.headsAt(chords.map(page.chords::get), lines.upper, lines.lower, lines.gap)
             return PianoLit(
@@ -214,7 +211,7 @@ internal fun rememberPianoFigures(time: TimeSignature, gap: Float): Pair<TextLay
     val density = LocalDensity.current
     return remember(measurer, time, gap, density) {
         val size = with(density) { (StaffGeometry.SIGNATURE_SIZE / StaffGeometry.LINE_GAP * gap).dp.toPx().toSp() }
-        val style = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = size)
+        val style = staffFigureStyle(size)
         measurer.measure(time.beatsPerBar.toString(), style) to measurer.measure(time.noteValue.toString(), style)
     }
 }
@@ -228,7 +225,7 @@ internal fun rememberPianoFigures(time: TimeSignature, gap: Float): Pair<TextLay
 internal class PianoDrawing(val page: PianoPage, score: Score, xOf: (PianoTime) -> Float, val bars: List<Float>) {
     val shapes = page.chords.map(::ChordShape)
     val chordsX = FloatArray(page.chords.size) { xOf(page.chords[it].start) }
-    val restsX = FloatArray(page.rests.size) { restX(page.rests[it], score, xOf) }
+    val restsX = PianoBars(score).let { bars -> FloatArray(page.rests.size) { restX(page.rests[it], bars, score.piano.end, xOf) } }
     val restsByX = restsX.indices.sortedBy { restsX[it] }.toIntArray()
     val restsSortedX = FloatArray(restsByX.size) { restsX[restsByX[it]] }
 
@@ -252,16 +249,16 @@ internal fun DrawScope.drawPianoLines(
     ink: Color,
 ) {
     for (top in listOf(upper, lower)) {
-        for (line in 0..4) drawLine(ink, Offset(0f, top + line * g), Offset(size.width, top + line * g), LINE_WIDTH.dp.toPx())
+        drawStaffLines(ink, 0f, size.width, LINE_WIDTH.dp.toPx()) { top + PianoGeometry.down(it - TREBLE_PLACES) * g }
     }
     drawLine(ink, Offset(0f, upper), Offset(0f, lower + 4 * g), SYSTEM_WIDTH.dp.toPx())
     val em = 4 * g
     drawMusicSymbol(paint, MusicSymbols.G_CLEF, 2.dp.toPx(), upper + 3 * g, em * CLEF_SHARE, ink)
     drawMusicSymbol(paint, MusicSymbols.F_CLEF, 3.dp.toPx(), lower + g, em * CLEF_SHARE, ink)
-    val drop = 0.35f * (StaffGeometry.SIGNATURE_SIZE / StaffGeometry.LINE_GAP) * g
+    val drop = StaffGeometry.SIGNATURE_DROP_SHARE * (StaffGeometry.SIGNATURE_SIZE / StaffGeometry.LINE_GAP) * g
     for (top in listOf(upper, lower)) {
-        drawCentred(figures.first, figureX, top + g + drop, ink)
-        drawCentred(figures.second, figureX, top + 3 * g + drop, ink)
+        drawTextOnBaseline(figures.first, figureX, top + g + drop, ink)
+        drawTextOnBaseline(figures.second, figureX, top + 3 * g + drop, ink)
     }
 }
 
@@ -325,13 +322,13 @@ internal fun DrawScope.drawPianoNotes(
     }
 }
 
-/** Where [rest] stands along the row ([xOf]): under its moment, or, for a whole bar's, in the middle of its bar. */
-private fun restX(rest: PianoRest, score: Score, xOf: (PianoTime) -> Float): Float {
+/**
+ * Where [rest] stands along the row ([xOf]): under its moment, or, for a whole bar's, in the middle of its bar, which ends at
+ * the next of the [bars]' lines or where the piano does ([end]).
+ */
+private fun restX(rest: PianoRest, bars: PianoBars, end: PianoTime, xOf: (PianoTime) -> Float): Float {
     if (!rest.wholeBar) return xOf(rest.at)
-    val bar = PianoTime.of(score.time.bar).ticks
-    val first = rest.at == PianoTime.ZERO && score.pickup > Duration.ZERO
-    val end = PianoTime(rest.at.ticks + if (first) PianoTime.of(score.pickup).ticks else bar)
-    return (xOf(rest.at) + xOf(minOf(end, score.piano.end))) / 2
+    return (xOf(rest.at) + xOf(minOf(PianoTime(bars.lineAfter(rest.at.ticks)), end))) / 2
 }
 
 /**
@@ -378,35 +375,13 @@ private fun barLinesOf(marks: List<LineMark>, starts: List<Float>): List<Float> 
     }
 }
 
-/** Draws [layout] centred on [x] with its baseline at [baseline]. */
-private fun DrawScope.drawCentred(layout: TextLayoutResult, x: Float, baseline: Float, color: Color) {
-    drawText(layout, color = color, topLeft = Offset(x - layout.size.width / 2f, baseline - layout.firstBaseline))
-}
-
 /** [rest] at [x] on the staff whose top line is [top], [g] between lines: a whole rest from the fourth line, others on the middle. */
 private fun DrawScope.drawRest(paint: Paint, rest: PianoRest, x: Float, top: Float, g: Float, ink: Color) {
-    val symbol = when (rest.value) {
-        NoteValue.WHOLE -> MusicSymbols.REST_WHOLE
-        NoteValue.HALF, NoteValue.DOTTED_HALF -> MusicSymbols.REST_HALF
-        NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> MusicSymbols.REST_QUARTER
-        NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> MusicSymbols.REST_EIGHTH
-        NoteValue.SIXTEENTH -> MusicSymbols.REST_SIXTEENTH
-    }
     val baseline = if (rest.value == NoteValue.WHOLE) top + g else top + 2 * g
-    drawMusicSymbol(paint, symbol, x, baseline, 4 * g * REST_SHARE, ink, Paint.Align.CENTER)
+    drawMusicSymbol(paint, MusicSymbols.restOf(rest.value), x, baseline, 4 * g * REST_SHARE, ink, Paint.Align.CENTER)
     if (rest.value.dotted) drawMusicSymbol(paint, MusicSymbols.DOT, x + 0.9f * g, top + 1.5f * g, 4 * g * REST_SHARE, ink, Paint.Align.CENTER)
 }
 
-/** Lower than this index: the first of these places, all sorted upward, above [value] ([strictly]) or at least it. */
-private fun FloatArray.firstAbove(value: Float, strictly: Boolean): Int {
-    var low = 0
-    var high = size
-    while (low < high) {
-        val middle = (low + high) ushr 1
-        if (if (strictly) this[middle] <= value else this[middle] < value) low = middle + 1 else high = middle
-    }
-    return low
-}
 
 /**
  * What drawing [chord] needs that stays the same frame to frame: its notes lowest first with their places, the stem's
@@ -456,13 +431,7 @@ internal class ChordShape(chord: PianoChord) {
  * 0.9 [g] right of its centre. A whole and a half rest are the block's width, a quarter, an eighth and a sixteenth each their own.
  */
 private fun PianoRest.reach(g: Float): ClosedFloatingPointRange<Float> {
-    val width = when (value) {
-        NoteValue.WHOLE, NoteValue.HALF, NoteValue.DOTTED_HALF -> MusicSymbols.REST_BLOCK_WIDTH
-        NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> MusicSymbols.REST_QUARTER_WIDTH
-        NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> MusicSymbols.REST_EIGHTH_WIDTH
-        NoteValue.SIXTEENTH -> MusicSymbols.REST_SIXTEENTH_WIDTH
-    }
-    val half = width * g * REST_SHARE / 2
+    val half = MusicSymbols.restWidthOf(value) * g * REST_SHARE / 2
     val right = if (value.dotted) 0.9f * g + MusicSymbols.DOT_WIDTH * g * REST_SHARE / 2 else half
     return -half..maxOf(half, right)
 }
@@ -485,6 +454,12 @@ private fun ChordShape.reach(g: Float): ClosedFloatingPointRange<Float> {
 }
 
 /**
+ * A staff's own places, the bottom line 0 ([PianoGeometry.down]), against the places every staff's shared drawing counts in,
+ * c1 = 0 and the bottom line 2 (`StaffNotes`): what is added to one of the piano's to ask for its lines.
+ */
+private const val TREBLE_PLACES = 2
+
+/**
  * [shape]'s chord with its heads centred on [x], on the staff whose top line is [top], [g] between lines: ledger lines,
  * the heads (a second's upper head beside the stem on its right, a lower one on its left with the stem down), a black
  * note's sign, the stem and a flag. With [lit], the heads and signs in the letters' colours, but for a head tied in.
@@ -499,8 +474,9 @@ private fun DrawScope.drawChord(paint: Paint, shape: ChordShape, x: Float, top: 
     val right = x + head / 2 + shape.rightmost * head + 0.4f * g
     val low = shape.places.first()
     val high = shape.places.last()
-    for (q in -2 downTo low step 2) drawLine(ink, Offset(left, y(q)), Offset(right, y(q)), LINE_WIDTH.dp.toPx())
-    for (q in 10..high step 2) drawLine(ink, Offset(left, y(q)), Offset(right, y(q)), LINE_WIDTH.dp.toPx())
+    // Under the staff the lowest head's ledger lines, over it the highest's: a chord wholly on one side draws that side's once.
+    if (low < 0) drawLedgerLinesBetween(ink, low + TREBLE_PLACES, left, right, LINE_WIDTH.dp.toPx()) { y(it - TREBLE_PLACES) }
+    if (high > 8) drawLedgerLinesBetween(ink, high + TREBLE_PLACES, left, right, LINE_WIDTH.dp.toPx()) { y(it - TREBLE_PLACES) }
     val one = lit?.let { colours -> notes.singleOrNull()?.takeIf { shape.struck[0] }?.let { colours[it.pitch.letter.ordinal] } } ?: ink
     if (shape.stem) {
         val stem = STEM_WIDTH.dp.toPx()

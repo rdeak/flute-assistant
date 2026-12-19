@@ -983,8 +983,7 @@ class StaffGeometryTest {
     }
 
     @Test
-    fun `the clef is the font's at its share, its tip and right edge`() {
-        assertEquals(65.76f, StaffGeometry.CLEF_TIP_Y, 0.01f)
+    fun `the clef is the font's at its share, to its right edge`() {
         assertEquals(38.65f, StaffGeometry.CLEF_RIGHT, 0.01f)
     }
 

@@ -123,7 +123,7 @@ class PianoBookTest {
             var now = 0L
             repeat(1 + random.nextInt(30)) {
                 when (random.nextInt(8)) {
-                    0 -> piano.chooseOctave(PianoKeys.OCTAVES.random(random))
+                    0 -> piano.chooseOctave(PianoKeys.octaves.random(random))
                     1 -> random.nextInt(piano.part.steps.size + 1).let { index ->
                         repeat(2) { if (piano.selected != index) piano.tapStep(index) } // chosen, as a child's second tap does
                     }
@@ -177,7 +177,7 @@ class PianoBookTest {
             repeat(1 + random.nextInt(30)) {
                 val steps = piano.part.steps.size
                 when (random.nextInt(10)) {
-                    0 -> piano.chooseOctave(PianoKeys.OCTAVES.random(random))
+                    0 -> piano.chooseOctave(PianoKeys.octaves.random(random))
                     1 -> piano.placeCaret(0)
                     2 -> piano.placeCaret(random.nextInt(steps + 1))
                     3 -> if (steps > 0) {

@@ -191,7 +191,7 @@ class FluteChosenPartTest : FluteVmTestBase() {
         vm.togglePlayback()
         runCurrent()
         assertEquals("Play", part, vm.part)
-        vm.onFluteNap()
+        vm.onNap(Part.FLUTE)
         assertEquals("a nap", part, vm.part)
         vm.stopRun()
         runCurrent()

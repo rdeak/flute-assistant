@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -80,14 +79,7 @@ internal fun CaretLayer(
             Box(
                 Modifier
                     .fillMaxSize()
-                    // As `RowLayer`: the row's place is read here, so a scroll moves this layer and draws nothing again.
-                    .graphicsLayer {
-                        val info = listState.layoutInfo
-                        val first = info.visibleItemsInfo.firstOrNull()
-                        val firstStart = first?.let { starts.getOrNull(it.index) }
-                        alpha = if (firstStart == null) 0f else 1f
-                        if (first != null && firstStart != null) translationX = info.beforeContentPadding + first.offset - firstStart * scale * density
-                    },
+                    .followsRow(starts, listState, scale),
             ) {
                 Spacer(
                     Modifier

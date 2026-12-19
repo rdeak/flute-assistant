@@ -35,9 +35,12 @@ object StaffNotes {
 
     fun midiAt(position: Int): Int = ALL[position]
 
-    /** The ledger lines a note at [position] needs, nearest the staff first; empty inside it. */
+    /**
+     * The ledger lines a note at [position] needs, nearest the staff first; empty inside it. Under c1, where only the piano's
+     * staves go, a line for every second place down to the note's.
+     */
     fun ledgerLinesFor(position: Int): List<Int> = when {
-        position <= 0 -> listOf(0) // c1's own line; d1, the space over it, needs none
+        position <= 0 -> (0 downTo position step 2).toList() // c1's own line first; d1, the space over it, needs none
         position > LINE_POSITIONS.last() -> (LINE_POSITIONS.last() + 2..position step 2).toList()
         else -> emptyList()
     }

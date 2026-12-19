@@ -17,7 +17,7 @@ import hr.bertlab.fluteassistant.domain.score.Score
  * The geometry of Play's piano card (since 2026-12-08, spec `2026-12-08-flute-piano-design.md`, "Seeing it in Play";
  * drawn in `piano-matching-icons.html`): [CARD] tall, the grand staff's two five-line staves [LINE_GAP] between lines where
  * what is drawn leaves the room, never closer than [LEAST_GAP], and every piano moment under the flute's place for it
- * ([xOf]). Sizes are in dp as drawn; along the row, dp at rest, as the flute's own row counts them.
+ * ([RowTimes.x]). Sizes are in dp as drawn; along the row, dp at rest, as the flute's own row counts them.
  */
 internal object PianoGeometry {
     /** The card's height. */
@@ -213,15 +213,6 @@ internal object PianoGeometry {
     }
 
     /**
-     * Where the piano's [time] stands along the flute's row: in dp at rest from the row's first mark, on [starts] (where the
-     * row lays its [marks], `StaffGeometry.itemStarts`) for the line [tune]. Inside a piece of a flute note or rest, its
-     * head and that share of the piece's room, so it passes over the bar lines as the row does; past the line's end, its
-     * last piece's end.
-     */
-    fun xOf(time: PianoTime, tune: List<LineItem>, marks: List<LineMark>, starts: List<Float>): Float =
-        RowTimes(tune, marks, starts).x(time)
-
-    /**
      * When the flute row's mark [index] of [marks] begins, as [xOf] counts time for the line [tune]: a step's start, and for a
      * bar line or a sign the next step's (since 2026-12-10: the piano's writing row opens where the child left the flute's).
      */
@@ -232,7 +223,8 @@ internal object PianoGeometry {
     }
 
     /**
-     * The pieces of a row, laid out once, for [x] to find a time's place in, and for [roomStart] and [roomEnd] to find the
+     * The pieces of the flute's row for the line [tune], on [starts] (where the row lays its [marks],
+     * `StaffGeometry.itemStarts`), laid out once, for [x] to find a time's place in, and for [roomStart] and [roomEnd] to find the
      * edges of the flute's room where a time falls (since 2026-12-15: the lit step's rectangle).
      */
     class RowTimes(tune: List<LineItem>, marks: List<LineMark>, starts: List<Float>) {
@@ -264,7 +256,11 @@ internal object PianoGeometry {
             }
         }
 
-        /** Where [time] stands, as [xOf] says; 0 on a row with nothing on it. */
+        /**
+         * Where the piano's [time] stands along the flute's row, in dp at rest from the row's first mark: inside a piece of a
+         * flute note or rest, its head and that share of the piece's room, so it passes over the bar lines as the row does;
+         * past the line's end, its last piece's end; 0 on a row with nothing on it.
+         */
         fun x(time: PianoTime): Float {
             if (begins.isEmpty()) return 0f
             val found = begins.binarySearch(time.ticks)
@@ -297,3 +293,24 @@ internal object PianoGeometry {
         }
     }
 }
+
+/**
+ * Of [size] places in rising order ([placeAt]), the first above [value] ([strictly]) or at least it; [size] when none is. The
+ * one search the piano's drawing finds what is in view by.
+ */
+internal inline fun firstAbove(size: Int, value: Float, strictly: Boolean, placeAt: (Int) -> Float): Int {
+    var low = 0
+    var high = size
+    while (low < high) {
+        val middle = (low + high) ushr 1
+        val place = placeAt(middle)
+        if (if (strictly) place <= value else place < value) low = middle + 1 else high = middle
+    }
+    return low
+}
+
+/** The first of these places, in rising order, above [value] ([strictly]) or at least it. */
+internal fun FloatArray.firstAbove(value: Float, strictly: Boolean): Int = firstAbove(size, value, strictly) { this[it] }
+
+/** As the array's: the first of these places, in rising order, above [value] ([strictly]) or at least it. */
+internal fun List<Float>.firstAbove(value: Float, strictly: Boolean): Int = firstAbove(size, value, strictly) { this[it] }

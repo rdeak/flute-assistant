@@ -13,7 +13,7 @@ class PianoKeysTest {
 
     @Test
     fun `the octaves are C2 to B5, and C3 to B3 comes first`() {
-        assertEquals(2..5, PianoKeys.OCTAVES)
+        assertEquals(2..5, PianoKeys.octaves)
         assertEquals(3, PianoKeys.FIRST_OCTAVE)
         assertEquals(36, PianoKeys.whiteIn(0, 2)) // C2
         assertEquals(83, PianoKeys.whiteIn(6, 5)) // B5

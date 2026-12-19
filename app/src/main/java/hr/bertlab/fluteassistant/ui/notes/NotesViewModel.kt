@@ -592,8 +592,20 @@ class NotesViewModel internal constructor(
         }
     }
 
-    /** Closes the microphone, and the tick with it: the tab was left or the app went away. */
-    fun stopHolding() = closeHold("left")
+    /**
+     * The app came back, or the phone said yes to the microphone: opens it for the listening game whose picture is on screen
+     * ([startHolding], [startScaleListening]; each asks its own game, so at most one opens).
+     */
+    fun startListening() {
+        startHolding()
+        startScaleListening()
+    }
+
+    /** The tab was left or the app went away: closes the listening games' microphone, and Hold's tick with it. */
+    fun stopListening() {
+        closeHold("left")
+        closeScales()
+    }
 
     /** Closes the microphone for [reason] (`left`, `picker`, `summary`, `grid`, `error`), logged once; nothing if it is closed. */
     private fun closeHold(reason: String) {
@@ -820,9 +832,6 @@ class NotesViewModel internal constructor(
             _scales.update { it.copy(listening = false, micFailed = true) }
         }
     }
-
-    /** Closes the scales microphone: the app went away (the screen's lifecycle effect). */
-    fun stopScaleListening() = closeScales()
 
     /** Closes the scales microphone; nothing if it is closed. Not logged. */
     private fun closeScales() {

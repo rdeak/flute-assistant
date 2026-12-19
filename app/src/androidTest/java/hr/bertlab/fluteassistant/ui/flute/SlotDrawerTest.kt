@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
@@ -42,7 +39,6 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.flute.Book
@@ -68,8 +64,10 @@ import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.drawnFontSize
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
@@ -143,16 +141,7 @@ class SlotDrawerTest {
     private fun tile(description: String) = compose.onNodeWithContentDescription(description)
 
     /** The phone's language changes under the content [show] made (`setContent` runs once a test). */
-    private fun inLanguage(each: Locale) {
-        compose.runOnIdle { language = each }
-        compose.waitForIdle()
-    }
-
-    /** The words of [locale]'s own resources: what the drawer says when the phone speaks it. */
-    private fun resources(locale: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
-    }
+    private fun inLanguage(each: Locale) = compose.change { language = each }
 
     @Test
     fun six_tiles_show_their_numbers_and_first_notes_the_open_one_chosen() {
@@ -350,7 +339,7 @@ class SlotDrawerTest {
         show()
         for (locale in APP_LOCALES) {
             inLanguage(locale)
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             fun book(number: Int) = own.getString(R.string.flute_slot_name, number)
             compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, own.getString(R.string.flute_slots_title))).assertExists()
             tile(own.getString(R.string.flute_book_open, book(1))).assertExists()

@@ -172,10 +172,9 @@ internal object ScalesSidewaysGeometry {
 
     /**
      * How many times its upright size ([ScalesPickerGeometry.TILE_PICTURE]) a [tile]'s picture is drawn: as wide as the word's room, between
-     * the grid's [SidePictureLeast] and [SidePictureMost] (a tile no wider than its outline and air would ask for a density of nothing or
+     * the grid's least and most ([sidePictureScale]: a tile no wider than its outline and air would ask for a density of nothing or
      * less, which is an error). The picture is drawn whole at that size, as the grid's sideways pictures are ([PictureAtScale]), so a narrow
      * tile's heads and sharps keep their room from each other: 1.36 times at 915 dp, 1.14 at 800, 0.75 at 640 and 0.65 at 595.
      */
-    fun tilePictureScale(tile: Float): Float =
-        minOf(SidePictureMost, tileWordRoom(tile) / ScalesPickerGeometry.TILE_PICTURE.width.value).coerceAtLeast(SidePictureLeast)
+    fun tilePictureScale(tile: Float): Float = sidePictureScale(tileWordRoom(tile), ScalesPickerGeometry.TILE_PICTURE.width.value)
 }

@@ -156,6 +156,12 @@ private val HandleHeight = 4.dp
 private val HandleAir = 12.dp
 private const val HANDLE_ALPHA = 0.4f
 
+/** What [BottomDrawer] adds over and under its content: the handle's row (the handle and its air over and under it) and the foot. */
+internal val DrawerChrome = HandleAir * 2 + HandleHeight + DrawerFoot
+
+/** The screen a drawer always leaves over itself, under the scrim, for a tap that closes it: what its content is sized under. */
+internal val ScrimRoom = 48.dp
+
 /** Material's scrim: black at 32 %, by day and by night. */
 private val Scrim = Color.Black.copy(alpha = 0.32f)
 

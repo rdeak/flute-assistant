@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -137,10 +138,7 @@ class MainFrameTest {
         compose.waitForIdle()
     }
 
-    private fun turn() {
-        compose.runOnIdle { sideways = !sideways }
-        compose.waitForIdle()
-    }
+    private fun turn() = compose.change { sideways = !sideways }
 
     private fun assertUpright() {
         compose.onNodeWithTag(TITLE_BAR).assertIsDisplayed()

@@ -28,6 +28,7 @@ import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.randomKey
 import hr.bertlab.fluteassistant.domain.score.randomPickup
 import hr.bertlab.fluteassistant.domain.score.s
+import hr.bertlab.fluteassistant.domain.score.withMarks
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -116,7 +117,7 @@ class EngraverMarksTest {
         repeat(500) { round ->
             val time = TimeSignature.entries[round % TimeSignature.entries.size]
             val marked = List(random.nextInt(25)) { markedItem(random) }
-            val plain = marked.map(::plain)
+            val plain = marked.map { it.withMarks(Marks.NONE) }
             val withMarks = Engraver.write(marked, time, 100)
             val without = Engraver.write(plain, time, 100)
             assertEquals(without, withMarks.copy(measures = withMarks.measures.map { bar -> Measure(bar.notes.map(::plain)) }))
@@ -140,12 +141,6 @@ class EngraverMarksTest {
                 Engraver.replace(written, after),
             )
         }
-    }
-
-    private fun plain(item: LineItem): LineItem = when (item) {
-        is Sounding -> item.copy(marks = Marks.NONE)
-        is Silence -> item.copy(marks = Marks.NONE)
-        Breath -> Breath
     }
 
     private fun plain(note: Note): Note = when (note) {

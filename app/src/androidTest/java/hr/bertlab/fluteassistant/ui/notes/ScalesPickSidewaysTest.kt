@@ -47,6 +47,7 @@ import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertTapAreasApart
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.common.tapArea
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -89,7 +90,7 @@ class ScalesPickSidewaysTest {
         class PickerWords(val locale: Locale, val title: String, val chips: List<String>, val labels: List<String>, val ok: String)
         // The words of the Scales page in each language, read from the language's own strings: the page's title is its picture's word, and OK is the notes picker's.
         fun wordsOf(locale: Locale): PickerWords {
-            val resources = notesResources(locale)
+            val resources = resourcesIn(locale)
             return PickerWords(
                 locale, emojiAndWords(resources.getString(R.string.scale_kind_scales)).second,
                 listOf(R.string.scale_form_natural, R.string.scale_form_harmonic, R.string.scale_form_melodic).map { resources.getString(it) },
@@ -617,7 +618,7 @@ class ScalesPickSidewaysTest {
 
     /** The words of Pick's levels in [locale], read from the language's own strings: a tile's word on its side is its kind's title less its emoji. */
     private fun levelWordsOf(locale: Locale): LevelWords {
-        val resources = notesResources(locale)
+        val resources = resourcesIn(locale)
         fun text(id: Int) = resources.getString(id)
         fun kindWord(kind: ScaleKind) = emojiAndWords(text(scaleKindRes(kind))).second
         return LevelWords(

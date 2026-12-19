@@ -4,7 +4,6 @@
 package hr.bertlab.fluteassistant.data.musicxml
 
 import hr.bertlab.fluteassistant.domain.score.Hand
-import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoTime
@@ -55,8 +54,8 @@ internal object PianoParser {
     /** The most notes the piano keeps once the repeats are written out; past them the rest is not read. */
     const val MAX_NOTES = 4_000
 
-    /** The longest bar read, in quarters (`MusicXmlParser`'s longest length): sixteen whole notes. */
-    private const val MAX_BAR_QUARTERS = 64
+    /** The longest bar read, in ticks: the line's longest length ([MusicXmlParser.MAX_SIXTEENTHS]), sixteen whole notes. */
+    private const val MAX_BAR_TICKS = MusicXmlParser.MAX_SIXTEENTHS * PianoTime.PER_SIXTEENTH
 
     /** How far apart in ticks a tie's two notes may be, the one's end and the other's start, each rounded on its own. */
     private const val TIE_SLACK = 1
@@ -70,20 +69,18 @@ internal object PianoParser {
         val read = roles.piano.map { mutableListOf<PianoBar>() }
         var index = -1
         var walk: PartWalk? = null
-        while (parser.next() != XmlPullParser.END_DOCUMENT) {
-            when (parser.eventType) {
-                XmlPullParser.START_TAG -> {
-                    MusicXmlParser.checkDepth(parser)
-                    if (parser.name == "part") {
-                        val slot = roles.piano.indexOf(++index)
-                        walk = if (slot < 0) null else PartWalk(parser, read[slot], lower = slot > 0, shared = roles.shared && index == roles.flute)
-                    } else {
-                        walk?.start()
-                    }
+        MusicXmlParser.walk(
+            parser,
+            onStart = {
+                if (parser.name == "part") {
+                    val slot = roles.piano.indexOf(++index)
+                    walk = if (slot < 0) null else PartWalk(parser, read[slot], lower = slot > 0, shared = roles.shared && index == roles.flute)
+                } else {
+                    walk?.start()
                 }
-                XmlPullParser.END_TAG -> if (parser.name == "part") walk = null else walk?.end()
-            }
-        }
+            },
+            onEnd = { if (parser.name == "part") walk = null else walk?.end() },
+        )
         return List(read.maxOfOrNull { it.size } ?: 0) { bar ->
             val held = read.mapNotNull { it.getOrNull(bar) }
             if (held.size == 1) held.single() else PianoBar(held.flatMap { it.notes }, held.maxOf { it.length })
@@ -131,26 +128,6 @@ internal object PianoParser {
     /** What the reader trips on: no piano. */
     private class Unread(what: String) : Exception(what)
 
-    /** A whole number of at least [least] and at most a billion, or none. */
-    private fun whole(text: String, least: Double): Double? =
-        text.trim().toDoubleOrNull()?.takeIf { it.isFinite() && it >= least && it <= 1e9 && it % 1.0 == 0.0 }
-
-    /** One `note` as written. */
-    private class Raw {
-        var chord = false
-        var grace = false
-        var cue = false
-        var rest = false
-        var step: String? = null
-        var alter: String? = null
-        var octave: String? = null
-        var duration: String? = null
-        var staff = 1
-        var voice = "1"
-        var tieStart = false
-        var tieStop = false
-    }
-
     /** One piano part's pass, its bars added to [bars]: the [lower] hand's part, or the [shared] part whose line is the flute's. */
     private class PartWalk(
         private val parser: XmlPullParser,
@@ -181,8 +158,8 @@ internal object PianoParser {
                     lastStart = 0.0
                     line = null
                 }
-                "divisions" -> divisions = whole(parser.nextText(), 1.0) ?: throw Unread("divisions")
-                "note" -> note(readNote())
+                "divisions" -> divisions = wholeIn(parser.nextText(), 1.0, MusicXmlParser.MAX_DIVISIONS) ?: throw Unread("divisions")
+                "note" -> note(MusicXmlParser.readNote(parser))
                 "backup" -> move(-ticksIn("backup"))
                 "forward" -> move(ticksIn("forward"))
             }
@@ -196,48 +173,25 @@ internal object PianoParser {
             this.notes = null
         }
 
-        private fun ticks(duration: String?): Double =
-            (duration?.let { whole(it, 0.0) } ?: throw Unread("duration")) * PianoTime.PER_QUARTER / divisions
+        /** A duration [written] in the file's divisions, in ticks; one that was not written, or is no whole number, is not read. */
+        private fun ticks(written: Long?): Double = (written ?: throw Unread("duration")) * PianoTime.PER_QUARTER / divisions
 
         /** A `backup`'s or `forward`'s length in ticks (none: 0). */
         private fun ticksIn(name: String): Double {
             var ticks = 0.0
             MusicXmlParser.forEachChild(parser, name) {
-                if (parser.name == "duration") ticks = ticks(parser.nextText())
+                if (parser.name == "duration") ticks = ticks(MusicXmlParser.durationOf(parser.nextText()))
             }
             return ticks
         }
 
         private fun move(by: Double) {
             cursor += by
-            if (cursor < -0.5 || cursor > MAX_BAR_QUARTERS * PianoTime.PER_QUARTER) throw Unread("cursor")
+            if (cursor < -0.5 || cursor > MAX_BAR_TICKS) throw Unread("cursor")
             reach = maxOf(reach, cursor)
         }
 
-        private fun readNote(): Raw {
-            val raw = Raw()
-            MusicXmlParser.forEachChild(parser, "note") {
-                when (parser.name) {
-                    "chord" -> raw.chord = true
-                    "grace" -> raw.grace = true
-                    "cue" -> raw.cue = true
-                    "rest" -> raw.rest = true
-                    "step" -> raw.step = parser.nextText().trim()
-                    "alter" -> raw.alter = parser.nextText()
-                    "octave" -> raw.octave = parser.nextText()
-                    "duration" -> raw.duration = parser.nextText()
-                    "staff" -> raw.staff = parser.nextText().trim().toIntOrNull() ?: 1 // as the line reads one
-                    "voice" -> raw.voice = parser.nextText().trim()
-                    "tie", "tied" -> when (parser.getAttributeValue(null, "type")) {
-                        "start" -> raw.tieStart = true
-                        "stop" -> raw.tieStop = true
-                    }
-                }
-            }
-            return raw
-        }
-
-        private fun note(raw: Raw) {
+        private fun note(raw: RawNote) {
             if (raw.grace) return // a grace note takes no time
             val notes = notes ?: return
             val length = ticks(raw.duration)
@@ -247,12 +201,13 @@ internal object PianoParser {
                 move(length)
                 flush(notes)
             }
-            if (shared && raw.staff == 1 && lineVoice == null) lineVoice = raw.voice
+            val staff = raw.staff ?: 1 // as the line reads one
+            if (shared && staff == 1 && lineVoice == null) lineVoice = raw.voice
             val pitch = pitchOf(raw) ?: return // a rest, or an unpitched note: its time only
             if (raw.cue) return
             val from = start.roundToInt()
-            val piece = PianoPiece(pitch, PianoTime(from), PianoTime((start + length).roundToInt() - from), hand(raw), raw.tieStart, raw.tieStop)
-            val inLine = shared && raw.staff == 1 && raw.voice == lineVoice
+            val piece = PianoPiece(pitch, PianoTime(from), PianoTime((start + length).roundToInt() - from), hand(staff), raw.tieStart, raw.tieStop)
+            val inLine = shared && staff == 1 && raw.voice == lineVoice
             val line = line
             when {
                 inLine && !raw.chord -> this.line = mutableListOf(piece)
@@ -261,7 +216,7 @@ internal object PianoParser {
             }
         }
 
-        private fun hand(raw: Raw): Hand = if (lower || raw.staff >= 2) Hand.LOWER else Hand.UPPER
+        private fun hand(staff: Int): Hand = if (lower || staff >= 2) Hand.LOWER else Hand.UPPER
 
         /** The flute's chord ends: its highest note, the first of them, is the line's; the rest is the piano's. */
         private fun flush(notes: MutableList<PianoPiece>) {
@@ -272,15 +227,11 @@ internal object PianoParser {
         }
 
         /** The pitch of a sounding note, a double sharp or flat by its sound; none for a rest or a note with no pitch. */
-        private fun pitchOf(raw: Raw): Pitch? {
-            if (raw.rest) return null
-            val step = raw.step ?: return null
-            val letter = Letter.entries.firstOrNull { it.name == step } ?: throw Unread("step")
-            val octave = raw.octave?.trim()?.toIntOrNull()?.takeIf { it in 0..9 } ?: throw Unread("octave")
-            val alter = raw.alter?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0 // one that is no number is none, as in the line
-            if (alter % 1.0 != 0.0 || alter !in -2.0..2.0) throw Unread("alter")
-            val pitch = Pitch(letter, alter.toInt(), octave)
-            return if (alter.absoluteValue == 2.0) Pitch.of(pitch.midi) else pitch
+        private fun pitchOf(raw: RawNote): Pitch? {
+            if (raw.rest || raw.step == null) return null
+            // The line's own rule for a pitch; what the line reads as no pitch is, with a step written, a piano not read.
+            val pitch = MusicXmlParser.pitchOf(raw.letter, raw.alter, raw.octave) ?: throw Unread("pitch")
+            return if (pitch.alter.absoluteValue == 2) Pitch.of(pitch.midi) else pitch
         }
     }
 }

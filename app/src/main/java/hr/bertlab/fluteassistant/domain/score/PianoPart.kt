@@ -18,11 +18,21 @@ value class PianoTime(val ticks: Int) : Comparable<PianoTime> {
 
     override fun toString(): String = "PianoTime($ticks)"
 
+    /** This time as a written length when it is whole sixteenths, the flute's unit; null for a time between two (a triplet's). */
+    fun wholeDuration(): Duration? = if (ticks % PER_SIXTEENTH == 0) Duration(ticks / PER_SIXTEENTH) else null
+
+    /** This time as a written length, to the nearest sixteenth. */
+    fun durationNearest(): Duration = Duration((ticks + PER_SIXTEENTH / 2) / PER_SIXTEENTH)
+
+    /** This time as a written length, a part of a sixteenth counted as a whole one. */
+    fun durationUp(): Duration = Duration((ticks + PER_SIXTEENTH - 1) / PER_SIXTEENTH)
+
     companion object {
         /** The ticks in a quarter note. */
         const val PER_QUARTER = 48
 
-        private const val PER_SIXTEENTH = PER_QUARTER / 4
+        /** The ticks in a sixteenth, the flute's unit ([Duration.SIXTEENTH]). */
+        const val PER_SIXTEENTH = PER_QUARTER / 4
 
         val ZERO = PianoTime(0)
 
@@ -54,8 +64,11 @@ data class PianoStep(val start: PianoTime, val end: PianoTime, val notes: List<P
  */
 class PianoPart private constructor(val notes: List<PianoNote>, val end: PianoTime) {
 
-    /** True when there is nothing in it, not even a silence. */
+    /** True when there is nothing in it, not even a silence: what a book keeps and a file writes is asked by this. */
     val isEmpty: Boolean get() = end == PianoTime.ZERO
+
+    /** True when it has a note: what is heard and shown as a piano is asked by this (a part of silence alone is none there). */
+    val hasNotes: Boolean get() = notes.isNotEmpty()
 
     /**
      * Its steps in order: one wherever a note is struck, holding every note struck then, until the next is struck or all

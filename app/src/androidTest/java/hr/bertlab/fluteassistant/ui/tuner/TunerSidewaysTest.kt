@@ -3,9 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.tuner
 
-import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -29,7 +27,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.MicAccess
@@ -48,10 +45,12 @@ import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertNearBySize
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.height
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.layoutOf
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.common.width
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -138,17 +137,7 @@ class TunerSidewaysTest {
         }
     }
 
-    private fun on(each: Phone) {
-        compose.runOnIdle { phone = each }
-        compose.waitForIdle()
-    }
-
-    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
-    private fun resources(language: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
-        return base.createConfigurationContext(configuration).resources
-    }
+    private fun on(each: Phone) = compose.change { phone = each }
 
     /**
      * Runs [check] on what is shown once for each of [languages], the words moved to that language through state (a rule allows one
@@ -289,7 +278,7 @@ class TunerSidewaysTest {
     private fun assertAnErrorMovesNothing(scale: Float, languages: List<Locale> = listOf(Locale.ENGLISH)) {
         show(listening(null), fontScale = scale)
         forEveryLanguage(languages) { language ->
-            val message = resources(language).getString(R.string.mic_failed)
+            val message = resourcesIn(language).getString(R.string.mic_failed)
             PHONES.forEach { each ->
                 on(each)
                 compose.runOnIdle { state.value = listening(null) }
@@ -523,7 +512,7 @@ class TunerSidewaysTest {
                     val line = when (language.language) {
                         "en" -> case.english
                         "hr" -> case.croatian
-                        else -> case.line(resources(language))
+                        else -> case.line(resourcesIn(language))
                     }
                     val node = word(line).assertIsDisplayed()
                     compose.assertWholeWords(each, line)
@@ -550,7 +539,7 @@ class TunerSidewaysTest {
     fun the_modes_fit_in_every_language_at_large_text() {
         show(listening(null), fontScale = 1.5f)
         forEveryLanguage { language ->
-            val names = TunerMode.entries.map { resources(language).getString(it.labelRes()) }
+            val names = TunerMode.entries.map { resourcesIn(language).getString(it.labelRes()) }
             PHONES.forEach { each ->
                 on(each)
                 names.forEach { name ->
@@ -668,7 +657,7 @@ class TunerSidewaysTest {
     fun the_microphone_card_fits_in_every_language_at_large_text() {
         showCard(dismissible = true, fontScale = 1.5f)
         forEveryLanguage { language ->
-            val words = resources(language)
+            val words = resourcesIn(language)
             PHONES.forEach { each ->
                 on(each)
                 listOf(R.string.mic_permission_title, R.string.mic_permission_body).map { words.getString(it) }.forEach { line ->

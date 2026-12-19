@@ -84,7 +84,7 @@ class BeatSession(
             val holds = if (held) Holds.of(items, pulse.timeSignature) else emptyList()
             // A run over a chosen part says so (since 2026-12-16): its timetable is the part's own, from the tune's start and
             // with the holds of the part's own fermatas; a session with no part line is the whole tune's, as before.
-            val timetable = part?.let { Timetable.ofPart(items, it, pulse, startAt, holds) } ?: Timetable.of(items, pulse, startAt, holds)
+            val timetable = Timetable.of(items, part, pulse, startAt, holds)
             // The rules recorded, the tracker's and the run's, each set on today's defaults: what is written down is what ran.
             val recorded = RecordedRules.read(rules, BeatRun.Rules(), BeatRun.Rules.NAMES, BeatRun.Rules::with)
             val setup = BeatRun.Setup(

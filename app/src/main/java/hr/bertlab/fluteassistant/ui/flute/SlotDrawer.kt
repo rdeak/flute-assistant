@@ -20,6 +20,8 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.flute.Book
 import hr.bertlab.fluteassistant.domain.flute.Songbook
 import hr.bertlab.fluteassistant.ui.common.BottomDrawer
+import hr.bertlab.fluteassistant.ui.common.DrawerChrome
+import hr.bertlab.fluteassistant.ui.common.ScrimRoom
 import hr.bertlab.fluteassistant.ui.common.DrawerSide
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
@@ -32,12 +34,6 @@ private val SidewaysTileGap = SidewaysGeometry.MARGIN.dp
 
 /** A tile's height to its width: the mockup's 146 to 116. */
 private const val TILE_TALL = 146f / 116f
-
-/** What [BottomDrawer] adds over and under its content: the handle's row (4 dp and 12 over and under it) and 20 under. */
-internal val DrawerChrome = 28.dp + 20.dp
-
-/** The screen a drawer (this one and the Load drawer) always leaves over itself, under the scrim, for a tap that closes it. */
-internal val ScrimRoom = 48.dp
 
 /**
  * The slot drawer (since 2026-12-10, spec `2026-12-10-flute-tab-redesign-design.md`, "The slot drawer"): the [Songbook.SIZE]

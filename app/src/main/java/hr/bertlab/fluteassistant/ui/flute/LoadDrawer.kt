@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.common.BottomDrawer
+import hr.bertlab.fluteassistant.ui.common.ScrimRoom
+import hr.bertlab.fluteassistant.ui.common.DrawerChrome
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
@@ -71,54 +74,89 @@ private val LoadTileShape = RoundedCornerShape(26.dp)
  */
 @Composable
 internal fun LoadDrawer(slot: Int, onWeb: () -> Unit, onFile: () -> Unit, onDismiss: () -> Unit) {
-    val sideways = LocalSideways.current
-    val colors = FluteTheme.colors
     val spoken = stringResource(R.string.flute_load_line_spoken, slotNumber(slot))
+    TwoTileDrawer(
+        title = stringResource(R.string.flute_load_button),
+        onDismiss = onDismiss,
+        line = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) { contentDescription = spoken },
+            ) {
+                DrawerLine(
+                    stringResource(R.string.flute_load_line),
+                    Modifier
+                        .weight(1f, fill = false)
+                        .semantics { hideFromAccessibility() },
+                )
+                SlotNumber(slot, size = LoadLineNumber)
+            }
+        },
+    ) {
+        DrawerTile(LOAD_WEB_EMOJI, stringResource(R.string.flute_load_web), onWeb, Modifier.weight(1f))
+        DrawerTile(LOAD_EMOJI, stringResource(R.string.flute_load_file), onFile, Modifier.weight(1f))
+    }
+}
+
+/**
+ * A flute drawer of two tiles side by side (the Load drawer and, since 2026-12-17, the clear drawer): its [line] of words
+ * over the [tiles], and a [note] under them where it has one. The lines take what they measure and the tiles what is left
+ * under the scrim's room ([ScrimRoom]), [LoadTileHeight] at the most; the tiles stand [LoadGap] apart upright and
+ * [SidewaysGeometry.MARGIN] on a phone on its side, each given its share of the row by its caller's `weight`.
+ */
+@Composable
+internal fun TwoTileDrawer(
+    title: String,
+    onDismiss: () -> Unit,
+    line: @Composable () -> Unit,
+    note: (@Composable () -> Unit)? = null,
+    tiles: @Composable RowScope.() -> Unit,
+) {
+    val sideways = LocalSideways.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gap = if (sideways) SidewaysGeometry.MARGIN.dp else LoadGap
-        // What the drawer may hold under the scrim's room: the line takes what it measures, the tiles what is left.
         val most = (maxHeight - ScrimRoom - DrawerChrome).coerceAtLeast(0.dp)
-        BottomDrawer(title = stringResource(R.string.flute_load_button), onDismiss = onDismiss) {
+        BottomDrawer(title = title, onDismiss = onDismiss) {
             Column(Modifier.fillMaxWidth().heightIn(max = most)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) { contentDescription = spoken },
-                ) {
-                    val words = LoadLineSize.asTextSize()
-                    Text(
-                        text = stringResource(R.string.flute_load_line),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontSize = words,
-                        lineHeight = words * 1.2f,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.mutedText,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        autoSize = shrinkTo(WordFloor, words),
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .semantics { hideFromAccessibility() },
-                    )
-                    SlotNumber(slot, size = LoadLineNumber)
-                }
+                line()
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(gap),
                     modifier = Modifier
-                        // Weighted and not filling: as tall as its tiles, at most what the line leaves.
+                        // Weighted and not filling: as tall as its tiles, at most what the lines leave.
                         .weight(1f, fill = false)
                         .padding(top = LoadGap)
                         .fillMaxWidth()
                         .heightIn(max = LoadTileHeight),
-                ) {
-                    DrawerTile(LOAD_WEB_EMOJI, stringResource(R.string.flute_load_web), onWeb, Modifier.weight(1f))
-                    DrawerTile(LOAD_EMOJI, stringResource(R.string.flute_load_file), onFile, Modifier.weight(1f))
-                }
+                    content = tiles,
+                )
+                note?.invoke()
             }
         }
     }
+}
+
+/**
+ * A line of a flute drawer's words: muted, [LoadLineSize] in dp, shrinking to [WordFloor] before a word is cut. [bold] where
+ * it says or asks, plain where it notes.
+ */
+@Composable
+internal fun DrawerLine(text: String, modifier: Modifier = Modifier, maxLines: Int = 1, bold: Boolean = true) {
+    val words = LoadLineSize.asTextSize()
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        fontSize = words,
+        lineHeight = words * 1.2f,
+        fontWeight = if (bold) FontWeight.SemiBold else null,
+        color = FluteTheme.colors.mutedText,
+        textAlign = TextAlign.Center,
+        maxLines = maxLines,
+        autoSize = shrinkTo(WordFloor, words),
+        modifier = modifier,
+    )
 }
 
 /**

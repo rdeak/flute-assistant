@@ -14,6 +14,7 @@ import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Measure
 import hr.bertlab.fluteassistant.domain.score.Note
 import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.Pitched
 import hr.bertlab.fluteassistant.domain.score.Rest
@@ -23,6 +24,7 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.bar
 import hr.bertlab.fluteassistant.domain.score.click
 import hr.bertlab.fluteassistant.domain.score.sum
+import hr.bertlab.fluteassistant.domain.score.withMarks
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
 /**
@@ -56,8 +58,8 @@ object Engraver {
      * [items] put in order ([Line.order]) and written in [time]'s bars, at [tempo], under [key] and after a [pickup]: a
      * first bar that long (since stage 2). A pickup is more than nothing and less than a bar; any other is none. It is
      * how long the first bar is, so a line that ends inside it has as pickup what it holds, and an empty one none: a
-     * file can say no more ([Score.pickup] is read back from the first bar), and a book reads back as it was saved. It
-     * has no piano part: a caller that has one carries it over.
+     * file can say no more ([Score.pickup] is read back from the first bar), and a book reads back as it was saved. Its
+     * piano part is [piano], as it stands: a caller rewriting a score hands it that score's.
      */
     fun write(
         items: List<LineItem>,
@@ -65,11 +67,12 @@ object Engraver {
         tempo: Int,
         key: KeySignature = KeySignature.NONE,
         pickup: Duration = Duration.ZERO,
+        piano: PianoPart = PianoPart.EMPTY,
     ): Score {
         val line = Line.order(items).items
         val held = line.map { it.duration }.sum()
         val kept = pickup.takeIf { it > Duration.ZERO && it < bar(time) }?.let { minOf(it, held) } ?: Duration.ZERO
-        val score = Score(time, tempo, key = key, pickup = kept)
+        val score = Score(time, tempo, key = key, pickup = kept, piano = piano)
         return score.copy(measures = measures(line, time, key, score.startAt))
     }
 
@@ -87,7 +90,7 @@ object Engraver {
         if (changed == old.items.size && changed == items.size) return score
         // A line that now ends inside the pickup's bar makes it that short ([write]): the whole tune, one bar, again.
         if (items.map { it.duration }.sum() < score.pickup) {
-            return write(items, score.time, score.tempo, score.key, score.pickup).copy(piano = score.piano)
+            return write(items, score.time, score.tempo, score.key, score.pickup, score.piano)
         }
         var measure = old.startMeasure.getOrElse(maxOf(changed - 1, 0)) { 0 }
         while (measure > 0 && old.cuts[measure] == null) measure--
@@ -160,10 +163,7 @@ object Engraver {
         val placed = written.indices.map { i ->
             val item = itemOf[i]
             val marks = line.items[item].marks.onPiece(first = i == 0 || itemOf[i - 1] != item, last = i == written.lastIndex || itemOf[i + 1] != item)
-            when (val note = written[i]) {
-                is Rest -> if (note.marks == marks) note else note.copy(marks = marks)
-                is Pitched -> if (note.marks == marks) note else note.copy(marks = marks)
-            }
+            written[i].let { note -> if (note.marks == marks) note else note.withMarks(marks) }
         }
         // Back into the file's bars, each with its signs (a place's sign holds to the bar's end) and its beams.
         var at = 0
@@ -198,7 +198,7 @@ object Engraver {
      * what was read is kept, the writing is the app's.
      */
     fun regular(score: Score): Score =
-        if (isRegular(score)) score else write(score.line.items, score.time, score.tempo, score.key, score.pickup).copy(piano = score.piano)
+        if (isRegular(score)) score else write(score.line.items, score.time, score.tempo, score.key, score.pickup, score.piano)
 
     /**
      * [items], in order, written [startAt] into a bar (none: from its start): each item's pieces per bar, a note's tied in

@@ -3,7 +3,6 @@
 
 package hr.bertlab.fluteassistant.data.musicxml
 
-import hr.bertlab.fluteassistant.domain.engrave.Engraver
 import hr.bertlab.fluteassistant.domain.score.Articulation
 import hr.bertlab.fluteassistant.domain.score.BeamValue
 import hr.bertlab.fluteassistant.domain.score.Duration
@@ -14,6 +13,8 @@ import hr.bertlab.fluteassistant.domain.score.Measure
 import hr.bertlab.fluteassistant.domain.score.Note
 import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.score.PianoNote
+import hr.bertlab.fluteassistant.domain.score.PianoBars
+import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Pitched
 import hr.bertlab.fluteassistant.domain.score.Rest
@@ -56,12 +57,11 @@ object MusicXmlWriter {
         }
         line(1, "</part-list>")
         line(1, """<part id="P1">""")
-        // A pickup is measure 0, marked implicit as MusicXML marks an upbeat; the full bars are numbered from 1 (stage 2).
         val pickup = score.pickup > Duration.ZERO && score.measures.isNotEmpty()
         var hairpin = false // a hairpin runs, to the next note with a loudness or a hairpin
         val measures = score.measures.ifEmpty { listOf(Measure(emptyList())) }
         measures.forEachIndexed { index, measure ->
-            line(2, if (pickup && index == 0) """<measure number="0" implicit="yes">""" else """<measure number="${if (pickup) index else index + 1}">""")
+            line(2, measureTag(index, pickup))
             if (index == 0) opening(score)
             measure.notes.forEach {
                 val marks = it.marks
@@ -89,18 +89,17 @@ object MusicXmlWriter {
      */
     private fun StringBuilder.piano(score: Score, pickup: Boolean) {
         val piano = score.piano
-        val bar = PianoTime.of(Engraver.bar(score.time))
-        val first = if (pickup) PianoTime.of(score.pickup) else bar
-        val starts = generateSequence(PianoTime.ZERO) { if (it == PianoTime.ZERO) first else it + bar }.takeWhile { it < piano.end }.toList()
+        // The flute's measures say whether there is a pickup's bar ([pickup]); the piano's are numbered as they are.
+        val bars = PianoBars(score.time, if (pickup) score.startAt else Duration.ZERO)
+        val starts = generateSequence(PianoTime.ZERO) { PianoTime(bars.lineAfter(it.ticks)) }.takeWhile { it < piano.end }.toList()
         line(1, """<part id="P2">""")
         starts.forEachIndexed { index, start ->
             val end = starts.getOrNull(index + 1) ?: piano.end
-            line(2, if (pickup && index == 0) """<measure number="0" implicit="yes">""" else """<measure number="${if (pickup) index else index + 1}">""")
+            line(2, measureTag(index, pickup))
             if (index == 0) {
                 line(3, "<attributes>")
                 line(4, "<divisions>${PianoTime.PER_QUARTER}</divisions>")
-                line(4, "<key><fifths>${score.key.fifths}</fifths></key>")
-                line(4, "<time><beats>${score.time.beatsPerBar}</beats><beat-type>${score.time.noteValue}</beat-type></time>")
+                keyAndTime(score)
                 line(4, "<staves>2</staves>")
                 line(4, """<clef number="1"><sign>G</sign><line>2</line></clef>""")
                 line(4, """<clef number="2"><sign>F</sign><line>4</line></clef>""")
@@ -128,21 +127,44 @@ object MusicXmlWriter {
 
     /** One piece of a piano [note], [ticks] long: voice 1 and staff 1 for the upper hand, voice 5 and staff 2 for the lower. */
     private fun pianoNote(note: PianoNote, ticks: Int, tieStop: Boolean, tieStart: Boolean): String = buildString {
-        append("<note><pitch><step>${note.pitch.letter.name}</step>")
-        if (note.pitch.alter != 0) append("<alter>${note.pitch.alter}</alter>")
-        append("<octave>${note.pitch.octave}</octave></pitch>")
+        append("<note>")
+        pitch(note.pitch)
         append("<duration>$ticks</duration>")
-        if (tieStop) append("""<tie type="stop"/>""")
-        if (tieStart) append("""<tie type="start"/>""")
+        ties("tie", tieStop, tieStart)
         val lower = note.hand == Hand.LOWER
         append("<voice>${if (lower) 5 else 1}</voice><staff>${if (lower) 2 else 1}</staff>")
         if (tieStop || tieStart) {
             append("<notations>")
-            if (tieStop) append("""<tied type="stop"/>""")
-            if (tieStart) append("""<tied type="start"/>""")
+            ties("tied", tieStop, tieStart)
             append("</notations>")
         }
         append("</note>")
+    }
+
+    /**
+     * A measure's opening tag, the same in both parts: a pickup is measure 0, marked implicit as MusicXML marks an upbeat; the
+     * full bars are numbered from 1 (stage 2).
+     */
+    private fun measureTag(index: Int, pickup: Boolean): String =
+        if (pickup && index == 0) """<measure number="0" implicit="yes">""" else """<measure number="${if (pickup) index else index + 1}">"""
+
+    /** The tune's key and time, in each part's attributes. */
+    private fun StringBuilder.keyAndTime(score: Score) {
+        line(4, "<key><fifths>${score.key.fifths}</fifths></key>")
+        line(4, "<time><beats>${score.time.beatsPerBar}</beats><beat-type>${score.time.noteValue}</beat-type></time>")
+    }
+
+    /** A note's [pitch]: its letter, its alter when it has one, its octave. */
+    private fun StringBuilder.pitch(pitch: Pitch) {
+        append("<pitch><step>${pitch.letter.name}</step>")
+        if (pitch.alter != 0) append("<alter>${pitch.alter}</alter>")
+        append("<octave>${pitch.octave}</octave></pitch>")
+    }
+
+    /** A note's ties as [tag] elements, the one that ends on it first: `tie` for the sound, `tied` in its notations for the arc. */
+    private fun StringBuilder.ties(tag: String, stop: Boolean, start: Boolean) {
+        if (stop) append("""<$tag type="stop"/>""")
+        if (start) append("""<$tag type="start"/>""")
     }
 
     /**
@@ -153,8 +175,7 @@ object MusicXmlWriter {
         val time = score.time
         line(3, "<attributes>")
         line(4, "<divisions>${Duration.PER_QUARTER}</divisions>") // a sixteenth one, as [Duration] counts
-        line(4, "<key><fifths>${score.key.fifths}</fifths></key>")
-        line(4, "<time><beats>${time.beatsPerBar}</beats><beat-type>${time.noteValue}</beat-type></time>")
+        keyAndTime(score)
         line(4, "<clef><sign>G</sign><line>2</line></clef>")
         line(3, "</attributes>")
         line(3, """<direction placement="above">""")
@@ -169,25 +190,19 @@ object MusicXmlWriter {
     private fun note(note: Note): String = buildString {
         append("<note>")
         when (note) {
-            is Pitched -> {
-                append("<pitch><step>${note.pitch.letter.name}</step>")
-                if (note.pitch.alter != 0) append("<alter>${note.pitch.alter}</alter>")
-                append("<octave>${note.pitch.octave}</octave></pitch>")
-            }
+            is Pitched -> pitch(note.pitch)
             is Rest -> append("<rest/>")
         }
         append("<duration>${note.value.duration.divisions}</duration>")
         val pitched = note as? Pitched
-        if (pitched?.tieStop == true) append("""<tie type="stop"/>""")
-        if (pitched?.tieStart == true) append("""<tie type="start"/>""")
+        ties("tie", pitched?.tieStop == true, pitched?.tieStart == true)
         append("<voice>1</voice>")
         append("<type>${MusicXmlNames.typeOf(note.value)}</type>")
         if (note.value.dotted) append("<dot/>")
         pitched?.accidental?.let { append("<accidental>${MusicXmlNames.accidental(it)}</accidental>") }
         pitched?.beams?.forEachIndexed { level, value -> append("""<beam number="${level + 1}">${MusicXmlNames.beam(value)}</beam>""") }
         val notations = buildString {
-            if (pitched?.tieStop == true) append("""<tied type="stop"/>""")
-            if (pitched?.tieStart == true) append("""<tied type="start"/>""")
+            ties("tied", pitched?.tieStop == true, pitched?.tieStart == true)
             if (pitched?.slurStop == true) append("""<slur type="stop" number="1"/>""")
             if (pitched?.slurStart == true) append("""<slur type="start" number="1"/>""")
             val articulations = Articulation.entries.filter { it in note.marks.articulations }

@@ -6,10 +6,10 @@ package hr.bertlab.fluteassistant.domain.engrave
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.NoteValue
+import hr.bertlab.fluteassistant.domain.score.PianoBars
 import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
-import hr.bertlab.fluteassistant.domain.score.bar
 import hr.bertlab.fluteassistant.domain.score.click
 import java.util.TreeSet
 
@@ -41,7 +41,22 @@ data class PianoRest(val at: PianoTime, val hand: Hand, val value: NoteValue, va
  * every other, so a held note never pushes a struck one out; a head tied in from a head not drawn is drawn as struck. A hand silent for a bar has a whole-bar rest; a silence of both hands shorter than that has its rests, as the app
  * writes rests ([Engraver.rests]), in each hand that has no whole-bar rest there; a rest is a moment of its hand's.
  */
-class PianoPage(val chords: List<PianoChord>, val rests: List<PianoRest>) {
+class PianoPage private constructor(val chords: List<PianoChord>, val rests: List<PianoRest>) {
+
+    /** Where in [chords] those that start at [at] stand, of both hands: found by their order, by start. */
+    fun chordsAt(at: PianoTime): IntRange {
+        val from = chords.firstFrom(at) { it.start }
+        var to = from
+        while (to < chords.size && chords[to].start == at) to++
+        return from until to
+    }
+
+    /** Where in [rests] those that stand at [from] or later and before [to] are: found by their order, by place. */
+    fun restsIn(from: PianoTime, to: PianoTime): IntRange = rests.firstFrom(from) { it.at } until rests.firstFrom(to) { it.at }
+
+    /** The first of these, in the order of their times ([timeOf]), at [time] or later: the search never finds, so it ends there. */
+    private inline fun <T> List<T>.firstFrom(time: PianoTime, crossinline timeOf: (T) -> PianoTime): Int =
+        -binarySearch { if (timeOf(it) < time) -1 else 1 } - 1
 
     companion object {
         /** How far apart two drawn moments of one hand stand at least, in dp as drawn on the screen. */
@@ -179,7 +194,7 @@ class PianoPage(val chords: List<PianoChord>, val rests: List<PianoRest>) {
             return rests.sortedWith(compareBy({ it.at.ticks }, { it.hand }))
         }
 
-        private val SIXTEENTH = PianoTime.of(Duration.SIXTEENTH).ticks
+        private const val SIXTEENTH = PianoTime.PER_SIXTEENTH
 
         private fun roundUp(ticks: Int) = (ticks + SIXTEENTH - 1).floorDiv(SIXTEENTH) * SIXTEENTH
 
@@ -191,8 +206,7 @@ class PianoPage(val chords: List<PianoChord>, val rests: List<PianoRest>) {
      * score's time, the last where the piano ends.
      */
     private class Bars(score: Score) {
-        private val bar = PianoTime.of(score.time.bar).ticks
-        private val startAt = PianoTime.of(score.startAt).ticks
+        private val grid = PianoBars(score)
         private val beats = Engraver.beatStarts(score.time).map { PianoTime.of(it).ticks }.toSet()
         private val half = PianoTime.of(score.time.click).ticks / if (score.time.noteValue < 8) 2 else 1
 
@@ -201,7 +215,7 @@ class PianoPage(val chords: List<PianoChord>, val rests: List<PianoRest>) {
             val end = score.piano.end.ticks
             var start = 0
             while (start < end) {
-                val next = minOf(end, start + bar - if (start == 0) startAt else 0)
+                val next = minOf(end, grid.lineAfter(start))
                 add(PianoTime(start) to PianoTime(next))
                 start = next
             }
@@ -220,11 +234,11 @@ class PianoPage(val chords: List<PianoChord>, val rests: List<PianoRest>) {
         }
 
         /** How far into its bar [start], a bar's start, stands, in sixteenths: the pickup's bar starts in from its bar's start. */
-        fun offsetOf(start: PianoTime): Int = if (start.ticks == 0) startAt / SIXTEENTH else 0
+        fun offsetOf(start: PianoTime): Int = if (start.ticks == 0) grid.startAt / SIXTEENTH else 0
 
         /** How strong [at] is: 0 a bar's start, 1 a beat's, 2 a half beat's (a click's in x/8), 3 none of them. */
         fun strength(at: PianoTime): Int {
-            val into = (at.ticks + startAt).mod(bar)
+            val into = grid.into(at.ticks)
             return when {
                 into == 0 -> 0
                 into in beats -> 1

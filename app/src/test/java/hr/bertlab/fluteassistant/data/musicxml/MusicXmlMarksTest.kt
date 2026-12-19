@@ -19,13 +19,13 @@ import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.Loudness
 import hr.bertlab.fluteassistant.domain.score.Marks
 import hr.bertlab.fluteassistant.domain.score.Score
-import hr.bertlab.fluteassistant.domain.score.Silence
 import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.randomKey
 import hr.bertlab.fluteassistant.domain.score.randomPickup
 import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.domain.score.withMarks
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -253,16 +253,10 @@ class MusicXmlMarksTest {
             val withMarks = OpenedFile.check(reading)
             val without = OpenedFile.check(MusicXmlFile.read(stream(plain)))
             when (without) {
-                is Opened.Tune -> assertEquals(marked, without.score.line.items, (withMarks as Opened.Tune).score.line.items.map(::plain))
+                is Opened.Tune -> assertEquals(marked, without.score.line.items, (withMarks as Opened.Tune).score.line.items.map { it.withMarks(Marks.NONE) })
                 is Opened.Refused -> assertEquals(marked, without.reason, (withMarks as Opened.Refused).reason)
             }
         }
-    }
-
-    private fun plain(item: LineItem): LineItem = when (item) {
-        is Sounding -> item.copy(marks = Marks.NONE)
-        is Silence -> item.copy(marks = Marks.NONE)
-        Breath -> Breath
     }
 
     /** A random score as the keys could write it, with marks at random. */

@@ -219,11 +219,8 @@ class FluteViewsTest : FluteVmTestBase() {
     /** A file's tune: 3/4 at 88, one sharp, a quarter's pickup. */
     private val fileTune = score(n(67, 4), n(69, 4), n(71, 8), time = TimeSignature.THREE_FOUR, tempo = 88, key = KeySignature(1), pickup = Duration.QUARTER)
 
-    /** [opened] comes in from a file, and the model hears it. */
-    private fun TestScope.fileComes(opened: Opened = Opened.Tune(fileTune)) {
-        inbox.offer(opened)
-        runCurrent()
-    }
+    /** [fileTune] comes in from a file, and the model hears it. */
+    private fun TestScope.fileComes() = fileComes(Opened.Tune(fileTune))
 
     @Test
     fun `a tune from a file goes into the open slot at once, and the metronome takes its speed and beat`() = runTest(dispatcher) {

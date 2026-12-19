@@ -24,10 +24,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Random
-import kotlin.math.PI
-import kotlin.math.pow
-import kotlin.math.sin
 
 /**
  * The scales game from sound (2026-12-03): a synthetic flute in a room ([FluteSound.line], [FluteSound.timed]), framed as
@@ -174,23 +170,9 @@ class ScalePathTest {
         // Before the tonic nothing is a miss, so this pins only that the voice credits no note. Its glide tops out at 260 Hz,
         // which the tracker names C4, inside the flute's range: after the tonic that costs a miss in a round that goes down
         // to C4 or D4, and in none that stays higher (`ScaleRules.lowestSlip`, the sweep of 2026-12-03 over the recorded runs).
-        val state = hear(game(), voice())
+        val state = hear(game(), glidingVoice(rate))
         assertTrue(state.played.isEmpty())
         assertEquals(0, state.misses)
     }
 
-    /** `HoldPathTest`'s voice: two seconds of a voice gliding from 180 to 260 Hz and back, with a voice's harmonics, over quiet noise. */
-    private fun voice(): FloatArray {
-        val n = 3 * rate
-        val noise = Random(3)
-        var phase = 0.0
-        return FloatArray(n) { i ->
-            val t = i.toDouble() / rate
-            val sounding = t in 0.5..2.5
-            val f = 180.0 + 80.0 * sin(PI * (t - 0.5) / 2.0)
-            phase += 2 * PI * f / rate
-            val v = if (sounding) 0.2 * (sin(phase) + 0.6 * sin(2 * phase) + 0.4 * sin(3 * phase) + 0.2 * sin(5 * phase)) else 0.0
-            (v + 10.0.pow(-50.0 / 20.0) * noise.nextGaussian()).toFloat()
-        }
-    }
 }

@@ -1851,7 +1851,7 @@ class NotesViewModelTest {
     @Test
     fun `it closes when the tab is left or the app goes away`() = runTest(dispatcher) {
         val vm = holding()
-        vm.stopHolding()
+        vm.stopListening()
         runCurrent()
         assertFalse(vm.hold.value.listening)
         assertEquals(listOf("open", "close"), logger.events("notes.hold").map { it["action"] })
@@ -2049,7 +2049,7 @@ class NotesViewModelTest {
         val vm = holding()
         val started = recorder.started.single()
         assertEquals(vm.state.value.practiceNotes, started.notes)
-        vm.stopHolding()
+        vm.stopListening()
         vm.startHolding()
         runCurrent()
         assertEquals("one round, one recording: opening again goes on with it", 1, recorder.started.size)
@@ -2204,7 +2204,7 @@ class NotesViewModelTest {
         runCurrent()
         assertEquals(1, engine.subscriptions)
 
-        vm.stopScaleListening() // the app went away
+        vm.stopListening() // the app went away
         runCurrent()
         assertFalse(vm.scales.value.listening)
         vm.startScaleListening() // and came back, the staff still on screen
@@ -2528,7 +2528,7 @@ class NotesViewModelTest {
         assertEquals("the seed replays the draw", vm.scales.value.turn, twoKeys.next(null, Random(started.seed)))
         assertNull(started.previous)
 
-        vm.stopScaleListening()
+        vm.stopListening()
         vm.startScaleListening()
         runCurrent()
         assertEquals("one round, one recording: opening again goes on with it", 1, scaleRecorder.started.size)

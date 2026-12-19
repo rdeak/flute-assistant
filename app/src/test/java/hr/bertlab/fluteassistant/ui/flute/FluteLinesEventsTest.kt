@@ -3,32 +3,23 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import android.accessibilityservice.AccessibilityServiceInfo
-import android.view.View
-import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityManager
-import android.widget.FrameLayout
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.flute.Refusal
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
+import hr.bertlab.fluteassistant.ui.common.SentEventsTestBase
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.SAY_ANEW_MS
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 
 /**
  * What a screen reader is told of the flute's lines that come as news (plan, Task 7 and call 15), read from the events
@@ -38,56 +29,15 @@ import org.robolectric.Shadows.shadowOf
  * are the running line's again, a change to a line already known: `FluteScreenTest`.)
  */
 @RunWith(AndroidJUnit4::class)
-class FluteLinesEventsTest {
+class FluteLinesEventsTest : SentEventsTestBase() {
 
-    @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
-
-    /** An event as sent: its type, what changed and the words it carries. */
-    private data class Sent(val type: Int, val changes: Int, val words: String?)
-
-    private val sent = mutableListOf<Sent>()
     private var firstScreen by mutableStateOf<FluteUiState?>(null)
     private var sideways by mutableStateOf(false)
 
-    private fun show() {
-        compose.activityRule.scenario.onActivity { activity ->
-            shadowOf(activity.getSystemService(AccessibilityManager::class.java)).apply {
-                setEnabled(true)
-                setTouchExplorationEnabled(true)
-                setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
-            }
-            val recorder = object : FrameLayout(activity) {
-                override fun requestSendAccessibilityEvent(child: View, event: AccessibilityEvent): Boolean {
-                    sent += Sent(event.eventType, event.contentChangeTypes, event.contentDescription?.toString())
-                    return true
-                }
-            }
-            recorder.addView(
-                ComposeView(activity).apply {
-                    setContent {
-                        firstScreen?.let {
-                            CompositionLocalProvider(LocalSideways provides sideways) { FluteContent(it, MetronomeUiState(), FluteActions()) }
-                        }
-                    }
-                },
-            )
-            activity.setContentView(recorder)
+    private fun show() = showRecording {
+        firstScreen?.let {
+            CompositionLocalProvider(LocalSideways provides sideways) { FluteContent(it, MetronomeUiState(), FluteActions()) }
         }
-        compose.waitForIdle()
-    }
-
-    private fun pass(millis: Long) {
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(millis)
-        compose.waitForIdle()
-    }
-
-    /** Whether a screen reader was told [words]: a change of description carrying them. */
-    private fun told(words: String) = sent.any {
-        it.type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
-            it.changes and AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION != 0 &&
-            it.words == words
     }
 
     @Test

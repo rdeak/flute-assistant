@@ -25,6 +25,9 @@ data class ChosenPart(val first: Int, val last: Int) {
     /** Whether step [index] is in the part. */
     operator fun contains(index: Int): Boolean = index in first..last
 
+    /** Its steps of [line], in order: those the line has (a part that reaches past its end stops there). */
+    fun items(line: List<LineItem>): List<LineItem> = line.slice(first..last.coerceAtMost(line.lastIndex))
+
     /**
      * Whether Play of this part goes on to the tune's end: no note or rest of [items], the child's own line, follows it, a
      * trailing [Breath] not counting. A part never ends on a breath and the breath key can write one last, so this reads
@@ -46,11 +49,7 @@ data class ChosenPart(val first: Int, val last: Int) {
             if (items.none { it is Sounding }) return null
             val low = minOf(from, to).coerceIn(0, items.lastIndex)
             val high = maxOf(from, to).coerceIn(0, items.lastIndex)
-            var first = low
-            var last = high
-            while (first <= last && items[first] is Breath) first++
-            while (last >= first && items[last] is Breath) last--
-            if (first <= last) return ChosenPart(first, last)
+            items.withoutBreathEnds(low, high)?.let { return ChosenPart(it.first, it.last) }
             val step = (high + 1..items.lastIndex).firstOrNull { items[it] !is Breath }
                 ?: (low - 1 downTo 0).firstOrNull { items[it] !is Breath }
             return step?.let { ChosenPart(it, it) }
@@ -99,24 +98,30 @@ object PartEdit {
         val start = near.coerceIn(common - s, p)
         val removed = before.size - common
         val put = after.size - common
-        var first = when {
+        val first = when {
             part.first < start -> part.first
             part.first >= start + removed -> part.first - removed + put
             else -> start
         }
-        var last = when {
+        val last = when {
             part.last < start -> part.last
             part.last >= start + removed -> part.last - removed + put
             else -> start + put - 1
         }
-        last = minOf(last, after.lastIndex)
-        while (first <= last && after[first] is Breath) first++
-        while (last >= first && after[last] is Breath) last--
-        if (first > last) return null
+        val kept = after.withoutBreathEnds(first, minOf(last, after.lastIndex)) ?: return null
         val held = part.steps.any { before.getOrNull(it) is Sounding }
-        if (held && (first..last).none { after[it] is Sounding }) return null
-        return ChosenPart(first, last)
+        if (held && kept.none { after[it] is Sounding }) return null
+        return ChosenPart(kept.first, kept.last)
     }
+}
+
+/** [first] to [last] of these less the breaths at its two ends, as a part begins and ends on a step; null when nothing is left. */
+private fun List<LineItem>.withoutBreathEnds(first: Int, last: Int): IntRange? {
+    var from = first
+    var to = last
+    while (from <= to && this[from] is Breath) from++
+    while (to >= from && this[to] is Breath) to--
+    return if (from <= to) from..to else null
 }
 
 /** Whether two steps are the same but for a slur: a [Sounding]'s `slurred` is the writer's to change on a neighbour. */

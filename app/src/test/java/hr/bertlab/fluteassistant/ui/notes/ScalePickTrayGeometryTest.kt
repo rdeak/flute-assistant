@@ -31,6 +31,11 @@ class ScalePickTrayGeometryTest {
     private fun marks(row: List<Cell>) = row.filterIsInstance<KindMark>().map { it.kind }
     private fun things(tray: Tray) = tray.rows.flatten().filterIsInstance<Thing>().map { it.item }
 
+    /** A thing's bead as wide as it is tall, as where its label fits it: the widths of a test that measures no label. */
+    private val square: (ScaleItem, Float) -> Float = { _, bead -> bead }
+    private fun tray(chosen: List<ScaleItem>, width: Float, pixel: Float = 0f) = ScalePickTrayGeometry.tray(chosen, width, square, pixel)
+    private fun corner(chosen: List<ScaleItem>, width: Float, height: Float) = ScalePickTrayGeometry.corner(chosen, width, height, square)
+
     /**
      * A corner tray's rows by kind: a kind's first row begins with its mark and no other row does, a kind's further rows begin with
      * one of its things, and every thing stands in its own kind's rows. [kinds] are the kinds' marks in the order they stand.
@@ -77,7 +82,7 @@ class ScalePickTrayGeometryTest {
 
     @Test
     fun `one thing is its kind's mark and its bead`() {
-        val tray = ScalePickTrayGeometry.tray(scales.take(1), 259f)
+        val tray = tray(scales.take(1), 259f)
         assertEquals(listOf(listOf(KindMark(ScaleKind.SCALE), Thing(scales[0]))), tray.rows)
         assertEquals(20f, tray.bead, 0f); assertEquals(0f, ScalePickTrayGeometry.growth(tray), 0f)
         assertEquals(4f, tray.gap, 0f); assertEquals(5f, tray.rowGap, 0f); assertFalse(tray.indent)
@@ -86,9 +91,9 @@ class ScalePickTrayGeometryTest {
     @Test
     fun `seven things of three kinds are one row on a 411 dp phone and two in Croatian on a 360 dp one`() {
         val chosen = scales.take(4) + arpeggios.take(2) + chromatic.take(1)
-        val wide = ScalePickTrayGeometry.tray(chosen, 259f)
+        val wide = tray(chosen, 259f)
         assertEquals(1, wide.rows.size); assertEquals(252f, wide.widthOf(wide.rows[0]), 0.01f)
-        val narrow = ScalePickTrayGeometry.tray(chosen, 176f)
+        val narrow = tray(chosen, 176f)
         assertEquals(listOf(listOf(ScaleKind.SCALE), listOf(ScaleKind.ARPEGGIO, ScaleKind.CHROMATIC)), narrow.rows.map(::marks))
         assertEquals(20f, narrow.bead, 0f); assertEquals(0f, ScalePickTrayGeometry.growth(narrow), 0f)
     }
@@ -101,9 +106,9 @@ class ScalePickTrayGeometryTest {
     @Test
     fun `with a pixel's size a row is counted in whole pixels`() {
         val chosen = scales.take(7) + arpeggios.take(4) + chromatic.take(1) + sevenths.take(1)
-        val inDp = ScalePickTrayGeometry.tray(chosen, 186.3f)
+        val inDp = tray(chosen, 186.3f)
         assertEquals(listOf(listOf(ScaleKind.SCALE), listOf(ScaleKind.ARPEGGIO, ScaleKind.CHROMATIC, ScaleKind.SEVENTH)), inDp.rows.map(::marks))
-        val inPixels = ScalePickTrayGeometry.tray(chosen, 186.3f, pixel = 1 / 2.625f)
+        val inPixels = tray(chosen, 186.3f, pixel = 1 / 2.625f)
         assertEquals(listOf(listOf(ScaleKind.SCALE), listOf(ScaleKind.ARPEGGIO, ScaleKind.CHROMATIC), listOf(ScaleKind.SEVENTH)), inPixels.rows.map(::marks))
         assertEquals(16f, inPixels.bead, 0f)
         assertEquals(3f, inPixels.gap, 0f)
@@ -121,7 +126,7 @@ class ScalePickTrayGeometryTest {
 
     @Test
     fun `a kind that fits a row starts the next one whole`() {
-        val tray = ScalePickTrayGeometry.tray(scales.take(7) + arpeggios.take(4) + chromatic.take(1) + sevenths.take(1), 259f)
+        val tray = tray(scales.take(7) + arpeggios.take(4) + chromatic.take(1) + sevenths.take(1), 259f)
         assertEquals(listOf(listOf(ScaleKind.SCALE), listOf(ScaleKind.ARPEGGIO, ScaleKind.CHROMATIC, ScaleKind.SEVENTH)), tray.rows.map(::marks))
     }
 
@@ -129,7 +134,7 @@ class ScalePickTrayGeometryTest {
     fun `a kind that fits a row is never split, at any width`() {
         val chosen = scales.take(4) + arpeggios.take(2) + chromatic.take(1) + sevenths.take(1)
         (150..400 step 3).forEach { width ->
-            val tray = ScalePickTrayGeometry.tray(chosen, width.toFloat())
+            val tray = tray(chosen, width.toFloat())
             ScaleKind.entries.forEach { kind ->
                 val rowsOfKind = tray.rows.indices.filter { r ->
                     tray.rows[r].any { (it is KindMark && it.kind == kind) || (it is Thing && it.item.kind == kind) }
@@ -144,7 +149,7 @@ class ScalePickTrayGeometryTest {
     fun `a kind of one thing whose mark ends the row goes to the next row with its mark`() {
         // Eight scales are a mark and eight beads, 9 x 20 + 8 x 4 = 212 dp of 259. The arpeggio's mark would still fit after them
         // (212 + 12 + 20 = 244) but not its bead (244 + 4 + 20 = 268), so its mark and bead start the next row.
-        val tray = ScalePickTrayGeometry.tray(scales.take(8) + arpeggios.take(1), 259f)
+        val tray = tray(scales.take(8) + arpeggios.take(1), 259f)
         assertEquals(
             listOf(
                 listOf<Cell>(KindMark(ScaleKind.SCALE)) + scales.take(8).map(::Thing),
@@ -156,10 +161,10 @@ class ScalePickTrayGeometryTest {
 
     @Test
     fun `a kind longer than a row goes on in the next and no mark ends a row`() {
-        val tray = ScalePickTrayGeometry.tray(scales, 259f)                 // seventeen: a mark and nine, then eight
+        val tray = tray(scales, 259f)                 // seventeen: a mark and nine, then eight
         assertEquals(listOf(10, 8), tray.rows.map { it.size }); assertEquals(20f, tray.bead, 0f)
         (150..400 step 3).forEach { width ->
-            val any = ScalePickTrayGeometry.tray(ScaleItems.ALL, width.toFloat())
+            val any = tray(ScaleItems.ALL, width.toFloat())
             any.rows.forEach { row ->
                 assertFalse("$width: a mark ends a row", row.last() is KindMark)
                 assertTrue("$width: a row fits", any.widthOf(row) <= width + 0.01f)
@@ -171,11 +176,11 @@ class ScalePickTrayGeometryTest {
 
     @Test
     fun `more than two rows makes the beads 16 dp and the tray taller`() {
-        val tray = ScalePickTrayGeometry.tray(scales + arpeggios, 259f)
+        val tray = tray(scales + arpeggios, 259f)
         assertEquals(16f, tray.bead, 0f); assertEquals(3, tray.rows.size)
         assertEquals(13f, ScalePickTrayGeometry.growth(tray), 0.01f)       // 3 x 16 + 2 x 5 = 58, over 45
         assertEquals(3f, tray.gap, 0f); assertEquals(5f, tray.rowGap, 0f); assertFalse(tray.indent)
-        val all = ScalePickTrayGeometry.tray(ScaleItems.ALL, 259f)
+        val all = tray(ScaleItems.ALL, 259f)
         assertEquals(16f, all.bead, 0f); assertEquals(4, all.rows.size); assertEquals(34f, ScalePickTrayGeometry.growth(all), 0.01f)
     }
 
@@ -184,7 +189,7 @@ class ScalePickTrayGeometryTest {
         // Seventeen scales and the four chromatic scales in 259 dp. At 20 dp the scales are a mark and nine, then eight, 188 dp, and the
         // chromatic kind (116 dp) does not fit what is left: a third row. At 16 dp they are a mark and twelve, then five, 92 dp, and the
         // chromatic kind (5 x 16 + 4 x 3 = 92 dp, after 12 dp of air) fits: two rows, 2 x 16 + 5 = 37 dp, under the 45 of the home height.
-        val tray = ScalePickTrayGeometry.tray(scales + chromatic, 259f)
+        val tray = tray(scales + chromatic, 259f)
         assertEquals(2, tray.rows.size); assertEquals(16f, tray.bead, 0f)
         assertEquals(0f, ScalePickTrayGeometry.growth(tray), 0f)
     }
@@ -192,11 +197,11 @@ class ScalePickTrayGeometryTest {
     @Test
     fun `the corner gives each kind its row`() {
         val chosen = scales.take(4) + arpeggios.take(2) + chromatic.take(1)
-        val wide = ScalePickTrayGeometry.corner(chosen, 98f, 228f)          // the 116 dp column: three beads a row
+        val wide = corner(chosen, 98f, 228f)          // the 116 dp column: three beads a row
         assertEquals(listOf(4, 1, 3, 2), wide.rows.map { it.size }); assertEquals(20f, wide.bead, 0f); assertTrue(wide.indent)
         assertEquals(4f, wide.gap, 0f); assertEquals(4f, wide.rowGap, 0f)
         assertKindsLedByTheirMark(wide, listOf(ScaleKind.SCALE, ScaleKind.ARPEGGIO, ScaleKind.CHROMATIC))
-        val short = ScalePickTrayGeometry.corner(chosen, 82f, 228f)         // the 100 dp column: two a row
+        val short = corner(chosen, 82f, 228f)         // the 100 dp column: two a row
         assertEquals(listOf(3, 2, 3, 2), short.rows.map { it.size })
         short.rows.forEach { assertTrue(short.widthOf(it) <= 82f + 0.01f) }
         // A mark and two beads are 3 x 20 + 2 x 4 = 68 dp; the next row's two beads stand under theirs, 24 dp in: 24 + 2 x 20 + 4 = 68.
@@ -206,25 +211,25 @@ class ScalePickTrayGeometryTest {
 
     @Test
     fun `the corner takes the largest beads that fit its room and shows everything where it can`() {
-        val all = ScalePickTrayGeometry.corner(ScaleItems.ALL, 82f, 228f)   // the question, a 360 dp window
+        val all = corner(ScaleItems.ALL, 82f, 228f)   // the question, a 360 dp window
         assertEquals(12f, all.bead, 0f); assertEquals(ScaleItems.ALL, things(all)); assertTrue(all.height <= 228f)
         assertEquals(2f, all.gap, 0f); assertEquals(4f, all.rowGap, 0f); assertTrue(all.indent)
         assertKindsLedByTheirMark(all, ScaleKind.entries)
         val thirteen = scales.take(7) + arpeggios.take(4) + chromatic.take(1) + sevenths.take(1)
-        assertEquals(20f, ScalePickTrayGeometry.corner(thirteen, 98f, 228f).bead, 0f)        // seven rows of three, 164 dp
-        assertEquals(16f, ScalePickTrayGeometry.corner(thirteen, 82f, 150f).bead, 0f)        // eight rows at 20 are 188 dp; seven at 16 are 136
-        assertEquals(12f, ScalePickTrayGeometry.corner(thirteen, 82f, 77f).bead, 0f)          // the summary: five rows, 76 dp
-        assertEquals(thirteen, things(ScalePickTrayGeometry.corner(thirteen, 82f, 77f)))
+        assertEquals(20f, corner(thirteen, 98f, 228f).bead, 0f)        // seven rows of three, 164 dp
+        assertEquals(16f, corner(thirteen, 82f, 150f).bead, 0f)        // eight rows at 20 are 188 dp; seven at 16 are 136
+        assertEquals(12f, corner(thirteen, 82f, 77f).bead, 0f)          // the summary: five rows, 76 dp
+        assertEquals(thirteen, things(corner(thirteen, 82f, 77f)))
     }
 
     @Test
     fun `where even the smallest beads do not fit the corner ends in the plain bead`() {
-        val tray = ScalePickTrayGeometry.corner(ScaleItems.ALL, 82f, 77f)   // the summary on its side, everything chosen
+        val tray = corner(ScaleItems.ALL, 82f, 77f)   // the summary on its side, everything chosen
         assertEquals(12f, tray.bead, 0f); assertTrue(tray.height <= 77f)
         assertEquals(More, tray.rows.last().last())
         assertEquals(1, tray.rows.flatten().count { it is More })
         assertEquals(ScaleItems.ALL.take(things(tray).size), things(tray))  // what fits, from the start, in order
-        assertTrue(ScalePickTrayGeometry.corner(ScaleItems.ALL, 82f, 5f).rows.size == 1)   // never no row
+        assertTrue(corner(ScaleItems.ALL, 82f, 5f).rows.size == 1)   // never no row
         // 77 dp keeps five rows of 12 dp (5 x 12 + 4 x 4 = 76): the scales' four and the arpeggios' first. Its mark and five beads are
         // 6 x 12 + 5 x 2 = 82 dp, the whole width, so no cell is left for the plain bead: it takes the fifth bead's place.
         assertEquals(5, tray.rows.size)
@@ -232,8 +237,8 @@ class ScalePickTrayGeometryTest {
         assertEquals(scales + arpeggios.take(4), things(tray))              // twenty-one things
         // The cut is at 76 dp exactly: 76 keeps five rows too, 75 keeps four. The fourth row is the scales' last two beads, 14 + 2 x 12 + 2
         // = 40 dp with the indent, and 54 dp with a third cell, so the plain bead follows them and no scale is left out.
-        assertEquals(5, ScalePickTrayGeometry.corner(ScaleItems.ALL, 82f, 76f).rows.size)
-        val four = ScalePickTrayGeometry.corner(ScaleItems.ALL, 82f, 75f)
+        assertEquals(5, corner(ScaleItems.ALL, 82f, 76f).rows.size)
+        val four = corner(ScaleItems.ALL, 82f, 75f)
         assertEquals(4, four.rows.size)
         assertEquals(listOf(Thing(scales[15]), Thing(scales[16]), More), four.rows.last())
         assertEquals(scales, things(four))
@@ -246,7 +251,7 @@ class ScalePickTrayGeometryTest {
         // is five cells, 5 x 12 + 4 x 2 = 68 dp, and a sixth is 6 x 12 + 5 x 2 = 82 dp, which fits: the plain bead follows the fourth
         // chromatic scale, and the seventh is the one thing left out.
         val chosen = scales.take(6) + arpeggios.take(6) + chromatic + sevenths.take(1)
-        val tray = ScalePickTrayGeometry.corner(chosen, 82f, 77f)
+        val tray = corner(chosen, 82f, 77f)
         assertEquals(12f, tray.bead, 0f); assertEquals(5, tray.rows.size)
         assertEquals(listOf<Cell>(KindMark(ScaleKind.CHROMATIC)) + chromatic.map(::Thing) + More, tray.rows.last())
         assertEquals(chosen.dropLast(1), things(tray))
@@ -257,18 +262,18 @@ class ScalePickTrayGeometryTest {
     fun `the plain bead stands only where a thing is hidden`() {
         // Two scales are one row of 12 dp, a mark and two beads, taller than 5 dp. The cut keeps that row, the only one there is, and
         // drops nothing, so there is no plain bead. Everything chosen in the same room does drop things and ends in one.
-        val one = ScalePickTrayGeometry.corner(scales.take(2), 82f, 5f)
+        val one = corner(scales.take(2), 82f, 5f)
         assertEquals(listOf(listOf(KindMark(ScaleKind.SCALE), Thing(scales[0]), Thing(scales[1]))), one.rows)
         assertEquals(12f, one.bead, 0f)
         assertTrue(one.rows.flatten().none { it is More })
-        val all = ScalePickTrayGeometry.corner(ScaleItems.ALL, 82f, 5f)
+        val all = corner(ScaleItems.ALL, 82f, 5f)
         assertEquals(1, all.rows.size); assertEquals(More, all.rows.last().last())
     }
 
     @Test
     fun `the beads' room is the row less the tray's insets and its word`() {
         // Both ends' 3 dp outline and 14 dp of air, the 20 dp backpack, 4 to the word, 11 either side of the 1.5 dp rule.
-        assertEquals(81.5f, ScalePickTrayGeometry.INSETS, 0.001f)
+        assertEquals(81.5f, -ScalePickTrayGeometry.beadsRoom(0f, 0f), 0.001f)
         assertEquals("a 411 dp phone in English: its row 371 dp, \"Pick\" 33", 256.5f, ScalePickTrayGeometry.beadsRoom(371f, 33f), 0.001f)
         assertEquals("a 360 dp phone in Croatian: its row 320 dp, \"Odaberi\" 62", 176.5f, ScalePickTrayGeometry.beadsRoom(320f, 62f), 0.001f)
         // Each part counts: a tray whose word were 10 dp wider would have 10 dp less for the beads.
@@ -329,7 +334,7 @@ class ScalePickTrayGeometryTest {
 
     private fun cornerIn(chosen: List<ScaleItem>, window: Float, centred: Boolean): Tray {
         val room = if (centred) roomOnTheSummary(window) else roomOnTheQuestion(window)
-        return ScalePickTrayGeometry.corner(
+        return corner(
             chosen,
             ScalePickTrayGeometry.cornerRowsRoom(SidewaysGeometry.columnWidth(window)),
             ScalePickTrayGeometry.cornerBeadsRoom(faceRoom(room, centred)),
@@ -339,14 +344,14 @@ class ScalePickTrayGeometryTest {
     @Test
     fun `the corner button is Pick's 84 dp face at the least and grows by its rows past it`() {
         // One thing is a mark and a bead, 20 dp, which with the word, its gap and the face's edges (64) is 84: the least face exactly.
-        val one = ScalePickTrayGeometry.corner(scales.take(1), 98f, 228f)
+        val one = corner(scales.take(1), 98f, 228f)
         assertEquals(84f, ScalePickTrayGeometry.cornerFaceHeight(one), 0f)
         // Seven things in 98 dp are four rows of 20 dp, 4 apart: 92, and 64 more.
-        val seven = ScalePickTrayGeometry.corner(sevenThings, 98f, 228f)
+        val seven = corner(sevenThings, 98f, 228f)
         assertEquals(4, seven.rows.size); assertEquals(92f, seven.height, 0f)
         assertEquals(156f, ScalePickTrayGeometry.cornerFaceHeight(seven), 0f)
         // No rows: the least face, never less.
-        assertEquals(84f, ScalePickTrayGeometry.cornerFaceHeight(ScalePickTrayGeometry.corner(emptyList(), 98f, 228f)), 0f)
+        assertEquals(84f, ScalePickTrayGeometry.cornerFaceHeight(corner(emptyList(), 98f, 228f)), 0f)
     }
 
     /**
@@ -372,7 +377,7 @@ class ScalePickTrayGeometryTest {
         assertEquals(4f, SidewaysGeometry.PICK_WORD_GAP, 0f)
         assertEquals(13.5f, ScalePickTrayGeometry.CORNER_EDGE, 0f)
         assertEquals((84f - (33f + 4f + 20f)) / 2, ScalePickTrayGeometry.CORNER_EDGE, 0f)
-        assertEquals(64f, ScalePickTrayGeometry.cornerFaceHeight(ScalePickTrayGeometry.corner(sevenThings, 98f, 228f)) - 92f, 0f)
+        assertEquals(64f, ScalePickTrayGeometry.cornerFaceHeight(corner(sevenThings, 98f, 228f)) - 92f, 0f)
     }
 
     @Test
@@ -432,7 +437,7 @@ class ScalePickTrayGeometryTest {
         for (window in listOf(360f, 411f)) for (chosen in choices) {
             var room = SidewaysGeometry.PICK_FACE
             while (room <= 400f) {
-                val tray = ScalePickTrayGeometry.corner(
+                val tray = corner(
                     chosen,
                     ScalePickTrayGeometry.cornerRowsRoom(SidewaysGeometry.columnWidth(window)),
                     ScalePickTrayGeometry.cornerBeadsRoom(room),
@@ -446,11 +451,11 @@ class ScalePickTrayGeometryTest {
 
     @Test
     fun `an empty choice is an empty layout in any room and never throws`() {
-        val tray = ScalePickTrayGeometry.tray(emptyList(), 259f)
+        val tray = tray(emptyList(), 259f)
         assertEquals(emptyList<List<Cell>>(), tray.rows); assertEquals(0f, tray.height, 0f)
         assertEquals(0f, ScalePickTrayGeometry.growth(tray), 0f)
         listOf(228f, 0f, -1f, Float.NaN).forEach { height ->
-            val corner = ScalePickTrayGeometry.corner(emptyList(), 82f, height)
+            val corner = corner(emptyList(), 82f, height)
             assertEquals("$height: no rows", emptyList<List<Cell>>(), corner.rows); assertEquals(0f, corner.height, 0f)
         }
     }

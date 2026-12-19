@@ -36,4 +36,7 @@ data class ScaleUiState(
      * keeps nothing awake: its `sounding` stays where its last frame left it, as no frame changes it after the end.
      */
     val isBusy: Boolean get() = listening && !round.roundOver && round.sounding != null
+
+    /** After a second miss the wanted note's fingering stands in the name's place, until she plays it. */
+    val showsFingering: Boolean get() = round.revealed && round.wanted != null
 }

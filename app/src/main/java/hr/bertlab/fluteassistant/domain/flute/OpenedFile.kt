@@ -68,6 +68,8 @@ object OpenedFile {
     fun check(reading: FileReading): Opened {
         val read = reading as? FileReading.Read ?: return Opened.Refused(Refusal.NOT_A_TUNE)
         val score = read.score
+        // What the reader could not take other than the file's length, which is told as too long.
+        val otherGaps = read.gaps - Gap.LONG
         val pitches = score.measures.flatMap { it.notes }.filterIsInstance<Pitched>().map { it.pitch }
         val keyKept = score.key.fifths in KeySignature.WRITTEN
         val doubles = pitches.count { it.alter !in SINGLE }
@@ -79,7 +81,7 @@ object OpenedFile {
         val written = keyKept && doubles == 0
         // The engraver is asked only for a file the app could write but for its bars or its length, as before the cause
         // was logged: a file with a gap is not built at all (the final review of 2026-12-02).
-        val built = written && (read.gaps - Gap.LONG).isEmpty()
+        val built = written && otherGaps.isEmpty()
         val cause = RefusalCause(
             gaps = read.gaps,
             key = score.key.fifths.takeUnless { keyKept },
@@ -91,10 +93,10 @@ object OpenedFile {
         return when {
             // No note at all: not a tune, unless every note was one the app cannot write yet (a jig all in triplets).
             score.line.items.none { it is Sounding } ->
-                Opened.Refused(if ((read.gaps - Gap.LONG).isEmpty()) Refusal.NOT_A_TUNE else Refusal.NOT_WRITTEN_YET, cause)
+                Opened.Refused(if (otherGaps.isEmpty()) Refusal.NOT_A_TUNE else Refusal.NOT_WRITTEN_YET, cause)
             // The bars are the engraver's to judge: full but the first, which may be the pickup, and the last, which may be
             // short. A note keeps its own spelling (since 2026-12-02), with one sign at most, on a place the staff has.
-            (read.gaps - Gap.LONG).isNotEmpty() || !written || below > 0 || cause.uneven -> Opened.Refused(Refusal.NOT_WRITTEN_YET, cause)
+            otherGaps.isNotEmpty() || !written || below > 0 || cause.uneven -> Opened.Refused(Refusal.NOT_WRITTEN_YET, cause)
             pitches.any { it.midi !in FluteRange.midiRange } -> Opened.Refused(Refusal.OFF_THE_FLUTE, cause)
             Gap.LONG in read.gaps || adopted.line.items.size > ScoreWriter.MAX_ITEMS -> Opened.Refused(Refusal.TOO_LONG, cause)
             else -> Opened.Tune(adopted.copy(tempo = TempoBand.clamp(adopted.tempo)))

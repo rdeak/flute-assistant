@@ -58,23 +58,23 @@ internal sealed interface ToneCommand {
          * the part's volume, since 2026-12-09; 1, so [amplitude] itself, in a tune with no loudness mark), and a swell's
          * level so too (since 2026-12-10).
          */
-        fun of(asks: List<PlayAsk>, amplitude: Float): Together = Together(
-            asks.map {
-                when (it) {
-                    is PlayAsk.FluteOn -> On(
-                        NoteMath.midiToFrequency(it.midi), amplitude * it.level,
-                        swellTo = it.swell?.let { swell -> amplitude * swell.to }, swellMs = it.swell?.ms?.toInt() ?: 0,
-                    )
-                    is PlayAsk.FluteGlide -> Glide(
-                        NoteMath.midiToFrequency(it.midi), amplitude * it.level,
-                        swellTo = it.swell?.let { swell -> amplitude * swell.to }, swellMs = it.swell?.ms?.toInt() ?: 0,
-                    )
-                    PlayAsk.FluteOff -> Off
-                    is PlayAsk.PianoOn -> PianoOn(it.midi)
-                    is PlayAsk.PianoOff -> PianoOff(it.midi)
-                }
-            },
-        )
+        fun of(asks: List<PlayAsk>, amplitude: Float): Together {
+            fun swellTo(swell: PlayAsk.Swell?): Float? = swell?.let { amplitude * it.to }
+            fun swellMs(swell: PlayAsk.Swell?): Int = swell?.ms?.toInt() ?: 0
+            return Together(
+                asks.map {
+                    when (it) {
+                        is PlayAsk.FluteOn ->
+                            On(NoteMath.midiToFrequency(it.midi), amplitude * it.level, swellTo = swellTo(it.swell), swellMs = swellMs(it.swell))
+                        is PlayAsk.FluteGlide ->
+                            Glide(NoteMath.midiToFrequency(it.midi), amplitude * it.level, swellTo(it.swell), swellMs(it.swell))
+                        PlayAsk.FluteOff -> Off
+                        is PlayAsk.PianoOn -> PianoOn(it.midi)
+                        is PlayAsk.PianoOff -> PianoOff(it.midi)
+                    }
+                },
+            )
+        }
     }
 }
 

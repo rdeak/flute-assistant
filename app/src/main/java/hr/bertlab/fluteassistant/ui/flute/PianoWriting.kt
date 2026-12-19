@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.engrave.PianoPage
-import hr.bertlab.fluteassistant.domain.score.Duration
+import hr.bertlab.fluteassistant.domain.score.PianoNote
 import hr.bertlab.fluteassistant.domain.score.PianoPart
 import hr.bertlab.fluteassistant.domain.score.PianoStep
 import hr.bertlab.fluteassistant.domain.score.PianoTime
@@ -68,6 +68,7 @@ import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.Sounding
 
 import hr.bertlab.fluteassistant.ui.common.NamePill
+import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteText
@@ -105,8 +106,8 @@ private const val NAME_FLOOR = 9f
 private const val PIANO_SLEEP = 14f
 private const val FLUTE_SLEEP = 11f
 
-/** The pills' outlines, in dp: the piano's as the flute's names (`OutlineWidth`), the flute's small ones thinner. */
-private const val PIANO_OUTLINE = 3f
+/** The pills' outlines, in dp: the piano's as the flute's names ([OutlineWidth]), the flute's small ones thinner. */
+private val PIANO_OUTLINE = OutlineWidth.value
 private const val FLUTE_OUTLINE = 2f
 
 /** A bar line through the piano's pills, in dp. */
@@ -177,6 +178,8 @@ internal fun PianoWriting(
 ) {
     val score = state.score
     val colors = FluteTheme.colors
+    // The pill of a silent step and of a rest: the stage's own grey.
+    val silent = remember(colors.track) { listOf(colors.track) }
     val paint = rememberMusicPaint()
     val density = LocalDensity.current
     val resources = LocalResources.current
@@ -199,21 +202,17 @@ internal fun PianoWriting(
     // The row to a screen reader, as the flute's staff ("Your tune, 3 notes"): its sounding steps, a chord one.
     val sounding = remember(steps) { steps.count { it.notes.isNotEmpty() } }
     val description = pluralStringResource(R.plurals.flute_piano_line, sounding, sounding)
-    val held = state.pianoHeld
     val chosen = state.pianoSelected
-    // The step a key holds, the one that holds the held note's start (the flute's `heldIndex`: on a chosen step too), and the
-    // step it grows (not one it writes over, which is the chosen one).
-    val keyStep = held?.start?.let { at -> steps.indexOfFirst { it.start <= at && at < it.end }.takeIf { it >= 0 } }
-    val growing = keyStep?.takeIf { held?.replaces == false }
-    val litIndex = chosen ?: growing
+    // The step a key holds and the lit one, the state's own, as the flute's ([FluteUiState.pianoHeldIndex], [FluteUiState.pianoLitIndex]).
+    val keyStep = state.pianoHeldIndex
+    val litIndex = state.pianoLitIndex
     val lit = litIndex?.let(steps::getOrNull)
     val caret = state.pianoCaretAt
-    // Where the next note goes is drawn, and spoken, only while nothing is chosen and the tune does not run, as the flute's.
-    val caretOn = chosen == null && !state.isRunning
+    // Where the next note goes is drawn, and spoken, only while nothing is chosen, as the flute's.
+    val caretOn = chosen == null
     val currentOnClefTap by rememberUpdatedState(onClefTap)
     val pills = remember(geometry, steps) { PillRooms(geometry, steps) }
     val top = PianoWritingGeometry.blockTop(box)
-    val line = score.line.items
     // The caret's and the lit rectangle's span, dp from the stage's top: over the lit step's highest head where that is higher.
     val span = remember(page, lines, box, lit?.start) {
         PianoWritingGeometry.litSpan(box, lines, lit?.let { PianoWritingGeometry.highestHead(page, lines, box, it.start) })
@@ -250,7 +249,6 @@ internal fun PianoWriting(
                     }
                     for (i in pills.flute(viewFrom, viewTo)) {
                         val room = geometry.flute[i]
-                        val item = line[i]
                         drawPill(
                             left = px(room.x + StaffGeometry.PILL_GAP / 2),
                             right = px(room.x + room.width - StaffGeometry.PILL_GAP / 2),
@@ -258,8 +256,8 @@ internal fun PianoWriting(
                             height = PianoWritingGeometry.FLUTE_PILL * dp,
                             outline = FLUTE_OUTLINE * dp,
                             outlineColor = colors.outline,
-                            fills = listOf((item as? Sounding)?.let { noteColor(it.pitch) } ?: colors.track),
-                            texts = listOf(texts.flute[i]),
+                            fills = texts.fluteFills[i].ifEmpty { silent },
+                            texts = texts.fluteTexts[i],
                             nameX = px(room.x + room.nameWidth / 2),
                         )
                     }
@@ -272,8 +270,6 @@ internal fun PianoWriting(
                 val nameBoxes = ArrayList<Rect>()
                 for (i in pills.steps(viewFrom, viewTo)) {
                     val room = geometry.steps[i]
-                    val notes = steps[i].notes.sortedBy { it.pitch.midi }
-                    val chord = notes.size > 1
                     nameBoxes += drawPill(
                         left = px(room.x + StaffGeometry.PILL_GAP / 2),
                         right = px(room.x + room.width - StaffGeometry.PILL_GAP / 2),
@@ -281,11 +277,7 @@ internal fun PianoWriting(
                         height = PianoWritingGeometry.PIANO_PILL * dp,
                         outline = PIANO_OUTLINE * dp,
                         outlineColor = colors.outline,
-                        fills = when {
-                            notes.isEmpty() -> listOf(colors.track)
-                            chord -> listOf(noteColor(notes.last().pitch), noteColor(notes.first().pitch))
-                            else -> listOf(noteColor(notes.single().pitch))
-                        },
+                        fills = texts.fills[i].ifEmpty { silent },
                         texts = texts.piano[i],
                         nameX = px(room.x + room.nameWidth / 2),
                     )
@@ -293,7 +285,7 @@ internal fun PianoWriting(
                 // The bar lines through the piano's pills, as through the flute's names, the ones in view; one inside a step can
                 // fall where its name stands (its first piece can be narrower than a beat), and is left out of that pill.
                 val bars = geometry.bars
-                var b = bars.firstAtOrAbove(viewFrom - PILL_BAR_WIDTH)
+                var b = bars.firstAbove(viewFrom - PILL_BAR_WIDTH, strictly = false)
                 while (b < bars.size && bars[b] <= viewTo + PILL_BAR_WIDTH) {
                     drawPillBar(px(bars[b]), pianoTop, pianoTop + PianoWritingGeometry.PIANO_PILL * dp, nameBoxes, colors.text)
                     b++
@@ -356,7 +348,7 @@ internal fun PianoWriting(
                 CaretLayer(
                     x = geometry.caretX(caret),
                     at = caret,
-                    held = held != null,
+                    held = state.pianoHeld != null,
                     starts = starts,
                     listState = listState,
                     top = span.start - rowTop,
@@ -430,23 +422,33 @@ private fun PianoPlace(
 /** How wide a name may be in [room]'s pill, in dp: its names' room ([StepRoom.nameWidth]) inside the outline. */
 private fun nameRoom(room: StepRoom): Float = room.nameWidth - NAME_INSIDE
 
-/** What a pill's names' room has beside its names: the gap between pills, the outline either side and a dp. */
-private const val NAME_INSIDE = StaffGeometry.PILL_GAP + 2 * PIANO_OUTLINE + 1f
+/** What a pill's names' room has beside its names: the gap between pills and the names' own inset ([NAME_INSET]). */
+private val NAME_INSIDE = StaffGeometry.PILL_GAP + NAME_INSET
 
 /**
  * Each pill's texts ([PillNames]), measured for the row and not on a frame: each piano step's (a chord's upper name first, 💤 on a
  * silence) and each flute item's (💤 on a rest, none in a breath's empty room), and what they draw ([drawn]) for a test.
  */
 private class PillTexts(geometry: PianoWritingGeometry, score: Score, names: PillNames) {
-    val piano: List<List<TextLayoutResult?>> = score.piano.steps.mapIndexed { i, step ->
+    /** Each piano step's notes as its pill shows them, top first: a chord's highest and its lowest, a note alone, none for a silence. */
+    private val shown: List<List<PianoNote>> = score.piano.steps.map { step ->
         val notes = step.notes.sortedBy { it.pitch.midi }
+        if (notes.size > 1) listOf(notes.last(), notes.first()) else notes
+    }
+    val piano: List<List<TextLayoutResult?>> = shown.mapIndexed { i, notes ->
         val room = names.px(nameRoom(geometry.steps[i]))
         when {
             notes.isEmpty() -> listOf(names.sleep(PIANO_SLEEP))
-            notes.size > 1 -> listOf(names.name(notes.last().pitch, CHORD_NAME, room), names.name(notes.first().pitch, CHORD_NAME, room))
+            notes.size > 1 -> notes.map { names.name(it.pitch, CHORD_NAME, room) }
             else -> listOf(names.name(notes.single().pitch, PIANO_NAME, room))
         }
     }
+
+    /** Each piano step's pill's colours, its notes' as [piano] names them; none for a silence, whose pill is the stage's own grey. */
+    val fills: List<List<Color>> = shown.map { notes -> notes.map { noteColor(it.pitch) } }
+
+    /** Each flute item's small pill's colour and its text as the pill draws them: none for a rest's, the stage's own grey. */
+    val fluteFills: List<List<Color>> = score.line.items.map { item -> listOfNotNull((item as? Sounding)?.let { noteColor(it.pitch) }) }
     val flute: List<TextLayoutResult?> = score.line.items.mapIndexed { i, item ->
         val room = geometry.flute[i]
         when {
@@ -455,6 +457,7 @@ private class PillTexts(geometry: PianoWritingGeometry, score: Score, names: Pil
             else -> names.sleep(FLUTE_SLEEP)
         }
     }
+    val fluteTexts: List<List<TextLayoutResult?>> = flute.map { listOf(it) }
     val drawn = PianoPills(
         piano = piano.mapIndexed { i, texts -> PillDrawn(geometry.steps[i].width, texts.map { it?.layoutInput?.text?.text }) },
         flute = flute.mapIndexed { i, text ->
@@ -519,9 +522,7 @@ private fun stepWords(step: PianoStep): String {
     val names = if (step.notes.isEmpty()) rest else step.notes.sortedBy { it.pitch.midi }.joinToString(", ") { noteLabel(resources, it.pitch) }
     // Its length in beats as the flute's steps say theirs (the review of stage 2), where a step is whole sixteenths; a
     // triplet's has no words of its own, and says its names alone.
-    val ticks = (step.end - step.start).ticks
-    val sixteenth = PianoTime.of(Duration.SIXTEENTH).ticks
-    return if (ticks % sixteenth == 0) lengthWords(names, Duration(ticks / sixteenth)) else names
+    return (step.end - step.start).wholeDuration()?.let { lengthWords(names, it) } ?: names
 }
 
 /** The steps' and the flute's pills along the row, for the canvas to find what is in view. */
@@ -533,22 +534,11 @@ private class PillRooms(geometry: PianoWritingGeometry, steps: List<PianoStep>) 
     private val fluteStarts = FloatArray(flute.size) { flute[it].x }
 
     /** The steps whose room is in [from] to [to], dp at rest. */
-    fun steps(from: Float, to: Float): IntRange = stepEnds.firstAbove(from) until stepStarts.firstAbove(to)
+    fun steps(from: Float, to: Float): IntRange = stepEnds.firstAbove(from, strictly = true) until stepStarts.firstAbove(to, strictly = true)
 
     /** The flute's items whose pill is in [from] to [to], a breath not. */
     fun flute(from: Float, to: Float): List<Int> =
-        (fluteEnds.firstAbove(from) until fluteStarts.firstAbove(to)).filter { flute[it].width > 0f }
-
-    /** The first of these places, sorted upward, above [value]. */
-    private fun FloatArray.firstAbove(value: Float): Int {
-        var low = 0
-        var high = size
-        while (low < high) {
-            val middle = (low + high) ushr 1
-            if (this[middle] <= value) low = middle + 1 else high = middle
-        }
-        return low
-    }
+        (fluteEnds.firstAbove(from, strictly = true) until fluteStarts.firstAbove(to, strictly = true)).filter { flute[it].width > 0f }
 }
 
 /** The names on the pills, measured once each at the size they are drawn at, in dp whatever the font scale. */
@@ -664,15 +654,4 @@ private fun DrawScope.drawPillBar(x: Float, top: Float, bottom: Float, names: Li
     val width = PILL_BAR_WIDTH.dp.toPx()
     if (names.any { x + width / 2 > it.left && x - width / 2 < it.right }) return
     drawRoundRect(color, topLeft = Offset(x - width / 2, top), size = Size(width, bottom - top), cornerRadius = CornerRadius(width / 2))
-}
-
-/** The index of the first of these places, sorted upward, at or above [value]. */
-private fun List<Float>.firstAtOrAbove(value: Float): Int {
-    var low = 0
-    var high = size
-    while (low < high) {
-        val middle = (low + high) ushr 1
-        if (this[middle] < value) low = middle + 1 else high = middle
-    }
-    return low
 }

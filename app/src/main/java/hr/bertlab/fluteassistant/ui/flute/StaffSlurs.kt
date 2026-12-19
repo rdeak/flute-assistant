@@ -111,19 +111,24 @@ internal fun RowLayer(starts: List<Float>, listState: LazyListState, draw: DrawS
         Box(
             Modifier
                 .fillMaxSize()
-                // The row's place is read here, so a scroll only moves this layer: what it draws is not drawn again, and
-                // neither is the stage under it.
-                .graphicsLayer {
-                    val info = listState.layoutInfo
-                    val first = info.visibleItemsInfo.firstOrNull()
-                    val firstStart = first?.let { starts.getOrNull(it.index) }
-                    alpha = if (firstStart == null) 0f else 1f
-                    // The first item shown is the reference, as for the walking animal.
-                    if (first != null && firstStart != null) translationX = info.beforeContentPadding + first.offset - firstStart * s * density
-                }
+                .followsRow(starts, listState, s)
                 .drawBehind { atStaff(s, room) { draw() } },
         )
     }
+}
+
+/**
+ * Keeps a layer over the row on the row: where the row stands is read from its own layout ([listState], its items starting
+ * at [starts], dp at rest, at [scale]) inside the layer, so a scroll only moves the layer: what it draws is not drawn again,
+ * and neither is the stage under it. The first item shown is the reference, as for the walking animal; while the row has
+ * laid nothing out the layer does not show.
+ */
+internal fun Modifier.followsRow(starts: List<Float>, listState: LazyListState, scale: Float): Modifier = graphicsLayer {
+    val info = listState.layoutInfo
+    val first = info.visibleItemsInfo.firstOrNull()
+    val firstStart = first?.let { starts.getOrNull(it.index) }
+    alpha = if (firstStart == null) 0f else 1f
+    if (first != null && firstStart != null) translationX = info.beforeContentPadding + first.offset - firstStart * scale * density
 }
 
 /**

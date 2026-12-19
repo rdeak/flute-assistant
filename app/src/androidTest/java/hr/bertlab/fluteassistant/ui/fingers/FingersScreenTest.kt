@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.fingers
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -41,7 +38,6 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.fingers.FingerPick
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
@@ -54,6 +50,7 @@ import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteName
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import java.util.Locale
@@ -89,13 +86,6 @@ class FingersScreenTest {
                 }
             }
         }
-    }
-
-    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
-    private fun resources(language: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
-        return base.createConfigurationContext(configuration).resources
     }
 
     /**
@@ -300,7 +290,7 @@ class FingersScreenTest {
     private fun assertTheHandNamesStandByTheirKeys(width: Int, height: Int = 653) {
         show(FingerPick(7), width = width, height = height)
         forEveryLanguage { language ->
-            val words = resources(language)
+            val words = resourcesIn(language)
             val chart = bounds(words.getString(R.string.fingering_for, noteLabel(words, 67)))
             val unit = (chart.right - chart.left) / FingeringGeometry.WIDTH
             val leftName = compose.onAllNodesWithText(words.getString(R.string.hand_left), useUnmergedTree = true)[0]
@@ -394,7 +384,7 @@ class FingersScreenTest {
     fun on_a_narrow_phone_the_pill_stands_over_the_chart_in_every_language() {
         show(FingerPick(8), width = 360)
         forEveryLanguage { language ->
-            val words = resources(language)
+            val words = resourcesIn(language)
             listOf(68, 80, 92).forEachIndexed { i, midi ->
                 val name = noteLabel(words, midi)
                 val pill = compose.onNodeWithText(name, useUnmergedTree = true)
@@ -415,7 +405,7 @@ class FingersScreenTest {
     fun signed_names_stay_whole_on_the_narrowest_keys_at_the_largest_text_in_every_language() {
         show(FingerPick(0, true), width = 360, fontScale = 2f)
         forEveryLanguage { language ->
-            val words = resources(language)
+            val words = resourcesIn(language)
             // With the sign waiting the keys read C♯ D E♭ F♯ G♯ A B♭ (Cis D Es Fis Gis A B in Croatian), as the app spells a sound.
             val keys = listOf(1, 2, 3, 6, 8, 9, 10).map { noteName(words, it) }
             val signed = listOf(1, 3, 6, 8, 10).map { noteName(words, it) }

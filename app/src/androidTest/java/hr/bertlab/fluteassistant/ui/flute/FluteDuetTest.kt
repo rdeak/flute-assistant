@@ -140,8 +140,7 @@ class FluteDuetTest {
             playing = Playing(index),
             playScore = Performance.scoreToPlay(score).takeIf { it != score },
             pianoStep = pianoStep.takeIf { score.piano.notes.isNotEmpty() },
-            fluteAsleep = fluteAsleep,
-            pianoAsleep = pianoAsleep,
+            asleep = setOfNotNull(Part.FLUTE.takeIf { fluteAsleep }, Part.PIANO.takeIf { pianoAsleep }),
         )
 
     private fun content(): @Composable () -> Unit = {
@@ -149,7 +148,7 @@ class FluteDuetTest {
             FluteContent(
                 state = state.value.ticked().pianoOpened(),
                 metronome = MetronomeUiState(config = MetronomeConfig(bpm = 100, timeSignature = state.value.score.time)),
-                actions = FluteActions(onFluteNap = { fluteNaps++ }, onPianoNap = { pianoNaps++ }, onStop = { stops++ }),
+                actions = FluteActions(onNap = { if (it == Part.FLUTE) fluteNaps++ else pianoNaps++ }, onStop = { stops++ }),
             )
         }
     }
@@ -245,7 +244,7 @@ class FluteDuetTest {
                 scope = rememberCoroutineScope()
                 FlutePage(
                     shown.ticked().pianoOpened(), 1f, place,
-                    FluteActions(onFluteNap = { fluteNaps++ }, onPianoNap = { pianoNaps++ }, onWriteOpen = { writes += it }),
+                    FluteActions(onNap = { if (it == Part.FLUTE) fluteNaps++ else pianoNaps++ }, onWriteOpen = { writes += it }),
                     wordsRow = false, // a duet's page keeps none
                     modifier = Modifier.requiredSize(400.dp, 500.dp),
                     gutter = gutter,

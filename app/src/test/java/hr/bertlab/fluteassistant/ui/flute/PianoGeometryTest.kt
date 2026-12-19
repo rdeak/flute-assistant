@@ -26,7 +26,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Where Play's piano card draws: under the flute's row ([PianoGeometry.xOf]), and inside its card ([PianoGeometry.fit]). */
+/** Where Play's piano card draws: under the flute's row ([PianoGeometry.RowTimes]), and inside its card ([PianoGeometry.fit]). */
 class PianoGeometryTest {
 
     @Test
@@ -38,17 +38,18 @@ class PianoGeometryTest {
             val marks = StaffLine.of(score).marks
             val scale = listOf(1f, 0.96f, 1.2f, 4f / 3f).random(random)
             val starts = StaffGeometry.itemStarts(marks, scale, listOf(1f, 2.625f, 3.5f).random(random))
+            val times = PianoGeometry.RowTimes(tune, marks, starts)
             for ((i, mark) in marks.withIndex()) {
                 if (mark !is LineMark.Step) continue
                 var at = tune.take(mark.index).fold(Duration.ZERO) { sum, item -> sum + item.duration }
                 val heads = StaffGeometry.layout(mark).heads
                 for ((k, piece) in mark.parts.filterIsInstance<StepPart.Length>().withIndex()) {
                     val head = starts[i] + heads[k]
-                    assertEquals("$time, the head of $mark's piece $k", head, PianoGeometry.xOf(PianoTime.of(at), tune, marks, starts), 0.001f)
+                    assertEquals("$time, the head of $mark's piece $k", head, times.x(PianoTime.of(at)), 0.001f)
                     // Halfway into a piece is halfway into its room.
                     val half = PianoTime(PianoTime.of(at).ticks + PianoTime.of(piece.length.duration).ticks / 2)
                     val room = StaffGeometry.slotWidth(piece.length)
-                    assertEquals("$time, halfway into $mark's piece $k", head + room / 2, PianoGeometry.xOf(half, tune, marks, starts), 0.001f)
+                    assertEquals("$time, halfway into $mark's piece $k", head + room / 2, times.x(half), 0.001f)
                     at += piece.length.duration
                 }
             }

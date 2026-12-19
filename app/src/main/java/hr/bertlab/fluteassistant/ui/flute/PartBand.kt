@@ -85,19 +85,22 @@ internal class PartEnds(val left: Float, val right: Float)
 @Immutable
 internal class PartPlace(
     val part: ChosenPart,
-    private val marks: List<LineMark>,
+    marks: List<LineMark>,
     private val starts: List<Float>,
     val scale: Float,
     val listState: LazyListState,
     val rowLeft: Dp,
 ) {
+    /** Where the part's first and last steps stand in [marks], found once: [ends] is read many times a frame. -1: not on the row. */
+    private val from = StaffGeometry.markOf(marks, part.first)
+    private val to = StaffGeometry.markOf(marks, part.last)
+
     /**
      * The part's ends as the row is laid out now: its first step's box left and its last step's right. Null while the row has
      * laid nothing out, or for a part whose ends are not on the row.
      */
     fun ends(density: Density): PartEnds? {
-        val from = StaffGeometry.markOf(marks, part.first).takeIf { it >= 0 } ?: return null
-        val to = StaffGeometry.markOf(marks, part.last).takeIf { it >= 0 } ?: return null
+        if (from < 0 || to < 0) return null
         val left = density.rowPx(listState, starts, starts[from], scale) ?: return null
         val right = density.rowPx(listState, starts, starts[to + 1], scale) ?: return null
         return PartEnds(left, right)

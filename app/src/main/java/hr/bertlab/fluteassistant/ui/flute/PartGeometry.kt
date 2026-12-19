@@ -15,14 +15,14 @@ internal object PartGeometry {
     /** The band's edge at each end, in `FluteColors.caret`. */
     const val EDGE = 3f
 
-    /** The ✕ as drawn: a round key on the band's top edge. */
-    const val CLOSE = 28f
+    /** The ✕ as drawn: a round key on the band's top edge, the page's chip. */
+    const val CLOSE = PageGeometry.CHIP
 
     /** The ✕'s ring, in `FluteColors.caret`. */
-    const val CLOSE_RING = 2.5f
+    const val CLOSE_RING = PageGeometry.CHIP_RING
 
     /** The ✕ and the handles to the touch. */
-    const val TOUCH = 48f
+    const val TOUCH = PageGeometry.TOUCH
 
     /** A handle as drawn. */
     const val HANDLE = 24f

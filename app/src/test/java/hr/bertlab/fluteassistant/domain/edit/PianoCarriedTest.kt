@@ -21,7 +21,6 @@ import hr.bertlab.fluteassistant.domain.score.randomPickup
 import hr.bertlab.fluteassistant.domain.score.randomScore
 import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
-import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -46,12 +45,6 @@ class PianoCarriedTest {
     private val withPiano = score(n(72, 4), n(74, 4), s(4), n(76, 8)).copy(piano = piano)
 
     private val quarter = Playback.durationMs(HoldLength.QUARTER.duration, ScoreWriter.WRITING_PULSE)
-
-    /** The letter key of the white note [midi], after choosing its octave (as `ScoreWriterTest` names a key). */
-    private fun ScoreWriter.key(midi: Int): Int {
-        chooseOctave(Math.floorDiv(midi - 60, 12) + 1)
-        return NoteSpelling.letterOf(midi)
-    }
 
     /** Presses the key of [midi] (null: the rest key) at [at], holds it for [heldMs] and lets go. */
     private fun ScoreWriter.tap(midi: Int?, at: Long, heldMs: Long = quarter) {

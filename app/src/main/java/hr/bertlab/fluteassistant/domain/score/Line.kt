@@ -169,6 +169,12 @@ class Line(val items: List<LineItem>, val startMeasure: List<Int>, val cuts: Lis
     }
 }
 
+/** This written note or rest with [marks], as they are given. */
+fun Note.withMarks(marks: Marks): Note = when (this) {
+    is Pitched -> copy(marks = marks)
+    is Rest -> copy(marks = marks)
+}
+
 /** This item with [marks] (a silence's without articulations); a breath has none. */
 fun LineItem.withMarks(marks: Marks): LineItem = when (this) {
     is Sounding -> copy(marks = marks)

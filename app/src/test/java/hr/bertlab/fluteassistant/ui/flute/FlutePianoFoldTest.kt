@@ -16,7 +16,6 @@ import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.score
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
@@ -39,23 +38,6 @@ class FlutePianoFoldTest : FluteVmTestBase() {
     private val duet = score(n(72, 4)).copy(piano = PianoPart.of(listOf(key(48, 0, 192, Hand.LOWER))))
 
     private val fluteOnly = score(n(72, 4))
-
-    /** Taps Play and waits out its count-in. */
-    private fun TestScope.play(vm: FluteViewModel) {
-        vm.togglePlayback()
-        runCurrent()
-        var waited = 0
-        while (vm.state.value.playing?.stone != null) {
-            advanceTimeBy(1)
-            runCurrent()
-            check(++waited < 60_000) { "Play's count-in never ended" }
-        }
-    }
-
-    private fun TestScope.fileComes(opened: Opened) {
-        inbox.offer(opened)
-        runCurrent()
-    }
 
     @Test
     fun `the piano is folded when the tab opens`() = runTest(dispatcher) {

@@ -45,38 +45,38 @@ internal object MusicXmlParts {
         var flutey = false // named or sounding as a flute
         val parts = mutableListOf<Seen>()
         var inPart = false
-        while (parser.next() != XmlPullParser.END_DOCUMENT) {
-            when (parser.eventType) {
-                XmlPullParser.START_TAG -> {
-                    MusicXmlParser.checkDepth(parser)
-                    when (parser.name) {
-                        "score-part" -> {
-                            listed = parser.getAttributeValue(null, "id").orEmpty()
-                            keyboard = false
-                            program = false
-                            flutey = false
-                        }
-                        "part-name", "instrument-name" -> if (listed != null) {
-                            val name = parser.nextText().lowercase()
-                            if (KEYBOARD_NAMES.any { it in name }) keyboard = true
-                            if (FLUTE_NAMES.any { it in name }) flutey = true
-                        }
-                        "instrument-sound" -> if (listed != null) {
-                            val sound = parser.nextText().trim()
-                            if (sound.startsWith("keyboard.")) keyboard = true
-                            if (sound.startsWith("wind.flutes")) flutey = true
-                        }
-                        "midi-program" -> if (listed != null && parser.nextText().trim().toIntOrNull() in PIANO_PROGRAMS) program = true
-                        "part" -> {
-                            parts += Seen(parser.getAttributeValue(null, "id"))
-                            inPart = true
-                        }
-                        "staves" -> if (inPart) {
-                            parser.nextText().trim().toIntOrNull()?.let { parts.last().staves = maxOf(parts.last().staves, it) }
-                        }
+        MusicXmlParser.walk(
+            parser,
+            onStart = {
+                when (parser.name) {
+                    "score-part" -> {
+                        listed = parser.getAttributeValue(null, "id").orEmpty()
+                        keyboard = false
+                        program = false
+                        flutey = false
+                    }
+                    "part-name", "instrument-name" -> if (listed != null) {
+                        val name = parser.nextText().lowercase()
+                        if (KEYBOARD_NAMES.any { it in name }) keyboard = true
+                        if (FLUTE_NAMES.any { it in name }) flutey = true
+                    }
+                    "instrument-sound" -> if (listed != null) {
+                        val sound = parser.nextText().trim()
+                        if (sound.startsWith("keyboard.")) keyboard = true
+                        if (sound.startsWith("wind.flutes")) flutey = true
+                    }
+                    "midi-program" -> if (listed != null && parser.nextText().trim().toIntOrNull() in PIANO_PROGRAMS) program = true
+                    "part" -> {
+                        parts += Seen(parser.getAttributeValue(null, "id"))
+                        inPart = true
+                    }
+                    "staves" -> if (inPart) {
+                        parser.nextText().trim().toIntOrNull()?.let { parts.last().staves = maxOf(parts.last().staves, it) }
                     }
                 }
-                XmlPullParser.END_TAG -> when (parser.name) {
+            },
+            onEnd = {
+                when (parser.name) {
                     "score-part" -> {
                         if (keyboard) listed?.let { keyboards += it }
                         if (!keyboard && program && !flutey) listed?.let { byProgram += it }
@@ -84,8 +84,8 @@ internal object MusicXmlParts {
                     }
                     "part" -> inPart = false
                 }
-            }
-        }
+            },
+        )
         val called = keyboards.ifEmpty { byProgram }
         val calls = parts.map { it.id != null && it.id in called }
         val twoStaves = parts.indexOfFirst { it.staves >= 2 }

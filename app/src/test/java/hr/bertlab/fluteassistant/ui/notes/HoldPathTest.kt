@@ -15,11 +15,7 @@ import hr.bertlab.fluteassistant.ui.flute.ListenPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Random
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.pow
-import kotlin.math.sin
 
 /**
  * Hold from sound (2026-11-28): synthetic flute in a room ([FluteSound.held]), framed as the engine frames it and run
@@ -90,24 +86,10 @@ class HoldPathTest {
 
     @Test
     fun `a voice talking grows nothing`() {
-        val states = hear(game(67, beats = 4), voice())
+        val states = hear(game(67, beats = 4), glidingVoice(rate))
         assertTrue(states.none { it.phase == HoldPhase.GROWING })
         assertEquals(HoldPhase.WAITING, states.last().phase)
         assertEquals(0.0, states.last().heldMs, 0.0)
     }
 
-    /** Two seconds of a voice gliding from 180 to 260 Hz and back, with a voice's harmonics, over quiet noise. */
-    private fun voice(): FloatArray {
-        val n = 3 * rate
-        val noise = Random(3)
-        var phase = 0.0
-        return FloatArray(n) { i ->
-            val t = i.toDouble() / rate
-            val sounding = t in 0.5..2.5
-            val f = 180.0 + 80.0 * sin(PI * (t - 0.5) / 2.0)
-            phase += 2 * PI * f / rate
-            val v = if (sounding) 0.2 * (sin(phase) + 0.6 * sin(2 * phase) + 0.4 * sin(3 * phase) + 0.2 * sin(5 * phase)) else 0.0
-            (v + 10.0.pow(-50.0 / 20.0) * noise.nextGaussian()).toFloat()
-        }
-    }
 }

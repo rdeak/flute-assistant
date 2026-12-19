@@ -22,12 +22,11 @@
 # `tools/play-screenshots.sh guide` writes the website guide's own pictures instead (since 2026-11-30), the views the
 # five shots do not show, into site/src/assets/guide/<lang>/, sized and padded as the phone shots are, the credits (the
 # guide's grown-ups' corner) among them; `tools/play-screenshots.sh guide credits` takes that one picture alone. In the
-# six languages too (since 2026-12-18, `LANGS` the same), each run's words read from that language's strings.xml
-# (`guide_language_args`; tools/guide-shots/test-guide-args.sh checks them).
+# six languages too (since 2026-12-18, `LANGS` the same). Every word a run taps is read from that language's strings.xml
+# (tools/screens-common.sh, which tools/guide-shots/draw.sh shares; tools/guide-shots/test-guide-args.sh checks the words).
 set -u
 cd "$(dirname "$0")/.." || exit 2
-ADB=${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}
-export ANDROID_SERIAL=${ANDROID_SERIAL:-emulator-5554}
+. tools/screens-common.sh # adb, the six languages, the page colour, the status bar's demo mode, the app's own words
 export PYTHONUTF8=1
 PKG=hr.bertlab.fluteassistant
 MODE=phone
@@ -48,10 +47,8 @@ if [ "${1:-}" = guide ]; then
   set -- site/src/assets/guide
 fi
 OUT=${1:-docs/release/play-listing/captures}
-LANGS=${LANGS:-en hr de es it fr}
 MIC_WAIT=0 # seconds on the tuner before its shot, for the microphone chip to go
 RAW=$(mktemp -d)
-BG=EAF4FF # ui/theme/Color.kt LightFluteColors.page
 
 PY='
 import sys, re, html
@@ -121,23 +118,22 @@ else:  # letters: c1 in Croatian and German (H for B), C4 in English
     index, lowest = 'CDEFGAB'.index(head.upper().replace('H', 'B')), 1 if head.islower() else 4
 print(index + 7 * (octave - lowest) + 1)" "$name")
   # The place by its own name only: "Streak of 2" carries a number too.
-  tap "desc (Staff position $pos|Mjesto $pos u crtovlju|Position $pos auf den Notenlinien|Posición $pos del pentagrama|Posizione $pos sul pentagramma|Position $pos sur la portée)" ||
-    { echo "no staff position $pos" >&2; return 1; }
+  tap "desc $(in_every_language staff_position "$pos")" || { echo "no staff position $pos" >&2; return 1; }
   echo "$name -> staff position $pos"
 }
 
 # The flute opens on its first screen (since 2026-12-10): a tap on the lines opens writing, the empty slot's dashed hint
 # ("✏️ Tap the lines …") or, with a tune there, its row; ✓ OK ("Done writing" to a screen reader) goes back.
 open_writing() {
-  { tap "text ✏️ .*" || tap "desc (Your tune|Tvoja pjesmica|Dein Lied|Tu canción|La tua canzone|Ta chanson).*"; } || return 1
+  { tap "text ✏️ .*" || tap "desc $(in_every_language flute_tune_line).*"; } || return 1
   $ADB shell sleep 1
 }
-close_writing() { tap "desc (Done writing|Gotovo s pisanjem|Fertig mit Schreiben|Terminar de escribir|Ho finito di scrivere|Fini d'écrire)" || return 1; $ADB shell sleep 1; }
+close_writing() { tap "desc $(in_every_language flute_write_ok_spoken)" || return 1; $ADB shell sleep 1; }
 # The tune's tab's 📂 half (since 2026-12-11): its drawer, "Tunes on the website" and "A file on the phone", the store's tunes picture.
 # Its shot waits for the drawer's 🌍 tile, then for the slide to end.
 open_load() {
-  tap "desc (Bring in a tune|Učitaj pjesmicu|Ein Lied holen|Cargar una canción|Carica una canzone|Charger une chanson)" || return 1
-  wait_any ".*(Tunes on the website|Pjesmice na webu|Lieder auf der Website|Canciones en la web|Canzoni sul sito|Chansons sur le site).*" || return 1
+  tap "desc $(in_every_language flute_load_button)" || return 1
+  wait_any ".*$(in_every_language flute_load_web).*" || return 1
   $ADB shell sleep 1
 }
 
@@ -233,35 +229,6 @@ run_guide_language() { # lang, then guide_language_args's twelve words, then the
     tap "$TAB_TUNER" || return 1; $ADB shell sleep 1; tap "$WHICH" || return 1; $ADB shell sleep 1; shot "$L" which
   fi
 }
-# A string as the app shows it in a language: values-<lang>/strings.xml (English: values/), entities and Android's \' and
-# \" undone. The guide run reads its words here, so a French narrow no-break space or a renamed button is never copied.
-res() { # language, string name
-  local dir=values
-  [ "$1" = en ] || dir=values-$1
-  python3 -I -c '
-import html, re, sys
-text = open(sys.argv[1], encoding="utf-8").read()
-m = re.search(r"<string name=\"" + re.escape(sys.argv[2]) + r"\"[^>]*>([^<]*)</string>", text)
-if not m:
-    sys.exit("no string " + sys.argv[2] + " in " + sys.argv[1])
-print(html.unescape(m.group(1)).replace(chr(92) + chr(39), chr(39)).replace(chr(92) + chr(34), chr(34)))
-' "app/src/main/res/$dir/strings.xml" "$2"
-}
-guide_language_args() { # lang: one a line, the guide run's twelve words as its screens show them, then the tune's seven notes
-  local L=$1 n args slot button
-  args=$(language_args "$L") || return 1
-  for n in tab_flute tab_tuner tab_notes flute_play stop flute_your_turn speed_done mode_identify pick_notes back_to_games; do
-    res "$L" "$n" || return 1
-  done
-  # The speed knob's word: "Speed: %1$s, tap to change" up to its colon, French "Vitesse : …" without its space.
-  res "$L" flute_speed_knob | python3 -I -c 'import sys; print(sys.stdin.read().split(":")[0].strip())' || return 1
-  slot=$(res "$L" flute_slot_name) || return 1
-  button=$(res "$L" flute_slot_button) || return 1
-  slot=${slot/'%1$d'/1}
-  printf '%s\n' "${button/'%1$s'/$slot}"
-  # shellcheck disable=SC2046 # the notes are single words, split on purpose
-  printf '%s\n' $(echo "$args" | cut -d' ' -f10-)
-}
 guide_languages() { # every language in LANGS; one whose run stops is named at the end, and the run fails
   local L w words failed=
   for L in $LANGS; do
@@ -275,19 +242,6 @@ guide_languages() { # every language in LANGS; one whose run stops is named at t
 
 $ADB install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null || exit 1
 $ADB shell cmd uimode night no >/dev/null
-# Each language's words as its screens show them (values-<lang>/strings.xml: tab_*, play, stop, mode_target, and the keys'
-# names), and the tune's notes as its keys read them. A language whose run misses a word stops there and is named at the end.
-language_args() {
-  case $1 in
-    en) echo "Tunes Metronome Tuner Notes Fingers Play Stop Tune G C4 C4 G4 G4 A4 A4 G4" ;;
-    hr) echo "Pjesmice Metronom Štimer Note Grifovi Sviraj Stani Ugodi G c1 c1 g1 g1 a1 a1 g1" ;;
-    de) echo "Lieder Metronom Stimmgerät Noten Griffe Spielen Stopp Stimmen G c1 c1 g1 g1 a1 a1 g1" ;;
-    es) echo "Canciones Metrónomo Afinador Notas Posiciones Tocar Parar Afinar Sol Do3 Do3 Sol3 Sol3 La3 La3 Sol3" ;;
-    it) echo "Canzoni Metronomo Accordatore Note Posizioni Suona Ferma Accorda Sol Do3 Do3 Sol3 Sol3 La3 La3 Sol3" ;;
-    fr) echo "Chansons Métronome Accordeur Notes Doigtés Jouer Arrêter Accorder Sol Do3 Do3 Sol3 Sol3 La3 La3 Sol3" ;;
-    *) return 1 ;;
-  esac
-}
 all_languages() {
   local L args failed=
   for L in $LANGS; do
@@ -297,20 +251,6 @@ all_languages() {
     run_language "$L" $args || failed="$failed $L"
   done
   [ -z "$failed" ] || { echo "FAILED:$failed (see the messages above)" >&2; return 1; }
-}
-demo() { $ADB shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; } # the status bar's demo mode
-demo_status() { # the same tidy status bar on every shot: 10:00, full battery, wifi, no notifications
-  local round
-  # Twice, a second apart: the first run after a cold boot kept the real clock on every shot (2026-12-18), the commands
-  # sent before SystemUI listened; they change nothing the second time.
-  for round in 1 2; do
-    demo enter
-    demo clock -e hhmm 1000
-    demo notifications -e visible false
-    demo battery -e level 100 -e plugged false
-    demo network -e wifi show -e level 4
-    [ "$round" = 2 ] || $ADB shell sleep 1
-  done
 }
 tablet_pass() { # slot, wm size, user_rotation
   OUT=docs/release/play-listing/screenshots-tablet/$1

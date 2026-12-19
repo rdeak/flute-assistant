@@ -263,9 +263,6 @@ internal object StaffGeometry {
     /** The clef, from the staff's left edge (4 dp in until 2026-11-24: the font's clef is wider). */
     const val CLEF_X = 0f
 
-    /** The clef's tip, its highest point (its foot, `CLEF_BOTTOM`, and the tip's `CLEF_TIP_X` went with the book and the knob). */
-    const val CLEF_TIP_Y = G_LINE_Y - MusicSymbols.CLEF_RISE * LINE_GAP * CLEF_SHARE
-
     /** The clef's foot, its lowest point, what stands over the first screen's flute 🗑️ (since 2026-12-17, `PageGeometry.binDown`). */
     const val CLEF_FOOT_Y = G_LINE_Y + MusicSymbols.CLEF_DROP * LINE_GAP * CLEF_SHARE
 
@@ -342,6 +339,9 @@ internal object StaffGeometry {
     const val SIGNATURE_TOP_Y = TOP_LINE_Y + LINE_GAP
     const val SIGNATURE_BOTTOM_Y = TOP_LINE_Y + LINE_GAP * 3
     const val SIGNATURE_SIZE = 24f
+
+    /** A figure's middle stands on the space between its two lines: its baseline this share of its size below the middle. */
+    const val SIGNATURE_DROP_SHARE = 0.35f
 
     /**
      * Half the widest single figure's ink at [SIGNATURE_SIZE] (Nunito Bold, measured: centred at 50 its ink ended at

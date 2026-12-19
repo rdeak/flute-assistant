@@ -35,7 +35,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -99,7 +101,8 @@ private const val PIANO_KEY_LIFT = 5f
  *
  * With a piano each part takes its half ([PageGeometry.split]), centred in it: the flute's staff with its corner picture
  * over the clef, the band with the piano's corner picture at its left end and a thin divider, then the piano's lines, which
- * follow the flute's row ([staffPlace]). The page draws [page] ([FluteUiState.pageScore]): at rest too, since 2026-12-16,
+ * follow the flute's row ([staffPlace]). The page draws [page] ([FluteUiState.pageScore]; [needed] and [under] are its
+ * room over and under the flute's lines, the caller's own where it has worked them out): at rest too, since 2026-12-16,
  * the line Play plays, the flute's with a rest to the piano's end where the piano goes on past it, so a tune of only a piano
  * shows its notes over the flute's rest, as in Play. With the flute alone the flute stands as near the page's middle as the
  * strip at its foot allows (the dashed 🎹 ＋, or the folded piano, [PianoFoldStrip]; [PageGeometry.fluteTop], since
@@ -162,12 +165,12 @@ internal fun FlutePage(
     namesRow: Boolean = true,
     marksRow: Boolean = true,
     page: Score = rememberPageScore(state),
+    needed: Float = remember(page) { StaffGeometry.roomOver(page.line.items) },
+    under: Float = remember(page) { MarkGeometry.under(page.line.items) },
 ) {
-    val needed = remember(page) { StaffGeometry.roomOver(page.line.items) }
     // The parts' start: the gutter is the corner pictures' with a piano alone. Whenever the tune has one (since 2026-12-17, the
     // spec's call 12): folded, open and in Listen to me alike, so nothing moves when the piano opens or a run starts.
     val partStart = if (state.hasPiano) gutter else 0.dp
-    val under = remember(page) { MarkGeometry.under(page.line.items) }
     val running = state.isRunning
     // Play's parts: the piano's half and the nap keys. Listen to me has no piano: its page is a flute-only tune's
     // ([FluteUiState.pageHasPiano]: no strip either).
@@ -278,7 +281,7 @@ internal fun FlutePage(
                     Part.FLUTE,
                     Modifier.align(Alignment.TopStart).offset(x = -KeyOut, y = -KeyOut),
                     awake = !state.fluteAsleep,
-                    onNap = actions.onFluteNap,
+                    onNap = actions.onNap,
                 )
             } else if (state.showsPiano) {
                 PartCorner(Part.FLUTE, Modifier.align(Alignment.TopStart))
@@ -289,9 +292,9 @@ internal fun FlutePage(
             // room before the first step or under the clef cannot hold it.
             val least = (ClearAllFace / 2 - (StagePadding - OutlineWidth)).value + PageGeometry.BIN_AIR
             val middle = PageGeometry.binMiddle(partStart.value, clip, least).takeIf { state.showsClearAll && namesRow }
-            val down = PageGeometry.binDown(scale, needed, under, tuneStaffHeight(scale, needed, under, namesRow, marksRow).value)
+            val down = PageGeometry.binDown(scale, needed, under, fluteHeight)
             if (middle != null && down != null) {
-                val half = PageGeometry.BIN_TOUCH / 2
+                val half = PageGeometry.TOUCH / 2
                 ClearKey(
                     ClearWhat.ALL,
                     actions.onClearAsk,
@@ -344,7 +347,7 @@ internal fun FlutePage(
                 }
                 DividerBand()
                 PianoHalf(
-                    state, page, row, scale, staffPlace, running, writePiano, pianoHeight, partStart, leadStep,
+                    state, page, row, scale, staffPlace, running, writePiano, pianoHeight, partStart, clip, leadStep,
                     Modifier.height(split.piano.dp).onPlaced { touch.piano = it },
                 )
             }
@@ -357,7 +360,7 @@ internal fun FlutePage(
                     Part.PIANO,
                     Modifier.offset(x = -KeyOut, y = (middle - CORNER_KEY / 2).dp),
                     awake = !state.pianoAsleep,
-                    onNap = actions.onPianoNap,
+                    onNap = actions.onNap,
                 )
             } else {
                 PartCorner(Part.PIANO, Modifier.offset(y = split.flute.dp))
@@ -384,7 +387,7 @@ internal fun FlutePage(
                             .align(Alignment.TopEnd)
                             .offset(
                                 x = FoldKeyOut - FoldKeyTouch,
-                                y = (split.flute + PageGeometry.BAND / 2 - PageGeometry.BIN_TOUCH / 2).dp,
+                                y = (split.flute + PageGeometry.BAND / 2 - PageGeometry.TOUCH / 2).dp,
                             )
                             .onPlaced { touch.pianoBin = it },
                     )
@@ -417,7 +420,7 @@ internal fun FlutePage(
                 PianoFoldStrip(
                     running, state.pianoAsleep, page, row, scale, staffPlace.list,
                     onOpen = actions.onPianoOpen,
-                    onNap = actions.onPianoNap,
+                    onNap = actions.onNap,
                     modifier = Modifier.align(Alignment.BottomCenter).onPlaced { touch.strip = it },
                 )
             }
@@ -511,7 +514,8 @@ internal fun rememberPageScore(state: FluteUiState): Score = remember(state.scor
  * At rest a tap on its lines opens writing with the piano ([writePiano]), and on its side the half's gutter left of them
  * nothing (since 2026-12-17; the whole half's tap until then; upright the lines fill the half), "Write the piano" to a screen
  * reader as the strip says (the review of stage 1); while the tune [running] it opens nothing, says nothing, and Play lights its step. Through the count-in of Play with a part whose first step
- * is [leadStep] (since 2026-12-16), its lines before that step are veiled as the flute's are ([PartVeil]), over the same x.
+ * is [leadStep] (since 2026-12-16), its lines before that step are veiled as the flute's are ([PartVeil]), over the same x
+ * (the row's notes start [clip] dp into the staff, the page's own).
  */
 @Composable
 private fun PianoHalf(
@@ -524,6 +528,7 @@ private fun PianoHalf(
     writePiano: () -> Unit,
     height: Float,
     start: Dp,
+    clip: Float,
     leadStep: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -571,7 +576,7 @@ private fun PianoHalf(
                 scale = scale,
                 modifier = Modifier.fillMaxWidth().padding(start = start).height(height.dp),
                 insets = listOf(start),
-                rowLeft = (StaffGeometry.notesClip(page.key) * scale).dp,
+                rowLeft = clip.dp,
             )
         }
     }
@@ -623,14 +628,7 @@ private fun PianoStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 onClick { tap(); true }
             }
             .pointerInput(Unit) { detectTapGestures(onTap = { tap() }) }
-            .drawBehind {
-                val radius = CornerRadius(StripRadius.toPx())
-                drawRoundRect(
-                    colors.border,
-                    cornerRadius = radius,
-                    style = Stroke(StripStroke.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
-                )
-            },
+            .drawBehind { drawPlaceOutline(colors.border, StripRadius.toPx()) },
     ) {
         Image(
             painter = painterResource(R.drawable.ic_part_piano),
@@ -648,4 +646,14 @@ private const val PLUS = "＋" // fullwidth plus: a piano can be added here
 
 internal val StripRadius = 16.dp
 internal val StripStroke = 3.dp
+
+/**
+ * The outline of a place on the page that waits for a tap, [StripStroke] wide in [color] with its corners rounded by [radius]:
+ * [dashed] where nothing is there yet (the empty staff's hint, the 🎹 ＋ strip), whole where something is folded away (the
+ * folded piano's strip).
+ */
+internal fun DrawScope.drawPlaceOutline(color: Color, radius: Float, dashed: Boolean = true) {
+    val dashes = if (dashed) PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())) else null
+    drawRoundRect(color, cornerRadius = CornerRadius(radius), style = Stroke(StripStroke.toPx(), pathEffect = dashes))
+}
 private val StripPlusSize = 22.dp

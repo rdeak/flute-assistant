@@ -75,11 +75,21 @@ internal object PageGeometry {
     /** The least scale before the screen scrolls, upright. */
     const val LEAST_SCALE = 0.8f
 
-    /** A first screen's 🗑️'s touch box (since 2026-12-17), as ▴'s: the drawn key, 40 or 36 dp, in its middle. */
-    const val BIN_TOUCH = 48f
+    /**
+     * What each of the page's small keys is to the touch: a first screen's 🗑️ keys (since 2026-12-17; the drawn key, 40 or 36 dp,
+     * in its middle), the piano's ▴ and ▾, a chosen part's ✕ and its handles.
+     */
+    const val TOUCH = 48f
 
-    /** The flute's 🗑️'s drawn face (the spec's 40 dp): its shadow, 4 dp under it, ends where its [BIN_TOUCH] box does. */
+    /** A round chip on the page's band as drawn (the piano's ▴ and ▾, a chosen part's ✕), and its ring. */
+    const val CHIP = 28f
+    const val CHIP_RING = 2.5f
+
+    /** The flute's 🗑️'s drawn face (the spec's 40 dp): its shadow, 4 dp under it, ends where its [TOUCH] box does. */
     const val BIN_FACE = 40f
+
+    /** The piano's 🗑️'s drawn face (the spec's 36 dp), on its band. */
+    const val PIANO_BIN_FACE = 36f
 
     /** The least air between the flute's 🗑️ and what stands beside it: the card's outline, the clef's foot. */
     const val BIN_AIR = 2f
@@ -87,7 +97,7 @@ internal object PageGeometry {
     /**
      * Where the flute's 🗑️'s middle stands across the page (since 2026-12-17, the spec's F1), from the page's inside left:
      * under the clef, in the middle of the room before the first step ([clip], from the flute part's start, which stands
-     * [partStart] in), but never so far right that its [BIN_TOUCH] box reaches the first step's, where a hold chooses the
+     * [partStart] in), but never so far right that its [TOUCH] box reaches the first step's, where a hold chooses the
      * part and the page's watcher of fingers would leave it to the key; so on a page drawn small (on its side, a high tune) it
      * stands nearer the page's edge. Null where that is left of [least] (the drawn key would cross the card's outline): there
      * is no key, never one over a note or the outline, as the words where they do not fit. Upright the page is never drawn
@@ -95,19 +105,19 @@ internal object PageGeometry {
      * where it stands too; under 0.58 (a shorter window, two apps side by side) a tune with no key signature has none. Down the part: [binDown].
      */
     fun binMiddle(partStart: Float, clip: Float, least: Float): Float? =
-        (partStart + minOf(maxOf(BIN_TOUCH / 2, clip / 2), clip - BIN_TOUCH / 2)).takeIf { it >= least }
+        (partStart + minOf(maxOf(TOUCH / 2, clip / 2), clip - TOUCH / 2)).takeIf { it >= least }
 
     /**
      * Where the flute's 🗑️'s middle stands down the flute's part, from its top, at [scale] (the part [height] dp tall, [needed]
      * over the staff and [under] it, as [StaffGeometry.namesMiddle] has them): on the names row's middle, where the pills stand,
-     * but never so low that its [BIN_TOUCH] box, which its face and its shadow fill down to, passes the part's foot (beside an
+     * but never so low that its [TOUCH] box, which its face and its shadow fill down to, passes the part's foot (beside an
      * open piano at [LEAST_SCALE], where the names row has 29 dp under its middle, it stands 0.8 dp higher). Null where its face
      * would then come within [BIN_AIR] of the clef's foot over it ([StaffGeometry.CLEF_FOOT_Y]): a page drawn under about 0.55,
      * on its side in a short window, has no key, never one over the clef or the strip under the part (the final review of
      * stage 2). Upright, never under [LEAST_SCALE], and on the least phone on its side (a tune up to c⁴ at 0.62) it stands.
      */
     fun binDown(scale: Float, needed: Float, under: Float, height: Float): Float? {
-        val middle = minOf(StaffGeometry.namesMiddle(needed, under) * scale, height - BIN_TOUCH / 2)
+        val middle = minOf(StaffGeometry.namesMiddle(needed, under) * scale, height - TOUCH / 2)
         val clef = (needed + StaffGeometry.CLEF_FOOT_Y) * scale
         return middle.takeIf { it - BIN_FACE / 2 >= clef + BIN_AIR }
     }
@@ -205,9 +215,8 @@ internal object PageGeometry {
         under: Float,
         piano: Float?,
         namesRow: Boolean,
-        marksRow: Boolean = marksRow(piano),
         sideways: Boolean = false,
-    ): Float = flute(scale, needed, under, namesRow, marksRow) + room(piano, sideways)
+    ): Float = flute(scale, needed, under, namesRow, marksRow(piano)) + room(piano, sideways)
 
     /**
      * How far down a page [inner] tall the flute alone's part stands (since 2026-12-11, the user's "distribute empty space"):
@@ -225,8 +234,8 @@ internal object PageGeometry {
         return minOf(maxOf(top, spare / 2), spare - SOLO_ROOM).coerceAtLeast(0f)
     }
 
-    /** A duet's page: the flute's half, the band between, the piano's half. */
-    data class Split(val flute: Float, val divider: Float, val piano: Float)
+    /** A duet's page: the flute's half and the piano's half, the band ([BAND]) between them. */
+    data class Split(val flute: Float, val piano: Float)
 
     /**
      * How a page [inner] tall shares its room between the flute at [scale] (with [needed] over it and [under] under it), the
@@ -237,7 +246,7 @@ internal object PageGeometry {
     fun split(inner: Float, scale: Float, needed: Float, under: Float, piano: Float, namesRow: Boolean): Split {
         val flute = flute(scale, needed, under, namesRow, marksRow(piano))
         val spare = maxOf(0f, inner - flute - BAND - piano)
-        return Split(flute + spare / 2, BAND, piano + spare / 2)
+        return Split(flute + spare / 2, piano + spare / 2)
     }
 
     /** A hundredth of a dp over is float rounding, not a page too tall. */

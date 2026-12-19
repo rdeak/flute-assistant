@@ -8,6 +8,7 @@ import hr.bertlab.fluteassistant.domain.score.Breath
 import hr.bertlab.fluteassistant.domain.score.Duration
 import hr.bertlab.fluteassistant.domain.score.LineItem
 import hr.bertlab.fluteassistant.domain.score.bar
+import hr.bertlab.fluteassistant.domain.score.sum
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -72,33 +73,32 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse,
     }
 
     /** [msAt]'s inverse: where in the tune [ms] after the count-in's first click is, in clicks; inside a hold, the hold's place. */
-    fun clicksAt(ms: Double): Double {
-        val (hold, passed) = locate(ms)
-        return hold?.at ?: ((ms - passed) / pulse.clickMs - countIn)
-    }
+    fun clicksAt(ms: Double): Double = locate(ms) { hold, passed -> hold?.at ?: ((ms - passed) / pulse.clickMs - countIn) }
 
     /** The hold [ms] after the count-in's first click falls in; null outside every hold. */
-    fun holdAt(ms: Double): TimedHold? = locate(ms).first
+    fun holdAt(ms: Double): TimedHold? = locate(ms) { hold, _ -> hold }
 
     /**
      * The click of a run heard last by [ms] after the count-in's first (that click is 0, and click n comes at
      * `msAt(n - countIn)`): in a hold, the one before it, as the next waits for its end.
      */
-    fun clickBefore(ms: Double): Int {
-        val (hold, passed) = locate(ms)
-        return if (hold != null) ceil(countIn + hold.at).toInt() - 1 else floor((ms - passed) / pulse.clickMs).toInt()
+    fun clickBefore(ms: Double): Int = locate(ms) { hold, passed ->
+        if (hold != null) ceil(countIn + hold.at).toInt() - 1 else floor((ms - passed) / pulse.clickMs).toInt()
     }
 
-    /** The hold [ms] falls in, if any, and the ms of the holds wholly before it. */
-    private fun locate(ms: Double): Pair<TimedHold?, Double> {
+    /**
+     * The hold [ms] falls in, if any, and the ms of the holds wholly before it, handed to [use]: Listen to me asks every frame
+     * of the microphone, so nothing is made to carry the two.
+     */
+    private inline fun <T> locate(ms: Double, use: (hold: TimedHold?, passed: Double) -> T): T {
         var passed = 0.0
         for (hold in holds) {
             val from = (countIn + hold.at) * pulse.clickMs + passed
             if (ms < from) break
-            if (ms < from + hold.ms) return hold to passed
+            if (ms < from + hold.ms) return use(hold, passed)
             passed += hold.ms
         }
-        return null to passed
+        return use(null, passed)
     }
 
     /** The slot whose time [clicks] falls in; null before the first and after the last. */
@@ -174,6 +174,13 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse,
         }
 
         /**
+         * The whole line's timetable ([of]) with no [steps], a part's ([ofPart]) with them: what Play and a run count in by,
+         * a part chosen or not.
+         */
+        fun of(items: List<LineItem>, steps: IntRange?, pulse: Pulse, startAt: Duration, holds: List<FermataHold> = emptyList()): Timetable =
+            if (steps == null) of(items, pulse, startAt, holds) else ofPart(items, steps, pulse, startAt, holds)
+
+        /**
          * [ofPart]'s inverse for the start (since 2026-12-16, the review of Task 9): the tune's own start in its first bar,
          * given [part], the timetable [ofPart] made of [items] for [steps]. [part] starts at the part's place in its bar, the
          * tune's start and the lengths before the part less whole bars, so those lengths are taken off again, less whole
@@ -189,8 +196,7 @@ data class Timetable(val slots: List<Timed>, val countIn: Int, val pulse: Pulse,
         }
 
         /** How long [items] before step [first] last, in written time. */
-        private fun lengthBefore(items: List<LineItem>, first: Int): Duration =
-            items.subList(0, first).fold(Duration.ZERO) { sum, item -> sum + item.duration }
+        private fun lengthBefore(items: List<LineItem>, first: Int): Duration = items.subList(0, first).map { it.duration }.sum()
 
         /** This written time in clicks of [click] (a quarter in x/4). */
         private fun Duration.inClicks(click: Duration): Double = (this / Duration.SIXTEENTH).toDouble() / (click / Duration.SIXTEENTH)

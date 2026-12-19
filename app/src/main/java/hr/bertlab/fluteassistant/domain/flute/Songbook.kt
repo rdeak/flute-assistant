@@ -24,7 +24,7 @@ data class Book(val score: Score = Score()) {
      * a screen reader says "piano" (since 2026-12-10, the user's pick A of the review; "0 notes" over an empty solid label
      * before). A child gets one by writing a piano and sponging the flute, whose 🧽 never wipes the piano.
      */
-    val pianoOnly: Boolean get() = noteCount == 0 && score.piano.notes.isNotEmpty()
+    val pianoOnly: Boolean get() = noteCount == 0 && score.piano.hasNotes
 
     /** How many notes the staff draws: a sounding note of the line each (a tie is one note); rests and breaths are not counted. */
     val noteCount: Int get() = score.line.items.count { it is Sounding }

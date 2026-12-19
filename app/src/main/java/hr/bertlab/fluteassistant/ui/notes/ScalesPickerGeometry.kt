@@ -159,13 +159,6 @@ internal object ScalesPickerGeometry {
     private fun lineLength(kind: ScaleKind, width: Dp): Int = shortLineLengths(kind).maxOrNull() ?: columns(width)
 
     /**
-     * The scales' page's grid for a picker [room] big: six stickers to a line where that leaves each [MIN_KEY_WIDTH] wide (the drawing's,
-     * on a 411 dp phone), five where it does not (a 360 dp one), each as wide as the room gives, at most [MAX_KEY_WIDTH]; and as tall as
-     * the height left allows, in whole dp, between [MIN_KEY_HEIGHT] and [MAX_KEY_HEIGHT].
-     */
-    fun keys(room: DpSize): Keys = keys(ScaleKind.SCALE, room)
-
-    /**
      * [kind]'s page's grid for a picker [room] big: its stickers as wide as the scales' page has them (the key pages' columns set it, so
      * a sticker is one size on every page, as the drawing has them), each line as long as the page's ([lineLength]), and as tall as the
      * height its page leaves allows, in whole dp, between [MIN_KEY_HEIGHT] and [MAX_KEY_HEIGHT].
@@ -178,9 +171,6 @@ internal object ScalesPickerGeometry {
         val height = floor((spare / rows).value).dp.coerceIn(MIN_KEY_HEIGHT, MAX_KEY_HEIGHT)
         return Keys(lineLength(kind, room.width), width, height)
     }
-
-    /** The least height the scales' page needs, stickers at [MIN_KEY_HEIGHT]: under it the page scrolls. */
-    fun minHeight(room: DpSize): Dp = minHeight(ScaleKind.SCALE, room)
 
     /** The least height [kind]'s page needs, stickers at [MIN_KEY_HEIGHT]: under it the page scrolls. */
     fun minHeight(kind: ScaleKind, room: DpSize): Dp = pageAt(kind, MIN_KEY_HEIGHT, columns(room.width))

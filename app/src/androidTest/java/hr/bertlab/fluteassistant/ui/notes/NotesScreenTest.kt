@@ -134,12 +134,13 @@ import hr.bertlab.fluteassistant.ui.common.assertKeyNamesInside
 import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertTapAreasApart
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.holdLineRes
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.common.noteColor
-import hr.bertlab.fluteassistant.ui.common.roundEndInset
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.common.tapArea
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -186,10 +187,7 @@ class NotesScreenTest {
     private var language by mutableStateOf(Locale.ENGLISH)
 
     /** The screen is shown in [locale] from now on, as a phone set to it shows it. */
-    private fun speak(locale: Locale) {
-        compose.runOnIdle { language = locale }
-        compose.waitForIdle()
-    }
+    private fun speak(locale: Locale) = compose.change { language = locale }
 
     /**
      * After a language missed with Pick (the notes picker's, or the scales game's two levels of it) left open: OK closes it, twice for a
@@ -418,7 +416,7 @@ class NotesScreenTest {
         compose.setContent {
             LocaleProvider(language) {
                 Column {
-                    Text(notesResources(language).getString(R.string.pick_notes), style = MaterialTheme.typography.titleMedium)
+                    Text(resourcesIn(language).getString(R.string.pick_notes), style = MaterialTheme.typography.titleMedium)
                     NotesContent(state = asking(), actions = NotesActions())
                 }
             }
@@ -4726,7 +4724,7 @@ class NotesScreenTest {
             else -> emptyList() // the rows' old words were never written in the newer languages
         }
         // The spans' words are the rows' that went, in any language.
-        val spans = Span.entries.map { notesResources(locale).getString(spanRes(it)) }
+        val spans = Span.entries.map { resourcesIn(locale).getString(spanRes(it)) }
         (gone + spans).forEach { compose.onNodeWithText(it).assertDoesNotExist() }
         // Pick is closed again for the next language: OK on the page goes to the four pictures, and OK there closes Pick.
         pressPickOk(ok)
@@ -5897,7 +5895,7 @@ class NotesScreenTest {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(scale)) {
                 LocaleProvider(language) {
                     Column {
-                        Text(notesResources(language).getString(R.string.pick_notes), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 20.sp))
+                        Text(resourcesIn(language).getString(R.string.pick_notes), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 20.sp))
                         NotesContent(state = asking().copy(game = NotesGame.SCALES), actions = NotesActions(), scales = scalesUiState(choice = sevenThings))
                     }
                 }

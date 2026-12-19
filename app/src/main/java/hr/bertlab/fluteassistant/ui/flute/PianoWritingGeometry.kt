@@ -5,6 +5,7 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.domain.engrave.PianoPage
 import hr.bertlab.fluteassistant.domain.score.PianoStep
+import hr.bertlab.fluteassistant.domain.score.PianoBars
 import hr.bertlab.fluteassistant.domain.score.PianoTime
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.score.bar
@@ -83,15 +84,7 @@ internal class PianoWritingGeometry private constructor(
     }
 
     /** The row's item whose room holds [x]: the last that begins at or before it (the first with none). */
-    fun cellAt(x: Float): Int {
-        var low = 0
-        var high = cells.size
-        while (low < high) {
-            val middle = (low + high) ushr 1
-            if (cells[middle].x <= x + 0.01f) low = middle + 1 else high = middle
-        }
-        return maxOf(0, low - 1)
-    }
+    fun cellAt(x: Float): Int = maxOf(0, firstAbove(cells.size, x + 0.01f, strictly = true) { cells[it].x } - 1)
 
     /**
      * The piano step before cell [cell] when it is a bar line's room after a step, else null: a room inside a step is that
@@ -168,7 +161,7 @@ internal class PianoWritingGeometry private constructor(
     companion object {
         /** The flute's names' pills, the piano's, and the block of the two with the staves between them, at full spacing. */
         const val FLUTE_PILL = 23f
-        const val PIANO_PILL = 36f
+        const val PIANO_PILL = StaffGeometry.PILL_HEIGHT
         const val BLOCK = 206f
 
         /** The staves' room between the two rows of pills. */
@@ -229,7 +222,7 @@ internal class PianoWritingGeometry private constructor(
          */
         fun highestHead(page: PianoPage, lines: PianoGeometry.Lines, box: Float, at: PianoTime): Float? {
             val staves = blockTop(box) + FLUTE_PILL
-            return PianoGeometry.headsAt(page.chords.filter { it.start == at }, staves + lines.upper, staves + lines.lower, lines.gap)?.start
+            return PianoGeometry.headsAt(page.chords.slice(page.chordsAt(at)), staves + lines.upper, staves + lines.lower, lines.gap)?.start
         }
 
         /** What two rooms may differ by and be one, in dp. */
@@ -306,8 +299,7 @@ internal class PianoWritingGeometry private constructor(
         private val pianoNeeds: FloatArray? = null,
         private val fluteNeeds: FloatArray = FloatArray(0),
     ) {
-        private val bar = PianoTime.of(score.time.bar).ticks
-        private val firstBar = bar - PianoTime.of(score.startAt).ticks
+        private val barLines = PianoBars(score)
         private val steps = score.piano.steps
 
         private var x = 0f
@@ -319,14 +311,9 @@ internal class PianoWritingGeometry private constructor(
         private val cells = mutableListOf<RowCell>()
         private val bars = mutableListOf<Float>()
 
-        private fun isBar(t: Int) = t >= firstBar && (t - firstBar) % bar == 0
-
-        /** The first bar line after [t]. */
-        private fun nextBar(t: Int) = if (t < firstBar) firstBar else firstBar + ((t - firstBar) / bar + 1) * bar
-
         /** A bar line's room at [t], once, where one falls: inside [step], the step's. */
         private fun slot(t: Int, step: Int? = null) {
-            if (!isBar(t) || slotAt == t) return
+            if (!barLines.isLine(t) || slotAt == t) return
             cells += RowCell(x, StaffGeometry.BAR_SLOT, step, first = false, slot = true)
             bars += x + StaffGeometry.BAR_SLOT / 2
             x += StaffGeometry.BAR_SLOT
@@ -362,7 +349,7 @@ internal class PianoWritingGeometry private constructor(
             val start = x
             var at = from
             while (at < to) {
-                val cut = minOf(to, nextBar(at))
+                val cut = minOf(to, barLines.lineAfter(at))
                 val piece = room * (cut - at) / (to - from)
                 froms += at
                 tos += cut
@@ -386,7 +373,7 @@ internal class PianoWritingGeometry private constructor(
             val end = score.piano.end.ticks
             val pianoEnd = x
             // The caret at the end: past a bar line there (its room comes next, before the flute's time or as the row's end).
-            val endCaret = if (steps.isNotEmpty() && isBar(end)) {
+            val endCaret = if (steps.isNotEmpty() && barLines.isLine(end)) {
                 pianoEnd + StaffGeometry.BAR_SLOT + StaffGeometry.CARET_END_X_AFTER_BAR
             } else {
                 pianoEnd + StaffGeometry.CARET_END_X
@@ -395,7 +382,7 @@ internal class PianoWritingGeometry private constructor(
             val ends = line.runningFold(0) { sum, item -> sum + PianoTime.of(item.duration).ticks }
             var at = end
             while (at < ends.last()) {
-                val cut = minOf(ends.last(), nextBar(at))
+                val cut = minOf(ends.last(), barLines.lineAfter(at))
                 placeTail(at, cut, ends)
                 at = cut
             }

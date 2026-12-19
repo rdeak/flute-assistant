@@ -4,18 +4,13 @@
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Builds the app's piano voice (app/src/main/assets/piano): the Grand Piano of MuseScore_General.sf3, the soundfont
@@ -23,7 +18,8 @@ import java.util.regex.Pattern;
  * Christian Collins), as FluidSynth plays it. The app has no FluidSynth: this tool runs it once, here, and the app's
  * own player (audio/flute/PianoSynth) plays the files. Spec: docs/superpowers/specs/2026-12-08-flute-piano-design.md.
  *
- * Usage (JDK 17+, FluidSynth 2.6.3 on the path: brew install fluid-synth), from the repository root:
+ * Usage (JDK 22+, which reads tools/FluidSynthTools.java beside this file; FluidSynth 2.6.3 on the path: brew install
+ * fluid-synth), from the repository root:
  *   java tools/PianoSamples.java <MuseScore_General.sf3> app/src/main/assets/piano
  * The soundfont is the one tools/FluteSamples.java names (its SHA-256 is checked); another FluidSynth version is
  * refused (PIANO_VOICE_ANY_FLUIDSYNTH=1 goes on, says so, and notes.txt names the version that played them).
@@ -41,8 +37,6 @@ import java.util.regex.Pattern;
  */
 public class PianoSamples {
     static final int RENDER_RATE = 48_000, RATE = 24_000;
-    static final String FONT_SHA256 = "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3";
-    static final String FLUIDSYNTH = "2.6.3";
     static final int PROGRAM = 0, VELOCITY = 80;
     static final int LOWEST = 21, HIGHEST = 108, FIRST_KEY = 23, KEY_STEP = 5, REACH = 2;
     static final int FADE_MS = 300, LEAD_MS = 1;
@@ -63,9 +57,8 @@ public class PianoSamples {
         }
         Path font = Path.of(args[0]);
         File out = new File(args[1]);
-        String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(font)));
-        if (!sha.equals(FONT_SHA256)) throw new IllegalStateException(font + " is not the soundfont the voices are made from: SHA-256 " + sha);
-        String fluidSynth = checkFluidSynth();
+        FluidSynthTools.checkFont(font);
+        String fluidSynth = FluidSynthTools.checkFluidSynth("PIANO_VOICE_ANY_FLUIDSYNTH", "");
         Path work = Files.createTempDirectory("piano-voice");
 
         List<Built> built = new ArrayList<>();
@@ -87,7 +80,7 @@ public class PianoSamples {
         for (Built b : built) {
             double[] x = b.x().clone();
             for (int i = 0; i < x.length; i++) x[i] *= scale;
-            writeWav(new File(out, b.midi() + ".wav"), x);
+            FluidSynthTools.writeWav(new File(out, b.midi() + ".wav"), x, RATE);
             System.out.printf(Locale.ROOT, "%d.wav: keys %d to %d, %.1f s%n", b.midi(), b.lowest(), b.highest(), x.length / (double) RATE);
         }
         try (PrintWriter list = new PrintWriter(new File(out, "notes.txt"), "UTF-8")) {
@@ -161,74 +154,17 @@ public class PianoSamples {
         return y;
     }
 
-    /** FluidSynth's playing of the piano's [midi], struck and held for [ms], at 48 kHz, the two channels averaged. */
+    /** FluidSynth's playing of the piano's [midi], struck at 0 and held for [ms], at 48 kHz, with no reverb: [ms] long. */
     static double[] render(Path font, Path work, int midi, int ms) throws IOException {
-        Path mid = work.resolve(midi + ".mid"), raw = work.resolve(midi + ".f32");
-        Files.write(mid, midiFile(midi, ms));
-        List<String> command = List.of(
-            "fluidsynth", "-ni", "-q", "-r", String.valueOf(RENDER_RATE), "-O", "float", "-T", "raw", "-E", "little",
-            "-o", "synth.gain=0.2", "-o", "synth.chorus.active=0", "-o", "synth.reverb.active=0",
-            "-F", raw.toString(), font.toString(), mid.toString());
-        try {
-            Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-            String said = new String(process.getInputStream().readAllBytes());
-            if (process.waitFor() != 0 || !said.isBlank() || !Files.exists(raw)) throw new IOException("fluidsynth, " + midi + ": " + said);
-        } catch (InterruptedException e) {
-            throw new IOException(e);
-        }
-        ByteBuffer floats = ByteBuffer.wrap(Files.readAllBytes(raw)).order(ByteOrder.LITTLE_ENDIAN);
-        int frames = Math.min(floats.remaining() / 8, ms * (RENDER_RATE / 1000));
-        double[] x = new double[ms * (RENDER_RATE / 1000)];
-        for (int i = 0; i < frames; i++) x[i] = (floats.getFloat() + floats.getFloat()) / 2.0;
-        return x;
-    }
-
-    /** A MIDI file, format 0 at 120 a minute (480 ticks a beat, 0.96 a ms): the piano's [midi] struck at 0 and let go at [ms]. */
-    static byte[] midiFile(int midi, int ms) {
-        long off = Math.round(ms * 0.96);
-        ByteBuffer track = ByteBuffer.allocate(64);
-        track.put(new byte[] {0, (byte) 0xFF, 0x51, 3, 0x07, (byte) 0xA1, 0x20});
-        track.put(new byte[] {0, (byte) 0xC0, PROGRAM});
-        track.put(new byte[] {0, (byte) 0x90, (byte) midi, VELOCITY});
-        for (int shift = 21; shift > 0; shift -= 7) if (off >= (1L << shift)) track.put((byte) (((off >> shift) & 0x7F) | 0x80));
-        track.put((byte) (off & 0x7F)).put(new byte[] {(byte) 0x80, (byte) midi, 0});
-        track.put(new byte[] {0, (byte) 0xFF, 0x2F, 0});
-        ByteBuffer file = ByteBuffer.allocate(22 + track.position());
-        file.put("MThd".getBytes()).putInt(6).putShort((short) 0).putShort((short) 1).putShort((short) 480);
-        file.put("MTrk".getBytes()).putInt(track.position()).put(track.array(), 0, track.position());
-        return file.array();
-    }
-
-    /** The version of the FluidSynth on the path: FLUIDSYNTH, or with PIANO_VOICE_ANY_FLUIDSYNTH set whatever it says. */
-    static String checkFluidSynth() throws IOException, InterruptedException {
-        Process process = new ProcessBuilder("fluidsynth", "--version").redirectErrorStream(true).start();
-        String said = new String(process.getInputStream().readAllBytes());
-        process.waitFor();
-        if (said.contains("runtime version " + FLUIDSYNTH)) return FLUIDSYNTH;
-        String first = said.lines().findFirst().orElse("no answer");
-        if (System.getenv("PIANO_VOICE_ANY_FLUIDSYNTH") == null) {
-            throw new IllegalStateException("the voice is FluidSynth " + FLUIDSYNTH + "'s playing; this one says: " + first
-                + " (PIANO_VOICE_ANY_FLUIDSYNTH=1 goes on with it: listen to what it makes)");
-        }
-        System.out.println("NOT FluidSynth " + FLUIDSYNTH + " (" + first + "): the files may sound different");
-        Matcher version = Pattern.compile("runtime version (\\S+)").matcher(said);
-        return version.find() ? version.group(1) + " (not " + FLUIDSYNTH + ")" : "of an unknown version";
+        byte[] file = FluidSynthTools.midi(new int[][] {{midi, 0, ms}}, ms, PROGRAM, VELOCITY);
+        double[] played = FluidSynthTools.render(font, work, String.valueOf(midi), file, RENDER_RATE, false, List.of());
+        return Arrays.copyOf(played, ms * (RENDER_RATE / 1000));
     }
 
     static double rms(double[] x, int from, int n) {
         double sum = 0;
         for (int i = from; i < from + n && i < x.length; i++) sum += x[i] * x[i];
         return Math.sqrt(sum / n);
-    }
-
-    static void writeWav(File f, double[] x) throws IOException {
-        ByteBuffer b = ByteBuffer.allocate(44 + 2 * x.length).order(ByteOrder.LITTLE_ENDIAN);
-        b.put("RIFF".getBytes()).putInt(36 + 2 * x.length).put("WAVE".getBytes());
-        b.put("fmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1).putInt(RATE).putInt(RATE * 2)
-            .putShort((short) 2).putShort((short) 16);
-        b.put("data".getBytes()).putInt(2 * x.length);
-        for (double v : x) b.putShort((short) Math.round(Math.max(-1, Math.min(1, v)) * 32767));
-        Files.write(f.toPath(), b.array());
     }
 
     /** Goes into the app beside the files: MIT asks for its notice in every copy, and the soundfont for its acknowledgements in any derivative work. */
@@ -239,44 +175,5 @@ public class PianoSamples {
         acknowledgements and its license follow, as the soundfont asks of any work made from it (the piano is of
         FluidR3's recordings; the temple blocks and the cymbals are named because the soundfont names them).
 
-        FluidR3 (original version) by Frank Wen Copyright (c) 2000-02
-
-        Mono conversion (FluidR3Mono) by Michael Cowgill Copyright (c) 2014-17
-
-        Adaptation for MuseScore_General.sf2 by S. Christian Collins Copyright (c) 2018-19
-
-        Temple Blocks instrument provided by Ethan Winer Copyright (c) 2002
-
-        Drumline Cymbals provided by Michael Schorsch Copyright (c) 2016
-
-        MuseScore_General.sf2 is shared under the MIT license as described in COPYING, as was FluidR3Mono and
-        FluidR3 before it.
-
-        COPYING
-        ---
-
-        Mono version:  Copyright (c) 2014-16 Michael Cowgill
-        Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
-
-        Permission is hereby granted, free of charge, to any person
-        obtaining a copy of this software and associated documentation
-        files (the "Software"), to deal in the Software without
-        restriction, including without limitation the rights to use,
-        copy, modify, merge, publish, distribute, sublicense, and/or sell
-        copies of the Software, and to permit persons to whom the
-        Software is furnished to do so, subject to the following
-        conditions:
-
-        The above copyright notice and this permission notice shall be
-        included in all copies or substantial portions of the Software.
-
-        THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-        EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-        OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-        NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
-        HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-        WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-        FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-        OTHER DEALINGS IN THE SOFTWARE.
-        """;
+        """ + FluidSynthTools.NOTICE;
 }

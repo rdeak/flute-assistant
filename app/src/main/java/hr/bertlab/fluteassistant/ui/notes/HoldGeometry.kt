@@ -59,9 +59,6 @@ internal object HoldGeometry {
     /** Nunito's capitals' height, in ems. */
     private const val CAP_HEIGHT = 0.7f
 
-    /** A shrunk name a little under the measure, so rounding in the text never costs it its last pixel. */
-    private const val NAME_FIT_MARGIN = 0.97f
-
     /**
      * The room a name has across an oval [rx] by [ry] each way inside its [outline] (drawn over the edge, half of it in), at the
      * height of the capitals of a name [font] tall standing on the oval's middle: the oval's chord there. In any one unit.
@@ -75,13 +72,11 @@ internal object HoldGeometry {
 
     /**
      * The size a name [width] wide at [font] is drawn at in an oval [rx] by [ry] inside its [outline]: [font] where it has the
-     * room ([nameRoom]), else lowered by room ÷ width (2026-12-17, four more languages: Hold's "Sol⁴" ran over its balloon's
+     * room ([nameRoom]), else lowered by room ÷ width ([fittedFont]; 2026-12-17, four more languages: Hold's "Sol⁴" ran over its balloon's
      * outline, a flown balloon's "Sol" over its small one). A smaller name's capitals are nearer the middle, so it fits.
      */
-    fun nameFont(font: Float, width: Float, rx: Float, ry: Float, outline: Float): Float {
-        val room = nameRoom(font, rx, ry, outline)
-        return if (width <= room) font else font * room / width * NAME_FIT_MARGIN
-    }
+    fun nameFont(font: Float, width: Float, rx: Float, ry: Float, outline: Float): Float =
+        fittedFont(font, width, nameRoom(font, rx, ry, outline))
 
     /** A flown balloon's size in the round's row, as a share of its place: 0.62, 0.8, 1 for two, three, four beats. */
     fun placeShare(beats: Int): Float = when {

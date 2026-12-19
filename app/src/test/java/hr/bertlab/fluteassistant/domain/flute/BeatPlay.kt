@@ -56,11 +56,7 @@ class BeatPlay(
 ) {
     private val items = tune.toList()
     private val held = if (holds) Holds.of(items, time) else emptyList()
-    val timetable = if (part == null) {
-        Timetable.of(items, Pulse(bpm, time), startAt, held)
-    } else {
-        Timetable.ofPart(items, part, Pulse(bpm, time), startAt, held)
-    }
+    val timetable = Timetable.of(items, part, Pulse(bpm, time), startAt, held)
     private val sounds = mutableListOf<Sound>()
     private val played = mutableListOf<BeatRun.Step>()
 

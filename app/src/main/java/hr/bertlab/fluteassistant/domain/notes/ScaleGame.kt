@@ -3,12 +3,12 @@
 
 package hr.bertlab.fluteassistant.domain.notes
 
+import hr.bertlab.fluteassistant.domain.flute.TuneCheck
 import hr.bertlab.fluteassistant.domain.listen.FrameDecision
 import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
 import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.score.Pitch
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
-import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 
 /**
  * The rules of the scales game, the notes tab's fourth (spec `docs/superpowers/specs/2026-12-03-notes-scales-game-design.md`,
@@ -135,7 +135,7 @@ class ScaleGame(
     }
 
     /** Whether [midi] is the tonic's letter in another octave. */
-    private fun isTonicElsewhere(midi: Int): Boolean = NoteSpelling.pitchClassOf(midi) == NoteSpelling.pitchClassOf(state.notes.first().midi)
+    private fun isTonicElsewhere(midi: Int): Boolean = TuneCheck.samePitchClass(midi, state.notes.first().midi)
 
     /** The wanted note played, heard as [heard], with its [mark] (by the misses on it), and the next is wanted. */
     private fun credit(heard: Int?, mark: ScaleMark = markAfter(state.misses)) {

@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.tuner
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -35,7 +32,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
@@ -48,6 +44,7 @@ import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.Sun
@@ -125,7 +122,7 @@ class TuningGuideTest {
         }
         val typed = mapOf("en" to "C5", "hr" to "c2")
         for (language in APP_LOCALES) {
-            val label = typed[language.language] ?: noteLabel(resources(language), 72)
+            val label = typed[language.language] ?: noteLabel(resourcesIn(language), 72)
             compose.runOnIdle { locale = language }
             compose.waitForIdle()
             val text = compose.onNodeWithText(label).fetchSemanticsNode().config[SemanticsProperties.Text].single()
@@ -189,13 +186,6 @@ class TuningGuideTest {
     private var phone by mutableStateOf(Phone(915, 411))
 
     private fun guide(card: GuideCard?) = listening(null).copy(guideCard = card)
-
-    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
-    private fun resources(language: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
-        return base.createConfigurationContext(configuration).resources
-    }
 
     /** The languages added on 2026-12-17: a test that asserts English and Croatian words exactly checks these against their resources. */
     private val newLanguages = APP_LOCALES.filter { it.language != "en" && it.language != "hr" }
@@ -292,7 +282,7 @@ class TuningGuideTest {
         val typed = mapOf("en" to "🎯 Tune on A4", "hr" to "🎯 Ugodi na a1")
         for (language in APP_LOCALES) {
             val title = typed[language.language]
-                ?: resources(language).let { it.getString(R.string.tune_guide_head_joint_title, noteLabel(it, FluteRange.TUNING_NOTE)) }
+                ?: resourcesIn(language).let { it.getString(R.string.tune_guide_head_joint_title, noteLabel(it, FluteRange.TUNING_NOTE)) }
             set { locale = language }
             compose.onNodeWithText(title).assertIsDisplayed()
         }
@@ -317,7 +307,7 @@ class TuningGuideTest {
         }
         for (language in newLanguages) {
             set { locale = language }
-            both { compose.onNodeWithText(resources(language).getString(R.string.tune_guide_each_note_text), substring = true).assertIsDisplayed() }
+            both { compose.onNodeWithText(resourcesIn(language).getString(R.string.tune_guide_each_note_text), substring = true).assertIsDisplayed() }
         }
     }
 
@@ -337,7 +327,7 @@ class TuningGuideTest {
         }
         for (language in newLanguages) {
             set { locale = language }
-            both { compose.onNodeWithText(resources(language).getString(R.string.tune_guide_one_note_off_text), substring = true).assertIsDisplayed() }
+            both { compose.onNodeWithText(resourcesIn(language).getString(R.string.tune_guide_one_note_off_text), substring = true).assertIsDisplayed() }
         }
     }
 
@@ -384,7 +374,7 @@ class TuningGuideTest {
     /** The guide's button names in [language]: Back, Next, Close, OK. */
     private class Names(val back: String, val next: String, val close: String, val ok: String)
 
-    private fun names(language: Locale) = resources(language).let {
+    private fun names(language: Locale) = resourcesIn(language).let {
         Names(it.getString(R.string.tune_guide_back), it.getString(R.string.tune_guide_next), it.getString(R.string.tune_guide_close), it.getString(R.string.tune_guide_done))
     }
 

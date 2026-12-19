@@ -83,7 +83,6 @@ import hr.bertlab.fluteassistant.ui.common.TabGap
 import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.TabSide
-import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteName
@@ -129,12 +128,8 @@ fun NotesScreen(
     // close that microphone and open a second one at once. This one opens it as the app comes back or the phone says yes,
     // and closes it as the app goes away; the view model asks the rest (the game, its picture on screen, the round's end).
     LifecycleStartEffect(microphone.granted) {
-        viewModel.startHolding()
-        viewModel.startScaleListening()
-        onStopOrDispose {
-            viewModel.stopHolding()
-            viewModel.stopScaleListening()
-        }
+        viewModel.startListening()
+        onStopOrDispose { viewModel.stopListening() }
     }
     val actions = remember(viewModel, mic) {
         NotesActions(
@@ -601,11 +596,22 @@ internal fun emojiAndWords(title: String): Pair<String, String> = title.substrin
 /** The floor of the Pick word, in dp as a floor in sp doubles at the largest text size: the Pick button's and the scales game's tray's. */
 internal val PickWordFloor = 8.dp
 
-/** Pick's room at its sides for the beads, the backpack's and the word's room from the sides, the backpack's size and its gap to the word. */
+/**
+ * Pick's room at its sides for the beads, the backpack's and the word's room from the sides, the backpack's size and its gap to the word
+ * (the last two the scales game's tray's too: [ScalePickTrayGeometry.BACKPACK], [ScalePickTrayGeometry.WORD_GAP]).
+ */
 private val PickSide = 6.dp
 private val PickWordSide = 9.dp
-private val PickBackpack = 20.dp
-private val PickWordGap = 4.dp
+internal val PickBackpack = 20.dp
+internal val PickWordGap = 4.dp
+
+/**
+ * Pick's backpack, tagged [tag]: a picture in dp ([PickBackpack]), its text box held to the picture (the box is wider than the picture
+ * and stood over its own room). The Pick button's and the scales game's tray's.
+ */
+@Composable
+internal fun PickBackpackPicture(tag: String) =
+    Emoji(BACKPACK_EMOJI, size = PickBackpack, modifier = Modifier.testTag(tag).width(PickBackpack).wrapContentWidth(unbounded = true))
 
 /** The most the Pick word is tall: past it a short word, which has the width to grow, pushes the dots into the outline. */
 private val PickWordHeight = 36.dp
@@ -797,11 +803,7 @@ internal fun PickShell(@StringRes name: Int, onChoose: () -> Unit, beads: @Compo
                 horizontalArrangement = Arrangement.spacedBy(PickWordGap),
                 modifier = Modifier.padding(horizontal = PickWordSide - PickSide),
             ) {
-                Emoji(
-                    BACKPACK_EMOJI,
-                    size = PickBackpack,
-                    modifier = Modifier.testTag("pick_backpack").width(PickBackpack).wrapContentWidth(unbounded = true),
-                )
+                PickBackpackPicture("pick_backpack")
                 Text(
                     stringResource(R.string.pick_notes),
                     style = wordStyle,
@@ -935,7 +937,7 @@ private class BeadLabelFit(val style: TextStyle, val width: Dp)
 
 /**
  * How [label] stands on a bead of [size] in [style]: as it is when it fits the room inside the outline ([BeadBorder] and [BeadLabelPad]
- * either side); shrunk to fit, to [BeadLabelFloor] at the least, when it does not; and at the floor on a bead widened into a pill, as wide
+ * either side); shrunk to fit ([fittedFont]), to [BeadLabelFloor] at the least, when it does not; and at the floor on a bead widened into a pill, as wide
  * as the label and the same room either side, when even the floor does not fit.
  */
 private fun fitBeadLabel(
@@ -952,7 +954,7 @@ private fun fitBeadLabel(
     if (full <= room) return BeadLabelFit(style, size)
     val fontPx = style.fontSize.toPx()
     val floorPx = labelFloor.toPx()
-    val fitted = fontPx * room / full * BEAD_FIT_MARGIN
+    val fitted = fittedFont(fontPx, full, room)
     if (fitted >= floorPx) {
         val font = fitted.toSp()
         return BeadLabelFit(style.copy(fontSize = font, lineHeight = font), size)
@@ -973,9 +975,6 @@ internal fun beadWidth(label: String, size: Dp, measurer: TextMeasurer, density:
 private val BeadBorder = 1.5.dp
 private val BeadLabelPad = 0.5.dp
 private val BeadLabelFloor = 6.dp
-
-/** A shrunk label a little under the measure, so rounding in the text never costs it its last pixel. */
-private const val BEAD_FIT_MARGIN = 0.97f
 
 /** The plain bead after the keys that fit. */
 internal const val MORE_BEAD = "…"
@@ -1076,7 +1075,7 @@ internal fun QuestionBubble(state: NotesRound, placing: Int?, onHearAgain: () ->
  * first child test, 2026-11-09, found the staff said nothing of what to do). Waiting in Find it says
  * "Slide, let go" already, how to answer, before the first touch (since 2026-11-10: it was empty there,
  * the same nothing Hear had). It keeps its [height] always, so nothing jumps. The line shrinks to fit down to
- * [minFont], [FeedbackFloor] by default so that the prompt keeps to one line at twice the text on a 360 dp
+ * [floor], [FeedbackFloor] by default so that the prompt keeps to one line at twice the text on a 360 dp
  * phone, and a caller short of room breaks it between words ([maxLines]), with a [style]
  * of relative line height so that the lines follow the font.
  */
@@ -1086,7 +1085,7 @@ internal fun FeedbackLine(
     placing: Int?,
     modifier: Modifier = Modifier,
     maxFont: TextUnit = 32.sp,
-    minFont: TextUnit = FeedbackFloor.asTextSize(),
+    floor: Dp = FeedbackFloor,
     maxLines: Int = 1,
     height: Dp = FeedbackLineHeight,
     style: TextStyle = MaterialTheme.typography.headlineMedium,
@@ -1104,7 +1103,7 @@ internal fun FeedbackLine(
     // "Try again" again for a second miss: answered by a double-tap, with no finger sliding, the line keeps those words.
     TabLine(
         AnnotatedString(feedback), feedback, bounces = state.solved, modifier = modifier, sayAgainFor = state.wrongTaps.size,
-        look = LineLook(maxFont, minFont, maxLines, height, style),
+        look = LineLook(maxFont, floor, maxLines, height, style),
     )
 }
 

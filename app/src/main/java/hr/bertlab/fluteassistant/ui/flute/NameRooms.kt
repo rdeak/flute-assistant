@@ -17,9 +17,15 @@ import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 internal const val MEASURED_NAME_AIR = 1f
 
 /**
+ * What a measured name keeps clear inside its pill, in dp: the outline's inset either side and [MEASURED_NAME_AIR]. The
+ * staff's steps' ([nameRooms]) and the piano's writing pills'.
+ */
+internal val NAME_INSET = 2 * OutlineWidth.value + MEASURED_NAME_AIR
+
+/**
  * [line] with each sounding step's [LineMark.Step.nameRoom] set to what its name lacks (since 2026-12-17, four more
  * languages, the user's pick B): [nameWidthDp] is the name's width in dp at the names' floor ([StaffGeometry.NAME_FLOOR]),
- * which keeps its outline's inset either side and [MEASURED_NAME_AIR] in a box the step's first beat's room and the room before
+ * which keeps [NAME_INSET] in a box the step's first beat's room and the room before
  * its first head wide, less the gap between pills ([StepPill]). The floor and the inset are dp at any [scale], the room
  * staff units, so a staff drawn smaller asks for more of them. A name that fits, a rest and a breath ask for nothing, and a
  * line where nothing asks is handed back as it is. The beams and the slurs are the line's own.
@@ -28,7 +34,7 @@ fun nameRooms(line: StaffLine, items: List<LineItem>, scale: Float, nameWidthDp:
     var changed = false
     val marks = line.marks.map { mark ->
         val pitch = (mark as? LineMark.Step)?.let { (items.getOrNull(it.index) as? Sounding)?.pitch } ?: return@map mark
-        val need = (nameWidthDp(pitch) + 2 * OutlineWidth.value + MEASURED_NAME_AIR) / scale
+        val need = (nameWidthDp(pitch) + NAME_INSET) / scale
         val has = StaffGeometry.BEAT_WIDTH + StaffGeometry.signRoom(mark) - StaffGeometry.PILL_GAP
         val room = maxOf(0f, need - has)
         if (room == mark.nameRoom) {

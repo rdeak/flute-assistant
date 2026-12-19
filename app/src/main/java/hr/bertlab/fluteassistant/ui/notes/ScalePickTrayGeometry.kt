@@ -36,7 +36,7 @@ import kotlin.math.round
  *
  * The upright tray's button has its numbers here too (2026-12-08, "The hero row upright"): its face, shadow and corner ([FACE], [DEPTH],
  * [FACE_CORNER]), where it stands under the name button ([UNDER_NAME], [HERO_FOOT]), what it holds across ([SIDE], [BACKPACK],
- * [WORD_GAP], [RULE_GAP], [RULE]: [INSETS]), and so the room its rows are laid out in ([beadsRoom]).
+ * [WORD_GAP], [RULE_GAP], [RULE]), and so the room its rows are laid out in ([beadsRoom]).
  *
  * So has the corner button's, Pick in the column on a phone's side: its frame is `SidewaysGeometry`'s, the notes games' too
  * ([SidewaysGeometry.PICK_FACE] and the rest), what it spends down its face besides its rows is [CORNER_WORD],
@@ -91,9 +91,9 @@ internal object ScalePickTrayGeometry {
     /** In from the outline at the tray's two ends. */
     const val SIDE = 14f
 
-    /** The backpack's picture, and the gap from it to the word. */
-    const val BACKPACK = 20f
-    const val WORD_GAP = 4f
+    /** The backpack's picture, and the gap from it to the word: the Pick button's own ([PickBackpack], [PickWordGap]). */
+    val BACKPACK: Float = PickBackpack.value
+    val WORD_GAP: Float = PickWordGap.value
 
     /** The rule after the word: the air either side of it, its width, and how far its ends stand in from the outline, as drawn. */
     const val RULE_GAP = 11f
@@ -151,10 +151,10 @@ internal object ScalePickTrayGeometry {
      */
     const val CORNER_EDGE = 13.5f
 
-    /** All the tray takes across but its word and its beads: both ends' outline and [SIDE], the backpack, its gap, the rule and its air. */
-    val INSETS: Float get() = insets(0f)
-
-    /** [INSETS] as drawn with pixels [pixel] dp across: each a padding, a width or a spacer of its own, so each a whole number of them ([whole]). */
+    /**
+     * All the tray takes across but its word and its beads: both ends' outline and [SIDE], the backpack, its gap, the rule and its air,
+     * as drawn with pixels [pixel] dp across: each a padding, a width or a spacer of its own, so each a whole number of them ([whole]).
+     */
     private fun insets(pixel: Float): Float =
         2 * whole(OutlineWidth.value + SIDE, pixel) + whole(BACKPACK, pixel) + whole(WORD_GAP, pixel) + 2 * whole(RULE_GAP, pixel) + whole(RULE, pixel)
 
@@ -185,9 +185,6 @@ internal object ScalePickTrayGeometry {
 
     /** The plain "…" bead that ends a corner's last row where the beads do not all fit. */
     data object More : Cell
-
-    /** A thing's bead [bead] dp tall is as wide: its label fits it (the geometry's own, where no label is measured). */
-    val SQUARE: (ScaleItem, Float) -> Float = { _, bead -> bead }
 
     /**
      * [rows] of cells at beads [bead] dp across and [gap] apart, [rowGap] between rows; [indent] whether a row that begins with a bead
@@ -239,7 +236,7 @@ internal object ScalePickTrayGeometry {
      * (the seventeen scales and the four chromatic scales in 259 dp: three rows at 20, two at 16). A caller must not take 16 dp to
      * mean three rows or more: [growth] is the height's own, and it is 0 for two rows.
      */
-    fun tray(chosen: List<ScaleItem>, width: Float, beadWidth: (ScaleItem, Float) -> Float = SQUARE, pixel: Float = 0f): Tray {
+    fun tray(chosen: List<ScaleItem>, width: Float, beadWidth: (ScaleItem, Float) -> Float, pixel: Float = 0f): Tray {
         val home = trayAt(chosen, width, BEAD, BEAD_GAP, beadWidth, pixel)
         return if (home.rows.size <= HOME_ROWS) home else trayAt(chosen, width, BEAD_SMALL, BEAD_SMALL_GAP, beadWidth, pixel)
     }
@@ -306,7 +303,7 @@ internal object ScalePickTrayGeometry {
      * last cell where it has not. Where the cut keeps every row there is (one row taller than its room), nothing is dropped and no
      * [More] stands: it is there only where a thing is hidden. An empty [chosen] is the empty layout, whatever the room.
      */
-    fun corner(chosen: List<ScaleItem>, width: Float, height: Float, beadWidth: (ScaleItem, Float) -> Float = SQUARE): Tray {
+    fun corner(chosen: List<ScaleItem>, width: Float, height: Float, beadWidth: (ScaleItem, Float) -> Float): Tray {
         if (chosen.isEmpty()) return cornerAt(chosen, width, BEAD, BEAD_GAP, beadWidth)
         val larger = sequenceOf(BEAD to BEAD_GAP, BEAD_SMALL to BEAD_SMALL_GAP).map { (bead, gap) -> cornerAt(chosen, width, bead, gap, beadWidth) }
         larger.firstOrNull { it.height <= height }?.let { return it }

@@ -3,6 +3,7 @@
 
 package hr.bertlab.fluteassistant.audio.flute
 
+import hr.bertlab.fluteassistant.domain.score.PianoPart
 import java.io.IOException
 import java.io.InputStream
 
@@ -32,19 +33,14 @@ class PianoSamples(private val open: (String) -> InputStream) {
     fun load() {
         if (files != null) return
         val byKey = arrayOfNulls<PianoFile>(HIGHEST - LOWEST + 1)
-        val lines = open(LIST).bufferedReader().useLines { all -> all.map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toList() }
-        for (line in lines) {
-            val f = line.split(Regex("\\s+"))
-            val bad = IOException("notes.txt: \"$line\"")
-            if (f.size != FIELDS) throw bad
-            val midi = f[0].toIntOrNull() ?: throw bad
-            val plays = (f[1].toIntOrNull() ?: throw bad)..(f[2].toIntOrNull() ?: throw bad)
-            val gain = f[3].toFloatOrNull() ?: throw bad
-            if (plays.first < LOWEST || plays.last > HIGHEST || midi !in plays || gain <= 0f) throw bad
+        readSamplesList(LIST, open, LOWEST, HIGHEST) { line ->
+            val midi = line.midi
+            if (line.fields.size != FIELDS) throw line.bad
+            val gain = line.fields[3].toFloatOrNull()?.takeIf { it > 0f } ?: throw line.bad
             val (sampleRate, pcm) = readMonoWav("$midi.wav", open)
             if (sampleRate <= 0 || pcm.isEmpty()) throw IOException("$midi.wav is empty")
             val file = PianoFile(midi, sampleRate, gain / 32768f, pcm)
-            for (key in plays) {
+            for (key in line.plays) {
                 if (byKey[key - LOWEST] != null) throw IOException("notes.txt: two files play $key")
                 byKey[key - LOWEST] = file
             }
@@ -56,9 +52,9 @@ class PianoSamples(private val open: (String) -> InputStream) {
     internal fun fileFor(midi: Int): PianoFile? = files?.getOrNull(midi - LOWEST)
 
     companion object {
-        /** A0 and C8, a piano's lowest and highest keys. */
-        const val LOWEST = 21
-        const val HIGHEST = 108
+        /** A0 and C8, a piano's lowest and highest keys: the piano part's own range, so every key it can hold sounds. */
+        const val LOWEST = PianoPart.LOWEST
+        const val HIGHEST = PianoPart.HIGHEST
 
         /** The folder in the app's assets. */
         const val FOLDER = "piano"

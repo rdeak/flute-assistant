@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.tuner
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,7 +30,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.listen.Hearing
 import hr.bertlab.fluteassistant.domain.listen.MicAccess
@@ -51,6 +47,7 @@ import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.common.spokenWords
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
@@ -101,16 +98,6 @@ class TunerScreenTest {
     }
 
     private fun identifying(frequency: Double?) = listening(frequency, mode = TunerMode.IDENTIFY)
-
-    /**
-     * The app's words in [language]: what a test asks of a language it has no typed copy of reads them here, so a word is never
-     * typed twice (English and Croatian are typed where the test asserts them exactly).
-     */
-    private fun resources(language: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
-        return base.createConfigurationContext(configuration).resources
-    }
 
     @Test
     fun the_card_asks_without_a_way_out_of_the_app() {
@@ -307,7 +294,7 @@ class TunerScreenTest {
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
             val texts = typed[language.language]
-                ?: listOf(TunerAdvice.HEAD_JOINT_IN, TunerAdvice.HEAD_JOINT_OUT).map { resources(language).getString(it.labelRes()!!) }
+                ?: listOf(TunerAdvice.HEAD_JOINT_IN, TunerAdvice.HEAD_JOINT_OUT).map { resourcesIn(language).getString(it.labelRes()!!) }
             for (scale in listOf(1f, 1.5f, 2f)) {
                 listOf(430.0, 443.0).zip(texts).forEach { (frequency, text) ->
                     compose.runOnIdle {
@@ -450,7 +437,7 @@ class TunerScreenTest {
         )
         for (language in APP_LOCALES) {
             val (line, how) = typed[language.language]
-                ?: resources(language).let { it.getString(R.string.advice_head_joint_in) to it.getString(R.string.tune_line_how) }
+                ?: resourcesIn(language).let { it.getString(R.string.advice_head_joint_in) to it.getString(R.string.tune_line_how) }
             compose.runOnIdle { locale = language }
             compose.onNodeWithText(line)
                 .assert(SemanticsMatcher("${language.language}: its action is named $how") { it.config[SemanticsActions.OnClick].label == how })
@@ -488,7 +475,7 @@ class TunerScreenTest {
         val typed = mapOf("en" to ("🎉 Perfect!" to "Perfect!"), "hr" to ("🎉 Savršeno!" to "Savršeno!"))
         for (language in APP_LOCALES) {
             val (visible, said) = typed[language.language]
-                ?: resources(language).getString(R.string.in_tune).let { it to spokenWords(it) }
+                ?: resourcesIn(language).getString(R.string.in_tune).let { it to spokenWords(it) }
             compose.runOnIdle { locale = language } // the same line: its words change at once
             compose.assertAnnounced(visible, said)
         }
@@ -681,7 +668,7 @@ class TunerScreenTest {
         for (language in APP_LOCALES) {
             compose.runOnIdle { locale = language }
             compose.waitForIdle()
-            val words = resources(language)
+            val words = resourcesIn(language)
             val a4 = noteLabel(words, 69)
             val case = language.language
             runCatching {

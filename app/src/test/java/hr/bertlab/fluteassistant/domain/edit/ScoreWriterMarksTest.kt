@@ -18,7 +18,6 @@ import hr.bertlab.fluteassistant.domain.score.Sounding
 import hr.bertlab.fluteassistant.domain.score.n
 import hr.bertlab.fluteassistant.domain.score.s
 import hr.bertlab.fluteassistant.domain.score.score
-import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -36,11 +35,6 @@ class ScoreWriterMarksTest {
     private val quarter = Playback.durationMs(HoldLength.QUARTER.duration, ScoreWriter.WRITING_PULSE)
 
     private fun writer(vararg items: LineItem) = ScoreWriter(score(*items))
-
-    private fun ScoreWriter.key(midi: Int): Int {
-        chooseOctave(Math.floorDiv(midi - 60, 12) + 1)
-        return NoteSpelling.letterOf(midi)
-    }
 
     @Test
     fun `a letter on a chosen marked note keeps its marks`() {

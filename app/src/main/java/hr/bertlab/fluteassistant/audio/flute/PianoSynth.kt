@@ -35,8 +35,8 @@ class PianoSynth(private val sampleRate: Int, private val samples: PianoSamples,
     private val voices = Array(SLOTS) { Voice() }
     private var live = 0
     private var born = 0L
-    private val hushStep = 1.0 / samplesFor(SustainedToneSynth.HUSH_MS)
-    private val releaseFactor = 10.0.pow(RELEASE_DB / 20 / samplesFor(RELEASE_MS))
+    private val hushStep = 1.0 / samplesFor(sampleRate, SustainedToneSynth.HUSH_MS)
+    private val releaseFactor = 10.0.pow(RELEASE_DB / 20 / samplesFor(sampleRate, RELEASE_MS))
 
     init {
         require(sampleRate > 0) { "sample rate must be positive" }
@@ -109,7 +109,6 @@ class PianoSynth(private val sampleRate: Int, private val samples: PianoSamples,
         return checkNotNull(least).also { it.end() }
     }
 
-    private fun samplesFor(ms: Int): Int = (sampleRate.toLong() * ms / 1000).toInt().coerceAtLeast(1)
 
     private inner class Voice {
         var live = false

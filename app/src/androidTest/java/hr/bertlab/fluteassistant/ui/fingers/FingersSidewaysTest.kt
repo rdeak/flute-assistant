@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.fingers
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,7 +22,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.fingers.FingerPick
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
@@ -36,8 +32,10 @@ import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -90,10 +88,7 @@ class FingersSidewaysTest {
         }
     }
 
-    private fun on(each: Phone) {
-        compose.runOnIdle { phone = each }
-        compose.waitForIdle()
-    }
+    private fun on(each: Phone) = compose.change { phone = each }
 
     /** The chart itself, not its row: the whole row is a button since 2026-11-24 and merges its parts. */
     private fun bounds(description: String) =
@@ -207,13 +202,6 @@ class FingersSidewaysTest {
         assertEquals((four.bottom - four.top).value, (three.bottom - three.top).value, 1f)
     }
 
-    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
-    private fun resources(language: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
-        return base.createConfigurationContext(configuration).resources
-    }
-
     /** The notes' names are the longest words of a row's pill (Croatian's gis1, and the fixed do's Sol♯3): whole, and the flute inside the card. */
     @Test
     fun in_every_language_the_names_fit_at_the_largest_text() {
@@ -222,7 +210,7 @@ class FingersSidewaysTest {
         for (language in APP_LOCALES) {
             compose.runOnIdle { shown = language }
             compose.waitForIdle()
-            val words = resources(language)
+            val words = resourcesIn(language)
             listOf(68, 80, 92).map { noteLabel(words, it) }.forEach { name ->
                 runCatching {
                     assertWhole("${language.language}: $name", compose.onNodeWithText(name, useUnmergedTree = true), 2f)

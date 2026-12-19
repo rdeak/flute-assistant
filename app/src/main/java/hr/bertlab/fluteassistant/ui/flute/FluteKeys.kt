@@ -46,12 +46,12 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.edit.KeyRange
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.edit.PianoKeys
 import hr.bertlab.fluteassistant.domain.edit.Sticker
@@ -118,6 +118,34 @@ private const val EraseRepeatDelayMs = 400L
 private const val EraseRepeatMs = 120L
 
 /**
+ * The keys as the child writes with them, on the writing screen upright and on its side: the octave pills, the letters and
+ * the tools, for the part [FluteUiState.writing] says, the sticker key's face when it is open, at [sizes] ([WritingKeysGeometry]).
+ */
+@Composable
+internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: Modifier, sizes: WritingKeysGeometry.Sizes, keyGap: Dp) {
+    FluteKeys(
+        octave = state.keysOctave,
+        signWaiting = state.signWaiting,
+        litLetter = state.litLetter,
+        restLit = state.restLit,
+        eraseEnabled = state.eraseEnabled,
+        eraseChosen = state.eraseChosen,
+        eraseBeforeCaret = state.eraseBeforeCaret,
+        joinWaiting = state.joinWaiting,
+        joinEnabled = state.canJoin,
+        actions = actions,
+        sizes = sizes,
+        modifier = modifier,
+        keyGap = keyGap,
+        piano = state.writing == Part.PIANO,
+        stickersOpen = state.stickersOpen,
+        stickerGroup = state.stickerGroup,
+        stickerKeyOn = state.stickerKeyOn,
+        stickersOff = state.stickersOff,
+    )
+}
+
+/**
  * The flute's keys (since 2026-11-18; spec `2026-11-18-flute-every-octave-design.md`, Revision 3): the four octaves as
  * pills ([OctavePills]: c¹–h¹, c²–h², c³–h³, c⁴), the chosen one ([octave]) in the chosen colour (`FluteColors.chosen`, since 2026-12-01; yellow before); under them the seven letter keys, C to B, each in its
  * letter's colour and named for the note it writes in that octave ([FluteNotes.inOctave]: c¹, d³; its black note while
@@ -139,7 +167,7 @@ private const val EraseRepeatMs = 120L
  * [FluteActions.onOctave] as the finger goes down.
  *
  * With [piano] (🎹 chosen on the instrument tabs, since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "The keys while
- * 🎹 is chosen") the same keys write the piano: its four octaves on the pills, C2–B2 to C5–B5 ([PianoKeys.OCTAVES]), the
+ * 🎹 is chosen") the same keys write the piano: its four octaves on the pills, C2–B2 to C5–B5 ([PianoKeys.octaves]), the
  * letters named for the piano's notes ([PianoKeys.inOctave]), and in the tools' row only ♯♭, 💤 and 🧽, each where it
  * stands for the flute, the places of ⌒, the sticker key and 😮‍💨 left empty: a piano has no breath, a slur would change
  * nothing it plays, and it takes no sticker. Every key stands where it stands for the flute.
@@ -172,6 +200,7 @@ internal fun FluteKeys(
     stickersOff: Set<Sticker> = emptySet(),
 ) {
     val groupLabel = stringResource(R.string.flute_keys)
+    val range: KeyRange = if (piano) PianoKeys else FluteNotes // whose notes the letters and the pills name
     BoxWithConstraints(modifier = modifier) {
         // One key's width, in whole pixels: seven keys that each rounded up ran 4 px over the row on a 420 dpi phone, so
         // the rows are measured in pixels and centred. The tools' row is the letters' row's width, so ♯♭ starts under C and
@@ -203,7 +232,7 @@ internal fun FluteKeys(
             if (stickersOpen) {
                 GroupPills(stickerGroup, actions.onStickerGroup, pill, pillsWidth)
             } else {
-                OctavePills(octave, actions.onOctave, piano, pill, pillsWidth)
+                OctavePills(octave, actions.onOctave, range, pill, pillsWidth)
             }
             Row(row(sizes.letter), horizontalArrangement = Arrangement.spacedBy(keyGap, Alignment.CenterHorizontally)) {
                 // The face's stickers stand in the letters' places, the group's in order from C; the rest are spaces.
@@ -216,8 +245,8 @@ internal fun FluteKeys(
                     }
                     FluteKey(
                         letter = letter,
-                        note = if (piano) PianoKeys.inOctave(letter, signWaiting, octave) else FluteNotes.inOctave(letter, signWaiting, octave),
-                        white = if (piano) PianoKeys.whiteIn(letter, octave) else FluteNotes.whiteIn(letter, octave),
+                        note = range.inOctave(letter, signWaiting, octave),
+                        white = range.whiteIn(letter, octave),
                         lit = letter == litLetter,
                         onPress = actions.onKeyPressed,
                         onRelease = actions.onKeyReleased,
@@ -266,17 +295,13 @@ internal fun FluteKeys(
  * c¹–h¹ and c²–h², where the first two have no figure and are heard as "Velika oktava" and "Mala oktava".
  */
 @Composable
-private fun OctavePills(octave: Int, onOctave: (Int) -> Unit, piano: Boolean, pill: Dp, modifier: Modifier = Modifier) {
+private fun OctavePills(octave: Int, onOctave: (Int) -> Unit, range: KeyRange, pill: Dp, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     Row(modifier = modifier.height(pill + PillDepth + UnderPills), horizontalArrangement = Arrangement.spacedBy(PillGap)) {
-        for (each in if (piano) PianoKeys.OCTAVES else FluteNotes.OCTAVES) {
-            val low = if (piano) PianoKeys.whiteIn(0, each) else FluteNotes.whiteIn(0, each)
+        for (each in range.octaves) {
+            val low = range.whiteIn(0, each)
             // The highest white note the keys have in that octave: h, or c itself in the flute's top one.
-            val high = if (piano) {
-                PianoKeys.whiteIn(KeysPerRow - 1, each)
-            } else {
-                (KeysPerRow - 1 downTo 0).firstNotNullOf { FluteNotes.inOctave(it, signed = false, octave = each) }
-            }
+            val high = (KeysPerRow - 1 downTo 0).firstNotNullOf { range.inOctave(it, signed = false, octave = each) }
             val lowName = noteText(low)
             val highName = noteText(high)
             val name = if (high == low) lowName else buildAnnotatedString {
@@ -317,7 +342,7 @@ private fun GroupPills(group: StickerGroup, onGroup: (StickerGroup) -> Unit, pil
                 StickerGroupPicture(each, ink)
             }
         }
-        repeat(FluteNotes.OCTAVES.count() - StickerGroup.entries.size) { Spacer(Modifier.weight(1f)) }
+        repeat(FluteNotes.octaves.count() - StickerGroup.entries.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 

@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -54,7 +51,6 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
@@ -95,10 +91,12 @@ import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.deflate
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
@@ -223,17 +221,11 @@ class ChosenPartScreenTest {
         compose.waitForIdle()
     }
 
-    /** The words of [each]'s own resources: what the screen shows when the phone speaks it. */
-    private fun resources(each: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(each)) }).resources
-    }
-
     /** The first screen's words in [each]: English's and Croatian's as the user okayed them, the other four's from their own resources. */
     private fun hintIn(each: Locale): String = when (each.language) {
         "en" -> HINT
         "hr" -> HINT_HR
-        else -> resources(each).getString(R.string.flute_part_hint)
+        else -> resourcesIn(each).getString(R.string.flute_part_hint)
     }
 
     private fun atNight(dark: Boolean) {
@@ -251,9 +243,7 @@ class ChosenPartScreenTest {
     private fun flute(): DpRect = bounds(node(FIRST_FLUTE_TAG))
 
     /** The page's inside: its node less its own padding. */
-    private fun pageInside(): DpRect = bounds(node(FLUTE_PAGE_TAG)).let {
-        DpRect(it.left + StagePadding, it.top + StagePadding, it.right - StagePadding, it.bottom - StagePadding)
-    }
+    private fun pageInside(): DpRect = bounds(node(FLUTE_PAGE_TAG)).deflate(StagePadding)
 
     /** The scale the flute's part is drawn at, read off its height. */
     private fun scale(namesRow: Boolean, marksRow: Boolean): Float {
@@ -480,7 +470,7 @@ class ChosenPartScreenTest {
     fun on_a_widened_step_the_band_and_the_animal_stand_on_it() {
         val tune = score(listOf(60, 62, 64, 65, 68, 69, 71, 72).map { note(it, HoldLength.QUARTER) })
         val spanish = Locale.forLanguageTag("es")
-        fun sol(each: Locale) = bounds(compose.onNodeWithContentDescription(noteLabel(resources(each), 68) + ", ", substring = true))
+        fun sol(each: Locale) = bounds(compose.onNodeWithContentDescription(noteLabel(resourcesIn(each), 68) + ", ", substring = true))
         show(FluteUiState(score = tune, chosenPart = ChosenPart(4, 4)))
         on(Layout.SIDEWAYS_640)
         val g = sol(Locale.ENGLISH)
@@ -1746,7 +1736,7 @@ class ChosenPartScreenTest {
         // And in the other four, from their own resources.
         for (language in APP_LOCALES.filter { it.language !in listOf("en", "hr") }) {
             inLanguage(language)
-            val words = resources(language)
+            val words = resourcesIn(language)
             assertEquals(
                 "in ${language.language}",
                 listOf(words.getString(R.string.flute_part_from), words.getString(R.string.flute_part_to)),
@@ -1787,7 +1777,7 @@ class ChosenPartScreenTest {
         assertEquals("in Croatian", 3, compose.onAllNodesWithContentDescription("u odabranom dijelu", substring = true).fetchSemanticsNodes().size)
         for (language in APP_LOCALES.filter { it.language !in listOf("en", "hr") }) {
             inLanguage(language)
-            assertEquals("in ${language.language}", 3, compose.onAllNodesWithContentDescription(resources(language).getString(R.string.flute_part_in), substring = true).fetchSemanticsNodes().size)
+            assertEquals("in ${language.language}", 3, compose.onAllNodesWithContentDescription(resourcesIn(language).getString(R.string.flute_part_in), substring = true).fetchSemanticsNodes().size)
         }
         inLanguage(Locale.ENGLISH)
         // In Play the band's steps still say so; with no part none does.

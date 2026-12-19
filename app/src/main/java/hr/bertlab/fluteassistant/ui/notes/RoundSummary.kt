@@ -70,9 +70,7 @@ internal data class SummaryOf(
     val grew: Set<Int>,
     val flown: Set<Int>,
     val flew: Set<Int>,
-) {
-    val perfect: Boolean get() = score == of
-}
+)
 
 /** Find's or Hear's round as its summary shows it, with the notes that keep a balloon from Hold ([flown]). */
 internal fun NotesRound.summary(flown: Set<Int>): SummaryOf =

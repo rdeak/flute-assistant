@@ -142,7 +142,7 @@ internal fun ScaleRowAndTray(tray: TrayLayout, scales: ScaleUiState, onChoose: (
  *
  * A [ChunkyButton] of the name button's face and shadow ([ScalePickTrayGeometry.FACE], [ScalePickTrayGeometry.DEPTH]), taller by
  * [ScalePickTrayGeometry.growth] where its rows need more than two rows of 20 dp beads, its corners [ScalePickTrayGeometry.FACE_CORNER]
- * whatever its height. Inside, from its start ([ScalePickTrayGeometry.INSETS]): [ScalePickTrayGeometry.SIDE] in from the outline, the
+ * whatever its height. Inside, from its start ([ScalePickTrayGeometry.beadsRoom] takes these off): [ScalePickTrayGeometry.SIDE] in from the outline, the
  * backpack, a gap and the word ("Pick", "Odaberi", `pick_notes`), the rule in the border's colour with its air either side, the rows
  * ([ScalePickRows]) in the middle of the face, up and down, and [ScalePickTrayGeometry.SIDE] at the end. The word stands in
  * [TrayLayout.wordRoom], its width at the text's normal size, so larger text shrinks it into that room ([PickWordFloor] at the least) and
@@ -177,14 +177,8 @@ internal fun ScalePickTray(
                 .fillMaxSize()
                 .padding(horizontal = OutlineWidth + ScalePickTrayGeometry.SIDE.dp),
         ) {
-            // A picture in dp, its text box held to its picture as the Pick button's is (the box is wider than the picture).
-            val backpack = ScalePickTrayGeometry.BACKPACK.dp
-            Emoji(
-                BACKPACK_EMOJI,
-                size = backpack,
-                modifier = Modifier.testTag("scale_pick_backpack").width(backpack).wrapContentWidth(unbounded = true),
-            )
-            Spacer(Modifier.width(ScalePickTrayGeometry.WORD_GAP.dp))
+            PickBackpackPicture("scale_pick_backpack")
+            Spacer(Modifier.width(PickWordGap))
             Text(
                 stringResource(R.string.pick_notes),
                 style = style,

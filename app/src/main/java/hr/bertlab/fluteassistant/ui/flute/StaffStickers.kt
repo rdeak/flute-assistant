@@ -81,15 +81,21 @@ internal fun markInk(ink: StaffInk): Color = ink.line
 
 /**
  * [item]'s marks, drawn by its step in the staff's dp at rest ([atStaff]), with [under] of room under the staff:
- * staccato, tenuto and the accent under the first head ([MarkGeometry.underMarks]); the fermata over the last head, or a
+ * staccato, tenuto and the accent under the first head ([underMarks], [MarkGeometry.underMarks]'s places); the fermata over the last head, or a
  * rest's over the staff ([MarkGeometry.fermataTop]); pp to ff centred under the first head on the loudness line.
  */
-internal fun DrawScope.drawStickers(item: LineItem, heads: List<Float>, ink: StaffInk, under: Float) {
+internal fun DrawScope.drawStickers(
+    item: LineItem,
+    heads: List<Float>,
+    ink: StaffInk,
+    under: Float,
+    underMarks: List<Pair<Articulation, Float>> = MarkGeometry.underMarks(item),
+) {
     val marks = item.marks
     if (marks.isEmpty || heads.isEmpty()) return
     val color = markInk(ink)
     val markEm = StaffGeometry.EM * MarkGeometry.MARK_SHARE
-    for ((articulation, middle) in MarkGeometry.underMarks(item)) {
+    for ((articulation, middle) in underMarks) {
         val baseline = middle - MarkGeometry.markHeight(articulation) / 2 // the marks under a head hang from their baseline
         drawMusicSymbol(ink.symbols, MarkGeometry.symbol(articulation), heads.first(), baseline, markEm, color, Paint.Align.CENTER)
     }

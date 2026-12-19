@@ -53,8 +53,9 @@ internal fun DrawScope.drawStep(
     under: Float = 0f,
     namesRow: Boolean = true,
 ) {
+    val underMarks = MarkGeometry.underMarks(item) // placed once: the lit rectangle's foot and the marks' drawing both read them
     if (lit || growing) {
-        drawLitBand(layout.width, (item as? Sounding)?.let { yOf(it.pitch.place) }, ink, under, namesRow, MarkGeometry.marksFoot(item))
+        drawLitBand(layout.width, (item as? Sounding)?.let { yOf(it.pitch.place) }, ink, under, namesRow, MarkGeometry.marksFoot(underMarks))
     }
     for (x in layout.bars) drawLine(ink.line, Offset(x, TOP_LINE_Y), Offset(x, BOTTOM_LINE_Y), BAR_LINE_WIDTH)
     // Each piece's head centre and length.
@@ -83,7 +84,7 @@ internal fun DrawScope.drawStep(
         Breath -> Unit
     }
     // The marks and loud and soft (since 2026-12-09), in the staff's ink whether the note is lit or not.
-    drawStickers(item, layout.heads, ink, under)
+    drawStickers(item, layout.heads, ink, under, underMarks)
 }
 
 /**
@@ -196,14 +197,12 @@ private fun DrawScope.drawTies(heads: List<Float>, y: Float, color: Color) {
  */
 private fun DrawScope.drawRest(cx: Float, length: NoteValue, ink: StaffInk) {
     val m = MIDDLE_LINE_Y
-    fun rest(symbol: String, y: Float, share: Float) = drawStaffSymbol(ink, symbol, cx, y, share)
-    when (length) {
-        NoteValue.SIXTEENTH -> rest(MusicSymbols.REST_SIXTEENTH, m, StaffGeometry.REST_SHARE)
-        NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> rest(MusicSymbols.REST_EIGHTH, m, StaffGeometry.REST_SHARE)
-        NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> rest(MusicSymbols.REST_QUARTER, m, StaffGeometry.REST_SHARE)
-        NoteValue.HALF, NoteValue.DOTTED_HALF -> rest(MusicSymbols.REST_HALF, m, StaffGeometry.REST_BLOCK_SHARE)
-        NoteValue.WHOLE -> rest(MusicSymbols.REST_WHOLE, m - StaffGeometry.LINE_GAP, StaffGeometry.REST_BLOCK_SHARE)
+    val y = if (length == NoteValue.WHOLE) m - StaffGeometry.LINE_GAP else m
+    val share = when (length) {
+        NoteValue.WHOLE, NoteValue.HALF, NoteValue.DOTTED_HALF -> StaffGeometry.REST_BLOCK_SHARE
+        else -> StaffGeometry.REST_SHARE
     }
+    drawStaffSymbol(ink, MusicSymbols.restOf(length), cx, y, share)
     if (length.dotted) {
         drawStaffSymbol(ink, MusicSymbols.DOT, cx + StaffGeometry.REST_DOT_X, m - StaffGeometry.STEP, StaffGeometry.DOT_SHARE)
     }

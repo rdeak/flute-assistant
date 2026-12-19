@@ -86,33 +86,20 @@ internal fun SlotNumber(slot: Int, size: Dp, modifier: Modifier = Modifier, colo
     )
 }
 
-/**
- * The sizes of a little book, the slot drawer's covers' ([ShelfBook]), drawn by [LittleBook]. The staff's book button (`BookButton`,
- * at about half the size) was the same book until it went with the old screens on its side (stage 5 of the redesign, 2026-12-11).
- */
-private class BookLook(
-    val spine: Dp,
-    /** How far the page edges stand out past the cover's open edge; they reach [pagesHidden] further in, behind it. */
-    val pagesShow: Dp,
-    val pagesHidden: Dp,
-    /** The page edges stand this much in from the cover's top, and [pagesBottom] from its bottom. */
-    val pagesTop: Dp,
-    val pagesBottom: Dp,
-    spineCorner: Dp,
-    edgeCorner: Dp,
-    pagesCorner: Dp,
-    val depth: Dp,
-) {
-    /** The cover: square at the spine, round at the edge that opens. */
-    val shape = RoundedCornerShape(topStart = spineCorner, bottomStart = spineCorner, topEnd = edgeCorner, bottomEnd = edgeCorner)
-    val pagesShape = RoundedCornerShape(topEnd = pagesCorner, bottomEnd = pagesCorner)
-}
+/** A book in the slot drawer, as on the shelf it replaced (`sweets-shelf-v2.html`): the dark spine down its start edge. */
+private val BookSpine = 12.dp
 
-/** A book in the slot drawer, as on the shelf it replaced (`sweets-shelf-v2.html`). */
-private val ShelfBook = BookLook(
-    spine = 12.dp, pagesShow = 8.dp, pagesHidden = 12.dp, pagesTop = 6.dp, pagesBottom = 3.dp,
-    spineCorner = 6.dp, edgeCorner = 18.dp, pagesCorner = 8.dp, depth = 4.dp,
-)
+/** How far the page edges stand out past the cover's open edge; they reach [PagesHidden] further in, behind it. */
+private val PagesShow = 8.dp
+private val PagesHidden = 12.dp
+
+/** The page edges stand this much in from the cover's top, and [PagesBottom] from its bottom. */
+private val PagesTop = 6.dp
+private val PagesBottom = 3.dp
+
+/** The cover: square at the spine, round at the edge that opens. */
+private val BookShape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 18.dp, bottomEnd = 18.dp)
+private val PagesShape = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp)
 
 private val PagesOutline = 2.dp
 
@@ -121,7 +108,7 @@ private val PageEdge = 3.dp
 private val PageLine = 1.dp
 
 /**
- * A little book drawn at [look]'s sizes: the page edges (thin lines on paper, the way a closed
+ * A little book: the page edges (thin lines on paper, the way a closed
  * book's pages show) standing out past the cover's open edge, and over them the cover, a
  * [ChunkyButton] in [color] with a dark spine down its start edge, [content] in the room between
  * the spine and the cover's outline at its other edge. [coverModifier] goes on the cover, the
@@ -129,7 +116,6 @@ private val PageLine = 1.dp
  */
 @Composable
 private fun LittleBook(
-    look: BookLook,
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -143,9 +129,9 @@ private fun LittleBook(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .padding(top = look.pagesTop, bottom = look.pagesBottom)
-                .width(look.pagesShow + look.pagesHidden)
-                .clip(look.pagesShape)
+                .padding(top = PagesTop, bottom = PagesBottom)
+                .width(PagesShow + PagesHidden)
+                .clip(PagesShape)
                 .background(colors.raised)
                 .drawBehind {
                     val step = PageEdge.toPx()
@@ -156,28 +142,26 @@ private fun LittleBook(
                         x += step
                     }
                 }
-                .border(PagesOutline, colors.outline, look.pagesShape),
+                .border(PagesOutline, colors.outline, PagesShape),
         )
         ChunkyButton(
             onClick = onClick,
-            shape = look.shape,
+            shape = BookShape,
             color = color,
-            depth = look.depth,
             selected = selected,
-            fade = false,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(end = look.pagesShow)
+                .padding(end = PagesShow)
                 .then(coverModifier),
         ) {
             Box(
                 Modifier
                     .align(Alignment.CenterStart)
                     .fillMaxHeight()
-                    .width(look.spine)
+                    .width(BookSpine)
                     .background(colors.outline),
             )
-            Box(Modifier.fillMaxSize().padding(start = look.spine, end = OutlineWidth), content = content)
+            Box(Modifier.fillMaxSize().padding(start = BookSpine, end = OutlineWidth), content = content)
         }
     }
 }
@@ -272,7 +256,6 @@ internal fun BookCover(
         else -> pluralStringResource(R.plurals.flute_book_notes, book.noteCount, name, book.noteCount)
     }
     LittleBook(
-        look = ShelfBook,
         color = if (open) colors.chosen else colors.raised,
         onClick = onClick,
         selected = open,

@@ -18,16 +18,19 @@ class ScalesPickerGeometryTest {
     /** The picker's room: the card's width, 20 a side of the phone, and its height with the dots gone. */
     private fun room(phone: Int, card: Int) = DpSize((phone - 40).dp, card.dp)
 
+    /** The scales' page's grid in a picker's [room]. */
+    private fun scalesKeys(room: DpSize) = ScalesPickerGeometry.keys(ScaleKind.SCALE, room)
+
     @Test
     fun `a 411 dp phone stands six stickers to a line as the drawing has them`() {
-        val keys = ScalesPickerGeometry.keys(room(411, 430))
+        val keys = scalesKeys(room(411, 430))
         assertEquals(6, keys.columns)
         assertTrue("a sticker is ${keys.width} wide, about the drawing's 42", keys.width.value in 42f..46f)
     }
 
     @Test
     fun `a 360 dp phone stands five to a line, each still a key to press`() {
-        val keys = ScalesPickerGeometry.keys(room(360, 430))
+        val keys = scalesKeys(room(360, 430))
         assertEquals(5, keys.columns)
         assertTrue("a sticker is ${keys.width} wide", keys.width >= ScalesPickerGeometry.MIN_KEY_WIDTH)
     }
@@ -39,14 +42,14 @@ class ScalesPickerGeometryTest {
      */
     @Test
     fun `the stickers are as tall as the card allows in whole dp, between the least and the most`() {
-        assertEquals(ScalesPickerGeometry.MAX_KEY_HEIGHT, ScalesPickerGeometry.keys(room(411, 430)).height)
-        assertEquals("the most from a card of 382 dp", ScalesPickerGeometry.MAX_KEY_HEIGHT, ScalesPickerGeometry.keys(room(411, 382)).height)
-        assertEquals(45.dp, ScalesPickerGeometry.keys(room(411, 381)).height)
-        assertEquals(35.dp, ScalesPickerGeometry.keys(room(411, 338)).height)
-        assertEquals(ScalesPickerGeometry.MAX_KEY_HEIGHT, ScalesPickerGeometry.keys(room(411, 481)).height) // a tab of 653 dp: the Galaxy A55's
-        assertEquals(ScalesPickerGeometry.MIN_KEY_HEIGHT, ScalesPickerGeometry.keys(room(411, 300)).height)
-        assertEquals("the same on a 360 dp phone, four lines too", 35.dp, ScalesPickerGeometry.keys(room(360, 338)).height)
-        val grown = listOf(300, 338, 360, 382, 430, 560).map { ScalesPickerGeometry.keys(room(411, it)).height }
+        assertEquals(ScalesPickerGeometry.MAX_KEY_HEIGHT, scalesKeys(room(411, 430)).height)
+        assertEquals("the most from a card of 382 dp", ScalesPickerGeometry.MAX_KEY_HEIGHT, scalesKeys(room(411, 382)).height)
+        assertEquals(45.dp, scalesKeys(room(411, 381)).height)
+        assertEquals(35.dp, scalesKeys(room(411, 338)).height)
+        assertEquals(ScalesPickerGeometry.MAX_KEY_HEIGHT, scalesKeys(room(411, 481)).height) // a tab of 653 dp: the Galaxy A55's
+        assertEquals(ScalesPickerGeometry.MIN_KEY_HEIGHT, scalesKeys(room(411, 300)).height)
+        assertEquals("the same on a 360 dp phone, four lines too", 35.dp, scalesKeys(room(360, 338)).height)
+        val grown = listOf(300, 338, 360, 382, 430, 560).map { scalesKeys(room(411, it)).height }
         assertEquals("a taller card never shrinks a sticker", grown.sorted(), grown)
     }
 
@@ -77,7 +80,7 @@ class ScalesPickerGeometryTest {
                 assertEquals("$phone dp, $kind: the most at the card's least", ScalesPickerGeometry.MAX_KEY_HEIGHT, keys.height)
                 assertTrue("$phone dp, $kind: ${keys.width} wide", keys.width >= ScalesPickerGeometry.MIN_KEY_WIDTH && keys.width <= ScalesPickerGeometry.MAX_KEY_WIDTH)
             }
-            assertEquals("a sticker is as wide on every page", setOf(ScalesPickerGeometry.keys(card).width), ScaleKind.entries.map { ScalesPickerGeometry.keys(it, card).width }.toSet())
+            assertEquals("a sticker is as wide on every page", setOf(scalesKeys(card).width), ScaleKind.entries.map { ScalesPickerGeometry.keys(it, card).width }.toSet())
         }
         assertEquals("a short card brings them down", ScalesPickerGeometry.MIN_KEY_HEIGHT, ScalesPickerGeometry.keys(ScaleKind.ARPEGGIO, room(411, 250)).height)
         val grown = listOf(250, 300, 338, 360, 430).map { ScalesPickerGeometry.keys(ScaleKind.ARPEGGIO, room(411, it)).height }
@@ -95,7 +98,7 @@ class ScalesPickerGeometryTest {
     fun `a chip's tap area never meets a sticker's at any density`() {
         assertEquals(10.dp, ScalesPickerGeometry.FORMS_GAP)
         listOf(360, 411).forEach { phone ->
-            val height = ScalesPickerGeometry.keys(room(phone, 430)).height
+            val height = scalesKeys(room(phone, 430)).height
             val stickerArea = height + 2 * ScalesPickerGeometry.STICKER_REACH
             assertTrue("$phone dp: a $height sticker's area is no less than the least", stickerArea >= ScalesPickerGeometry.MIN_TOUCH)
             val chipArea = ScalesPickerGeometry.CHIP_HEIGHT + 2 * ScalesPickerGeometry.CHIP_REACH
@@ -137,6 +140,6 @@ class ScalesPickerGeometryTest {
 
     @Test
     fun `a sticker is never wider than the most, however wide the card`() {
-        assertEquals(ScalesPickerGeometry.MAX_KEY_WIDTH, ScalesPickerGeometry.keys(room(800, 430)).width)
+        assertEquals(ScalesPickerGeometry.MAX_KEY_WIDTH, scalesKeys(room(800, 430)).width)
     }
 }

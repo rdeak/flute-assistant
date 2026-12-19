@@ -50,12 +50,12 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
     /** A glide asked for while the one before was still crossing over waits here, in Hz, for that to end; 0 for none. */
     private var glideWaiting = 0.0
 
-    private val glideSamples = samplesFor(GLIDE_MS)
-    private val hushStep = 1.0 / samplesFor(HUSH_MS)
-    private val stealStep = 1.0 / samplesFor(STEAL_MS)
-    private val dipSamples = samplesFor(DIP_MS)
+    private val glideSamples = samplesFor(sampleRate, GLIDE_MS)
+    private val hushStep = 1.0 / samplesFor(sampleRate, HUSH_MS)
+    private val stealStep = 1.0 / samplesFor(sampleRate, STEAL_MS)
+    private val dipSamples = samplesFor(sampleRate, DIP_MS)
     private val dipFactor = 10.0.pow(-DIP_DB / 20 / dipSamples)
-    private val followerRate = 1.0 / samplesFor(FOLLOWER_MS)
+    private val followerRate = 1.0 / samplesFor(sampleRate, FOLLOWER_MS)
 
     init {
         require(sampleRate > 0) { "sample rate must be positive" }
@@ -85,7 +85,7 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
         val length = if (lengthMs == HELD) UNTIL_LET_GO else (sampleRate.toLong() * lengthMs / 1000).coerceAtLeast(1)
         val note = if (steady) samples.steadyNoteFor(frequencyHz) else samples.noteFor(frequencyHz)
         current = take().also { it.start(note, frequencyHz, amplitude, length) }
-        if (swellTo != null) current?.swellTo(swellTo, samplesFor(swellMs))
+        if (swellTo != null) current?.swellTo(swellTo, samplesFor(sampleRate, swellMs))
         keepRooms()
     }
 
@@ -102,7 +102,7 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
         require(frequencyHz > 0.0) { "frequency must be positive" }
         val line = current ?: return noteOn(frequencyHz, amplitude, swellTo = swellTo, swellMs = swellMs)
         line.levelTo(amplitude)
-        if (swellTo != null) line.swellTo(swellTo, samplesFor(swellMs))
+        if (swellTo != null) line.swellTo(swellTo, samplesFor(sampleRate, swellMs))
         glideWaiting = 0.0
         val left = line.voice.note
         val note = if (left?.isSteady == true) samples.steadyNoteFor(frequencyHz) else samples.noteFor(frequencyHz)
@@ -177,7 +177,6 @@ class SustainedToneSynth(private val sampleRate: Int, private val samples: Flute
         }
     }
 
-    private fun samplesFor(ms: Int): Int = (sampleRate.toLong() * ms / 1000).toInt().coerceAtLeast(1)
 
     private fun midiOf(frequencyHz: Double): Int = NoteMath.exactMidi(frequencyHz).roundToInt()
 

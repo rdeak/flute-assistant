@@ -578,7 +578,7 @@ change that part). The songbook is in `SONGBOOK.md`.
   piano: it never asks for a piano note, `hush()` silences the piano before the microphone opens, and a tune of only a
   piano cannot start it. Its screen is a flute-only tune's (`FluteUiState.pageHasPiano`, since 2026-12-11, on its side since stage 5; the user:
   "listen to me does not have piano, only flute is on that view", "piano would make listen checks very hard"): no piano
-  lines, divider or corner picture, the flute's part at the flute-alone size and place. Upright, while `isDuet` with the piano open (`showsPiano`; folded, the next rule's strip) (since stage 3 of 2026-12-10; two cards, `PianoCard`, before): the first
+  lines, divider or corner picture, the flute's part at the flute-alone size and place. Upright, in Play with the piano open (`isPlaying` and `showsPiano`; folded, the next rule's strip) (since stage 3 of 2026-12-10; two cards, `PianoCard`, before): the first
   screen's page, the flute's half over the piano's at the page's size, the corner pictures the nap keys (`PartCorner`'s
   key, 40 dp), the divider on the band between, the run's words over the page in the knob's and the tab's place, Stop where
   Play was. On its side the same page since stage 5 (the piano's lines what they need, `PianoGeometry.sidewaysHeight`, and

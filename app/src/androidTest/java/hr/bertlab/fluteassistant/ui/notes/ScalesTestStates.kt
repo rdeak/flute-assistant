@@ -3,9 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.notes
 
-import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -22,7 +20,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
@@ -49,6 +46,7 @@ import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.common.roundEndInset
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import org.junit.Assert.assertEquals
@@ -133,7 +131,7 @@ internal val nameButtonLines: Map<Locale, List<Triple<ScaleUiState, String, Stri
  * language's own resources, as the name button works them out ([scaleTitle], [scaleRangeWords]).
  */
 internal fun nameButtonLinesIn(locale: Locale): List<Triple<ScaleUiState, String, String>> = nameButtonLines[locale] ?: run {
-    val resources = notesResources(locale)
+    val resources = resourcesIn(locale)
     nameButtonLines.getValue(Locale.ENGLISH).map { (state, _, _) ->
         Triple(state, scaleTitle(resources, state.turn.item, form = state.turn.scale.mode), scaleRangeWords(resources, state.turn.item, state.turn.scale.span))
     }
@@ -309,15 +307,6 @@ internal fun SemanticsNodeInteractionsProvider.assertGMajorIsSolidAndDMajorItsTi
 internal fun SemanticsNodeInteractionsProvider.cornerFace(): DpRect = onNodeWithTag("scale_pick_corner").getUnclippedBoundsInRoot()
 
 /**
- * The app's strings as a phone set to [locale] reads them (since 2026-12-17: for any of the six languages): what a screen shown in that
- * language says, for a test to look for, worked out from the language's own resources and not typed in the test.
- */
-internal fun notesResources(locale: Locale): Resources {
-    val base = InstrumentationRegistry.getInstrumentation().targetContext
-    return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
-}
-
-/**
  * Runs [check] once for each of the app's languages ([APP_LOCALES], or [locales]), after [speak] has put the screen up in it (a test holds
  * its language in state and changes it on the one composition), and fails at the end with every language that missed, its words in the
  * message, so one run shows all six and not the first that fails. A check that missed may have left the screen where it was (Pick open, say),
@@ -332,7 +321,7 @@ internal fun inEveryLanguage(
     val misses = mutableListOf<String>()
     for (locale in locales) {
         speak(locale)
-        val resources = notesResources(locale)
+        val resources = resourcesIn(locale)
         runCatching { check(locale, resources) }.onFailure {
             misses += "${locale.language}: ${it.message ?: it}"
             runCatching { recover(resources) }
@@ -373,7 +362,7 @@ internal fun scaleLineIn(resources: Resources, scales: ScaleUiState): String {
  * chosen, its emoji and then its things' labels in Pick's order.
  */
 internal fun drawnFor(choice: ScaleChoice): List<String> {
-    val resources = notesResources(Locale.ENGLISH)
+    val resources = resourcesIn(Locale.ENGLISH)
     return ScaleKind.entries.flatMap { kind ->
         val things = choice.of(kind)
         if (things.isEmpty()) emptyList() else listOf(kindMarks.getValue(kind)) + things.map { scaleItemLabel(resources, it) }

@@ -3,9 +3,7 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -70,7 +68,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.domain.edit.Held
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
@@ -114,6 +111,7 @@ import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
@@ -288,12 +286,6 @@ class FluteScreenTest {
     private fun inLanguage(each: Locale) {
         compose.runOnIdle { localeState.value = each }
         compose.waitForIdle()
-    }
-
-    /** The words of [locale]'s own resources: what the screen shows when the phone speaks it. */
-    private fun resources(locale: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
     }
 
     /** The misses of a loop over languages, all at once. */
@@ -478,7 +470,7 @@ class FluteScreenTest {
         for (locale in APP_LOCALES) {
             compose.runOnIdle { speaking.value = locale }
             compose.waitForIdle()
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             for (label in listOf(R.string.flute_play, R.string.flute_your_turn).map { own.getString(it) }) {
                 val layouts = mutableListOf<TextLayoutResult>()
                 val node = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
@@ -523,7 +515,7 @@ class FluteScreenTest {
         for (locale in APP_LOCALES) {
             compose.runOnIdle { speaking.value = locale }
             compose.waitForIdle()
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             for ((listening, words) in lines) {
                 val line = words(own)
                 compose.runOnIdle { state.value = state.value.copy(listening = listening) }
@@ -1590,7 +1582,7 @@ class FluteScreenTest {
         for (locale in APP_LOCALES) {
             compose.runOnIdle { speaking.value = locale }
             compose.waitForIdle()
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             for ((often, id) in lines) {
                 compose.runOnIdle { state.value = state.value.copy(listening = ended.copy(often = often)) }
                 compose.waitForIdle()
@@ -1619,7 +1611,7 @@ class FluteScreenTest {
         for (locale in APP_LOCALES) {
             compose.runOnIdle { speaking.value = locale }
             compose.waitForIdle()
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             runCatching {
                 assertWhole("360 dp, ${locale.language}, text 2", compose.onNodeWithText(own.getString(R.string.flute_ready_prompt, noteLabel(own, 60)), useUnmergedTree = true), textScale = 2f)
             }.onFailure { misses += it.message ?: it.toString() }
@@ -2293,7 +2285,7 @@ class FluteScreenTest {
                 speaking.value = locale
             }
             compose.waitForIdle()
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             // The five black keys of the first octave, as the keys name them: C♯4 E♭4 F♯4 G♯4 B♭4.
             for (name in listOf(61, 63, 66, 68, 70).map { noteLabel(own, it) }) {
                 runCatching { assertWhole("360 dp, ${locale.language}, text $scale", compose.onNodeWithText(name, useUnmergedTree = true), textScale = scale) }

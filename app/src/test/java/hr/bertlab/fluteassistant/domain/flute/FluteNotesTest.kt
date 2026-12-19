@@ -42,7 +42,7 @@ class FluteNotesTest {
         assertNull(FluteNotes.inOctave(-1, signed = false, octave = 1))
         assertNull(FluteNotes.inOctave(0, signed = false, octave = 0))
         assertNull(FluteNotes.inOctave(0, signed = false, octave = 5))
-        assertEquals(1..4, FluteNotes.OCTAVES)
+        assertEquals(1..4, FluteNotes.octaves)
     }
 
     @Test

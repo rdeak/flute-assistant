@@ -49,7 +49,6 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.WordFloor
-import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.shrinkTo
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
 
@@ -221,7 +220,7 @@ private fun QuestionPanel(state: NotesRound, placing: Int?, onHearAgain: () -> U
             state = state,
             placing = placing,
             maxFont = 22.sp,
-            minFont = PanelFeedbackFloor.asTextSize(),
+            floor = PanelFeedbackFloor,
             maxLines = 2,
             height = FeedbackHeight,
             style = MaterialTheme.typography.headlineMedium.copy(lineHeight = 1.2.em),

@@ -167,8 +167,11 @@ internal fun ChunkyKey(
     }
 }
 
-/** How much of an off key's emoji or picture shows, inside its crisp grey key: the old fade's 45 percent. */
-private const val OFF_CONTENT_ALPHA = 0.45f
+/**
+ * How much of an off key's emoji or picture shows, inside its crisp grey key: the old fade's 45 percent. A key that looks off
+ * and still takes its tap (the flute's nap key, asleep) draws its picture at this too.
+ */
+internal const val OFF_CONTENT_ALPHA = 0.45f
 
 /**
  * The colour of a key's name ([KeyName], and a letter key's own plain name): ink on a bright fill, and the theme's muted

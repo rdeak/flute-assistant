@@ -3,7 +3,6 @@
 
 package hr.bertlab.fluteassistant.domain.edit
 
-import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Companion.HOLD_REJOIN_MS
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Companion.MAX_ITEMS
 import hr.bertlab.fluteassistant.domain.edit.ScoreWriter.Companion.WRITING_PULSE
 import hr.bertlab.fluteassistant.domain.score.PianoNote
@@ -21,15 +20,12 @@ import hr.bertlab.fluteassistant.domain.score.Score
  * key makes a silence beside it longer.
  */
 data class PianoHeld(
-    val midi: Int?,
+    override val midi: Int?,
     val start: PianoTime?,
-    val key: Int?,
-    val replaces: Boolean = false,
+    override val key: Int?,
+    override val replaces: Boolean = false,
     val base: PianoTime = PianoTime.ZERO,
-) {
-    /** Whether the key is the rest key. */
-    val isRest: Boolean get() = midi == null
-}
+) : KeysHold
 
 /**
  * Writes the piano's part with the flute's keys (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "Writing
@@ -69,13 +65,15 @@ data class PianoHeld(
  * sign, the chosen step and the rejoin window are dropped and the caret goes to the end, so nothing of the old part is
  * written into the new one. Pure Kotlin and clock-free, as the flute's writer.
  */
-class PianoWriter(private val writer: ScoreWriter) {
+class PianoWriter(private val writer: ScoreWriter) : KeysWriter {
 
     /** The piano's part: the writer's score's. */
     val part: PianoPart get() = synced().piano
 
+    override val stepCount: Int get() = part.steps.size
+
     /** The key held now; null when none. */
-    val held: PianoHeld? get() = synced().let { hold?.held }
+    override val held: PianoHeld? get() = synced().let { hold?.held }
 
     /** The next letter key pressed writes its black note ([sign]). */
     val signWaiting: Boolean get() = synced().let { signed }
@@ -84,14 +82,14 @@ class PianoWriter(private val writer: ScoreWriter) {
      * The step chosen for the keys to change ([tapStep]), an index into [part]'s steps; null when none. Kept by when the step
      * starts, so it stays on its step while a key held on it makes the steps after it more or fewer.
      */
-    val selected: Int? get() = synced().let { score -> chosen?.let { at -> score.piano.steps.indexOfFirst { it.start == at }.takeIf { it >= 0 } } }
+    override val selected: Int? get() = synced().let { score -> chosen?.let { at -> score.piano.steps.indexOfFirst { it.start == at }.takeIf { it >= 0 } } }
 
     /**
      * Where the caret stands, a place between [part]'s steps as [ScoreWriter.caret]: 0 before the first, the number of steps
      * at the end. Always in range, and right after the chosen step while one is chosen. Kept by the start of the step before
      * it, so it stays right after that step while the steps after it move, and at the end it stays at the end. Never saved.
      */
-    val caret: Int get() = synced().piano.steps.let { steps -> steps.indexOfLast { it.start <= caretAfter } + 1 }
+    override val caret: Int get() = synced().piano.steps.let { steps -> steps.indexOfLast { it.start <= caretAfter } + 1 }
 
     /** The octave the letter keys write in, 2 to 5 ([chooseOctave]); the first is [PianoKeys.FIRST_OCTAVE]. Not stored. */
     var octave: Int = PianoKeys.FIRST_OCTAVE
@@ -185,7 +183,7 @@ class PianoWriter(private val writer: ScoreWriter) {
         val elapsed = now - again.pressedAt
         pressedAt = again.pressedAt
         hold = again.hold
-        grow(HoldLength.of(elapsed, WRITING_PULSE, writer.holdTop)) // the step chosen again, if it changed one, and the caret after it
+        grow(ScoreWriter.heldLength(elapsed, writer.holdTop)) // the step chosen again, if it changed one, and the caret after it
         return ScoreWriter.Press(ended = null, rejoinGapMs = gap, elapsedMs = elapsed)
     }
 
@@ -194,7 +192,7 @@ class PianoWriter(private val writer: ScoreWriter) {
      * length (by the one rule of what moves), never the last length's. The step it writes is chosen while it changes the
      * chosen one, and the caret stands right after it. Nothing at the cap or the time limit.
      */
-    fun grow(length: HoldLength) {
+    override fun grow(length: HoldLength) {
         synced()
         val hold = hold ?: return
         val start = hold.held.start ?: return
@@ -205,10 +203,11 @@ class PianoWriter(private val writer: ScoreWriter) {
     }
 
     /** The held key was let go at [now]: its note or silence takes the length [heldMs] makes. Null when no key is held. */
-    fun release(now: Long, heldMs: Long = (now - pressedAt).coerceAtLeast(0)): ScoreWriter.Ended? {
+    override fun release(now: Long, heldMs: Long?): ScoreWriter.Ended? {
         synced()
         val hold = hold ?: return null
-        val length = HoldLength.of(heldMs, WRITING_PULSE, writer.holdTop)
+        val heldFor = heldMs ?: (now - pressedAt).coerceAtLeast(0)
+        val length = ScoreWriter.heldLength(heldFor, writer.holdTop)
         grow(length)
         this.hold = null
         val key = hold.held
@@ -217,7 +216,7 @@ class PianoWriter(private val writer: ScoreWriter) {
         val added = key.start != null
         // Written before the end, as the flute's: a step that is not the part's last.
         val inserted = added && !key.replaces && caret < writer.score.piano.steps.size
-        return ScoreWriter.Ended(key.midi, heldMs, length, added = added, replaced = key.replaces, inserted = inserted)
+        return ScoreWriter.Ended(key.midi, heldFor, length, added = added, replaced = key.replaces, inserted = inserted)
     }
 
     /**
@@ -228,7 +227,7 @@ class PianoWriter(private val writer: ScoreWriter) {
      * ends. A tap on a bar line after a step, the last one at the piano's end too, is the tap on that step (since 2026-12-15):
      * its index comes here.
      */
-    fun tapStep(index: Int): Boolean {
+    override fun tapStep(index: Int): Boolean {
         val steps = synced().piano.steps
         if (hold != null || index !in steps.indices) return false
         val tapped = CaretTaps.tap(index, selected, caret)
@@ -243,7 +242,7 @@ class PianoWriter(private val writer: ScoreWriter) {
      * Refused (false) while a key is held. The rejoin window ends, so no key goes on with a hold at the old place. As
      * [ScoreWriter.placeCaret].
      */
-    fun placeCaret(at: Int): Boolean {
+    override fun placeCaret(at: Int): Boolean {
         val steps = synced().piano.steps
         if (hold != null) return false
         chosen = null
@@ -275,7 +274,7 @@ class PianoWriter(private val writer: ScoreWriter) {
     }
 
     /** A tap of the ♯♭ key: as the flute's ([ScoreWriter.sign]). */
-    fun sign(): Boolean {
+    override fun sign(): Boolean {
         synced()
         signed = !signed
         letGo = null
@@ -283,8 +282,8 @@ class PianoWriter(private val writer: ScoreWriter) {
     }
 
     /** A tap of an octave pill: the letter keys write in [octave] (true); the chosen one again, or one not offered, changes nothing (false). */
-    fun chooseOctave(octave: Int): Boolean {
-        if (octave == this.octave || octave !in PianoKeys.OCTAVES) return false
+    override fun chooseOctave(octave: Int): Boolean {
+        if (octave == this.octave || octave !in PianoKeys.octaves) return false
         this.octave = octave
         forget()
         return true
@@ -297,7 +296,7 @@ class PianoWriter(private val writer: ScoreWriter) {
      * is erased; refused while a key is held, with nothing in the part or, with nothing chosen, the caret at 0. As
      * [ScoreWriter.erase].
      */
-    fun erase(): ScoreWriter.Erase {
+    override fun erase(): ScoreWriter.Erase {
         synced()
         val dropped = dropWaiting()
         val part = writer.score.piano
@@ -359,9 +358,7 @@ class PianoWriter(private val writer: ScoreWriter) {
     /** The hold a press of the key [key] at [now] goes on with, as the flute's: null for a new note or silence. */
     private fun rejoinable(key: Int?, now: Long): LetGo? {
         synced()
-        val last = letGo ?: return null
-        if (last.hold.held.key != key || hold != null) return null
-        return if (now - last.at <= HOLD_REJOIN_MS) last else null
+        return letGo?.takeIf { ScoreWriter.rejoins(it.hold.held.key == key, hold != null, it.at, now) }
     }
 
     private companion object {

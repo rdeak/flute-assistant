@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -27,6 +26,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -40,9 +41,11 @@ import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.common.AppIcons
 import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
 import hr.bertlab.fluteassistant.ui.common.BigActionButton
+import hr.bertlab.fluteassistant.ui.common.BigActionTallWord
 import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.SidewaysActionButton
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.Stage
 import hr.bertlab.fluteassistant.ui.common.StageCorner
@@ -50,7 +53,6 @@ import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.TabPadding
 import hr.bertlab.fluteassistant.ui.common.WordFloor
-import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.rememberSharedWordSize
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
@@ -157,6 +159,8 @@ internal fun FirstScreen(
                 namesRow = namesRow,
                 marksRow = marksRow,
                 page = page,
+                needed = needed,
+                under = under,
             )
         }
     }
@@ -198,32 +202,13 @@ internal fun FirstScreen(
 @Composable
 private fun SidePlayPair(state: FluteUiState, actions: FluteActions, card: Dp, column: Dp) {
     val each = (card - SideButtonGap - BIG_ACTION_DEPTH.dp * 2) / 2
-    val play = stringResource(R.string.flute_play)
-    val listen = stringResource(R.string.flute_your_turn)
-    val size = rememberSharedWordSize(listOf(play, listen), column, each, SideWordMost)
+    val pair = playPair(state, actions)
+    val words = pair.map { stringResource(it.word) }
+    val size = rememberSharedWordSize(words, column, each, BigActionTallWord)
     Column(verticalArrangement = Arrangement.spacedBy(SideButtonGap + BIG_ACTION_DEPTH.dp)) {
-        BigActionButton(
-            icon = AppIcons.Play,
-            text = play,
-            color = ActionGo,
-            onClick = actions.onTogglePlayback,
-            enabled = state.canPlay,
-            stacked = true,
-            height = each,
-            shape = SideButtonShape,
-            wordSize = size,
-        )
-        BigActionButton(
-            icon = AppIcons.Microphone,
-            text = listen,
-            color = ActionListen,
-            onClick = actions.onYourTurn,
-            enabled = state.canListen,
-            stacked = true,
-            height = each,
-            shape = SideButtonShape,
-            wordSize = size,
-        )
+        pair.forEachIndexed { index, button ->
+            SidewaysActionButton(button.icon, words[index], button.color, button.onClick, enabled = button.enabled, height = each, wordSize = size)
+        }
     }
 }
 
@@ -231,27 +216,35 @@ private fun SidePlayPair(state: FluteUiState, actions: FluteActions, card: Dp, c
 @Composable
 private fun SideStop(card: Dp, column: Dp, onStop: () -> Unit) {
     val height = card - BIG_ACTION_DEPTH.dp
-    val text = stringResource(R.string.stop)
-    BigActionButton(
-        icon = AppIcons.Stop,
-        text = text,
-        color = ActionStop,
-        onClick = onStop,
-        stacked = true,
-        height = height,
-        shape = SideButtonShape,
-        wordSize = rememberSharedWordSize(listOf(text), column, height, SideWordMost),
-    )
+    val stop = stopButton(onStop)
+    val text = stringResource(stop.word)
+    val size = rememberSharedWordSize(listOf(text), column, height, BigActionTallWord)
+    SidewaysActionButton(stop.icon, text, stop.color, stop.onClick, height = height, wordSize = size)
 }
+
+/**
+ * One of the first screen's big buttons, the same upright ([PlayRow], [StopRow]) and on a phone on its side
+ * ([SidePlayPair], [SideStop]): its drawn icon, its [word], its colour, what it does and whether it can.
+ */
+private class FirstButton(
+    val icon: ImageVector,
+    @param:StringRes val word: Int,
+    val color: Color,
+    val onClick: () -> Unit,
+    val enabled: Boolean = true,
+)
+
+/** Play (green, faded while there is nothing to play) and Listen to me (blue, faded while the tune holds no note). */
+private fun playPair(state: FluteUiState, actions: FluteActions) = listOf(
+    FirstButton(AppIcons.Play, R.string.flute_play, ActionGo, actions.onTogglePlayback, state.canPlay),
+    FirstButton(AppIcons.Microphone, R.string.flute_your_turn, ActionListen, actions.onYourTurn, state.canListen),
+)
+
+/** The red Stop that stands where they did while the tune runs. */
+private fun stopButton(onStop: () -> Unit) = FirstButton(AppIcons.Stop, R.string.stop, ActionStop, onStop)
 
 /** The gap between Play's shadow and Listen to me on its side, as upright between the two. */
 private val SideButtonGap = 12.dp
-
-/** A sideways button's word at the most, as the stacked button's tall word. */
-private val SideWordMost = 26.sp
-
-/** The column's buttons' corners, as the other tabs' sideways buttons (`SidewaysActionButton`). */
-private val SideButtonShape = RoundedCornerShape(34.dp)
 
 /**
  * The row over the page (since 2026-12-10), [PageGeometry.ROW] tall: the speed knob alone at its start, its shadow
@@ -312,7 +305,7 @@ internal fun SpeedRow(
 private fun WordsRow(words: AnnotatedString, onDismiss: (() -> Unit)?) {
     val look = LineLook(
         WordsMaxFont,
-        WordFloor.asTextSize(),
+        WordFloor,
         maxLines = 2,
         height = PageGeometry.ROW.dp,
         style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.15.em, lineBreak = LineBreak.Heading),
@@ -340,11 +333,12 @@ private val WordsMaxFont = 28.sp
  */
 @Composable
 private fun StopRow(onStop: () -> Unit) {
+    val stop = stopButton(onStop)
     BigActionButton(
-        icon = AppIcons.Stop,
-        text = stringResource(R.string.stop),
-        color = ActionStop,
-        onClick = onStop,
+        icon = stop.icon,
+        text = stringResource(stop.word),
+        color = stop.color,
+        onClick = stop.onClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = BIG_ACTION_DEPTH.dp),
@@ -352,9 +346,8 @@ private fun StopRow(onStop: () -> Unit) {
 }
 
 /**
- * The Play row: two big buttons sharing its width, each stacking its icon over its word, "Play" (green,
- * [FluteActions.onTogglePlayback], faded while there is nothing to play) and "Listen to me" (blue,
- * [FluteActions.onYourTurn], faded while the tune holds no note), with their shadow under them. On the first screen
+ * The Play row: two big buttons sharing its width, each stacking its icon over its word, "Play" and "Listen to me"
+ * ([playPair]), with their shadow under them. On the first screen
  * upright; on a phone on its side the two stand over each other in the right column (`SidePlayPair`, since stage 5; under
  * the writing keys before).
  */
@@ -366,23 +359,16 @@ internal fun PlayRow(state: FluteUiState, actions: FluteActions, modifier: Modif
             .fillMaxWidth()
             .padding(bottom = BIG_ACTION_DEPTH.dp),
     ) {
-        BigActionButton(
-            icon = AppIcons.Play,
-            text = stringResource(R.string.flute_play),
-            color = ActionGo,
-            onClick = actions.onTogglePlayback,
-            enabled = state.canPlay,
-            stacked = true,
-            modifier = Modifier.weight(1f),
-        )
-        BigActionButton(
-            icon = AppIcons.Microphone,
-            text = stringResource(R.string.flute_your_turn),
-            color = ActionListen,
-            onClick = actions.onYourTurn,
-            enabled = state.canListen,
-            stacked = true,
-            modifier = Modifier.weight(1f),
-        )
+        for (button in playPair(state, actions)) {
+            BigActionButton(
+                icon = button.icon,
+                text = stringResource(button.word),
+                color = button.color,
+                onClick = button.onClick,
+                enabled = button.enabled,
+                stacked = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }

@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.ui.common
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
@@ -14,3 +15,7 @@ import androidx.compose.ui.text.drawText
  */
 fun DrawScope.drawTextCentred(layout: TextLayoutResult, centre: Offset) =
     drawText(layout, topLeft = Offset(centre.x - layout.size.width / 2f, centre.y - layout.size.height / 2f))
+
+/** Draws [layout] centred across on [x] with its baseline at [baseline]: a figure on a staff, which stands by its baseline. */
+fun DrawScope.drawTextOnBaseline(layout: TextLayoutResult, x: Float, baseline: Float, color: Color = Color.Unspecified) =
+    drawText(layout, color = color, topLeft = Offset(x - layout.size.width / 2f, baseline - layout.firstBaseline))

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
+import hr.bertlab.fluteassistant.ui.common.OFF_CONTENT_ALPHA
 import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 
@@ -36,9 +37,6 @@ internal const val PIANO_CORNER_TAG = "flute_corner_piano"
 
 /** The 💤 on an asleep part's corner, for the tests. */
 internal const val CORNER_SLEEP_TAG = "flute_corner_sleep"
-
-/** How strong an asleep part's picture is drawn on its nap key. */
-internal const val ASLEEP_ALPHA = 0.45f
 
 /** The nap key's drawn size: 48 dp to the touch, as Compose stretches a smaller target's (spec, "Play (upright)"). */
 internal const val CORNER_KEY = 40f
@@ -63,11 +61,11 @@ private val SleepUp = 8.dp
  * side since stage 5, in place of Play's picture keys over Stop): a white key [CORNER_KEY] dp drawn, the picture in it, a
  * tap [onNap] putting the part to sleep or waking it; to a screen reader a switch called "Flute" or "Piano", on while
  * [awake]. It stands still: no ring, no hop (the user, 2026-12-09). Asleep the key is grey ([FluteTheme]'s track), the
- * picture at [ASLEEP_ALPHA] with a 💤 at its top right.
+ * picture as faint as an off key's ([OFF_CONTENT_ALPHA]) with a 💤 at its top right.
  */
 @Composable
-internal fun PartCorner(part: Part, modifier: Modifier = Modifier, awake: Boolean = true, onNap: (() -> Unit)? = null) {
-    val picture = painterResource(if (part == Part.FLUTE) R.drawable.ic_part_flute else R.drawable.ic_part_piano)
+internal fun PartCorner(part: Part, modifier: Modifier = Modifier, awake: Boolean = true, onNap: ((Part) -> Unit)? = null) {
+    val picture = painterResource(part.picture)
     val tag = if (part == Part.FLUTE) FLUTE_CORNER_TAG else PIANO_CORNER_TAG
     if (onNap == null) {
         Box(contentAlignment = Alignment.Center, modifier = modifier.size(PageGeometry.CORNER_PICTURE.dp).testTag(tag)) {
@@ -80,11 +78,11 @@ internal fun PartCorner(part: Part, modifier: Modifier = Modifier, awake: Boolea
         }
         return
     }
-    val alpha = if (awake) 1f else ASLEEP_ALPHA
+    val alpha = if (awake) 1f else OFF_CONTENT_ALPHA
     val name = stringResource(if (part == Part.FLUTE) R.string.flute_part_flute else R.string.flute_part_piano)
     Box(modifier.size(CORNER_KEY.dp).testTag(tag)) {
         ChunkyButton(
-            onClick = onNap,
+            onClick = { onNap(part) },
             shape = KeyShape,
             color = if (awake) Color.White else FluteTheme.colors.track,
             checked = awake,

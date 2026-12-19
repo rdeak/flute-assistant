@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
@@ -292,7 +289,7 @@ class CreditsTest {
         val typed = mapOf("en" to "OK", "hr" to "U redu")
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
-            val word = typed[language.language] ?: resources(language).getString(R.string.credits_done)
+            val word = typed[language.language] ?: resourcesIn(language).getString(R.string.credits_done)
             compose.runOnIdle { locale = language }
             compose.waitForIdle()
             val case = language.language
@@ -306,7 +303,7 @@ class CreditsTest {
                     inner.left >= outer.left - 1 && inner.right <= outer.right + 1 &&
                         inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1,
                 )
-                val words = resources(language)
+                val words = resourcesIn(language)
                 assertWhole("the robot's line in $case", compose.onNodeWithText(words.getString(R.string.credits_android_robot), substring = true), textScale = 2f)
                 assertWhole("the flute's line in $case", compose.onNodeWithText(words.getString(R.string.credits_flute_sound), substring = true), textScale = 2f)
             }.onFailure { misses += "$case: ${it.message ?: it}" }
@@ -314,10 +311,4 @@ class CreditsTest {
         assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
     }
 
-    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
-    private fun resources(language: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
-        return base.createConfigurationContext(configuration).resources
-    }
 }

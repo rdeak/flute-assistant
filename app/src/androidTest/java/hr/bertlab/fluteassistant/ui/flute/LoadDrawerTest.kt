@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -34,11 +31,11 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
+import hr.bertlab.fluteassistant.ui.common.ScrimRoom
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.Phone
@@ -49,6 +46,7 @@ import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.needsDevice
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.FluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -117,12 +115,6 @@ class LoadDrawerTest {
         compose.waitForIdle()
     }
 
-    /** The words of [locale]'s own resources: what the drawer shows when the phone speaks it. */
-    private fun resources(locale: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
-    }
-
     private fun drawer(title: String = "Bring in a tune") = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title))
 
     private fun web(words: String = "Tunes on the website") = compose.onNodeWithText(words)
@@ -150,7 +142,7 @@ class LoadDrawerTest {
         compose.onNodeWithContentDescription("Nova pjesmica ide u pjesmicu 4").assertExists()
         // The four other languages, from their own resources: the slot's number is 4 here too.
         for (language in APP_LOCALES - listOf(Locale.ENGLISH, hr)) {
-            val words = resources(language)
+            val words = resourcesIn(language)
             show(slot = 3, locale = language)
             compose.onNodeWithText(words.getString(R.string.flute_load_line), useUnmergedTree = true).assertExists()
             compose.onNodeWithContentDescription(words.getString(R.string.flute_load_line_spoken, 4)).assertExists()
@@ -192,7 +184,7 @@ class LoadDrawerTest {
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Učitaj pjesmicu")).assertExists()
         for (language in APP_LOCALES - listOf(Locale.ENGLISH, hr)) {
             show(locale = language)
-            drawer(resources(language).getString(R.string.flute_load_button)).assertExists()
+            drawer(resourcesIn(language).getString(R.string.flute_load_button)).assertExists()
         }
     }
 
@@ -220,7 +212,7 @@ class LoadDrawerTest {
         val least = DpSize(360.dp, 560.dp)
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
-            val own = resources(language)
+            val own = resourcesIn(language)
             val words = listOf(R.string.flute_load_line, R.string.flute_load_web, R.string.flute_load_file).map { own.getString(it) }
             show(size = least, locale = language, fontScale = 2f)
             val room = bounds(compose.onNodeWithTag(ROOM))

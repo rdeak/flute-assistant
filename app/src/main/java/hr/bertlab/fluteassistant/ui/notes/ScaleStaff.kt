@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
@@ -108,7 +107,7 @@ private const val PILL_NAME_FLOOR = 11f
 private fun Density.pillStyle(font: Float) = TextStyle(fontSize = font.dp.toSp(), fontWeight = FontWeight.ExtraBold)
 
 /**
- * The size a pill's [name] is drawn at: [ScaleStaffGeometry.PILL_FONT] where it has the room ([PILL_NAME_ROOM]), else lowered by room ÷ width,
+ * The size a pill's [name] is drawn at: [ScaleStaffGeometry.PILL_FONT] where it has the room ([PILL_NAME_ROOM]), else lowered by room ÷ width ([fittedFont]),
  * to [PILL_NAME_FLOOR] at the least (2026-12-17, four more languages: "Sol♯⁴" ran over the pill's dashed outline).
  */
 private fun fitPillName(name: AnnotatedString, measurer: TextMeasurer, density: Density): ScalePillName = with(density) {
@@ -116,12 +115,9 @@ private fun fitPillName(name: AnnotatedString, measurer: TextMeasurer, density: 
     val full = ScaleStaffGeometry.PILL_FONT
     val whole = widthAt(full)
     if (whole <= PILL_NAME_ROOM) return ScalePillName(full, whole)
-    val font = maxOf(PILL_NAME_FLOOR, full * PILL_NAME_ROOM / whole * PILL_FIT_MARGIN)
+    val font = maxOf(PILL_NAME_FLOOR, fittedFont(full, whole, PILL_NAME_ROOM))
     ScalePillName(font, widthAt(font))
 }
-
-/** A shrunk name a little under the measure, so rounding in the text never costs it its last pixel. */
-private const val PILL_FIT_MARGIN = 0.97f
 
 internal val ScaleStaffDrawnKey = SemanticsPropertyKey<ScaleStaffDrawn>("ScaleStaffDrawn")
 internal val ScaleStaffMotionKey = SemanticsPropertyKey<ScaleStaffMotion>("ScaleStaffMotion")
@@ -253,7 +249,7 @@ internal fun ScaleStaff(round: ScaleState, key: KeySignature, modifier: Modifier
                         maxLines = 1,
                         softWrap = false,
                     )
-                    drawText(text, topLeft = Offset(centreX - text.size.width / 2f, pill.y + (pillSize.height - text.size.height) / 2f))
+                    drawTextCentred(text, Offset(centreX, pill.y + pillSize.height / 2f))
                 }
             }
 

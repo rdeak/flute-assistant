@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.notes.ChromaticScale
 import hr.bertlab.fluteassistant.domain.notes.KeyArpeggio
+import hr.bertlab.fluteassistant.domain.notes.KeyItem
 import hr.bertlab.fluteassistant.domain.notes.KeyScale
 import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleKey
@@ -143,7 +144,7 @@ internal fun ScalesLine(
     TabLine(
         words.shown, words.spoken, bounces = scales.round.line == ScaleLine.DONE && !scales.micFailed, modifier = modifier,
         error = scales.micFailed, sayOnArrival = true, sayAgainFor = scales.round.missCount,
-        look = LineLook(maxFont, WordFloor.asTextSize(), maxLines, height, style),
+        look = LineLook(maxFont, WordFloor, maxLines, height, style),
     )
 }
 
@@ -224,8 +225,7 @@ internal fun scaleKeyLabel(resources: Resources, key: ScaleKey): String =
  * G, Cis, B, Es).
  */
 internal fun scaleItemLabel(resources: Resources, item: ScaleItem): String = when (item) {
-    is KeyScale -> scaleKeyLabel(resources, item.key)
-    is KeyArpeggio -> scaleKeyLabel(resources, item.key)
+    is KeyItem -> scaleKeyLabel(resources, item.key)
     is ChromaticScale, is SeventhChord -> noteName(resources, item.note)
 }
 
@@ -273,7 +273,6 @@ internal fun spanRes(span: Span): Int = when (span) {
 internal fun ScalesHeroRow(scales: ScaleUiState, onFurther: () -> Unit) {
     // The fingering is no wider than the row's height lets it be at its shape, so on a row wider than that (a tablet's) it stands in
     // the middle: held to a wider box it would be drawn from the box's start.
-    val fingering = scales.round.revealed && scales.round.wanted != null
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -283,7 +282,7 @@ internal fun ScalesHeroRow(scales: ScaleUiState, onFurther: () -> Unit) {
         ScaleName(
             scales,
             onFurther,
-            if (fingering) Modifier.widthIn(max = HeroRowHeight * FINGERING_ASPECT_RATIO).fillMaxWidth() else Modifier.fillMaxWidth(),
+            if (scales.showsFingering) Modifier.widthIn(max = HeroRowHeight * FINGERING_ASPECT_RATIO).fillMaxWidth() else Modifier.fillMaxWidth(),
         )
     }
 }
@@ -296,7 +295,7 @@ internal fun ScalesHeroRow(scales: ScaleUiState, onFurther: () -> Unit) {
 @Composable
 internal fun ScaleName(scales: ScaleUiState, onFurther: () -> Unit, modifier: Modifier = Modifier) {
     val wanted = scales.round.wanted
-    if (scales.round.revealed && wanted != null) {
+    if (scales.showsFingering && wanted != null) {
         FingeringDiagram(pitch = wanted, modifier = modifier.testTag("scale_fingering"))
     } else {
         ScaleNameButton(scales, onFurther, modifier)

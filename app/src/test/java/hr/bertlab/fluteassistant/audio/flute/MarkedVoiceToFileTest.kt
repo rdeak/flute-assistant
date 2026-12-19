@@ -24,12 +24,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.log10
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
@@ -266,7 +263,7 @@ class MarkedVoiceToFileTest {
                 val (played, cleanDb) = play(tune, volume, "$name-$volumeName", report)
                 assertTrue("$name at $volumeName: the limiter bends the sound, only ${"%.1f".format(cleanDb)} dB under it", cleanDb >= CLEAN_DB)
                 assertTrue("$name is silent", played.any { abs(it) > 0.05f })
-                writeWav(File(folder, "marked-$name-$volumeName.wav"), played)
+                writeWav(File(folder, "marked-$name-$volumeName.wav"), played, rate)
             }
         }
         File(folder, "marked-limiter.txt").writeText(report.toString())
@@ -298,7 +295,7 @@ class MarkedVoiceToFileTest {
             assertTrue("the crescendo at $volumeName: ${"%.1f".format(over(1600, 1800))} dB over p", over(1600, 1800) >= 4.0)
             assertEquals("the diminuendo's start at $volumeName", 0.0, over(2050, 2250), 1.0)
             assertTrue("the diminuendo at $volumeName: ${"%.1f".format(-over(3600, 3800))} dB under f", over(3600, 3800) <= -4.0)
-            writeWav(File(folder, "marked-swell-$volumeName.wav"), played)
+            writeWav(File(folder, "marked-swell-$volumeName.wav"), played, rate)
         }
         File(folder, "marked-swell-limiter.txt").writeText(report.toString())
     }
@@ -354,15 +351,6 @@ class MarkedVoiceToFileTest {
             if (SoftLimiter.limit(mid) < magnitude) low = mid else high = mid
         }
         return if (limited < 0f) -low else low
-    }
-
-    private fun writeWav(file: File, samples: FloatArray) {
-        val bytes = ByteBuffer.allocate(44 + 2 * samples.size).order(ByteOrder.LITTLE_ENDIAN)
-        bytes.put("RIFF".toByteArray()).putInt(36 + 2 * samples.size).put("WAVE".toByteArray())
-        bytes.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
-        bytes.put("data".toByteArray()).putInt(2 * samples.size)
-        for (v in samples) bytes.putShort((v.coerceIn(-1f, 1f) * 32767).roundToInt().toShort())
-        file.writeBytes(bytes.array())
     }
 
     private companion object {

@@ -15,12 +15,9 @@ import hr.bertlab.fluteassistant.domain.tuner.NoteMath
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.log10
-import kotlin.math.roundToInt
 
 /**
  * The piano into files, for the ear (`build/reports/piano/`): Twinkle, Twinkle from the website's library as Play plays it
@@ -52,7 +49,7 @@ class PianoToFileTest {
             assertTrue("$name: the limiter bends the sound, only ${"%.1f".format(cleanDb)} dB under it", cleanDb >= CLEAN_DB)
             assertTrue("$name is silent", played.any { abs(it) > 0.1f })
             assertTrue("$name does not end in silence", played.takeLast(rate / 10).all { it == 0f })
-            writeWav(File(folder, "$name.wav"), played)
+            writeWav(File(folder, "$name.wav"), played, rate)
         }
         File(folder, "limiter.txt").writeText(report.toString())
     }
@@ -154,15 +151,6 @@ class PianoToFileTest {
         val cleanDb = if (changed == 0.0) Double.POSITIVE_INFINITY else 10 * log10(signal / changed)
         report.append(String.format(Locale.ROOT, "%s (level %.2f): %.2f%% of samples over the knee, the loudest %.2f, what it changed %.1f dB under the sound%n", take.name, take.level, 100.0 * over / out.size, loudest, cleanDb))
         return out to cleanDb
-    }
-
-    private fun writeWav(file: File, samples: FloatArray) {
-        val bytes = ByteBuffer.allocate(44 + 2 * samples.size).order(ByteOrder.LITTLE_ENDIAN)
-        bytes.put("RIFF".toByteArray()).putInt(36 + 2 * samples.size).put("WAVE".toByteArray())
-        bytes.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
-        bytes.put("data".toByteArray()).putInt(2 * samples.size)
-        for (v in samples) bytes.putShort((v.coerceIn(-1f, 1f) * 32767).roundToInt().toShort())
-        file.writeBytes(bytes.array())
     }
 
     private companion object {

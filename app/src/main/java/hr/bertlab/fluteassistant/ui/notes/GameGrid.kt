@@ -171,21 +171,20 @@ private val SideTileGap = 14.dp
 /** A sideways picture is as wide as its tile less this (the drawing's 24: the tile's air and outline, each side), at most [SidePictureMost] times its upright size. */
 private val SidePictureAir = 24.dp
 
-/**
- * The most and the least a tile's picture is drawn on its side, times its upright size: the grid's, and Pick's tiles' since 2026-12-04
- * (`ScalesSidewaysGeometry.tilePictureScale`). Never under the least: a tile narrower than its air would make the scale negative, and a
- * negative [Density] is an error.
- */
+/** The most and the least a tile's picture is drawn on its side, times its upright size ([sidePictureScale]). */
 internal const val SidePictureMost = 1.5f
 internal const val SidePictureLeast = 0.1f
 
 /**
- * How many times its upright size (150 x 100 dp) a picture is drawn in a tile [tileWidth] wide: as wide as the tile less its
- * air, or [SidePictureMost]. Never under [SidePictureLeast]: a tile narrower than its air (a window of many games) would make
- * the scale negative, and a negative [Density] is an error.
+ * How many times its upright size a picture [pictureWidth] wide is drawn in [room]: as wide as the room, or [SidePictureMost]. Never
+ * under [SidePictureLeast]: a tile narrower than its air (a window of many games) would make the scale negative, and a negative
+ * [Density] is an error. The grid's sideways tiles and Pick's (`ScalesSidewaysGeometry.tilePictureScale`); both in dp.
  */
-private fun sidePictureScale(tileWidth: Dp): Float =
-    minOf(SidePictureMost, (tileWidth - SidePictureAir) / TilePictureWidth).coerceAtLeast(SidePictureLeast)
+internal fun sidePictureScale(room: Float, pictureWidth: Float): Float =
+    minOf(SidePictureMost, room / pictureWidth).coerceAtLeast(SidePictureLeast)
+
+/** [sidePictureScale] of the grid's picture (150 x 100 dp upright) in a tile [tileWidth] wide: the tile less its air ([SidePictureAir]). */
+private fun sidePictureScale(tileWidth: Dp): Float = sidePictureScale((tileWidth - SidePictureAir).value, TilePictureWidth.value)
 
 /**
  * The most a sideways tile's word is, by the tile's width (the drawing's): 24 sp where the tile is 150 dp or wider, 20 from
@@ -393,8 +392,7 @@ internal fun MiniStaff(heads: List<MiniHead>, slotAt: Float?, modifier: Modifier
             val centre = Offset(head.at * size.width, staffY(head.pitch.place, bottom, gap))
             val half = Size(MiniHeadHalf.width.toPx(), MiniHeadHalf.height.toPx())
             if (head.pitch.alter > 0) {
-                val signHalf = MusicSymbols.widthOf(Accidental.SHARP) * gap / 2
-                val x = centre.x - half.width - MiniSignGap.toPx() - signHalf
+                val x = centre.x - half.width - MiniSignGap.toPx() - ScaleStaffGeometry.signHalfWidth(Accidental.SHARP, gap)
                 drawMusicSymbol(symbols, MusicSymbols.SHARP, x, centre.y, MusicSymbols.em(gap), colors.text, GlyphAlign.CENTER)
             }
             rotate(-20f, pivot = centre) {

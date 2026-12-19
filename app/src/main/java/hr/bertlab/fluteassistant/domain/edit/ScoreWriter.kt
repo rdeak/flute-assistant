@@ -30,15 +30,12 @@ import hr.bertlab.fluteassistant.domain.tuner.NoteSpelling
  * silence, makes that item longer, by the hold's length added to it.
  */
 data class Held(
-    val midi: Int?,
+    override val midi: Int?,
     val index: Int?,
-    val key: Int? = midi?.let(NoteSpelling::letterOf),
-    val replaces: Boolean = false,
+    override val key: Int? = midi?.let(NoteSpelling::letterOf),
+    override val replaces: Boolean = false,
     val base: Duration = Duration.ZERO,
-) {
-    /** Whether the key is the rest key. */
-    val isRest: Boolean get() = midi == null
-}
+) : KeysHold
 
 /**
  * Writes the child's tune, a [score], as the keys go down and up; [tune] is its line, what sounds, and a step is a line
@@ -135,7 +132,7 @@ data class Held(
  * the view model passes the time of every press and release, and does the sounding, the growing over time, the saving
  * and the logging.
  */
-class ScoreWriter(score: Score = Score()) {
+class ScoreWriter(score: Score = Score()) : KeysWriter {
 
     /** The tune as the page prints it. */
     var score: Score = score
@@ -155,8 +152,10 @@ class ScoreWriter(score: Score = Score()) {
     /** What sounds, in order: the score's line, whose indexes are the steps. */
     val tune: List<LineItem> get() = score.line.items
 
+    override val stepCount: Int get() = tune.size
+
     /** The key held now; null when none. */
-    var held: Held? = null
+    override var held: Held? = null
         private set
 
     /** The next note pressed will be joined to the step before the caret, or before the chosen step ([join]). */
@@ -168,14 +167,14 @@ class ScoreWriter(score: Score = Score()) {
         private set
 
     /** The step chosen on the staff for the keys to change (since 2026-11-24, [tapStep]); null when none. Never saved. */
-    var selected: Int? = null
+    override var selected: Int? = null
         private set
 
     /**
      * Where the keys write (since 2026-12-12): a place between steps, 0 before the first, the line's length at the end.
      * Always in `0..tune.size`, and right after the chosen step while one is chosen. Never saved.
      */
-    var caret: Int = score.line.items.size
+    override var caret: Int = score.line.items.size
         private set
 
     /** The octave the letter keys write in, 1 to 4 ([chooseOctave], since 2026-11-18). Kept until another is chosen, through another book too. */
@@ -348,12 +347,12 @@ class ScoreWriter(score: Score = Score()) {
         heldJoined = again.joined
         if (again.key.replaces) selected = again.key.index // the hold that changed the chosen step goes on
         again.key.index?.let { caret = it + 1 }
-        grow(HoldLength.of(elapsed, WRITING_PULSE, holdTop))
+        grow(heldLength(elapsed, holdTop))
         return Press(ended = null, rejoinGapMs = gap, elapsedMs = elapsed, dropped)
     }
 
     /** The held key's note or silence reached [length], added to its [Held.base]; nothing changes at the cap, where it was not added. */
-    fun grow(length: HoldLength) {
+    override fun grow(length: HoldLength) {
         val key = held ?: return
         val index = key.index ?: return
         val duration = key.base + length.duration
@@ -369,16 +368,17 @@ class ScoreWriter(score: Score = Score()) {
      * The held key was let go at [now]: its note or silence takes the length [heldMs] makes (by default the time since
      * its press), and a press of the same key may go on with it. Null when no key is held.
      */
-    fun release(now: Long, heldMs: Long = (now - pressedAt).coerceAtLeast(0)): Ended? {
+    override fun release(now: Long, heldMs: Long?): Ended? {
         val key = held ?: return null
-        val length = HoldLength.of(heldMs, WRITING_PULSE, holdTop)
+        val heldFor = heldMs ?: (now - pressedAt).coerceAtLeast(0)
+        val length = heldLength(heldFor, holdTop)
         grow(length)
         held = null
         if (key.replaces) selected = null // the key that changed the chosen step lets the choice go; the caret stays after it
         letGo = LetGo(key, pressedAt, at = now, joined = heldJoined)
         val inserted = key.index != null && !key.replaces && key.index < tune.lastIndex
         return Ended(
-            key.midi, heldMs, length, added = key.index != null, joined = heldJoined && key.index != null,
+            key.midi, heldFor, length, added = key.index != null, joined = heldJoined && key.index != null,
             replaced = key.replaces, inserted = inserted,
         )
     }
@@ -394,7 +394,7 @@ class ScoreWriter(score: Score = Score()) {
      * caret stands on chooses that step (a step that ends a bar and is cut at the row's right edge lies a few dp from its bar
      * line, and a quick second tap at the same spot may land on either).
      */
-    fun tapStep(index: Int): Boolean {
+    override fun tapStep(index: Int): Boolean {
         if (held != null || index !in tune.indices) return false
         closeStickers()
         joinWaiting = false
@@ -410,7 +410,7 @@ class ScoreWriter(score: Score = Score()) {
      * Refused (false) while a key is held. It drops a waiting join, closes the sticker face and ends the rejoin window every
      * time, so no key goes on with a hold at the old place.
      */
-    fun placeCaret(at: Int): Boolean {
+    override fun placeCaret(at: Int): Boolean {
         if (held != null) return false
         selected = null
         joinWaiting = false
@@ -474,7 +474,7 @@ class ScoreWriter(score: Score = Score()) {
      * (false). It never ends a held key, and it ends the rejoin window, as the join does. With the sticker face open it
      * only closes it (false).
      */
-    fun sign(): Boolean {
+    override fun sign(): Boolean {
         if (closeStickers()) return false
         signWaiting = !signWaiting
         forget()
@@ -490,8 +490,8 @@ class ScoreWriter(score: Score = Score()) {
      * ([Held.key]), drops no waiting join or sign, and ends the rejoin window, as the sign does: the same key again
      * writes its new note.
      */
-    fun chooseOctave(octave: Int): Boolean {
-        if (octave == this.octave || octave !in FluteNotes.OCTAVES) return false
+    override fun chooseOctave(octave: Int): Boolean {
+        if (octave == this.octave || octave !in FluteNotes.octaves) return false
         this.octave = octave
         forget()
         return true
@@ -537,7 +537,7 @@ class ScoreWriter(score: Score = Score()) {
      * nothing chosen, the caret is at 0. A waiting join or sign goes first: both dropped, nothing erased; the sticker face
      * open, it is closed and nothing erased.
      */
-    fun erase(): Erase {
+    override fun erase(): Erase {
         val dropped = dropWaiting()
         if (dropped.any || held != null || tune.isEmpty()) return Erase(dropped, erased = false)
         val chosen = selected
@@ -669,7 +669,7 @@ class ScoreWriter(score: Score = Score()) {
      */
     fun retime(time: TimeSignature): Boolean {
         if (held != null || time == score.time) return false
-        score = Engraver.write(tune, time, score.tempo, score.key, score.pickup).copy(piano = score.piano)
+        score = Engraver.write(tune, time, score.tempo, score.key, score.pickup, score.piano)
         pickupAtPress = score.pickup
         return true
     }
@@ -684,18 +684,14 @@ class ScoreWriter(score: Score = Score()) {
         score = when {
             items.isEmpty() -> Score(score.time, score.tempo, piano = score.piano)
             held != null && score.pickup != pickupAtPress ->
-                Engraver.write(items, score.time, score.tempo, score.key, pickupAtPress).copy(piano = score.piano)
+                Engraver.write(items, score.time, score.tempo, score.key, pickupAtPress, score.piano)
             else -> Engraver.replace(score, items)
         }
         caret = caret.coerceIn(0, tune.size)
     }
 
     /** The hold a press of the key [key] at [now] goes on with: see the class comment; null for a new note or silence. */
-    private fun rejoinable(key: Int?, now: Long): LetGo? {
-        val last = letGo ?: return null
-        if (last.key.key != key || held != null) return null
-        return if (now - last.at <= HOLD_REJOIN_MS) last else null
-    }
+    private fun rejoinable(key: Int?, now: Long): LetGo? = letGo?.takeIf { rejoins(it.key.key == key, held != null, it.at, now) }
 
     companion object {
         /**
@@ -740,6 +736,15 @@ class ScoreWriter(score: Score = Score()) {
          * silence.
          */
         const val HOLD_REJOIN_MS = 60L
+
+        /**
+         * Whether a press at [now] goes on with the hold let go at [letGoAt]: the same key ([sameKey]), no key held meanwhile
+         * ([holding]), and within [HOLD_REJOIN_MS]. The flute's writer and the piano's ask it of their own keys.
+         */
+        fun rejoins(sameKey: Boolean, holding: Boolean, letGoAt: Long, now: Long): Boolean = sameKey && !holding && now - letGoAt <= HOLD_REJOIN_MS
+
+        /** The length a key held for [heldMs] writes, counted at [WRITING_PULSE], [top] the longest: the flute's key and the piano's. */
+        fun heldLength(heldMs: Long, top: HoldLength): HoldLength = HoldLength.of(heldMs, WRITING_PULSE, top)
 
         /** Far beyond what a child makes on purpose: the line's items, silences and breaths too. A press at the cap sounds but is not added. */
         const val MAX_ITEMS = 200

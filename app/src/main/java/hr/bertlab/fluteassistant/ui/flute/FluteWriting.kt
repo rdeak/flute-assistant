@@ -128,8 +128,10 @@ internal fun WritingScreen(
     BackHandler(enabled = state.drawer == null) { done(WriteDone.BACK) }
     val zoom = LocalTabZoom.current
     val sideways = LocalSideways.current
-    val needed = remember(state.shownScore) { StaffGeometry.roomOver(state.tune) }
-    val under = remember(state.shownScore) { MarkGeometry.under(state.tune) }
+    // The child's own score: this screen never stands while the tune runs (`FluteContent`), so Play's score, a run's marks, its
+    // stones and its lit step are none of its business.
+    val needed = remember(state.score) { StaffGeometry.roomOver(state.score.line.items) }
+    val under = remember(state.score) { MarkGeometry.under(state.score.line.items) }
     // A tap on the stage beside the notes lets the chosen step go (since 2026-11-24); a note takes its own tap first, and a
     // drag scrolls the staff.
     val onStage by rememberUpdatedState(actions.onStageTapped)
@@ -160,23 +162,19 @@ internal fun WritingScreen(
         } else {
             val staff = StaffGeometry.fit(sideways, zoom, box, needed, under)
             TuneStaff(
-                score = state.shownScore,
-                litIndex = state.litIndex,
+                score = state.score,
+                litIndex = state.heldIndex,
                 heldIndex = state.heldIndex,
-                marks = state.marks,
-                heardInstead = state.heardInstead,
-                listening = state.listening,
                 scale = staff.scale,
                 place = staffPlace,
                 joinWaiting = state.joinWaiting,
                 room = staff.room,
                 selectedIndex = state.selected,
                 onStepTap = actions.onStepTapped,
-                // Where the next note goes (since 2026-12-12): none while a step is chosen, on the empty staff or while the tune runs.
-                caret = state.caretAt.takeIf { state.selected == null && !state.isEmpty && !state.isRunning },
+                // Where the next note goes (since 2026-12-12): none while a step is chosen or on the empty staff.
+                caret = state.caretAt.takeIf { state.selected == null && !state.isEmpty },
                 onClefTap = actions.onClefTapped,
                 onBarTap = actions.onBarTapped,
-                leadIn = state.stones,
                 writing = true,
                 under = staff.under,
             )

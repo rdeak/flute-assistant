@@ -3,16 +3,12 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.score.Letter
 import hr.bertlab.fluteassistant.domain.score.Pitch
@@ -60,13 +56,6 @@ class NoteInWordsTest {
 
     private val croatian = Locale.forLanguageTag("hr")
 
-    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
-    private fun resources(language: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
-        return base.createConfigurationContext(configuration).resources
-    }
-
     @Test
     fun a_note_stands_where_the_string_has_it_in_english() {
         assertEquals("🪈 Start on G4", words(Locale.ENGLISH, R.string.scale_start, Pitch(Letter.G, 0, 4)).text)
@@ -91,7 +80,7 @@ class NoteInWordsTest {
             Pitch(Letter.G, 0, 4), Pitch(Letter.F, 1, 5), Pitch(Letter.B, -1, 4), Pitch(Letter.C, 0, 1), Pitch(Letter.G, 0, 3),
         )
         for (language in APP_LOCALES) {
-            val res = resources(language)
+            val res = resourcesIn(language)
             for (note in notes) {
                 val made = words(language, R.string.scale_start, note)
                 val case = "${language.language}, $note"

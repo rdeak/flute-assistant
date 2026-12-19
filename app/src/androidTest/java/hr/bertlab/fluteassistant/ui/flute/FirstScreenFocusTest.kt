@@ -11,7 +11,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
@@ -32,10 +31,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
-import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.ChosenPart
-import hr.bertlab.fluteassistant.domain.flute.Listening
-import hr.bertlab.fluteassistant.domain.perform.Performance
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
 import hr.bertlab.fluteassistant.domain.score.Hand
 import hr.bertlab.fluteassistant.domain.score.PianoNote
@@ -54,6 +50,7 @@ import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.deflate
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.bounds
@@ -140,8 +137,7 @@ class FirstScreenFocusTest {
                     // Recorded only: a test that wants the other fold shows it.
                     onPianoOpen = { reader -> calls += if (reader) "open by reader" else "open" },
                     onPianoFold = { reader -> calls += if (reader) "fold by reader" else "fold" },
-                    onFluteNap = { calls += "nap ${Part.FLUTE.name.lowercase()}" },
-                    onPianoNap = { calls += "nap ${Part.PIANO.name.lowercase()}" },
+                    onNap = { calls += "nap ${it.name.lowercase()}" },
                     onPartMove = { from, to -> calls += "choose $from-$to" },
                     onPartSettled = { calls += "settle ${it.name.lowercase()}" },
                 ),
@@ -150,17 +146,6 @@ class FirstScreenFocusTest {
     }
 
     private fun node(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
-
-    /** Play of [rest] on its first step, as the view model runs it ([FluteFirstScreenTest]'s). */
-    private fun playing(rest: FluteUiState) = rest.copy(
-        playing = Playing(0),
-        playScore = Performance.scoreToPlay(rest.score).takeIf { it != rest.score },
-        pianoStep = 0.takeIf { rest.hasPiano },
-        beatLead = rest.score.time.beatsPerBar,
-    )
-
-    /** A run of Listen to me on the first note. */
-    private fun listening(score: Score) = FluteUiState(score = score, listening = Listening(index = 0), beatLead = score.time.beatsPerBar)
 
     /** [duet] with the chords on other keys: E4 over G2. */
     private val otherDuet: Score = fluteTune.copy(
@@ -186,19 +171,7 @@ class FirstScreenFocusTest {
     private val keyOut = ((CORNER_KEY - PageGeometry.CORNER_PICTURE) / 2).dp
 
     /** The page's inside: its node less its own padding. */
-    private fun pageInside(): DpRect = bounds(node(FLUTE_PAGE_TAG)).let {
-        DpRect(it.left + StagePadding, it.top + StagePadding, it.right - StagePadding, it.bottom - StagePadding)
-    }
-
-    /** A finger held on [tag]'s node at [at] (its own place, in px) past the long press's time, then lifted. */
-    private fun holdOn(tag: String, at: TouchInjectionScope.() -> Offset) {
-        node(tag).performTouchInput {
-            down(at())
-            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
-            up()
-        }
-        compose.waitForIdle()
-    }
+    private fun pageInside(): DpRect = bounds(node(FLUTE_PAGE_TAG)).deflate(StagePadding)
 
     private fun wordsCount() = compose.onAllNodesWithTag(PART_WORDS_TAG, useUnmergedTree = true).fetchSemanticsNodes().size
 
@@ -314,7 +287,7 @@ class FirstScreenFocusTest {
         show(FluteUiState(score = duet, pianoOpen = true))
         for ((name, y) in listOf("over the band" to 4f, "its middle" to 24f, "under the band" to 44f)) {
             calls.clear()
-            holdOn(FOLD_CHIP_TAG) { Offset(center.x, y * density) }
+            compose.holdOn(node(FOLD_CHIP_TAG)) { Offset(center.x, y * density) }
             assertEquals("a hold on ▴, $name", listOf("fold"), calls)
         }
     }
@@ -322,8 +295,8 @@ class FirstScreenFocusTest {
     @Test
     fun a_hold_on_the_folded_strip_opens_the_piano_and_chooses_no_part() {
         show(FluteUiState(score = duet))
-        holdOn(PIANO_FOLD_TAG) { center }
-        holdOn(PIANO_FOLD_TAG) { centerRight - Offset(24f * density, 0f) } // on ▾
+        compose.holdOn(node(PIANO_FOLD_TAG)) { center }
+        compose.holdOn(node(PIANO_FOLD_TAG)) { centerRight - Offset(24f * density, 0f) } // on ▾
         assertEquals(listOf("open", "open"), calls)
     }
 

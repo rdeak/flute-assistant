@@ -36,6 +36,9 @@ fun Color.isNear(other: Color, tolerance: Float = 0.03f): Boolean =
 /** Test helper: [node]'s box in the root, whether or not a window clips it (a fit is read off bounds, never `assertIsDisplayed`). */
 fun bounds(node: SemanticsNodeInteraction): DpRect = node.getUnclippedBoundsInRoot()
 
+/** Test helper: these bounds less [padding] on every side: the inside of a node that pads what it holds. */
+fun DpRect.deflate(padding: Dp): DpRect = DpRect(left + padding, top + padding, right - padding, bottom - padding)
+
 fun width(node: SemanticsNodeInteraction): Dp = bounds(node).let { it.right - it.left }
 
 fun height(node: SemanticsNodeInteraction): Dp = bounds(node).let { it.bottom - it.top }

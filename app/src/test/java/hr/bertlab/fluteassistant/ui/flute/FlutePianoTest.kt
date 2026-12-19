@@ -5,7 +5,7 @@ package hr.bertlab.fluteassistant.ui.flute
 
 import hr.bertlab.fluteassistant.audio.DUET_VOLUME
 import hr.bertlab.fluteassistant.audio.TONE_VOLUME
-import hr.bertlab.fluteassistant.domain.flute.Opened
+import hr.bertlab.fluteassistant.domain.edit.Part
 import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.metronome.TimeSignature
 import hr.bertlab.fluteassistant.domain.perform.PlayAsk
@@ -35,7 +35,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
@@ -100,23 +99,6 @@ class FlutePianoTest {
     /** A c2 quarter on the flute, and under it a c below middle c held for a whole bar. */
     private val duet = score(n(72, 4)).copy(piano = PianoPart.of(listOf(key(48, 0, 192, Hand.LOWER))))
 
-    /** Taps Play and waits out its count-in: when it returns the tune's first moment has just been played. */
-    private fun TestScope.play(vm: FluteViewModel) {
-        vm.togglePlayback()
-        runCurrent()
-        var waited = 0
-        while (vm.state.value.playing?.stone != null) {
-            advanceTimeBy(1)
-            runCurrent()
-            check(++waited < 60_000) { "Play's count-in never ended" }
-        }
-    }
-
-    private fun TestScope.after(ms: Long) {
-        advanceTimeBy(ms)
-        runCurrent()
-    }
-
     private fun TestScope.loaded(tune: Score = duet): FluteViewModel {
         store.scores[0] = tune
         return viewModel().also { runCurrent() }
@@ -131,7 +113,7 @@ class FlutePianoTest {
         // While it plays, the flute's line rests to the piano's end; the book is not changed.
         assertEquals(listOf(n(72, 4), Silence(Duration.QUARTER * 3)), vm.state.value.tune)
         assertEquals(listOf(n(72, 4)), vm.state.value.score.line.items)
-        assertTrue(vm.state.value.isDuet)
+        assertTrue(vm.state.value.isPlaying && vm.state.value.hasPiano)
         after(1999)
         assertTrue(vm.state.value.isPlaying)
         after(1)
@@ -149,7 +131,7 @@ class FlutePianoTest {
         play(vm)
         assertEquals(FakeFluteTonePlayer.NoteOn(NoteMath.midiToFrequency(72), TONE_VOLUME), tonePlayer.notesOn.last())
         assertNull(vm.state.value.playScore)
-        assertFalse(vm.state.value.isDuet)
+        assertFalse(vm.state.value.hasPiano)
         assertFalse("piano" in logger.events("flute.play").single().fields)
         after(500)
         assertFalse(vm.state.value.isPlaying)
@@ -202,19 +184,19 @@ class FlutePianoTest {
         val vm = loaded(tune)
         play(vm)
         after(100)
-        vm.onFluteNap() // under the flute's held note
+        vm.onNap(Part.FLUTE) // under the flute's held note
         assertTrue(vm.state.value.fluteAsleep)
         assertEquals(listOf(PlayAsk.FluteOff), tonePlayer.moments.last())
         after(400)
         assertEquals(listOf(PlayAsk.PianoOff(48), PlayAsk.PianoOn(52)), tonePlayer.moments.last())
-        vm.onPianoNap()
+        vm.onNap(Part.PIANO)
         assertTrue(vm.state.value.pianoAsleep)
         assertEquals(1, tonePlayer.pianoOffCount)
         val sent = tonePlayer.moments.size
         after(500) // both asleep: the moment at 1000 ms asks for nothing
         assertEquals(sent, tonePlayer.moments.size)
-        vm.onFluteNap()
-        vm.onPianoNap()
+        vm.onNap(Part.FLUTE)
+        vm.onNap(Part.PIANO)
         assertFalse(vm.state.value.fluteAsleep)
         assertFalse(vm.state.value.pianoAsleep)
         after(500)
@@ -227,18 +209,18 @@ class FlutePianoTest {
         // 2026-12-12, the user's ok: a nap ends at Stop, so the first screen, which shows both parts awake, tells the truth
         // about the next Play (it stayed through Stop until then, and ended with another book or a placed file).
         val vm = loaded()
-        vm.onFluteNap()
-        vm.onPianoNap()
+        vm.onNap(Part.FLUTE)
+        vm.onNap(Part.PIANO)
         assertFalse("no nap at rest", vm.state.value.fluteAsleep || vm.state.value.pianoAsleep)
         play(vm)
-        vm.onFluteNap()
-        vm.onPianoNap()
+        vm.onNap(Part.FLUTE)
+        vm.onNap(Part.PIANO)
         assertTrue(vm.state.value.fluteAsleep && vm.state.value.pianoAsleep)
         vm.togglePlayback()
         assertFalse("Stop wakes both", vm.state.value.fluteAsleep || vm.state.value.pianoAsleep)
         play(vm)
         assertEquals("the next Play asks for both", listOf(PlayAsk.FluteOn(72), PlayAsk.PianoOn(48)), tonePlayer.moments.last())
-        vm.onPianoNap()
+        vm.onNap(Part.PIANO)
         after(5000)
         assertNull("the tune ended", vm.state.value.playing)
         assertFalse("its end wakes the piano", vm.state.value.pianoAsleep)

@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
@@ -24,7 +21,6 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -52,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
@@ -80,13 +75,13 @@ import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
+import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SAY_ANEW_MS
 import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.StagePadding
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
-import hr.bertlab.fluteassistant.ui.common.assertNearBySize
 import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
@@ -95,6 +90,7 @@ import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
@@ -116,6 +112,9 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FluteFirstScreenTest {
+
+    /** The clef's tip, its highest point, in the staff's dp at rest: what a corner's picture and key stay clear of. */
+    private val clefTipY = StaffGeometry.G_LINE_Y - MusicSymbols.CLEF_RISE * StaffGeometry.LINE_GAP * StaffGeometry.CLEF_SHARE
 
     @get:Rule
     val compose = createComposeRule()
@@ -208,8 +207,7 @@ class FluteFirstScreenTest {
                                     state.value = state.value.copy(refused = null)
                                 },
                                 onStop = { stops++ },
-                                onFluteNap = { fluteNaps++ },
-                                onPianoNap = { pianoNaps++ },
+                                onNap = { if (it == Part.FLUTE) fluteNaps++ else pianoNaps++ },
                             ),
                         )
                     }
@@ -218,15 +216,9 @@ class FluteFirstScreenTest {
         }
     }
 
-    /** The words of [locale]'s own resources: what the screen shows when the phone speaks it. */
-    private fun resources(locale: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
-    }
-
     /** What [locale] says of [id], a string with one `%1$s`, before and after it: the part a node's description holds whatever goes in the gap. */
     private fun around(locale: Locale, id: Int): Pair<String, String> =
-        resources(locale).getString(id).split("%1\$s", limit = 2).let { it[0] to it[1] }
+        resourcesIn(locale).getString(id).split("%1\$s", limit = 2).let { it[0] to it[1] }
 
     /** The misses of a loop over languages and cases, or all at once: the test asserts it empty at its end. */
     private fun assertNoMisses(misses: List<String>) = assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
@@ -403,7 +395,7 @@ class FluteFirstScreenTest {
             val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
             val corner = bounds(compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true))
             val s = (flute.bottom - flute.top) / tuneStaffHeight(1f, marksRow = false)
-            val clefTip = flute.top + (StaffGeometry.CLEF_TIP_Y * s).dp
+            val clefTip = flute.top + (clefTipY * s).dp
             assertTrue("$size: the flute's picture (${corner.bottom}) is clear of its clef's tip ($clefTip)", corner.bottom + PageGeometry.CORNER_AIR.dp <= clefTip + 0.5.dp)
             assertTrue("$size: the flute's picture stands in the part", corner.top >= flute.top - 0.5.dp)
             // The piano's picture in the line's band: clear of the piano's lines and clef, and of the flute's part.
@@ -423,7 +415,7 @@ class FluteFirstScreenTest {
         val duet = twoNotes.copy(piano = piano)
         show(FluteUiState(score = duet))
         val awake = compose.onRoot().captureToImage().toPixelMap()
-        for (napped in listOf(FluteUiState(score = duet, pianoAsleep = true), FluteUiState(score = duet, fluteAsleep = true))) {
+        for (napped in listOf(FluteUiState(score = duet, asleep = setOf(Part.PIANO)), FluteUiState(score = duet, asleep = setOf(Part.FLUTE)))) {
             show(napped)
             compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
             val now = compose.onRoot().captureToImage().toPixelMap()
@@ -838,7 +830,7 @@ class FluteFirstScreenTest {
         folder("Učitaj pjesmicu").assertHasClickAction()
         // The other four languages, from their own resources.
         for (language in APP_LOCALES.filter { it.language !in listOf("en", "hr") }) {
-            val words = resources(language)
+            val words = resourcesIn(language)
             show(FluteUiState(score = twoNotes, openBook = 2), locale = language)
             compose.onNodeWithContentDescription(words.getString(R.string.flute_slot_button, words.getString(R.string.flute_slot_name, 3))).assertHasClickAction()
             folder(words.getString(R.string.flute_load_button)).assertHasClickAction()
@@ -854,7 +846,7 @@ class FluteFirstScreenTest {
             // The knob's and the tab's descriptions each hold their language's own words around a gap (the speed, the slot's name).
             val knob = bounds(compose.onNodeWithContentDescription(around(language, R.string.flute_speed_knob).first.trim(), substring = true))
             val slot = bounds(compose.onNodeWithContentDescription(around(language, R.string.flute_slot_button).second, substring = true))
-            val folder = bounds(folder(resources(language).getString(R.string.flute_load_button)))
+            val folder = bounds(folder(resourcesIn(language).getString(R.string.flute_load_button)))
             val case = language.language
             if (knob.right >= slot.left) misses += "$case: the knob ${knob.right} clear of the tab ${slot.left}"
             if (folder.right > bounds(page()).right) misses += "$case: the folder ${folder.right} within the page ${bounds(page()).right}"
@@ -970,7 +962,7 @@ class FluteFirstScreenTest {
     fun every_refusal_has_its_line_whole_in_every_language_at_360_dp_and_twice_the_text() {
         val misses = mutableListOf<String>()
         for (tune in listOf(twoNotes, duetTune)) for (locale in APP_LOCALES) {
-            val words = resources(locale)
+            val words = resourcesIn(locale)
             for (refusal in Refusal.entries) {
                 val line = words.getString(refusal.labelRes())
                 val case = "${if (tune == duetTune) "with a piano" else "flute alone"} ${locale.language} $refusal"
@@ -1045,7 +1037,7 @@ class FluteFirstScreenTest {
     fun the_hint_is_whole_in_every_language_at_360_dp_and_twice_the_text() {
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            val hint = resources(locale).getString(R.string.flute_first_hint)
+            val hint = resourcesIn(locale).getString(R.string.flute_first_hint)
             show(FluteUiState(), least, locale, fontScale = 2f)
             runCatching {
                 assertWhole("${locale.language}: the empty slot's hint", compose.onNodeWithText(hint), textScale = 2f)
@@ -1075,18 +1067,6 @@ class FluteFirstScreenTest {
     // ---- Play and Listen to me on the page (stage 3: the first screen in motion) ----
 
     private val duetTune: Score = twoNotes.copy(piano = piano)
-
-    /** Play of [rest]'s tune on its [index]th step (on the count-in's [stone], if given), as the view model starts it. */
-    private fun playing(rest: FluteUiState, index: Int = 0, stone: Int? = null) = rest.copy(
-        playing = Playing(index, stone = stone),
-        playScore = Performance.scoreToPlay(rest.score).takeIf { it != rest.score },
-        pianoStep = 0.takeIf { rest.hasPiano },
-        beatLead = rest.score.time.beatsPerBar,
-    )
-
-    /** A run of Listen to me on the first note, played wrong ("Check your fingers"), or not. */
-    private fun listening(score: Score, wrong: Boolean = true) =
-        FluteUiState(score = score, listening = Listening(index = 0, wrong = WrongNote(0, 64).takeIf { wrong }), beatLead = score.time.beatsPerBar)
 
     private fun stop() = compose.onNodeWithText("Stop")
     private fun listen() = compose.onNodeWithText("Listen to me")
@@ -1136,8 +1116,8 @@ class FluteFirstScreenTest {
         val runs = listOf(
             "Play" to playing(FluteUiState(score = twoNotes), stone = 0),
             "Play with a piano" to playing(FluteUiState(score = duetTune), stone = 0),
-            "Listen to me" to listening(twoNotes),
-            "Listen to me with a piano" to listening(duetTune),
+            "Listen to me" to listening(twoNotes, wrong = true),
+            "Listen to me with a piano" to listening(duetTune, wrong = true),
         )
         for ((case, run) in runs) {
             show(run)
@@ -1165,7 +1145,7 @@ class FluteFirstScreenTest {
     fun plays_words_are_whole_in_the_top_row_in_every_language_at_360_and_twice_the_text() {
         val misses = mutableListOf<String>()
         for (tune in listOf(twoNotes, duetTune)) for (locale in APP_LOCALES) {
-            val words = resources(locale).let { it.getString(R.string.flute_ready_prompt, noteLabel(it, 67)) }
+            val words = resourcesIn(locale).let { it.getString(R.string.flute_ready_prompt, noteLabel(it, 67)) }
             show(playing(FluteUiState(score = tune), stone = 0), least, locale, fontScale = 2f)
             val case = "${if (tune == duetTune) "with a piano" else "flute alone"} ${locale.language}"
             runCatching {
@@ -1180,14 +1160,14 @@ class FluteFirstScreenTest {
     fun listen_to_me_shows_no_fingering_and_a_tune_with_a_piano_as_the_flute_alone() {
         // No fingering since 2026-12-11 (the user: the run does not wait, and a child has no time to read it; under the
         // names from 2026-11-18): the tip in the top row, the heard note's bubble under its step.
-        show(listening(twoNotes))
+        show(listening(twoNotes, wrong = true))
         compose.onNodeWithContentDescription("Fingering for", substring = true).assertDoesNotExist()
         assertInTheTopRow("Listen to me", bounds(compose.onNodeWithText("👀 Check your fingers")))
         val alone = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
         // A tune with a piano: Listen to me plays the flute alone (the user, 2026-12-11: "listen to me does not have piano,
         // only flute is on that view"; the microphone must not hear one), so its screen is a flute-only tune's, the part at
         // the same size and place; no piano, no divider, no corner picture, no fingering.
-        show(listening(duetTune))
+        show(listening(duetTune, wrong = true))
         assertSameBounds("the flute's part, as with no piano", alone, bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG)), 0.5f)
         compose.onNodeWithTag(PIANO_STAFF_TAG).assertDoesNotExist()
         compose.onNodeWithTag(PAGE_DIVIDER_TAG, useUnmergedTree = true).assertDoesNotExist()
@@ -1227,7 +1207,7 @@ class FluteFirstScreenTest {
         )
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             for ((often, id) in lines) {
                 val words = own.getString(id)
                 val ended = Listening(index = 1).copy(finishing = true, often = often, ended = true)
@@ -1318,7 +1298,7 @@ class FluteFirstScreenTest {
         fluteRow(2).performTouchInput { click(center) }
         assertTrue("a tap in Play opens nothing: $writeOpens", writeOpens.isEmpty())
         compose.onNodeWithContentDescription("Write the piano").assertDoesNotExist()
-        show(listening(twoNotes))
+        show(listening(twoNotes, wrong = true))
         page().performTouchInput { click(center) }
         assertTrue("a tap in Listen to me opens nothing: $writeOpens", writeOpens.isEmpty())
         compose.onNodeWithContentDescription("Write the piano").assertDoesNotExist()
@@ -1348,7 +1328,7 @@ class FluteFirstScreenTest {
             val shadow = 4.dp
             val flute = bounds(compose.onNodeWithTag(FIRST_FLUTE_TAG))
             val s = (flute.bottom - flute.top) / tuneStaffHeight(1f, marksRow = false)
-            val clefTip = flute.top + (StaffGeometry.CLEF_TIP_Y * s).dp
+            val clefTip = flute.top + (clefTipY * s).dp
             assertTrue("$size: the flute's key (${fluteKey.bottom}) clear of its clef's tip ($clefTip)", fluteKey.bottom + shadow + PageGeometry.CORNER_AIR.dp <= clefTip + 0.5.dp)
             val pianoLines = bounds(compose.onNodeWithTag(PIANO_STAFF_TAG))
             val lines = PianoGeometry.fit(hr.bertlab.fluteassistant.domain.engrave.PianoPage.of(state.value.score, xOf = { 0f }))
@@ -1371,8 +1351,8 @@ class FluteFirstScreenTest {
         val runs = listOf(
             "Play" to playing(FluteUiState(score = twoNotes), stone = 0),
             "Play with a piano" to playing(FluteUiState(score = duetTune), stone = 0),
-            "Listen to me" to listening(twoNotes),
-            "Listen to me with a piano" to listening(duetTune),
+            "Listen to me" to listening(twoNotes, wrong = true),
+            "Listen to me with a piano" to listening(duetTune, wrong = true),
         )
         for (size in listOf(least, a55)) for ((name, run) in runs) {
             show(run, size)
@@ -1449,7 +1429,7 @@ class FluteFirstScreenTest {
         )
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             show(FluteUiState(score = twoNotes), least, locale, fontScale = 2f)
             for ((listening, id) in lines) {
                 val words = own.getString(id)
@@ -1468,10 +1448,10 @@ class FluteFirstScreenTest {
         // Listen to me is the flute alone (since 2026-12-11), with no corner picture, so no 💤 says the flute sleeps while the
         // child plays it (the final review of stage 3, m3, when the corner stood there awake). Since 2026-12-12 a nap ends with
         // its Play, and neither screen shows one even if handed it (the user: "first view can't show disabled state").
-        show(listening(duetTune, wrong = false).copy(fluteAsleep = true))
+        show(listening(duetTune).copy(asleep = setOf(Part.FLUTE)))
         compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true).assertDoesNotExist()
         compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
-        compose.runOnIdle { state.value = FluteUiState(score = duetTune, fluteAsleep = true) }
+        compose.runOnIdle { state.value = FluteUiState(score = duetTune, asleep = setOf(Part.FLUTE)) }
         compose.onNodeWithTag(FLUTE_CORNER_TAG, useUnmergedTree = true).assertExists()
         compose.onAllNodesWithTag(CORNER_SLEEP_TAG, useUnmergedTree = true).assertCountEquals(0)
     }

@@ -14,21 +14,17 @@
 # Run it after `tools/play-screenshots.sh tablet`; if it reports a sideways shot (the display still turned from that run's
 # 10-inch pass), run it again.
 #
-# The listing's six languages (since 2026-12-18; `LANGS="de es"` draws some), each picture in all six: the guide to tuning,
-# the website's own picture, too since the website speaks them.
+# The listing's six languages (since 2026-12-18; `LANGS="de es"` draws some), each picture in all six: the guide to tuning
+# and the Scales round, the website's own pictures, too since the website speaks them.
 #
 # Needs the headless emulator (AVD Medium_Phone_API_37.0, started with -no-audio, see CLAUDE.md).
 set -u
 cd "$(dirname "$0")/../.." || exit 2
-ADB=${ADB:-$HOME/Library/Android/sdk/platform-tools/adb}
-export ANDROID_SERIAL=${ANDROID_SERIAL:-emulator-5554}
+. tools/screens-common.sh # adb, the six languages, the page colour, the status bar's demo mode
 CLASS=app/src/androidTest/java/hr/bertlab/fluteassistant/ui/GuideShots.kt
 RAW=$(mktemp -d)
-BG=EAF4FF # ui/theme/Color.kt LightFluteColors.page
 MODE=phone
-LANGS=${LANGS:-en hr de es it fr}
 [ "${1:-}" = tablet ] && MODE=tablet
-demo() { $ADB shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; } # the status bar's demo mode
 if [ "$MODE" = tablet ]; then
   OUT=docs/release/play-listing/screenshots-tablet/7-inch
   NAMES="listen hold"
@@ -36,7 +32,7 @@ if [ "$MODE" = tablet ]; then
     $ADB shell wm size reset; $ADB shell wm density reset' EXIT
 else
   OUT=site/src/assets/guide
-  NAMES="listen which howtotune hold"
+  NAMES="listen which howtotune hold scales"
   trap 'rm -f "$CLASS"; rm -rf "$RAW"; demo exit; $ADB shell settings put global sysui_demo_allowed 0' EXIT
 fi
 # The display upright before the first tablet shot. Once (2026-12-18) every lead shot came out sideways straight after
@@ -61,16 +57,8 @@ if [ "$MODE" = tablet ]; then
   wait_upright || exit 1
 fi
 # The status bar in demo mode, as tools/play-screenshots.sh takes its shots: every clock reads 10:00.
-# Twice, a second apart: on a cold emulator the first commands come before SystemUI listens (2026-12-18).
 $ADB shell settings put global sysui_demo_allowed 1
-for round in 1 2; do
-  demo enter
-  demo clock -e hhmm 1000
-  demo notifications -e visible false
-  demo battery -e level 100 -e plugged false
-  demo network -e wifi show -e level 4
-  [ "$round" = 2 ] || $ADB shell sleep 1
-done
+demo_status
 STATUS=0 # 1 when a picture was never ready: the others are still drawn
 for name in $NAMES; do
   for lang in $LANGS; do

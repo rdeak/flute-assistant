@@ -75,7 +75,6 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleKey
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleLine
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
-import hr.bertlab.fluteassistant.domain.notes.SeventhChord
 import hr.bertlab.fluteassistant.domain.notes.StaffNotes
 import hr.bertlab.fluteassistant.domain.scales.Mode
 import hr.bertlab.fluteassistant.domain.scales.Span
@@ -93,12 +92,14 @@ import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.height
 import hr.bertlab.fluteassistant.ui.common.holdLineRes
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.layoutOf
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.common.width
 import hr.bertlab.fluteassistant.ui.theme.LightFluteColors
 import hr.bertlab.fluteassistant.ui.theme.NoteLetterColors
@@ -200,22 +201,13 @@ class NotesSidewaysTest {
         roundMillis = 83_000L,
     )
 
-    private fun on(each: Phone) {
-        compose.runOnIdle { phone = each }
-        compose.waitForIdle()
-    }
+    private fun on(each: Phone) = compose.change { phone = each }
 
     /** The tab is shown in [locale] from now on, as a phone set to it shows it: the language is state, so the one composition changes it. */
-    private fun speak(locale: Locale) {
-        compose.runOnIdle { language = locale }
-        compose.waitForIdle()
-    }
+    private fun speak(locale: Locale) = compose.change { language = locale }
 
     /** The scales game's tab ([scales]) is shown in [locale] from now on. */
-    private fun speakScales(locale: Locale) {
-        compose.runOnIdle { scales.language = locale }
-        compose.waitForIdle()
-    }
+    private fun speakScales(locale: Locale) = compose.change { scales.language = locale }
 
     /** A Hear round whose phrase is C4 then D4, with the first on the staff and the second asked. */
     private fun hearing() = asking(62).copy(game = NotesGame.HEAR, phrase = listOf(60, 62), placed = 1)
@@ -1818,7 +1810,7 @@ class NotesSidewaysTest {
         val states = listOf(round(0), round(3), round(3, 1), round(3, 2), round(3, over = true))
         // F♯ minor, harmonic, over two octaves: the line of each state, the longest title and range, the four headlines, and G major's short ones.
         fun wordsOf(locale: Locale): Words {
-            val resources = notesResources(locale)
+            val resources = resourcesIn(locale)
             val tonic = KeyScale(key)
             val g = KeyScale(ScaleKey.G_MAJOR)
             return Words(
@@ -2059,10 +2051,7 @@ class NotesSidewaysTest {
     /** [choice] chosen, on the question or on the summary: the shared fixtures' states (D major's round) with their choice replaced. */
     private fun scalesWith(choice: ScaleChoice, summary: Boolean = false) = (if (summary) scales.summary() else scales.question()).copy(choice = choice)
 
-    private fun chooseOnTheScalesScreen(choice: ScaleChoice, summary: Boolean = false) {
-        compose.runOnIdle { scales.ui.value = scalesWith(choice, summary) }
-        compose.waitForIdle()
-    }
+    private fun chooseOnTheScalesScreen(choice: ScaleChoice, summary: Boolean = false) = compose.change { scales.ui.value = scalesWith(choice, summary) }
 
     /** The column's inside foot, where Pick's foot stood before it grew: the window less the page's margin and the column's padding under it. */
     private fun columnFoot(each: Phone) = (each.height - 16f).dp
@@ -2586,7 +2575,7 @@ class NotesSidewaysTest {
         }
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            val resources = notesResources(locale)
+            val resources = resourcesIn(locale)
             val word = resources.getString(R.string.pick_notes)
             fun inside(button: String) = hasAnyAncestor(
                 if (button == "corner") hasTestTag("scale_pick_corner") else hasContentDescription(resources.getString(R.string.choose_notes)),

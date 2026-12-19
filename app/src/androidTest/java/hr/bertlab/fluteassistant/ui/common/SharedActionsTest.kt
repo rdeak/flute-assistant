@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
@@ -26,7 +23,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.theme.ActionGo
@@ -111,13 +107,6 @@ class SharedActionsTest {
         compose.onNodeWithText("Ne sad").assertIsDisplayed()
     }
 
-    /** The app's words in [language]: what a test asks of a language it has no typed copy of is read here, never typed. */
-    private fun resources(language: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
-        return base.createConfigurationContext(configuration).resources
-    }
-
     /** In every language: Settings and Not now, the two quiet pills, fit a narrow phone at large text. */
     @Test
     fun the_cards_two_pills_fit_a_narrow_phone_at_large_text_in_every_language() {
@@ -136,7 +125,7 @@ class SharedActionsTest {
         for (language in APP_LOCALES) {
             compose.runOnIdle { locale = language }
             compose.waitForIdle()
-            val words = resources(language)
+            val words = resourcesIn(language)
             runCatching {
                 compose.onNodeWithText(words.getString(R.string.mic_permission_title)).assertIsDisplayed()
                 val labels = listOf(words.getString(R.string.open_settings), words.getString(R.string.mic_not_now))

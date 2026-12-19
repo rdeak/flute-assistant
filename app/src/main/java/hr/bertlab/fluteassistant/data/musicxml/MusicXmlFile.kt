@@ -120,11 +120,7 @@ object MusicXmlFile {
     /** The first `rootfile`'s `full-path` in a container's [bytes]. */
     private fun rootfileOf(bytes: ByteArray): String? {
         val parser = MusicXmlParser.newParser().apply { setInput(ByteArrayInputStream(bytes), null) }
-        while (parser.next() != XmlPullParser.END_DOCUMENT) {
-            if (parser.eventType != XmlPullParser.START_TAG) continue
-            MusicXmlParser.checkDepth(parser)
-            if (parser.name == "rootfile") return parser.getAttributeValue(null, "full-path")
-        }
+        MusicXmlParser.walk(parser, onStart = { if (parser.name == "rootfile") return parser.getAttributeValue(null, "full-path") })
         return null
     }
 
@@ -189,7 +185,7 @@ object MusicXmlFile {
         // most a bar; written as the parser writes a silence, so that it is written again where it stands.
         val silences = IdentityHashMap(read.silences)
         val measures = read.measures.mapIndexed { at, measure ->
-            val length = minOf(durationOf(piano.getOrNull(at)?.length ?: PianoTime.ZERO), bar)
+            val length = minOf((piano.getOrNull(at)?.length ?: PianoTime.ZERO).durationNearest(), bar)
             if (measure.notes.isNotEmpty() || length == Duration.ZERO) {
                 measure
             } else {
@@ -237,7 +233,7 @@ object MusicXmlFile {
                     val length = PianoTime.of(measures[index].duration)
                     (at to (piano.getOrNull(index) ?: PianoBar.EMPTY).within(length)).also { at += length }
                 },
-            ).takeIf { it.notes.isNotEmpty() } ?: PianoPart.EMPTY // a piano that plays nothing is none
+            ).takeIf { it.hasNotes } ?: PianoPart.EMPTY // a piano that plays nothing is none
         }
         val tempo = read.tempo ?: if (roles.flute == 0) null else firstTempo(::parser)
         val score = Score(time, tempo ?: MetronomeConfig.DEFAULT_BPM, laidMeasures, KeySignature(read.fifths ?: 0), pickup, pianoPart)
@@ -250,10 +246,6 @@ object MusicXmlFile {
     } catch (e: Exception) {
         null
     }
-
-    /** [time] as a written length, to the nearest sixteenth. */
-    private fun durationOf(time: PianoTime): Duration =
-        Duration((time.ticks * Duration.PER_QUARTER + PianoTime.PER_QUARTER / 2) / PianoTime.PER_QUARTER)
 
     /** [input], counting the bytes taken from it ([count]) and refusing to give more than [max]: past them a read throws. */
     internal class Counted(input: InputStream, private val max: Long = Long.MAX_VALUE) : FilterInputStream(input) {

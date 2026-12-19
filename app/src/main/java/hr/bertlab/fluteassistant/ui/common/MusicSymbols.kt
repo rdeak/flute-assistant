@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.res.ResourcesCompat
 import hr.bertlab.fluteassistant.R
+import hr.bertlab.fluteassistant.domain.score.NoteValue
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 
 /**
@@ -194,6 +195,23 @@ object MusicSymbols {
 
     /** A SMuFL em: four line gaps of [gap]. */
     fun em(gap: Float): Float = 4 * gap
+
+    /** The font's symbol for a rest [value] long: a dotted one's is its plain one's, the dot drawn beside it. */
+    fun restOf(value: NoteValue): String = when (value) {
+        NoteValue.WHOLE -> REST_WHOLE
+        NoteValue.HALF, NoteValue.DOTTED_HALF -> REST_HALF
+        NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> REST_QUARTER
+        NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> REST_EIGHTH
+        NoteValue.SIXTEENTH -> REST_SIXTEENTH
+    }
+
+    /** [restOf]'s width in staff spaces: a whole and a half rest are the block's, the others each their own. */
+    fun restWidthOf(value: NoteValue): Float = when (value) {
+        NoteValue.WHOLE, NoteValue.HALF, NoteValue.DOTTED_HALF -> REST_BLOCK_WIDTH
+        NoteValue.QUARTER, NoteValue.DOTTED_QUARTER -> REST_QUARTER_WIDTH
+        NoteValue.EIGHTH, NoteValue.DOTTED_EIGHTH -> REST_EIGHTH_WIDTH
+        NoteValue.SIXTEENTH -> REST_SIXTEENTH_WIDTH
+    }
 
     /** The font's symbol for [sign]. */
     fun of(sign: Accidental): String = when (sign) {

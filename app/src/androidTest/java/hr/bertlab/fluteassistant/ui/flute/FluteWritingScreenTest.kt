@@ -3,9 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import android.content.res.Configuration
-import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
@@ -34,7 +31,6 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.CaretTaps
 import hr.bertlab.fluteassistant.domain.edit.Held
@@ -62,6 +58,7 @@ import hr.bertlab.fluteassistant.ui.common.drawnFontSize
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.noteLabelParts
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -161,12 +158,6 @@ class FluteWritingScreenTest {
         }
     }
 
-    /** The words of [locale]'s own resources: what the screen shows when the phone speaks it. */
-    private fun resources(locale: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
-    }
-
     /** The misses of a loop over languages and phones, all at once: the test asserts it empty at its end. */
     private fun assertNoMisses(misses: List<String>) = assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
 
@@ -258,7 +249,7 @@ class FluteWritingScreenTest {
         // The user at the fourth drawing of stage 5: "uredu here looks very big"; its word is in dp since.
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            val word = resources(locale).getString(R.string.flute_write_ok)
+            val word = resourcesIn(locale).getString(R.string.flute_write_ok)
             show(FluteUiState(score = twoNotes), a55, locale, fontScale = 1f)
             val once = bounds(compose.onNodeWithText(word, useUnmergedTree = true)).let { it.bottom - it.top }
             show(FluteUiState(score = twoNotes), a55, locale, fontScale = 2f)
@@ -286,7 +277,7 @@ class FluteWritingScreenTest {
     fun ok_is_whole_in_every_language_at_360_dp_and_twice_the_text() {
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             val spoken = own.getString(R.string.flute_write_ok_spoken)
             show(FluteUiState(score = twoNotes), least, locale, fontScale = 2f)
             runCatching {
@@ -1119,10 +1110,10 @@ class FluteWritingScreenTest {
         // Review focus 5: the pills' names keep their size in dp (22, shrinking to 10 where a pill is narrow) and nothing passes the edge.
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             show(FluteUiState(score = twoNotes), least, locale, fontScale = 2f)
             val tab = bounds(compose.onNodeWithTag(TAB))
-            for (octave in FluteNotes.OCTAVES) {
+            for (octave in FluteNotes.octaves) {
                 // The pill reads its octave's lowest and highest white note, as the keys write them: "c1–h1", "C4–B4", "Do3–Si3", or one name alone.
                 val low = FluteNotes.whiteIn(0, octave)
                 val high = (6 downTo 0).firstNotNullOf { FluteNotes.inOctave(it, signed = false, octave = octave) }

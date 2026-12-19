@@ -106,8 +106,7 @@ fun FluteScreen(
             onBarTapped = viewModel::onBarTapped,
             onStageTapped = viewModel::onStageTapped,
             onTogglePlayback = viewModel::togglePlayback,
-            onFluteNap = viewModel::onFluteNap,
-            onPianoNap = viewModel::onPianoNap,
+            onNap = viewModel::onNap,
             onPianoOpen = viewModel::openPiano,
             onPianoFold = viewModel::foldPiano,
             onClearAsk = viewModel::askClear,
@@ -233,10 +232,8 @@ class FluteActions(
     val onPartTo: (Int) -> Unit = {},
     /** Play. */
     val onTogglePlayback: () -> Unit = {},
-    /** Play's flute picture tapped: it falls asleep or wakes (since 2026-12-08). */
-    val onFluteNap: () -> Unit = {},
-    /** Play's piano picture tapped: it falls asleep or wakes. */
-    val onPianoNap: () -> Unit = {},
+    /** A part's picture in Play tapped: it falls asleep or wakes (since 2026-12-08). */
+    val onNap: (Part) -> Unit = {},
     /** The folded piano's strip was tapped (since 2026-12-17): [reader] is a screen reader's click. */
     val onPianoOpen: (reader: Boolean) -> Unit = {},
     /** The open piano's ▴ was tapped (since 2026-12-17): [reader] is a screen reader's click. */
@@ -409,12 +406,9 @@ fun FluteContent(
                 onFile = actions.onLoadFile,
                 onDismiss = actions.onDrawerDismiss,
             )
-            FluteDrawer.CLEAR_ALL, FluteDrawer.CLEAR_PIANO -> ClearDrawer(
-                what = ClearWhat.entries.first { it.drawer == state.drawer },
-                onErase = actions.onClear,
-                onKeep = actions.onClearKeep,
-                onDismiss = actions.onDrawerDismiss,
-            )
+            FluteDrawer.CLEAR_ALL, FluteDrawer.CLEAR_PIANO -> ClearWhat.of(state.drawer)?.let { what ->
+                ClearDrawer(what, onErase = actions.onClear, onKeep = actions.onClearKeep, onDismiss = actions.onDrawerDismiss)
+            }
             null -> Unit
         }
     }
@@ -462,34 +456,6 @@ private fun SpeedPanel(metronome: MetronomeUiState, tick: Boolean, actions: Flut
             }
         }
     }
-}
-
-/**
- * The keys as the child writes with them, on the writing screen upright and on its side: the octave pills, the letters and
- * the tools, for the part [FluteUiState.writing] says, the sticker key's face when it is open, at [sizes] ([WritingKeysGeometry]).
- */
-@Composable
-internal fun WritingKeys(state: FluteUiState, actions: FluteActions, modifier: Modifier, sizes: WritingKeysGeometry.Sizes, keyGap: Dp) {
-    FluteKeys(
-        octave = state.keysOctave,
-        signWaiting = state.signWaiting,
-        litLetter = state.litLetter,
-        restLit = state.restLit,
-        eraseEnabled = state.eraseEnabled,
-        eraseChosen = state.eraseChosen,
-        eraseBeforeCaret = state.eraseBeforeCaret,
-        joinWaiting = state.joinWaiting,
-        joinEnabled = state.canJoin,
-        actions = actions,
-        sizes = sizes,
-        modifier = modifier,
-        keyGap = keyGap,
-        piano = state.writing == Part.PIANO,
-        stickersOpen = state.stickersOpen,
-        stickerGroup = state.stickerGroup,
-        stickerKeyOn = state.stickerKeyOn,
-        stickersOff = state.stickersOff,
-    )
 }
 
 /**

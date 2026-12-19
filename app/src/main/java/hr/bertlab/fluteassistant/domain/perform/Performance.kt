@@ -129,19 +129,16 @@ class Performance(val moments: List<PlayMoment>, val lengthMs: Long) {
          * no note is none here, as on the screen (`FluteUiState.hasPiano`): a tune with no piano note plays as before.
          */
         fun scoreToPlay(score: Score): Score {
-            if (score.piano.notes.isEmpty()) return score
+            if (!score.piano.hasNotes) return score
             val items = score.line.items
             val flute = PianoTime.of(items.map { it.duration }.sum())
             if (score.piano.end <= flute) return score
-            val missing = (score.piano.end - flute).ticks
-            val sixteenths = (missing + PianoTime.of(Duration.SIXTEENTH).ticks - 1) / PianoTime.of(Duration.SIXTEENTH).ticks
-            return Engraver.replace(score, Line.order(items + Silence(Duration.SIXTEENTH * sixteenths)).items)
+            return Engraver.replace(score, Line.order(items + Silence((score.piano.end - flute).durationUp())).items)
         }
 
         /** How long [time] lasts at [pulse]: on a sixteenth as the flute's own clicks count it ([Pulse.ms]), else by the tick. */
         private fun ms(time: PianoTime, pulse: Pulse): Long {
-            val sixteenth = PianoTime.of(Duration.SIXTEENTH).ticks
-            if (time.ticks % sixteenth == 0) return pulse.ms(Duration.SIXTEENTH * (time.ticks / sixteenth)).roundToLong()
+            time.wholeDuration()?.let { return pulse.ms(it).roundToLong() }
             return (pulse.quarterMs * time.ticks / PianoTime.PER_QUARTER).roundToLong()
         }
     }

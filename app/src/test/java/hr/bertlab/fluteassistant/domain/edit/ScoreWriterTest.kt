@@ -64,15 +64,6 @@ class ScoreWriterTest {
     /** A quarter note's hold at the writing pace. */
     private val quarter = hold(QUARTER)
 
-    /**
-     * The letter key of the white note [midi] (0 = C to 6 = B), after choosing its octave: since 2026-11-18 the keys are
-     * seven letters and four octave pills, and these tests name a key by the note it writes.
-     */
-    private fun ScoreWriter.key(midi: Int): Int {
-        chooseOctave(Math.floorDiv(midi - 60, 12) + 1)
-        return NoteSpelling.letterOf(midi)
-    }
-
     /** Presses the key of [midi] (null: the rest key) at [at], holds it for [heldMs] and lets go. */
     private fun tap(midi: Int?, at: Long, heldMs: Long) {
         writer.press(midi?.let { writer.key(it) }, at)

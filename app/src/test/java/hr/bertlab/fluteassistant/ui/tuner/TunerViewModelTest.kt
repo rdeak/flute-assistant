@@ -12,57 +12,27 @@ import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.tuner.FluteRange
 import hr.bertlab.fluteassistant.domain.tuner.TunerMode
-import hr.bertlab.fluteassistant.fakes.FakeLogger
 import hr.bertlab.fluteassistant.fakes.FakeReferenceTonePlayer
-import hr.bertlab.fluteassistant.fakes.FakeSettingsStore
-import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 import kotlin.math.pow
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class TunerViewModelTest {
+class TunerViewModelTest : TunerVmTestBase() {
 
-    private val dispatcher = StandardTestDispatcher()
-    private val engine = FakeTunerEngine()
-    private val settings = FakeSettingsStore()
-    private val tonePlayer = FakeReferenceTonePlayer()
-    private val logger = FakeLogger()
-
-    @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
-    private fun pitched(freq: Double, probability: Double = 0.97) = PitchFrame(freq, probability, level = 0.4f)
     private val silence = PitchFrame(null, 0.0, level = 0f)
     private fun quiet(level: Float = 0.3f) = PitchFrame(null, 0.0, level)
-
-    /** A held note: enough agreeing frames for the tuner to trust it. */
-    private fun steady(freq: Double) = repeat(ListenRules.LOCK_FRAMES) { engine.frames.tryEmit(pitched(freq)) }
-
-    private fun listeningViewModel(): TunerViewModel = TunerViewModel(engine, settings, tonePlayer, logger).apply {
-        onPermissionResult(true)
-        startListening()
-    }
 
     @Test
     fun `the guide opens on the card it is asked for, moves and closes`() = runTest(dispatcher) {

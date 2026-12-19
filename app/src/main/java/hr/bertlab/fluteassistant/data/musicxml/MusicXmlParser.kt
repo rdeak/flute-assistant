@@ -22,6 +22,7 @@ import hr.bertlab.fluteassistant.domain.score.Pitched
 import hr.bertlab.fluteassistant.domain.score.Repeats
 import hr.bertlab.fluteassistant.domain.score.Rest
 import hr.bertlab.fluteassistant.domain.score.click
+import hr.bertlab.fluteassistant.domain.score.withMarks
 import hr.bertlab.fluteassistant.domain.tuner.Accidental
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
@@ -126,11 +127,7 @@ internal object MusicXmlParser {
             val old = notes.subList(silence.at, silence.at + silence.count)
             val breath = old.last().breath
             // Its marks as one silence's: the first loudness and hairpin met, a fermata on any of its rests.
-            val marks = Marks(
-                fermata = old.any { it.marks.fermata },
-                loudness = old.firstNotNullOfOrNull { it.marks.loudness },
-                hairpin = old.firstNotNullOfOrNull { it.marks.hairpin },
-            )
+            val marks = old.fold(Marks.NONE) { joined, rest -> joined.joinedWith(rest.marks) }
             old.clear()
             val from = startAt + Measure(notes.take(silence.at)).duration
             notes.addAll(silence.at, restsOf(from, silence.length, time, breath, marks))
@@ -148,6 +145,22 @@ internal object MusicXmlParser {
         return Measure(rests) to listOf(MadeSilence(0, rests.size, length))
     }
 
+    /**
+     * Walks [parser] to the document's end, or until [keepOn] says no: [onStart] at every element's start, which is first
+     * checked not to stand too deep ([checkDepth]), and [onEnd] at every element's end. Every pass over a file is this walk.
+     */
+    inline fun walk(parser: XmlPullParser, onStart: () -> Unit, onEnd: () -> Unit = {}, keepOn: () -> Boolean = { true }) {
+        while (keepOn() && parser.next() != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> {
+                    checkDepth(parser)
+                    onStart()
+                }
+                XmlPullParser.END_TAG -> onEnd()
+            }
+        }
+    }
+
     /** Calls [action] at the start of every element inside [name], the parser standing on [name]'s start, until its end. */
     inline fun forEachChild(parser: XmlPullParser, name: String, action: () -> Unit) {
         val depth = parser.depth
@@ -162,6 +175,100 @@ internal object MusicXmlParser {
             }
         }
     }
+
+    /**
+     * The `note` [parser] stands on, read to its end, as written: the flute's line and the piano's part read one the same way, and
+     * each keeps of it what it needs.
+     */
+    fun readNote(parser: XmlPullParser): RawNote {
+        val note = RawNote()
+        forEachChild(parser, "note") {
+            when (parser.name) {
+                "chord" -> note.chord = true
+                "grace" -> note.grace = true
+                "cue" -> note.cue = true
+                "rest" -> {
+                    note.rest = true
+                    note.measureRest = parser.getAttributeValue(null, "measure") == "yes"
+                }
+                "step" -> {
+                    val step = parser.nextText().trim()
+                    note.step = step
+                    note.letter = Letter.entries.firstOrNull { it.name == step }
+                }
+                "alter" -> note.alter = parser.nextText()
+                "octave" -> note.octave = parser.nextText()
+                "duration" -> note.duration = durationOf(parser.nextText())
+                "type" -> note.type = parser.nextText().trim()
+                "dot" -> note.dots++
+                "time-modification" -> note.timeModification = true
+                "staff" -> note.staff = parser.nextText().trim().toIntOrNull()
+                "voice" -> note.voice = parser.nextText().trim()
+                "tie", "tied" -> when (parser.getAttributeValue(null, "type")) {
+                    "start" -> note.tieStart = true
+                    "stop" -> note.tieStop = true
+                }
+                "slur" -> {
+                    val number = parser.getAttributeValue(null, "number")?.trim()?.toIntOrNull() ?: 1
+                    when (parser.getAttributeValue(null, "type")) {
+                        "start" -> note.slurStarts += number
+                        "stop" -> note.slurStops += number
+                    }
+                }
+                "accidental" -> note.accidental = MusicXmlNames.accidentalOf(parser.nextText().trim())
+                "beam" -> {
+                    val number = parser.getAttributeValue(null, "number")?.toIntOrNull() ?: 1
+                    MusicXmlNames.beamOf(parser.nextText().trim())?.let { note.beamLevels[number] = it }
+                }
+                "breath-mark" -> note.breath = true
+                "staccato", "staccatissimo", "accent", "strong-accent", "tenuto", "detached-legato" ->
+                    note.articulations += MusicXmlNames.articulationsOf(parser.name)
+                "fermata" -> note.fermata = true
+                "dynamics" -> {
+                    val (loudness, accent) = readDynamics(parser)
+                    loudness?.let { note.loudness = it }
+                    if (accent) note.articulations += Articulation.ACCENT
+                }
+            }
+        }
+        return note
+    }
+
+    /** A duration in divisions: a whole number of them, none for anything else (a huge number too). */
+    fun durationOf(text: String): Long? = wholeIn(text, 0.0, MAX_DIVISIONS)?.toLong()
+
+    /**
+     * The pitch written as [letter], [octave] (0 to 9) and [alter] (a whole number, −2 to 2; one that is not a number is none); null
+     * otherwise.
+     */
+    fun pitchOf(letter: Letter?, alter: String?, octave: String?): Pitch? {
+        if (letter == null) return null
+        val octaveRead = octave?.trim()?.toIntOrNull()?.takeIf { it in 0..9 } ?: return null
+        val alterRead = alter?.number() ?: 0.0
+        if (alterRead % 1.0 != 0.0 || alterRead !in -2.0..2.0) return null
+        return Pitch(letter, alterRead.toInt(), octaveRead)
+    }
+
+    /**
+     * The `dynamics` [parser] stands on, read to its end: the loudness of the last of its marks that has one, and whether any of
+     * them is an accent ([MusicXmlNames.dynamicOf]). A direction's and a note's own are read by this.
+     */
+    fun readDynamics(parser: XmlPullParser): Pair<Loudness?, Boolean> {
+        var loudness: Loudness? = null
+        var accent = false
+        forEachChild(parser, "dynamics") {
+            val (said, accented) = MusicXmlNames.dynamicOf(parser.name)
+            if (said != null) loudness = said
+            accent = accent || accented
+        }
+        return loudness to accent
+    }
+
+    /** The most divisions a duration may be read as: far past any bar, far under where a sum could overflow. */
+    const val MAX_DIVISIONS = 1e9
+
+    /** The longest length read, in sixteenths: sixteen whole notes, past any bar or note the app writes. */
+    const val MAX_SIXTEENTHS = 256L
 
     /** Throws when [parser] stands deeper than [MAX_DEPTH]. */
     fun checkDepth(parser: XmlPullParser) {
@@ -183,19 +290,25 @@ private fun restsOf(from: Duration, length: Duration, time: TimeSignature, breat
 /** A number, or none for text that is not one or is not finite (`NaN`, `INF`). */
 private fun String.number(): Double? = trim().toDoubleOrNull()?.takeIf { it.isFinite() }
 
+/** [text] as a whole number from [least] to [most], or none: a count a file gives (divisions, an offset) is read by this. */
+internal fun wholeIn(text: String, least: Double, most: Double): Double? = text.number()?.takeIf { it in least..most && it % 1.0 == 0.0 }
+
 /** A `metronome` mark: the note it counts ([unit], null for one that is none of the app's eight values) and how many of them a minute. */
 private class Metronome(val unit: NoteValue?, val perMinute: Double?)
 
 /** The voice of a note or a `forward` that names none: MusicXML's first. */
 private const val DEFAULT_VOICE = "1"
 
-/** One `note` element as written, before it is placed in the line: filled as the element is read (`readNote`). */
-private class RawNote {
+/** One `note` element as written, before it is placed in the line or the piano: filled as the element is read ([MusicXmlParser.readNote]). */
+internal class RawNote {
     var chord = false
     var grace = false
     var cue = false
     var rest = false
     var measureRest = false
+
+    /** Its `step` as written, and the [letter] it names (none for one that is no letter). */
+    var step: String? = null
     var letter: Letter? = null
     var alter: String? = null
     var octave: String? = null
@@ -265,15 +378,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
     private var stopped = false
 
     fun run(): Parsed {
-        while (!stopped && parser.next() != XmlPullParser.END_DOCUMENT) {
-            when (parser.eventType) {
-                XmlPullParser.START_TAG -> {
-                    MusicXmlParser.checkDepth(parser)
-                    start()
-                }
-                XmlPullParser.END_TAG -> end()
-            }
-        }
+        MusicXmlParser.walk(parser, onStart = ::start, onEnd = ::end, keepOn = { !stopped })
         if (stopped) notes?.let { ended(it) }
         if (time == null) gaps += Gap.BEAT
         return Parsed(root, parts, measures, silences, signs, time, fifths, firstImplicit, tempo(), gaps)
@@ -304,7 +409,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
                 anchor = null
             }
             parser.name == "attributes" -> readAttributes()
-            parser.name == "note" -> place(readNote())
+            parser.name == "note" -> place(MusicXmlParser.readNote(parser))
             parser.name == "backup" -> cursor -= readDuration("backup").first
             parser.name == "forward" -> forward()
             parser.name == "metronome" && metronome == null -> metronome = readMetronome()
@@ -317,14 +422,14 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
             direction == null -> Unit
             parser.name == "dynamics" -> dynamics()
             parser.name == "wedge" -> parser.getAttributeValue(null, "type")?.let(MusicXmlNames::hairpinOf)?.let { direction?.hairpin = it }
-            parser.name == "offset" -> parser.nextText().number()?.takeIf { it % 1.0 == 0.0 && kotlin.math.abs(it) <= MAX_DIVISIONS }?.let { direction?.offset = it.toLong() }
+            parser.name == "offset" -> wholeIn(parser.nextText(), -MusicXmlParser.MAX_DIVISIONS, MusicXmlParser.MAX_DIVISIONS)?.let { direction?.offset = it.toLong() }
             parser.name == "staff" -> direction?.staff = parser.nextText().trim().toIntOrNull()
         }
     }
 
     /** A `dynamics` in the direction being read: its loudness and its accent ([MusicXmlNames.dynamicOf]). */
-    private fun dynamics() = MusicXmlParser.forEachChild(parser, "dynamics") {
-        val (loudness, accent) = MusicXmlNames.dynamicOf(parser.name)
+    private fun dynamics() {
+        val (loudness, accent) = MusicXmlParser.readDynamics(parser)
         direction?.let { d ->
             loudness?.let { d.loudness = it }
             if (accent) d.accent = true
@@ -349,17 +454,9 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
     private fun mark(index: Int, marks: Marks) {
         val notes = notes ?: return
         val note = notes[index]
-        val own = note.marks
-        val given = Marks(
-            articulations = if (note is Rest) emptySet() else own.articulations + marks.articulations,
-            fermata = own.fermata,
-            loudness = marks.loudness ?: own.loudness,
-            hairpin = marks.hairpin ?: own.hairpin,
-        )
-        notes[index] = when (note) {
-            is Pitched -> note.copy(marks = given)
-            is Rest -> note.copy(marks = given)
-        }
+        // A direction has no fermata, so the note's own stays; a rest takes no articulation.
+        val given = marks.unitedWith(note.marks)
+        notes[index] = note.withMarks(if (note is Rest) given.onRest else given)
     }
 
     /**
@@ -483,7 +580,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         var voice: String? = null
         MusicXmlParser.forEachChild(parser, name) {
             when (parser.name) {
-                "duration" -> duration = durationOf(parser.nextText()) ?: 0L
+                "duration" -> duration = MusicXmlParser.durationOf(parser.nextText()) ?: 0L
                 "voice" -> voice = parser.nextText().trim()
             }
         }
@@ -495,62 +592,6 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         val (duration, voice) = readDuration("forward")
         cursor += duration
         if (voice == lineVoice && cursor > lineEnd && notes != null) silence(lineEnd, cursor)
-    }
-
-    /** A duration in divisions: a whole number of them, none for anything else (a huge number too). */
-    private fun durationOf(text: String): Long? = text.number()?.takeIf { it >= 0 && it <= MAX_DIVISIONS && it % 1.0 == 0.0 }?.toLong()
-
-    private fun readNote(): RawNote {
-        val note = RawNote()
-        MusicXmlParser.forEachChild(parser, "note") {
-            when (parser.name) {
-                "chord" -> note.chord = true
-                "grace" -> note.grace = true
-                "cue" -> note.cue = true
-                "rest" -> {
-                    note.rest = true
-                    note.measureRest = parser.getAttributeValue(null, "measure") == "yes"
-                }
-                "step" -> {
-                    val step = parser.nextText().trim()
-                    note.letter = Letter.entries.firstOrNull { it.name == step }
-                }
-                "alter" -> note.alter = parser.nextText()
-                "octave" -> note.octave = parser.nextText()
-                "duration" -> note.duration = durationOf(parser.nextText())
-                "type" -> note.type = parser.nextText().trim()
-                "dot" -> note.dots++
-                "time-modification" -> note.timeModification = true
-                "staff" -> note.staff = parser.nextText().trim().toIntOrNull()
-                "voice" -> note.voice = parser.nextText().trim()
-                "tie", "tied" -> when (parser.getAttributeValue(null, "type")) {
-                    "start" -> note.tieStart = true
-                    "stop" -> note.tieStop = true
-                }
-                "slur" -> {
-                    val number = parser.getAttributeValue(null, "number")?.trim()?.toIntOrNull() ?: 1
-                    when (parser.getAttributeValue(null, "type")) {
-                        "start" -> note.slurStarts += number
-                        "stop" -> note.slurStops += number
-                    }
-                }
-                "accidental" -> note.accidental = MusicXmlNames.accidentalOf(parser.nextText().trim())
-                "beam" -> {
-                    val number = parser.getAttributeValue(null, "number")?.toIntOrNull() ?: 1
-                    MusicXmlNames.beamOf(parser.nextText().trim())?.let { note.beamLevels[number] = it }
-                }
-                "breath-mark" -> note.breath = true
-                "staccato", "staccatissimo", "accent", "strong-accent", "tenuto", "detached-legato" ->
-                    note.articulations += MusicXmlNames.articulationsOf(parser.name)
-                "fermata" -> note.fermata = true
-                "dynamics" -> MusicXmlParser.forEachChild(parser, "dynamics") {
-                    val (loudness, accent) = MusicXmlNames.dynamicOf(parser.name)
-                    loudness?.let { note.loudness = it }
-                    if (accent) note.articulations += Articulation.ACCENT
-                }
-            }
-        }
-        return note
     }
 
     /** Puts [raw] in the line, or leaves it out, and moves the cursor past it. */
@@ -589,18 +630,9 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
     private fun chordNote(raw: RawNote, notes: MutableList<Note>) {
         val at = anchor ?: return
         val base = notes[at] as? Pitched ?: return
-        val pitch = pitchOf(raw) ?: return
+        val pitch = MusicXmlParser.pitchOf(raw.letter, raw.alter, raw.octave) ?: return
         val (slurStop, slurStart) = slurs(raw)
-        val own = raw.marks
-        val joined = if (own.isEmpty) {
-            base.marks
-        } else {
-            base.marks.copy(
-                articulations = base.marks.articulations + own.articulations,
-                fermata = base.marks.fermata || own.fermata,
-                loudness = base.marks.loudness ?: own.loudness,
-            )
-        }
+        val joined = base.marks.unitedWith(raw.marks)
         val marks = base.copy(slurStart = base.slurStart || slurStart, slurStop = base.slurStop || slurStop, breath = base.breath || raw.breath, marks = joined)
         notes[at] = if (pitch.midi > base.pitch.midi) {
             marks.copy(pitch = pitch, tieStart = raw.tieStart, tieStop = raw.tieStop, accidental = raw.accidental)
@@ -648,18 +680,9 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
             length?.let { d -> NoteValue.entries.firstOrNull { it.duration == d } }
         } ?: return null
         if (raw.rest) return Rest(value, raw.breath, raw.marks.onRest)
-        val pitch = pitchOf(raw) ?: return null
+        val pitch = MusicXmlParser.pitchOf(raw.letter, raw.alter, raw.octave) ?: return null
         val (slurStop, slurStart) = slurs(raw)
         return Pitched(pitch, value, raw.tieStop, raw.tieStart, slurStop, slurStart, raw.beams, raw.accidental, raw.breath, raw.marks)
-    }
-
-    /** The pitch [raw] is written at: a letter, an octave 0 to 9, an alter −2 to 2 (one that is not a number is none); null otherwise. */
-    private fun pitchOf(raw: RawNote): Pitch? {
-        val letter = raw.letter ?: return null
-        val octave = raw.octave?.trim()?.toIntOrNull()?.takeIf { it in 0..9 } ?: return null
-        val alter = raw.alter?.number() ?: 0.0
-        if (alter % 1.0 != 0.0 || alter !in -2.0..2.0) return null
-        return Pitch(letter, alter.toInt(), octave)
     }
 
     /** The silence in the line from [from] to [to] in this measure, as the app writes rests. */
@@ -692,7 +715,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
 
     /**
      * [fileDivisions] of the file's as a written length, or null when they are not a whole number of sixteenths, are
-     * less than none, or are longer than [MAX_SIXTEENTHS] (no bar and no note is): what is checked here cannot wrap
+     * less than none, or are longer than [MusicXmlParser.MAX_SIXTEENTHS] (no bar and no note is): what is checked here cannot wrap
      * round an Int, so a sum of lengths is never negative and a silence never asks for millions of rests.
      */
     private fun lengthOf(fileDivisions: Long): Duration? {
@@ -700,7 +723,7 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
         val scaled = fileDivisions * Duration.PER_QUARTER
         if (scaled % divisions != 0L) return null
         val sixteenths = scaled / divisions
-        return if (sixteenths > MAX_SIXTEENTHS) null else Duration(sixteenths.toInt())
+        return if (sixteenths > MusicXmlParser.MAX_SIXTEENTHS) null else Duration(sixteenths.toInt())
     }
 
     /**
@@ -738,12 +761,6 @@ private class Walk(private val parser: XmlPullParser, private val maxNotes: Int,
     }
 
     private companion object {
-        /** The most divisions a duration may be read as: far past any bar, far under where a sum could overflow. */
-        const val MAX_DIVISIONS = 1e9
-
-        /** The longest length read, in sixteenths: sixteen whole notes, past any bar or note the app writes. */
-        const val MAX_SIXTEENTHS = 256L
-
         /** The highest ending number kept: a page prints a few; a larger number is not one. */
         const val MAX_ENDING = 99
 

@@ -138,7 +138,7 @@ internal object MarkGeometry {
         if (item !is Sounding || item.marks.articulations.isEmpty()) return emptyList()
         val articulations = item.marks.articulations
         val head = StaffGeometry.yOf(item.pitch.place)
-        val lines = StaffNotes.LINE_POSITIONS.map(StaffGeometry::yOf) + StaffNotes.ledgerLinesFor(item.pitch.place).map(StaffGeometry::yOf)
+        val lines = STAFF_LINES + StaffNotes.ledgerLinesFor(item.pitch.place).map(StaffGeometry::yOf)
         val placed = mutableListOf<Pair<Articulation, Float>>()
         var top = head + StaffGeometry.HEAD_RY + MARK_AIR
         for (articulation in listOf(Articulation.STACCATO, Articulation.TENUTO)) {
@@ -179,8 +179,14 @@ internal object MarkGeometry {
     /** The top of a hairpin on the loudness line with [under] of room under the staff. */
     fun hairpinTop(under: Float): Float = loudBaseline(under) - HAIRPIN_OVER_BASE - HAIRPIN_OPEN / 2
 
+    /** The staff's five lines' heights, which a mark under a head keeps off ([underMarks]). */
+    private val STAFF_LINES = StaffNotes.LINE_POSITIONS.map(StaffGeometry::yOf)
+
     /** The foot of the lowest mark under [item]'s head; none without one. */
-    fun marksFoot(item: LineItem): Float? = underMarks(item).maxOfOrNull { (articulation, middle) -> middle + markHeight(articulation) / 2 }
+    fun marksFoot(item: LineItem): Float? = marksFoot(underMarks(item))
+
+    /** The foot of the lowest of the marks [placed] under a head ([underMarks]); none without one. */
+    fun marksFoot(placed: List<Pair<Articulation, Float>>): Float? = placed.maxOfOrNull { (articulation, middle) -> middle + markHeight(articulation) / 2 }
 
     /**
      * The lowest [item] draws under the staff's middle: the bottom line, its head and its marks under it, and when it is

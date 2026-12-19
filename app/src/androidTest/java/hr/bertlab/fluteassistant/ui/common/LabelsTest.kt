@@ -3,13 +3,10 @@
 
 package hr.bertlab.fluteassistant.ui.common
 
-import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.LocaleList
 import androidx.annotation.StringRes
 import androidx.compose.ui.unit.isSpecified
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.listen.TunerAdvice
 import hr.bertlab.fluteassistant.domain.metronome.MetronomeConfig
@@ -43,15 +40,8 @@ import java.util.Locale
 @RunWith(AndroidJUnit4::class)
 class LabelsTest {
 
-    private val base = InstrumentationRegistry.getInstrumentation().targetContext
-
-    private fun resources(locale: Locale, fontScale: Float = 1f): Resources {
-        val configuration = Configuration(base.resources.configuration).apply {
-            setLocales(LocaleList(locale))
-            this.fontScale = fontScale
-        }
-        return base.createConfigurationContext(configuration).resources
-    }
+    /** [locale]'s resources at the text size [fontScale], the normal one unless told. */
+    private fun resources(locale: Locale, fontScale: Float = 1f): Resources = resourcesIn(locale, fontScale)
 
     /** The four languages added on 2026-12-17: English and Croatian are asserted word for word, these are read from their own resources. */
     private val newLanguages = APP_LOCALES.filter { it.language != "en" && it.language != "hr" }

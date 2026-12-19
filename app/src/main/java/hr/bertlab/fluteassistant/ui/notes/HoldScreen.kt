@@ -27,7 +27,6 @@ import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.WordFloor
-import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.holdLineRes
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.quietKeys
@@ -44,7 +43,7 @@ internal fun holdFingeringLit(round: HoldState): Boolean = round.phase != HoldPh
 
 /**
  * The tab's one line in Hold, in [FeedbackLine]'s place (the back row's, beside the ⬅️) and sizes: what the round says ([holdLineRes]), or, in the error
- * colour, that the microphone failed, as on the tuner. "That's it!" bounces in. It shrinks to [minFont] before it cuts a
+ * colour, that the microphone failed, as on the tuner. "That's it!" bounces in. It shrinks to [floor] before it cuts a
  * word ([WordFloor], the advice line's floor: the longest Croatian line stays whole at twice the text on a 360 dp phone),
  * and a caller short of room breaks it between words ([maxLines]). A screen reader hears each new line by itself, without
  * its emoji ([AnnouncedLine], since 2026-12-02; a polite live region on the text before), and the line as it comes, as
@@ -55,7 +54,7 @@ internal fun HoldLineText(
     hold: HoldUiState,
     modifier: Modifier = Modifier,
     maxFont: TextUnit = 32.sp,
-    minFont: TextUnit = WordFloor.asTextSize(),
+    floor: Dp = WordFloor,
     maxLines: Int = 1,
     height: Dp = FeedbackLineHeight,
     style: TextStyle = MaterialTheme.typography.headlineMedium,
@@ -64,7 +63,7 @@ internal fun HoldLineText(
     val words = stringResource(if (hold.micFailed) R.string.mic_failed else holdLineRes(line))
     TabLine(
         AnnotatedString(words), words, bounces = line == HoldLine.DONE && !hold.micFailed, modifier = modifier,
-        error = hold.micFailed, sayOnArrival = true, look = LineLook(maxFont, minFont, maxLines, height, style),
+        error = hold.micFailed, sayOnArrival = true, look = LineLook(maxFont, floor, maxLines, height, style),
     )
 }
 

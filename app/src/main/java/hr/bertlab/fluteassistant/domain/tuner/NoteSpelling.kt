@@ -47,6 +47,16 @@ object NoteSpelling {
     fun blackOf(letter: Int): Int? = BLACK[letter]
 
     /**
+     * The pitch class the letter key [letter] (0 = C to 6 = B) writes, the flute's keys and the piano's alike: its white
+     * note's, or while the ♯♭ key waits ([signed]) its black note's ([blackOf]: none for D and A). Null for no such letter.
+     */
+    fun keyPitchClass(letter: Int, signed: Boolean): Int? = when {
+        letter !in 0..6 -> null
+        signed -> blackOf(letter)
+        else -> whiteOf(letter)
+    }
+
+    /**
      * Where [midi] is written on the treble staff, one place a line or a space, on its letter: c1 (MIDI 60) is 0, on
      * a ledger line under the staff; the bottom line e1 is 2; f2 is 10, the top line; c4 is 21. The notes game's
      * places, the flute's staff and the Fingers tab's chart all count them so.

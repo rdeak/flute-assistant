@@ -66,7 +66,7 @@ class BeatReplayTest {
         played: (Int) -> Pair<Double, Double>?,
     ): BeatRun.Setup {
         val held = if (holds) Holds.of(tune, pulse.timeSignature) else emptyList()
-        val timetable = if (part == null) Timetable.of(tune, pulse, startAt, held) else Timetable.ofPart(tune, part, pulse, startAt, held)
+        val timetable = Timetable.of(tune, part, pulse, startAt, held)
         val dueMs = { k: Int -> timetable.msAt((k - timetable.countIn).toDouble()) }
         val notes = tune.mapIndexedNotNull { i, item ->
             played(i)?.let { (from, clicks) ->

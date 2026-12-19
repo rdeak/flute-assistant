@@ -15,10 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /**
  * The app's voice into a file, for the ear: a tune of the website's library played as Play plays it (the app's own
@@ -39,7 +36,7 @@ class VoiceToFileTest {
             assertEquals(tune, (tuneMs + ROOM_MS) * (rate / 1000), played.size.toLong())
             assertTrue("$tune is silent", played.any { abs(it) > 0.1f })
             assertTrue("$tune does not end in silence", played.takeLast(rate / 10).all { it == 0f })
-            writeWav(File("build/reports/flute-voice/$name.wav"), played)
+            writeWav(File("build/reports/flute-voice/$name.wav"), played, rate)
         }
     }
 
@@ -55,7 +52,7 @@ class VoiceToFileTest {
         val played = FloatArray(((2000 + ROOM_MS) * (rate / 1000)).toInt()).also(synth::render)
         assertTrue("the note is silent", played.any { abs(it) > 0.1f })
         assertTrue("the note does not end in silence", played.takeLast(rate / 10).all { it == 0f })
-        writeWav(File("build/reports/flute-voice/tuner-c1.wav"), played)
+        writeWav(File("build/reports/flute-voice/tuner-c1.wav"), played, rate)
     }
 
     /** The tune in [file] as Play sounds it, and the room after its last note; and how long the tune is, in ms. */
@@ -91,15 +88,6 @@ class VoiceToFileTest {
             at += part.size
         }
         return all to tuneMs
-    }
-
-    private fun writeWav(file: File, samples: FloatArray) {
-        val bytes = ByteBuffer.allocate(44 + 2 * samples.size).order(ByteOrder.LITTLE_ENDIAN)
-        bytes.put("RIFF".toByteArray()).putInt(36 + 2 * samples.size).put("WAVE".toByteArray())
-        bytes.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
-        bytes.put("data".toByteArray()).putInt(2 * samples.size)
-        for (v in samples) bytes.putShort((v.coerceIn(-1f, 1f) * 32767).roundToInt().toShort())
-        file.writeBytes(bytes.array())
     }
 
     private companion object {

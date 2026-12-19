@@ -4,6 +4,7 @@
 package hr.bertlab.fluteassistant.ui.flute
 
 import androidx.lifecycle.viewModelScope
+import hr.bertlab.fluteassistant.domain.flute.Opened
 import hr.bertlab.fluteassistant.domain.flute.TuneInbox
 import hr.bertlab.fluteassistant.domain.score.Score
 import hr.bertlab.fluteassistant.domain.settings.MetronomeSettings
@@ -48,6 +49,29 @@ internal fun runTestStoppingModels(
     } finally {
         made.forEach { it.viewModelScope.cancel() }
     }
+}
+
+/** Taps Play and waits out its count-in: when it returns the tune's first moment has just been played. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun TestScope.play(vm: FluteViewModel) {
+    vm.togglePlayback()
+    runCurrent()
+    var waited = 0
+    while (vm.state.value.playing?.stone != null) {
+        advanceTimeBy(1)
+        runCurrent()
+        check(++waited < 60_000) { "Play's count-in never ended" }
+    }
+}
+
+/**
+ * [ms] of the test's time pass, and what was due at their end is done. A [FluteVmTestBase] test has its own `after`, which
+ * moves its key clock too.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun TestScope.after(ms: Long) {
+    advanceTimeBy(ms)
+    runCurrent()
 }
 
 /**
@@ -101,6 +125,12 @@ abstract class FluteVmTestBase {
     protected fun TestScope.loaded(tune: Score = Score()): FluteViewModel {
         store.scores[0] = tune
         return viewModel().also { runCurrent() }
+    }
+
+    /** A file opened with the app comes to the flute: [opened], as `OpenedFile` checked it. */
+    protected fun TestScope.fileComes(opened: Opened) {
+        inbox.offer(opened)
+        runCurrent()
     }
 
     /** [ms] go by, on the key clock and the test's. */

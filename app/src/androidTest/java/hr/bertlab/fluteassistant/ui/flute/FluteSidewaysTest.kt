@@ -3,15 +3,12 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.LocaleList
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,8 +17,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -55,9 +50,9 @@ import hr.bertlab.fluteassistant.ui.common.BIG_ACTION_DEPTH
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.WordFloor
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isInside
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.domain.edit.HoldLength
 import hr.bertlab.fluteassistant.domain.edit.Part
@@ -87,7 +82,6 @@ import hr.bertlab.fluteassistant.ui.common.assertInside
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertNearBySize
 import hr.bertlab.fluteassistant.ui.common.assertWhole
-import hr.bertlab.fluteassistant.ui.common.assertWholeShadowUnder
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
 import hr.bertlab.fluteassistant.ui.common.height
@@ -95,12 +89,12 @@ import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.layoutOf
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteLabel
+import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.common.width
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -196,26 +190,14 @@ class FluteSidewaysTest {
         }
     }
 
-    private fun on(each: Phone) {
-        compose.runOnIdle { phone = each }
-        compose.waitForIdle()
-    }
+    private fun on(each: Phone) = compose.change { phone = each }
 
     /** The phone's language changes under the one composition, as a loop over the app's languages needs (`setContent` runs once a test). */
-    private fun inLanguage(each: Locale) {
-        compose.runOnIdle { language = each }
-        compose.waitForIdle()
-    }
-
-    /** The words of [locale]'s own resources: what the screen shows when the phone speaks it. */
-    private fun resources(locale: Locale): Resources {
-        val base = InstrumentationRegistry.getInstrumentation().targetContext
-        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }).resources
-    }
+    private fun inLanguage(each: Locale) = compose.change { language = each }
 
     /** What [locale] says of [id], a string with one `%1$s`, before and after the gap: the part a node's description holds whatever goes in it. */
     private fun around(locale: Locale, id: Int): Pair<String, String> =
-        resources(locale).getString(id).split("%1\$s", limit = 2).let { it[0] to it[1] }
+        resourcesIn(locale).getString(id).split("%1\$s", limit = 2).let { it[0] to it[1] }
 
     /** The misses of a loop over languages and phones, all at once. */
     private fun assertNoMisses(misses: List<String>) = assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
@@ -238,10 +220,7 @@ class FluteSidewaysTest {
     }
 
     /** `LocalSideways` alone, at the same size, as a test of what leaves the screen needs. */
-    private fun flip() {
-        compose.runOnIdle { sideways = !sideways }
-        compose.waitForIdle()
-    }
+    private fun flip() = compose.change { sideways = !sideways }
 
     private fun key(name: String) = compose.onNodeWithContentDescription(name)
     private fun word(text: String) = compose.onNodeWithText(text)
@@ -551,7 +530,7 @@ class FluteSidewaysTest {
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
             inLanguage(locale)
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             for ((listening, words) in lines) {
                 val advice = words(own)
                 compose.runOnIdle { state.value = state.value.copy(listening = listening) }
@@ -650,7 +629,7 @@ class FluteSidewaysTest {
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
             inLanguage(locale)
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             val line = own.getString(R.string.flute_often_late)
             // A step's words as a screen reader hears them: its name, how long, and what its mark says.
             fun step(midi: Int, mark: Int) = "${own.getQuantityString(R.plurals.flute_note_beats, 1, noteLabel(own, midi), 1)}, ${own.getString(mark)}"
@@ -816,7 +795,7 @@ class FluteSidewaysTest {
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
             inLanguage(locale)
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             val hint = own.getString(R.string.flute_hint)
             runCatching {
                 word(hint).assertIsDisplayed()
@@ -838,7 +817,7 @@ class FluteSidewaysTest {
         val note = mapOf("en" to "note", "hr" to "notu", "de" to null, "es" to null, "it" to "nota", "fr" to "note")
         val misses = APP_LOCALES.mapNotNull { locale ->
             val word = note.getValue(locale.language) ?: return@mapNotNull null
-            val hint = resources(locale).getString(R.string.flute_hint)
+            val hint = resourcesIn(locale).getString(R.string.flute_hint)
             if (Regex("\\b$word\\b").containsMatchIn(hint)) null else "${locale.language}: \"$hint\""
         }
         assertTrue("no note in the hint: $misses", misses.isEmpty())
@@ -857,7 +836,7 @@ class FluteSidewaysTest {
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
             inLanguage(locale)
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             val names = listOf(R.string.flute_play, R.string.flute_your_turn).map { own.getString(it) }
             runCatching {
                 names.forEach { name ->
@@ -884,7 +863,7 @@ class FluteSidewaysTest {
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
             inLanguage(locale)
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             val ok = own.getString(R.string.speed_done)
             val stop = own.getString(R.string.stop)
             runCatching {
@@ -1100,7 +1079,7 @@ class FluteSidewaysTest {
         val misses = mutableListOf<String>()
         for ((turn, locale) in APP_LOCALES.withIndex()) {
             inLanguage(locale)
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             runCatching {
                 listOf(R.string.open_settings, R.string.mic_not_now, R.string.allow_microphone).map { own.getString(it) }.forEach { name ->
                     assertInside(name, word(name).assertIsDisplayed(), shadow = 8.dp)
@@ -1193,7 +1172,7 @@ class FluteSidewaysTest {
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
             inLanguage(locale)
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             PHONES.forEach { each ->
                 on(each)
                 for (refusal in Refusal.entries) {
@@ -1472,7 +1451,7 @@ class FluteSidewaysTest {
         show(FluteUiState(score = duet, pianoOpen = true), view = FluteView.FIRST)
         for (locale in APP_LOCALES) {
             inLanguage(locale)
-            val own = resources(locale)
+            val own = resourcesIn(locale)
             val g = noteLabel(own, 67) + ", "
             val a = noteLabel(own, 69) + ", "
             PHONES.forEach { each ->

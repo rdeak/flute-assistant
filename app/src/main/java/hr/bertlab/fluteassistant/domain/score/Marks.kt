@@ -38,6 +38,12 @@ data class Marks(
         if (next.isEmpty) this else Marks(articulations, fermata || next.fermata, loudness ?: next.loudness, hairpin ?: next.hairpin)
 
     /**
+     * [joinedWith], with the articulations of both: two sets of marks read for one note (a direction's and the note's own,
+     * a chord's notes').
+     */
+    fun unitedWith(other: Marks): Marks = joinedWith(other).let { it.copy(articulations = articulations + other.articulations) }
+
+    /**
      * The marks one written piece of an item with these marks carries, as a book prints them: the articulations, the
      * loudness and the hairpin on the [first] piece, the fermata on the [last], none on any other.
      */

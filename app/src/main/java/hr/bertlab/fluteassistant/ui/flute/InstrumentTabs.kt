@@ -67,8 +67,9 @@ internal fun InstrumentTabs(chosen: Part, onPart: (Part) -> Unit, modifier: Modi
     }
 }
 
+/** A part's picture: on its instrument tab and in its corner of the page ([PartCorner]). */
 @get:DrawableRes
-private val Part.picture: Int
+internal val Part.picture: Int
     get() = when (this) {
         Part.FLUTE -> R.drawable.ic_part_flute
         Part.PIANO -> R.drawable.ic_part_piano

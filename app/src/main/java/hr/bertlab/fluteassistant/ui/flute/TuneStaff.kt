@@ -47,7 +47,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -55,9 +54,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -79,7 +76,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -116,6 +112,8 @@ import hr.bertlab.fluteassistant.ui.common.LocalSideways
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.drawMusicSymbol
+import hr.bertlab.fluteassistant.ui.common.drawTextCentred
+import hr.bertlab.fluteassistant.ui.common.drawTextOnBaseline
 import hr.bertlab.fluteassistant.ui.common.facingRight
 import hr.bertlab.fluteassistant.ui.common.hopOnBeat
 import hr.bertlab.fluteassistant.ui.common.noteColor
@@ -490,22 +488,12 @@ fun TuneStaff(
 private fun staffText(measurer: TextMeasurer, text: String, size: Float): TextLayoutResult {
     val density = LocalDensity.current
     return remember(measurer, text, size, density) {
-        measurer.measure(
-            text,
-            TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = with(density) { size.toSp() }),
-        )
+        measurer.measure(text, staffFigureStyle(with(density) { size.toSp() }))
     }
 }
 
-/** Draws [layout] centred on [x] with its baseline at [baseline]. */
-private fun DrawScope.drawCentred(layout: TextLayoutResult, x: Float, baseline: Float, color: Color = Color.Unspecified) {
-    drawText(layout, color = color, topLeft = Offset(x - layout.size.width / 2f, baseline - layout.firstBaseline))
-}
-
-/** Draws an emoji's [layout] with its box centred on ([x], [y]). */
-private fun DrawScope.drawEmoji(layout: TextLayoutResult, x: Float, y: Float) {
-    drawText(layout, topLeft = Offset(x - layout.size.width / 2f, y - layout.size.height / 2f))
-}
+/** The style of a staff's own text, [size] big: the time's figures on the flute's lines and the piano's, the breath's face. */
+internal fun staffFigureStyle(size: TextUnit): TextStyle = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = size)
 
 /**
  * What a screen reader hears of [key] (since stage 2): "Key signature: 1 sharp", over the signs, which the staff's own
@@ -549,10 +537,9 @@ private fun TimeSignatureMark(signature: TimeSignature, key: KeySignature, ink: 
             .clearAndSetSemantics { contentDescription = description }
             .drawBehind {
                 scale(density * s, pivot = Offset.Zero) {
-                    // A figure's middle on the space between its two lines: its baseline about a third of its size below.
-                    val drop = StaffGeometry.SIGNATURE_SIZE * 0.35f
-                    drawCentred(top, half, StaffGeometry.SIGNATURE_TOP_Y - TOP_LINE_Y + drop, ink.line)
-                    drawCentred(bottom, half, StaffGeometry.SIGNATURE_BOTTOM_Y - TOP_LINE_Y + drop, ink.line)
+                    val drop = StaffGeometry.SIGNATURE_SIZE * StaffGeometry.SIGNATURE_DROP_SHARE
+                    drawTextOnBaseline(top, half, StaffGeometry.SIGNATURE_TOP_Y - TOP_LINE_Y + drop, ink.line)
+                    drawTextOnBaseline(bottom, half, StaffGeometry.SIGNATURE_BOTTOM_Y - TOP_LINE_Y + drop, ink.line)
                 }
             },
     )
@@ -587,13 +574,9 @@ private fun EmptyHint(@StringRes hint: Int, onTap: (() -> Unit)?) {
             .height((StaffGeometry.HINT_HEIGHT * s).dp)
             .then(if (onTap != null) Modifier.semantics { onClick { onTap(); true } } else Modifier)
             .drawBehind {
-                val radius = CornerRadius((StaffGeometry.HINT_RADIUS * s).dp.toPx())
-                drawRoundRect(colors.card, cornerRadius = radius)
-                drawRoundRect(
-                    colors.border,
-                    cornerRadius = radius,
-                    style = Stroke(3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
-                )
+                val radius = (StaffGeometry.HINT_RADIUS * s).dp.toPx()
+                drawRoundRect(colors.card, cornerRadius = CornerRadius(radius))
+                drawPlaceOutline(colors.border, radius)
             },
     ) {
         Text(
@@ -1743,7 +1726,7 @@ private fun BreathMark(
                         ink.symbols, MusicSymbols.BREATH, x, TOP_LINE_Y + 9.75f,
                         StaffGeometry.EM * StaffGeometry.BREATH_SHARE, ink.line, Paint.Align.CENTER,
                     )
-                    drawEmoji(face, x, BREATH_FACE_Y)
+                    drawTextCentred(face, Offset(x, BREATH_FACE_Y))
                 }
             },
     )

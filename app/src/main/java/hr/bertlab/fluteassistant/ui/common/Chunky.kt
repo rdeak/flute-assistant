@@ -63,6 +63,9 @@ val OutlineWidth = 3.dp
 /** How far a pressed thing sinks onto its shadow. */
 internal val PressDepth = 3.dp
 
+/** A raised thing's shadow below it, unless it says its own: a [ChunkyButton]'s, and a key's drawn with [chunky] itself. */
+val ChunkyDepth = 4.dp
+
 /** Opacity of something that cannot be pressed right now. */
 private const val DISABLED_ALPHA = 0.45f
 
@@ -109,9 +112,7 @@ fun Modifier.chunky(
  * A [chunky] button. Plain by default; pass [selected] to make it one option of a group
  * (a radio button or a tab) or [checked] to make it an on/off choice, so assistive
  * technology hears the state. [color] fills it; text on a bright fill is ink, on the plain
- * raised colour it is the theme's text colour. A disabled button fades to [DISABLED_ALPHA] unless
- * [fade] is false, for a button the caller fades together with what is drawn around it (a little book's page edges,
- * the flute's book button's until it went, 2026-12-11), so the whole fades once, as one layer.
+ * raised colour it is the theme's text colour. A disabled button fades to [DISABLED_ALPHA].
  */
 @Composable
 fun ChunkyButton(
@@ -119,7 +120,7 @@ fun ChunkyButton(
     modifier: Modifier = Modifier,
     shape: Shape = CircleShape,
     color: Color = FluteTheme.colors.raised,
-    depth: Dp = 4.dp,
+    depth: Dp = ChunkyDepth,
     enabled: Boolean = true,
     selected: Boolean? = null,
     checked: Boolean? = null,
@@ -129,7 +130,6 @@ fun ChunkyButton(
         else -> Role.Button
     },
     interactionSource: MutableInteractionSource? = null,
-    fade: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
@@ -144,7 +144,7 @@ fun ChunkyButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .fadedUnless(enabled || !fade, depth)
+            .fadedUnless(enabled, depth)
             .chunky(shape, color, colors.outline, depth, pressed && enabled)
             .then(gesture),
     ) {
@@ -199,7 +199,7 @@ fun BigActionButton(
                         style = if (tall) wordStyle.copy(lineHeight = 30.sp) else wordStyle,
                         color = OnAction,
                         maxLines = 1,
-                        autoSize = shrinkTo(WordFloor, if (tall) 26.sp else 18.sp),
+                        autoSize = shrinkTo(WordFloor, if (tall) BigActionTallWord else 18.sp),
                         modifier = Modifier.padding(horizontal = WordSide),
                     )
                 }
@@ -227,6 +227,9 @@ fun BigActionButton(
 internal const val BIG_ACTION_HEIGHT = 84f
 internal const val BIG_ACTION_DEPTH = 8f
 internal val BigActionHeight = BIG_ACTION_HEIGHT.dp
+
+/** A stacked button's word at the most where the button is taller than [BigActionHeight]: its own, and one shared ([rememberSharedWordSize]). */
+internal val BigActionTallWord = 26.sp
 
 /**
  * The size the words of stacked big buttons that stand together share (since stage 5 of the flute's redesign, 2026-12-11;
