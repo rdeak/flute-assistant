@@ -3,7 +3,7 @@ Vježbanje flaute koje te sluša! 🎶
 Flute Assistant je veseli pomoćnik za djecu koja uče svirati flautu. Dijete pritisne „Poslušaj me“ i svira pjesmicu na svojoj flauti, a aplikacija ga sluša u ritmu: zvjezdica za svaku dobru notu, znak za ostale. Pisanje i slušanje pjesmica, igre Nađi i Slušaj, metronom i grifovi rade i bez flaute.
 
 🎤 POSLUŠAJ ME: ODSVIRAJ NA SVOJOJ FLAUTI
-Kamenje odbroji takt, a onda pjesmica ide tvojom brzinom i ne staje zbog pogreške. Zvjezdica znači da je nota bila dobra; strelica kaže da je došla prerano ili prekasno, previsoka ili preniska, a jedan redak kaže što popraviti. Kad je mnogo nota promašeno, sviranje završi savjetom poput „Probaj sporije“. Zvonce na ploči za brzinu isključuje otkucaje kad je ritam siguran.
+Kamenje odbroji takt, a onda pjesmica ide tvojom brzinom i ne staje zbog pogreške. Strelica kaže da je nota došla prerano ili prekasno, previsoka ili preniska, a jedan redak kaže što popraviti. Kad je mnogo nota promašeno, sviranje završi savjetom poput „Probaj sporije“. Zvonce na ploči za brzinu isključuje otkucaje kad je ritam siguran.
 
 🎼 PJESMICE: SMISLI SVOJU
 Drži šarenu tipku za dugu notu, dodirni je za kratku i tvoja se pjesmica zapisuje na pravo crtovlje. Četiri tipke biraju oktavu, a druge dodaju povisilice i snizilice, povezane note, stanke i udahe. Duga nota koja prijeđe taktnu crtu veže se preko nje. Plava crta pokazuje kamo ide sljedeća nota, pa zaboravljenu notu možeš dodati bilo gdje, a zapisanu promijeniti ili obrisati. Jedna tipka dodaje glasno i tiho (od pp do ff), staccato i naglaske. Istim tipkama na kartici klavira pišeš dionicu za klavir, a „Odsviraj“ svira oboje. Drži notu da odabereš dio pjesmice, a „Odsviraj“ i „Poslušaj me“ uzmu samo taj dio. Spremljene pjesmice čekaju na šest mjesta s brojevima.
@@ -34,7 +34,7 @@ Odaberi notu i vidi je u svakoj oktavi, nacrtanu kako nastavnik crta grifove, s 
 • Djelomično prilagođen TalkBacku: svaka tipka ima ime, a retci na ekranima Pjesmice, Štimer i Note postavljeni su da se pročitaju naglas (za crtovlje i slike grifova još treba vid)
 • Hrvatski, engleski, njemački, španjolski, talijanski i francuski, svaki sa svojim imenima nota
 • Radi bez interneta, bez oglasa, bez računa i bez kupnji u aplikaciji
-• Ništa se ne prikuplja: mikrofon samo sluša, ništa se ne sprema ni šalje
+• Ništa se ne prikuplja: ono što mikrofon čuje ne sprema se i ne šalje
 
 Roditeljima i nastavnicima naš vodič za vježbanje pokazuje kako pomaže svaki ekran: flute-assistant.bertlab.hr/hr/guide/
 

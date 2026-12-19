@@ -3,7 +3,7 @@ Flute practice that listens! 🎶
 Flute Assistant is a cheerful practice buddy for children learning the flute. Your child presses "Listen to me" and plays a tune on their own flute while the app listens on the beat: a star for every right note, a sign for the others. Writing and playing back tunes, the Find and Hear games, the metronome and the fingering chart work without a flute too.
 
 🎤 LISTEN TO ME: PLAY IT ON YOUR FLUTE
-Stepping stones count you in, then the tune goes on at your speed, mistakes or not. A star means the note was right; an arrow says it came early or late, too high or too low, and one line says what to fix. When many notes were off, a hint such as "Try a slower speed" ends the run. Once the beat is steady, the bell in the speed panel turns the tick off.
+Stepping stones count you in, then the tune goes on at your speed, mistakes or not. An arrow says a note came early or late, too high or too low, and one line says what to fix. When many notes were off, a hint such as "Try a slower speed" ends the run. Once the beat is steady, the bell in the speed panel turns the tick off.
 
 🎼 TUNES: WRITE YOUR OWN
 Hold a colourful key for a long note, tap it for a short one, and your tune appears on a real staff. Pills choose the octave, and keys add sharps and flats, joined notes, a rest or a breath. A long note held past a bar line is tied over it. A blue line shows where the next note goes, so a forgotten note can be added anywhere and a written one changed or erased. One key adds loud and soft (pp to ff), staccato and accents. The same keys write a piano part on its own tab, and Play sounds the two together. Hold a note to pick a part of the tune, and Play or Listen to me takes only that part. Six numbered little books keep your tunes.
@@ -25,7 +25,7 @@ Scales: play a scale or an arpeggio from memory; the app waits for each note.
 Collect flames for notes in a row and a trophy for a round, and pick the notes and scales to practise.
 
 🖐️ FINGERS: WHICH FINGERS FOR THIS NOTE?
-Pick a note and see it in every octave, drawn the way a teacher draws fingerings, the keys to press filled in: every key of the concert flute, the trill keys too, for the left hand and the right. Tap a flute to tune that note.
+Pick a note and see it in every octave, drawn the way a teacher draws fingerings, with the keys to press filled in. Every key of the concert flute is there, the trill keys too, for both hands. Tap a flute to tune that note.
 
 ✨ MADE FOR SMALL HANDS
 • The screen stays awake on the music stand while you play
@@ -34,7 +34,7 @@ Pick a note and see it in every octave, drawn the way a teacher draws fingerings
 • Partly ready for TalkBack: every button has a name, and the lines on the Tunes, Tuner and Notes screens are set to be read out (the staff and fingering pictures still need sight)
 • English, Croatian, German, Spanish, Italian and French, each with its own note names
 • Works offline, with no ads, no account and no in-app purchases
-• Nothing is collected: the microphone only listens, and nothing is saved or sent
+• Nothing is collected: what the microphone hears is never saved or sent
 
 For parents and teachers, our practice guide shows how each screen helps: flute-assistant.bertlab.hr/guide/
 

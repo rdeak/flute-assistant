@@ -177,7 +177,7 @@ const features: [string, Record<ListingLang, RegExp>][] = [
     fr: /flamme[\s\S]*coupe/i,
   }],
   ['left and right hand, trill keys', {
-    en: /left[\s\S]{0,40}right[\s\S]*trill|trill[\s\S]*left[\s\S]{0,40}right/i,
+    en: /left[\s\S]{0,40}right[\s\S]*trill|trill[\s\S]*(left[\s\S]{0,40}right|both hands)/i,
     hr: /lijev[\s\S]{0,40}desn[\s\S]*triler|triler[\s\S]*lijev[\s\S]{0,40}desn/i,
     de: /Triller[\s\S]*link[\s\S]{0,40}recht|link[\s\S]{0,40}recht[\s\S]*Triller/i,
     es: /trino[\s\S]*izquierda[\s\S]{0,40}derecha|izquierda[\s\S]{0,40}derecha[\s\S]*trino/i,
