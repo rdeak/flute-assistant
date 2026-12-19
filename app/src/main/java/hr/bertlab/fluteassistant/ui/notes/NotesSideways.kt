@@ -336,7 +336,7 @@ private fun PickerSideways(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    SidewaysPickerTitle(stringResource(R.string.choose_notes_title), floor = WordFloor) { Emoji(BACKPACK_EMOJI, fontSize = 32) }
+                    SidewaysPickerTitle(stringResource(R.string.choose_notes_title), BACKPACK_EMOJI)
                     NoteRows(
                         selected = state.practiceNotes,
                         onToggle = onTogglePracticeNote,
@@ -445,23 +445,28 @@ internal fun SidewaysAgain(onPlayAgain: () -> Unit) =
     SidewaysActionButton(icon = AppIcons.Again, text = stringResource(R.string.play_again), color = ActionGo, onClick = onPlayAgain)
 
 /**
- * A picker's title in its card on a phone on its side: its picture ([emoji], each picker's at its own size) and the [title]'s
- * words in one line that shrinks to the room the picture leaves, to [floor] at the least, so that at the largest text it does not
- * wrap and take the rows' height.
+ * A picker's title in its card on a phone on its side, the notes' and the scales' alike (one look since 2026-12-19: the notes'
+ * backpack was 32 sp and its words' floor `WordFloor` until then): its [emoji], a picture of [PickerTitleEmoji] in dp, so large
+ * text does not grow it, and the [title]'s words in one line that shrinks to the room the picture leaves, to [PickerTitleFloor]
+ * at the least, so that at the largest text it does not wrap and take the rows' height.
  */
 @Composable
-internal fun SidewaysPickerTitle(title: String, floor: Dp, modifier: Modifier = Modifier, emoji: @Composable () -> Unit) {
+internal fun SidewaysPickerTitle(title: String, emoji: String, modifier: Modifier = Modifier) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        emoji()
+        Emoji(emoji, size = PickerTitleEmoji, modifier = Modifier.testTag(PICKER_TITLE_EMOJI_TAG))
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 1.2.em),
             maxLines = 1,
-            autoSize = shrinkTo(floor, 28.sp),
+            autoSize = shrinkTo(PickerTitleFloor, 28.sp),
             modifier = Modifier.padding(start = 10.dp),
         )
     }
 }
+
+/** The picture before a picker's title on its side (the notes' 🎒, the scales' 🎒 or a page's own), and its tag for the tests. */
+private val PickerTitleEmoji = 30.dp
+internal const val PICKER_TITLE_EMOJI_TAG = "picker_title_emoji"
 
 private val TrophyMin = 72.dp
 private val TrophyMax = 130.dp

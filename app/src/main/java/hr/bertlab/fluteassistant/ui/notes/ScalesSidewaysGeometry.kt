@@ -139,9 +139,6 @@ internal object ScalesSidewaysGeometry {
     /** The width of the picker's column: a sticker line ([ScalesPickerGeometry.rowWidth]) and [ROW_SLACK]. */
     fun pickerRowWidth(keys: ScalesPickerGeometry.Keys): Float = ScalesPickerGeometry.rowWidth(keys).value + ROW_SLACK
 
-    /** The emoji before a level's title in Pick's card on its side (the four pictures' 🎒, a page's own), a picture in dp. */
-    const val TITLE_EMOJI = 30f
-
     /**
      * Pick's four pictures on its side (2026-12-04, spec `2026-12-04-scales-lighter-pick-design.md`, "Pick": one row of four, as the grid's
      * tiles stand on their side): the row [PICTURES_SIDE] in from the card's inside, the tiles [PICTURES_GAP] apart in it

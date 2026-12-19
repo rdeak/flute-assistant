@@ -47,7 +47,8 @@ root CLAUDE.md, "Kid-friendly UI constraint".
   cuts the shadow off flat). Emoji that are pictures are sized in dp, so large text does not grow
   them out of their room. The smallest a shrinking word gets is a size in dp too (`Dp.asTextSize()` and `WordFloor`,
   `ui/common/TextFloor.kt`): a floor in sp doubles at the largest text and pushes the word out. A word that shrinks says so with
-  `shrinkTo(floor, max)` (the same file, since 2026-12-04), whose floor is a `Dp`: do not hand `TextAutoSize.StepBased` a floor in sp in
+  `shrinkTo(floor, max)` (the same file, since 2026-12-04; the tabs' one line, `LineText`, too since 2026-12-19: its own steps drew a
+  line that fits a quarter sp under its size), whose floor is a `Dp`: do not hand `TextAutoSize.StepBased` a floor in sp in
   a new place. No place does since the same day: the twelve that did (the title bar, the tuner window's note name, the big action
   button's word, the microphone card's three, the flute's name pill, mark bubble and empty-staff hint, the metronome's sideways figure,
   the notes tab's sideways picker title and summary headline) became sizes in dp at the user's word, looked at on the emulator at twice the

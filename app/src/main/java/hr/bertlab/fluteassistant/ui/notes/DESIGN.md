@@ -852,6 +852,10 @@ screen, a path across rounds, auto-unlocking notes, daily streaks, mixing Find a
   "C4, learned" (`note_known`). The star hangs outside the outline, so whatever holds a `NoteKey` must not clip it. An
   unchosen key stays dashed and shows nothing of its count; it keeps it and shows it again when chosen. No number is on
   a key and a screen reader hears no "3 of 8" either: a count in the description was considered and not built.
+  The name and the star are the sticker face's own since 2026-12-19 (`StickerFace` with `StickerLabel`, the user's yes to
+  one look with the scales stickers; each caller built its own until then and the two had come apart): the name is a
+  picture too, 22 dp on the 50 dp key, so large text no longer grows it (it grew and was shrunk back into the key), it
+  shrinks to 8 dp at the least (10 before) inside 4 dp of air at each side (3), and a key that is off draws the same label.
 - **The key's label colour** is ink (`InkOnFill`) on a bright ground and the theme's text colour on the dark tint of
   night (ground luminance under 0.2, `labelOn`). The dark tint is a surface like the card, not a bright fill, and ink
   on it is 1.7 to 2.3:1. The name sits across the fill's edge while a note is under way, so where the two grounds want
@@ -990,7 +994,10 @@ fingering (205 to 340 dp) on the right, the balloon at 1.2, 1.1 and 0.84 of its 
   (three phones), and at 2x on every tablet size by `TabletFitTest` (`the_notes_grid_fits`).
 - **Which notes?** The ⬅️ (which closes the picker and is named "Back to the game"), Sound, OK low in the column; the title
   and the same rows as upright in the card, with bigger keys (78 x 62, shrinking to fit: about 72 at 800 wide, 48 at 640),
-  the same `NoteKey`s with their fill and star. The ten places hide here.
+  the same `NoteKey`s with their fill and star (the upright key's name and star: the bigger key does not grow them). The
+  ten places hide here. The title is `SidewaysPickerTitle`, the scales Pick's too, one look since 2026-12-19 (the user's
+  yes): the backpack a 30 dp picture (32 sp before, which doubled at the largest text) and the words shrinking to
+  `PickerTitleFloor` (`WordFloor` before).
 - **End of the round.** The trophy hopping on the left of the card beside the headline, and under the headline the
   keys of the notes asked, as large as the room beside the trophy holds (`summaryKeySize` of that room: 51 x 58 at 640
   wide, 62 x 70 at 915), with `SummaryKeys`' 10 dp of room on top; the ⬅️ at the head of the column, Pick and Again low. Still

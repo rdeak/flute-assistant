@@ -37,7 +37,6 @@ import hr.bertlab.fluteassistant.domain.notes.ScaleItem
 import hr.bertlab.fluteassistant.domain.notes.ScaleKind
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.ui.common.ChunkyButton
-import hr.bertlab.fluteassistant.ui.common.Emoji
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysGeometry
 import hr.bertlab.fluteassistant.ui.common.SidewaysPage
@@ -327,16 +326,13 @@ private fun PageOnItsSide(kind: ScaleKind, scales: ScaleUiState, actions: NotesA
 
 /**
  * A level's title in Pick's card on its side, the four pictures' or a page's: [title] is its emoji and its words ("🎒 What shall we play?",
- * "🪜 Scales"), the emoji a picture of [ScalesSidewaysGeometry.TITLE_EMOJI] dp before the words, which shrink to [PickerTitleFloor] in one
- * line [ScalesSidewaysGeometry.TITLE_HEIGHT] tall. A page's title keeps its column's slack free at its end ([modifier]).
+ * "🪜 Scales"), the emoji a 30 dp picture before the words, which shrink to [PickerTitleFloor] ([SidewaysPickerTitle], the notes picker's
+ * title too), in one line [ScalesSidewaysGeometry.TITLE_HEIGHT] tall. A page's title keeps its column's slack free at its end ([modifier]).
  */
 @Composable
 private fun PickTitleOnItsSide(title: String, modifier: Modifier = Modifier) {
     val (emoji, words) = emojiAndWords(title)
-    SidewaysPickerTitle(
-        words, PickerTitleFloor,
-        modifier.fillMaxWidth().height(ScalesSidewaysGeometry.TITLE_HEIGHT.dp).testTag("scales_picker_title"),
-    ) { Emoji(emoji, size = ScalesSidewaysGeometry.TITLE_EMOJI.dp) }
+    SidewaysPickerTitle(words, emoji, modifier.fillMaxWidth().height(ScalesSidewaysGeometry.TITLE_HEIGHT.dp).testTag("scales_picker_title"))
 }
 
 /**

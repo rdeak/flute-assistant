@@ -1186,6 +1186,22 @@ class NotesSidewaysTest {
     @Test
     fun the_buttons_fit_in_every_language_at_the_largest_text() = assertTheButtonsFit(2f)
 
+    /**
+     * The picker's backpack is a picture, in dp (`SidewaysPickerTitle`, one title for both pickers since 2026-12-19: this one was
+     * 32 sp until then and doubled at the largest text): as large at twice the text as at the normal one.
+     */
+    @Test
+    fun the_pickers_backpack_does_not_grow_with_the_text() {
+        show(asking(60))
+        openPicker()
+        val backpack = { bounds(compose.onNodeWithTag(PICKER_TITLE_EMOJI_TAG, useUnmergedTree = true)) }
+        val normal = backpack()
+        compose.change { textScale = 2f }
+        val largest = backpack()
+        assertNear("the backpack's height at twice the text", normal.bottom - normal.top, largest.bottom - largest.top)
+        assertNear("the backpack's width at twice the text", normal.right - normal.left, largest.right - largest.left)
+    }
+
     // ---- Hold (2026-11-28): three games in the column, and Hold on its side ----
 
     private lateinit var hold: MutableState<HoldUiState>

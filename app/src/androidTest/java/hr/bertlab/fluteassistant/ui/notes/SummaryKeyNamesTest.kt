@@ -19,14 +19,17 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
+import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,8 +52,8 @@ class SummaryKeyNamesTest {
 
     private var frame by mutableStateOf<Frame?>(null)
 
-    @Test
-    fun a_summary_keys_name_stands_whole_inside_it() {
+    /** One key, as [frame] has it: its size, the language, the text's size and its note. */
+    private fun showKey() {
         compose.setContent {
             val now = frame ?: return@setContent
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(now.fontScale)) {
@@ -68,13 +71,20 @@ class SummaryKeyNamesTest {
                 }
             }
         }
+    }
+
+    /** The key's name: its one text. */
+    private fun name() = compose.onNode(hasAnyAncestor(hasTestTag(KEY)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+
+    @Test
+    fun a_summary_keys_name_stands_whole_inside_it() {
+        showKey()
         // The largest, and five in a row in the 286 dp a 360 dp phone's card has inside.
         val keys = listOf(summaryKeySize(400.dp, 5), summaryKeySize(286.dp, 5))
         for (key in keys) for (tag in listOf("es", "fr", "it", "de", "en")) for (fontScale in listOf(1f, 2f)) for (midi in listOf(60, 67, 79, 84)) {
-            compose.runOnIdle { frame = Frame(key, Locale.forLanguageTag(tag), fontScale, midi) }
-            compose.waitForIdle()
+            compose.change { frame = Frame(key, Locale.forLanguageTag(tag), fontScale, midi) }
             val case = "a ${key.width} key $tag ×$fontScale $midi"
-            val name = compose.onNode(hasAnyAncestor(hasTestTag(KEY)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            val name = name()
             assertWhole(case, name)
             val box = bounds(compose.onNodeWithTag(KEY, useUnmergedTree = true))
             val text = bounds(name)
@@ -83,6 +93,22 @@ class SummaryKeyNamesTest {
                 text.left >= box.left + OutlineWidth - SLACK && text.right <= box.right - OutlineWidth + SLACK,
             )
         }
+    }
+
+    /**
+     * A key's name is a picture, in dp (`StickerFace`, which owns it since 2026-12-19, as it does a scales sticker's: a note's key
+     * grew its name with the phone's text until then, and shrank it back into the key): as large at twice the text as at the
+     * normal one.
+     */
+    @Test
+    fun a_keys_name_does_not_grow_with_the_text() {
+        showKey()
+        val key = summaryKeySize(400.dp, 5)
+        fun nameHeight(fontScale: Float): Dp {
+            compose.change { frame = Frame(key, Locale.ENGLISH, fontScale, 60) }
+            return bounds(name()).let { it.bottom - it.top }
+        }
+        assertNear("C4's height at twice the text", nameHeight(1f), nameHeight(2f))
     }
 
     private companion object {

@@ -6,7 +6,6 @@ package hr.bertlab.fluteassistant.ui.common
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,8 +19,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 
 /**
- * How a tab's one line of words is set ([TabLine], [LineText]): the largest its words are and their floor in dp ([asTextSize]), how many lines it
- * may take, how tall its box is (null where the caller's own modifier gives the line its room, as the refused file's does) and its
+ * How a tab's one line of words is set ([TabLine], [LineText]): the largest its words are and their floor in dp ([shrinkTo], as
+ * every word that shrinks, since 2026-12-19: the line had its own steps until then, which drew a line that fits a quarter sp
+ * under its size), how many lines it may take, how tall its box is (null where the caller's own modifier gives the line its room, as the refused file's does) and its
  * style. [centred]: its words sit in the middle of that box; more than one line does, as one line would at the top of it.
  */
 class LineLook(
@@ -95,9 +95,7 @@ fun LineText(
         style = look.style,
         textAlign = TextAlign.Center,
         maxLines = look.maxLines,
-        // Its own steps, not [shrinkTo]'s: that one tries the largest size first, and these lines' words are drawn where the
-        // plain steps land them.
-        autoSize = TextAutoSize.StepBased(minFontSize = look.floor.asTextSize(), maxFontSize = look.maxFont),
+        autoSize = shrinkTo(look.floor, look.maxFont),
         modifier = Modifier
             .fillMaxWidth()
             .then(if (look.height != null) Modifier.height(look.height) else Modifier)

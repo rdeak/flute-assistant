@@ -35,7 +35,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
@@ -74,7 +73,6 @@ import hr.bertlab.fluteassistant.ui.common.FingeringDiagram
 import hr.bertlab.fluteassistant.ui.common.LineLook
 import hr.bertlab.fluteassistant.ui.common.TabLine
 import hr.bertlab.fluteassistant.ui.common.WordFloor
-import hr.bertlab.fluteassistant.ui.common.asTextSize
 import hr.bertlab.fluteassistant.ui.common.fitOrScroll
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteInWords
@@ -581,9 +579,6 @@ internal fun ScaleSticker(
     val label = scaleItemLabel(LocalResources.current, item)
     // Its spoken name, so an arpeggio's sticker is not heard as its key's scale's (2026-12-04, [scaleSpokenName]).
     val title = scaleSpokenName(item)
-    val description = if (learned) stringResource(R.string.note_known, title) else title
-    // The name and the star are pictures, in dp, so large text does not grow them out of the key.
-    val labelSize = (height * LABEL_SHARE).asTextSize()
     StickerFace(
         letter = letter,
         tint = tint,
@@ -591,26 +586,12 @@ internal fun ScaleSticker(
         learned = learned,
         width = width,
         height = height,
-        corner = StickerCorner * (height / NoteKeyHeight),
+        name = AnnotatedString(label),
+        description = if (learned) stringResource(R.string.note_known, title) else title,
         modifier = modifier,
         inner = Modifier.semantics { scaleStickerDrawn = ScaleStickerDrawn(letter, tint, share, learned) },
         onClick = onClick,
         button = button,
-    ) { color, picture ->
-        StickerLabel(label, color, labelSize, if (picture) Modifier.clearAndSetSemantics { } else Modifier.semantics { contentDescription = description })
-    }
-}
-
-/** A sticker's label: the thing's short name in one line, shrinking before it is cut (a three-letter Croatian "fis" in a small key). The picker's stickers that are off draw it too. */
-@Composable
-internal fun StickerLabel(label: String, color: Color, size: TextUnit, modifier: Modifier) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.titleLarge.copy(fontSize = size),
-        color = color,
-        maxLines = 1,
-        autoSize = shrinkTo(StickerLabelFloor, size),
-        modifier = modifier.padding(horizontal = 4.dp),
     )
 }
 
@@ -618,9 +599,3 @@ internal fun StickerLabel(label: String, color: Color, size: TextUnit, modifier:
 private fun shareOf(progress: ScaleProgress, item: ScaleItem): Float =
     progress.fifthsOf(item).coerceIn(0, ScaleProgress.LEARNED_AT).toFloat() / ScaleProgress.LEARNED_AT
 
-/** The label is this share of the sticker's height (22 dp on the picker's 50), the star the notes' 14 dp at that size. */
-internal const val LABEL_SHARE = 0.44f
-private val StickerCorner = 14.dp
-
-/** The least a sticker's label shrinks to, in dp. */
-private val StickerLabelFloor = 8.dp

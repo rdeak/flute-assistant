@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -456,7 +457,7 @@ private fun OffSticker(item: ScaleItem, width: Dp, height: Dp, modifier: Modifie
             .size(width = width, height = height)
             .offKey(keyShape(height), onClick = onClick),
     ) {
-        StickerLabel(label, FluteTheme.colors.mutedText, (height * LABEL_SHARE).asTextSize(), Modifier.semantics { contentDescription = title })
+        StickerLabel(AnnotatedString(label), FluteTheme.colors.mutedText, (height * LABEL_SHARE).asTextSize(), Modifier.semantics { contentDescription = title })
     }
 }
 
