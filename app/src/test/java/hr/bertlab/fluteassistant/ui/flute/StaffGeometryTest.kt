@@ -1526,6 +1526,32 @@ class StaffGeometryTest {
         assertEquals(StaffGeometry.WritingMove.ToAnchor, StaffGeometry.writingMove(250f, caret = 233f, before = 200f, held = last, scale = 1f))
     }
 
+    /**
+     * Where a tap's caret takes the row (2026-12-15, "it should behave exactly same as text editors"): nowhere while the caret is
+     * whole on it; cut at the right edge, on by its hidden part and a dp of air; a row or more past it, and cut at or past the
+     * left edge, to the anchor. Until 2026-12-19 a caret under half its width inside the left edge sent the row back by almost
+     * its whole width (`On` by the caret's place less the row), so the caret landed at the right edge.
+     */
+    @Test
+    fun `a tapped caret brings the row on from the right edge and takes it to the anchor from the left`() {
+        val row = 330f
+        val half = StaffGeometry.CARET_WIDTH / 2
+        assertEquals("whole on the row", StaffGeometry.WritingMove.Stay, StaffGeometry.tapMove(row, caret = 120f, scale = 1f))
+        assertEquals("whole at the left edge", StaffGeometry.WritingMove.Stay, StaffGeometry.tapMove(row, caret = half, scale = 1f))
+        assertEquals("whole at the right edge", StaffGeometry.WritingMove.Stay, StaffGeometry.tapMove(row, caret = row - half, scale = 1f))
+        assertEquals(
+            "cut at the right edge: on by what hides and the air",
+            StaffGeometry.WritingMove.On(1f + half + StaffGeometry.TAP_EDGE_AIR),
+            StaffGeometry.tapMove(row, caret = row + 1f, scale = 1f),
+        )
+        assertEquals("a row past the right edge", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.tapMove(row, caret = 2 * row, scale = 1f))
+        assertEquals("past the left edge", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.tapMove(row, caret = -3f, scale = 1f))
+        assertEquals("on the left edge", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.tapMove(row, caret = 0f, scale = 1f))
+        assertEquals("a sliver inside the left edge", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.tapMove(row, caret = 0.04f, scale = 1f))
+        assertEquals("cut at the left edge", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.tapMove(row, caret = half - 0.1f, scale = 1f))
+        assertEquals("the caret's width is the staff's", StaffGeometry.WritingMove.ToAnchor, StaffGeometry.tapMove(row, caret = half, scale = 1.2f))
+    }
+
     @Test
     fun `with no key held the staff moves only when the caret or the step before it leaves the row`() {
         val row = 250f

@@ -30,6 +30,7 @@ import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -69,8 +70,7 @@ class ClearDrawerTest {
     ) {
         val next = Frame(what, size, phone, locale, fontScale)
         frame?.let { shown ->
-            compose.runOnIdle { shown.value = next }
-            compose.waitForIdle()
+            compose.change { shown.value = next }
             return
         }
         val shown = mutableStateOf(next).also { frame = it }

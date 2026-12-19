@@ -2048,7 +2048,7 @@ class NotesViewModelTest {
     fun `a round is recorded from its first listening to its end`() = runTest(dispatcher) {
         val vm = holding()
         val started = recorder.started.single()
-        assertEquals(vm.state.value.practiceNotes, started.notes)
+        assertEquals(vm.state.value.practiceNotes, started.round)
         vm.stopListening()
         vm.startHolding()
         runCurrent()
@@ -2075,7 +2075,7 @@ class NotesViewModelTest {
         val vm = holding()
         val first = vm.balloon.midi
         val started = recorder.started.single()
-        val again = hr.bertlab.fluteassistant.domain.notes.HoldGame(started.notes, emptySet(), Random(started.seed), previous = started.previous)
+        val again = hr.bertlab.fluteassistant.domain.notes.HoldGame(started.round, emptySet(), Random(started.seed), previous = started.previous)
         assertEquals(first, again.state.midi)
     }
 
@@ -2523,7 +2523,7 @@ class NotesViewModelTest {
         settings.scaleChoice = twoKeys
         val vm = scaling()
         val started = scaleRecorder.started.single()
-        assertEquals(vm.scales.value.turn.scale, started.scale)
+        assertEquals(vm.scales.value.turn.scale, started.round)
         assertEquals(ScaleRules(), started.rules)
         assertEquals("the seed replays the draw", vm.scales.value.turn, twoKeys.next(null, Random(started.seed)))
         assertNull(started.previous)
@@ -2532,7 +2532,7 @@ class NotesViewModelTest {
         vm.startScaleListening()
         runCurrent()
         assertEquals("one round, one recording: opening again goes on with it", 1, scaleRecorder.started.size)
-        hear(tongued(ScaleNotes.of(started.scale)))
+        hear(tongued(ScaleNotes.of(started.round)))
         assertTrue(scaleRecorder.frames.isNotEmpty())
         assertEquals(vm.scaleRound, scaleRecorder.frames.last())
         assertTrue(scaleRecorder.ended.single().roundOver)
@@ -2541,8 +2541,8 @@ class NotesViewModelTest {
         vm.startScaleListening()
         runCurrent()
         assertEquals(2, scaleRecorder.started.size)
-        assertEquals("the scale before is named", started.scale, scaleRecorder.started.last().previous)
-        val before = twoKeys.turns().single { it.scale == started.scale }
+        assertEquals("the scale before is named", started.round, scaleRecorder.started.last().previous)
+        val before = twoKeys.turns().single { it.scale == started.round }
         assertEquals("the seed and the scale before replay the draw", vm.scales.value.turn, twoKeys.next(before, Random(scaleRecorder.started.last().seed)))
     }
 
@@ -2785,7 +2785,7 @@ class NotesViewModelTest {
         assertTrue("the microphone is open again", vm.scales.value.listening)
         assertEquals(2, engine.subscriptions)
         assertEquals("a new recording", 2, scaleRecorder.started.size)
-        assertEquals(G_MAJOR.copy(span = Span.TWELFTH), scaleRecorder.started.last().scale)
+        assertEquals(G_MAJOR.copy(span = Span.TWELFTH), scaleRecorder.started.last().round)
         assertEquals("the round it replaced is named", G_MAJOR, scaleRecorder.started.last().previous)
         hear(tongued(listOf(G4)))
         assertEquals(listOf(PlayedNote(G4, 67, ScaleMark.FIRST)), vm.scaleRound.played)

@@ -106,6 +106,7 @@ import hr.bertlab.fluteassistant.ui.common.MusicSymbols
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.assertWholeShadowUnder
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -284,8 +285,7 @@ class FluteScreenTest {
 
     /** The phone's language changes under the content [show] made, as a loop over the app's languages needs (`setContent` runs once a test). */
     private fun inLanguage(each: Locale) {
-        compose.runOnIdle { localeState.value = each }
-        compose.waitForIdle()
+        compose.change { localeState.value = each }
     }
 
     /** The misses of a loop over languages, all at once. */
@@ -468,8 +468,7 @@ class FluteScreenTest {
         }
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            compose.runOnIdle { speaking.value = locale }
-            compose.waitForIdle()
+            compose.change { speaking.value = locale }
             val own = resourcesIn(locale)
             for (label in listOf(R.string.flute_play, R.string.flute_your_turn).map { own.getString(it) }) {
                 val layouts = mutableListOf<TextLayoutResult>()
@@ -513,13 +512,11 @@ class FluteScreenTest {
         }
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            compose.runOnIdle { speaking.value = locale }
-            compose.waitForIdle()
+            compose.change { speaking.value = locale }
             val own = resourcesIn(locale)
             for ((listening, words) in lines) {
                 val line = words(own)
-                compose.runOnIdle { state.value = state.value.copy(listening = listening) }
-                compose.waitForIdle()
+                compose.change { state.value = state.value.copy(listening = listening) }
                 val layouts = mutableListOf<TextLayoutResult>()
                 compose.onNodeWithText(line, useUnmergedTree = true).fetchSemanticsNode()
                     .config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
@@ -1580,12 +1577,10 @@ class FluteScreenTest {
         val lines = mapOf(Often.LATE to R.string.flute_often_late, Often.EARLY to R.string.flute_often_early, Often.MISSED to R.string.flute_often_missed)
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            compose.runOnIdle { speaking.value = locale }
-            compose.waitForIdle()
+            compose.change { speaking.value = locale }
             val own = resourcesIn(locale)
             for ((often, id) in lines) {
-                compose.runOnIdle { state.value = state.value.copy(listening = ended.copy(often = often)) }
-                compose.waitForIdle()
+                compose.change { state.value = state.value.copy(listening = ended.copy(often = often)) }
                 runCatching { assertWhole("360 dp, ${locale.language}, $often, text 2", compose.onNodeWithText(own.getString(id), useUnmergedTree = true), textScale = 2f) }
                     .onFailure { misses += it.message ?: it.toString() }
             }
@@ -1609,8 +1604,7 @@ class FluteScreenTest {
         }
         val misses = mutableListOf<String>()
         for (locale in APP_LOCALES) {
-            compose.runOnIdle { speaking.value = locale }
-            compose.waitForIdle()
+            compose.change { speaking.value = locale }
             val own = resourcesIn(locale)
             runCatching {
                 assertWhole("360 dp, ${locale.language}, text 2", compose.onNodeWithText(own.getString(R.string.flute_ready_prompt, noteLabel(own, 60)), useUnmergedTree = true), textScale = 2f)
@@ -2057,8 +2051,7 @@ class FluteScreenTest {
             }
         }
         for ((width, height) in sizes) {
-            compose.runOnIdle { size = width to height }
-            compose.waitForIdle()
+            compose.change { size = width to height }
             val tab = compose.onNodeWithTag("tab").getUnclippedBoundsInRoot()
             val parts = mapOf(
                 "the bell" to bell(),
@@ -2239,8 +2232,7 @@ class FluteScreenTest {
         show(FluteUiState(signWaiting = true))
         compose.onNodeWithContentDescription("E♭4").performTouchInput { down(center) }
         assertEquals(listOf(2), pressed)
-        compose.runOnIdle { state.value = state.value.copy(signWaiting = false) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(signWaiting = false) }
         assertTrue("let go of while still held: $released", released.isEmpty())
         compose.onNodeWithContentDescription("E4").performTouchInput { up() }
         assertEquals(listOf(2), pressed)
@@ -2252,8 +2244,7 @@ class FluteScreenTest {
         // D is off the moment the sign waits; the note under the finger must go on until the finger lifts.
         show(FluteUiState())
         compose.onNodeWithContentDescription("D4").performTouchInput { down(center) }
-        compose.runOnIdle { state.value = state.value.copy(signWaiting = true) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(signWaiting = true) }
         assertTrue("let go of while still held: $released", released.isEmpty())
         compose.onNodeWithContentDescription("D4").performTouchInput { up() }
         assertEquals(listOf(1), pressed)
@@ -2280,11 +2271,10 @@ class FluteScreenTest {
         }
         val misses = mutableListOf<String>()
         for (scale in listOf(1.3f, 2f)) for (locale in APP_LOCALES) {
-            compose.runOnIdle {
+            compose.change {
                 fontScale.value = scale
                 speaking.value = locale
             }
-            compose.waitForIdle()
             val own = resourcesIn(locale)
             // The five black keys of the first octave, as the keys name them: C♯4 E♭4 F♯4 G♯4 B♭4.
             for (name in listOf(61, 63, 66, 68, 70).map { noteLabel(own, it) }) {
@@ -3060,8 +3050,7 @@ class FluteScreenTest {
         // The key's name goes from C4 to C5 under the finger; it still sounds C4, and the same finger lets it go.
         show(FluteUiState())
         compose.onNodeWithContentDescription("C4").performTouchInput { down(center) }
-        compose.runOnIdle { state.value = state.value.copy(octave = 2) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(octave = 2) }
         assertTrue("let go of while still held: $released", released.isEmpty())
         compose.onNodeWithContentDescription("C5").performTouchInput { up() }
         assertEquals(listOf(0), pressed)

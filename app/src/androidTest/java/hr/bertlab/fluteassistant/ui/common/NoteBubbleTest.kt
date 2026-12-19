@@ -96,8 +96,7 @@ class NoteBubbleTest {
     }
 
     private fun show(now: Frame) {
-        compose.runOnIdle { frame = now }
-        compose.waitForIdle()
+        compose.change { frame = now }
     }
 
     private val name = compose.onNode(hasParent(hasTestTag(BUBBLE)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)

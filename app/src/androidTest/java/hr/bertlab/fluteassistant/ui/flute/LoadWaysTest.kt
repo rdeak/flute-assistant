@@ -21,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import hr.bertlab.fluteassistant.R
 import hr.bertlab.fluteassistant.ui.APP_LOCALES
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
+import hr.bertlab.fluteassistant.ui.common.change
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -98,8 +99,7 @@ class LoadWaysTest {
     fun in_the_four_other_languages_the_website_way_opens_that_languages_tunes_page() {
         show()
         for (code in listOf("de", "es", "it", "fr")) {
-            compose.runOnIdle { language = Locale.forLanguageTag(code) }
-            compose.waitForIdle()
+            compose.change { language = Locale.forLanguageTag(code) }
             started.clear()
             compose.runOnIdle { ways.web() }
             assertEquals(code, Uri.parse("https://flute-assistant.bertlab.hr/$code/tunes/"), started.single().data)
@@ -112,8 +112,7 @@ class LoadWaysTest {
         show()
         val base = InstrumentationRegistry.getInstrumentation().targetContext
         for (each in APP_LOCALES) {
-            compose.runOnIdle { language = each }
-            compose.waitForIdle()
+            compose.change { language = each }
             val expected = base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(LocaleList(each)) })
                 .resources.getString(R.string.credits_library_url)
             started.clear()

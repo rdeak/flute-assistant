@@ -78,8 +78,7 @@ class LanguageSwitchTest {
         val choice = compose.onNodeWithContentDescription("Hrvatski")
         val buttonBefore = pixels(button())
         val choiceBefore = pixels(choice)
-        compose.runOnIdle { fontScale = 2f }
-        compose.waitForIdle()
+        compose.change { fontScale = 2f }
         assertArrayEquals("the button's flag changed", buttonBefore, pixels(button()))
         assertArrayEquals("the choice's flag changed", choiceBefore, pixels(choice))
     }

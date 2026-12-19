@@ -196,8 +196,7 @@ class FingersSidewaysTest {
     fun three_rows_are_as_tall_as_four_would_be() {
         show(FingerPick())
         val four = bounds("Fingering for C4")
-        compose.runOnIdle { pick = FingerPick(9) }
-        compose.waitForIdle()
+        compose.change { pick = FingerPick(9) }
         val three = bounds("Fingering for A4")
         assertEquals((four.bottom - four.top).value, (three.bottom - three.top).value, 1f)
     }
@@ -208,8 +207,7 @@ class FingersSidewaysTest {
         show(FingerPick(8), fontScale = 2f)
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
-            compose.runOnIdle { shown = language }
-            compose.waitForIdle()
+            compose.change { shown = language }
             val words = resourcesIn(language)
             listOf(68, 80, 92).map { noteLabel(words, it) }.forEach { name ->
                 runCatching {

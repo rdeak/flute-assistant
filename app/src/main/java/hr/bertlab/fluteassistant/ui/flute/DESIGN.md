@@ -222,7 +222,8 @@ stands out under it. Its fill is `FluteColors.partBand`: by day `#C1D8FF`, the `
 rectangle's is, the white ink 7.5 to 1 (`ThemeContrastTest`). A 3 dp edge of `caret` (`#1F5FBF` by day, `#8DB6FF` at
 night) marks each of the part's own ends; where the row cuts the band there is none.
 
-The ✕ (`PartClose`): 28 dp drawn, a 2.5 dp `caret` ring and a `caret` ✕ on the card's fill, 48 dp to the touch, its middle
+The ✕ (`PartClose`): 28 dp drawn, a 2.5 dp `caret` ring and a `caret` ✕ on the card's fill (the page's chip, `drawPageChip` in
+`PageChip.kt`, one drawing with the piano's ▴▾ since 2026-12-19, each in its own ring's colour), 48 dp to the touch, its middle
 on the band's top edge. The spec drew the fill white; it is `card`, white by day and the navy card at night, where the
 night caret on white is 2.05 to 1 (ruled 2026-12-16: the spec's own reason for the white is "keeps the ✕ readable"). It
 stands at the band's right end, on the band's middle where the band is narrower than the ✕, and never nearer the row's clip
@@ -3025,7 +3026,8 @@ stage, as on the flute's staff: the final review) and the flute's bars past the 
 clef area "Write before the first note" (`StaffTaps.kt`, shared). To a screen reader
 the row is "Your piano, 3 notes" / "Tvoj klavir, 3 note" (`flute_piano_line`: its sounding steps, a chord one), as the
 flute's staff is "Your tune, 3 notes". It takes the taps, the scroll and the screen reader; the canvas under it draws only what
-is in view, from the row's place (`rowPx`), as Play's card reads the flute's row. The row's place lives in `FluteContent`
+is in view, from the row's place (`rowPx`), as Play's card reads the flute's row (the writing rows' own moves read it too
+since 2026-12-19, `TuneStaff.kt`'s `onRow`: they had a reading of their own, up to half a dp from this one). The row's place lives in `FluteContent`
 (`pianoPlace`, beside `staffPlace`, above every screen since 2026-12-10).
 
 **The row's place is the flute's writing staff's, a text editor's** (since 2026-12-15; the user's rule for the flute that day,

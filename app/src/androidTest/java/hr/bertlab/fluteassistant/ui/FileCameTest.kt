@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import hr.bertlab.fluteassistant.ui.common.change
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -47,19 +48,17 @@ class FileCameTest {
         assertEquals("nothing before a file", 0, shown)
         assertEquals(true, panels.creditsOpen)
 
-        compose.runOnIdle { came = true }
-        compose.waitForIdle()
+        compose.change { came = true }
         assertFalse(panels.creditsOpen)
         assertFalse(panels.languageOpen)
         assertEquals(1, shown)
         assertEquals(1, seen)
 
         // The next file does it again.
-        compose.runOnIdle {
+        compose.change {
             panels.creditsOpen = true
             came = true
         }
-        compose.waitForIdle()
         assertFalse(panels.creditsOpen)
         assertEquals(2, shown)
         assertEquals(2, seen)

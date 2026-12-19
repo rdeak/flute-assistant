@@ -76,6 +76,7 @@ import hr.bertlab.fluteassistant.domain.score.note
 import hr.bertlab.fluteassistant.domain.score.score
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
@@ -432,11 +433,10 @@ class FluteDuetTest {
         showCorners(fluteAwake = awake, night = night)
         for (dark in listOf(false, true)) {
             for (on in listOf(true, false)) {
-                compose.runOnIdle {
+                compose.change {
                     night.value = dark
                     awake.value = on
                 }
-                compose.waitForIdle()
                 val colors = if (dark) DarkFluteColors else LightFluteColors
                 val look = keyLook(FLUTE_CORNER_TAG, colors.card)
                 val what = "${if (dark) "night" else "day"}, ${if (on) "awake" else "asleep"}"

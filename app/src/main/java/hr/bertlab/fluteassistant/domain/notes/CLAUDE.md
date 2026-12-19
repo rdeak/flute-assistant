@@ -2,7 +2,8 @@ The rules of the note reading game. What must not be broken is in `../../ui/note
 
 Since 2026-11-28 the tab's third game, Hold, has its rules here too: `HoldGame` (one frame in, `HoldState` out, its time the
 frames' own, owning nothing but the tracker it is given and a `HearingTracker`), `HoldRules` (every number, a `RuleTable`
-like the tracker's), `HoldRecorder` and `BalloonEnd`; `DESIGN.md`, "Hold". It shares `domain/listen`'s `NoteOnsetTracker`
+like the tracker's), `HoldRecorder` (a `RoundRecorder`, the one interface a listening round's recorder has since 2026-12-19,
+as `ScaleRecorder` is; a new listening game names its four types) and `BalloonEnd`; `DESIGN.md`, "Hold". It shares `domain/listen`'s `NoteOnsetTracker`
 and `Fade` with Listen to me, and `TuneCheck.HIGH_CENTS`; it never imports a `ui` package.
 
 Since 2026-12-03 the scales game's rules live here too (spec `docs/superpowers/specs/2026-12-03-notes-scales-game-design.md`,

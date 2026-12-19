@@ -688,7 +688,8 @@ built and not ruled"; the user has not seen the built screens on a phone.
   A step of the hill rises 2.4 dp at 12 dp (1.4 at 7), in proportion for a smaller dot and less where the hill is long, so the highest dot
   stays inside the row; the edge and a ring's dashes keep their share of the dot. A played note's dot is filled in its letter's colour
   with the ink edge, a faint one (a shown note, or one the phone did not hear) at a faint star's strength, the one she is on the sun's yellow, the
-  rest dashed rings. A screen reader hears one node, "Round progress, 9 of 29 notes", the existing `round_progress` plural, as the
+  rest dashed rings (one drawing with the stars' and the balloons' rows' places since 2026-12-19, `Places.kt`; each row keeps
+  its own measures, a dot's the shares above). A screen reader hears one node, "Round progress, 9 of 29 notes", the existing `round_progress` plural, as the
   stars' row says it. None under the picker; the summary keeps the full row.
   **A long round** (2026-12-04, Claude's call in the spec, drawn on the first page of its drawings, `more-scales.html`; its stages since
   2026-12-08, Claude's call in the spec): a chromatic scale over two octaves is 49 notes, a row of 780 dp at 12 dp. A round whose row

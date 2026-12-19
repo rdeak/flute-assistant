@@ -79,6 +79,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
@@ -994,7 +995,7 @@ internal fun <T> WritingRowPlace(
         }
         if (!seen.wrote(content, chosen, held)) return@LaunchedEffect
         val row = rowWidth()
-        val onRow = onRow(listState, nowStarts, scale, density.density)
+        val onRow = density.onRow(listState, nowStarts, scale)
         if (row > 0f && onRow != null) {
             val at = nowWritten(onRow)
             val (item, offset) = nowTarget()
@@ -1008,7 +1009,7 @@ internal fun <T> WritingRowPlace(
         // The caret a tap placed is in view, as a text editor's (since 2026-12-15): not while it is hidden.
         if (caret == null || chosen != null) return@LaunchedEffect
         val row = rowWidth()
-        val onRow = onRow(listState, nowStarts, scale, density.density) ?: return@LaunchedEffect
+        val onRow = density.onRow(listState, nowStarts, scale) ?: return@LaunchedEffect
         if (row <= 0f) return@LaunchedEffect
         val (item, offset) = nowTarget()
         move(listState, StaffGeometry.tapMove(row, onRow(nowCaretX(caret)), scale), item, offset, density.density, animated = false)
@@ -1017,14 +1018,13 @@ internal fun <T> WritingRowPlace(
 
 /**
  * How the writing row's place [x] (dp at rest from its first mark, as [starts]) stands on screen, in dp from the row's left
- * edge, measured as the running animal's slide is, from the place of the row's first item in view; null with none laid out.
+ * edge: [rowPx] in dp, the one reading of the row's place (since 2026-12-19; this had a reading of its own, from the first
+ * item past the start padding, up to half a dp from what is drawn over the row); null with none laid out. Nothing suspends
+ * between this and the caller's use of it, so each place is read from the row as it is laid out now.
  */
-private fun onRow(listState: LazyListState, starts: List<Float>, scale: Float, density: Float): ((Float) -> Float)? {
-    val first = starts.getOrNull(listState.firstVisibleItemIndex) ?: return null
-    val px = scale * density
-    val now = first * px + listState.firstVisibleItemScrollOffset
-    val pad = listState.layoutInfo.beforeContentPadding
-    return { x -> (pad + x * px - now) / density }
+private fun Density.onRow(listState: LazyListState, starts: List<Float>, scale: Float): ((Float) -> Float)? {
+    rowPx(listState, starts, 0f, scale) ?: return null
+    return { x -> (rowPx(listState, starts, x, scale) ?: 0f) / density }
 }
 
 /** The writing row moved by [move]: to [target] with [offset] px past its start, or on by its dp on screen; [animated] or at once. */

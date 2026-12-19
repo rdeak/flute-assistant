@@ -50,6 +50,7 @@ import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.deflate
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -104,11 +105,10 @@ class FirstScreenFocusTest {
         calls.clear()
         val wanted = Frame(size, onItsSide, locale)
         if (::state.isInitialized) {
-            compose.runOnIdle {
+            compose.change {
                 state.value = initial
                 frame.value = wanted
             }
-            compose.waitForIdle()
             return
         }
         state = mutableStateOf(initial)

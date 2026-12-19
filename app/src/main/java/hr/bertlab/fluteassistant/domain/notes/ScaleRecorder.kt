@@ -3,32 +3,14 @@
 
 package hr.bertlab.fluteassistant.domain.notes
 
-import hr.bertlab.fluteassistant.domain.listen.NoteOnsetTracker
-import hr.bertlab.fluteassistant.domain.listen.PitchFrame
 import hr.bertlab.fluteassistant.domain.scales.Scale
 
 /**
- * What a scales round tells whoever keeps it, as [HoldRecorder] does for Hold: the debug build's session recorder keeps
- * it, so a round replays on the laptop as the phone ran it; the release build binds [None].
+ * What a scales round tells whoever keeps it (since 2026-12-03), a [RoundRecorder] under a name of its own, as
+ * [HoldRecorder] is: the round is its scale, and what was before it the scale played before, which it is not when there
+ * is a choice.
  */
-interface ScaleRecorder {
-    /**
-     * A round's listening opened for the first time: its [scale], the rules in force, the tracker's [floor], and what drew
-     * it: the [seed] of its random and the scale played before it ([previous]), which it is not when there is a choice.
-     */
-    fun start(scale: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Scale?)
-
-    /** One frame, what the tracker made of it ([result], the note [sounding], the room's [floor]) and the state after it. */
-    fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: ScaleState)
-
-    /** The round is over, or was thrown away, as [state] stands. */
-    fun end(state: ScaleState)
-
+interface ScaleRecorder : RoundRecorder<Scale, Scale, ScaleRules, ScaleState> {
     /** Keeps nothing: the release build's recorder. */
-    object None : ScaleRecorder {
-        override fun start(scale: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Scale?) =
-            Unit
-        override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: ScaleState) = Unit
-        override fun end(state: ScaleState) = Unit
-    }
+    object None : NoRounds<Scale, Scale, ScaleRules, ScaleState>(), ScaleRecorder
 }

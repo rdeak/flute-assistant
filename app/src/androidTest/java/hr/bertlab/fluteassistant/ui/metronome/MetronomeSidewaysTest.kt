@@ -52,6 +52,7 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertNearBySize
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.height
 import hr.bertlab.fluteassistant.ui.common.width
 import org.junit.Assert.assertEquals
@@ -202,8 +203,7 @@ class MetronomeSidewaysTest {
     fun the_figure_stays_whole_in_its_well_at_200_bpm_and_large_text() {
         show(MetronomeUiState(isPlaying = true, config = MetronomeConfig(bpm = 200)), fontScale = 1.5f)
         listOf(Phone(915, 411), Phone(640, 360)).forEach { each ->
-            compose.runOnIdle { phone = each }
-            compose.waitForIdle()
+            compose.change { phone = each }
             val well = bounds(well().assertIsDisplayed())
             val figure = bounds(compose.onNodeWithText("200").assertIsDisplayed())
             assertWholeWord("200")
@@ -322,8 +322,7 @@ class MetronomeSidewaysTest {
         show(fontScale = 1.5f)
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
-            compose.runOnIdle { shown = language }
-            compose.waitForIdle()
+            compose.change { shown = language }
             val words = wordsIn(language)
             listOf(Phone(915, 411), Phone(640, 360)).forEach { each ->
                 listOf(false, true).forEach { playing ->
@@ -341,11 +340,10 @@ class MetronomeSidewaysTest {
         playing: Boolean,
         words: Words = english,
     ) {
-        compose.runOnIdle {
+        compose.change {
             phone = each
             state.value = MetronomeUiState(config = MetronomeConfig(timeSignature = signature), isPlaying = playing)
         }
-        compose.waitForIdle()
         val label = "$each, ${signature.beatsPerBar} beats, ${if (playing) "playing" else "at rest"}"
         val right = each.contentWidth.dp + SLACK
         val bottom = each.height.dp + SLACK

@@ -34,6 +34,7 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertTabFits
 import hr.bertlab.fluteassistant.ui.common.assertTabsStandAlike
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
 import hr.bertlab.fluteassistant.ui.theme.FluteAssistantTheme
@@ -97,12 +98,11 @@ class TabBarTest {
         show()
         val misses = mutableListOf<String>()
         for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for (language in APP_LOCALES) {
-            compose.runOnIdle {
+            compose.change {
                 width = w
                 scale = s
                 locale = language
             }
-            compose.waitForIdle()
             AppTab.entries.zip(tabWords(language)).forEach { (tab, word) ->
                 runCatching { compose.assertTabFits(tab, word, case = "$w dp, text $s, ${language.language}: ") }
                     .onFailure { misses += it.message ?: it.toString() }
@@ -122,12 +122,11 @@ class TabBarTest {
         show()
         val misses = mutableListOf<String>()
         for (w in listOf(320, 360, 412)) for (s in listOf(1f, 1.5f, 2f)) for (language in APP_LOCALES) {
-            compose.runOnIdle {
+            compose.change {
                 width = w
                 scale = s
                 locale = language
             }
-            compose.waitForIdle()
             runCatching { compose.assertTabsStandAlike(tabWords(language), case = "$w dp, text $s, ${language.language}: ") }
                 .onFailure { misses += it.message ?: it.toString() }
         }
@@ -146,8 +145,7 @@ class TabBarTest {
                 compose.onNodeWithText(word, useUnmergedTree = true).getUnclippedBoundsInRoot()
         }
         val flute = places()
-        compose.runOnIdle { selected = AppTab.METRONOME }
-        compose.waitForIdle()
+        compose.change { selected = AppTab.METRONOME }
         assertEquals(flute, places())
     }
 
@@ -178,8 +176,7 @@ class TabBarTest {
     @Test
     fun the_croatian_words_are_one_size_on_the_users_phone() {
         show()
-        compose.runOnIdle { locale = Locale.forLanguageTag("hr") }
-        compose.waitForIdle()
+        compose.change { locale = Locale.forLanguageTag("hr") }
         val heights = TAB_WORDS_HR.associateWith { word ->
             val layouts = mutableListOf<TextLayoutResult>()
             compose.onNodeWithText(word, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
@@ -232,12 +229,10 @@ class TabBarTest {
         // On the light pill, and by day on the white card, black is what is dark.
         fun black() = middle().count { it.luminance() < 0.2f }
 
-        compose.runOnIdle { selected = AppTab.NOTES }
-        compose.waitForIdle()
+        compose.change { selected = AppTab.NOTES }
         assertTrue("black ink in the open tab's 🎼 at night: ${black()} pixels", black() > 100)
 
-        compose.runOnIdle { dark = false; selected = AppTab.FLUTE }
-        compose.waitForIdle()
+        compose.change { dark = false; selected = AppTab.FLUTE }
         assertTrue("black ink in the closed tab's 🎼 by day: ${black()} pixels", black() > 100)
     }
 }

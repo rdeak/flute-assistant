@@ -348,8 +348,7 @@ class NotesSidewaysTest {
         show(hearing())
         backKey().performClick()
         assertEquals("Hear", listOf("back_key"), closed)
-        compose.runOnIdle { state.value = over(8) }
-        compose.waitForIdle()
+        compose.change { state.value = over(8) }
         backKey().performClick()
         assertEquals("the summary", listOf("back_key", "back_key"), closed)
     }
@@ -360,8 +359,7 @@ class NotesSidewaysTest {
         backKey().performClick()
         assertEquals("Hold's question", listOf("back_key"), closed)
         val over = balloon().copy(phase = HoldPhase.FLOWN, roundOver = true, line = HoldLine.DONE, flights = listOf(60, 62, 64, 65, 67).map { Flight(it, 3, true) })
-        compose.runOnIdle { hold.value = hold.value.copy(round = over) }
-        compose.waitForIdle()
+        compose.change { hold.value = hold.value.copy(round = over) }
         backKey().performClick()
         assertEquals("Hold's summary", listOf("back_key", "back_key"), closed)
         assertTrue("it went to the grid and did not touch the picker", games.isEmpty())
@@ -381,8 +379,7 @@ class NotesSidewaysTest {
         staff().assertIsDisplayed()
         back.press(compose)
         assertEquals(listOf("back_button", "back_button"), closed)
-        compose.runOnIdle { state.value = grid() }
-        compose.waitForIdle()
+        compose.change { state.value = grid() }
         assertFalse("on the grid Back is the phone's", back.taken(compose))
     }
 
@@ -716,14 +713,12 @@ class NotesSidewaysTest {
         show(asking(60))
         openPicker()
         word("Which notes?").assertIsDisplayed()
-        compose.runOnIdle { sideways = false }
-        compose.waitForIdle()
+        compose.change { sideways = false }
         // Upright draws the same picker with the title over it and OK under the keys (below the fold of a 411 tall window).
         word("Which notes?").assertIsDisplayed()
         word("OK").assertExists()
         staff().assertDoesNotExist()
-        compose.runOnIdle { sideways = true }
-        compose.waitForIdle()
+        compose.change { sideways = true }
         word("Which notes?").assertIsDisplayed()
         assertNear("a key's width", 78.dp, width(word("C4")))
         staff().assertDoesNotExist()
@@ -739,21 +734,17 @@ class NotesSidewaysTest {
         show(hearing())
         compose.waitForIdle()
         assertEquals("shown sideways", 1, phraseShownRequests)
-        compose.runOnIdle { sideways = false }
-        compose.waitForIdle()
-        compose.runOnIdle { sideways = true }
-        compose.waitForIdle()
+        compose.change { sideways = false }
+        compose.change { sideways = true }
         assertEquals("turned upright and back", 1, phraseShownRequests)
     }
 
     @Test
     fun the_question_stays_when_the_phone_turns() {
         show(asking(62))
-        compose.runOnIdle { sideways = false }
-        compose.waitForIdle()
+        compose.change { sideways = false }
         word("D4").assertIsDisplayed()
-        compose.runOnIdle { sideways = true }
-        compose.waitForIdle()
+        compose.change { sideways = true }
         word("D4").assertIsDisplayed()
         staff().assertIsDisplayed()
     }
@@ -872,14 +863,11 @@ class NotesSidewaysTest {
         show(asking(60))
         listOf(Phone(915, 411), Phone(640, 360)).forEach { each ->
             on(each)
-            compose.runOnIdle { state.value = asking(60) }
-            compose.waitForIdle()
+            compose.change { state.value = asking(60) }
             val bubble = bounds(word("C4"))
-            compose.runOnIdle { state.value = asking(60).copy(streak = 3, results = listOf(true, true, true)) }
-            compose.waitForIdle()
+            compose.change { state.value = asking(60).copy(streak = 3, results = listOf(true, true, true)) }
             assertEquals("$each: the bubble moved with the streak", bubble, bounds(word("C4")))
-            compose.runOnIdle { state.value = state.value.copy(wrongTaps = setOf(62), lastWrongTap = 62) }
-            compose.waitForIdle()
+            compose.change { state.value = state.value.copy(wrongTaps = setOf(62), lastWrongTap = 62) }
             word("🙈 Try again").assertIsDisplayed()
             assertEquals("$each: the bubble moved with the line", bubble, bounds(word("C4")))
         }
@@ -892,8 +880,7 @@ class NotesSidewaysTest {
         // c1 to g1 are five letters: five 12 dp beads, 2 dp apart (11 and 3 until the letters, 2026-12-01).
         assertNear("the dots' width", rowOfDots(5, 12f).dp, width(dots), tolerance = 1f)
         assertNear("a dot's height", 12.dp, height(dots))
-        compose.runOnIdle { state.value = state.value.copy(practiceNotes = setOf(60, 62)) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(practiceNotes = setOf(60, 62)) }
         assertNear("two letters", rowOfDots(2, 12f).dp, width(dotsOfPick()), tolerance = 1f)
         assertTrue("the dots are inside Pick", bounds(dotsOfPick()).bottom <= bounds(pick()).bottom)
     }
@@ -973,11 +960,10 @@ class NotesSidewaysTest {
         showHold(balloon(), at = Phone(640, 360))
         for (scale in listOf(1f, 2f)) for (each in listOf(Phone(640, 360), Phone(915, 411))) for (midi in listOf(67, 79)) {
             on(each)
-            compose.runOnIdle {
+            compose.change {
                 textScale = scale
                 hold.value = HoldUiState(balloon().copy(midi = midi))
             }
-            compose.waitForIdle()
             val name = compose.onNode(SemanticsMatcher.keyIsDefined(BalloonNameKey)).fetchSemanticsNode().config[BalloonNameKey]
             assertBalloonNameInside("$each ${scale}x $midi", name)
         }
@@ -1053,14 +1039,11 @@ class NotesSidewaysTest {
                     assertTrue("$each: \"$line\" is under the bubble", bounds(node).top >= bounds(bubble).bottom)
                 }
                 // Wrong and right are states; the line that speaks while a finger is down is reached by one.
-                compose.runOnIdle { state.value = asking(60).copy(wrongTaps = setOf(62), lastWrongTap = 62) }
-                compose.waitForIdle()
+                compose.change { state.value = asking(60).copy(wrongTaps = setOf(62), lastWrongTap = 62) }
                 assertInThePanel(wrong)
-                compose.runOnIdle { state.value = asking(60).copy(solved = true, results = listOf(true), streak = 1) }
-                compose.waitForIdle()
+                compose.change { state.value = asking(60).copy(solved = true, results = listOf(true), streak = 1) }
                 assertInThePanel(correct)
-                compose.runOnIdle { state.value = asking(60) }
-                compose.waitForIdle()
+                compose.change { state.value = asking(60) }
                 staffNode.performTouchInput { down(Offset(width * 0.5f, height * 0.5f)) }
                 compose.waitForIdle()
                 assertInThePanel(placing)
@@ -1085,8 +1068,7 @@ class NotesSidewaysTest {
                 on(each)
                 headlines.forEach { (score, res) ->
                     val headline = resources.getString(res)
-                    compose.runOnIdle { state.value = over(score) }
-                    compose.waitForIdle()
+                    compose.change { state.value = over(score) }
                     val node = word(headline).assertIsDisplayed()
                     compose.assertWholeWords(each, headline)
                     assertInside(each, "\"$headline\"", node)
@@ -1139,8 +1121,7 @@ class NotesSidewaysTest {
             val keys = listOf(84, 71, 60).map { noteLabel(resources, it) }
             listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360)).forEach { each ->
                 on(each)
-                compose.runOnIdle { state.value = asking(60) }
-                compose.waitForIdle()
+                compose.change { state.value = asking(60) }
                 val pick = compose.onNodeWithContentDescription(choose).assertIsDisplayed()
                 compose.assertWholeWords(each, pickWord)
                 assertInside(each, "Pick", pick, shadow = 5.dp)
@@ -1489,11 +1470,9 @@ class NotesSidewaysTest {
         showHold(game = asking(60))
         threePhones.forEach { each ->
             on(each)
-            compose.runOnIdle { state.value = asking(60) }
-            compose.waitForIdle()
+            compose.change { state.value = asking(60) }
             assertNear("$each: Find's ten places", (5 * 28 + 4 * 7).dp, height(places()))
-            compose.runOnIdle { state.value = asking(67).copy(game = NotesGame.HOLD) }
-            compose.waitForIdle()
+            compose.change { state.value = asking(67).copy(game = NotesGame.HOLD) }
             assertNear("$each: Hold's five", (5 * 28 + 4 * 7).dp, height(balloons()))
             assertNear("$each: Hold's place", 28.dp, width(balloons()))
         }
@@ -1560,8 +1539,7 @@ class NotesSidewaysTest {
         showHold(balloon(), at = Phone(640, 360))
         inEveryLanguage(this::speak) { _, resources ->
             HoldLine.entries.forEach { line ->
-                compose.runOnIdle { hold.value = hold.value.copy(round = balloon().copy(line = line)) }
-                compose.waitForIdle()
+                compose.change { hold.value = hold.value.copy(round = balloon().copy(line = line)) }
                 val words = resources.getString(holdLineRes(line))
                 compose.assertWholeWords(Phone(640, 360), words)
                 assertInTheCard(Phone(640, 360), "the line \"$words\"", word(words))
@@ -1583,8 +1561,7 @@ class NotesSidewaysTest {
             openPicker()
             compose.onAllNodes(hasScrollAction()).assertCountEquals(0)
             word("OK").performClick()
-            compose.runOnIdle { hold.value = hold.value.copy(round = over) }
-            compose.waitForIdle()
+            compose.change { hold.value = hold.value.copy(round = over) }
             compose.onAllNodes(hasScrollAction()).assertCountEquals(0)
             compose.runOnIdle { hold.value = hold.value.copy(round = balloon()) }
         }
@@ -1618,8 +1595,7 @@ class NotesSidewaysTest {
         }
         scales.pressOk()
         scales.pressOk()
-        compose.runOnIdle { scales.ui.value = scales.summary() }
-        compose.waitForIdle()
+        compose.change { scales.ui.value = scales.summary() }
         threePhones.forEach { each ->
             scales.on(each)
             assertTheKeyHeads("the scales summary", each)
@@ -1647,8 +1623,7 @@ class NotesSidewaysTest {
             scales.pressOk()
         }
         scales.pressOk()
-        compose.runOnIdle { scales.ui.value = scales.summary() }
-        compose.waitForIdle()
+        compose.change { scales.ui.value = scales.summary() }
         assertNoScroll("the summary")
     }
 
@@ -1675,8 +1650,7 @@ class NotesSidewaysTest {
             assertTheCardRunsFromTheRailToTheColumn(each, "the picker", "scales_picker_card")
         }
         word("OK").performClick()
-        compose.runOnIdle { scales.ui.value = scales.summary() }
-        compose.waitForIdle()
+        compose.change { scales.ui.value = scales.summary() }
         threePhones.forEach { each ->
             scales.on(each)
             assertTheCardRunsFromTheRailToTheColumn(each, "the summary", "scales_summary_card")
@@ -1755,8 +1729,7 @@ class NotesSidewaysTest {
                 for (each in scales.phones) {
                     scales.on(each)
                     for ((shown, title, second) in cases) {
-                        compose.runOnIdle { scales.ui.value = shown }
-                        compose.waitForIdle()
+                        compose.change { scales.ui.value = shown }
                         val case = "$each, ${locale.language}, $scale times the text, \"$second\""
                         val face = bounds(compose.onNodeWithTag("scale_hero_pill").assertIsDisplayed())
                         val bars = bounds(compose.onNode(SemanticsMatcher.keyIsDefined(RangeBarsDrawnKey), useUnmergedTree = true))
@@ -1844,8 +1817,7 @@ class NotesSidewaysTest {
                 scales.on(each)
                 val case = "$each, ${words.locale.language}, twice the text"
                 states.zip(words.lines).forEachIndexed { index, (shown, line) ->
-                    compose.runOnIdle { scales.ui.value = shown }
-                    compose.waitForIdle()
+                    compose.change { scales.ui.value = shown }
                     val card = bounds(scales.card().assertIsDisplayed())
                     val lineNode = compose.onNodeWithText(line, useUnmergedTree = true).assertIsDisplayed()
                     assertWhole("$case: line $index", lineNode, textScale = 2f)
@@ -1880,8 +1852,7 @@ class NotesSidewaysTest {
                     }
                 }
                 // The shortest title has the room to grow, so it is the button's height that holds it.
-                compose.runOnIdle { scales.ui.value = scalesUiState() }
-                compose.waitForIdle()
+                compose.change { scales.ui.value = scalesUiState() }
                 val pill = bounds(compose.onNodeWithTag("scale_hero_pill", useUnmergedTree = true))
                 listOf(words.shortTitle, words.shortRange).forEach { word ->
                     val node = compose.onNodeWithText(word, useUnmergedTree = true)
@@ -1889,19 +1860,17 @@ class NotesSidewaysTest {
                     assertTrue("$case: \"$word\" ${bounds(node)} stands inside the button $pill", bounds(node).top >= pill.top && bounds(node).bottom <= pill.bottom + 0.5.dp)
                 }
                 listOf(15, 11, 7, 2).zip(words.headlines).forEach { (score, headline) ->
-                    compose.runOnIdle {
+                    compose.change {
                         // One octave: 15 notes, so a score of 15 is a perfect round and 11, 7 and 2 are the other three headlines.
                         scales.ui.value = scalesUiState(key = key, mode = Mode.HARMONIC_MINOR, over = true, summaryUp = true, firstTries = score)
                     }
-                    compose.waitForIdle()
                     val card = bounds(scales.card("scales_summary_card").assertIsDisplayed())
                     val node = compose.onNodeWithText(headline, useUnmergedTree = true).assertIsDisplayed()
                     assertWhole("$case: headline", node, textScale = 2f)
                     val box = bounds(node)
                     assertTrue("$case: \"$headline\" $box is inside the card $card", box.left >= card.left && box.right <= card.right && box.top >= card.top && box.bottom <= card.bottom)
                 }
-                compose.runOnIdle { scales.ui.value = states.first() }
-                compose.waitForIdle()
+                compose.change { scales.ui.value = states.first() }
             }
         }
     }
@@ -1950,10 +1919,8 @@ class NotesSidewaysTest {
         scales.show()
         compose.waitForIdle()
         assertEquals("the staff is on screen as the question stands, sideways", listOf(true), scales.onScreen)
-        compose.runOnIdle { scales.sideways = false }
-        compose.waitForIdle()
-        compose.runOnIdle { scales.sideways = true }
-        compose.waitForIdle()
+        compose.change { scales.sideways = false }
+        compose.change { scales.sideways = true }
         assertEquals("a turn and back: the microphone neither closes nor opens", listOf(true), scales.onScreen)
 
         scales.openPicker()
@@ -1966,13 +1933,11 @@ class NotesSidewaysTest {
         assertEquals(listOf(KeyScale(ScaleKey.C_MAJOR)), scales.itemsToggled)
 
         // A turn keeps the page open (2026-12-04): upright it is the same page, and on its side again too.
-        compose.runOnIdle { scales.sideways = false }
-        compose.waitForIdle()
+        compose.change { scales.sideways = false }
         compose.onNodeWithTag(scales.stickerTag(KeyScale(ScaleKey.D_MAJOR))).assertExists()
         word(scales.picturesTitle).assertDoesNotExist()
         word("Which notes?").assertDoesNotExist()
-        compose.runOnIdle { scales.sideways = true }
-        compose.waitForIdle()
+        compose.change { scales.sideways = true }
         compose.onNodeWithTag(scales.stickerTag(KeyScale(ScaleKey.D_MAJOR))).assertIsDisplayed()
         word(scales.picturesTitle).assertDoesNotExist()
         word("Which notes?").assertDoesNotExist()
@@ -1992,8 +1957,7 @@ class NotesSidewaysTest {
         assertEquals("the four pictures keep the staff away", listOf(true, false), scales.onScreen)
         scales.pressOk()
         assertEquals(listOf(true, false, true), scales.onScreen)
-        compose.runOnIdle { scales.sideways = false }
-        compose.waitForIdle()
+        compose.change { scales.sideways = false }
         assertEquals(listOf(true, false, true), scales.onScreen)
     }
 
@@ -2012,11 +1976,9 @@ class NotesSidewaysTest {
             compose.onNodeWithContentDescription("Your scale").assertDoesNotExist()
         }
         assertTheSummaryStands("sideways")
-        compose.runOnIdle { scales.sideways = false }
-        compose.waitForIdle()
+        compose.change { scales.sideways = false }
         assertTheSummaryStands("upright")
-        compose.runOnIdle { scales.sideways = true }
-        compose.waitForIdle()
+        compose.change { scales.sideways = true }
         assertTheSummaryStands("turned back")
         word("Again").assertIsDisplayed()
         assertEquals("a turn played nothing again", 0, scales.playAgainRequests)
@@ -2038,8 +2000,7 @@ class NotesSidewaysTest {
         compose.mainClock.advanceTimeBy(SAY_ANEW_MS + 100)
         compose.assertAnnounced("❓ Play the next note", said = "Play the next note")
         listOf(false, true).forEach { turnedTo ->
-            compose.runOnIdle { scales.sideways = turnedTo }
-            compose.waitForIdle()
+            compose.change { scales.sideways = turnedTo }
             compose.mainClock.advanceTimeByFrame()
             compose.mainClock.advanceTimeByFrame()
             said().assertDoesNotExist()
@@ -2195,8 +2156,7 @@ class NotesSidewaysTest {
             assertWithin("$each: the button's foot stands on the column's", columnFoot(each), face.bottom, SUM_PIXELS)
             assertEquals("$each: the one thing and its kind's emoji", listOf(listOf("🪜", "G")), compose.scalePickDrawn().rows)
         }
-        compose.runOnIdle { scales.ui.value = scales.summary() }
-        compose.waitForIdle()
+        compose.change { scales.ui.value = scales.summary() }
         scales.phones.forEach { each ->
             scales.on(each)
             val face = compose.cornerFace()
@@ -2266,8 +2226,7 @@ class NotesSidewaysTest {
             assertEquals("$each, the question", "D", compose.scalePickDrawn().now)
             assertEquals("$each, the question: the ring's place", placeOfD(), compose.scalePickDrawn().nowAt)
         }
-        compose.runOnIdle { scales.ui.value = scalesWith(sevenThings, summary = true) }
-        compose.waitForIdle()
+        compose.change { scales.ui.value = scalesWith(sevenThings, summary = true) }
         scales.phones.forEach { each ->
             scales.on(each)
             assertEquals("$each, the summary", "D", compose.scalePickDrawn().now)
@@ -2290,8 +2249,7 @@ class NotesSidewaysTest {
             scales.on(each)
             assertEquals("$each: a kind a row", listOf(listOf("🪜", "G"), listOf("🔺", "G"), listOf("🌈", "G")), compose.scalePickDrawn().rows)
             listOf(KeyScale(ScaleKey.G_MAJOR) to 0, KeyArpeggio(ScaleKey.G_MAJOR) to 1, ChromaticScale.FROM_G to 2).forEach { (item, row) ->
-                compose.runOnIdle { scales.ui.value = scalesUiState(item = item, choice = chosen) }
-                compose.waitForIdle()
+                compose.change { scales.ui.value = scalesUiState(item = item, choice = chosen) }
                 val drawn = compose.scalePickDrawn()
                 assertEquals("$each, $item rings a G", "G", drawn.now)
                 assertEquals("$each, $item's place", ScalePickCell(row = row, index = 1), drawn.nowAt)
@@ -2535,8 +2493,7 @@ class NotesSidewaysTest {
         fun inside(button: String) = hasAnyAncestor(if (button == "corner") hasTestTag("scale_pick_corner") else hasContentDescription("Choose notes"))
         listOf(Phone(915, 411), Phone(640, 360)).forEach { phone ->
             listOf(ScaleChoice.DEFAULT, sevenThings).forEach { choice ->
-                compose.runOnIdle { each = phone; chosen = choice }
-                compose.waitForIdle()
+                compose.change { each = phone; chosen = choice }
                 val case = "$phone, ${choice.items.size} things chosen"
                 val notes = wordRow(
                     compose.onNodeWithContentDescription("Choose notes"),
@@ -2597,8 +2554,7 @@ class NotesSidewaysTest {
                 if (button == "corner") hasTestTag("scale_pick_corner") else hasContentDescription(resources.getString(R.string.choose_notes)),
             )
             for (phone in listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360))) {
-                compose.runOnIdle { each = phone; speaking = locale }
-                compose.waitForIdle()
+                compose.change { each = phone; speaking = locale }
                 val (notes, corner) = listOf("notes", "corner").map { button ->
                     val layouts = mutableListOf<TextLayoutResult>()
                     compose.onNode(hasText(word) and inside(button), useUnmergedTree = true).fetchSemanticsNode()

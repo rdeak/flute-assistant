@@ -24,6 +24,7 @@ import hr.bertlab.fluteassistant.fakes.FakeScaleRecorder
 import hr.bertlab.fluteassistant.fakes.FakeSettingsStore
 import hr.bertlab.fluteassistant.fakes.FakeTunerEngine
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
+import hr.bertlab.fluteassistant.ui.common.change
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -99,13 +100,11 @@ class NotesScreenListeningTest {
         assertTrue(vm.scales.value.listening)
         assertEquals("one microphone, opened once as the staff came", 1, engine.subscriptions)
 
-        compose.runOnIdle { sideways = true }
-        compose.waitForIdle()
+        compose.change { sideways = true }
         assertTrue("the turn left it open", vm.scales.value.listening)
         assertEquals("a turn on its side opened no second microphone", 1, engine.subscriptions)
 
-        compose.runOnIdle { sideways = false }
-        compose.waitForIdle()
+        compose.change { sideways = false }
         assertTrue(vm.scales.value.listening)
         assertEquals("and the turn back none either", 1, engine.subscriptions)
     }
@@ -158,10 +157,8 @@ class NotesScreenListeningTest {
         assertTrue(vm.hold.value.listening)
         assertEquals("one microphone, opened once as the balloon came", 1, engine.subscriptions)
 
-        compose.runOnIdle { sideways = true }
-        compose.waitForIdle()
-        compose.runOnIdle { sideways = false }
-        compose.waitForIdle()
+        compose.change { sideways = true }
+        compose.change { sideways = false }
         assertTrue("a turn and the turn back left it open", vm.hold.value.listening)
         assertEquals("and opened no second microphone", 1, engine.subscriptions)
 

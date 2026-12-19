@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
@@ -247,10 +246,7 @@ internal fun PartClose(place: PartPlace, top: Dp, viewRight: Dp, onClear: () -> 
             }
             .pointerInput(Unit) { detectTapGestures(onTap = { clear() }) }
             .drawBehind {
-                val radius = (PartGeometry.CLOSE / 2).dp.toPx()
-                val ring = PartGeometry.CLOSE_RING.dp.toPx()
-                drawCircle(colors.card, radius)
-                drawCircle(colors.caret, radius - ring / 2, style = Stroke(ring))
+                drawPageChip(colors.card, colors.caret)
                 val arm = CLOSE_ARM.dp.toPx()
                 val stroke = CLOSE_STROKE.dp.toPx()
                 drawLine(colors.caret, center + Offset(-arm, -arm), center + Offset(arm, arm), stroke, StrokeCap.Round)

@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -33,7 +32,6 @@ import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DOT_SIZE
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DotLook
 import hr.bertlab.fluteassistant.ui.notes.ScaleStaffGeometry.DotsLook
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
-import hr.bertlab.fluteassistant.ui.theme.Sun
 
 /** What [ScaleDots] draws, a [DotLook] for each note of the round, for a test to read. */
 internal val ScaleDotsDrawnKey = SemanticsPropertyKey<List<DotLook>>("ScaleDots")
@@ -81,10 +79,6 @@ internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier, room: D
         val radius = look.size / 2 * d
         // A smaller dot keeps its proportions: its edge and the dashes of a ring to come are the same share of it.
         val edge = DOT_OUTLINE * look.size / DOT_SIZE * d
-        fun filled(centre: Offset, fill: Color) {
-            drawCircle(fill, radius, centre)
-            drawCircle(colors.outline, radius - edge / 2, centre, style = Stroke(edge))
-        }
         // The ring of a note to come: one stroke for the picture, not one for each of up to forty-eight dots.
         val dashed = Stroke(edge, pathEffect = PathEffect.dashPathEffect(floatArrayOf(DOT_DASH_ON * look.size * d, DOT_DASH_OFF * look.size * d)))
         looks.forEachIndexed { index, dot ->
@@ -93,10 +87,10 @@ internal fun ScaleDots(round: ScaleState, modifier: Modifier = Modifier, room: D
                 ScaleStaffGeometry.dotCentreY(rises[index], look) * d,
             )
             when (dot) {
-                DotLook.PLAYED -> filled(centre, letters[index])
-                DotLook.FAINT -> faint(fadePaint, centre, radius) { filled(centre, letters[index]) }
-                DotLook.NEXT -> filled(centre, Sun)
-                DotLook.TO_COME -> drawCircle(colors.border, radius - edge / 2, centre, style = dashed)
+                DotLook.PLAYED -> drawPlaceFilled(centre, radius, edge, colors.outline, letters[index])
+                DotLook.FAINT -> faint(fadePaint, centre, radius) { drawPlaceFilled(centre, radius, edge, colors.outline, letters[index]) }
+                DotLook.NEXT -> drawPlaceFilled(centre, radius, edge, colors.outline)
+                DotLook.TO_COME -> drawPlaceToCome(centre, radius - edge / 2, dashed, colors.border)
             }
         }
     }

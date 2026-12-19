@@ -204,19 +204,17 @@ class FluteSidewaysTest {
 
     /** The whole turn, the shape with the flag, as `MainScreen` provides them from the window. */
     private fun turnUpright() {
-        compose.runOnIdle {
+        compose.change {
             phone = UPRIGHT
             sideways = false
         }
-        compose.waitForIdle()
     }
 
     private fun turnSideways() {
-        compose.runOnIdle {
+        compose.change {
             phone = Phone(915, 411)
             sideways = true
         }
-        compose.waitForIdle()
     }
 
     /** `LocalSideways` alone, at the same size, as a test of what leaves the screen needs. */
@@ -439,13 +437,11 @@ class FluteSidewaysTest {
             assertNear("Stop's shadow ends with the card", card.bottom, stop.bottom + BIG_ACTION_DEPTH.dp)
         }
         assertRunning()
-        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), playing = Playing(0)) }
-        compose.waitForIdle()
+        compose.change { state.value = FluteUiState(score = score(twoNotes), playing = Playing(0)) }
         assertRunning()
         word("Stop").performClick()
         assertEquals(1, stops)
-        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes)) }
-        compose.waitForIdle()
+        compose.change { state.value = FluteUiState(score = score(twoNotes)) }
         word("Stop").assertDoesNotExist()
         // This host keeps writing open (the view model shows the first screen from a run's start): its keys come back, and
         // writing has no Play row on its side since stage 5.
@@ -458,8 +454,7 @@ class FluteSidewaysTest {
     fun stop_comes_up_in_listen_to_mes_corner() {
         show(FluteUiState(score = score(twoNotes)), view = FluteView.FIRST)
         val listen = bounds(word("Listen to me"))
-        compose.runOnIdle { state.value = state.value.copy(listening = Listening(index = 0)) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(listening = Listening(index = 0)) }
         val stop = bounds(word("Stop"))
         assertNear("the right edge", listen.right, stop.right)
         assertNear("the bottom", listen.bottom, stop.bottom)
@@ -491,12 +486,10 @@ class FluteSidewaysTest {
             val scale = PageGeometry.scale(PageGeometry.sidewaysInner(each.height.toFloat()), 0f, 0f, null, sideways = true)
             val rest = height(staff())
             assertNear("$each: the staff's height at rest", tuneStaffHeight(scale), rest, tolerance = 1f)
-            compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0)) }
-            compose.waitForIdle()
+            compose.change { state.value = FluteUiState(score = score(twoNotes), listening = Listening(index = 0)) }
             assertNear("$each: the staff's height in a run", rest, height(staff()), tolerance = 0.5f)
             assertInside("the staff", staff())
-            compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes)) }
-            compose.waitForIdle()
+            compose.change { state.value = FluteUiState(score = score(twoNotes)) }
         }
     }
 
@@ -533,8 +526,7 @@ class FluteSidewaysTest {
             val own = resourcesIn(locale)
             for ((listening, words) in lines) {
                 val advice = words(own)
-                compose.runOnIdle { state.value = state.value.copy(listening = listening) }
-                compose.waitForIdle()
+                compose.change { state.value = state.value.copy(listening = listening) }
                 runCatching {
                     assertInTheRow("${locale.language} $fontScale", advice)
                     assertWholeWords(advice)
@@ -871,13 +863,11 @@ class FluteSidewaysTest {
                 assertInside("OK", word(ok).assertIsDisplayed(), shadow = 8.dp)
                 assertWhole(ok)
                 word(ok).performClick()
-                compose.runOnIdle { state.value = state.value.copy(listening = Listening(index = 0)) }
-                compose.waitForIdle()
+                compose.change { state.value = state.value.copy(listening = Listening(index = 0)) }
                 assertInside("Stop", word(stop).assertIsDisplayed(), shadow = 8.dp)
                 assertWhole(stop)
             }.onFailure { misses += "${locale.language}: ${it.message ?: it}" }
-            compose.runOnIdle { state.value = state.value.copy(listening = null) }
-            compose.waitForIdle()
+            compose.change { state.value = state.value.copy(listening = null) }
         }
         assertNoMisses(misses)
     }
@@ -1002,8 +992,7 @@ class FluteSidewaysTest {
         show(FluteUiState(score = chromatic, caret = 12))
         compose.waitForIdle()
         val first = firstWholeStep()
-        compose.runOnIdle { state.value = state.value.copy(caret = 15) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(caret = 15) }
         assertEquals("a tap moves nothing", first, firstWholeStep())
         flip()
         assertWholeInRow("upright", first)
@@ -1018,8 +1007,7 @@ class FluteSidewaysTest {
         show(FluteUiState(score = chromatic, caret = 12))
         compose.waitForIdle()
         val items = chromatic.line.items.toMutableList().apply { add(12, Breath) }
-        compose.runOnIdle { state.value = state.value.copy(score = score(items), caret = 13) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(score = score(items), caret = 13) }
         flip()
         val row = row().getUnclippedBoundsInRoot()
         val at = compose.onNodeWithContentDescription("Next note goes here").getUnclippedBoundsInRoot()
@@ -1244,8 +1232,7 @@ class FluteSidewaysTest {
             }
         }
         assertBoth("at rest")
-        compose.runOnIdle { state.value = FluteUiState(score = duetTune, playing = Playing(0), playScore = null, pianoStep = 0) }
-        compose.waitForIdle()
+        compose.change { state.value = FluteUiState(score = duetTune, playing = Playing(0), playScore = null, pianoStep = 0) }
         assertBoth("in Play")
     }
 
@@ -1269,8 +1256,7 @@ class FluteSidewaysTest {
             assertNear("$each: the flute's part with neither row", tuneStaffHeight(scale, namesRow = false, marksRow = false), flute.bottom - flute.top, tolerance = 1f)
             compose.onAllNodesWithTag(MARK_ROW_TAG, useUnmergedTree = true).assertCountEquals(0)
         }
-        compose.runOnIdle { state.value = FluteUiState(score = duetTune, playing = Playing(0), playScore = null, pianoStep = 0) }
-        compose.waitForIdle()
+        compose.change { state.value = FluteUiState(score = duetTune, playing = Playing(0), playScore = null, pianoStep = 0) }
         PHONES.forEach { each ->
             on(each)
             compose.onAllNodesWithTag(NAME_TAG, useUnmergedTree = true).assertCountEquals(0)
@@ -1481,8 +1467,7 @@ class FluteSidewaysTest {
             }
         }
         assertInTheGutter("at rest")
-        compose.runOnIdle { state.value = FluteUiState(score = duetTune, playing = Playing(0), pianoStep = 0) }
-        compose.waitForIdle()
+        compose.change { state.value = FluteUiState(score = duetTune, playing = Playing(0), pianoStep = 0) }
         compose.onNodeWithContentDescription("Flute").assertExists()
         assertInTheGutter("in Play")
     }
@@ -1597,8 +1582,7 @@ class FluteSidewaysTest {
         turnSideways()
         assertTheAnimalIsOnItsStone("turned back")
         // Play counts in too (since 2026-11-28): the same picture, in the place a phone on its side gives Play.
-        compose.runOnIdle { state.value = FluteUiState(score = score(twoNotes), playing = Playing(0, stone = 3), beatLead = 4) }
-        compose.waitForIdle()
+        compose.change { state.value = FluteUiState(score = score(twoNotes), playing = Playing(0, stone = 3), beatLead = 4) }
         PHONES.forEach { each ->
             on(each)
             assertTheAnimalIsOnItsStone("Play, $each")

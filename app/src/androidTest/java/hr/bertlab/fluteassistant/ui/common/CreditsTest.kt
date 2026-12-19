@@ -139,8 +139,7 @@ class CreditsTest {
         }
         for (language in APP_LOCALES.filter { it.language != "en" && it.language != "hr" }) {
             websites.clear()
-            compose.runOnIdle { locale = language }
-            compose.waitForIdle()
+            compose.change { locale = language }
             website().performClick()
             assertEquals(language.language, listOf("https://flute-assistant.bertlab.hr/${language.language}/"), websites.toList())
         }
@@ -290,8 +289,7 @@ class CreditsTest {
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
             val word = typed[language.language] ?: resourcesIn(language).getString(R.string.credits_done)
-            compose.runOnIdle { locale = language }
-            compose.waitForIdle()
+            compose.change { locale = language }
             val case = language.language
             runCatching {
                 val text = compose.onNodeWithText(word, useUnmergedTree = true)

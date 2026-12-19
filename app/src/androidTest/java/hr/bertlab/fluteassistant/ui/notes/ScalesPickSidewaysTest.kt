@@ -47,6 +47,7 @@ import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertTapAreasApart
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.common.tapArea
 import org.junit.Assert.assertEquals
@@ -75,8 +76,7 @@ class ScalesPickSidewaysTest {
 
     /** The tab is shown in [locale] from now on, as a phone set to it shows it: the language is state, so the one composition changes it. */
     private fun speak(locale: Locale) {
-        compose.runOnIdle { scales.language = locale }
-        compose.waitForIdle()
+        compose.change { scales.language = locale }
     }
 
     /**
@@ -109,8 +109,7 @@ class ScalesPickSidewaysTest {
         inEveryLanguage(this::speak) { locale, _ ->
             val words = wordsOf(locale)
             for (scale in listOf(1f, 2f)) {
-                compose.runOnIdle { scales.textScale = scale }
-                compose.waitForIdle()
+                compose.change { scales.textScale = scale }
                 for (each in scales.phones) {
                     scales.on(each)
                     val case = "$each, ${words.locale.language}, text $scale"
@@ -175,8 +174,7 @@ class ScalesPickSidewaysTest {
         inEveryLanguage(this::speak) { locale, resources ->
             val lastChips = listOf(resources.getString(R.string.scale_form_melodic))
             for (scale in listOf(1f, 2f)) {
-                compose.runOnIdle { scales.textScale = scale }
-                compose.waitForIdle()
+                compose.change { scales.textScale = scale }
                 for (each in scales.phones) {
                     scales.on(each)
                     val case = "$each, ${locale.language}, text $scale"
@@ -661,11 +659,10 @@ class ScalesPickSidewaysTest {
         scales.show(scales.everything)
         // Upright the host is a 412 x 915 dp window (the host takes a rail's 92 dp off the width it is given), so the upright Pick needs no scroll.
         fun turn(upright: Boolean) {
-            compose.runOnIdle {
+            compose.change {
                 scales.sideways = !upright
                 scales.phone = if (upright) Phone(412 + 92, 915) else Phone(915, 411)
             }
-            compose.waitForIdle()
         }
         val ways = listOf<Pair<String, () -> Unit>>(
             "OK" to { scales.pressOk() },

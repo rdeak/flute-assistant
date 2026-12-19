@@ -86,6 +86,7 @@ import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -168,12 +169,11 @@ class FluteFirstScreenTest {
     private fun show(initial: FluteUiState, size: DpSize = a55, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
         writeOpens.clear()
         if (::state.isInitialized) {
-            compose.runOnIdle {
+            compose.change {
                 state.value = initial
                 frame.value = Frame(size, locale, fontScale)
                 shown.view = FluteView.FIRST
             }
-            compose.waitForIdle()
             return
         }
         state = mutableStateOf(initial)
@@ -305,8 +305,7 @@ class FluteFirstScreenTest {
         // showed a tick under each bar line on the first screen). Writing draws them, with its names.
         show(FluteUiState(score = long), least)
         compose.onAllNodesWithTag(NAME_BAR_TAG, useUnmergedTree = true).assertCountEquals(0)
-        compose.runOnIdle { shown.view = FluteView.WRITING }
-        compose.waitForIdle()
+        compose.change { shown.view = FluteView.WRITING }
         assertTrue("writing draws them", compose.onAllNodesWithTag(NAME_BAR_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -436,8 +435,7 @@ class FluteFirstScreenTest {
         assertEquals("the first screen", "C4, 1 beat", firstStep(14))
         // Writing comes at its place at once: no sweep across the tune from the first screen's start.
         compose.mainClock.autoAdvance = false
-        compose.runOnIdle { shown.view = FluteView.WRITING }
-        compose.waitForIdle()
+        compose.change { shown.view = FluteView.WRITING }
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
         compose.onNodeWithTag(WRITING_SCREEN_TAG).assertExists()
         assertTrue("writing, two frames on: the tune's end is in view", steps(14).any { it.second == "B5, 1 beat" })
@@ -527,11 +525,9 @@ class FluteFirstScreenTest {
         // caret, the tune's end (since 2026-12-12; until then it kept bar 1), and the first screen then follows its start.
         scrollToTheEnd(14, "B5, 1 beat") { compose.onNodeWithTag(PIANO_STAFF_TAG) }
         scrollToTheStart(14) { compose.onNodeWithTag(PIANO_STAFF_TAG) }
-        compose.runOnIdle { shown.view = FluteView.WRITING }
-        compose.waitForIdle()
+        compose.change { shown.view = FluteView.WRITING }
         assertTrue("writing shows the tune's end", steps(14).any { it.second == "B5, 1 beat" })
-        compose.runOnIdle { shown.view = FluteView.FIRST }
-        compose.waitForIdle()
+        compose.change { shown.view = FluteView.FIRST }
         assertEquals("the first screen again", "C4, 1 beat", firstStep(14))
     }
 
@@ -615,8 +611,7 @@ class FluteFirstScreenTest {
             PianoNote(Pitch.of(74), PianoTime(14 * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.UPPER),
             PianoNote(Pitch.of(48), PianoTime(14 * PianoTime.PER_QUARTER), PianoTime(PianoTime.PER_QUARTER), Hand.LOWER),
         )
-        compose.runOnIdle { state.value = state.value.copy(score = state.value.score.copy(piano = PianoPart.of(longPiano.notes + chord))) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(score = state.value.score.copy(piano = PianoPart.of(longPiano.notes + chord))) }
         compose.onNodeWithContentDescription("Write the flute").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Write the piano").performClick()
@@ -1580,8 +1575,7 @@ class FluteFirstScreenTest {
         show(FluteUiState(score = outro, chosenPart = ChosenPart(10, 12)), least)
         settle()
         assertNotEquals("the page stands at the part, not at bar 1", "C4, 1 beat", firstStep(14))
-        compose.runOnIdle { shown.view = FluteView.WRITING }
-        compose.waitForIdle()
+        compose.change { shown.view = FluteView.WRITING }
         scrollToTheStart(14) { fluteRow(14) }
         compose.onNodeWithContentDescription("Done writing").performClick()
         compose.waitForIdle()

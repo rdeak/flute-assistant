@@ -1,11 +1,11 @@
 # Play Console answers for Flute Assistant
 
 Facts the answers rest on: the app is made for primary-school children learning the flute and
-runs entirely on the device. It has five tabs: a digital flute, a metronome, a tuner, three note
+runs entirely on the device. It has five tabs: a digital flute, a metronome, a tuner, four note
 games and a fingering chart. The microphone is used only while the Tuner tab is open, while the
-flute tab listens after its "Listen to me" button is pressed, and while the balloon of Hold, the
-third note game, is on screen; audio is analysed in memory for pitch and never stored, logged or
-transmitted. The metronome and the note games Find and Hear only play sound, and the fingering
+flute tab listens after its "Listen to me" button is pressed, and while the balloon of Hold or the
+staff of Scales, the third and fourth note games, is on screen; audio is analysed in memory for
+pitch and never stored, logged or transmitted. The metronome and the note games Find and Hear only play sound, and the fingering
 chart neither plays nor listens.
 There is no account, no network access, no analytics, no ads, no SDK that collects data.
 Settings and the child's tunes are stored locally on the device.
@@ -114,17 +114,17 @@ No login or restricted parts. **All functionality is available without special a
 Category: **Utility, Productivity, Communication, or Other**. Answer No to every content
 question (violence, sexuality, language, controlled substances, gambling, user interaction,
 location sharing, purchases). Expected rating: Everyone / PEGI 3. The answers stand since stage 2 (2026-11-26):
-the credits' address link and Tune library button open the app's own website, a tune opened from a file is only notes the flute plays, and
-nothing passes from one user to another, so there is still no user interaction to declare.
+the credits' address link and the flute tab's "Tunes on the website" open the app's own website, a tune opened from a file
+is only notes the flute plays, and nothing passes from one user to another, so there is still no user interaction to declare.
 
 ### Target audience and content
 Target age groups: **6-8 and 9-12** (add 13-15 and 16-17 if you also want to reach older
 students; adding 18+ makes it a "mixed audience" app). The app is designed for children, so
 the Families policy applies. It already has no ads, no data collection and no social features. The policy also checks
-the ways out of the app, and there are two, both in the credits behind the long press on the logo (no child's screen
-shows them) and both to the app's own website: the Tune library button, to its tunes page (since stage 2, 2026-11-26),
-and the website's address as a link (since 2026-11-28). The credits' Open a tune file opens Android's own file picker
-and stays on the device. Complete the Families self-certification in the Target audience section and keep the privacy
+the ways out of the app, and there are two, both to the app's own website: the website's address as a link in the
+credits, behind the long press on the logo (since 2026-11-28), and "Tunes on the website" in the flute tab's Load
+drawer, to its tunes page (since 2.2.0). The second is on a child's screen, two taps in: the folder on the tune's tab,
+then the tile. The drawer's "A file on the phone" opens Android's own file picker and stays on the device. Complete the Families self-certification in the Target audience section and keep the privacy
 policy linked.
 
 The Kids tab on Google Play shows only Teacher Approved apps. There is no form and no category
@@ -135,6 +135,11 @@ Approved (`.../app/<id>/teacher-approved`): on 2026-11-11 it read "Awaiting revi
 9-12 declared. A listing that shows the app well (playful text, current screenshots) is what helps
 with "appeal"; the category does not decide it. Store listing graphics with young characters on an
 app not declared for under-13s are a rejection reason, so keep the audience and the art matched.
+
+Since 2.2.0 "Tunes on the website" in the Load drawer leads out of the app from a child's screen. It was the user's
+decision of 2026-12-11 ("review is less important than this feature"), made while the Teacher Approved review was open,
+and it reverses the stage 2 rule that no child's screen leads out of the app. It opens only the app's own website, in
+the phone's browser; the app has no internet permission.
 
 ### News app
 **No.**
@@ -152,10 +157,11 @@ app not declared for under-13s are a rejection reason, so keep the audience and 
 Resulting public label: "No data collected" and "No data shared with third parties".
 
 These answers stand since stage 2 (2026-11-26): a MusicXML file opened with the app is read on the device and only its
-tune is kept in a book, nothing is sent, and the app still has no internet permission; the credits' link and button
-hand the website's address to the browser. The reasons, with Google's own words on Teacher Approved: the stage 2 spec
+tune is kept in a book, nothing is sent, and the app still has no internet permission; the credits' link and
+the Load drawer's website tile hand the website's address to the browser. The reasons, with Google's own words on Teacher Approved: the stage 2 spec
 (`docs/superpowers/specs/2026-11-26-musicxml-tunes-in-design.md`, "Teacher Approved and the policies"). If a review
-objects to the Tune library button, it is one string and one line of the credits to take out.
+objects to the website tile, it is one tile of the Load drawer to take out (`LoadDrawer.kt`, `LoadWays.kt`); the file
+tile stays.
 
 ### Government apps
 **No.**
@@ -189,13 +195,13 @@ Not requested. **No.**
 
 | Permission | Why |
 |---|---|
-| `RECORD_AUDIO` | Chromatic tuner, the flute's "Listen to me" and the Hold note game (runtime permission, requested when the Tuner tab opens, when "Listen to me" is first pressed, or from Hold's microphone card when Hold is chosen) |
+| `RECORD_AUDIO` | Chromatic tuner, the flute's "Listen to me" and the note games Hold and Scales (runtime permission, requested when the Tuner tab opens, when "Listen to me" is first pressed, or from the microphone card when Hold or Scales is chosen) |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Metronome keeps playing in the background |
 | `POST_NOTIFICATIONS` | Playback notification with Stop (runtime permission on Android 13+) |
 
 None of these needs a separate sensitive-permission declaration form, apart from the
 foreground service type above. In the Notes tab, Find and Hear need no permission (they only play
-tones through the speaker) and Hold needs `RECORD_AUDIO`. The Flute tab plays tones too and needs
+tones through the speaker), and Hold and Scales need `RECORD_AUDIO`. The Flute tab plays tones too and needs
 `RECORD_AUDIO` only for "Listen to me".
 
 ## Testing requirement for newer personal developer accounts

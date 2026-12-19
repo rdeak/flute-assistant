@@ -74,6 +74,7 @@ import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -173,11 +174,10 @@ class PianoWritingTest {
         val at = listOf(width, height, fontScale)
         if (::state.isInitialized) {
             assertEquals("a second show() keeps the first one's size and text", shownAt, at)
-            compose.runOnIdle {
+            compose.change {
                 state.value = initial
                 language = locale
             }
-            compose.waitForIdle()
             return
         }
         state = mutableStateOf(initial)
@@ -416,8 +416,7 @@ class PianoWritingTest {
         val head = note.left + StaffGeometry.HEAD_X.dp
         assertTrue("the held note's start ${note.left} in the row from ${row.left}", note.left >= row.left - 0.5.dp)
         assertTrue("the held note's head $head and air after it in the row to ${row.right}", head + (StaffGeometry.CORNER_BUTTON / 2).dp <= row.right + 0.5.dp)
-        compose.runOnIdle { state.value = state.value.copy(pianoHeld = null) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(pianoHeld = null) }
         assertTrue("let go, the caret in the row", bounds(caret()).isInside(bounds(PIANO_ROW_TAG)))
     }
 
@@ -690,20 +689,17 @@ class PianoWritingTest {
             steps(before).fetchSemanticsNodes().size == 1 &&
                 bounds(step(before)).right.let { it <= row.right - 40.dp && it >= row.right - 110.dp }
         }
-        compose.runOnIdle { state.value = state.value.copy(pianoCaret = at) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(pianoCaret = at) }
         val inserted = notes.take(at) + pn(49, at * q, 4 * q) + notes.drop(at).map { it.copy(start = it.start + PianoTime(4 * q)) }
-        compose.runOnIdle {
+        compose.change {
             state.value = state.value.copy(
                 score = state.value.score.copy(piano = PianoPart.of(inserted)),
                 pianoHeld = PianoHeld(49, PianoTime(at * q), key = 0),
                 pianoCaret = at + 1,
             )
         }
-        compose.waitForIdle()
         assertFalse("while held, the caret past the edge", bounds(caret()).isInside(row()))
-        compose.runOnIdle { state.value = state.value.copy(pianoHeld = null) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(pianoHeld = null) }
         assertTrue("let go, the caret on the card", bounds(caret()).isInside(row()))
     }
 
@@ -737,10 +733,8 @@ class PianoWritingTest {
         val taps = tapTable()
         val (at, _) = quarterCutAtTheEdge { show(it, width = 360, height = 602) }
         // Tapped twice: the caret after it on the card, then the step chosen.
-        compose.runOnIdle { onStep(at) }
-        compose.waitForIdle()
-        compose.runOnIdle { onStep(at) }
-        compose.waitForIdle()
+        compose.change { onStep(at) }
+        compose.change { onStep(at) }
         assertEquals(listOf(at, at), taps)
         assertEquals(at, state.value.pianoSelected)
         // A key held on it a half long: everything after it a quarter later, the caret after it past the edge.
@@ -753,16 +747,14 @@ class PianoWritingTest {
                 else -> note
             }
         }
-        compose.runOnIdle {
+        compose.change {
             state.value = state.value.copy(
                 score = state.value.score.copy(piano = PianoPart.of(replaced)),
                 pianoHeld = PianoHeld(replaced.first { it.start == start }.pitch.midi, start, key = 0, replaces = true),
             )
         }
-        compose.waitForIdle()
         // Let go: the choice goes with it.
-        compose.runOnIdle { state.value = state.value.copy(pianoHeld = null, pianoSelected = null) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(pianoHeld = null, pianoSelected = null) }
         val row = row()
         val caret = middleX(bounds(caret()))
         assertTrue("the caret on the card: $caret in $row", caret in row.left..row.right)
@@ -791,8 +783,7 @@ class PianoWritingTest {
             swipe(center, center - Offset(120.dp.toPx(), 0f), durationMillis = 600)
         }
         compose.waitForIdle()
-        compose.runOnIdle { shown.openWriting(Part.PIANO) }
-        compose.waitForIdle()
+        compose.change { shown.openWriting(Part.PIANO) }
         assertTrue("the caret at the piano's end on the card", bounds(caret()).isInside(row()))
         step(quarter("B5")).assertExists()
     }
@@ -815,8 +806,7 @@ class PianoWritingTest {
         val fluteFirst = names.indices.filter { compose.onAllNodesWithContentDescription(quarter(names[it])).fetchSemanticsNodes().size == 1 }
             .first { bounds(compose.onNodeWithContentDescription(quarter(names[it]))).right > left }
         assertTrue("the flute's staff left mid-tune, far from the piano's end: $fluteFirst", fluteFirst in 1..15)
-        compose.runOnIdle { state.value = state.value.copy(writing = Part.PIANO) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(writing = Part.PIANO) }
         val pianoLeft = row().left
         val pianoFirst = whites.indices.filter { steps(quarter(whites[it].second)).fetchSemanticsNodes().size == 1 }
             .first { bounds(step(quarter(whites[it].second))).right > pianoLeft + 1.dp }
@@ -831,8 +821,7 @@ class PianoWritingTest {
         compose.setContent { SidewaysHost(width = 800, height = 360, content = screen) }
         assertTrue("the caret at the end on the card", bounds(caret()).isInside(row()))
         val (at, x) = quarterCutAtTheEdge { initial ->
-            compose.runOnIdle { state.value = initial }
-            compose.waitForIdle()
+            compose.change { state.value = initial }
         }
         rowNode().performTouchInput { click(Offset(x.toPx(), height / 2f)) }
         compose.waitForIdle()
@@ -850,8 +839,7 @@ class PianoWritingTest {
         rowNode().performTouchInput { swipe(center, center + Offset(150.dp.toPx(), 0f), durationMillis = 600) }
         compose.waitForIdle()
         val first = stepAtTheRowsStart()
-        compose.runOnIdle { sideways = !sideways }
-        compose.waitForIdle()
+        compose.change { sideways = !sideways }
         assertEquals("the same step at the row's start after the turn", first, stepAtTheRowsStart())
     }
 
@@ -941,21 +929,19 @@ class PianoWritingTest {
         assertTrue("no ring round its head", !at(head, ringTop).isNear(Sun))
         // A key held in the middle: D4 after C3, the steps after it a quarter on; its step lit, the flute's names over it not.
         val grown = PianoPart.of(listOf(pn(48, 0), pn(62, q), pn(48, 2 * q, 2 * q), pn(52, 2 * q, 2 * q), pn(55, 2 * q, 2 * q), pn(55, 5 * q)))
-        compose.runOnIdle {
+        compose.change {
             state.value = state.value.copy(
                 score = state.value.score.copy(piano = grown), pianoSelected = null, pianoCaret = 2,
                 pianoHeld = PianoHeld(62, PianoTime(q), key = 1),
             )
         }
-        compose.waitForIdle()
         val d4 = bounds(step("D4"))
         val held = (d4.left.value + d4.right.value) / 2
         assertTrue("the held step lit between the staves", at(held + 6f, between).isNear(LightFluteColors.litBand))
         assertTrue("no ring over the held step's pill", at(held, pillTop - 4f).isNear(LightFluteColors.litBand))
         assertTrue("nothing lit over the flute's names", !at(held, box.top.value + blockTop() - 3f).isNear(LightFluteColors.litBand))
         // The key let go, nothing chosen, the caret at the end: nothing lit, over D4 or in the end room past the caret.
-        compose.runOnIdle { state.value = state.value.copy(pianoHeld = null, pianoCaret = grown.steps.size) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(pianoHeld = null, pianoCaret = grown.steps.size) }
         val d4Now = bounds(step("D4"))
         assertTrue("D4 not lit", !at((d4Now.left.value + d4Now.right.value) / 2 + 6f, between).isNear(LightFluteColors.litBand))
         val end = bounds(step("G3")).right.value + StaffGeometry.CARET_END_X + 5f
@@ -1174,6 +1160,32 @@ class PianoWritingTest {
         for (language in listOf("es", "fr", "it", "de")) {
             show(pianoChosen(keys), locale = Locale.forLanguageTag(language))
             assertAllDrawn(language, pills().piano)
+        }
+    }
+
+    /**
+     * A room made for a name is the name's own width in dp, and the stage's fit check holds the name's pixels against it: on a
+     * phone of any density the way to dp and back must not cost a widened pill its name (2026-12-19, when the room stopped
+     * asking a pixel more than the staff's steps ask; `ROUNDING_HAIR`). Three rounds of the 88 keys, so the last pills stand
+     * far along the row.
+     */
+    @Test
+    fun a_widened_pill_keeps_its_name_at_every_density() {
+        val far = score(List(4) { note(72, HoldLength.QUARTER) }).copy(piano = PianoPart.of(List(264) { i -> pn(21 + i % 88, i * q) }))
+        var density by mutableStateOf(1f)
+        state = mutableStateOf(pianoChosen(far))
+        val screen = content(Locale.forLanguageTag("es"))
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density)) {
+                Box(Modifier.requiredSize(412.dp, 653.dp)) { screen() }
+            }
+        }
+        for (d in listOf(1f, 1.5f, 2f, 2.625f, 2.75f, 2.8125f, 3f, 3.5f, 4f)) for (tag in listOf("es", "de")) {
+            compose.change {
+                density = d
+                language = Locale.forLanguageTag(tag)
+            }
+            assertAllDrawn("$tag at density $d", pills().piano)
         }
     }
 

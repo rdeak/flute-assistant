@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.MusicSymbols
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.theme.DarkFluteColors
@@ -94,8 +95,7 @@ class NoteOnStaffTest {
         needsDevice()
         show(61)
         val before = pixels(61)
-        compose.runOnIdle { fontScale = 2f }
-        compose.waitForIdle()
+        compose.change { fontScale = 2f }
         val after = pixels(61)
         assertEquals(before.width, after.width)
         assertEquals(before.height, after.height)

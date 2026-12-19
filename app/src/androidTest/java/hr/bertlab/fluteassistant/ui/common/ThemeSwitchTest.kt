@@ -75,8 +75,7 @@ class ThemeSwitchTest {
             }
         }
         val day = pixels(button())
-        compose.runOnIdle { dark = true }
-        compose.waitForIdle()
+        compose.change { dark = true }
         val night = pixels(button())
         assertFalse("the button looks the same by day and by night", day.contentEquals(night))
     }
@@ -123,8 +122,7 @@ class ThemeSwitchTest {
                 val configuration = Configuration(base.resources.configuration).apply { setLocales(LocaleList(language)) }
                 base.createConfigurationContext(configuration).resources.getString(R.string.theme_dark)
             }
-            compose.runOnIdle { locale = language }
-            compose.waitForIdle()
+            compose.change { locale = language }
             button(name).assertExists("${language.language}: the button is named \"$name\"")
         }
     }
@@ -142,8 +140,7 @@ class ThemeSwitchTest {
             }
         }
         val before = pixels(button())
-        compose.runOnIdle { fontScale = 2f }
-        compose.waitForIdle()
+        compose.change { fontScale = 2f }
         assertArrayEquals("the moon changed", before, pixels(button()))
     }
 

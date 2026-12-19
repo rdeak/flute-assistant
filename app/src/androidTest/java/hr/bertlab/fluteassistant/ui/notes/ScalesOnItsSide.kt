@@ -33,6 +33,7 @@ import hr.bertlab.fluteassistant.ui.common.BackKey
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.Phone
 import hr.bertlab.fluteassistant.ui.common.SidewaysHost
+import hr.bertlab.fluteassistant.ui.common.change
 import org.junit.Assert.assertEquals
 import java.util.Locale
 
@@ -132,8 +133,7 @@ internal class ScalesOnItsSide(private val rule: ComposeContentTestRule) {
 
     /** The phone becomes [each], the tab staying up. */
     fun on(each: Phone) {
-        rule.runOnIdle { phone = each }
-        rule.waitForIdle()
+        rule.change { phone = each }
     }
 
     fun pick(): SemanticsNodeInteraction = rule.onNodeWithContentDescription("Choose scales")

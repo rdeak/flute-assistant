@@ -37,6 +37,7 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.StageCorner
 import hr.bertlab.fluteassistant.ui.common.UprightHost
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
@@ -76,8 +77,7 @@ class InstrumentTabsTest {
     private fun show(state: FluteUiState = FluteUiState(score = tune), size: DpSize = a55, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
         val next = Frame(state, size, locale, fontScale)
         frame?.let {
-            compose.runOnIdle { it.value = next }
-            compose.waitForIdle()
+            compose.change { it.value = next }
             return
         }
         val shown = mutableStateOf(next).also { frame = it }

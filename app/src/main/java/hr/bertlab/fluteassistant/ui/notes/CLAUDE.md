@@ -177,7 +177,7 @@ change that part).
   widest names; spec `docs/superpowers/specs/2026-12-17-four-more-languages-design.md`, "Names that do not fit"). The place keeps
   its size and the name shrinks to a floor in dp, or a round thing widens into a pill; nothing else moves. Hold's balloon lowers
   its name where it is wider than the body's inside at its height (`HoldGeometry.nameFont`; English and Croatian keep their
-  size), a flown balloon's letter likewise (`RoundProgress`); the picker's keys are narrower where a row is wider than the card
+  size; laid out once a frame since 2026-12-19, a lowered name being the full-size layout drawn smaller, `fitBalloonName`), a flown balloon's letter likewise (`RoundProgress`); the picker's keys are narrower where a row is wider than the card
   (each row's B had 0 dp on a 360 dp phone); the tray counts a bead that widened into a pill (`ScalePickTrayGeometry.widthOf`
   reads each bead's width); Pick's beads on the 100 dp column on its side shrink their labels to 5 dp
   (`SidewaysGeometry.pickLabelFloor`) so seven fit. The flown balloons' small fixed-do letters (4 to 5.6 dp, "Sol♯" the smallest, about German's size) were judged on the emulator

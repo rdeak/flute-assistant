@@ -318,8 +318,7 @@ class SlotDrawerTest {
         }
         val row = englishTiles.map { bounds(tile(it)) }
         row.drop(1).forEach { assertNear("on its side: one row", row[0].top, it.top) }
-        compose.runOnIdle { side.value = false }
-        compose.waitForIdle()
+        compose.change { side.value = false }
         tile("Book 2, 3 notes").assertExists()
         back.press(compose)
         assertEquals("Back closes the drawer", 1, dismissals)
@@ -468,11 +467,10 @@ class SlotDrawerTest {
         }
         val misses = mutableListOf<String>()
         for (each in listOf(Phone(640, 360), Phone(595, 360))) for (case in cases) {
-            compose.runOnIdle {
+            compose.change {
                 phone.value = each
                 shown.value = case
             }
-            compose.waitForIdle()
             val where = "$each ${case.first.language} ${case.second}"
             val marks = coverMarks()
             if (marks.size != 1) {

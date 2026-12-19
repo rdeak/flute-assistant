@@ -25,6 +25,7 @@ import hr.bertlab.fluteassistant.ui.common.TabletHost
 import hr.bertlab.fluteassistant.ui.common.TabletSize
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,8 +68,7 @@ class FluteTabletTest {
     }
 
     private fun on(each: TabletSize) {
-        compose.runOnIdle { size = each }
-        compose.waitForIdle()
+        compose.change { size = each }
     }
 
     private fun key(name: String) = compose.onNodeWithContentDescription(name)
@@ -176,8 +176,7 @@ class FluteTabletTest {
         show(TabletSize.TEN_SIDEWAYS, view = FluteView.FIRST)
         val rest = bounds(staff())
         compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
-        compose.runOnIdle { state = FluteUiState(score = score(twoNotes), playing = Playing(0), view = FluteView.FIRST) }
-        compose.waitForIdle()
+        compose.change { state = FluteUiState(score = score(twoNotes), playing = Playing(0), view = FluteView.FIRST) }
         val play = bounds(staff())
         assertNear("the staff's height", rest.bottom - rest.top, play.bottom - play.top, tolerance = 0.5f)
         assertNear("the staff's top", rest.top, play.top, tolerance = 0.5f)

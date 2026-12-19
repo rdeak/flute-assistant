@@ -42,6 +42,7 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.noteLabel
 import hr.bertlab.fluteassistant.ui.common.resourcesIn
@@ -85,12 +86,11 @@ class TuningGuideTest {
         for (language in APP_LOCALES) {
             for (night in listOf(false, true)) {
                 for (each in GuideCard.entries) {
-                    compose.runOnIdle {
+                    compose.change {
                         card = each
                         locale = language
                         dark = night
                     }
-                    compose.waitForIdle()
                     val case = "$each in ${language.language}${if (night) " at night" else ""}"
                     runCatching {
                         val picture = compose.onNodeWithTag("guide_picture").fetchSemanticsNode()
@@ -123,8 +123,7 @@ class TuningGuideTest {
         val typed = mapOf("en" to "C5", "hr" to "c2")
         for (language in APP_LOCALES) {
             val label = typed[language.language] ?: noteLabel(resourcesIn(language), 72)
-            compose.runOnIdle { locale = language }
-            compose.waitForIdle()
+            compose.change { locale = language }
             val text = compose.onNodeWithText(label).fetchSemanticsNode().config[SemanticsProperties.Text].single()
             val raised = text.spanStyles.filter { it.item.baselineShift != null }.map { text.text.substring(it.start, it.end) }
             assertEquals("$language: the raised part of $label", listOf(label.takeLast(1)), raised)
@@ -149,8 +148,7 @@ class TuningGuideTest {
             }
         }
         for (night in listOf(true, false)) {
-            compose.runOnIdle { dark = night }
-            compose.waitForIdle()
+            compose.change { dark = night }
             val pixels = compose.onNodeWithTag("flute").captureToImage().toPixelMap()
             val unit = pixels.width / 340f
             // Inside the tube, clear of its outlines (59 and 81) and of the lip plate's (44 to 82, outlined to 83.5):

@@ -54,6 +54,7 @@ import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.drawnFontSize
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.noteLabel
@@ -116,12 +117,11 @@ class FluteWritingScreenTest {
     /** Shows [initial] on the writing screen; a second call in a test changes what the one content shows. */
     private fun show(initial: FluteUiState, size: DpSize = a55, locale: Locale = Locale.ENGLISH, fontScale: Float = 1f) {
         if (::state.isInitialized) {
-            compose.runOnIdle {
+            compose.change {
                 state.value = initial
                 frame.value = Frame(size, locale, fontScale)
                 shown.view = FluteView.WRITING
             }
-            compose.waitForIdle()
             return
         }
         state = mutableStateOf(initial)
@@ -236,8 +236,7 @@ class FluteWritingScreenTest {
         for (size in listOf(least, a55)) {
             show(FluteUiState(score = twoNotes), size)
             val writing = bounds(stage()).top
-            compose.runOnIdle { shown.view = FluteView.FIRST }
-            compose.waitForIdle()
+            compose.change { shown.view = FluteView.FIRST }
             val first = bounds(compose.onNodeWithTag(FLUTE_PAGE_TAG)).top
             assertNear("$size: the card's top", first, writing)
             assertNear("$size: under the tab's padding and the row", 4.dp + PageGeometry.ROW.dp, writing)
@@ -355,8 +354,7 @@ class FluteWritingScreenTest {
     fun the_first_screen_draws_no_caret() {
         show(FluteUiState(score = twoNotes))
         caret().assertExists()
-        compose.runOnIdle { shown.view = FluteView.FIRST }
-        compose.waitForIdle()
+        compose.change { shown.view = FluteView.FIRST }
         compose.onNodeWithTag(FIRST_SCREEN_TAG).assertExists()
         caret().assertDoesNotExist()
     }
@@ -382,15 +380,13 @@ class FluteWritingScreenTest {
             "the caret after the bar line, after A5" to { s: FluteUiState -> s.copy(caret = 13) },
             "a step chosen" to { s: FluteUiState -> s.copy(caret = 13, selected = 12) },
         )) {
-            compose.runOnIdle { state.value = change(state.value) }
-            compose.waitForIdle()
+            compose.change { state.value = change(state.value) }
             assertEquals(what, before.keys, visible().keys)
             for ((name, rect) in before) assertSameBounds("$what: $name", rect, step(name), tolerance = 0.5f)
         }
         // Two taps at the one spot reach the one step, through the writer's table: the first puts the caret after it, the second
         // chooses it.
-        compose.runOnIdle { state.value = state.value.copy(caret = 8, selected = null) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(caret = 8, selected = null) }
         val taps = tapTable()
         val spot = before.getValue("F5, 1 beat")
         val row = bounds(compose.onNodeWithContentDescription("Your tune, 24 notes"))
@@ -413,8 +409,7 @@ class FluteWritingScreenTest {
         val before = listOf("D4, 1 beat", "E4, 1 beat").associateWith { step(it) }
         // C♯4: a note under c³, so the staff keeps its size.
         val added = long.line.items.toMutableList().apply { add(3, note(61, HoldLength.SIXTEENTH)) }
-        compose.runOnIdle { state.value = state.value.copy(score = score(added), held = Held(61, index = 3), caret = 4) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(score = score(added), held = Held(61, index = 3), caret = 4) }
         step("C♯4, a quarter of a beat") // the note added, on the card
         for ((name, rect) in before) assertSameBounds("$name stays", rect, step(name), tolerance = 0.5f)
     }
@@ -460,8 +455,7 @@ class FluteWritingScreenTest {
         while (at > 0) {
             items = items.filterIndexed { index, _ -> index != at - 1 }
             at -= 1
-            compose.runOnIdle { state.value = state.value.copy(score = score(items), caret = at) }
-            compose.waitForIdle()
+            compose.change { state.value = state.value.copy(score = score(items), caret = at) }
             val row = bounds(tuneRow())
             val next = if (at > 0) "${semitone(at - 1)}, 1 beat" else "${semitone(12)}, 1 beat"
             val shown = step(next)
@@ -484,11 +478,9 @@ class FluteWritingScreenTest {
         // pushes the caret past the edge.
         val cut = names.indices.last { laidOut(names[it]) }
         assertTrue("${names[cut]} at the right edge", step(names[cut]).right > row.right - 30.dp)
-        compose.runOnIdle { state.value = state.value.copy(caret = cut + 1) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(caret = cut + 1) }
         val items = chromatic.line.items.toMutableList().apply { add(cut + 1, Breath) }
-        compose.runOnIdle { state.value = state.value.copy(score = score(items), caret = cut + 2) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(score = score(items), caret = cut + 2) }
         val now = bounds(tuneRow())
         assertTrue("the caret back on the card", bounds(caret()).isInside(now))
         // The staff went to the breath's anchor: the note before the breath stands first.
@@ -512,14 +504,11 @@ class FluteWritingScreenTest {
         val at = (4 until 24 step 4).first {
             laidOut(names[it - 1]) && step(names[it - 1]).right.let { right -> right <= row.right - 40.dp && right >= row.right - 110.dp }
         }
-        compose.runOnIdle { state.value = state.value.copy(caret = at) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(caret = at) }
         val items = chromatic.line.items.toMutableList().apply { add(at, note(61, HoldLength.WHOLE)) }
-        compose.runOnIdle { state.value = state.value.copy(score = score(items), held = Held(61, index = at), caret = at + 1) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(score = score(items), held = Held(61, index = at), caret = at + 1) }
         assertFalse("while held, the caret past the edge", bounds(caret()).isInside(bounds(tuneRow())))
-        compose.runOnIdle { state.value = state.value.copy(held = null) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(held = null) }
         assertTrue("let go, the caret on the card", bounds(caret()).isInside(bounds(tuneRow())))
     }
 
@@ -537,13 +526,10 @@ class FluteWritingScreenTest {
         val at = (4 until 24 step 4).first {
             laidOut(names[it - 1]) && step(names[it - 1]).right.let { right -> right <= row.right - 40.dp && right >= row.right - 110.dp }
         }
-        compose.runOnIdle { state.value = state.value.copy(caret = at + 1, selected = at) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(caret = at + 1, selected = at) }
         val items = chromatic.line.items.toMutableList().apply { set(at, note(61, HoldLength.WHOLE)) }
-        compose.runOnIdle { state.value = state.value.copy(score = score(items), held = Held(61, index = at)) }
-        compose.waitForIdle()
-        compose.runOnIdle { state.value = state.value.copy(held = null, selected = null) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(score = score(items), held = Held(61, index = at)) }
+        compose.change { state.value = state.value.copy(held = null, selected = null) }
         assertTrue("let go, the caret on the card", bounds(caret()).isInside(bounds(tuneRow())))
     }
 
@@ -573,18 +559,15 @@ class FluteWritingScreenTest {
         compose.waitForIdle()
         assertNear("the step's middle 13.5 dp in", near, middleX(step(names[at])), tolerance = 0.5f)
         // Chosen, the caret after it (hidden while it is chosen).
-        compose.runOnIdle { state.value = state.value.copy(caret = at + 1, selected = at) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(caret = at + 1, selected = at) }
         val before = middleX(step(names[at - 1]))
         assertNear("the choice moves nothing", near, middleX(step(names[at])), tolerance = 0.5f)
         // A key held on it a half long: the steps after it a beat on, the caret after it past the edge; the staff stays.
         val items = chromatic.line.items.toMutableList().apply { set(at, note(61, HoldLength.HALF)) }
-        compose.runOnIdle { state.value = state.value.copy(score = score(items), held = Held(61, index = at)) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(score = score(items), held = Held(61, index = at)) }
         assertNear("the chosen step holds the staff while its key is down", before, middleX(step(names[at - 1])), tolerance = 0.5f)
         // Let go: the choice goes with it, and the staff goes to the anchor, the note before the half at the row's start.
-        compose.runOnIdle { state.value = state.value.copy(held = null, selected = null) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(held = null, selected = null) }
         val now = bounds(tuneRow())
         assertTrue("the caret on the card", bounds(caret()).isInside(now))
         val first = names.indices.filter { placed(names[it]) && middleX(step(names[it])) >= now.left }.minBy { middleX(step(names[it])).value }

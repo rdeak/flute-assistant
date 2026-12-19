@@ -43,6 +43,7 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertAnnounced
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.labelRes
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -297,12 +298,11 @@ class TunerScreenTest {
                 ?: listOf(TunerAdvice.HEAD_JOINT_IN, TunerAdvice.HEAD_JOINT_OUT).map { resourcesIn(language).getString(it.labelRes()!!) }
             for (scale in listOf(1f, 1.5f, 2f)) {
                 listOf(430.0, 443.0).zip(texts).forEach { (frequency, text) ->
-                    compose.runOnIdle {
+                    compose.change {
                         locale = language
                         fontScale = scale
                         state = listening(frequency)
                     }
-                    compose.waitForIdle()
                     runCatching { assertWhole("${language.language} at $scale", compose.onNodeWithText(text).assertIsDisplayed(), scale) }
                         .onFailure { misses += it.message ?: it.toString() }
                 }
@@ -666,8 +666,7 @@ class TunerScreenTest {
         show(listening(null), size = A55Tab)
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
-            compose.runOnIdle { locale = language }
-            compose.waitForIdle()
+            compose.change { locale = language }
             val words = resourcesIn(language)
             val a4 = noteLabel(words, 69)
             val case = language.language

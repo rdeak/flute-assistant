@@ -88,7 +88,7 @@ Work through it before a release (`README.md`), then empty it.
     stranicu aplikacije u vašem pregledniku (stranicu učitava preglednik, a ne aplikacija), a „Datoteka s mobitela“ otvara
     Androidov birač datoteka; datoteka ostaje na uređaju."
   - The site shows the policy from these files, so it changes with the push; the Play Console's link stays.
-- [ ] **`docs/release/play-console.md`**:
+- [x] **`docs/release/play-console.md`** (Done 2026-12-19, and Scales, missing from its microphone facts and its permission table, added):
   - `:54` (content rating): "the credits' address link and Tune library button open the app's own website" becomes "the
     credits' address link and the flute tab's "Tunes on the website" open the app's own website".
   - `:60-64` (Families, the ways out): there are still two, both to the app's own website, but one is now on a child's
@@ -99,7 +99,7 @@ Work through it before a release (`README.md`), then empty it.
     link and the Load drawer's website tile hand the website's address to the browser"; "If a review objects to the Tune
     library button, it is one string and one line of the credits to take out" becomes "If a review objects to the website
     tile, it is one tile of the Load drawer to take out (`LoadDrawer.kt`, `LoadWays.kt`); the file tile stays".
-- [ ] **Teacher Approved.** Add to `play-console.md`'s notes: the Load drawer's "Tunes on the website" leads out of the app
+- [x] **Teacher Approved.** (Done 2026-12-19.) Add to `play-console.md`'s notes: the Load drawer's "Tunes on the website" leads out of the app
   from a child's screen, the user's decision of 2026-12-11 ("review is less important than this feature"), made while the
   Teacher Approved review was open. It reverses the stage 2 rule that no child's screen leads out of the app. It opens
   only the app's own website, in the phone's browser; the app has no internet permission.
@@ -172,7 +172,7 @@ longest note.
     "brze" kept: it fits)
   - The home page's "Hold a letter key for a long note, tap it for a short one" (`site/src/i18n/en.ts:79`, `hr.ts:79`)
     and the Play listing's "Hold a colourful key for a long note, tap it for a short one" stay true.
-- [ ] **The store pictures' hold** (`tools/play-screenshots.sh`, the flute shot): its last key was held 2500 ms, 39 ms from
+- [x] **The store pictures' hold** (Done: 2000 ms in the script, and the shots retaken on 2026-12-18.) (`tools/play-screenshots.sh`, the flute shot): its last key was held 2500 ms, 39 ms from
   the wrap, and is 2000 ms since 2026-12-12; nothing to retake for this alone.
 
 ## 3b. The caret (2026-12-12)

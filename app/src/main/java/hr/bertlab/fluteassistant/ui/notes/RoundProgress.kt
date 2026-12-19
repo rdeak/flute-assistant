@@ -4,8 +4,6 @@
 package hr.bertlab.fluteassistant.ui.notes
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -44,16 +40,13 @@ import hr.bertlab.fluteassistant.domain.notes.Flight
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.NotesRound
 import hr.bertlab.fluteassistant.ui.common.Emoji
-import hr.bertlab.fluteassistant.ui.common.OutlineWidth
 import hr.bertlab.fluteassistant.ui.common.RETRY_STAR_ALPHA
 import hr.bertlab.fluteassistant.ui.common.STAR_EMOJI
-import hr.bertlab.fluteassistant.ui.common.dashedBorder
 import hr.bertlab.fluteassistant.ui.common.drawTextCentred
 import hr.bertlab.fluteassistant.ui.common.noteColor
 import hr.bertlab.fluteassistant.ui.common.noteName
 import hr.bertlab.fluteassistant.ui.theme.FluteTheme
 import hr.bertlab.fluteassistant.ui.theme.InkOnFill
-import hr.bertlab.fluteassistant.ui.theme.Sun
 import kotlin.math.roundToInt
 
 /**
@@ -109,7 +102,6 @@ fun RoundProgress(
 /** One note's place, [size] large: its star, the yellow dot of the note being asked, or an empty dashed circle. */
 @Composable
 private fun Place(index: Int, results: List<Boolean>, roundOver: Boolean, size: Dp = PlaceSize) {
-    val colors = FluteTheme.colors
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(size)) {
         when {
             index < results.size -> Emoji(
@@ -117,18 +109,7 @@ private fun Place(index: Int, results: List<Boolean>, roundOver: Boolean, size: 
                 fontSize = (STAR_FONT * (size / PlaceSize)).roundToInt(),
                 modifier = Modifier.alpha(if (results[index]) 1f else RETRY_STAR_ALPHA),
             )
-            index == results.size && !roundOver -> Box(
-                Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .background(Sun)
-                    .border(OutlineWidth, colors.outline, CircleShape),
-            )
-            else -> Box(
-                Modifier
-                    .size(size)
-                    .dashedBorder(OutlineWidth / 2, colors.border, CircleShape),
-            )
+            else -> EmptyPlace(now = index == results.size && !roundOver, size)
         }
     }
 }
@@ -225,22 +206,10 @@ private fun rememberMiniLetters(flights: List<Flight>, place: Dp): List<MiniLett
 /** One balloon's place: its small balloon, the yellow dot of the balloon up now, or an empty dashed circle. */
 @Composable
 private fun BalloonPlace(index: Int, flights: List<Flight>, letters: List<MiniLetter>, roundOver: Boolean, place: Dp) {
-    val colors = FluteTheme.colors
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(place)) {
         when {
             index < flights.size -> MiniBalloon(flights[index], letters[index].size, Modifier.size(place))
-            index == flights.size && !roundOver -> Box(
-                Modifier
-                    .size(place)
-                    .clip(CircleShape)
-                    .background(Sun)
-                    .border(OutlineWidth, colors.outline, CircleShape),
-            )
-            else -> Box(
-                Modifier
-                    .size(place)
-                    .dashedBorder(OutlineWidth / 2, colors.border, CircleShape),
-            )
+            else -> EmptyPlace(now = index == flights.size && !roundOver, place)
         }
     }
 }

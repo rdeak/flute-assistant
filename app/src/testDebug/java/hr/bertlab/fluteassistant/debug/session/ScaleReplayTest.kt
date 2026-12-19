@@ -48,7 +48,7 @@ class ScaleReplayTest {
         val game = ScaleGame(gNotes, tracker = tracker)
 
         init {
-            recorder.start(G_MAJOR, game.rules, tracker.rules, tracker.floor, seed = 5L, previous = null)
+            recorder.scales.start(G_MAJOR, game.rules, tracker.rules, tracker.floor, seed = 5L, previous = null)
         }
 
         /** One opening of the microphone: [frames] of its [samples] heard; the view model calls nothing once the round is over. */
@@ -58,12 +58,12 @@ class ScaleReplayTest {
             for (frame in ListenPath.frames(samples, rate).frames.take(frames)) {
                 if (game.state.roundOver) break
                 val state = game.onFrame(frame)
-                recorder.frame(frame, checkNotNull(game.result), tracker.sounding, tracker.floor, state)
+                recorder.scales.frame(frame, checkNotNull(game.result), tracker.sounding, tracker.floor, state)
             }
         }
 
         fun end(): ScaleSession {
-            recorder.end(game.state)
+            recorder.scales.end(game.state)
             return ScaleSession.load(File(folder.root, "sessions").listFiles()!!.single())
         }
     }

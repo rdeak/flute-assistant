@@ -40,6 +40,7 @@ import hr.bertlab.fluteassistant.ui.common.SidewaysHost
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
 import java.util.Locale
@@ -93,11 +94,10 @@ class ClearKeysTest {
         calls.clear()
         val wanted = Frame(size, onItsSide, phone)
         if (::state.isInitialized) {
-            compose.runOnIdle {
+            compose.change {
                 state.value = initial
                 frame.value = wanted
             }
-            compose.waitForIdle()
             return
         }
         state = mutableStateOf(initial)

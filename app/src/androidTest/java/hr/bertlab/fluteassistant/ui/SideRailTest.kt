@@ -122,8 +122,7 @@ class SideRailTest {
     private fun forEveryLanguage(check: (Locale) -> Unit) {
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
-            compose.runOnIdle { railLocale = language }
-            compose.waitForIdle()
+            compose.change { railLocale = language }
             runCatching { check(language) }.onFailure { misses += "${language.language}: ${it.message ?: it}" }
         }
         assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
@@ -137,8 +136,7 @@ class SideRailTest {
     private fun assertTheWordsStayInside(height: Int, width: Int, vararg fontScales: Float, withFlag: Boolean = true) {
         show(height = height, width = width, fontScale = fontScales.first())
         for (scale in fontScales) {
-            compose.runOnIdle { railFontScale = scale }
-            compose.waitForIdle()
+            compose.change { railFontScale = scale }
             forEveryLanguage { language ->
                 AppTab.entries.zip(tabWords(language)).forEach { (tab, word) -> compose.assertTabFits(tab, word, case = "text $scale: ") }
                 if (withFlag) assertTheFlagAndItsShadowEndInside(height, button = resourcesIn(language).getString(R.string.language))
@@ -206,12 +204,11 @@ class SideRailTest {
         show(width = 640)
         val misses = mutableListOf<String>()
         for (height in listOf(300, 320, 360, 411)) for (fontScale in listOf(1f, 1.5f, 2f)) for (locale in APP_LOCALES) {
-            compose.runOnIdle {
+            compose.change {
                 railHeight = height
                 railFontScale = fontScale
                 railLocale = locale
             }
-            compose.waitForIdle()
             AppTab.entries.zip(tabWords(locale)).forEach { (tab, word) ->
                 runCatching { compose.assertTabFits(tab, word, case = "$height tall, text $fontScale, ${locale.language}: ") }
                     .onFailure { misses += it.message ?: it.toString() }
@@ -290,12 +287,11 @@ class SideRailTest {
         show(width = 640)
         val misses = mutableListOf<String>()
         for (height in listOf(300, 320, 360, 411)) for (fontScale in listOf(1f, 2f)) for (locale in APP_LOCALES) {
-            compose.runOnIdle {
+            compose.change {
                 railHeight = height
                 railFontScale = fontScale
                 railLocale = locale
             }
-            compose.waitForIdle()
             runCatching { compose.assertTabsStandAlike(tabWords(locale), case = "$height tall, text $fontScale, ${locale.language}: ") }
                 .onFailure { misses += it.message ?: it.toString() }
         }

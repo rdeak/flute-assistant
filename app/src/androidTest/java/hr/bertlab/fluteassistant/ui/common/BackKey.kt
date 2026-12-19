@@ -27,7 +27,6 @@ class BackKey {
 
     fun press(compose: ComposeTestRule) {
         check(taken(compose)) { "nothing on screen takes Back: pressing it would close the Activity" }
-        compose.runOnIdle { checkNotNull(dispatcher).onBackPressed() }
-        compose.waitForIdle()
+        compose.change { checkNotNull(dispatcher).onBackPressed() }
     }
 }

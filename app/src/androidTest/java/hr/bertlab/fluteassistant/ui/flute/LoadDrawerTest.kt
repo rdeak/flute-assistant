@@ -45,6 +45,7 @@ import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertWholeWords
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.needsDevice
 import hr.bertlab.fluteassistant.ui.common.resourcesIn
 import hr.bertlab.fluteassistant.ui.metronome.MetronomeUiState
@@ -93,8 +94,7 @@ class LoadDrawerTest {
     ) {
         val next = Frame(slot, size, phone, locale, fontScale)
         frame?.let { shown ->
-            compose.runOnIdle { shown.value = next }
-            compose.waitForIdle()
+            compose.change { shown.value = next }
             return
         }
         val shown = mutableStateOf(next).also { frame = it }
@@ -269,8 +269,7 @@ class LoadDrawerTest {
         }
         web().assertExists()
         compose.onNodeWithContentDescription("The new tune goes into Book 3").assertExists()
-        compose.runOnIdle { side.value = true }
-        compose.waitForIdle()
+        compose.change { side.value = true }
         web().assertExists()
         file().assertExists()
         back.press(compose)

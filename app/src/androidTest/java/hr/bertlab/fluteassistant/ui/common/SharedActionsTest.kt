@@ -123,8 +123,7 @@ class SharedActionsTest {
         }
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
-            compose.runOnIdle { locale = language }
-            compose.waitForIdle()
+            compose.change { locale = language }
             val words = resourcesIn(language)
             runCatching {
                 compose.onNodeWithText(words.getString(R.string.mic_permission_title)).assertIsDisplayed()

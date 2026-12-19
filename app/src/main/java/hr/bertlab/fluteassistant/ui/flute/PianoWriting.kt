@@ -425,6 +425,9 @@ private fun nameRoom(room: StepRoom): Float = room.nameWidth - NAME_INSIDE
 /** What a pill's names' room has beside its names: the gap between pills and the names' own inset ([NAME_INSET]). */
 private val NAME_INSIDE = StaffGeometry.PILL_GAP + NAME_INSET
 
+/** What a width in whole pixels may lose on its way to dp and back, in pixels: far under a pixel, far over a float's last bits. */
+private const val ROUNDING_HAIR = 0.01f
+
 /**
  * Each pill's texts ([PillNames]), measured for the row and not on a frame: each piano step's (a chord's upper name first, 💤 on a
  * silence) and each flute item's (💤 on a rest, none in a breath's empty room), and what they draw ([drawn]) for a test.
@@ -566,29 +569,32 @@ private class PillNames(private val resources: Resources, private val measurer: 
     }
 
     /**
-     * The names' room a pill needs for the widest of [pitches]' names at [NAME_FLOOR], in dp, and a pixel: the canvas draws the
-     * name where it is, unrounded, so a pixel keeps a room made for it in dp from falling a hair short of it in pixels.
+     * The names' room a pill needs for the widest of [pitches]' names at [NAME_FLOOR], in dp: the name and [NAME_INSIDE], the
+     * staff's steps' rule ([nameRooms]). Until 2026-12-19 it asked a pixel more, so that a room made in dp never fell a hair
+     * short of its name in pixels; [name] allows for that hair where it compares the two.
      */
     private fun need(pitches: List<Pitch>): Float {
         if (pitches.isEmpty()) return 0f
         val widest = pitches.maxOf { pitch -> measure(pitch, NAME_FLOOR) { noteText(resources, pitch) }.size.width }
-        return (widest + 1) / density.density + NAME_INSIDE
+        return widest / density.density + NAME_INSIDE
     }
 
     /**
      * [pitch]'s name at [size] dp, smaller where [room] px is too little for it: first the size its width says, then half a dp
      * smaller at a time, never under [NAME_FLOOR]; null if it never fits (a flute pill narrower than a beat, which no name
      * widens). Until 2026-12-17 the first smaller size was the only one, and a name a text's uneven widths kept over it ("G♯4"
-     * in a beat's pill) was left out.
+     * in a beat's pill) was left out. A name fits a room that is its own width but for the rounding of dp to pixels and back
+     * ([ROUNDING_HAIR]): a pill widened for its name ([need]) is exactly that.
      */
     fun name(pitch: Pitch, size: Float, room: Float): TextLayoutResult? {
         val text = { noteText(resources, pitch) }
+        val most = room + ROUNDING_HAIR
         val full = measure(pitch, size, text)
-        if (full.size.width <= room) return full
+        if (full.size.width <= most) return full
         var smaller = maxOf(NAME_FLOOR, minOf((size * room / full.size.width * 2).toInt() / 2f, size - 0.5f))
         while (smaller >= NAME_FLOOR) {
             val at = measure(pitch, smaller, text)
-            if (at.size.width <= room) return at
+            if (at.size.width <= most) return at
             smaller -= 0.5f
         }
         return null

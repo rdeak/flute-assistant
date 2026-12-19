@@ -91,6 +91,7 @@ import hr.bertlab.fluteassistant.ui.common.assertNear
 import hr.bertlab.fluteassistant.ui.common.assertSameBounds
 import hr.bertlab.fluteassistant.ui.common.assertWhole
 import hr.bertlab.fluteassistant.ui.common.bounds
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.deflate
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.isNear
@@ -207,18 +208,15 @@ class ChosenPartScreenTest {
     }
 
     private fun set(change: FluteUiState.() -> FluteUiState) {
-        compose.runOnIdle { state.value = state.value.change() }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.change() }
     }
 
     private fun on(each: Layout) {
-        compose.runOnIdle { layout = each }
-        compose.waitForIdle()
+        compose.change { layout = each }
     }
 
     private fun inLanguage(each: Locale) {
-        compose.runOnIdle { locale = each }
-        compose.waitForIdle()
+        compose.change { locale = each }
     }
 
     /** The first screen's words in [each]: English's and Croatian's as the user okayed them, the other four's from their own resources. */
@@ -229,8 +227,7 @@ class ChosenPartScreenTest {
     }
 
     private fun atNight(dark: Boolean) {
-        compose.runOnIdle { night = dark }
-        compose.waitForIdle()
+        compose.change { night = dark }
     }
 
     private fun node(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
@@ -1755,8 +1752,7 @@ class ChosenPartScreenTest {
             it[SemanticsActions.CustomActions].map { action -> action.action } + it[SemanticsActions.OnLongClick].action
         }
         val before = held()
-        compose.runOnIdle { state.value = state.value.copy(soundBusy = true) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(soundBusy = true) }
         val after = held()
         assertEquals("from here, to here and the long click", 3, after.size)
         before.zip(after).forEach { (was, now) -> assertSame("the same action", was, now) }

@@ -630,7 +630,7 @@ class FileSessionRecorderTest {
 
     private fun holdFrame(f: Double? = 392.0) = PitchFrame(f, 0.97, 0.75f)
 
-    private fun startHold(r: FileSessionRecorder) = r.start(setOf(67, 60), holdRules, trackerRules, 0.25f, seed = 7L, previous = 64)
+    private fun startHold(r: FileSessionRecorder) = r.hold.start(setOf(67, 60), holdRules, trackerRules, 0.25f, seed = 7L, previous = 64)
 
     @Test
     fun `a hold round is kept in a folder of its own kind`() {
@@ -658,11 +658,11 @@ class FileSessionRecorderTest {
         r.opened(48_000, "MIC")
         val onset = NoteOnsetTracker.Result(FrameDecision.SHOWN, NoteOnsetTracker.Onset(67, fresh = true), lockHz = 392.0)
         val shown = NoteOnsetTracker.Result(FrameDecision.SHOWN, null)
-        r.frame(holdFrame(), onset, 67, 0.25f, balloon(HoldPhase.GROWING, line = HoldLine.STEADY))
-        r.frame(holdFrame(), shown, 67, 0.25f, balloon(HoldPhase.GROWING, heldMs = 1990.0, line = HoldLine.STEADY))
+        r.hold.frame(holdFrame(), onset, 67, 0.25f, balloon(HoldPhase.GROWING, line = HoldLine.STEADY))
+        r.hold.frame(holdFrame(), shown, 67, 0.25f, balloon(HoldPhase.GROWING, heldMs = 1990.0, line = HoldLine.STEADY))
         val flown = balloon(HoldPhase.FLOWN, heldMs = 2000.0, line = HoldLine.DONE, flights = listOf(Flight(67, 2, true)))
-        r.frame(holdFrame(), shown, 67, 0.25f, flown)
-        r.end(flown)
+        r.hold.frame(holdFrame(), shown, 67, 0.25f, flown)
+        r.hold.end(flown)
         val dir = sessions().single()
         val rows = File(dir, "frames.csv").readLines()
         assertEquals(4, rows.size)
@@ -689,7 +689,7 @@ class FileSessionRecorderTest {
     private val gNotes = ScaleNotes.of(gMajor)
 
     private fun startScale(r: FileSessionRecorder, previous: Scale? = dMajor) =
-        r.start(gMajor, ScaleRules(), ScaleGame.TRACKER_RULES, 0.25f, seed = 7L, previous = previous)
+        r.scales.start(gMajor, ScaleRules(), ScaleGame.TRACKER_RULES, 0.25f, seed = 7L, previous = previous)
 
     private fun isScale(dir: File) = dir.name.endsWith("-scale")
 
@@ -743,12 +743,12 @@ class FileSessionRecorderTest {
         // second the note after the one the phone did not hear. 5: the round ends on its last note.
         val missed = round.copy(played = listOf(tonic), misses = 1, missCount = 1, sounding = 72)
         val over = round.copy(played = all)
-        r.frame(holdFrame(), onset, 67, 0.25f, round.copy(sounding = 67))
-        r.frame(holdFrame(), shown, 67, 0.25f, round.copy(played = listOf(tonic), sounding = 67))
-        r.frame(holdFrame(), shown, 72, 0.25f, missed)
-        r.frame(holdFrame(), shown, 71, 0.25f, round.copy(played = all.take(3), sounding = 71))
-        r.frame(holdFrame(), shown, 67, 0.25f, over)
-        r.end(over)
+        r.scales.frame(holdFrame(), onset, 67, 0.25f, round.copy(sounding = 67))
+        r.scales.frame(holdFrame(), shown, 67, 0.25f, round.copy(played = listOf(tonic), sounding = 67))
+        r.scales.frame(holdFrame(), shown, 72, 0.25f, missed)
+        r.scales.frame(holdFrame(), shown, 71, 0.25f, round.copy(played = all.take(3), sounding = 71))
+        r.scales.frame(holdFrame(), shown, 67, 0.25f, over)
+        r.scales.end(over)
         val dir = sessions().single()
         val rows = File(dir, "frames.csv").readLines()
         assertEquals(6, rows.size)
@@ -770,8 +770,8 @@ class FileSessionRecorderTest {
         val r = recorder()
         fun runs() = sessions().count { !isHold(it) && !isScale(it) }
         fun run() = r.start(setup).also { r.end(emptyMap()) }.also { now += 1_000 }
-        fun hold() = startHold(r).also { r.end(balloon()) }.also { now += 1_000 }
-        fun scale() = startScale(r).also { r.end(ScaleState(gNotes)) }.also { now += 1_000 }
+        fun hold() = startHold(r).also { r.hold.end(balloon()) }.also { now += 1_000 }
+        fun scale() = startScale(r).also { r.scales.end(ScaleState(gNotes)) }.also { now += 1_000 }
         repeat(3) { run() }
         repeat(3) { hold() }
         repeat(FileSessionRecorder.KEEP + 5) { scale() }
@@ -792,20 +792,20 @@ class FileSessionRecorderTest {
         val r = recorder()
         startHold(r)
         val shown = NoteOnsetTracker.Result(FrameDecision.SHOWN, null)
-        r.frame(holdFrame(), shown, 67, 0.25f, ScaleState(gNotes)) // a scales frame, a Hold round open
-        r.end(ScaleState(gNotes))
+        r.scales.frame(holdFrame(), shown, 67, 0.25f, ScaleState(gNotes)) // a scales frame, a Hold round open
+        r.scales.end(ScaleState(gNotes))
         r.end(emptyMap()) // nor does a run's end
         val dir = sessions().single()
         assertEquals("nothing of a scales round in a Hold round's frames", 1, File(dir, "frames.csv").readLines().size)
-        r.frame(holdFrame(), shown, 67, 0.25f, balloon(HoldPhase.GROWING))
-        r.end(balloon())
+        r.hold.frame(holdFrame(), shown, 67, 0.25f, balloon(HoldPhase.GROWING))
+        r.hold.end(balloon())
         assertEquals("the Hold round was still open to take its own", 2, File(dir, "frames.csv").readLines().size)
         assertTrue(lines(dir).last().startsWith("session.end frames=1 flights="))
         startScale(r)
-        r.frame(holdFrame(), shown, 67, 0.25f, balloon(HoldPhase.GROWING)) // a Hold frame, a scales round open
-        r.end(balloon())
-        r.frame(holdFrame(), shown, 67, 0.25f, ScaleState(gNotes))
-        r.end(ScaleState(gNotes))
+        r.hold.frame(holdFrame(), shown, 67, 0.25f, balloon(HoldPhase.GROWING)) // a Hold frame, a scales round open
+        r.hold.end(balloon())
+        r.scales.frame(holdFrame(), shown, 67, 0.25f, ScaleState(gNotes))
+        r.scales.end(ScaleState(gNotes))
         val scale = sessions().single { isScale(it) }
         assertEquals("only its own frame", 2, File(scale, "frames.csv").readLines().size)
         assertTrue(lines(scale).last().startsWith("session.end frames=1 marks="))

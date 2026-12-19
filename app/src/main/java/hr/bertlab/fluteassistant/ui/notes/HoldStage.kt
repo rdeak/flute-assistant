@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
@@ -92,22 +93,30 @@ internal data class BalloonName(val font: Float, val full: Float, val width: Flo
 internal val BalloonNameKey = SemanticsPropertyKey<BalloonName>("BalloonName")
 private var SemanticsPropertyReceiver.balloonName by BalloonNameKey
 
-/** The balloon's name laid out at its size, and what a test reads of it. */
-private class FittedName(val text: TextLayoutResult, val drawn: BalloonName)
+/**
+ * The balloon's name laid out at the size its growth gives it ([text]), the share of that size it is drawn at ([shrunk]: 1 where it
+ * fits), and what a test reads of it.
+ */
+private class FittedName(val text: TextLayoutResult, val shrunk: Float, val drawn: BalloonName)
 
 /**
  * The balloon's [name] [beats] into its breath at [scale]: 28 dp before a breath, 22 % more a beat, at [scale] but never under 0.9 of it,
  * and lowered where it is wider than the body's inside ([HoldGeometry.nameFont]; English and Croatian keep their size).
+ *
+ * A growing balloon's name has a new size every frame, so it is laid out once a frame (since 2026-12-19): a lowered name is that one
+ * layout drawn smaller ([FittedName.shrunk]), where it was laid out a second time at its own size. Its size is the same figure as
+ * before, and its width now exactly the room's share [HoldGeometry.nameFont] leaves it. (Guessing the width from one measure, to
+ * lay out only at the lowered size, was tried the same day: a guess was up to 8.5 % off the measure, by the rounding of the letters'
+ * places.)
  */
 private fun fitBalloonName(name: AnnotatedString, beats: Float, scale: Float, measurer: TextMeasurer, density: Density): FittedName =
     with(density) {
         val full = 28f * (1f + 0.22f * beats) * max(0.9f, scale)
         val (rx, ry) = HoldGeometry.radii(beats.toDouble()).let { (x, y) -> x * scale to y * scale }
-        fun measure(font: Float) = measurer.measure(name, TextStyle(color = InkOnFill, fontSize = font.dp.toSp(), fontWeight = FontWeight.Bold))
-        val atFull = measure(full)
-        val font = HoldGeometry.nameFont(full, atFull.size.width.toDp().value, rx, ry, HoldGeometry.OUTLINE)
-        val text = if (font == full) atFull else measure(font)
-        FittedName(text, BalloonName(font, full, text.size.width.toDp().value, rx, ry))
+        val text = measurer.measure(name, TextStyle(color = InkOnFill, fontSize = full.dp.toSp(), fontWeight = FontWeight.Bold))
+        val width = text.size.width.toDp().value
+        val font = HoldGeometry.nameFont(full, width, rx, ry, HoldGeometry.OUTLINE)
+        FittedName(text, font / full, BalloonName(font, full, width * (font / full), rx, ry))
     }
 
 /**
@@ -172,7 +181,7 @@ private fun BalloonPicture(round: HoldState, scale: Float, motion: BalloonMotion
         val look = BalloonLook(noteColor(round.midi), colors.outline, colors.text, colors.border)
         drawPeg(look)
         drawRings(round.beats, drawn.lit, scale, look)
-        if (drawn.whole) drawBalloon(drawn, scale, fitted.text, look)
+        if (drawn.whole) drawBalloon(drawn, scale, fitted, look)
         if (drawn.confetti) drawConfetti(round.beats, drawn.pop, scale, look)
     }
 }
@@ -194,7 +203,7 @@ internal fun BalloonStill(midi: Int, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val look = BalloonLook(noteColor(midi), colors.outline, colors.text, colors.border)
         translate(top = STILL_DROP.dp.toPx()) {
-            drawBalloon(BalloonDrawn(beats = 0f, pop = 0f, turn = 0f, shake = 0f, confetti = false, lit = 0), STILL_SCALE, fitted.text, look)
+            drawBalloon(BalloonDrawn(beats = 0f, pop = 0f, turn = 0f, shake = 0f, confetti = false, lit = 0), STILL_SCALE, fitted, look)
         }
     }
 }
@@ -347,7 +356,7 @@ private fun DrawScope.dashed(width: Float, on: Float, off: Float) =
     Stroke(width.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(on.dp.toPx(), off.dp.toPx())))
 
 /** The balloon at its size now, swelling, turned and trembling as [drawn] says, with its [name] ([fitBalloonName]) growing with it. */
-private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: TextLayoutResult, look: BalloonLook) {
+private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: FittedName, look: BalloonLook) {
     val k = knot()
     val swell = 1f + SWELL * (drawn.pop / POP_AT).coerceIn(0f, 1f)
     val (rxDp, ryDp) = HoldGeometry.radii(drawn.beats.toDouble()).let { (x, y) -> x * scale * swell to y * scale * swell }
@@ -377,7 +386,8 @@ private fun DrawScope.drawBalloon(drawn: BalloonDrawn, scale: Float, name: TextL
             rotate(24f, pivot = shine) {
                 drawOval(Color.White.copy(alpha = 0.55f), Offset(shine.x - rx * 0.17f, shine.y - ry * 0.24f), Size(rx * 0.34f, ry * 0.48f))
             }
-            drawTextCentred(name, Offset(k.x, k.y - ry))
+            val middle = Offset(k.x, k.y - ry)
+            if (name.shrunk == 1f) drawTextCentred(name.text, middle) else scale(name.shrunk, pivot = middle) { drawTextCentred(name.text, middle) }
         }
     }
 }

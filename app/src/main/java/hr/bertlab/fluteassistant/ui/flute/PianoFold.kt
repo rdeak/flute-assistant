@@ -3,8 +3,6 @@
 
 package hr.bertlab.fluteassistant.ui.flute
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,7 +55,6 @@ internal const val GLIMPSE_ALPHA = 0.7f
 /** The ▾ and ▴ chips, drawn and to the touch: the page's sizes. */
 private const val CHIP = PageGeometry.CHIP
 private const val CHIP_TOUCH = PageGeometry.TOUCH
-private val ChipRing = PageGeometry.CHIP_RING.dp
 private val ChipSign = 15.dp
 
 /** How far in from the strip's ends the picture's slot and the chip stand. */
@@ -183,8 +179,8 @@ internal fun PianoGlimpse(
 }
 
 /**
- * ▾ (the piano folded, [open] false) or ▴ (open): a [CHIP] dp circle in the card's fill with a ring and the sign in the text's
- * colour, the sign sized in dp. A picture: the caller gives the tap.
+ * ▾ (the piano folded, [open] false) or ▴ (open): the page's chip ([drawPageChip]), [CHIP] dp, in the card's fill with its ring
+ * and the sign in the text's colour, the sign sized in dp. A picture: the caller gives the tap.
  */
 @Composable
 internal fun FoldChip(open: Boolean, modifier: Modifier = Modifier) {
@@ -194,8 +190,7 @@ internal fun FoldChip(open: Boolean, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(CHIP.dp)
-            .background(colors.card, CircleShape)
-            .border(ChipRing, colors.text, CircleShape),
+            .drawBehind { drawPageChip(colors.card, colors.text) },
     ) {
         Text(
             if (open) "▴" else "▾",

@@ -76,7 +76,8 @@ change that part). The songbook is in `SONGBOOK.md`.
   languages, the user's pick B, in every language): where a name is not whole at `NAME_FLOOR` in its step, `nameRooms`
   (`NameRooms.kt`, through `rememberStaffRow`) gives the step the room it lacks before its first head, as a drawn sign's, so the
   slurs, beams, the caret, the taps and the running staff all stand on the widened row; a page with no names row (a duet on
-  its side) widens nothing. The piano's writing stage widens its steps the same way (`PianoWritingGeometry.of`'s `nameNeed`),
+  its side) widens nothing. The piano's writing stage widens its steps the same way (`PianoWritingGeometry.of`'s `nameNeed`; by the same measure
+  since 2026-12-19: it asked a pixel more until then, against the rounding its fit check now allows for),
   and Listen to me's heard bubble widens into a pill (`StaffMarks`). Do not shrink such a name below its floor or cut it
   again: "Sol⁴", and in English, Croatian and German a key signature's "cis³" on a staff drawn small, were cut until then
   (`DESIGN.md`, "Names that widen their step"). Since
@@ -466,7 +467,9 @@ change that part). The songbook is in `SONGBOOK.md`.
   step's own edge half a bar slot further, 7.5 dp in at full size (6 at the 0.8 a c⁴ tune is drawn at: all of it scales), and a
   second tap within that distance of the edge lands on the bar line's slot, whose tap is the step's, so it chooses the step all
   the same, on both staves; no move can keep the spot on the step itself, as the bar slot's middle, where the caret stands, would
-  have to leave the card); never further, as standing it 14 dp in put a second tap at a cut quarter's edge on the next step; else the
+  have to leave the card); never further, as standing it 14 dp in put a second tap at a cut quarter's edge on the next step; else,
+  and for a caret cut at the left edge too (since 2026-12-19: one under half its width inside that edge sent the row back by
+  almost its width; `StaffGeometryTest` pins the rule), the
   clef's to the start, the card's to the end; at
   once, never animated, as a row still scrolling took a quick second tap's down on a device); a drag never brings it back. Writing opens with the caret at the end in view: the first screen's
   place is not carried in (a turn and back from 🎹 keep the child's place). Not drawn while a step is chosen, on the empty staff or on

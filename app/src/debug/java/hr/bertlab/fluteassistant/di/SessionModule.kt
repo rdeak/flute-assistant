@@ -60,9 +60,9 @@ object SessionModule {
 
     /** The notes tab's Hold rounds, kept beside the runs since 2026-11-28. */
     @Provides
-    fun provideHoldRecorder(recorder: FileSessionRecorder): HoldRecorder = recorder
+    fun provideHoldRecorder(recorder: FileSessionRecorder): HoldRecorder = recorder.hold
 
     /** The notes tab's scales rounds, kept beside Hold's since 2026-12-03. */
     @Provides
-    fun provideScaleRecorder(recorder: FileSessionRecorder): ScaleRecorder = recorder
+    fun provideScaleRecorder(recorder: FileSessionRecorder): ScaleRecorder = recorder.scales
 }

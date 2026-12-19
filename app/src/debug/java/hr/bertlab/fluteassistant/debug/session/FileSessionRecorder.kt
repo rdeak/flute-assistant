@@ -65,8 +65,8 @@ import java.util.Locale
  * notes, the seed and the scale before it, the rules the tracker's and [ScaleRules]', a `session.note` line a note
  * credited and the frame table [SCALE_HEADER]'s; twenty of each of the three kinds are kept.
  *
- * It is the engine's [AudioTap] (samples on the IO thread), the view model's [ListenRecorder], [HoldRecorder] and
- * [ScaleRecorder] (rows on the main thread) and the [hr.bertlab.fluteassistant.core.log.RecordingLogger]'s
+ * It is the engine's [AudioTap] (samples on the IO thread), the view model's [ListenRecorder], and through [hold] and
+ * [scales] its [HoldRecorder] and [ScaleRecorder] (rows on the main thread), and the [hr.bertlab.fluteassistant.core.log.RecordingLogger]'s
  * [LogSink], under one lock. The audio is a child's playing: it stays in this folder on this
  * phone (app-private, gone with the app, excluded from backup) and leaves it only over the cable.
  * A write that fails logs `session.error` once through [logger] (the plain logger, not the
@@ -77,7 +77,7 @@ class FileSessionRecorder(
     private val facts: Facts,
     private val logger: Logger,
     private val now: () -> Long = System::currentTimeMillis,
-) : ListenRecorder, HoldRecorder, ScaleRecorder, AudioTap, LogSink {
+) : ListenRecorder, AudioTap, LogSink {
 
     /** What the start line says of the phone and the app. */
     data class Facts(val app: String, val code: Long, val device: String, val sdk: Int)
@@ -171,76 +171,81 @@ class FileSessionRecorder(
 
     /**
      * A Hold round (since 2026-11-28): the start line says `kind=hold`, its notes, the seed of its random and the note before it (what draws its notes again in a replay); the rules are the tracker's and
-     * [HoldRules]'s.
+     * [HoldRules]'s. The view model's [HoldRecorder] is this (one class cannot be two games' [hr.bertlab.fluteassistant.domain.notes.RoundRecorder]).
      */
-    override fun start(notes: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) =
-        guarded(LogTags.NOTES) {
-            openRound(
-                Kind.HOLD, "hold", floor, trackerRules.fields() + rules.fields(), HOLD_HEADER,
-                "notes" to notes.sorted().joinToString(" "), "seed" to seed, "previous" to previous,
+    val hold: HoldRecorder = object : HoldRecorder {
+        override fun start(round: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) =
+            guarded(LogTags.NOTES) {
+                openRound(
+                    Kind.HOLD, "hold", floor, trackerRules.fields() + rules.fields(), HOLD_HEADER,
+                    "notes" to round.sorted().joinToString(" "), "seed" to seed, "previous" to previous,
+                )
+            }
+
+        /** One frame of a Hold round, and a `session.balloon` line on the frame a balloon is let go or dropped. */
+        override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState) = guarded(LogTags.NOTES) {
+            val s = current(Kind.HOLD) ?: return@guarded
+            val cells = heardCells(s, frame) + trackerCells(result.decision, sounding, result.onset) + listOf(
+                state.midi.toString(), state.beats.toString(), state.phase.name, String.format(Locale.ROOT, "%.2f", state.heldMs),
+                state.heard?.toString().orEmpty(), state.line.name, if (state.pushed) "1" else "0", floor?.let(::level).orEmpty(),
+            )
+            s.csv.writeLine(cells.joinToString(","))
+            val before = s.hold
+            s.hold = state
+            val end = before?.let { state.endedFrom(it) } ?: return@guarded
+            note(
+                s, "session.balloon", "frame" to s.rows, "midi" to before.midi, "beats" to before.beats, "heldMs" to state.heldMs,
+                "end" to end.word, "retry" to before.retry, "pushedMs" to state.pushedMs,
             )
         }
 
-    /** One frame of a Hold round, and a `session.balloon` line on the frame a balloon is let go or dropped. */
-    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState) = guarded(LogTags.NOTES) {
-        val s = current(Kind.HOLD) ?: return@guarded
-        val cells = heardCells(s, frame) + trackerCells(result.decision, sounding, result.onset) + listOf(
-            state.midi.toString(), state.beats.toString(), state.phase.name, String.format(Locale.ROOT, "%.2f", state.heldMs),
-            state.heard?.toString().orEmpty(), state.line.name, if (state.pushed) "1" else "0", floor?.let(::level).orEmpty(),
-        )
-        s.csv.writeLine(cells.joinToString(","))
-        val before = s.hold
-        s.hold = state
-        val end = before?.let { state.endedFrom(it) } ?: return@guarded
-        note(
-            s, "session.balloon", "frame" to s.rows, "midi" to before.midi, "beats" to before.beats, "heldMs" to state.heldMs,
-            "end" to end.word, "retry" to before.retry, "pushedMs" to state.pushedMs,
-        )
-    }
-
-    /** The Hold round is over, or was thrown away: the end line lists its flights, `<midi>:<beats>:first|retry`. */
-    override fun end(state: HoldState) = guarded(LogTags.NOTES) {
-        val s = current(Kind.HOLD) ?: return@guarded
-        val flights = state.flights.joinToString(",") { "${it.midi}:${it.beats}:${if (it.firstTry) "first" else "retry"}" }
-        close(s, "flights" to flights)
+        /** The Hold round is over, or was thrown away: the end line lists its flights, `<midi>:<beats>:first|retry`. */
+        override fun end(state: HoldState) = guarded(LogTags.NOTES) {
+            val s = current(Kind.HOLD) ?: return@guarded
+            val flights = state.flights.joinToString(",") { "${it.midi}:${it.beats}:${if (it.firstTry) "first" else "retry"}" }
+            close(s, "flights" to flights)
+        }
     }
 
     /**
      * A scales round (since 2026-12-03): the start line says `kind=scale`, the scale (`tonic=<LETTER>,<alter>,<octave>`,
      * `mode`, `shape`, `span`), its `notes` as MIDI, the `seed` of the round's random and the scale before it (`previous`,
-     * spelled as [spell]: what draws the round again); the rules are the tracker's and [ScaleRules]'.
+     * spelled as [spell]: what draws the round again); the rules are the tracker's and [ScaleRules]'. The view model's
+     * [ScaleRecorder] is this, as [hold] is Hold's.
      */
-    override fun start(scale: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Scale?) =
-        guarded(LogTags.NOTES) {
-            openRound(
-                Kind.SCALE, "scale", floor, trackerRules.fields() + rules.fields(), SCALE_HEADER,
-                "tonic" to spell(scale.tonic), "mode" to scale.mode.name, "shape" to scale.shape.name, "span" to scale.span.name,
-                "notes" to ScaleNotes.of(scale).joinToString(" ") { it.midi.toString() }, "seed" to seed, "previous" to previous?.let(::spell),
+    val scales: ScaleRecorder = object : ScaleRecorder {
+        override fun start(round: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Scale?) =
+            guarded(LogTags.NOTES) {
+                openRound(
+                    Kind.SCALE, "scale", floor, trackerRules.fields() + rules.fields(), SCALE_HEADER,
+                    "tonic" to spell(round.tonic), "mode" to round.mode.name, "shape" to round.shape.name, "span" to round.span.name,
+                    "notes" to ScaleNotes.of(round).joinToString(" ") { it.midi.toString() }, "seed" to seed, "previous" to previous?.let(::spell),
+                )
+            }
+
+        /** One frame of a scales round, and a `session.note` line for each note it credited (a frame can credit two). */
+        override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: ScaleState) = guarded(LogTags.NOTES) {
+            val s = current(Kind.SCALE) ?: return@guarded
+            val cells = heardCells(s, frame) + trackerCells(result.decision, sounding, result.onset) + listOf(
+                state.index.toString(), state.wanted?.midi?.toString().orEmpty(), state.misses.toString(), state.line.name,
+                floor?.let(::level).orEmpty(),
             )
+            s.csv.writeLine(cells.joinToString(","))
+            val before = s.scale?.played?.size ?: 0
+            s.scale = state
+            for ((index, credited) in state.playedSince(before)) {
+                note(
+                    s, "session.note", "frame" to s.rows, "index" to index, "wanted" to credited.pitch.midi, "heard" to credited.heard,
+                    "mark" to credited.mark.word,
+                )
+            }
         }
 
-    /** One frame of a scales round, and a `session.note` line for each note it credited (a frame can credit two). */
-    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: ScaleState) = guarded(LogTags.NOTES) {
-        val s = current(Kind.SCALE) ?: return@guarded
-        val cells = heardCells(s, frame) + trackerCells(result.decision, sounding, result.onset) + listOf(
-            state.index.toString(), state.wanted?.midi?.toString().orEmpty(), state.misses.toString(), state.line.name,
-            floor?.let(::level).orEmpty(),
-        )
-        s.csv.writeLine(cells.joinToString(","))
-        val before = s.scale?.played?.size ?: 0
-        s.scale = state
-        for ((index, credited) in state.playedSince(before)) {
-            note(
-                s, "session.note", "frame" to s.rows, "index" to index, "wanted" to credited.pitch.midi, "heard" to credited.heard,
-                "mark" to credited.mark.word,
-            )
+        /** The scales round is over, or was thrown away: the end line lists the marks of the notes played, `first`, `second` or `shown`. */
+        override fun end(state: ScaleState) = guarded(LogTags.NOTES) {
+            val s = current(Kind.SCALE) ?: return@guarded
+            close(s, "marks" to state.played.joinToString(",") { it.mark.word })
         }
-    }
-
-    /** The scales round is over, or was thrown away: the end line lists the marks of the notes played, `first`, `second` or `shown`. */
-    override fun end(state: ScaleState) = guarded(LogTags.NOTES) {
-        val s = current(Kind.SCALE) ?: return@guarded
-        close(s, "marks" to state.played.joinToString(",") { it.mark.word })
     }
 
     /** A scale as the log writes it in a `previous` field: `G,0,4,MAJOR,SCALE,OCTAVE` (`ScaleSession.scaleOf` reads it). */

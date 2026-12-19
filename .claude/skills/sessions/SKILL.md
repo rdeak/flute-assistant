@@ -197,8 +197,8 @@ not its name (no row carries the note heard; `flute.given` in the log does). An 
 
 ## A Hold round (since 2026-11-28)
 
-The notes tab's third game, Hold (`ui/notes/DESIGN.md`, "Hold"), is kept by the same `FileSessionRecorder` (it is the
-view model's `HoldRecorder` as well as Listen to me's `ListenRecorder`): one round a session, from its first listening to
+The notes tab's third game, Hold (`ui/notes/DESIGN.md`, "Hold"), is kept by the same `FileSessionRecorder` (its `hold`
+is the view model's `HoldRecorder`, as the recorder itself is Listen to me's `ListenRecorder`): one round a session, from its first listening to
 its end (the round over, a fresh round, the view model cleared), in `sessions/<yyyy-MM-dd_HH-mm-ss>-hold/`
 (`FileSessionRecorder.HOLD_SUFFIX`). The newest `KEEP` (20) are kept of each kind, so rounds never push out runs waiting
 to be pulled. The microphone closed for the picker and opened again goes on in the same session (`session.reopened`, with
@@ -235,8 +235,8 @@ pushing numbers on the child's long notes, replay her rounds with `HoldRules().w
 
 ## A scale round (since 2026-12-03)
 
-The notes tab's fourth game, scales (`ui/notes/DESIGN.md`, "Scales"), is kept by the same `FileSessionRecorder` (it is the view
-model's `ScaleRecorder` as well): one round a session, from its first listening to its end (the round over, a fresh round, the view
+The notes tab's fourth game, scales (`ui/notes/DESIGN.md`, "Scales"), is kept by the same `FileSessionRecorder` (its `scales` is the view
+model's `ScaleRecorder`): one round a session, from its first listening to its end (the round over, a fresh round, the view
 model cleared), in `sessions/<yyyy-MM-dd_HH-mm-ss>-scale/` (`FileSessionRecorder.SCALE_SUFFIX`). The newest `KEEP` (20) are kept of each of
 the three kinds, so rounds never push out runs waiting to be pulled. The microphone closed for Pick (either of its levels) and opened again
 with nothing changed goes on in the same session (`session.reopened`, as Hold's: the replay frames each opening apart); a change in Pick is a

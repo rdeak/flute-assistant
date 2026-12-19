@@ -195,6 +195,10 @@ fun Modifier.dashedBorder(width: Dp, color: Color, shape: Shape): Modifier = dra
     drawOutline(
         outline = outline,
         color = color,
-        style = Stroke(width = stroke * 2, pathEffect = PathEffect.dashPathEffect(floatArrayOf(stroke * 2.4f, stroke * 1.8f))),
+        style = dashedStroke(stroke),
     )
 }
+
+/** [dashedBorder]'s stroke for a width of [stroke] px: twice it wide, its dashes 2.4 of it long and 1.8 apart. */
+fun dashedStroke(stroke: Float): Stroke =
+    Stroke(width = stroke * 2, pathEffect = PathEffect.dashPathEffect(floatArrayOf(stroke * 2.4f, stroke * 1.8f)))

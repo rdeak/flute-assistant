@@ -25,6 +25,7 @@ import hr.bertlab.fluteassistant.domain.notes.HoldRecorder
 import hr.bertlab.fluteassistant.domain.notes.HoldRules
 import hr.bertlab.fluteassistant.domain.notes.HoldState
 import hr.bertlab.fluteassistant.domain.notes.NoteProgress
+import hr.bertlab.fluteassistant.domain.notes.RoundRecorder
 import hr.bertlab.fluteassistant.domain.notes.ScaleChoice
 import hr.bertlab.fluteassistant.domain.notes.ScaleProgress
 import hr.bertlab.fluteassistant.domain.notes.ScaleRecorder
@@ -345,47 +346,32 @@ class FakeListenRecorder : ListenRecorder {
     }
 }
 
-/** What a Hold round told the recorder: each start's notes, length, seed and the note before; every frame's state; each end. */
-class FakeHoldRecorder : HoldRecorder {
-    data class Started(val notes: Set<Int>, val seed: Long, val previous: Int?)
-
-    val started = mutableListOf<Started>()
-    val frames = mutableListOf<HoldState>()
-    val ended = mutableListOf<HoldState>()
-
-    override fun start(notes: Set<Int>, rules: HoldRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Int?) {
-        started += Started(notes, seed, previous)
-    }
-
-    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: HoldState) {
-        frames += state
-    }
-
-    override fun end(state: HoldState) {
-        ended += state
-    }
-}
-
 /**
- * What a scales round told the recorder (since 2026-12-03): each start's scale, the rules and the tracker's rules it ran
- * under, its seed and the scale before; every frame's state; each end.
+ * What a listening round told the recorder: each start's round (Hold's notes, a scale), the rules and the tracker's rules it
+ * ran under, its seed and what was before it; every frame's state; each end.
  */
-class FakeScaleRecorder : ScaleRecorder {
-    data class Started(val scale: Scale, val rules: ScaleRules, val trackerRules: NoteOnsetTracker.Rules, val seed: Long, val previous: Scale?)
+open class FakeRoundRecorder<Round, Before, Rules, State> : RoundRecorder<Round, Before, Rules, State> {
+    data class Started<Round, Before, Rules>(val round: Round, val rules: Rules, val trackerRules: NoteOnsetTracker.Rules, val seed: Long, val previous: Before?)
 
-    val started = mutableListOf<Started>()
-    val frames = mutableListOf<ScaleState>()
-    val ended = mutableListOf<ScaleState>()
+    val started = mutableListOf<Started<Round, Before, Rules>>()
+    val frames = mutableListOf<State>()
+    val ended = mutableListOf<State>()
 
-    override fun start(scale: Scale, rules: ScaleRules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Scale?) {
-        started += Started(scale, rules, trackerRules, seed, previous)
+    override fun start(round: Round, rules: Rules, trackerRules: NoteOnsetTracker.Rules, floor: Float?, seed: Long, previous: Before?) {
+        started += Started(round, rules, trackerRules, seed, previous)
     }
 
-    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: ScaleState) {
+    override fun frame(frame: PitchFrame, result: NoteOnsetTracker.Result, sounding: Int?, floor: Float?, state: State) {
         frames += state
     }
 
-    override fun end(state: ScaleState) {
+    override fun end(state: State) {
         ended += state
     }
 }
+
+/** What a Hold round told the recorder. */
+class FakeHoldRecorder : FakeRoundRecorder<Set<Int>, Int, HoldRules, HoldState>(), HoldRecorder
+
+/** What a scales round told the recorder (since 2026-12-03). */
+class FakeScaleRecorder : FakeRoundRecorder<Scale, Scale, ScaleRules, ScaleState>(), ScaleRecorder

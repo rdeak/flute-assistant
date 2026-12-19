@@ -45,6 +45,7 @@ import hr.bertlab.fluteassistant.ui.common.FingeringGeometry
 import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.UprightHost
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.common.isInside
 import hr.bertlab.fluteassistant.ui.common.isNear
 import hr.bertlab.fluteassistant.ui.common.needsDevice
@@ -95,8 +96,7 @@ class FingersScreenTest {
     private fun forEveryLanguage(check: (Locale) -> Unit) {
         val misses = mutableListOf<String>()
         for (language in APP_LOCALES) {
-            compose.runOnIdle { shown = language }
-            compose.waitForIdle()
+            compose.change { shown = language }
             runCatching { check(language) }.onFailure { misses += "${language.language}: ${it.message ?: it}" }
         }
         assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
@@ -432,8 +432,7 @@ class FingersScreenTest {
     fun the_words_do_not_grow_with_the_text_size() {
         show(FingerPick(9))
         val before = compose.onAllNodesWithText("Left hand", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
-        compose.runOnIdle { scale = 2f }
-        compose.waitForIdle()
+        compose.change { scale = 2f }
         val after = compose.onAllNodesWithText("Left hand", useUnmergedTree = true)[0].getUnclippedBoundsInRoot()
         assertEquals((before.right - before.left).value, (after.right - after.left).value, 1f)
         assertEquals((before.bottom - before.top).value, (after.bottom - after.top).value, 1f)

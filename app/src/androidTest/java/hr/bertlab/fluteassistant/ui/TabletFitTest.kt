@@ -48,6 +48,7 @@ import hr.bertlab.fluteassistant.ui.common.LocaleProvider
 import hr.bertlab.fluteassistant.ui.common.TabletHost
 import hr.bertlab.fluteassistant.ui.common.TabletSize
 import hr.bertlab.fluteassistant.ui.common.assertWhole
+import hr.bertlab.fluteassistant.ui.common.change
 import hr.bertlab.fluteassistant.ui.fingers.FingersContent
 import hr.bertlab.fluteassistant.ui.flute.FluteActions
 import hr.bertlab.fluteassistant.ui.flute.FluteContent
@@ -109,12 +110,11 @@ class TabletFitTest {
         for (each in TabletSize.entries) {
             for (scale in listOf(1f, 2f)) {
                 for (language in APP_LOCALES) {
-                    compose.runOnIdle {
+                    compose.change {
                         size = each
                         textScale = scale
                         locale = language
                     }
-                    compose.waitForIdle()
                     val case = "$each, text $scale, ${language.language}"
                     if (stays != null) assertStillOpen(case, localized(language, stays, *staysArgs))
                     assertFits(case)

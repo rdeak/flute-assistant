@@ -146,8 +146,7 @@ class TunerSidewaysTest {
     private fun forEveryLanguage(languages: List<Locale> = APP_LOCALES, check: (Locale) -> Unit) {
         val misses = mutableListOf<String>()
         for (language in languages) {
-            compose.runOnIdle { shown = language }
-            compose.waitForIdle()
+            compose.change { shown = language }
             runCatching { check(language) }.onFailure { misses += "${language.language}: ${it.message ?: it}" }
         }
         assertTrue("${misses.size} misses:\n${misses.joinToString("\n")}", misses.isEmpty())
@@ -197,14 +196,11 @@ class TunerSidewaysTest {
         show(listening(null, mode = TunerMode.IDENTIFY))
         PHONES.forEach { each ->
             on(each)
-            compose.runOnIdle { state.value = state.value.copy(mode = TunerMode.IDENTIFY) }
-            compose.waitForIdle()
+            compose.change { state.value = state.value.copy(mode = TunerMode.IDENTIFY) }
             val which = bounds(window())
-            compose.runOnIdle { state.value = state.value.copy(mode = TunerMode.TARGET) }
-            compose.waitForIdle()
+            compose.change { state.value = state.value.copy(mode = TunerMode.TARGET) }
             assertEquals("$each: the window moved when Tune came", which, bounds(window()))
-            compose.runOnIdle { state.value = state.value.copy(mode = TunerMode.IDENTIFY) }
-            compose.waitForIdle()
+            compose.change { state.value = state.value.copy(mode = TunerMode.IDENTIFY) }
             assertEquals("$each: the window moved when Which? came back", which, bounds(window()))
         }
     }
@@ -281,12 +277,10 @@ class TunerSidewaysTest {
             val message = resourcesIn(language).getString(R.string.mic_failed)
             PHONES.forEach { each ->
                 on(each)
-                compose.runOnIdle { state.value = listening(null) }
-                compose.waitForIdle()
+                compose.change { state.value = listening(null) }
                 val before = bounds(fingering())
                 val ring = bounds(window())
-                compose.runOnIdle { state.value = state.value.copy(isListening = false, micFailed = true) }
-                compose.waitForIdle()
+                compose.change { state.value = state.value.copy(isListening = false, micFailed = true) }
                 assertEquals("$each at $scale x: the fingering moved", before, bounds(fingering()))
                 assertEquals("$each at $scale x: the window moved", ring, bounds(window()))
                 val box = bounds(word(message))
@@ -343,8 +337,7 @@ class TunerSidewaysTest {
         PHONES.forEach { each ->
             listOf(TunerMode.IDENTIFY, TunerMode.TARGET).forEach { mode ->
                 on(each)
-                compose.runOnIdle { state.value = listening(440.0, mode = mode) }
-                compose.waitForIdle()
+                compose.change { state.value = listening(440.0, mode = mode) }
                 val label = "$each in $mode"
                 assertInside(each, "$label: the window", window().assertIsDisplayed())
                 assertInside(each, "$label: the fingering", fingering().assertIsDisplayed())
@@ -397,15 +390,12 @@ class TunerSidewaysTest {
     fun the_window_waits_while_the_note_plays_and_is_no_button_in_which_mode() {
         show(listening(null).copy(isPlayingReference = true))
         window().assert(hasNoClickAction())
-        compose.runOnIdle { state.value = state.value.copy(isPlayingReference = false) }
-        compose.waitForIdle()
+        compose.change { state.value = state.value.copy(isPlayingReference = false) }
         window().assert(hasClickAction())
         // Only in silence (2026-11-18): while the child plays, a finger on the bubble starts nothing.
-        compose.runOnIdle { state.value = listening(430.0) }
-        compose.waitForIdle()
+        compose.change { state.value = listening(430.0) }
         window().assert(hasNoClickAction())
-        compose.runOnIdle { state.value = listening(null, mode = TunerMode.IDENTIFY) }
-        compose.waitForIdle()
+        compose.change { state.value = listening(null, mode = TunerMode.IDENTIFY) }
         window().assert(hasNoClickAction())
     }
 
@@ -415,11 +405,9 @@ class TunerSidewaysTest {
         show(listening(null))
         PHONES.forEach { each ->
             on(each)
-            compose.runOnIdle { state.value = listening(null) }
-            compose.waitForIdle()
+            compose.change { state.value = listening(null) }
             val silent = bounds(fingering())
-            compose.runOnIdle { state.value = listening(430.0) }
-            compose.waitForIdle()
+            compose.change { state.value = listening(430.0) }
             assertEquals("$each: the fingering moved", silent, bounds(fingering()))
         }
     }
@@ -507,8 +495,7 @@ class TunerSidewaysTest {
             PHONES.forEach { each ->
                 on(each)
                 longest.forEach { case ->
-                    compose.runOnIdle { state.value = case.state }
-                    compose.waitForIdle()
+                    compose.change { state.value = case.state }
                     val line = when (language.language) {
                         "en" -> case.english
                         "hr" -> case.croatian
@@ -556,12 +543,10 @@ class TunerSidewaysTest {
         show(listening(null, mode = TunerMode.IDENTIFY))
         listOf(Phone(915, 411), Phone(800, 360), Phone(640, 360)).forEach { each ->
             on(each)
-            compose.runOnIdle { state.value = listening(null, mode = TunerMode.IDENTIFY) }
-            compose.waitForIdle()
+            compose.change { state.value = listening(null, mode = TunerMode.IDENTIFY) }
             val which = bounds(word("Which?"))
             val tune = bounds(word("Tune"))
-            compose.runOnIdle { state.value = listening(null, mode = TunerMode.TARGET) }
-            compose.waitForIdle()
+            compose.change { state.value = listening(null, mode = TunerMode.TARGET) }
             assertNear("$each: Which?'s top", which.top, bounds(word("Which?")).top)
             assertNear("$each: Which?'s bottom", which.bottom, bounds(word("Which?")).bottom)
             assertNear("$each: Tune's top", tune.top, bounds(word("Tune")).top)
