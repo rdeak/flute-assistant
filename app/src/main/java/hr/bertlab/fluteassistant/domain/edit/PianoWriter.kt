@@ -29,7 +29,7 @@ data class PianoHeld(
 /**
  * Writes the piano's part with the flute's keys (since stage 2 of the piano, spec `2026-12-08-flute-piano-design.md`, "Writing
  * it (stage 2)"; plan `2026-12-09-flute-piano-write-it.md`, Task 2): the flute's rules for a hold ([ScoreWriter]'s class
- * comment: the sixteenth that grows at [WRITING_PULSE] into one of six lengths, the newest press winning, the rejoin window,
+ * comment: the sixteenth that grows at [ScoreWriter.WRITING_PULSE] into one of six lengths, the newest press winning, the rejoin window,
  * the rest key adding to its silence, the ♯♭ key, the octave, the cap), on the piano's own time. Since 2026-12-15 (spec
  * `2026-12-15-piano-caret-design.md`, "The piano's caret" and "Keys on the piano") the keys write as the flute's do: at a
  * [caret] between the part's steps, which the taps of the stage place by the flute's table ([tapStep], [placeCaret],
